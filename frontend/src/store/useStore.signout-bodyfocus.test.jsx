@@ -51,3 +51,22 @@ describe('signing out forgets the body picker', () => {
     expect(idb.deleteDatabase).not.toHaveBeenCalled()
   })
 })
+
+it('initializes the newly written guest after sign-out using the answer given on guest entry', async () => {
+  useStore.getState().setUser({ id: 'u1', name: 'Olga' })
+  await useStore.getState().signOut({ force: true })
+  expect(localStorage.getItem('gym_state_v1')).not.toBeNull()
+  useStore.getState().setAgeBand('teen', { profile: false })
+  useStore.getState().setGuest(true)
+  expect(useStore.getState().S.ageBand).toBe('teen')
+  expect(useStore.getState().S.experience).toBe('beginner')
+})
+
+it('restores an existing guest age even when the guest has no workouts', async () => {
+  useStore.getState().setAgeBand('young')
+  useStore.getState().setUser({ id: 'u1', name: 'Olga' })
+  await useStore.getState().signOut({ force: true })
+  useStore.getState().setAgeBand('adult', { profile: false })
+  useStore.getState().setGuest(true)
+  expect(useStore.getState().S.ageBand).toBe('young')
+})

@@ -274,6 +274,31 @@ test('consent withdrawn, or the Coach switched off, while a job waits: no payloa
   } finally { cfg.save({ enabled: true }); p.close(); }
 });
 
+test('an age range of 13 to 15 synced while a job waits: no payload leaves', async () => {
+  // checkAccess refuses 'young' at enqueue; a job already queued behind full slots is asked again
+  // when it starts, the way consent is, so the profile's data never reaches the provider.
+  const p = await holdingProvider();
+  try {
+    p.use();
+    for (const u of ['u-slot-5', 'u-slot-6']) { writeState(DIR, u, sampleState()); jobs.enqueue(u, { kind: 'review' }); }
+    await p.until(2);
+    const uid = 'u-turned-young';
+    writeState(DIR, uid, sampleState());
+    jobs.enqueue(uid, { kind: 'review' });
+    assert.equal(jobs.status(uid).job.state, 'queued');
+
+    // Consent stays given: only the age range changes before a slot frees.
+    writeState(DIR, uid, sampleState({ ageBand: 'young' }));
+    p.answer(NOCHANGE);
+    await settle('u-slot-5'); await settle('u-slot-6'); await settle(uid);
+    await new Promise(r => setTimeout(r, 200));       // a payload sent late would have arrived by now
+    assert.equal(p.seen.length, 2, 'the queued job never reached the provider');
+    assert.equal(p.held.length, 0);
+    assert.equal(lastOutcome(uid).outcome, 'failed');
+    assert.equal(lastOutcome(uid).errorClass, 'age');
+  } finally { p.close(); }
+});
+
 test('a payload bigger than any real history is refused before the provider is called', async () => {
   // Every field is bounded on its own now, so the only way left to a huge payload is sheer
   // count — thousands of routines — or a field someone adds later and forgets to bound. Either

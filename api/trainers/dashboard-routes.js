@@ -424,6 +424,8 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
           done('lapsed');
           return json(res, 409, { error: 'they cannot train people privately on this server', code: 'not-free' });
         }
+        // The age policy (server.js youngProfile): staying connected is a new connection.
+        const no = helpers.refuse ? helpers.refuse(user) : null; if (no) return json(res, 403, no);
         if (!consentBody(res, body.consent)) return;
         const p = org.stayPrivate({ memberId: user.id, grantId: item.grantId, lang: body.lang });
         done('accepted');

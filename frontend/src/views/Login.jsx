@@ -15,6 +15,8 @@ import { openDeviceLinkRedeem } from '../components/Passkeys.jsx'
 import { openLostAccess } from '../components/LostAccess.jsx'
 import { oidcWebOn, oidcOnly, oidcLabel, startWebSignIn, oidcArrival, clearOidcArrival, oidcErrorText } from '../lib/oidc.js'
 import { isCloud } from '../lib/edition.js'
+import { AgeQuestion, AgePage, YoungNoAccount } from '../components/AgeQuestion.jsx'
+import { APP_NAME } from '../lib/brand.js'
 import './first-screen.css'
 
 function RegisterSheet({ close }) {
@@ -38,10 +40,12 @@ function RegisterSheet({ close }) {
     if (inviteOnly && !code.trim()) { useUI.getState().toast(t('An invite code is required')); return }
     try {
       const u = await passkeyRegister(n, code.trim())
-      setUser(u); close()
+      // The age answered for "Create new profile" goes into this new account, and only it.
+      setUser(u); useStore.getState().startAgeCarry(u.id); close()
       if (hasData(useStore.getState().S)) { await pushState(); useUI.getState().toast(t('Profile created, and this device’s data moved into it')) }
       else { await pullState(); useUI.getState().toast(t('Welcome, {0}', u.name)) }
     } catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') useUI.getState().toast(passkeyError(e, t('Registration failed'))) }
+    finally { useStore.getState().finishAgeCarry() }
   }
   const choose = pwOn && webauthnOK() && <>
     <Segmented options={[{ value: 'passkey', label: t('Passkey'), icon: 'fingerprint' }, { value: 'password', label: t('Password'), icon: 'key' }]}
@@ -77,9 +81,9 @@ export const sentences = line => String(line || '').match(/[^.!?。！？]+[.!?�
 /** To the account, through the router: that numbers the step in this session's history, which is
     how the account's Back can return here. Its own component so that only the Cloud edition's
     first screen needs a router around it. */
-function AccountButton() {
+function AccountButton({ gate }) {
   const nav = useNavigate()
-  return <Button variant="primary" icon="person" onClick={() => nav('/account')}>{t('Sign in or create account')}</Button>
+  return <Button variant="primary" icon="person" onClick={() => gate(() => nav('/account'))}>{t('Sign in or create account')}</Button>
 }
 
 export default function Login() {
@@ -88,6 +92,39 @@ export default function Login() {
   const canGuest = guestAllowed(config)
   const pwOn = passwordOn(config)
   const register = () => useUI.getState().openSheet(close => <RegisterSheet close={close} />)
+  // The age question (lib/age-policy.js) comes before a profile is made, and before the app is
+  // opened without one unless this device has answered it already. `ask` holds what was tapped:
+  // 'guest', 'create' (with what creating means here), 'sso' (the provider's sign-in, ssoStart),
+  // or 'again' from "Not you, or picked the
+  // wrong age?". Only the guest-entry question can initialize that guest's unanswered profile. Someone at
+  // the first screen may not be the person whose guest profile is loaded, so a parent answering
+  // 18 or older does not lift a 13 to 15 year old's limits there (the app goes by the younger of
+  // the two for a guest, effectiveBand). An account made from here takes the answer given for it
+  // (setAgeCreate), and an account signed in to is asked itself if it has no band.
+  const device = useStore(s => s.ageDevice)
+  const setAgeBand = useStore(s => s.setAgeBand)
+  const setAgeCreate = useStore(s => s.setAgeCreate)
+  const [ask, setAsk] = useState(null)
+  const [youngNote, setYoungNote] = useState(false)
+  const guestGo = () => { if (device) setGuest(true); else setAsk({ path: 'guest' }) }
+  // Creating an account: the sheet here, or the Cloud edition's account screen (`go`). Asked each
+  // time, even where this device answered before: an account is the one thing that leaves it.
+  const createGo = (go = register) => { if (device === 'young') setYoungNote(true); else setAsk({ path: 'create', go }) }
+  const answered = band => {
+    const was = ask
+    setAsk(null)
+    setAgeBand(band, { profile: false })
+    if (!was || was.path === 'again') return
+    if (was.path === 'guest') { setGuest(true, { answeredBand: band }); return }
+    // 13 to 15: no account. The app on this device, with a word about why.
+    if (band === 'young') { setYoungNote(true); return }
+    // The provider's sign-in leaves the page, and the server makes a profile on the way back for
+    // an identity it has not seen: the in-memory answer cannot ride along, and the arrival does
+    // not say whether the account is new, so an account without a band is asked once inside.
+    if (was.path === 'sso') { ssoGo(); return }
+    setAgeCreate(band)
+    was.go()
+  }
   // Sign in with the identity provider (OIDC): first where the server offers it, the only button
   // with OIDC_ONLY, where passkeys are left for admins one tap further down.
   const sso = oidcWebOn(config)
@@ -107,8 +144,13 @@ export default function Login() {
       useUI.getState().toast(t('Sign-in failed'))
     }
   }
+  // Signing in with the provider can make a profile (api/oidc/routes.js, an identity it has not
+  // seen), so it is asked like creating one where this device has no answer yet. A device that
+  // answered 13 to 15 never gets here: its screen offers no way to an account. One that answered
+  // 16 or older goes straight on, the way signing in to an account that exists does.
+  const ssoStart = () => { if (device === 'young') setYoungNote(true); else if (device) ssoGo(); else setAsk({ path: 'sso' }) }
   const ssoButton = sso && <>
-    <Button variant="primary" icon="shield" onClick={ssoGo} disabled={leaving} aria-busy={leaving || undefined}>
+    <Button variant="primary" icon="shield" onClick={ssoStart}disabled={leaving} aria-busy={leaving || undefined}>
       {leaving ? t('Off to {0}…', label) : t('Sign in with {0}', label)}
     </Button>
     <div style={{ height: 10 }} />
@@ -140,6 +182,24 @@ export default function Login() {
     </div>
   )
 
+  if (ask) return <AgePage><AgeQuestion onAnswer={answered} onBack={() => setAsk(null)} /></AgePage>
+  if (youngNote) return <AgePage><YoungNoAccount onContinue={() => { setYoungNote(false); if (canGuest) setGuest(true) }} /></AgePage>
+
+  // 13 to 15 on this device: accounts start at 16, so no way to sign in, create one, or link a
+  // device is offered. The app works here as a guest. Someone else on this device, or a wrong
+  // tap, answers again.
+  if (device === 'young') return (
+    <div className="narrow" style={wrap}>
+      {head}
+      <h2 style={{ margin: '0 0 8px' }}>{t('Accounts start at 16')}</h2>
+      <div className="muted" style={{ marginBottom: 26 }}>{canGuest
+        ? t('You can use {0} on this device without one. Your workouts stay on this device.', APP_NAME)
+        : t('This server needs an account, and accounts start at 16.')}</div>
+      {canGuest && <Button variant="primary" onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
+      <Button variant="ghost" className="dim" onClick={() => setAsk({ path: 'again' })} style={{ marginTop: 10 }}>{t('Not you, or picked the wrong age?')}</Button>
+    </div>
+  )
+
   // Cloud edition. No server of the app's own answered: a profile on one cannot be made or
   // opened from here, so those buttons would only fail, and what works is the account and this
   // device (ADR 0008, 0013). Or one answered and signs everyone in with that same account
@@ -154,8 +214,8 @@ export default function Login() {
       <p className="iv-first-lead">{t('Answer six questions for a plan that fits you, or pick one yourself.')}</p>
       {ssoNote}
       <div className="iv-first-do">
-        <AccountButton />
-        {canGuest && <Button onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
+        <AccountButton gate={createGo} />
+        {canGuest && <Button onClick={guestGo}>{t('Continue without account')}</Button>}
       </div>
       {/* Opened from an address that is not the server's own, with no use on this device: the
           account cannot get anyone in from here, so the screen says so and promises nothing. */}
@@ -180,7 +240,7 @@ export default function Login() {
       {ssoButton}
       {!sso && !canGuest && <p>{t('Sign-in is only available on the server’s configured website.')}</p>}
       {/* A real button, not grey small print: trying the app on this device is a full way in. */}
-      {canGuest && <Button onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
+      {canGuest && <Button onClick={guestGo}>{t('Continue without account')}</Button>}
       {sso && <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>{t('This server signs everyone in with {0}. New here? Signing in makes your profile.', label)}</div>}
       {/* The break-glass way: an admin's passkey still works when the provider is down. */}
       {sso && webauthnOK() && (adminWay
@@ -199,7 +259,7 @@ export default function Login() {
         <Button variant={sso ? undefined : 'primary'} icon="fingerprint" onClick={signIn}>{t('Sign in with passkey')}</Button>
         <div style={{ height: 10 }} />
         {pwOn && <><Button icon="key" onClick={() => openPasswordSignIn()}>{t('Sign in with password')}</Button><div style={{ height: 10 }} /></>}
-        <Button icon="plusCircle" onClick={register}>{t('Create new profile')}</Button>
+        <Button icon="plusCircle" onClick={() => createGo()}>{t('Create new profile')}</Button>
         {/* Already signed in on another device: a code from there gives this one a passkey of
             its own (#95), instead of a new, empty profile. */}
         <div style={{ height: 10 }} />
@@ -214,7 +274,7 @@ export default function Login() {
         <div className="card small muted" style={{ textAlign: 'start', marginBottom: 14 }}>{t("This browser doesn't support passkeys. Sign in with your name and password instead.")}</div>
         <Button variant="primary" icon="key" onClick={() => openPasswordSignIn()}>{t('Sign in with password')}</Button>
         <div style={{ height: 10 }} />
-        <Button icon="plusCircle" onClick={register}>{t('Create new profile')}</Button>
+        <Button icon="plusCircle" onClick={() => createGo()}>{t('Create new profile')}</Button>
         <Button variant="ghost" className="dim" onClick={openLostAccess}>{t('Lost access?')}</Button>
         {canGuest && <div style={{ height: 10 }} />}
       </> : sso ? null : <div className="card small muted" style={{ textAlign: 'start' }}>{canGuest
@@ -223,7 +283,7 @@ export default function Login() {
         // so say that plainly instead of offering a local profile that cannot be created.
         : t("This browser doesn't support passkeys, and this instance requires an account. Try a browser or device with passkey support.")}</div>}
       {/* A real button, not grey small print: trying the app on this device is a full way in. */}
-      {canGuest && <Button onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
+      {canGuest && <Button onClick={guestGo}>{t('Continue without account')}</Button>}
       <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>{pwOn ? t('Passkeys use {0}. A password works too, where passkeys do not.', bio()) : t('Passkeys use {0}. No passwords to remember.', bio())}<br />{t('Each profile keeps its own plan, workouts & body weight.')}</div>
     </div>
   )

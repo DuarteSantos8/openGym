@@ -39,6 +39,9 @@ const median = arr => {
   return a.length ? a[Math.floor(a.length / 2)] : null;
 };
 const isoDaysAgo = days => { const d = new Date(); d.setDate(d.getDate() - days); return d.toISOString().slice(0, 10); };
+// The age policy (jobs.checkAccess): a 13 to 15 profile is in nobody's numbers, even if it opted
+// in before its age range was synced, and is shown none.
+const isYoung = S => S?.ageBand === 'young';
 
 /** One participant, reduced to what the cohort reads: kg throughout.
  *
@@ -75,7 +78,7 @@ function rows() {
   for (const uid of listUserIds()) {
     if (!isSharing(uid)) continue;
     const S = readState(uid);
-    if (!S) continue;
+    if (!S || isYoung(S)) continue;
     const p = participant(S);
     if (p) out.set(uid, p);
   }
@@ -85,13 +88,15 @@ function rows() {
 
 /** Everything the sheet shows, in the requester's unit. */
 export function computeCohort(uid) {
+  const S = readState(uid);
+  // The stored opt-in is reported as it stands, so it can still be switched off.
+  if (isYoung(S)) return { ok: false, enabled: true, sharing: isSharing(uid), code: 'age' };
   if (!isSharing(uid)) return { ok: false, enabled: true, sharing: false };
   const all = rows();
   const people = all.size;
   if (people < MIN_PEOPLE) return { ok: false, enabled: true, sharing: true, people, minPeople: MIN_PEOPLE };
 
   const me = all.get(uid) || null;
-  const S = readState(uid);
   const unit = S?.unit === 'lb' ? 'lb' : 'kg';
   const out = v => (v == null ? null : round1(unit === 'lb' ? v / LB_TO_KG : v));
 

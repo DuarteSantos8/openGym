@@ -14,6 +14,7 @@ import webpush from 'web-push';
 import * as coachConfig from './coach/config.js';
 import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
+import { invalidate as invalidateCohort } from './coach/cohort.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
@@ -499,6 +500,23 @@ const STATE_CACHE_MAX = 64;
 // it, as they do REMINDER_TICK_MS.
 const STATE_CACHE_TTL_MS = Math.max(50, +(process.env.STATE_CACHE_TTL_MS || 600000) || 600000);
 const stateCache = new Map(); // uid -> { mtimeMs, size, hitAt, S }
+// The age policy (frontend/src/lib/age-policy.js): a profile whose own devices synced the age range
+// 13 to 15 (ageBand 'young') gets no new way into or out of it here: no API token, assistant
+// connector, calendar or upload address, device link, passkey, integration or trainer connection.
+// What it already has can still be listed, paused and ended. The app hides all of these too; this
+// is the server's own check, for a call that does not come from the app.
+const AGE_REFUSAL = { error: 'this needs someone aged 16 or older', code: 'age' };
+function youngProfile(user) {
+  const S = user ? readStateCached(user.id) : null;
+  return !!S && typeof S === 'object' && S.ageBand === 'young';
+}
+// The comparison (coach/cohort.js) keeps its rows for five minutes and leaves out a profile of 13 to
+// 15, so a save that moves a profile's ageBand drops them and the next look reads the files again. A
+// save that leaves it where it was keeps them, which is what the cache is for. Both writers of a
+// state file call this once the file is down.
+function noteAgeBand(cur, next) {
+  if (cur?.ageBand !== next?.ageBand) invalidateCohort();
+}
 function readStateCached(uid) {
   let st;
   try { st = fs.statSync(stateFile(uid)); } catch { stateCache.delete(uid); return null; }
@@ -542,6 +560,7 @@ function writeStateAs(uid, fn, { skipIf = null } = {}) {
   delete next.active;
   atomicWrite(stateFile(uid), JSON.stringify(next));
   stateCache.delete(uid);
+  noteAgeBand(cur, next);
   if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
   try { integrations.onStateWrite(uid, cur, next); } catch (e) { console.error('integrations onStateWrite', e); }
   return result;
@@ -594,6 +613,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   // the old revision until some later write happened to land on a different tick. This is the
   // only writer of a state file in the tree, so evicting here is the whole fix.
   stateCache.delete(uid);
+  noteAgeBand(cur, state);
   // Starts (or stops) the grace clock of every stored file this write stopped (or started)
   // referencing. Bookkeeping only: the state is already saved, so nothing here may turn a
   // successful write into an error.
@@ -1979,6 +1999,7 @@ const passkeyRoutes = {
     if (!user) return notSignedIn(res);
     const body = await readBody(req);
     if (passkeyCount(user) >= MAX_PASSKEYS) return json(res, 409, LIMIT);
+    if (youngProfile(user)) return json(res, 403, AGE_REFUSAL);
     const proof = await proveOwner(req, res, user, body, 'passkey-add');
     if (!proof) return;
     // Awaited: a sign-out everywhere, a disable or an admin reset may have ended this session.
@@ -2055,6 +2076,7 @@ const passkeyRoutes = {
     if (!user) return notSignedIn(res);
     const body = await readBody(req);
     if (passkeyCount(user) >= MAX_PASSKEYS) return json(res, 409, LIMIT);
+    if (youngProfile(user)) return json(res, 403, AGE_REFUSAL);
     const proof = await proveOwner(req, res, user, body, 'device-link');
     if (!proof) return;
     if (readSession(req) !== user) return notSignedIn(res);
@@ -2346,7 +2368,8 @@ const trainerApi = trainerRoutes({
   json, readBody, readSession, requireAdmin, isAdmin, audit, origin: ORIGIN, appUrl: WEB_APP,
   userById: id => db.users.find(u => u.id === id) || null,
   addressOf: req => limitAddress(req),
-  org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify, nutrition: NUTRITION
+  org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify, nutrition: NUTRITION,
+  refuse: user => (youngProfile(user) ? AGE_REFUSAL : null)
 });
 // OIDC (#130): its own burst budget per address, and wrong states, tokens or codes count
 // toward the same address pause the other sign-in routes use.
@@ -2465,6 +2488,7 @@ function oauthRoutes() {
     'POST /api/oauth/approve': async (req, res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
+      if (youngProfile(user)) return json(res, 403, AGE_REFUSAL);
       const body = await readBody(req);
       let made = null;
       try {
@@ -2873,6 +2897,7 @@ const routes = {
     'POST /api/tokens': async (req, res) => {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
+      if (youngProfile(user)) return json(res, 403, AGE_REFUSAL);
       const body = await readBody(req);
       let made;
       try { made = createToken(db, user, { name: text(body.name), scopes: body.scopes, days: body.days }); }
@@ -2914,6 +2939,8 @@ const routes = {
       const done = body.done === true;
       const scopes = { plans: 'view', workouts: done ? 'view' : 'off' };
       const cur = calRow(user.id);
+      // 13 to 15: an existing feed may show less, never more, and no new address is made.
+      if (youngProfile(user) && (!cur || cur.sv !== (user.sv || 0) || body.renew === true || done)) return json(res, 403, AGE_REFUSAL);
       if (cur && cur.sv === (user.sv || 0) && body.renew !== true) {
         cur.scopes = { ...cur.scopes, ...scopes };
         saveDb();
@@ -2965,7 +2992,7 @@ const routes = {
     ...inboxRoutes({
       on: INBOX_ON, store: inbox, db: () => db, userById: uid => db.users.find(u => u.id === uid) || null,
       json, readBody, readSession, audit, auditFail, saveDb, tooMany, writes: TOKEN_WRITES, key: CAL_KEY,
-      origin: WEB_APP, logToken, wrongAccount
+      origin: WEB_APP, logToken, wrongAccount, refuse: user => (youngProfile(user) ? AGE_REFUSAL : null)
     }),
 
     // The token's side. Whose profile, and what it may do.
@@ -3522,7 +3549,7 @@ const routes = {
   /* ---------- integrations ---------- */
   // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
   // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
-  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: WEB_APP }),
+  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: WEB_APP, refuse: user => (youngProfile(user) ? AGE_REFUSAL : null) }),
 
   /* ---------- trainers, gym leads, studios ---------- */
   // trainers/routes.js. Every decision about another profile is permissions.js; with TRAINERS

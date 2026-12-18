@@ -22,6 +22,8 @@ import { planFor, planOptsFor, cleanAnswers, GOALS, DAYS, MINUTES, EQUIPMENT, EX
 import { buildPlanFrom } from '../lib/starter.js'
 import { applyExperience, experienceOf } from '../lib/experience.js'
 import { levelName } from '../lib/experience-copy.js'
+import { limitsFor } from '../lib/age-policy.js'
+import { useAgeBand } from '../lib/use-age-band.js'
 import { starterPlanName, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import CardHead from '../components/CardHead.jsx'
@@ -120,6 +122,8 @@ export default function Onboarding() {
   }
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
+  // Under 18 (lib/age-policy.js), "Pregnant or recently gave birth" is not offered.
+  const limits = limitsFor(useAgeBand(), LIMITS)
   // Answers from the last time, so "Change my answers" months later starts from what was said.
   // The limitations are never among them: they are not kept anywhere.
   // A first visit starts with nothing chosen: a highlighted answer nobody gave would lead.
@@ -218,7 +222,7 @@ export default function Onboarding() {
       {key === 'limits' && <>
         <p className="muted small iv-quiz-note">{t('Optional. Ticking something only makes the plan gentler. It is not saved anywhere.')}</p>
         <div className="iv-quiz-options" role="group" aria-labelledby={'iv-quiz-q-' + key}>
-          {LIMITS.map(l => <button key={l} type="button" role="checkbox" aria-checked={a.limits.includes(l)} data-option={l}
+          {limits.map(l => <button key={l} type="button" role="checkbox" aria-checked={a.limits.includes(l)} data-option={l}
             className={'iv-quiz-option' + (a.limits.includes(l) ? ' on' : '')} onClick={() => toggleLimit(l)}>
             <span className="iv-quiz-option-t">{LIMIT_COPY[l]()}</span>
             {a.limits.includes(l) && <Icon name="check" className="chev" />}

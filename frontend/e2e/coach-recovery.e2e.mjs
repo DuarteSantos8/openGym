@@ -79,7 +79,7 @@ test('a timed-out and then interrupted Coach request saves its plan once, on app
     }))
     await start()
     await api('register/password', 'POST', { name: 'coach-test', password: randomUUID() })
-    const state = sampleState({ week: { 1: ['r1'] } })
+    const state = sampleState({ ageBand: 'adult', week: { 1: ['r1'] } })
     state.coach.consent.version = 3
     await api('data', 'PUT', { state })
     const before = await training()
