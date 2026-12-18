@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
-import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setKeepVitals, allowBirthDate } from '../lib/health-sync.js'
+import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setKeepVitals, vitalsKept, allowBirthDate } from '../lib/health-sync.js'
 import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { serverVitalsDays } from '../lib/vitals.js'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
@@ -2350,7 +2350,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       {/* Vitals (v1.4.5, lib/vitals.js): what the Daily form card and the check-in use. Explained
           before the system's own dialog, which asks for each of the four on its own. */}
       {vitalsReadable(caps) && <Row icon="moon" iconTint="var(--indigo)" title={t('Sleep, resting heart rate, HRV and steps')}
-        subtitle={h.keepVitals && onServer
+        subtitle={vitalsKept(h) && onServer
           ? t('For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.')
           : onServer && vitalsOnServer
             ? t('For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.')
@@ -2367,7 +2367,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
           the profile, for the person's own API tokens and MCP (the Daily vitals category). */}
       {vitalsReadable(caps) && h.readVitals && onServer && <Row icon="cloud" iconTint="var(--indigo)" title={t('Keep my daily vitals on my server')}
         subtitle={t('So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.')}>
-        <Switch aria-label={t('Keep my daily vitals on my server')} checked={!!h.keepVitals} disabled={busy} onChange={v => (v ? keepVitals(true)() : askKeepOff())} />
+        <Switch aria-label={t('Keep my daily vitals on my server')} checked={vitalsKept(h)} disabled={busy} onChange={v => (v ? keepVitals(true)() : askKeepOff())} />
       </Row>}
       {/* Sport (v1.4.5, gm-hooks, lib/activities.js): runs, rides and matches other apps saved,
           as activities in the calendar and the recovery map. openGym's own workouts stay out. */}

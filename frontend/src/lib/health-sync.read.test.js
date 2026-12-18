@@ -577,6 +577,40 @@ describe('vitals (v1.4.5)', () => {
     expect(S.vitals['2026-10-15'].steps).toBe(6400)   // what is there stays, as the user's data
     expect((await hs.setKeepVitals(true, { getState, apply, now: NOW })).keepVitals).toBe(false)
   })
+  // The health file is the phone's and outlives a sign-out: the copy's switch and what it sent belong
+  // to the profile it was turned on for (vOwner). Another one, or none, sees it off and sends nothing.
+  it('sends nothing to a profile signed in after the one the copy was turned on for', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })   // the launch read stays parked
+    vi.setSystemTime(NOW)
+    let owner = 'https://gym.example|A'
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(file()).toMatchObject({ keepVitals: true, vOwner: owner, vSent: { '2026-10-15': { steps: 1200 } } })
+    expect(hs.vitalsKept(await hs.loadHealth())).toBe(true)
+    // Signed out, then B signs in on the same phone: the switch reads off, and no read puts anything in.
+    owner = null
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    expect(hs.vitalsKept(await hs.loadHealth())).toBe(false)
+    expect((await hs.setKeepVitals(true, { getState, apply, now: NOW + 60e3 })).keepVitals).toBe(false)
+    owner = 'https://gym.example|B'
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3 })
+    expect(S.vitals).toBeUndefined()
+    expect(hs.vitalsKept(await hs.loadHealth())).toBe(false)
+    // B turns it on: a first copy of its own, every day, not cut short by what A was sent.
+    await hs.setKeepVitals(true, { getState, apply, now: NOW + 4 * 60e3 })
+    expect(S.vitals['2026-10-15'].steps).toBe(1500)
+    expect(file()).toMatchObject({ keepVitals: true, vOwner: owner, vSent: { '2026-10-15': { steps: 1500 } } })
+    // Back to A: the copy is B's now, A's log gets nothing.
+    owner = 'https://gym.example|A'
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1800 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 7 * 60e3 })
+    expect(S.vitals).toBeUndefined()
+  })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
     expect((await hs.enableRead('vitals', getState, { apply })).reason).toBe('denied')

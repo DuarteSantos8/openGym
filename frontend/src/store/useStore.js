@@ -630,8 +630,10 @@ export const useStore = create((set, get) => {
   // A phone with its own Coach key runs its automatic reviews itself, while the app is open.
   initCoachSchedule(() => get())
   // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does; not
-  // while the tour's practice copy stands in (it would go with that copy).
-  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow(), () => !!sandbox)
+  // while the tour's practice copy stands in (it would go with that copy). The vitals' server copy is
+  // bound to the profile it was turned on for: the server and the account, as the stashes key them.
+  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow(), () => !!sandbox,
+    () => (get()?.user?.id ? stashKey(serverBase(), get().user.id) : null))
 
   // Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
   // restoreFromMirror takes the file back only for that account, and only while the two agree,

@@ -35,7 +35,7 @@ import { BODY_READS, VITAL_READS, ALL_CAPS, capsOf, canRead, readsFor, vitalsRea
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
 export const REFUSED_MAX = 50
-const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, keepVitals: false, vSent: null, readSport: false, sCursor: 0 }
+const OFF = { on: false, kcalAsked: false, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, keepVitals: false, vOwner: null, vSent: null, readSport: false, sCursor: 0 }
 
 // Wrapped in an object, as in rest-alert.js: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
@@ -64,7 +64,7 @@ export async function loadHealth() {
   const f = await readJsonFile(HEALTH_FILE)
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
   if (!f || typeof f !== 'object') return { ...OFF }
-  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals), vSent: f.vSent && typeof f.vSent === 'object' && !Array.isArray(f.vSent) ? f.vSent : null }
+  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals), vSent: f.vSent && typeof f.vSent === 'object' && !Array.isArray(f.vSent) ? f.vSent : null, vOwner: typeof f.vOwner === 'string' ? f.vOwner : null }
   return cached
 }
 const saveHealth = h => { cached = h; return writeJsonFile(HEALTH_FILE, h) }
@@ -73,8 +73,9 @@ const saveHealth = h => { cached = h; return writeJsonFile(HEALTH_FILE, h) }
 // starts from the file as it was and saves it back when done; a switch flipped meanwhile (a read or
 // the server copy of the vitals turned off) is the newer word, so a pass takes these from the
 // latest copy instead of writing its own stale ones back. `vSent` (what this phone last put in
-// S.vitals, lib/vitals.js) goes with the server copy's switch: off clears it.
-const CHOICES = ['on', 'readHr', 'readWeight', 'readBody', 'readVitals', 'keepVitals', 'readSport', 'vSent']
+// S.vitals, lib/vitals.js) goes with the server copy's switch: off clears it. `vOwner` is the profile
+// that switch was turned on for.
+const CHOICES = ['on', 'readHr', 'readWeight', 'readBody', 'readVitals', 'keepVitals', 'readSport', 'vSent', 'vOwner']
 async function savePass(h, own = []) {
   const latest = cached
   const out = { ...h }
@@ -93,6 +94,17 @@ async function saveChoice(out) {
   else cached = null
   throw Object.assign(new Error('The health file could not be saved'), { code: 'save' })
 }
+
+// Whose profile the server copy of the vitals is for (initHealthSync's `owner`: the server and the
+// account signed in, null when signed out). The file is the phone's and outlives a sign-out, so the
+// switch and what was sent (vSent) count only for the profile they
+// were set for: another one, or none, sees the copy off and has to turn it on itself. Used without
+// the store (this file's own tests) the key is '' and the copy is that one profile's.
+let ownerRef = null
+const profileKey = () => (ownerRef ? ownerRef() ?? null : '')
+const kept = h => !!(h && h.keepVitals && h.vOwner != null && h.vOwner === profileKey())
+/** Whether the vitals' server copy is on for the profile signed in now (Settings' switch). */
+export const vitalsKept = h => kept(h)
 
 /** { status: 'available' | 'update' | 'missing' | 'unsupported', granted, platform } */
 export async function healthStatus() {
@@ -289,12 +301,13 @@ export async function disableHealth({ removeWritten = false } = {}) {
 // Back in the foreground: a change synced from another device while the phone was away, or a
 // permission the user granted again in Health Connect's own settings, is picked up then.
 let started = false
-export function initHealthSync(getState, apply = null, saveNow = null, paused = null) {
+export function initHealthSync(getState, apply = null, saveNow = null, paused = null, owner = null) {
   if (!MOBILE || started) return
   started = true
   applyRef = apply
   saveNowRef = saveNow
   pausedRef = paused
+  ownerRef = owner
   import('@capacitor/app').then(({ App }) => {
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return
@@ -410,15 +423,17 @@ export async function disableRead(kind) {
 
 /**
  * The second vitals switch: keep the per-day summary on the profile's server as well (S.vitals,
- * lib/vitals.js), off by default. On puts the days this phone has into the log at once; off stops
- * that, and with `clear` also takes what was written off the server, every phone's days included
- * (a stamped removal marker, so the removal syncs). The choice is saved to the file before anything
- * else happens; when that fails it rejects and nothing changed. Resolves with the file's new content.
+ * lib/vitals.js), off by default, for the profile signed in now only (vOwner). On puts the days this
+ * phone has into the log at once; off stops that, and with `clear` also takes what was written off
+ * the server, every phone's days included (a stamped removal marker, so the removal syncs). The
+ * choice is saved to the file before anything else happens; when that fails it rejects and nothing
+ * changed. Resolves with the file's new content.
  */
 export async function setKeepVitals(on, { clear = false, getState = null, apply = null, saveNow = null, now = Date.now() } = {}) {
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
-  const keep = !!on && !!h.readVitals
+  const owner = profileKey()
+  const keep = !!on && !!h.readVitals && owner !== null
   const S = getState?.()
   const fn = apply || applyRef
   const opts = { now, today: isoOf(new Date(now)) }
@@ -427,17 +442,18 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   // next read makes the first copy again. Without a store to put them in, or during the tour, the
   // next read makes it.
   const first = keep && fn && S && !pausedRef?.() ? vitalsForServer(S.vitals, h.vitals, opts) : null
-  const out = { ...h, keepVitals: keep, vSent: null }
+  const out = { ...h, keepVitals: keep, vOwner: keep ? owner : null, vSent: null }
   await saveChoice(out)
   told(out)
   // The tour may have begun while the choice was saved: the copy would go with its practice copy.
-  if (first && !pausedRef?.()) {
+  // Another profile signed in meanwhile: the copy was not turned on for that one.
+  if (first && !pausedRef?.() && profileKey() === owner) {
     if (first.map) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
     // Not on disk: `sent` stays empty, and the next read makes the first copy again. Saved also when
     // no day moved: the log may hold them in memory only, from an earlier copy whose save failed.
     if (!(await durable(saveNow))) return cached || out
-    // Turned off again meanwhile: that off cleared `sent` and stays so.
-    if (!cached?.keepVitals) return cached || out
+    // Turned off again meanwhile, or another profile signed in: `sent` stays empty.
+    if (!kept(cached)) return cached || out
     const done = await savePass({ ...cached, vSent: first.sent }, ['vSent'])
     told(done)
     return done
@@ -561,14 +577,15 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
   // phone last put it in goes into the log, so it syncs like any other change. Nothing moved, nothing
   // is written: an unchanged read never goes back over another phone's day or over a removal. The
   // switch is taken from the latest copy, which a turn-off made while this pass ran has already set.
-  if (h.readVitals && (cached || h).keepVitals && vitalsReadable(await healthCaps())) {
+  // Bound to the profile signed in now (kept): checked after the wait, right before the change goes in.
+  if (h.readVitals && vitalsReadable(await healthCaps()) && kept(cached || h)) {
     const opts = { now, today: isoOf(new Date(now)), sent: h.vSent }
     let sent = null
     const put = apply(probe => { const r = vitalsForServer(probe.vitals, h.vitals, opts); sent = r.sent; return !!r.map },
       s => { const next = vitalsForServer(s.vitals, h.vitals, opts).map; if (next) s.vitals = next })
     // Recorded only once the log holds it on disk (see setKeepVitals), also when an earlier pass put
     // it in and that save failed: the log already holds it then, and `put` is false.
-    if (sent && !halted() && (JSON.stringify(sent) === JSON.stringify(h.vSent) || await durable(saveNow))) h.vSent = sent
+    if (sent && !halted() && (JSON.stringify(sent) === JSON.stringify(h.vSent) || await durable(saveNow)) && kept(cached || h)) h.vSent = sent
   }
 
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
@@ -594,7 +611,7 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
   h.readError = error
   // A pass runs on every save, a set tick included: one that found nothing new writes no file.
   if (Object.keys(h).some(k => h[k] !== was[k] && JSON.stringify(h[k]) !== JSON.stringify(was[k]))) {
-    h = await savePass(h, (cached || h).keepVitals ? ['vSent'] : [])
+    h = await savePass(h, kept(cached || h) ? ['vSent'] : [])
     told(h)
   }
   return h
