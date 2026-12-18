@@ -1883,4 +1883,18 @@ describe('get_vitals', () => {
     expect(call('get_vitals')).toMatchObject({ count: 0, entries: [], latest: null, note: expect.stringContaining('Keep my daily vitals on my server') })
     expect(() => call('get_vitals', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
   })
+  test('never reads back a day older than the 120 days, whatever from asks, nor one a removal took', () => {
+    // 2026-07-27 is today here: 2026-03-29 is the oldest day kept.
+    S.vitals = {
+      '2026-03-28': { steps: 1000, _ts: 1 }, '2026-03-29': { steps: 2000, _ts: 1 }, '2026-07-20': { steps: 3000, _ts: 1 },
+    }
+    _seedStateForTests(S)
+    expect(call('get_vitals').entries.map(e => e.date)).toEqual(['2026-03-29', '2026-07-20'])
+    expect(call('get_vitals', { from: '2026-01-01' }).entries.map(e => e.date)).toEqual(['2026-03-29', '2026-07-20'])
+    expect(call('get_vitals', { from: '2026-01-01' }).averages.steps).toBe(2500)
+    expect(call('get_vitals', { from: '2026-04-01' }).entries.map(e => e.date)).toEqual(['2026-07-20'])
+    S.vitals = { ...S.vitals, _clear: { _ts: 5 }, '2026-07-21': { steps: 4000, _ts: 6 } }
+    _seedStateForTests(S)
+    expect(call('get_vitals').entries.map(e => e.date)).toEqual(['2026-07-21'])
+  })
 })

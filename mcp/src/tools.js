@@ -658,7 +658,9 @@ export const getVitals = {
     if (from && to && from > to) { const e = new Error(t('from_after_to', { from, to })); e.code = 'EINVAL'; throw e }
     const S = getState()
     if (!S) return noState()
-    const entries = serverVitalsDays(S.vitals, { from: from || null, to: to || todayIso() }).map(x => {
+    // Never past the 120 days the phone keeps, whatever `from` asks: days a phone stopped copying
+    // and left on the server still age out of what is read back.
+    const entries = serverVitalsDays(S.vitals, { from: from || null, to: to || todayIso(), today: todayIso() }).map(x => {
       const e = { date: x.d }
       for (const [k, out] of Object.entries(VITAL_OUT)) if (x[k] != null) e[out] = x[k]
       if (x.hrvKind) e.hrv_kind = x.hrvKind
