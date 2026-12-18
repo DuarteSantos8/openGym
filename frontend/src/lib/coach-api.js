@@ -199,6 +199,9 @@ export const JOB_ERRORS = {
   // The refusal at enqueue when the process cannot drop privileges (api/coach/jobs.js). The same
   // words as api/coach/routes.js USER_ERROR.unprivileged; what to fix goes to the admin card.
   get unprivileged() { return t('The Coach is switched off on this instance for safety reasons.') },
+  // The age policy's refusal at enqueue (api/coach/jobs.js checkAccess, code 'age'): the Coach,
+  // like an account, starts at 16 (lib/age-policy.js). The app hides the Coach for 13 to 15 first.
+  get age() { return t('Accounts start at 16') },
   get internal() { return t('Something went wrong on the server.') }
 }
 

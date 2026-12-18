@@ -1,0 +1,12 @@
+/* The age question and the screens around it (components/AgeQuestion.jsx): a short column in the
+   middle of the screen, four big buttons, plain words. */
+.age-page{display:flex;flex-direction:column;justify-content:center;min-height:78vh;width:100%;max-width:440px;margin-inline:auto;text-align:center}
+.age-q{display:flex;flex-direction:column;gap:12px}
+.age-q h1,.age-q h3{margin:0}
+.age-q h1:focus,.age-q h3:focus{outline:none}
+.age-q-why{margin:0 0 6px;color:var(--label-2);line-height:var(--lh-small)}
+.age-q-list{display:flex;flex-direction:column;gap:10px}
+.age-q-list .btn,.age-q-do .btn{width:100%;justify-content:center}
+.age-q-list .btn{min-height:56px;font-size:var(--fs-body)}
+.age-q-do{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.age-q-note{margin:0;color:var(--label-2);line-height:var(--lh-small);text-align:start}

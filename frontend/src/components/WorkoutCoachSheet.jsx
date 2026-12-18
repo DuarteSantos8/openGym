@@ -13,6 +13,8 @@ import { fmtRest } from '../lib/duration.js'
 import { exTitle, appendLog } from '../lib/coach.js'
 import { useCoachStatus, requestAdapt, resolvePending, jobErrorText, isDeclined } from '../lib/coach-api.js'
 import { adaptFor, markAdaptStale, applyAdapt, adaptLogEntry } from '../lib/coach-adapt.js'
+import { canHaveAccount } from '../lib/age-policy.js'
+import { ageBandOf } from '../lib/use-age-band.js'
 import Icon from './Icon.jsx'
 import { Button, Check, TextField } from './ui.jsx'
 import '../coach.css'
@@ -173,7 +175,10 @@ export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null
 }
 
 /** Opens the sheet for the exercise at `entryIdx` of the running session, `reason` picked already
- *  when it is known (the swap picker's "Ask the Coach for a swap" opens on "Machine's taken"). */
+ *  when it is known (the swap picker's "Ask the Coach for a swap" opens on "Machine's taken").
+ *  Never for 13 to 15 (lib/age-policy.js): the Coach starts at 16. The menu entries are already
+ *  gone for them (lib/use-coach-gate.js); this is the same rule at the door. */
 export function workoutCoachSheet(entryIdx, reason = null) {
+  if (!canHaveAccount(ageBandOf(useStore.getState()))) return
   useUI.getState().openSheet(close => <WorkoutCoachSheet entryIdx={entryIdx} reason={reason} close={close} />)
 }

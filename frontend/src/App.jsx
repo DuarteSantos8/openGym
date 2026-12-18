@@ -50,6 +50,9 @@ import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
 import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
+import { AgeQuestion, AgePage, YoungAccountNotice } from './components/AgeQuestion.jsx'
+import { effectiveBand } from './lib/age-policy.js'
+import { persistStorage } from './lib/backup-nudge.js'
 import FirstRep from './first-rep/FirstRep.jsx'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
@@ -188,6 +191,12 @@ function Shell() {
     }).catch(() => {})
   }, [user?.admin])
   const isGuest = useStore(s => s.isGuest())
+  // The age band (lib/age-policy.js): the account's while signed in, this device's otherwise.
+  const ageDevice = useStore(s => s.ageDevice)
+  const ageBand = effectiveBand({ state: S.ageBand, device: ageDevice, signedIn: !!user })
+  // "Under 13" picked in Settings → Account → Age range: this session stops at that screen until
+  // another answer is given (lib/age-policy.js STOP_KEY). Nothing about it is stored in the profile.
+  const ageStop = useUI(s => s.ageStop)
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
   const lastEditPath = useRef(loc.pathname)
@@ -274,10 +283,11 @@ function Shell() {
   const linkCode = useStore(s => s.linkCode)
   const linkOffered = useRef(false)
   useEffect(() => {
-    if (!ready || !linkCode || linkOffered.current) return
+    // Accounts start at 16: on a device that answered 13 to 15 the code is not offered.
+    if (!ready || !linkCode || linkOffered.current || ageBand === 'young' || ageStop) return
     linkOffered.current = true
     openDeviceLinkRedeem()
-  }, [ready, linkCode])
+  }, [ready, linkCode, ageBand, ageStop])
   useEffect(() => {
     const onScroll = () => {
       // Modals pins the body while a sheet is open; scrollY is 0 then, not a position.
@@ -365,6 +375,40 @@ function Shell() {
   const noTabs = inWorkout || loc.pathname === '/coach'
 
   const authed = user || isGuest
+  // The age question before the app goes on (lib/age-policy.js, components/AgeQuestion.jsx): once
+  // for a profile that has no band. Signed in, that is the account's own band only: a device
+  // answer never stands in for an account, so an account from before the rule is asked here even
+  // where this device answered for someone else. Not in the demo, which has no accounts and only
+  // example data. Signed in with a band of 13 to 15 (an account from before the rule, or a band
+  // changed since), the app explains that accounts start at 16 instead, and keeps only Account
+  // settings open for backup, sign-out and deletion. Neither takes the screen from the
+  // workout in progress itself (/workout while S.active): there they wait until it is finished,
+  // discarded or left. Every other route stays gated while a workout runs, so a running workout
+  // is no way around them.
+  const [ageAgain, setAgeAgain] = useState(false)
+  // An account just made on the first screen: its band is on the way (startAgeCarry), not asked.
+  const ageCarry = useStore(s => s.ageCarry)
+  const carrying = !!user && ageCarry?.uid === user.id
+  const ageWait = !ready || DEMO
+  const ageAsk = !!authed && !ageWait && !carrying && (!ageBand || ageAgain)
+  // Not while that band is on the way either: a guest copy pushed into the new account may say
+  // 13 to 15 until the answer given for the account lands.
+  const youngAccount = !!user && !ageWait && !carrying && ageBand === 'young'
+  // Under 13 (see ageStop): every route, the running workout's too, and the Cloud account screen.
+  // The workout is not lost: it stays in S.active for whoever answers next. Only another answer
+  // lifts it, never a swipe or Back, and the old band is not used meanwhile.
+  const ageStopped = !!authed && ageStop
+  // Even on the permitted account-exit screen, the normal app chrome and setup stay gated.
+  // Only the running workout's own screen is exempt.
+  const ageGate = ageStopped || (!inWorkout && (ageAsk || youngAccount))
+  // Signed in, the answer is the account's alone. A guest answering here answers for the guest
+  // profile loaded, deliberately, so it goes to the device and that profile. (Only the first
+  // screen's "Not you, or picked the wrong age?" leaves the profile alone, see views/Login.jsx.)
+  const ageAnswer = band => { setAgeAgain(false); useStore.getState().setAgeBand(band, { device: !user }) }
+  const stopAnswer = band => { useUI.getState().setAgeStop(false); ageAnswer(band) }
+  // Ask the browser once to keep this site's storage, so the training on this device is not the
+  // first thing cleared when space runs low. Never awaited (lib/backup-nudge.js).
+  useEffect(() => { if (ready && authed && !DEMO) persistStorage() }, [ready, !!authed])
   const inApp = !!authed
   useLayoutEffect(() => {
     if (!inApp) return
@@ -388,7 +432,7 @@ function Shell() {
   // screen settles (lib/tour-offer.js): never over a sheet, a dialog or a workout, never right
   // after a tap, and only once the copy is the account's own.
   const tour = useTour()
-  const setupDone = authed && ready
+  const setupDone = authed && ready && !ageAsk && !youngAccount && !ageStopped
   // A tapped NFC sticker (components/Nfc.jsx): one that opened the app waits for the setup.
   useNfcTagLinks(setupDone)
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
@@ -416,9 +460,10 @@ function Shell() {
   // to approve signing in here (ADR 0013), which by definition happens before they are in.
   // Deep links, sign-in callbacks, the demo and restored sessions keep their normal route.
   const entrance = !authed && !DEMO && !loc.search && ['/', '/home'].includes(loc.pathname) && !hasProviderReturn
-  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? (
-    entrance ? <FirstRep><Login /></FirstRep> : <Login />
-  ) : (
+  const view = l => (ageStopped ? <AgePage><AgeQuestion key="stopped" stopped onAnswer={stopAnswer} /></AgePage>
+    : CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? (entrance ? <FirstRep><Login /></FirstRep> : <Login />) : ageAsk && !(l.pathname === '/workout' && S.active)
+    ? <AgePage><AgeQuestion onAnswer={ageAnswer} onUnder13={() => useUI.getState().setAgeStop(true)} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
+    : youngAccount && l.pathname !== '/settings/account' && !(l.pathname === '/workout' && S.active) ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
@@ -466,8 +511,8 @@ function Shell() {
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))
-  const showPreview = !!preview && preview !== loc.pathname && authed
-  const hasToolbar = path => authed && !tour && path !== '/coach' &&
+  const showPreview = !!preview && preview !== loc.pathname && authed && !ageAsk && !youngAccount && !ageStopped
+  const hasToolbar = path => authed && !ageGate && !tour && path !== '/coach' &&
     !(path === '/workout' && S.active) && path !== '/start' && !path.startsWith('/connect/')
 
   return (
@@ -486,15 +531,15 @@ function Shell() {
           would ride along with the page for the length of it. Decides for itself when to show —
           including on the sign-in screen, when the server has just ended the session. */}
       <SyncBanner />
-      {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
-      {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
+      {!noTabs && !ageGate && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
+      {!noTabs && !ageGate && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.js): opened from its card in the workout. */}
       <CircuitPlayer />
       <Modals />
       <Toast />
       <TimerFlash />
-      {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
+      {tour && authed && !ageGate && <Suspense fallback={null}><Tour /></Suspense>}
       {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
           over a running workout or the first-launch screens. */}
       {authed && !(loc.pathname === '/tools' && new URLSearchParams(loc.search).has('repbuddy')) && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}

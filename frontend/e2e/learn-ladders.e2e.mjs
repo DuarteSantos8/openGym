@@ -118,7 +118,7 @@ test('Learn marks a rung reached after saving a workout through the UI', async (
       id: `practice-press-${i}`, n, bp: 'chest', primaries: ['chest'], custom: true,
     }))
     Object.assign(state, {
-      customEx, gifSize: 'off', lang: 'en', langAuto: false, workoutView: 'list',
+      customEx, weighIn: false, gifSize: 'off', lang: 'en', langAuto: false, workoutView: 'list',
       ladders: [{ id: 'practice-press', name: 'Practice ladder', steps: customEx.map(ex => ex.id) }],
       routines: [{ id: 'ladder-practice', name: 'Ladder practice', emoji: 'dumbbell', ex: [
         { id: customEx[1].id, sets: 2, reps: 5, mode: 'reps', weight: 0, bodyweight: true },
@@ -143,7 +143,6 @@ test('Learn marks a rung reached after saving a workout through the UI', async (
 
   await openRoute(page, '/workout')
   await click(page.getByText('Ladder practice', { exact: true }))
-  await page.getByRole('button', { name: 'Start without weighing in' }).click()
   await expect(page.getByText('Practice press', { exact: true }).first()).toBeVisible()
   const set = page.getByRole('checkbox', { name: 'Set 1 done, Practice press', exact: true })
   await expect(set).not.toBeChecked()

@@ -11,6 +11,7 @@ import { REST_MAX } from '../lib/duration.js'
 import { COUNT_IN_SEC, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
+import { readStop, writeStop } from '../lib/age-policy.js'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
 // next and how to start it (bindAuto, views/Workout.jsx), this store runs the clocks. Without the
@@ -273,6 +274,11 @@ function endTone(enabled, kind, at = 0) {
   chime(enabled, kind); return
 }
 
+// This tab's sessionStorage, or nothing where there is none (tests without a DOM, private modes).
+function sessionStore() {
+  try { return typeof sessionStorage !== 'undefined' ? sessionStorage : null } catch { return null }
+}
+
 export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
   toastMsg: '',
@@ -290,6 +296,14 @@ export const useUI = create((set, get) => ({
   autoSay: '',         // what the count-in last said, for a screen reader (RestTimer.jsx, a polite live region)
   timerFlashId: 0,     // changing the id retriggers the theme-blink visual alert
   bindAuto(h) { return bindAuto(h) },   // the workout screen's hooks for holds that run themselves
+
+  // "Under 13" picked in Settings → Account → Age range (lib/age-policy.js STOP_KEY): App.jsx shows
+  // the stop screen over every route until another answer is given. Session-only, never synced.
+  ageStop: readStop(sessionStore()),
+  setAgeStop(on) {
+    writeStop(sessionStore(), !!on)
+    set({ ageStop: !!on })
+  },
 
   flashTimer() {
     if (!useStore.getState().S.timerFlash) return

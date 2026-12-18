@@ -22,13 +22,15 @@ const USER_ERROR = {
   busy: 'the Coach is already thinking about your training',
   cap: 'the Coach is taking a rest day, try again tomorrow',
   consent: 'the Coach needs your go-ahead first',
+  // The age policy (jobs.js checkAccess): the same words and class as server.js AGE_REFUSAL.
+  age: 'this needs someone aged 16 or older',
   // Verbatim, because it tells the user the one thing that resolves it and names who resolves
   // it. A vaguer message here turns into a support question for the person running the box.
   shared: cfgStore.SHARED_ACCOUNT_REFUSAL,
   unprivileged: 'the Coach is switched off on this instance for safety reasons'
 };
 const hostOf = url => { try { return url ? new URL(url).host : null; } catch { return null; } };
-const HTTP_FOR = { off: 503, busy: 409, cap: 429, consent: 403, shared: 409, unprivileged: 503 };
+const HTTP_FOR = { off: 503, busy: 409, cap: 429, consent: 403, age: 403, shared: 409, unprivileged: 503 };
 
 // The one Sign in with ChatGPT in flight (admin only, ten-minute window: chatgpt-plan.js).
 let chatgptPending = null;
@@ -172,7 +174,8 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
     },
 
     /* How this profile sits against everyone else on the instance who opted in: medians only,
-       at least three people, and nothing for a profile that does not share itself. */
+       at least three people, and nothing for a profile that does not share itself or is 13 to 15
+       (cohort.js). */
     'GET /api/coach/cohort': async (req, res) => {
       const user = guard(req, res); if (!user) return;
       if (!cfgStore.load().community) return json(res, 200, { ok: false, enabled: false });
@@ -181,12 +184,21 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
     'POST /api/coach/cohort/share': async (req, res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
+      // The age policy: a 13 to 15 profile may stop sharing but never start (see jobs.checkAccess).
+      if (body.share && jobs.readState(user.id)?.ageBand === 'young') {
+        return json(res, 403, { error: USER_ERROR.age, code: 'age' });
+      }
       json(res, 200, { ok: true, sharing: jobs.setShare(user.id, !!body.share) });
     },
 
     'POST /api/coach/pending/resolve': async (req, res) => {
       const user = guard(req, res); if (!user) return;
       const body = await readBody(req);
+      // The age policy (see jobs.checkAccess): a 13 to 15 profile may reject or dismiss what the
+      // Coach held, which only clears it, but never accept it.
+      if (Array.isArray(body.accepted) && body.accepted.length && jobs.readState(user.id)?.ageBand === 'young') {
+        return json(res, 403, { error: USER_ERROR.age, code: 'age' });
+      }
       json(res, 200, jobs.resolvePending(user.id, {
         accepted: Array.isArray(body.accepted) ? body.accepted : [],
         rejected: Array.isArray(body.rejected) ? body.rejected : [],

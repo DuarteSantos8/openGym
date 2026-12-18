@@ -19,6 +19,7 @@ let host, root, original
 beforeEach(() => {
   original = useStore.getState()
   localStorage.setItem('gym_guest', '1')
+  useStore.setState({ ageDevice: 'adult' })   // the age question answered on this device (lib/age-policy.js)
   window.location.hash = '#/workout'
   window.scrollTo = vi.fn()
   const S = structuredClone(DEF)

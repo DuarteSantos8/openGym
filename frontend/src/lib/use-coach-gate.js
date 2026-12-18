@@ -8,6 +8,7 @@ import { useStore } from '../store/useStore.js'
 import { coachAvailable } from './coach.js'
 import { DEMO } from './demo.js'
 import { isOn } from './modules.js'
+import { ageBandOf } from './use-age-band.js'
 
 /** `{ known, ok }`: `ok` the Coach is available; `known` the answer is final for this session. */
 export function useCoachGate() {
@@ -17,7 +18,10 @@ export function useCoachGate() {
   const ready = useStore(s => s.ready)
   // Settings → Modules: the AI Coach switched off is no Coach anywhere, as if it were not set up.
   const coachOn = useStore(s => isOn(s.S, 'coach'))
-  const ok = coachOn && coachAvailable(config, user, { demo: DEMO, mobile: false, coachMode })
+  // The age band (lib/age-policy.js): the Coach starts at 16, so 13 to 15 gets no Coach from any
+  // screen that asks here, the running workout's exercise menu included (views/Workout.jsx).
+  const band = useStore(ageBandOf)
+  const ok = coachOn && coachAvailable(config, user, { demo: DEMO, mobile: false, coachMode, band })
   const fresh = !user || !!(config && 'coach' in config)
   const [asked, setAsked] = useState(false)
   useEffect(() => {

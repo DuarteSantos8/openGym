@@ -5,7 +5,24 @@ import { test as base, expect } from '@playwright/test'
 
 const LOCAL = new Set(['localhost', '127.0.0.1'])
 
+/**
+ * Answer the age question (lib/age-policy.js) on every page of `context` before the app loads, as
+ * this device's own answer: the specs that are not about age see the app as an adult does, the
+ * way it was before the question existed. A device that answered already keeps its answer.
+ */
+export async function answerAge(context, band = 'adult') {
+  await context.addInitScript(b => {
+    try { if (!localStorage.getItem('gym_age_band')) localStorage.setItem('gym_age_band', b) } catch { /* no storage: the question shows */ }
+  }, band)
+}
+
 export const test = base.extend({
+  // 'adult' by default; test.use({ ageBand: null }) leaves the question to the test.
+  ageBand: ['adult', { option: true }],
+  answeredAge: [async ({ context, ageBand }, use) => {
+    if (ageBand) await answerAge(context, ageBand)
+    await use()
+  }, { auto: true }],
   guard: [async ({ page }, use) => {
     const external = [], thrown = []
     page.on('request', r => {
