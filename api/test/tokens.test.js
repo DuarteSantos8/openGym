@@ -356,3 +356,22 @@ test('plan previews see the density timer without permission to edit settings', 
   assert.equal('restSec' in scopedState(S, { measurements: 'view' }), false);
   assert.equal('restSec' in scopedState(S, {}), false);
 });
+
+test('token vitals synchronize changed and cleared days while preserving unedited clocks', () => {
+  const future = Date.now() + 60000;
+  const first = '2026-11-01', removed = '2026-11-02', kept = '2026-11-03', added = '2026-11-04';
+  const S = { vitals: {
+    [first]: { rhr: 55, _ts: future }, [removed]: { steps: 400, _ts: future },
+    [kept]: { sleepMin: 420, _ts: 100 },
+  } };
+  const sent = { vitals: { [first]: { rhr: 60 }, [kept]: { sleepMin: 420 }, [added]: { hrv: 20, _ts: 1 } } };
+  const scopes = { measurements: 'apply' };
+  const result = mergeScoped(S, sent, scopes);
+  assert.deepEqual(result.keys, ['vitals']);
+  assert.deepEqual(result.next.vitals[first], { rhr: 60, _ts: future + 1 });
+  assert.deepEqual(result.next.vitals[removed], { _ts: future + 1 });
+  assert.deepEqual(result.next.vitals[kept], S.vitals[kept]);
+  assert.ok(result.next.vitals[added]._ts > 1);
+  assert.deepEqual(mergeScoped(result.next, sent, scopes).keys, []);
+  assert.deepEqual(S.vitals[first], { rhr: 55, _ts: future });
+});
