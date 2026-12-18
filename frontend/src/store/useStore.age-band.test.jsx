@@ -50,6 +50,16 @@ describe('setAgeBand', () => {
     for (const id of ['body', 'nutrition', 'community', 'motivation']) expect(isOn(S(), id), id).toBe(false)
   })
 
+  it.each(['teen', 'young'])('applies untouched teen defaults when an adult answer is corrected to %s', band => {
+    useStore.getState().setAgeBand('adult')
+    useStore.getState().update(s => { s.modules = { ...s.modules, body: true } })
+    useStore.getState().setAgeBand(band)
+    expect(S().experience).toBe('beginner')
+    expect(S().weighIn).toBe(false)
+    expect(isOn(S(), 'community')).toBe(false)
+    expect(isOn(S(), 'body')).toBe(true)
+  })
+
   it('the teen defaults come once: a later change of band, or a module turned back on, is left alone', () => {
     useStore.getState().setAgeBand('young')
     useStore.getState().update(s => { s.modules = { ...s.modules, body: true } })

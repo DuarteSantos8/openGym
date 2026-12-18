@@ -104,6 +104,13 @@ it('an account with no band and a workout left running is asked everywhere but t
   expect(asked()).toBe(false)
   await open('/home')
   expect(asked()).toBe(true)
+  await act(async () => host.querySelector('[data-answer="under13"]').click())
+  expect(host.querySelector('[data-age="stop"]')).not.toBeNull()
+  expect(sessionStorage.getItem(STOP_KEY)).toBe('1')
+  await open('/workout')
+  expect(host.querySelector('[data-age="stop"]')).not.toBeNull()
+  expect(useStore.getState().S.active).toBeTruthy()
+  expect(useStore.getState().S.ageBand).toBeUndefined()
 })
 
 it('while a new account\'s band is on its way, a 13 to 15 guest copy pushed into it shows no notice', async () => {

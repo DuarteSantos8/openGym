@@ -467,9 +467,9 @@ function Shell() {
   // to approve signing in here (ADR 0013), which by definition happens before they are in.
   // Deep links, sign-in callbacks, the demo and restored sessions keep their normal route.
   const entrance = !authed && !DEMO && !loc.search && ['/', '/home'].includes(loc.pathname) && !hasProviderReturn
-  const view = l => (ageStopped ? <AgePage><AgeQuestion stopped onAnswer={stopAnswer} /></AgePage>
+  const view = l => (ageStopped ? <AgePage><AgeQuestion key="stopped" stopped onAnswer={stopAnswer} /></AgePage>
     : CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? (entrance ? <FirstRep><Login /></FirstRep> : <Login />) : ageAsk && !(l.pathname === '/workout' && S.active)
-    ? <AgePage><AgeQuestion onAnswer={ageAnswer} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
+    ? <AgePage><AgeQuestion onAnswer={ageAnswer} onUnder13={() => useUI.getState().setAgeStop(true)} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
     : youngAccount && l.pathname !== '/settings/account' && !(l.pathname === '/workout' && S.active) ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />

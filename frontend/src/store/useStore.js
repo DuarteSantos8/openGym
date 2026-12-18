@@ -1841,10 +1841,10 @@ export const useStore = create((set, get) => {
       if (!profile) return
       const S = get().S
       if (S.ageBand === band) return
-      const first = !isBand(S.ageBand)
+      const enteringTeenBand = isUnder18(band) && !isUnder18(S.ageBand)
       get().update(s => {
         s.ageBand = band
-        if (first && isUnder18(band)) applyTeenDefaults(s, { fresh: !hasData(s) })
+        if (enteringTeenBand) applyTeenDefaults(s, { fresh: !hasData(s) })
       })
     },
     // An account made on this device's first screen takes the band answered there, and only that
