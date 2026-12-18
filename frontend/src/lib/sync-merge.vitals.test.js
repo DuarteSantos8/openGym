@@ -131,6 +131,19 @@ describe('S.vitals in the sync', () => {
     const x = { ...S, vitals: { [day]: a } }, y = { ...S, vitals: { [day]: b } }
     expect(mergeStates(x, y).vitals).toEqual(mergeStates(y, x).vitals)
   })
+  // A phone whose clock runs behind a removal it has already received: the numbers it puts in take
+  // the change's time (stampChange), after the marker, so the marker does not take them back off.
+  it('a number put in after a removal seen from a clock ahead stays', () => {
+    const { S } = shared()
+    const cleared = edit(S, s => { s.vitals = vitalsCleared(s.vitals, 5000) }, 5000)
+    const B = edit(cleared, s => { s.vitals = vitalsForServer(s.vitals, { days: { [day]: { steps: 1500 } } }, { now: 4000, today }).map }, 4000)
+    expect(B.vitals[day]).toEqual({ steps: 1500, _f: { steps: 5001 }, _ts: 5001 })
+    expect(serverVitalsDays(settleVitals(clone(B.vitals), today))).toEqual([{ d: day, steps: 1500 }])
+    // Only what the change wrote moves; a number it left alone keeps its own stamp.
+    const C = edit(B, s => { s.vitals = vitalsForServer(s.vitals, { days: { [day]: { sleepMin: 410, steps: 1500 } } }, { now: 4100, today, sent: { [day]: { steps: 1500 } } }).map }, 4100)
+    expect(C.vitals[day]._f).toEqual({ steps: 5001, sleepMin: 5002 })
+    expect(serverVitalsDays(mergeStates(C, cleared).vitals)).toEqual([{ d: day, sleepMin: 410, steps: 1500 }])
+  })
   it('an offline phone that changes one number after a removal does not bring the others back', () => {
     const { S, sent } = shared()
     const A = edit(S, s => { s.vitals = vitalsCleared(s.vitals, 3000) }, 3000)

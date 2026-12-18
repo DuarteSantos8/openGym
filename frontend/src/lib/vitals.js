@@ -208,8 +208,9 @@ const sameDay = (a, b) => {
  * phone's does not put its unchanged copy back over that one, nor back over a removal. Null `sent`
  * is the first copy, when the switch is turned on: every day goes in. A day's numbers go in over
  * what the day already holds, field by field, so a phone without a sleep tracker leaves another's
- * sleep in place. A number that changed is stamped `now` (the day's `_f`), the others keep their
- * stamps; a day where nothing changed keeps its entry as it was.
+ * sleep in place. A number that changed is stamped `now` (the day's `_f`; the store's update lifts
+ * it to the change's time, sync-merge.ts stampChange), the others keep their stamps; a day where
+ * nothing changed keeps its entry as it was.
  * Days older than VITALS_KEEP_DAYS before `today` go, and so do days the removal marker took.
  * Returns { map: the new S.vitals, or null when it would be the same as `cur`, sent: the new record }.
  */

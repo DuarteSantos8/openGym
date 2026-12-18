@@ -525,6 +525,19 @@ export function mergeVitalsDay(a: unknown, b: unknown): unknown {
   out._ts = Math.max(stampOf(a), stampOf(b))
   return out
 }
+// The `_f` of vitals day `v` with every number that differs from day `old` (value, hrvKind or
+// stamp) stamped `now`; null when none does.
+function vitalsRestamped(old: unknown, v: Bag, now: number): Bag | null {
+  const f: Bag = { ...(v._f as Bag) }
+  const o: Bag = isMap(old) ? old : {}
+  let moved = false
+  for (const k of VITALS_FIELDS) {
+    if (!(k in v)) continue
+    const kept = k in o && o[k] === v[k] && (k !== 'hrv' || o.hrvKind === v.hrvKind) && vitalsFieldStamp(o, k) === vitalsFieldStamp(v, k)
+    if (!kept) { f[k] = now; moved = true }
+  }
+  return moved ? f : null
+}
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 /** The day `n` days before the ISO day `today`, as an ISO day. */
 export const isoDaysBefore = (today: string, n: number): string =>
@@ -1276,11 +1289,18 @@ export function stampChange(prev: SyncDoc | null | undefined, next: SyncDoc | nu
     stampEntry(old, w, now)
   }
   // Settings maps whose entries carry their own stamp (mergeStampedMap): an entry the change
-  // re-stamped takes the change's time.
+  // re-stamped takes the change's time. A vitals day's numbers the change wrote take it too (their
+  // `_f`), so none stays stamped before a removal or edit this copy has already seen; the numbers
+  // it left alone keep theirs.
   for (const f of STAMPED_MAPS) {
     const p = isMap(prev?.[f]) ? prev[f] : {}, n = isMap(next[f]) ? next[f] : null
     if (!n) continue
-    for (const [k, v] of Object.entries(n)) if (isMap(v) && v._ts != null && stampOf(v) !== stampOf(p[k])) v._ts = now
+    for (const [k, v] of Object.entries(n)) {
+      if (!isMap(v) || v._ts == null) continue
+      // A vitals day keeps the latest of its numbers' stamps as `_ts`, which can be the one it had.
+      const moved = f === 'vitals' && isMap(v._f) ? vitalsRestamped(p[k], v, now) : null
+      if (moved) { v._f = moved; v._ts = now } else if (stampOf(v) !== stampOf(p[k])) v._ts = now
+    }
   }
   // A weigh-in the change logged or corrected (its `t` moved): the newer entry of a day wins the
   // merge (mergeBodyweight), so it takes the change's time like any other stamp. One whose weight
