@@ -249,6 +249,8 @@ const readable = (k, scopes) => {
   const c = keyClass(k);
   if (c === false) return false;
   if (c === 'book' || c === 'display') return readsAnything(scopes);
+  // preview_session uses the global timer when a density lift has no override.
+  if (k === 'restSec' && allows(scopes, 'plans', 'view')) return true;
   if (c === 'setting') return allows(scopes, 'settings', 'view');
   return (Array.isArray(c) ? c : c.ro).some(id => allows(scopes, id, 'view'));
 };

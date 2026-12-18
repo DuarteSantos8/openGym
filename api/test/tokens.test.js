@@ -343,3 +343,16 @@ test('settings are written with settings:apply, checked against the schema first
   assert.deepEqual(mergeScoped(M, { customMeasurements: [], measurements: [{ d: '2026-11-01', other: [] }] }, { measurements: 'apply' }).keys, ['customMeasurements', 'measurements']);
   assert.deepEqual(mergeScoped(M, { measurements: [{ d: '2026-11-01', other: [] }], customMeasurements: [] }, { measurements: 'apply' }).keys, ['measurements', 'customMeasurements']);
 });
+
+test('plan previews see the density timer without permission to edit settings', () => {
+  const S = { ...doc(), restSec: 60, theme: 'dark' };
+  for (const scopes of [{ plans: 'view' }, { plans: 'apply', workouts: 'view' }]) {
+    const preview = scopedState(S, scopes);
+    assert.equal(preview.restSec, 60);
+    assert.equal('theme' in preview, false);
+    assert.deepEqual(mergeScoped(S, { restSec: 60 }, scopes).keys, []);
+    assert.throws(() => mergeScoped(S, { restSec: 75 }, scopes), e => e.status === 403 && e.code === 'scope');
+  }
+  assert.equal('restSec' in scopedState(S, { measurements: 'view' }), false);
+  assert.equal('restSec' in scopedState(S, {}), false);
+});
