@@ -57,8 +57,16 @@ test('Add-ons cards reflow at twice the normal text size', async ({ page }) => {
 test('studio keeps recording optional and replays a saved clip in its own profile', async ({ page, browserName }) => {
   // Only Chromium has Playwright's synthetic camera and video encoder in this matrix.
   test.skip(browserName !== 'chromium', 'requires a synthetic camera')
-  test.setTimeout(90_000)
+  // Two real recordings, encoder shutdown and three reloads share this deadline.
+  test.setTimeout(150_000)
   await page.goto('/kinelab/index.html')
+  // Exercise real capture, encoding and replay within the CPU budget of a hosted runner.
+  await page.locator('#open-settings').click()
+  await page.locator('#cfg-camera-res').selectOption('480p')
+  await page.locator('#close-settings').click()
+  await page.locator('.advanced-controls > summary').click()
+  await page.locator('#model-choice').selectOption('lite')
+  await page.locator('#precision-mode').selectOption('adaptive')
   await page.locator('#start-button').click()
   const record = page.locator('#record-button')
   const video = page.locator('#include-video')
