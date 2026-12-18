@@ -42,6 +42,14 @@ export function database(env, fetchImpl) {
   }
   const must = res => { if (!res.ok) throw new Error('database ' + res.status); return res }
   return {
+    async confirmWebhookLease(user, owner, expiresAt, signal) {
+      const filter = `user_id=eq.${q(user)}&operation_id=eq.${q(owner)}&expires_at=gt.now`
+      const response = must(await call('PATCH', `billing_operations?${filter}&select=operation_id`, {
+        body: { expires_at: expiresAt }, prefer: 'return=representation', signal,
+      }))
+      const rows = await response.json()
+      return rows.length === 1 && rows[0].operation_id === owner
+    },
     async applyStripe(user, operation, customer, rows) {
       await must(await call('POST', 'rpc/apply_stripe_snapshot', {
         body: { p_user: user, p_operation: operation, p_customer: customer, p_rows: rows },

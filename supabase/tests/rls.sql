@@ -122,6 +122,9 @@ declare
   item jsonb := jsonb_build_object('id','sub_B','status','active','price_id','price_test',
     'current_period_end',now() + interval '2 days','payment_pending',true);
 begin
+  update public.billing_operations set expires_at = now() + interval '10 minutes'
+    where user_id = uid and operation_id = owner_id and expires_at > 'now'::timestamptz;
+  perform pg_temp.expect(found, 'the service can confirm its own webhook reservation');
   perform public.apply_stripe_snapshot(uid, owner_id, 'cus_B', jsonb_build_array(item));
   perform pg_temp.expect(not exists(select from public.entitlements where user_id = uid and source = 'stripe'), 'processing invoice grants nothing');
   item := item || '{"payment_pending":false}'::jsonb;
