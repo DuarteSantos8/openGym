@@ -256,7 +256,8 @@ const HANDLED = /^(checkout\.session\.(completed|async_payment_succeeded|async_p
  * is written down first; one already finished answers 200 without acting, one written down but
  * not finished (a crash half way) is done again, which is safe because the work is "make the rows
  * match Stripe", not "apply this change". Stripe is re-read every time, so events that arrive
- * out of order end in the same place. A failure answers 500 and Stripe sends the event again.
+ * out of order end in the same place. Brief lock contention waits here. Persistent contention
+ * returns 503 without marking the event processed, so Stripe can deliver it again.
  */
 export async function stripeWebhook(req, env, fetchImpl = fetch, nowSec = Math.floor(Date.now() / 1000), verify = verifyStripeEvent) {
   if (req.method !== 'POST') return new Response('method', { status: 405 })
@@ -277,7 +278,7 @@ export async function stripeWebhook(req, env, fetchImpl = fetch, nowSec = Math.f
   let outcome = 'ignored'
   if (HANDLED.test(event.type)) {
     const subId = subscriptionIdOf(event)
-    if (subId) outcome = await syncSubscription(subId, env, fetchImpl, db, event.data.object)
+    if (subId) outcome = await syncSubscription(subId, env, fetchImpl, db, event.data.object, { waitForLease: true })
     if (outcome instanceof Response || outcome === 'conflict') {
       return fail(env, 503, outcome === 'conflict' ? 'billing_review' : 'billing_in_progress')
     }

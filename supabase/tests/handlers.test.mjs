@@ -590,13 +590,53 @@ test('delayed Checkout resolves from Stripe, including failures and stale events
   assert.equal(w.table('entitlements').length, 0)
 })
 
-test('a concurrent synchronization waits for a retry and cannot apply a stale snapshot', async () => {
+test('overlapping Stripe deliveries finish on their first request and read the latest paid state', async () => {
+  const w = world()
+  const sub = w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
+  w.table('customers').push({ user_id: A, stripe_customer_id: sub.customer })
+  const link = { customer: sub.customer, subscription: sub.id }
+  const events = [
+    { id: 'evt_sub', type: 'customer.subscription.created', data: { object: structuredClone(sub) } },
+    { id: 'evt_invoice', type: 'invoice.paid', data: { object: link } },
+    { id: 'evt_checkout', type: 'checkout.session.completed', data: { object: link } },
+  ]
+  // Hold the first Stripe read until both other handlers have actually lost a lease race.
+  const provider = w.fetchImpl
+  let collisions = 0, release
+  const blocked = new Promise(resolve => { release = resolve })
+  w.fetchImpl = async (url, init) => {
+    if (String(url).includes('/v1/subscriptions/sub_1')) await blocked
+    const res = await provider(url, init)
+    if (String(url).endsWith('/billing_operations') && init.method === 'POST' && res.status === 409) {
+      if (++collisions === 2) {
+        sub.cancel_at_period_end = true
+        release()
+      }
+    }
+    return res
+  }
+  const timeout = setTimeout(release, 2500)
+  const results = await Promise.all(events.map(e => hook(w, e))).finally(() => clearTimeout(timeout))
+  assert.ok(collisions >= 2)
+  assert.deepEqual(results.map(r => r.status), [200, 200, 200])
+  assert.equal(w.table('webhook_events').filter(e => e.processed_at).length, 3)
+  assert.equal(w.table('subscriptions').length, 1)
+  assert.equal(w.table('subscriptions')[0].cancel_at_period_end, true)
+  assert.equal(w.table('entitlements').length, 1)
+  assert.equal(w.table('billing_operations').length, 0)
+  assert.equal((await (await hook(w, events[2])).json()).duplicate, true)
+})
+
+test('a persistent lock remains retryable and cannot apply a stale snapshot', async () => {
   const w = world()
   w.stripe.subscriptions.sub_1 = stripeSub('sub_1', 'active')
   w.table('billing_operations').push({ user_id: A, operation_id: 'busy', expires_at: iso(Date.now() / 1000 + 60) })
   const event = subEvent('evt_busy', 'customer.subscription.updated', 'sub_1')
   const busy = await hook(w, event)
   assert.equal(busy.status, 503)
+  assert.deepEqual(await busy.json(), { error: 'billing_in_progress' })
+  assert.equal(w.table('billing_operations')[0].operation_id, 'busy')
+  assert.equal(w.table('webhook_events').length, 1)
   assert.equal(w.table('webhook_events')[0].processed_at, null)
   assert.deepEqual(w.table('subscriptions'), [])
   w.table('billing_operations').pop()

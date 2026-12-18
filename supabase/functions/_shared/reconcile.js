@@ -73,7 +73,7 @@ async function snapshot(sub, user, customer, db, env, opts) {
 
 // The event payload supplies routing hints only. Read the subscription inside
 // the lease so a delayed delivery cannot overwrite a newer cancellation.
-export async function syncSubscription(id, env, fetchImpl, db, hint = {}) {
+export async function syncSubscription(id, env, fetchImpl, db, hint = {}, leaseOptions = {}) {
   const opts = options(env, fetchImpl)
   const subject = customerOf(hint) ? hint : await getSub(id, opts)
   const customer = customerOf(subject)
@@ -90,7 +90,7 @@ export async function syncSubscription(id, env, fetchImpl, db, hint = {}) {
     if (!row) return 'ignored'
     await db.applyStripe(user, operation, customer, [row])
     return 'synced'
-  })
+  }, leaseOptions)
 }
 
 // Explicit recovery, never invoked on a routine entitlement read. No ids from the browser.
