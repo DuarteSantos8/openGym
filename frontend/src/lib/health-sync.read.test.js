@@ -450,6 +450,34 @@ describe('vitals (v1.4.5)', () => {
     expect(saves).toBe(1)
     expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
   })
+  // The tour's practice copy (useStore's sandbox): a change put in then goes with that copy, while
+  // saveNow saves the real one. Nothing is read or recorded until the tour is over.
+  it('reads nothing and records nothing while the tour\'s practice copy stands in', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })   // the launch read stays parked
+    vi.setSystemTime(NOW)
+    let tour = false
+    hs.initHealthSync(getState, apply, saved, () => tour)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1200 } })
+    tour = true
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1500 }] }
+    const before = reads('readVitals').length
+    await hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3 })
+    expect(reads('readVitals')).toHaveLength(before)
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    // Turned off and on in the tour: no first copy is made or recorded.
+    await hs.setKeepVitals(false, { getState, apply, now: NOW + 7 * 60e3 })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW + 8 * 60e3 })
+    expect(file().vSent).toBeNull()
+    // The tour over: the next pass reads and puts it in.
+    tour = false
+    await hs.readHealth(getState, { force: true, now: NOW + 9 * 60e3 })
+    expect(S.vitals['2026-10-15'].steps).toBe(1500)
+    expect(file().vSent).toEqual({ '2026-10-15': { steps: 1500 } })
+  })
   for (const how of ['the server copy off', 'the vitals read off']) {
     it(`a health write still running when ${how} cannot switch the copy back on`, async () => {
       h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, readVitals: true, keepVitals: true, vitals: { days: {} }, vSent: {} }))

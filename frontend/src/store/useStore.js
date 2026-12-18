@@ -629,8 +629,9 @@ export const useStore = create((set, get) => {
   initReminderSync(() => get().S)
   // A phone with its own Coach key runs its automatic reviews itself, while the app is open.
   initCoachSchedule(() => get())
-  // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does.
-  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow())
+  // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does; not
+  // while the tour's practice copy stands in (it would go with that copy).
+  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow(), () => !!sandbox)
 
   // Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
   // restoreFromMirror takes the file back only for that account, and only while the two agree,

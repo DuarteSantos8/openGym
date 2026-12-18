@@ -289,11 +289,12 @@ export async function disableHealth({ removeWritten = false } = {}) {
 // Back in the foreground: a change synced from another device while the phone was away, or a
 // permission the user granted again in Health Connect's own settings, is picked up then.
 let started = false
-export function initHealthSync(getState, apply = null, saveNow = null) {
+export function initHealthSync(getState, apply = null, saveNow = null, paused = null) {
   if (!MOBILE || started) return
   started = true
   applyRef = apply
   saveNowRef = saveNow
+  pausedRef = paused
   import('@capacitor/app').then(({ App }) => {
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return
@@ -340,6 +341,10 @@ const srcOf = platform => (platform === 'ios' ? 'ah' : 'hc')
 // A failed write (false, or a rejection) records nothing, so the next read puts the same in again.
 let applyRef = null
 let saveNowRef = null
+// True while the store shows the tour's practice copy (useStore's sandbox): a change put in then is
+// thrown away with that copy, and saveNow saves the real one. Nothing is read in meanwhile, so no
+// cursor moves and nothing is recorded as sent; the next pass after the tour reads it all.
+let pausedRef = null
 const durable = saveNow => Promise.resolve((saveNow || saveNowRef)?.()).then(ok => ok === true, () => false)
 let readRunning = null
 let lastWeightRead = 0
@@ -418,8 +423,9 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   const opts = { now, today: isoOf(new Date(now)) }
   // On: the first copy takes every day this phone has (no `sent` yet), and what went in is recorded,
   // but only once the log holds it on disk: stopped in between, the file still has no `sent` and the
-  // next read makes the first copy again. Without a store to put them in, the next read makes it.
-  const first = keep && fn && S ? vitalsForServer(S.vitals, h.vitals, opts) : null
+  // next read makes the first copy again. Without a store to put them in, or during the tour, the
+  // next read makes it.
+  const first = keep && fn && S && !pausedRef?.() ? vitalsForServer(S.vitals, h.vitals, opts) : null
   const out = { ...h, keepVitals: keep, vSent: null }
   await saveChoice(out)
   told(out)
@@ -447,6 +453,7 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
 export function readHealth(getState, { force = false, now = Date.now(), apply = null, saveNow = null } = {}) {
   if (!MOBILE || !cached || !anyRead(cached)) return Promise.resolve(cached)
   if (!isOn(getState?.(), 'health')) return Promise.resolve(cached)   // paused with the Health module
+  if (pausedRef?.()) return Promise.resolve(cached)                    // the tour's practice copy
   if (readRunning) return readRunning
   readRunning = readOnce(getState, force, now, apply || applyRef, saveNow).finally(() => { readRunning = null })
   return readRunning
