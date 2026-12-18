@@ -114,6 +114,8 @@ export async function createPortalSession(req, env, fetchImpl = fetch, sdk = nul
   if (action === 'pay_open_invoice') return recoveryInvoice(env, fetchImpl, db, user.id, customerId)
   if (action != null) {
     if (action !== 'subscription_cancel' && action !== 'subscription_update' && action !== 'payment_method_update') return fail(env, 400, 'invalid_portal_action')
+    // Older clients can still request a plan switch when the catalog has no alternative.
+    if (action === 'subscription_update' && priceIds(env).length < 2) return fail(env, 409, 'select-in-portal')
     params.flow_data = { type: action, after_completion: { type: 'redirect', redirect: { return_url: returnUrl } } }
     if (action === 'subscription_cancel' || action === 'subscription_update') {
       const rows = await db.select('subscriptions', `select=id&user_id=eq.${q(user.id)}&source=eq.stripe&status=in.(active,trialing,past_due)&cancel_at_period_end=eq.false`)
@@ -126,7 +128,17 @@ export async function createPortalSession(req, env, fetchImpl = fetch, sdk = nul
         if (result !== 'synced') return fail(env, 503, 'billing_unavailable')
         return fail(env, 409, 'cancellation_synced')
       }
-      if (action === 'subscription_update' && !['active', 'trialing'].includes(current.status)) return fail(env, 409, 'select-in-portal')
+      if (action === 'subscription_update') {
+        if (!['active', 'trialing'].includes(current.status)) return fail(env, 409, 'select-in-portal')
+        const price = current.items?.data?.[0]?.price?.id
+        const { plans, unresolved } = await configuredPlans(env, fetchImpl)
+        const available = plans.map(p => p.id)
+        const canChange = ids => ids.includes(price) && ids.some(id => id !== price)
+        if (!canChange(available)) {
+          if (canChange([...available, ...unresolved])) return fail(env, 503, 'billing_unavailable')
+          return fail(env, 409, 'select-in-portal')
+        }
+      }
       params.flow_data[action] = { subscription: rows[0].id }
     }
   }
@@ -171,11 +183,11 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
   }
 
   const filter = 'user_id=eq.' + q(user.id)
-  const [rows, subscriptions, customer, prices] = await Promise.all([
+  const [rows, subscriptions, customer, catalog] = await Promise.all([
     db.select('entitlements', 'select=feature,expires_at&' + filter),
     billing && db.select('subscriptions', 'select=status,price_id,current_period_end,paid_through,payment_pending,cancel_at_period_end,cancel_at&' + filter + '&order=current_period_end.desc.nullslast'),
     billing && db.select('customers', 'select=user_id&' + filter + '&limit=1'),
-    billing && Promise.allSettled(priceIds(env).map(id => configuredPrice(id, env, fetchImpl))),
+    billing && configuredPlans(env, fetchImpl),
   ])
   const features = liveFeatures(rows, nowSec)
   // Each feature may have more than one source. Refresh when the first
@@ -190,11 +202,21 @@ export async function entitlementToken(req, env, fetchImpl = fetch, nowSec = Mat
   if (!billing) return json(env, 200, result)
   subscriptions.sort((a, b) => Number(rowIsLive(b, nowSec)) - Number(rowIsLive(a, nowSec)) ||
     (endSecOf(b) ?? 0) - (endSecOf(a) ?? 0))
-  const pricingUnavailable = prices.some(p => p.status === 'rejected')
-  const plans = prices.flatMap(p => p.status === 'fulfilled' && p.value ? [p.value] : [])
+  const { plans, pricingUnavailable } = catalog
   result.billing = { subscriptions, plans, pricingUnavailable, hasCustomer: customer.length > 0,
     paymentPending: subscriptions.some(s => s.payment_pending || s.status === 'incomplete'), reconciliation }
   return json(env, 200, result)
+}
+
+async function configuredPlans(env, fetchImpl) {
+  const ids = priceIds(env)
+  const prices = await Promise.allSettled(ids.map(id => configuredPrice(id, env, fetchImpl)))
+  const pricingUnavailable = prices.some(p => p.status === 'rejected')
+  const plans = prices.flatMap(p => p.status === 'fulfilled' && p.value ? [p.value] : [])
+  // A missing price is conclusive. Other failures may hide an eligible choice.
+  const unresolved = prices.flatMap((p, i) => p.status === 'rejected' &&
+    !(p.reason instanceof StripeApiError && p.reason.status === 404) ? [ids[i]] : [])
+  return { plans, pricingUnavailable, unresolved }
 }
 
 const priceCache = new Map()
