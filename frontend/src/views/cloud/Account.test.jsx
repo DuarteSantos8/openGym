@@ -3,13 +3,16 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Account, { wordFor, forgetLink } from './Account.jsx'
 import { RESET_KEY } from '../../lib/cloud/pending-reset.js'
 import { cloudAccount, setCloudAccount } from '../../lib/account-badge.js'
+import { useStore } from '../../store/useStore.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, container
+// This device answered the age question (lib/age-policy.js), 18 or older, unless a test says else.
+beforeEach(() => { useStore.setState({ ageDevice: 'adult' }) })
 afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root = container = null; forgetLink(); window.sessionStorage.clear(); setCloudAccount(null) })
 
 const err = code => Object.assign(new Error(code), { code })
@@ -740,5 +743,175 @@ describe('Account', () => {
     await mount(null)
     expect($('form')).toBeNull()
     expect($('[role="alert"]')).not.toBeNull()
+  })
+
+  describe('the age policy (lib/age-policy.js)', () => {
+    afterEach(() => { useStore.setState({ ageDevice: 'adult' }); localStorage.removeItem('gym_age_band') })
+    const buttonTexts = () => [...container.querySelectorAll('button')].map(b => b.textContent)
+    const answer = async text => { await act(async () => { [...container.querySelectorAll('button')].find(b => b.textContent === text).click() }); await act(async () => {}) }
+
+    it('a direct link with no age answered asks first, and 13 to 15 never reaches the sign-up', async () => {
+      useStore.setState({ ageDevice: null })
+      const c = fakeClient()
+      await mount(c)
+      expect(container.textContent).toContain('How old are you?')
+      expect($('input[name="email"]')).toBeNull()
+      expect($('[data-go="signup"]')).toBeNull()
+      await answer('13 to 15')
+      expect(useStore.getState().ageDevice).toBe('young')
+      expect(container.textContent).toContain('Accounts start at 16')
+      expect($('input[name="email"]')).toBeNull()
+      expect($('[data-go="signup"]')).toBeNull()
+      expect(c.auth.signUp).not.toHaveBeenCalled()
+    })
+
+    it('a direct link with no age answered: 16 or older goes on to the form', async () => {
+      useStore.setState({ ageDevice: null })
+      await mount(fakeClient())
+      await answer('16 or 17')
+      expect(useStore.getState().ageDevice).toBe('teen')
+      expect(mode()).toBe('signin')
+      expect($('input[name="email"]')).not.toBeNull()
+    })
+
+    it.each([
+      ['16 or 17', 'teen', true],
+      ['13 to 15', 'young', false],
+      ['18 or older', 'adult', true],
+    ])('an existing app-server profile with no band answers %s on the account page', async (label, band, allowed) => {
+      const original = useStore.getState()
+      // Use the real profile update and age policy, but do not enqueue network sync in this UI test.
+      useStore.setState({
+        S: { ...original.S, ageBand: null },
+        user: { id: 'legacy-profile', name: 'Legacy' },
+        ageDevice: 'adult',
+        update: mut => original.update(mut, false),
+      })
+      try {
+        await mount(fakeClient())
+        expect(container.textContent).toContain('How old are you?')
+        await answer(label)
+        expect(useStore.getState().S.ageBand).toBe(band)
+        expect(useStore.getState().ageDevice).toBe('adult')
+        expect(container.textContent).not.toContain('How old are you?')
+        if (allowed) {
+          expect(mode()).toBe('signin')
+          expect($('input[name="email"]')).not.toBeNull()
+        } else {
+          expect(container.textContent).toContain('Accounts start at 16')
+          expect($('input[name="email"]')).toBeNull()
+        }
+      } finally {
+        await act(async () => useStore.setState(original))
+      }
+    })
+
+    it('signed out with a 13 to 15 guest profile loaded, this device\'s answer gates the form, not the profile\'s', async () => {
+      const original = useStore.getState()
+      useStore.setState({ S: { ...original.S, ageBand: 'young' }, user: null, ageDevice: 'adult' })
+      try {
+        const c = fakeClient()
+        await mount(c)
+        expect(mode()).toBe('signin')
+        expect($('input[name="email"]')).not.toBeNull()
+        expect(useStore.getState().S.ageBand).toBe('young')
+        await type('email', 'a@example.com'); await type('password', 'right-password')
+        await submit()
+        expect($('[data-young]')).toBeNull()
+        expect($('[data-continue]')).not.toBeNull()
+        expect(useStore.getState().S.ageBand).toBe('young')
+      } finally {
+        await act(async () => useStore.setState(original))
+      }
+    })
+
+    it('signed out with a 13 to 15 guest profile and no device answer, the question is asked for this device', async () => {
+      const original = useStore.getState()
+      useStore.setState({ S: { ...original.S, ageBand: 'young' }, user: null, ageDevice: null })
+      try {
+        await mount(fakeClient())
+        expect(container.textContent).toContain('How old are you?')
+        await answer('18 or older')
+        expect(useStore.getState().ageDevice).toBe('adult')
+        expect(useStore.getState().S.ageBand).toBe('young')
+        expect(mode()).toBe('signin')
+        expect($('input[name="email"]')).not.toBeNull()
+      } finally {
+        await act(async () => useStore.setState(original))
+      }
+    })
+
+    it('13 to 15 with a hosted session from before: only manage, export, sign out and delete', async () => {
+      useStore.setState({ ageDevice: 'young' })
+      const c = fakeClient({ session: { user: { id: 'u-1', email: 'a@example.com' } } })
+      await mount(c)
+      expect($('[data-young]').textContent).toContain('Accounts start at 16')
+      expect($('[data-continue]')).toBeNull()
+      expect($('input[name="name"]')).toBeNull()
+      expect($('[data-change]')).toBeNull()
+      expect($('[data-export]')).not.toBeNull()
+      expect($('[data-signout]')).not.toBeNull()
+      expect(container.textContent).toContain('Delete account')
+      expect(buttonTexts()).not.toContain('Continue')
+    })
+
+    // Codex review on PR #285: a hosted session with no answer here (signed in elsewhere, or
+    // restored by an email link on a new device) used to skip the question, so canPay(null) let a
+    // plan be bought and Continue went into the app.
+    describe('a hosted session with no age answered on this device', () => {
+      beforeEach(() => { useStore.setState({ ageDevice: null }) })
+      const c0 = () => fakeClient({ session: { user: { id: 'u-1', email: 'a@example.com' } } })
+
+      it('the way out stays on the page, and Continue asks first instead of going in', async () => {
+        const c = c0()
+        const go = await mount(c)
+        expect($('[data-export]')).not.toBeNull()
+        expect($('[data-signout]')).not.toBeNull()
+        expect(container.textContent).toContain('Delete account')
+        expect($('[data-age-ask]')).not.toBeNull()
+        await click('[data-continue]')
+        expect(container.textContent).toContain('How old are you?')
+        expect(go).not.toHaveBeenCalled()
+        expect(c.auth.consent).not.toHaveBeenCalled()
+      })
+
+      it('the answer goes to this device, where the gate reads it, and the page comes back', async () => {
+        const c = c0()
+        await mount(c)
+        await click('[data-age-ask]')
+        await answer('16 or 17')
+        expect(useStore.getState().ageDevice).toBe('teen')
+        expect(container.textContent).not.toContain('How old are you?')
+        expect($('[data-age-ask]')).toBeNull()
+        expect($('[data-continue]')).not.toBeNull()
+        expect($('[data-young]')).toBeNull()
+      })
+
+      it('Back from the question returns to the page with the way out', async () => {
+        await mount(c0())
+        await click('[data-age-ask]')
+        await answer('Back')
+        expect($('[data-export]')).not.toBeNull()
+        expect(useStore.getState().ageDevice).toBe(null)
+      })
+
+      it('13 to 15 answered here: only the way out is left', async () => {
+        await mount(c0())
+        await click('[data-continue]')
+        await answer('13 to 15')
+        expect($('[data-young]')).not.toBeNull()
+        expect($('[data-continue]')).toBeNull()
+        expect($('[data-export]')).not.toBeNull()
+      })
+
+      it('a sign-in for another app waits for the answer too', async () => {
+        const c = c0()
+        await mount(c, { url: '/account?authorization_id=az-1' })
+        expect(container.textContent).toContain('How old are you?')
+        expect(c.auth.consent).not.toHaveBeenCalled()
+        await answer('18 or older')
+        expect(mode()).toBe('consent')
+      })
+    })
   })
 })

@@ -28,6 +28,7 @@ import { linkTokenFromSearch, stripLinkFromUrl } from '../lib/device-link.js'
 import { takeOidcReturn } from '../lib/oidc.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
+import { DEVICE_KEY as AGE_KEY, isBand, isUnder18, applyTeenDefaults } from '../lib/age-policy.js'
 
 import { WC_DEFAULT } from '../lib/workout-controls.js'
 import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.js'
@@ -59,6 +60,7 @@ const SYNCED_FP_KEY = 'gym_synced_fp'  // a fingerprint of that copy (lib/sync-c
 // server as that account again.
 const STASH_KEY = 'gym_stash'
 const GUEST_KEY = 'gym_guest_state'
+const NEW_GUEST_WRITE = 'gym_new_guest_wid'
 // A sign-in (or a phone's pairing) whose question about this device's own entries has not been
 // answered yet (adoptProfile): { uid, rejoined, alwaysAsk }. Until it is, nothing syncs — the copy
 // on this device may still be a guest's, and a pull or push in that window used to send it over the
@@ -389,6 +391,9 @@ function loadState() {
   } catch (e) { /* ignore */ }
   return freshState()
 }
+
+// This device's answer to the age question (lib/age-policy.js), or null.
+const readDeviceBand = () => { try { const v = localStorage.getItem(AGE_KEY); return isBand(v) ? v : null } catch { return null } }
 
 // The guest copy is separate from signed-in state. Capture it before switching owners.
 const readGuestProfile = () => {
@@ -1123,8 +1128,14 @@ export const useStore = create((set, get) => {
     nutritionUserChanged(null)
     seenOwner = null   // a guest's tab now: it joins what other signed-out tabs save (as setUser)
     handedOver = false
-    const guest = readGuestProfile() || freshState()
-    persist(guest, false)
+    const guest = readGuestProfile()
+    const previousWrite = seenWid
+    persist(guest || freshState(), false)
+    // Sign-out writes even an empty guest. Mark only that exact new copy so a
+    // later guest entry can initialize it, including after a page reload.
+    if (!guest && seenWid && seenWid !== previousWrite) {
+      try { localStorage.setItem(NEW_GUEST_WRITE, seenWid) } catch { /* keep the saved copy unchanged */ }
+    }
     // Today's body picker keeps a photo and the picks outside the state (lib/body-photo.js): a
     // shared device keeps nothing of them either.
     forgetBodyFocus()
@@ -1502,6 +1513,11 @@ export const useStore = create((set, get) => {
     S: S0,
     user: user0,
     ready: false,
+    // The age band this device answered (lib/age-policy.js), before and apart from any profile:
+    // the sign-in screen needs it before there is one. Under 13 is never stored.
+    ageDevice: readDeviceBand(),
+    ageCreate: null,   // see setAgeCreate
+    ageCarry: null,
     // The connection as the screens show it — see statusOf above for every field.
     sync: sync0,
     // The tour's practice workout (see `sandbox` above). `mut` prepares the stand-in copy; what
@@ -1823,11 +1839,65 @@ export const useStore = create((set, get) => {
     },
 
 
+    // The answer to "How old are you?" (lib/age-policy.js): kept on this device (`device`) and in
+    // the profile (`profile`), a plain setting that syncs like S.experience. Which of the two an
+    // answer goes to depends on who answered: the first screen (views/Login.jsx) writes only the
+    // device (it may be a parent at a teenager's device), a signed-in account only its profile,
+    // and a guest answering inside the app (the question, Settings, Age range) both. The first time a
+    // profile gets an under-18 band, the teen defaults go in where nobody chose yet: all of them on
+    // a profile with nothing logged, only the weigh-in step and the Community on one with history.
+    // Across devices the band merges like any setting, so the last answer wins: acceptable for an
+    // age the person declares themselves. Changing the band later never switches modules back on,
+    // so teen defaults already applied are not undone.
+    setAgeBand(band, { device = true, profile = true } = {}) {
+      if (!isBand(band)) return
+      if (device) {
+        try { localStorage.setItem(AGE_KEY, band) } catch { /* kept for this start only */ }
+        if (get().ageDevice !== band) set({ ageDevice: band })
+      }
+      if (!profile) return
+      const S = get().S
+      if (S.ageBand === band) return
+      const enteringTeenBand = isUnder18(band) && !isUnder18(S.ageBand)
+      get().update(s => {
+        s.ageBand = band
+        if (enteringTeenBand) applyTeenDefaults(s, { fresh: !hasData(s) })
+      })
+    },
+    // An account made on this device's first screen takes the band answered there, and only that
+    // account: `ageCreate` (in memory, dropped by setGuest) is the answer "Create new profile" asked for, bound by
+    // startAgeCarry to the new account's id the moment it exists, and written by finishAgeCarry once
+    // its copy has been pushed or pulled. Signing in to an account that already existed never
+    // takes a device answer (lib/age-policy.js effectiveBand); it is asked once if it has no band.
+    setAgeCreate(band) { set({ ageCreate: isBand(band) ? band : null }) },
+    startAgeCarry(uid) {
+      const band = get().ageCreate
+      set({ ageCreate: null, ageCarry: band && uid ? { band, uid } : null })
+    },
+    finishAgeCarry() {
+      const c = get().ageCarry
+      if (!c) return
+      set({ ageCarry: null })
+      if (get().user?.id === c.uid) get().setAgeBand(c.band, { device: false })
+    },
+
     isGuest: () => localStorage.getItem('gym_guest') === '1',
     // Choosing to go on without a server ends whatever was said about the last one.
-    setGuest(v) {
+    setGuest(v, { answeredBand } = {}) {
+      // A fresh answer to Continue without account belongs to this guest entry.
+      // A cached device answer may initialize only a brand-new guest.
+      const { user, S, ageDevice } = get()
+      const newWrite = v && localStorage.getItem(NEW_GUEST_WRITE)
+      const newGuest = !localStorage.getItem(KEY) || (newWrite && newWrite === readWid())
+      const canInherit = newGuest && !localStorage.getItem(GUEST_KEY) && !S.active && !hasData(S)
+      const guestBand = isBand(answeredBand) ? answeredBand : canInherit ? ageDevice : null
+      if (v && !DEMO && !user && !readOwner() && !isBand(S.ageBand) && isBand(guestBand)) {
+        get().setAgeBand(guestBand, { device: false })
+        localStorage.removeItem(NEW_GUEST_WRITE)
+      }
       if (v) localStorage.setItem('gym_guest', '1'); else localStorage.removeItem('gym_guest')
-      set({})
+      // Going on without an account: an age answered for an account not made is not kept.
+      set(v ? { ageCreate: null } : {})
       if (v && !get().user) nutritionUserChanged(null)
       if (v) setSync({ auth: false, offline: false, lastError: null })
     },
@@ -1898,7 +1968,7 @@ export const useStore = create((set, get) => {
             const anyKey = m => !!m && typeof m === 'object' && !Array.isArray(m) && Object.keys(m).length > 0
             const activityHistory = anyKey(guest.activities)
             // N23: imported days of sleep, heart rate and steps (and their removals) the same way.
-            if (hasData(guest) || activityHistory || anyKey(guest.vitals) || keptHashes(guest).size) localStorage.setItem(GUEST_KEY, stateJson(guest))
+            if (isBand(guest.ageBand) || hasData(guest) || activityHistory || anyKey(guest.vitals) || keptHashes(guest).size) localStorage.setItem(GUEST_KEY, stateJson(guest))
             else localStorage.removeItem(GUEST_KEY)
           } catch {
             // Keep the guest copy in place. Boot must end the new cookie before it can adopt data.

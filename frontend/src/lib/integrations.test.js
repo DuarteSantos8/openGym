@@ -15,6 +15,15 @@ describe('the directory', () => {
     expect(directory(web).map(c => c.id)).toEqual(['training', 'backup', 'automation', 'ai', 'sister'])
   })
 
+  it('13 to 15 (lib/age-policy.js): nothing that needs an account is offered, the rest stays', () => {
+    const young = { ...web, young: true }
+    const needAccount = directory(web).flatMap(c => c.cards).filter(c => c.state.status === 'server').map(c => c.id)
+    expect(needAccount).toContain('webhook')
+    for (const id of needAccount) expect(ids(young)).not.toContain(id)
+    expect(ids(young)).toEqual(ids(web).filter(id => !needAccount.includes(id)))
+    expect(ids(young).length).toBeGreaterThan(0)
+  })
+
   it('openNutrition (gm-hooks): this device links itself, no server needed; off until linked, never in the demo', () => {
     expect(cardState('opennutrition', web)).toEqual({ status: 'off', action: 'connect' })
     expect(cardState('opennutrition', { ...web, nutrition: { url: 'https://n.example', at: 1 } })).toEqual({ status: 'connected', action: 'manage' })

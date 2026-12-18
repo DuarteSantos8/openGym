@@ -6,9 +6,9 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => {
-  const m = { S: null, pending: null, job: null, last: null, toast: vi.fn(), refresh: vi.fn() }
-  m.store = () => ({ S: m.S, update: fn => { fn(m.S) } })
-  m.ui = () => ({ toast: m.toast, stopWork: vi.fn(), timer: null })
+  const m = { S: null, user: null, pending: null, job: null, last: null, toast: vi.fn(), refresh: vi.fn(), openSheet: vi.fn() }
+  m.store = () => ({ S: m.S, user: m.user, ageDevice: null, update: fn => { fn(m.S) } })
+  m.ui = () => ({ toast: m.toast, stopWork: vi.fn(), timer: null, openSheet: m.openSheet })
   return m
 })
 vi.mock('../store/useStore.js', () => {
@@ -32,7 +32,7 @@ vi.mock('../lib/coach-api.js', () => ({
 vi.mock('../coach.css', () => ({}))
 
 const api = await import('../lib/coach-api.js')
-const { default: WorkoutCoachSheet, AdaptProposal } = await import('./WorkoutCoachSheet.jsx')
+const { default: WorkoutCoachSheet, AdaptProposal, workoutCoachSheet } = await import('./WorkoutCoachSheet.jsx')
 
 const BENCH = '0025', CURL = '0294'
 const state = () => ({
@@ -57,7 +57,7 @@ const render = el => { act(() => root.render(el)) }
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  mocks.S = state(); mocks.pending = null; mocks.job = null; mocks.last = null
+  mocks.S = state(); mocks.user = null; mocks.pending = null; mocks.job = null; mocks.last = null; mocks.openSheet.mockClear()
   vi.clearAllMocks()
 })
 afterEach(() => { act(() => root.unmount()); host.remove() })
@@ -102,5 +102,20 @@ describe('Ask the Coach mid-workout', () => {
     render(<WorkoutCoachSheet entryIdx={1} close={() => {}} />)
     // Nothing sent from this sheet yet, so an older outcome is not shown as this answer.
     expect(host.textContent).not.toContain('Looks fine')
+  })
+})
+
+describe('the door to the sheet (lib/age-policy.js: the Coach starts at 16)', () => {
+  it('opens nothing for a 13 to 15 account, mid-workout; 16 or older and no band yet get the sheet', () => {
+    mocks.user = { id: 'u1' }
+    mocks.S.ageBand = 'young'
+    workoutCoachSheet(0)
+    workoutCoachSheet(1, 'busy')
+    expect(mocks.openSheet).not.toHaveBeenCalled()
+    for (const band of ['teen', 'adult', undefined]) {
+      mocks.S.ageBand = band
+      workoutCoachSheet(0)
+    }
+    expect(mocks.openSheet).toHaveBeenCalledTimes(3)
   })
 })

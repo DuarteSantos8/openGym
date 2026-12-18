@@ -31,6 +31,7 @@ import { scheduleModeOf } from '../lib/rotation.js'
 import { useConnectionTrouble } from '../components/SyncBanner.jsx'
 import { Button } from '../components/ui.jsx'
 import FirstWins from '../components/FirstWins.jsx'
+import BackupNudge from '../components/BackupNudge.jsx'
 import { experienceOf } from '../lib/experience.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
@@ -325,6 +326,9 @@ export default function Home() {
         </div>
       </div>
     )}
+
+    {/* A guest's workouts are only on this device: a backup, now and then (lib/backup-nudge.js). */}
+    {!S.active && <BackupNudge S={S} />}
 
     <AskCoach level={experienceOf(S)} />
 

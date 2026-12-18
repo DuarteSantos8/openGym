@@ -29,6 +29,7 @@ import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
 import { DEMO } from '../lib/demo.js'
 import { coachAvailable } from '../lib/coach.js'
+import { useAgeBand } from '../lib/use-age-band.js'
 import { queueOf, queueView } from '../lib/queue.js'
 import { deriveSessionName } from '../lib/session-merge.js'
 import { programmeChip } from '../lib/programmes.js'
@@ -151,6 +152,7 @@ export default function Plan({ entryState }) {
   const config = useStore(s => s.config)
   const coachMode = useStore(s => s.coachLocal?.mode)
   const user = useStore(s => s.user)
+  const ageBand = useAgeBand()
   const fileRef = useRef(null)
   const requested = ['schedule', 'routines'].includes(viewRequest?.view) ? viewRequest.view : null
   const handoff = useRef(viewRequest?.id)
@@ -191,7 +193,7 @@ export default function Plan({ entryState }) {
      loud, the last entry of the share menu too hidden). Gated by the same predicate every other
      Coach surface uses, so an instance without the feature sees exactly the header it would have
      without it. */
-  const showCoach = isOn(S, 'coach') && coachAvailable(config, user, { demo: DEMO, mobile: false, coachMode })
+  const showCoach = isOn(S, 'coach') && coachAvailable(config, user, { demo: DEMO, mobile: false, coachMode, band: ageBand })
 
   // Share, print, import and starter plans: one menu behind the header button, so the
   // two views below are only about the plan itself.

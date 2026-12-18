@@ -260,7 +260,7 @@ test('Progress shortcuts are focusable and open the existing Records and recap d
     await seedOnNextLoad(page, settings => {
       const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       localStorage.setItem('gym_state_v1', JSON.stringify({ ...S, ...settings }))
-    }, { lang, theme })
+    }, { lang, langAuto: false, theme })
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')

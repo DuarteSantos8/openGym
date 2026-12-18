@@ -17,7 +17,7 @@ async function seed(page, { lang = 'en', goal = 'muscle', empty = false } = {}) 
   await seedOnNextLoad(page, ({ routine, lang, goal, empty }) => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     Object.assign(state, {
-      lang, theme: 'dark', quiz: { goal },
+      lang, langAuto: false, theme: 'dark', quiz: { goal },
       customEx: [
         { id: 'weekly-press', n: 'Synthetic press', bp: 'chest', primaries: ['chest'], secondaries: ['triceps'], custom: true },
         { id: 'weekly-fly', n: 'Synthetic fly', bp: 'chest', primaries: ['chest'], custom: true },

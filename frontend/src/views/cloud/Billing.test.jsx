@@ -384,6 +384,34 @@ test('shows the scheduled cancellation date when it differs from the current per
   expect(host.textContent).not.toContain('Cancels on ' + localDate(periodEnd))
 })
 
+test('under 18 (canPay false): no plan to buy, and a subscription that exists can still be managed', async () => {
+  const { publicJwk, privateJwk } = await generateKeyPair()
+  const token = await signEntitlement({ sub: userId, features: [], nowSec: Math.floor(Date.now() / 1000) }, privateJwk)
+  const billing = { subscriptions: [], plans: [{ id: 'price_month', amount: 500, currency: 'usd', interval: 'month', count: 1 }], hasCustomer: true }
+  const fn = vi.fn().mockResolvedValue({ status: 200, data: { token, billing } })
+  const client = { fn, auth: { session: () => ({ user: { id: userId } }) } }
+  await act(async () => root.render(<Billing client={client} userId={userId} verifier={JSON.stringify(publicJwk)} canPay={false} />))
+  await vi.waitFor(() => expect(host.textContent).toContain('Paid plans start at 18.'))
+  expect(host.textContent).not.toContain('Upgrade to Pro')
+  expect(host.textContent).toContain('Manage or cancel in Stripe')
+})
+
+test('no age answered yet (onAskAge): no plan to buy, a way to answer instead, and managing still there', async () => {
+  const { publicJwk, privateJwk } = await generateKeyPair()
+  const token = await signEntitlement({ sub: userId, features: [], nowSec: Math.floor(Date.now() / 1000) }, privateJwk)
+  const billing = { subscriptions: [], plans: [{ id: 'price_month', amount: 500, currency: 'usd', interval: 'month', count: 1 }], hasCustomer: true }
+  const fn = vi.fn().mockResolvedValue({ status: 200, data: { token, billing } })
+  const client = { fn, auth: { session: () => ({ user: { id: userId } }) } }
+  const onAskAge = vi.fn()
+  await act(async () => root.render(<Billing client={client} userId={userId} verifier={JSON.stringify(publicJwk)} canPay={false} onAskAge={onAskAge} />))
+  await vi.waitFor(() => expect(host.querySelector('[data-age-ask]')).not.toBeNull())
+  expect(host.textContent).not.toContain('Upgrade to Pro')
+  expect(host.textContent).not.toContain('Paid plans start at 18.')
+  expect(host.textContent).toContain('Manage or cancel in Stripe')
+  await act(async () => host.querySelector('[data-age-ask] button').click())
+  expect(onAskAge).toHaveBeenCalledTimes(1)
+})
+
 test('a partial price read keeps available offers and explains how to retry', async () => {
   const { fn } = await locker({ billing: { plans: [monthly], pricingUnavailable: true } })
   expect(button('per month').disabled).toBe(false)

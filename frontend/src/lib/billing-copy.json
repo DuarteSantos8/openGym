@@ -53,7 +53,8 @@
     "Paid access ends {0}": "ينتهي الوصول المدفوع في {0}",
     "Current billing period ends {0}": "تنتهي فترة الفوترة الحالية في {0}",
     "Pricing is temporarily unavailable.": "التسعير غير متاح مؤقتا.",
-    "Pro plans are currently unavailable.": "الخطط الاحترافية غير متوفرة حاليًا."
+    "Pro plans are currently unavailable.": "الخطط الاحترافية غير متوفرة حاليًا.",
+    "Paid plans start at 18.": "الخطط المدفوعة متاحة من سن 18."
   },
   "bn": {
     "Continue to IronVane": "IronVane-এ যান",
@@ -109,7 +110,8 @@
     "Paid access ends {0}": "প্রদত্ত অ্যাক্সেস শেষ হয় {0}",
     "Current billing period ends {0}": "বর্তমান বিলিং মেয়াদ শেষ হবে {0}",
     "Pricing is temporarily unavailable.": "মূল্য অস্থায়ীভাবে অনুপলব্ধ.",
-    "Pro plans are currently unavailable.": "প্রো প্ল্যানগুলি বর্তমানে অনুপলব্ধ৷"
+    "Pro plans are currently unavailable.": "প্রো প্ল্যানগুলি বর্তমানে অনুপলব্ধ৷",
+    "Paid plans start at 18.": "পেইড প্ল্যান 18 বছর থেকে।"
   },
   "cs": {
     "Continue to IronVane": "Pokračovat do IronVane",
@@ -165,7 +167,8 @@
     "Paid access ends {0}": "Placený přístup končí {0}",
     "Current billing period ends {0}": "Aktuální fakturační období končí {0}",
     "Pricing is temporarily unavailable.": "Cena je dočasně nedostupná.",
-    "Pro plans are currently unavailable.": "Pro plány jsou momentálně nedostupné."
+    "Pro plans are currently unavailable.": "Pro plány jsou momentálně nedostupné.",
+    "Paid plans start at 18.": "Placené plány jsou od 18 let."
   },
   "da": {
     "Continue to IronVane": "Fortsæt til IronVane",
@@ -221,7 +224,8 @@
     "Paid access ends {0}": "Betalt adgang slutter {0}",
     "Current billing period ends {0}": "Nuværende faktureringsperiode slutter {0}",
     "Pricing is temporarily unavailable.": "Priser er midlertidigt utilgængelige.",
-    "Pro plans are currently unavailable.": "Pro-planer er i øjeblikket ikke tilgængelige."
+    "Pro plans are currently unavailable.": "Pro-planer er i øjeblikket ikke tilgængelige.",
+    "Paid plans start at 18.": "Betalte abonnementer starter fra 18 år."
   },
   "de": {
     "Continue to IronVane": "Weiter zu IronVane",
@@ -277,7 +281,8 @@
     "Paid access ends {0}": "Der kostenpflichtige Zugriff endet am {0}",
     "Current billing period ends {0}": "Der aktuelle Abrechnungszeitraum endet am {0}",
     "Pricing is temporarily unavailable.": "Die Preise sind vorübergehend nicht verfügbar.",
-    "Pro plans are currently unavailable.": "Pro-Pläne sind derzeit nicht verfügbar."
+    "Pro plans are currently unavailable.": "Pro-Pläne sind derzeit nicht verfügbar.",
+    "Paid plans start at 18.": "Bezahlte Abos gibt es ab 18."
   },
   "es": {
     "Continue to IronVane": "Continuar a IronVane",
@@ -333,7 +338,8 @@
     "Paid access ends {0}": "El acceso pago finaliza el {0}",
     "Current billing period ends {0}": "El período de facturación actual finaliza el {0}",
     "Pricing is temporarily unavailable.": "El precio no está disponible temporalmente.",
-    "Pro plans are currently unavailable.": "Los planes Pro no están disponibles actualmente."
+    "Pro plans are currently unavailable.": "Los planes Pro no están disponibles actualmente.",
+    "Paid plans start at 18.": "Los planes de pago son a partir de 18 años."
   },
   "fa": {
     "Continue to IronVane": "ادامه به IronVane",
@@ -389,7 +395,8 @@
     "Paid access ends {0}": "دسترسی پولی به پایان می رسد {0}",
     "Current billing period ends {0}": "دوره صورت‌حساب فعلی به پایان می‌رسد {0}",
     "Pricing is temporarily unavailable.": "قیمت به طور موقت در دسترس نیست.",
-    "Pro plans are currently unavailable.": "طرح های حرفه ای در حال حاضر در دسترس نیستند."
+    "Pro plans are currently unavailable.": "طرح های حرفه ای در حال حاضر در دسترس نیستند.",
+    "Paid plans start at 18.": "طرح‌های پولی از 18 سالگی است."
   },
   "fr": {
     "Continue to IronVane": "Accéder à IronVane",
@@ -445,7 +452,8 @@
     "Paid access ends {0}": "L'accès payant se termine {0}",
     "Current billing period ends {0}": "La période de facturation actuelle se termine le {0}",
     "Pricing is temporarily unavailable.": "Les tarifs sont temporairement indisponibles.",
-    "Pro plans are currently unavailable.": "Les forfaits Pro ne sont actuellement pas disponibles."
+    "Pro plans are currently unavailable.": "Les forfaits Pro ne sont actuellement pas disponibles.",
+    "Paid plans start at 18.": "Les formules payantes sont réservées aux 18 ans et plus."
   },
   "hi": {
     "Continue to IronVane": "IronVane पर जाएँ",
@@ -501,7 +509,8 @@
     "Paid access ends {0}": "सशुल्क पहुंच समाप्त होती है {0}",
     "Current billing period ends {0}": "वर्तमान बिलिंग अवधि समाप्त होती है {0}",
     "Pricing is temporarily unavailable.": "मूल्य निर्धारण अस्थायी रूप से अनुपलब्ध है.",
-    "Pro plans are currently unavailable.": "प्रो प्लान फिलहाल उपलब्ध नहीं हैं."
+    "Pro plans are currently unavailable.": "प्रो प्लान फिलहाल उपलब्ध नहीं हैं.",
+    "Paid plans start at 18.": "पेड प्लान 18 साल से शुरू होते हैं।"
   },
   "hu": {
     "Continue to IronVane": "Tovább az IronVane-be",
@@ -557,7 +566,8 @@
     "Paid access ends {0}": "A fizetős hozzáférés vége: {0}",
     "Current billing period ends {0}": "A jelenlegi számlázási időszak vége: {0}",
     "Pricing is temporarily unavailable.": "Az árképzés átmenetileg nem elérhető.",
-    "Pro plans are currently unavailable.": "A Pro-csomagok jelenleg nem érhetők el."
+    "Pro plans are currently unavailable.": "A Pro-csomagok jelenleg nem érhetők el.",
+    "Paid plans start at 18.": "Fizetős csomagok 18 éves kortól."
   },
   "id": {
     "Continue to IronVane": "Lanjutkan ke IronVane",
@@ -613,7 +623,8 @@
     "Paid access ends {0}": "Akses berbayar berakhir pada tanggal {0}",
     "Current billing period ends {0}": "Periode penagihan saat ini berakhir pada tanggal {0}",
     "Pricing is temporarily unavailable.": "Harga untuk sementara tidak tersedia.",
-    "Pro plans are currently unavailable.": "Paket Pro saat ini tidak tersedia."
+    "Pro plans are currently unavailable.": "Paket Pro saat ini tidak tersedia.",
+    "Paid plans start at 18.": "Paket berbayar mulai usia 18."
   },
   "it": {
     "Continue to IronVane": "Vai a IronVane",
@@ -669,7 +680,8 @@
     "Paid access ends {0}": "L'accesso a pagamento termina il giorno {0}",
     "Current billing period ends {0}": "Il periodo di fatturazione corrente termina il giorno {0}",
     "Pricing is temporarily unavailable.": "Il prezzo è temporaneamente non disponibile.",
-    "Pro plans are currently unavailable.": "I piani Pro non sono al momento disponibili."
+    "Pro plans are currently unavailable.": "I piani Pro non sono al momento disponibili.",
+    "Paid plans start at 18.": "I piani a pagamento partono dai 18 anni."
   },
   "ko": {
     "Continue to IronVane": "IronVane으로 이동",
@@ -725,7 +737,8 @@
     "Paid access ends {0}": "유료 액세스가 {0}에 종료됩니다",
     "Current billing period ends {0}": "현재 결제 기간이 종료됩니다. {0}",
     "Pricing is temporarily unavailable.": "일시적으로 가격을 확인할 수 없습니다.",
-    "Pro plans are currently unavailable.": "현재 프로 플랜을 사용할 수 없습니다."
+    "Pro plans are currently unavailable.": "현재 프로 플랜을 사용할 수 없습니다.",
+    "Paid plans start at 18.": "유료 플랜은 18세부터 이용할 수 있어요."
   },
   "lt": {
     "Continue to IronVane": "Eiti į „IronVane“",
@@ -781,7 +794,8 @@
     "Paid access ends {0}": "Mokama prieiga baigiasi {0}",
     "Current billing period ends {0}": "Dabartinis atsiskaitymo laikotarpis baigiasi {0}",
     "Pricing is temporarily unavailable.": "Kainos laikinai nepasiekiamos.",
-    "Pro plans are currently unavailable.": "Pro planai šiuo metu nepasiekiami."
+    "Pro plans are currently unavailable.": "Pro planai šiuo metu nepasiekiami.",
+    "Paid plans start at 18.": "Mokami planai nuo 18 metų."
   },
   "pl": {
     "Continue to IronVane": "Przejdź do IronVane",
@@ -837,7 +851,8 @@
     "Paid access ends {0}": "Płatny dostęp kończy się {0}",
     "Current billing period ends {0}": "Bieżący okres rozliczeniowy kończy się {0}",
     "Pricing is temporarily unavailable.": "Ceny są chwilowo niedostępne.",
-    "Pro plans are currently unavailable.": "Plany Pro są obecnie niedostępne."
+    "Pro plans are currently unavailable.": "Plany Pro są obecnie niedostępne.",
+    "Paid plans start at 18.": "Płatne plany od 18 lat."
   },
   "pt": {
     "Continue to IronVane": "Continuar para o IronVane",
@@ -893,7 +908,8 @@
     "Paid access ends {0}": "O acesso pago termina {0}",
     "Current billing period ends {0}": "O período de faturamento atual termina em {0}",
     "Pricing is temporarily unavailable.": "O preço está temporariamente indisponível.",
-    "Pro plans are currently unavailable.": "Os planos Pro não estão disponíveis no momento."
+    "Pro plans are currently unavailable.": "Os planos Pro não estão disponíveis no momento.",
+    "Paid plans start at 18.": "Os planos pagos são a partir dos 18 anos."
   },
   "ru": {
     "Continue to IronVane": "Перейти в IronVane",
@@ -949,7 +965,8 @@
     "Paid access ends {0}": "Платный доступ заканчивается {0}",
     "Current billing period ends {0}": "Текущий расчетный период заканчивается {0}",
     "Pricing is temporarily unavailable.": "Цены временно недоступны.",
-    "Pro plans are currently unavailable.": "Планы Pro в настоящее время недоступны."
+    "Pro plans are currently unavailable.": "Планы Pro в настоящее время недоступны.",
+    "Paid plans start at 18.": "Платные планы доступны с 18 лет."
   },
   "sv": {
     "Continue to IronVane": "Fortsätt till IronVane",
@@ -1005,7 +1022,8 @@
     "Paid access ends {0}": "Betald åtkomst slutar {0}",
     "Current billing period ends {0}": "Aktuell faktureringsperiod slutar {0}",
     "Pricing is temporarily unavailable.": "Prissättning är tillfälligt otillgänglig.",
-    "Pro plans are currently unavailable.": "Pro-planer är för närvarande inte tillgängliga."
+    "Pro plans are currently unavailable.": "Pro-planer är för närvarande inte tillgängliga.",
+    "Paid plans start at 18.": "Betalda abonnemang från 18 år."
   },
   "th": {
     "Continue to IronVane": "ไปยัง IronVane",
@@ -1061,7 +1079,8 @@
     "Paid access ends {0}": "การเข้าถึงแบบชำระเงินสิ้นสุด {0}",
     "Current billing period ends {0}": "ระยะเวลาการเรียกเก็บเงินปัจจุบันสิ้นสุด {0}",
     "Pricing is temporarily unavailable.": "ราคาไม่สามารถใช้งานได้ชั่วคราว",
-    "Pro plans are currently unavailable.": "แผน Pro ไม่สามารถใช้งานได้ในขณะนี้"
+    "Pro plans are currently unavailable.": "แผน Pro ไม่สามารถใช้งานได้ในขณะนี้",
+    "Paid plans start at 18.": "แผนแบบชำระเงินเริ่มที่อายุ 18 ปี"
   },
   "tr": {
     "Continue to IronVane": "IronVane’e devam et",
@@ -1117,7 +1136,8 @@
     "Paid access ends {0}": "Ücretli erişim {0} tarihinde sona eriyor",
     "Current billing period ends {0}": "Mevcut fatura dönemi {0} tarihinde sona eriyor",
     "Pricing is temporarily unavailable.": "Fiyatlandırma geçici olarak kullanılamıyor.",
-    "Pro plans are currently unavailable.": "Profesyonel planlar şu anda kullanılamıyor."
+    "Pro plans are currently unavailable.": "Profesyonel planlar şu anda kullanılamıyor.",
+    "Paid plans start at 18.": "Ücretli planlar 18 yaşından itibaren."
   },
   "uk": {
     "Continue to IronVane": "Перейти до IronVane",
@@ -1173,7 +1193,8 @@
     "Paid access ends {0}": "Платний доступ закінчується {0}",
     "Current billing period ends {0}": "Поточний розрахунковий період закінчується {0}",
     "Pricing is temporarily unavailable.": "Ціни тимчасово недоступні.",
-    "Pro plans are currently unavailable.": "Професійні плани наразі недоступні."
+    "Pro plans are currently unavailable.": "Професійні плани наразі недоступні.",
+    "Paid plans start at 18.": "Платні плани доступні з 18 років."
   },
   "vi": {
     "Continue to IronVane": "Tiếp tục đến IronVane",
@@ -1229,7 +1250,8 @@
     "Paid access ends {0}": "Quyền truy cập trả phí kết thúc vào {0}",
     "Current billing period ends {0}": "Thời hạn thanh toán hiện tại kết thúc vào {0}",
     "Pricing is temporarily unavailable.": "Giá tạm thời không có sẵn.",
-    "Pro plans are currently unavailable.": "Các gói chuyên nghiệp hiện không có sẵn."
+    "Pro plans are currently unavailable.": "Các gói chuyên nghiệp hiện không có sẵn.",
+    "Paid plans start at 18.": "Gói trả phí dành cho người từ 18 tuổi."
   },
   "zh-TW": {
     "Continue to IronVane": "前往 IronVane",
@@ -1285,7 +1307,8 @@
     "Paid access ends {0}": "付費存取結束於 {0}",
     "Current billing period ends {0}": "當前結算週期結束於 {0}",
     "Pricing is temporarily unavailable.": "暫時無法提供定價。",
-    "Pro plans are currently unavailable.": "專業計劃目前無法使用。"
+    "Pro plans are currently unavailable.": "專業計劃目前無法使用。",
+    "Paid plans start at 18.": "付費方案 18 歲起才能使用。"
   },
   "zh": {
     "Continue to IronVane": "前往 IronVane",
@@ -1341,7 +1364,8 @@
     "Paid access ends {0}": "付费访问结束于 {0}",
     "Current billing period ends {0}": "当前结算周期结束于 {0}",
     "Pricing is temporarily unavailable.": "暂时无法提供定价。",
-    "Pro plans are currently unavailable.": "专业计划目前不可用。"
+    "Pro plans are currently unavailable.": "专业计划目前不可用。",
+    "Paid plans start at 18.": "付费方案 18 岁起才能使用。"
   },
   "pt-BR": {
     "Continue to IronVane": "Continuar para o IronVane",
@@ -1397,6 +1421,7 @@
     "Paid access ends {0}": "O acesso pago termina em {0}",
     "Current billing period ends {0}": "O período de cobrança atual termina em {0}",
     "Pricing is temporarily unavailable.": "Os preços estão temporariamente indisponíveis.",
-    "Pro plans are currently unavailable.": "Os planos Pro estão indisponíveis no momento."
+    "Pro plans are currently unavailable.": "Os planos Pro estão indisponíveis no momento.",
+    "Paid plans start at 18.": "Os planos pagos são a partir dos 18 anos."
   }
 }
