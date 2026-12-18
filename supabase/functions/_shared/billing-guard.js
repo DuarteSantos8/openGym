@@ -3,15 +3,21 @@ import { stripeRequest } from './stripe.js'
 
 export const liveBilling = ['active', 'trialing', 'past_due', 'unpaid', 'paused', 'incomplete']
 
-// Serialize Checkout creation and account deletion across tabs and Edge Function instances.
+// Serialize billing writes and account deletion across tabs and Edge Function instances.
 // The lease outlives a Supabase Edge invocation. Its owner alone can release it early.
-export async function guardBilling(db, env, userId, operation) {
+export async function guardBilling(db, env, userId, operation, { waitForLease = false } = {}) {
   const now = Date.now()
   const owner = crypto.randomUUID()
   const account = `user_id=eq.${q(userId)}`
   await db.remove('billing_operations', `${account}&expires_at=lt.${q(new Date(now).toISOString())}`)
-  if (!await db.insertOnce('billing_operations', { user_id: userId, operation_id: owner, expires_at: new Date(now + 600000).toISOString() })) {
-    return fail(env, 409, 'billing_in_progress')
+  // A single Checkout can send several webhooks together. Retry only the
+  // unique insert, never the operation. Leave time for the Stripe read and write.
+  const lease = { user_id: userId, operation_id: owner, expires_at: new Date(now + 600000).toISOString() }
+  for (let attempt = 0; !(await db.insertOnce('billing_operations', lease)); attempt++) {
+    if (!waitForLease || attempt >= 6) return fail(env, 409, 'billing_in_progress')
+    const delay = Math.min(100 * 2 ** attempt, 1000) + Math.floor(Math.random() * 125)
+    if (Date.now() + delay > now + 4500) return fail(env, 409, 'billing_in_progress')
+    await new Promise(resolve => setTimeout(resolve, delay))
   }
   try {
     return await operation(owner)
