@@ -43,6 +43,12 @@ describe('Stats sections (P5)', () => {
     expect(host.querySelector('#stats-lifts [data-tour="stats-records"]')).toBeTruthy()
     expect(host.querySelector('#stats-body [data-tour="stats-measure"]')).toBeTruthy()
   })
+  it('keeps long section labels on their own width in a scrollable tab row', () => {
+    mount()
+    const row = host.querySelector('.stats-index .seg')
+    expect(row.classList.contains('seg-scroll')).toBe(true)
+    expect(row.querySelector('.seg-sel')).toBeTruthy()
+  })
   it('a tap marks the part, scrolls to it and puts it in the address', () => {
     window.history.replaceState(null, '', '#/stats')
     mount()

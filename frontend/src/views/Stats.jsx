@@ -587,7 +587,9 @@ export function StatsIndex({ sections }) {
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
   }, [orderKey]) // eslint-disable-line react-hooks/exhaustive-deps
   return <nav className="stats-index" aria-label={t('Stats')}>
-    <Segmented className="stats-index-seg" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />
+    {/* Long translated labels ("Упражнения", "Übungen", …) must not be squeezed into equal
+        fifths: each tab keeps its label width and the row scrolls sideways on a narrow phone. */}
+    <Segmented className="stats-index-seg seg-scroll" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />
   </nav>
 }
 
