@@ -35,3 +35,13 @@
 .rb .rb-remove{margin-top:8px}
 @media(max-width:760px){.rb-work{grid-template-columns:minmax(0,1fr);gap:4px}.rb canvas{max-height:52vh}.rb .rb-actions>*{flex-grow:1}}
 .rb-sound{width:100%;display:flex;align-items:center;gap:8px;font-size:14px;min-height:44px}.rb-sound input{accent-color:var(--acc-ink);width:19px;height:19px}
+.rb-feed{position:relative;background:#090d0c;border-radius:20px;overflow:hidden;margin-bottom:14px}
+.rb .rb-feed video{position:static;display:block;width:100%;height:auto;opacity:1}
+.rb-feed svg{position:absolute;inset:0;width:100%;height:100%;stroke:#bcff45;stroke-width:1;fill:none}
+.rb-feed circle{fill:#111}
+.rb-feed.mirror :is(video,svg){transform:scaleX(-1)}
+.rb-feed strong{position:absolute;bottom:10px;left:10px;background:#07110de6;color:#c3ff55;padding:8px 14px;border-radius:12px;font-size:24px}
+.rb-live section>label{display:flex;align-items:center;gap:10px;min-height:46px;font-size:15px}
+.rb-live input[type=checkbox]{accent-color:var(--acc);width:20px;height:20px}
+.rb-live .rb-fields{grid-template-columns:1fr 1fr;margin-bottom:12px}
+.rb-live .rb-primary{width:100%;margin:10px 0}

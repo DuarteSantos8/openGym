@@ -46,6 +46,9 @@ const dialogOpen = () => typeof document !== 'undefined' && !!document.querySele
 export function offerBlocked(touch, now = Date.now()) {
   if (tourState()) return 'tour'
   if (useStore.getState().S?.active || /^#\/workout/.test(globalThis.location?.hash || '')) return 'workout'
+  // A hands-free set looks idle. Never cover the stop control.
+  const hash = globalThis.location?.hash || ''
+  if (hash.startsWith('#/tools?') && new URLSearchParams(hash.slice(8)).has('repbuddy')) return 'camera'
   // Find my plan (views/Onboarding.jsx) is someone answering what they want: the question about
   // how much app they want waits until they are back on Home with a plan.
   if (/^#\/start(\?|$)/.test(globalThis.location?.hash || '')) return 'quiz'
