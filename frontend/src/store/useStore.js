@@ -1879,6 +1879,14 @@ export const useStore = create((set, get) => {
     isGuest: () => localStorage.getItem('gym_guest') === '1',
     // Choosing to go on without a server ends whatever was said about the last one.
     setGuest(v) {
+      // Initialize a new guest profile once. A returning guest's saved copy,
+      // including one from before age bands existed, keeps its own settings.
+      const { user, S, ageDevice } = get()
+      if (v && !DEMO && !user && !isBand(S.ageBand) && isBand(ageDevice) &&
+          !readOwner() && !localStorage.getItem(KEY) && !localStorage.getItem(GUEST_KEY) &&
+          !S.active && !hasData(S)) {
+        get().setAgeBand(ageDevice, { device: false })
+      }
       if (v) localStorage.setItem('gym_guest', '1'); else localStorage.removeItem('gym_guest')
       // Going on without an account: an age answered for an account not made is not kept.
       set(v ? { ageCreate: null } : {})
