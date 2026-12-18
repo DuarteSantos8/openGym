@@ -98,7 +98,7 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
   expect((await readTour()).done).toBeGreaterThan(0)
   expect(await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-    return { active: s.active, workouts: (s.workouts || []).length }
+    return { active: s.active ?? null, workouts: (s.workouts || []).length }
   })).toEqual({ active: null, workouts: 0 })
 
   // 3. Pick a starter plan (5x5)
