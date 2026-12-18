@@ -1351,6 +1351,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': '되돌리기',
+  'Nothing to undo': '되돌릴 것이 없습니다',
   'Back': '뒤로',
   'Coach': '코치',
   'Controls': '제어',

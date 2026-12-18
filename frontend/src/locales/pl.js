@@ -1351,6 +1351,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Cofnij',
+  'Nothing to undo': 'Nie ma czego cofnąć',
   'Back': 'Wstecz',
   'Coach': 'Trener',
   'Controls': 'Sterowanie',

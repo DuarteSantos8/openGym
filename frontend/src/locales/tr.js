@@ -1351,6 +1351,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Geri al',
+  'Nothing to undo': 'Geri alınacak bir şey yok',
   'Back': 'Geri',
   'Coach': 'Koç',
   'Controls': 'Denetimler',

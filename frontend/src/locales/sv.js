@@ -1370,6 +1370,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Ångra',
+  'Nothing to undo': 'Inget att ångra',
   'Back': 'Tillbaka',
   'Coach': 'Coach',
   'Controls': 'Kontroller',

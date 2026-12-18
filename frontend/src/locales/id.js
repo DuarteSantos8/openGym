@@ -1401,6 +1401,7 @@ export default {
   "Per side": "Per sisi",
   "You still log the total: {0} is {1} per side.": "Kamu masih mencatat totalnya: {0} adalah {1} per sisi.",
   "Undo": "Urungkan",
+  "Nothing to undo": "Tidak ada yang dapat diurungkan",
   "Back": "Kembali",
   "Coach": "Pelatih",
   "Controls": "Kontrol",

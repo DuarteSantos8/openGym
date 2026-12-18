@@ -1396,6 +1396,7 @@ export default {
   "Per side": "Pr. side",
   "You still log the total: {0} is {1} per side.": "Du logger stadig det samlede: {0} er {1} pr. side.",
   "Undo": "Fortryd",
+  "Nothing to undo": "Intet at fortryde",
   "Back": "Tilbage",
   "Coach": "Coach",
   "Controls": "Styring",

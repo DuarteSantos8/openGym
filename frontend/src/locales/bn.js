@@ -1434,6 +1434,7 @@ export default {
   'You still log the total: {0} is {1} per side.': 'আপনি তবুও মোট লগ করেন: {0} মানে প্রতি পাশে {1}।',
   // --- AI Coach ---
   'Undo': 'ফিরিয়ে নিন',
+  'Nothing to undo': 'ফিরিয়ে নেওয়ার কিছু নেই',
   'Back': 'ফিরে যান',
   'Coach': 'কোচ',
   'Controls': 'নিয়ন্ত্রণ',

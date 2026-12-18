@@ -1304,6 +1304,7 @@ export default {
   'Small': 'صغيرة',
   'Hidden': 'مخفية',
   'Undo': 'تراجع',
+  'Nothing to undo': 'لا شيء للتراجع عنه',
   'Coach': 'المدرب',
   'Controls': 'أدوات التحكم',
   '{0} days a week': '{0} أيام في الأسبوع',

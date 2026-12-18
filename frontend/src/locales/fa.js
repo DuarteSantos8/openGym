@@ -1258,6 +1258,7 @@ export default {
   "Small": "کوچک",
   "Hidden": "پنهان",
   "Undo": "واگرد",
+  "Nothing to undo": "چیزی برای لغو نیست",
   "Coach": "مربی",
   "Controls": "کنترل‌ها",
   "{0} days a week": "{0} روز در هفته",

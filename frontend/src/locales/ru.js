@@ -1333,6 +1333,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Отменить',
+  'Nothing to undo': 'Отменять нечего',
   'Back': 'Назад',
   'Coach': 'Тренер',
   'Controls': 'Управление',

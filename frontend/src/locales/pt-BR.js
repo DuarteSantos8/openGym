@@ -1525,6 +1525,7 @@ export const PT_BR_OVERRIDES = {
   // pt-PT addresses the lifter as "tu"; Brazil says "você", and a few words differ outright
   // (ecrã → tela, anular → desfazer, controlos → controles, «» → “”).
   'Undo': 'Desfazer',
+  'Nothing to undo': 'Nada para desfazer',
   'Controls': 'Controles',
   'Review': 'Revisar',
   'Your plan': 'Seu plano',

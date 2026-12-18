@@ -1363,6 +1363,7 @@ export default {
   "Per side": "Kiekvienoje pusėje",
   "You still log the total: {0} is {1} per side.": "Vis tiek užfiksuokite bendrą kiekį: {0} yra {1} kiekvienoje pusėje.",
   "Undo": "Atšaukti",
+  "Nothing to undo": "Nėra ko atšaukti",
   "Back": "Grįžti",
   "Coach": "Treneris",
   "Controls": "Valdymas",

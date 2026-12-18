@@ -1362,6 +1362,7 @@ export default {
   'Per side': 'Na stranu',
   'You still log the total: {0} is {1} per side.': 'Zapisuješ pořád celkový počet: {0} znamená {1} na stranu.',
   'Undo': 'Vrátit zpět',
+  'Nothing to undo': 'Není co vrátit',
   'Back': 'Zpět',
   'Coach': 'Trenér',
   'Controls': 'Ovládání',

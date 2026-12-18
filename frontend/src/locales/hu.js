@@ -1498,6 +1498,7 @@ export default {
   'Could not read that image': 'A kép nem olvasható be',
   // --- AI Coach ---
   'Undo': 'Visszavonás',
+  'Nothing to undo': 'Nincs mit visszavonni',
   'Coach': 'Edző',
   'Controls': 'Vezérlés',
   '{0} days a week': 'Heti {0} nap',

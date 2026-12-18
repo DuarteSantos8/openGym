@@ -1165,6 +1165,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Скасувати',
+  'Nothing to undo': 'Скасовувати нема чого',
   'Back': 'Назад',
   'Coach': 'Тренер',
   'Controls': 'Керування',

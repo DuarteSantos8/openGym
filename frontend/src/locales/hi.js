@@ -1351,6 +1351,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'पूर्ववत करें',
+  'Nothing to undo': 'पलटने को कुछ नहीं',
   'Back': 'पीछे',
   'Coach': 'कोच',
   'Controls': 'नियंत्रण',

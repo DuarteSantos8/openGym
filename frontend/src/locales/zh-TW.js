@@ -1343,6 +1343,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': '復原',
+  'Nothing to undo': '沒有可復原的項目',
   'Back': '返回',
   'Coach': 'AI 教練',
   'Controls': '控制項',

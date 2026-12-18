@@ -1506,6 +1506,7 @@ export default {
   'Could not read that image': 'ไม่สามารถอ่านรูปภาพนั้นได้',
   // --- AI Coach ---
   'Undo': 'เลิกทำ',
+  'Nothing to undo': 'ไม่มีอะไรให้เลิกทำ',
   'Coach': 'โค้ช',
   'Controls': 'การควบคุม',
   '{0} days a week': '{0} วันต่อสัปดาห์',

@@ -1362,6 +1362,7 @@ export default {
   'Per side': 'Mỗi bên',
   'You still log the total: {0} is {1} per side.': 'Bạn vẫn ghi lại tổng số: {0} tương đương {1} mỗi bên.',
   'Undo': 'Hoàn tác',
+  'Nothing to undo': 'Không có gì để hoàn tác',
   'Back': 'Quay lại',
   'Coach': 'Coach',
   'Controls': 'Điều khiển',

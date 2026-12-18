@@ -1351,6 +1351,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': '撤销',
+  'Nothing to undo': '没有可撤销的内容',
   'Back': '返回',
   'Coach': '教练',
   'Controls': '控制',

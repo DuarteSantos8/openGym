@@ -1351,6 +1351,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Deshacer',
+  'Nothing to undo': 'Nada que deshacer',
   'Back': 'Atrás',
   'Coach': 'Entrenador',
   'Controls': 'Controles',

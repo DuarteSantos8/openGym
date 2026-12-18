@@ -1369,6 +1369,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Rückgängig',
+  'Nothing to undo': 'Nichts rückgängig zu machen',
   'Back': 'Zurück',
   'Coach': 'Coach',
   'Controls': 'Steuerung',

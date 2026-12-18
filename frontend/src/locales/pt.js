@@ -1351,6 +1351,7 @@ export default {
 
   // --- AI Coach ---
   'Undo': 'Anular',
+  'Nothing to undo': 'Nada para anular',
   'Back': 'Voltar',
   'Coach': 'Treinador',
   'Controls': 'Controlos',
