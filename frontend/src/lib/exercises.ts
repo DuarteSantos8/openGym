@@ -34,31 +34,19 @@ const catalogueExercise = (ex: CatalogueExercise): CatalogueExercise => {
   return out
 }
 
-export const CATALOGUE: CatalogueExercise[] = EXDB.map(catalogueExercise)
-
-// The generated dataset already supplies secondary muscles for most exercises. Keep the
-// handful of conservative catalogue additions that are useful to the muscle map here so a
-// dataset refresh does not erase them. Values follow the dataset's existing alias vocabulary.
-const SECONDARY_ADDITIONS: Record<string, string[]> = {
-  '0027': ['rear deltoids'], // barbell bent over row
-  '0293': ['rear deltoids'], // dumbbell bent over row
-  '0499': ['rear deltoids'], // inverted row
-  '0861': ['rear deltoids'], // cable seated row
-  '4133': ['lower back'], // kettlebell suitcase deadlift (#693)
-  '10189': ['lower back'], // weighted plate deadlift rear lunge with overhead press (#693)
-}
-
-// Secondary muscles for an exercise, with the small conservative additions applied as an
-// overlay. The raw dataset is never mutated - consumers that want the pristine catalogue
-// (export, print, import) keep reading EXDB untouched, while the muscle map sees the
-// enriched list. Values follow the dataset's existing alias vocabulary.
-export const smOf = (ex: { id?: string; sm?: string[] | string } | null | undefined): string[] => {
-  const base = Array.isArray(ex?.sm) ? ex.sm : (ex?.sm ? [ex.sm] : [])
-  return [...new Set([...base, ...(SECONDARY_ADDITIONS[ex?.id!] || [])])]
-}
-
+export const CATALOGUE: CatalogueExercise[] = []
 export const EXIDX: Record<string, Exercise> = {}
-CATALOGUE.forEach(e => { EXIDX[e.id] = e })
+const bodypartSet = new Set<string>()
+const BUILTIN: Set<unknown> = new Set()
+const CATALOGUE_BY_ID: Map<string, Exercise> = new Map()
+for (let i = 0; i < EXDB.length; i++) {
+  const e = catalogueExercise(EXDB[i])
+  CATALOGUE.push(e)
+  EXIDX[e.id] = e
+  BUILTIN.add(e)
+  CATALOGUE_BY_ID.set(e.id, e)
+  if (e.bp) bodypartSet.add(e.bp)
+}
 // The id of a drawing that is no exercise of its own (the female figure of a male exercise) looks
 // up the exercise it draws. Never stored by the app, but a plan file or an import may carry one.
 // Not enumerable, so anything that walks the index still sees every exercise once.
@@ -69,7 +57,7 @@ for (const [id, to] of Object.entries<string>(EXALIAS)) {
 // file, an import, the Coach's output), so the app goes on storing only exercise ids. An id
 // already in state is left alone: rewriting it would move history behind the user's back.
 export const canonicalExId = <T>(id: T): T | string => (typeof id === 'string' && Object.hasOwn(EXALIAS, id) && EXIDX[EXALIAS[id]] ? EXALIAS[id] : id)
-export const BODYPARTS: string[] = [...new Set(CATALOGUE.map(e => e.bp))].sort()
+export const BODYPARTS: string[] = [...bodypartSet].sort()
 
 // Equipment options present in a given list of exercises, most common first (issue #6).
 // Deriving them from the *already filtered* list keeps the chip row short and means
@@ -114,12 +102,25 @@ export const togglePick = (picks: string[] | null | undefined, x: string): strin
 
 // Custom (user-created) exercises live in synced state S.customEx (issue #11) and are
 // merged into the id index here so every EXIDX[id] lookup keeps working unchanged.
+const SECONDARY_ADDITIONS: Record<string, string[]> = {
+  '0027': ['rear deltoids'], // barbell bent over row
+  '0293': ['rear deltoids'], // dumbbell bent over row
+  '0499': ['rear deltoids'], // inverted row
+  '0861': ['rear deltoids'], // cable seated row
+  '4133': ['lower back'], // kettlebell suitcase deadlift (#693)
+  '10189': ['lower back'], // weighted plate deadlift rear lunge with overhead press (#693)
+}
+
+export const smOf = (ex: { id?: string; sm?: string[] | string } | null | undefined): string[] => {
+  const base = Array.isArray(ex?.sm) ? ex.sm : (ex?.sm ? [ex.sm] : [])
+  return [...new Set([...base, ...(SECONDARY_ADDITIONS[ex?.id!] || [])])]
+}
+
 let customIds: Set<string> = new Set()
-const BUILTIN: Set<unknown> = new Set(CATALOGUE)
 export function registerCustom(list: unknown): void {
   customIds.forEach(id => {
     delete EXIDX[id]
-    const builtIn = CATALOGUE.find(ex => ex.id === id)
+    const builtIn = CATALOGUE_BY_ID.get(id)
     if (builtIn) EXIDX[id] = builtIn
   })
   const xs = (Array.isArray(list) ? list : []).filter(e => e && e.id != null)
@@ -131,7 +132,6 @@ export function registerCustom(list: unknown): void {
 // change while the app runs, so what is derived from them alone can be remembered (muscles.js).
 export const isBuiltinEx = (ex: unknown): boolean => BUILTIN.has(ex)
 // The catalogue's own entry for an id, never one of the profile's exercises that shadows it.
-const CATALOGUE_BY_ID: Map<string, Exercise> = new Map(CATALOGUE.map(e => [e.id, e]))
 export const builtinById = (id: unknown): Exercise | null => (typeof id === 'string' && CATALOGUE_BY_ID.get(id)) || null
 
 // Whether an exercise is one of the user's own (#378, #358). Where it lives decides, not the
