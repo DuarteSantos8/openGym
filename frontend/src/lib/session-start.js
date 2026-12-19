@@ -209,10 +209,13 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   else delete target.wk
   if (tmRule && (plan.ph === 'acc' || plan.ph === 'int')) target.ph = plan.ph
   else delete target.ph
-  // A fixed-step back-off on owned bells or a stack stamps its rows as well: they may sit under the
-  // plain step-down (24, 16, 16 with no 20), and readSession holds each set to the load it opened at.
-  const ownedSteps = backoffStep && !backoffPct && Array.isArray(owned) && owned.length > 0
-  if ((tmRule && Array.isArray(plan.rowWeights)) || backoffPct || ownedSteps) target.rowWeights = rows.filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
+  // A fixed-step back-off stamps its rows as well where the step alone would not read them back, and
+  // readSession holds each set to the load it opened at. On owned bells or a stack they may sit under
+  // the plain step-down (24, 16, 16 with no 20). And a session logged as each bell or both together
+  // can be read in the other meaning (dumbbells.ts entryAs), which scales the stamps with its rows,
+  // where a step-down recomputed from a scaled step can land on a different grid.
+  const fixedSteps = backoffStep && !backoffPct && ((Array.isArray(owned) && owned.length > 0) || meaning !== 'as')
+  if ((tmRule && Array.isArray(plan.rowWeights)) || backoffPct || fixedSteps) target.rowWeights = rows.filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
   else delete target.rowWeights
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup

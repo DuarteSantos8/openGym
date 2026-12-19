@@ -227,7 +227,7 @@ describe('warm-ups and drops over owned kettlebells', () => {
     expect(readSession(logged([24, 16, 8])).reps).toEqual([8, 8, 0])
     // A top set changed on the day reads against the plain step-down, as before.
     expect(readSession(logged([32, 16, 16])).reps).toEqual([8, 0, 0])
-    // Without a list nothing is stamped and the step-down decides.
+    // Without a list, and weighed as entered, nothing is stamped and the step-down decides.
     const plain = buildPlannedEntry(state([]), cfg(SWING, { sets: 3, reps: 8, weight: 24, backoff: true }), null)
     expect(plain.target.rowWeights).toBeUndefined()
     expect(readSession({ ...plain, sets: [24, 16, 16].map(w => ({ w, r: 8, done: true })) }).reps).toEqual([8, 0, 8])
@@ -247,6 +247,19 @@ describe('warm-ups and drops over owned kettlebells', () => {
     expect(readSession(each).reps).toEqual([8, 8, 8])
     // The same meaning is the entry itself.
     expect(entryAs(logged, 'total')).toBe(logged)
+  })
+
+  it('reads a back-off session from a top set off the step the same after the meaning changes', () => {
+    // No list, a 1.25 kg step, a top set of 11.1: 11.1 → 9.9 → 8.6 → 7.4. Halved, 5.55 sits within
+    // 0.1 of the 0.625 grid, so a step-down recomputed there would ask for 5, 4.4 and 3.8.
+    const built = buildPlannedEntry(state([]), cfg(PRESS, { sets: 4, reps: 8, weight: 11.1, inc: 1.25, backoff: true, dbLoad: 'total' }), null)
+    const rows = built.sets.filter(s => !isWarmupRow(s)).map(s => s.w)
+    expect(rows).toEqual([11.1, 9.9, 8.6, 7.4])
+    const logged = { ...built, sets: rows.map(w => ({ w, r: 8, done: true })) }
+    expect(readSession(logged).reps).toEqual([8, 8, 8, 8])
+    const each = entryAs(logged, 'each')
+    expect(each.sets.map(s => s.w)).toEqual([5.55, 4.95, 4.3, 3.7])
+    expect(readSession(each).reps).toEqual([8, 8, 8, 8])
   })
 })
 
