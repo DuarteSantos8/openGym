@@ -412,11 +412,14 @@ function fatigueStimuli(workouts: Workout[] | null | undefined, current: number,
   const effSets = pool.map(item => sessionEffSets(item.workout, byWorkout.get(item.workout), opts))
   const byMuscle: Record<string, FatigueEvent[]> = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
 
-  for (const item of scored) {
-    const i = pool.indexOf(item)
+  let loChronic = 0
+  for (let i = 0; i < pool.length; i += 1) {
+    const item = pool[i]!
+    if (item.timestamp <= scanCutoff) continue
+    while (loChronic < i && item.timestamp - pool[loChronic]!.timestamp > FATIGUE_CHRONIC_WINDOW_MS) loChronic += 1
     const acute = emptyMuscleMap(0)
     const chronic = emptyMuscleMap(0)
-    for (let j = 0; j <= i; j += 1) {
+    for (let j = loChronic; j <= i; j += 1) {
       const age = item.timestamp - pool[j]!.timestamp
       if (age < 0 || age > FATIGUE_CHRONIC_WINDOW_MS) continue
       for (const slug of MUSCLES) {

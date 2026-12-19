@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.ts'
 import { t, tn } from '../lib/i18n.js'
@@ -30,21 +30,23 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
     onMetricChange?.(next)
   }
 
-  const agg = {}
-  if (counts) {
-    for (const [day, n] of Object.entries(counts)) if (n > 0) agg[day] = { n }
-  } else (S.workouts || []).forEach(w => {
-    const day = workoutDay(w)
-    if (!day) return
-    const a = agg[day] = agg[day] || { n: 0, vol: 0, min: 0 }
-    a.n++
-    // Recounted from the sets (sessionVolume), so units, per-side and the warm-up switch apply.
-    a.vol += sessionVolume(w, S)
-    a.min += Math.max(0, Math.round(workoutDuration(w) / 60000))
-  })
-  const values = Object.values(agg).map(a => a[metricValue]).filter(v => v > 0).sort((a, b) => a - b)
-  const q = p => (values.length ? values[Math.min(values.length - 1, Math.floor(p * values.length))] : 0)
-  const t1 = q(0.25), t2 = q(0.5), t3 = q(0.75)
+  const { agg, t1, t2, t3 } = useMemo(() => {
+    const a = {}
+    if (counts) {
+      for (const [day, n] of Object.entries(counts)) if (n > 0) a[day] = { n }
+    } else (S.workouts || []).forEach(w => {
+      const day = workoutDay(w)
+      if (!day) return
+      const cur = a[day] = a[day] || { n: 0, vol: 0, min: 0 }
+      cur.n++
+      // Recounted from the sets (sessionVolume), so units, per-side and the warm-up switch apply.
+      cur.vol += sessionVolume(w, S)
+      cur.min += Math.max(0, Math.round(workoutDuration(w) / 60000))
+    })
+    const values = Object.values(a).map(cur => cur[metricValue]).filter(v => v > 0).sort((x, y) => x - y)
+    const q = p => (values.length ? values[Math.min(values.length - 1, Math.floor(p * values.length))] : 0)
+    return { agg: a, t1: q(0.25), t2: q(0.5), t3: q(0.75) }
+  }, [counts, S.workouts, S.unit, S.countBodyweight, S.countWarmups, S.countBands, S.bodyweight, metricValue]) // eslint-disable-line react-hooks/exhaustive-deps
   const level = a => !a ? 0 : !a[metricValue] ? 1 : a[metricValue] >= t3 ? 4 : a[metricValue] >= t2 ? 3 : a[metricValue] >= t1 ? 2 : 1
 
   const today = new Date(); today.setHours(12, 0, 0, 0)
