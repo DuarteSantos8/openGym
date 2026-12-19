@@ -276,8 +276,57 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
     }
 
+    private let saveQueue = DispatchQueue(label: "opengym.watch.save", qos: .utility)
+    private lazy var saveDebounce = Debounce(after: 0.5, queue: saveQueue)
+    private let saveLock = NSLock()
+    /// Bumped on every queued or flushed save so a late debounced write never overwrites newer state.
+    private var saveGen: UInt64 = 0
+    private var savePending = false
+
+    private func writeState(_ snapshot: SessionState, gen: UInt64) {
+        saveLock.lock()
+        guard gen == saveGen else {
+            saveLock.unlock()
+            return
+        }
+        savePending = false
+        saveLock.unlock()
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(data, forKey: SessionStore.stateKey)
+        }
+    }
+
+    // Coalesce burst edits within one action into a single off-main encode.
+    // The outbox stays synchronous so logged sets are never lost.
     private func save() {
-        if let data = try? JSONEncoder().encode(state) { UserDefaults.standard.set(data, forKey: SessionStore.stateKey) }
+        let snapshot = state
+        saveLock.lock()
+        saveGen &+= 1
+        let gen = saveGen
+        savePending = true
+        saveLock.unlock()
+        saveDebounce.call { [weak self] in
+            self?.writeState(snapshot, gen: gen)
+        }
+    }
+
+    /// Writes any pending state change synchronously now, dropping older debounced writes.
+    func flushStateSave() {
+        guard !isDemo else { return }
+        saveLock.lock()
+        guard savePending else {
+            saveLock.unlock()
+            return
+        }
+        let snapshot = state
+        saveGen &+= 1
+        let gen = saveGen
+        savePending = false
+        saveLock.unlock()
+        saveDebounce.cancel()
+        saveQueue.sync {
+            writeState(snapshot, gen: gen)
+        }
     }
 
     /* ---------- what the views read ---------- */
@@ -1403,6 +1452,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         closeFix()
         send(event: ev)
         state = next
+        flushStateSave()
         Haptics.finished(records: summary?.prs.count ?? 0)
     }
 
@@ -1419,6 +1469,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         closeFix()
         send(event: ev)
         state = next
+        flushStateSave()
         summary = nil
         Haptics.discarded()
     }
