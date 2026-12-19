@@ -5,7 +5,7 @@
 //
 // Links in the project's emails come back here as #/account?token_hash=…&type=…, and the hosted
 // sign-in server sends people here as #/account?authorization_id=… to approve (ADR 0013).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { t } from '../../lib/i18n.js'
 import { Button, TextField } from '../../components/ui.jsx'
@@ -125,8 +125,8 @@ export default function Account({ client = cloud(), go = url => { location.assig
   }
 
   useEffect(() => client?.auth.onChange(setSession), [client])
-  // A new step is a new page to someone who cannot see it change: move focus to its title.
-  useEffect(() => { title.current?.focus() }, [mode, !!session, !!request])
+  // Announce the new step before paint so a late focus change cannot interrupt typing.
+  useLayoutEffect(() => { title.current?.focus() }, [mode, !!session, !!request])
 
   /** Runs one action: busy while it does, its refusal in words, never two at once. */
   const run = async fn => {
