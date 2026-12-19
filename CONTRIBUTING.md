@@ -74,6 +74,16 @@ clone again.
   Portuguese (Portugal) and has its own guard test: a new Portuguese string either gets a Brazilian
   override or is accepted as shared, then `node scripts/pt-br-inheritance-fingerprint.mjs` prints
   the numbers the test expects.
+- **Review locale changes before pushing (optional).** From a clean, trusted branch with
+  `origin/main` fetched, run `npm ci` at the root, then `npm run review:locales`. Throng runs
+  the locale check alongside two independent reads of the committed diff. The checker catches
+  a missing placeholder. The reviewers can also catch a translation that keeps the placeholder
+  but changes what it means. Check the JSON verdict and findings before pushing.
+  Review findings need added lines. On a deletion-only patch, the locale checker still runs
+  locally and prints any missing keys. A successful local check leaves the review incomplete
+  (exit 2), and a failed check blocks it (exit 3). Neither result counts as two reviews.
+  This uses authenticated Claude Code and Codex CLIs. Both providers receive the patch and
+  may charge for it. For sensitive or large patches (over 80 KB), use the local check above.
 
 ## Using AI tools
 
