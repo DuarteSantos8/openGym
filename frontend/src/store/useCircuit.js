@@ -180,10 +180,12 @@ export const useCircuit = create((set, get) => ({
   },
 
   loop() {
-    clearInterval(timer)
+    clearInterval(timer); timer = null
+    const run = get().run
+    if (!run || run.ended || run.paused != null || !visible()) return
     timer = setInterval(() => {
-      const run = get().run
-      if (!run || run.ended) { clearInterval(timer); timer = null; return }
+      const r = get().run
+      if (!r || r.ended || r.paused != null || !visible()) { clearInterval(timer); timer = null; return }
       get().tick()
     }, TICK_MS)
   },
@@ -193,6 +195,7 @@ export const useCircuit = create((set, get) => ({
   pause() {
     const run = get().run
     if (!run || run.paused != null || run.ended) return
+    clearInterval(timer); timer = null
     const next = pauseRun(run, Date.now())
     set({ run: next }); save(next)
     if (MOBILE) disarmRestAlert()
@@ -287,5 +290,10 @@ export function wireCircuit() {
     const A = s.S?.active
     if (!A || (run.wid != null && A.id !== run.wid)) useCircuit.getState().reset()
   })
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (visible()) useCircuit.getState().tick() })
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (visible()) { useCircuit.getState().tick(); useCircuit.getState().loop() }
+      else { clearInterval(timer); timer = null }
+    })
+  }
 }

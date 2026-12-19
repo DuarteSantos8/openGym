@@ -290,6 +290,7 @@ const runRest = (set, get) => {
       set({ timer: { ...tm, left: 0, ready: true } })
       return
     }
+    if (document.hidden && left > 0) return
     if (left <= 3) beep(snd, 660, 0.1)
     if (seenLive) cues.restLeft(left, tm.total)
     set({ timer: { ...tm, left } })

@@ -16,7 +16,7 @@ import { openLostAccess } from '../components/LostAccess.jsx'
 import { oidcOn, oidcOnly, oidcLabel, startWebSignIn, oidcArrival, clearOidcArrival, oidcErrorText } from '../lib/oidc.js'
 
 function RegisterSheet({ close }) {
-  const { setUser, pushState, pullState, loadConfig } = useStore()
+  const { setUser, pushState, pullState, loadConfig } = useStore.getState()
   const config = useStore(s => s.config)
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
@@ -69,7 +69,7 @@ function RegisterSheet({ close }) {
 }
 
 export default function Login() {
-  const { setUser, adoptProfile, setGuest } = useStore()
+  const { setUser, adoptProfile, setGuest } = useStore.getState()
   const config = useStore(s => s.config)
   const canGuest = guestAllowed(config)
   const pwOn = passwordOn(config)
