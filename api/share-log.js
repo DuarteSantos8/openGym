@@ -12,19 +12,29 @@ const DAY = 86400000;
 const safe = uid => String(uid).replace(/[^a-zA-Z0-9_-]/g, '');
 
 const INBOX_DAYS = 365;
+const CACHE_MAX = 64;
 
 export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDays = 30, now = Date.now } = {}) {
   const file = uid => path.join(dir, safe(uid) + '.json');
   const cache = new Map();
+  const remember = (uid, doc) => {
+    cache.delete(uid);
+    cache.set(uid, doc);
+    while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  };
 
   function read(uid) {
-    if (cache.has(uid)) return cache.get(uid);
+    if (cache.has(uid)) {
+      const hit = cache.get(uid);
+      remember(uid, hit);
+      return hit;
+    }
     let doc;
     try { doc = JSON.parse(fs.readFileSync(file(uid), 'utf8')); } catch { doc = null; }
     if (!doc || !Array.isArray(doc.log)) doc = { v: 1, log: [] };
     if (!Array.isArray(doc.inbox)) doc.inbox = [];
     if (!Array.isArray(doc.undo)) doc.undo = [];
-    cache.set(uid, doc);
+    remember(uid, doc);
     return doc;
   }
   function write(uid, doc) {
@@ -38,7 +48,7 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     doc.undo = doc.undo.filter(u => u.at >= t - undoDays * DAY).slice(-300);
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     atomicWrite(file(uid), JSON.stringify(doc), 0o600);
-    cache.set(uid, doc);
+    remember(uid, doc);
   }
   const actorOf = a => (a ? { kind: a.kind, id: a.id, name: String(a.name || '').slice(0, 60) } : null);
 
