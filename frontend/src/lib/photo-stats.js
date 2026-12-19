@@ -17,10 +17,14 @@ export function photoStats(S, d) {
   return { weight: Number.isFinite(w) && w > 0 ? w : null, fat: Number.isFinite(fat) && fat > 0 ? fat : null }
 }
 
-/** The values as the badge's parts, weight first; an empty list when the day has neither. */
-export function photoStatParts(stats, unit, fmtNum) {
+/**
+ * The values as the badge's parts, weight first; an empty list when the day has neither. The
+ * weight needs no name (its unit says it); a bare percentage could be anything, so the body fat
+ * comes with its own, `fatLabel` (the measurement's translated name).
+ */
+export function photoStatParts(stats, unit, fmtNum, fatLabel = 'Body fat') {
   const out = []
   if (stats?.weight != null) out.push(`${fmtNum(stats.weight)} ${unit === 'lb' ? 'lb' : 'kg'}`)
-  if (stats?.fat != null) out.push(`${fmtNum(Math.round(stats.fat * 10) / 10)}%`)
+  if (stats?.fat != null) out.push(`${fatLabel} ${fmtNum(Math.round(stats.fat * 10) / 10)}%`)
   return out
 }

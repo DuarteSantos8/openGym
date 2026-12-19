@@ -5,14 +5,15 @@
 // along by accident.
 import { useStore } from '../store/useStore.js'
 import { fmtNum } from '../lib/format.ts'
+import { t } from '../lib/i18n.js'
 import { photoStats, photoStatParts } from '../lib/photo-stats.js'
 
-/** The day's values as one line, "82.4 kg · 18.3%", or '' when there are none. */
+/** The day's values as one line, "82.4 kg · Body fat 18.3%", or '' when there are none. */
 export function usePhotoStatsLine(d) {
   const bodyweight = useStore(s => s.S.bodyweight)
   const measurements = useStore(s => s.S.measurements)
   const unit = useStore(s => s.S.unit)
-  return photoStatParts(photoStats({ bodyweight, measurements }, d), unit, fmtNum).join(' · ')
+  return photoStatParts(photoStats({ bodyweight, measurements }, d), unit, fmtNum, t('Body fat')).join(' · ')
 }
 
 /** The pill over a photo seen full size. */

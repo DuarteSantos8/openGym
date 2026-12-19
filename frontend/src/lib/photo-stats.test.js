@@ -35,9 +35,9 @@ describe('photoStats: what the photo\'s own day recorded (#2015)', () => {
 
 describe('photoStatParts: the badge, weight first', () => {
   it('shows both, one, or nothing', () => {
-    expect(photoStatParts({ weight: 82.4, fat: 18.3 }, 'kg', fmt)).toEqual(['82.4 kg', '18.3%'])
+    expect(photoStatParts({ weight: 82.4, fat: 18.3 }, 'kg', fmt)).toEqual(['82.4 kg', 'Body fat 18.3%'])
     expect(photoStatParts({ weight: 181.5, fat: null }, 'lb', fmt)).toEqual(['181.5 lb'])
-    expect(photoStatParts({ weight: null, fat: 21 }, 'kg', fmt)).toEqual(['21%'])
+    expect(photoStatParts({ weight: null, fat: 21 }, 'kg', fmt, 'Körperfett')).toEqual(['Körperfett 21%'])
     expect(photoStatParts({ weight: null, fat: null }, 'kg', fmt)).toEqual([])
   })
 })
