@@ -257,6 +257,7 @@ describe('live weight units follow the workout language', () => {
       expect(live.state.cur.tv.reps).toBe('8')
       expect(live.state.cur.adj.w.t[live.state.cur.adj.w.i]).toBe('80 кг')
       expect(G.glanceView(live.attributes, live.state, 'lock', Date.now()).big).toBe('80 кг × 8')
+      expect(G.shortOf(live.state.cur)).toBe('80×8')
     } finally {
       _setLangState('en', {}, null, null)
     }
