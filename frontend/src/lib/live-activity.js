@@ -35,12 +35,12 @@
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
 import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX, imgSrc, figureOf } from './exercises.js'
+import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.js'
-import { exerciseNameText, fmtNum } from './format.js'
-import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'
+import { exerciseNameText, fmtNum } from './format.ts'
+import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
@@ -54,7 +54,7 @@ import { setValues, sessionValues, heartSource, clip, effortText } from './live-
 import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'
 import { isPaused } from './workout-pause.js'
 import { liveHeartRate, onLiveHeartRate } from './phone-workout.js'
-import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.js'
+import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.ts'
 
 export const LIVE_VERSION = 4
 const APPLIED_KEY = 'gym_live_applied'
@@ -354,6 +354,9 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
     },
     state: {
       name: A.name || '',
+      // ActivityKit attributes are fixed when the activity starts, so carry the current start in
+      // state too: resuming a paused workout shifts A.start forward (#1915).
+      start: num(A.start),
       cur: next.length ? setView(S, A, next[0], needs, true) : null,
       ahead: next.slice(1, 1 + LIVE_AHEAD).map((x, i) => setView(S, A, x, needs, i === 0)),
       unitStarts: starts.map(x => setView(S, A, x, needs, true)),
@@ -381,7 +384,11 @@ function liveExtras (S, A, needs, ctx) {
   const tv = sessionValues(S, A, needs.sx, ctx)
   if (Object.keys(tv).length) out.tv = tv
   if (tv.hr) out.hs = heartSource(A, ctx.live)
-  if (isPaused(A)) out.paused = true
+  if (isPaused(A)) {
+    out.paused = true
+    const pausedAt = num(A.pausedAt)
+    if (pausedAt != null && pausedAt > 0) out.pausedAt = pausedAt
+  }
   return out
 }
 

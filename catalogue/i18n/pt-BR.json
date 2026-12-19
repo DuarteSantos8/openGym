@@ -20345,11 +20345,11 @@
   "0137": {
     "name": "body-up",
     "instructions": [
-      "Comece apoiando as mãos em uma superfície elevada, como um banco ou barras paralelas, com as palmas voltadas para baixo e os dedos apontados para a frente.",
-      "Estenda as pernas à sua frente, mantendo os calcanhares no chão e o corpo reto.",
-      "Abaixe o corpo flexionando os cotovelos e mantendo-os próximos ao tronco, até que os braços fiquem paralelos ao chão.",
-      "Faça uma breve pausa e, em seguida, empurre com as palmas das mãos para estender os braços e elevar o corpo de volta à posição inicial.",
-      "Repita pelo número desejado de repetições."
+      "Comece em prancha nos antebraços: antebraços e palmas apoiados no chão, cotovelos embaixo dos ombros e o corpo reto da cabeça aos calcanhares.",
+      "Contraia o abdômen e os glúteos para o quadril ficar alinhado com os ombros.",
+      "Empurre o chão com as palmas e estenda os cotovelos, tirando os antebraços do chão até os braços ficarem retos.",
+      "Faça uma pausa em cima, depois dobre os cotovelos e volte os antebraços ao chão com controle.",
+      "Repita quantas vezes quiser."
     ]
   },
   "0138": {
@@ -22014,15 +22014,14 @@
     ]
   },
   "0316": {
-    "name": "Supino inclinado breeding com halteres",
+    "name": "Crucifixo inclinado com halteres (palmas para a frente)",
+    "description": "Crucifixo com halteres no banco inclinado, com as palmas para a frente. Os braços abrem bem e quase esticados e voltam a se juntar sobre o peito, trabalhando a parte de cima do peitoral.",
     "instructions": [
-      "Ajuste um banco inclinado em um ângulo de 45 graus.",
-      "Sente-se no banco com as costas apoiadas no encosto e os pés apoiados no chão.",
-      "Segure um halter em cada mão com pegada pronada, palmas voltadas para frente.",
-      "Comece com os braços totalmente estendidos, perpendiculares ao chão.",
-      "Abaixe os halteres lentamente até as laterais do peito, mantendo os cotovelos em um ângulo de 90 graus.",
-      "Faça uma pausa no ponto mais baixo e, em seguida, empurre os halteres de volta à posição inicial.",
-      "Repita pelo número desejado de repetições."
+      "Ajuste um banco inclinado a uns 45 graus e encoste-se com um halter em cada mão.",
+      "Empurre os halteres acima da parte de cima do peito, palmas para a frente, braços quase esticados.",
+      "Mantenha os cotovelos levemente flexionados e abra os braços para os lados num arco amplo até sentir o alongamento no peito.",
+      "Contraia o peito para trazer os halteres de volta em arco até se encontrarem sobre o peito, palmas ainda para a frente.",
+      "Repita pelo número de repetições desejado."
     ]
   },
   "0317": {
@@ -24345,7 +24344,7 @@
     ]
   },
   "0576": {
-    "name": "supino na máquina",
+    "name": "supino na máquina (com anilhas)",
     "instructions": [
       "Ajuste a altura do banco e posicione-se na máquina com as costas totalmente apoiadas no encosto.",
       "Segure as alças com pegada pronada e posicione os cotovelos em um ângulo de 90 graus.",

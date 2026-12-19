@@ -3,9 +3,10 @@ import {
   readSession, sessionsFor, stallCount, nextPrescription, applyPrescription, plannedOf, planChanged,
   policyFor, defaultIncrement, weightIncrement, epley1RM, deloadTarget1RM,
   deloadFactorOf, DELOAD_FACTOR, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS
-} from './progression.js'
-import { entryExcluded } from './history.js'
-import { EXDB, isAssisted } from './exercises.js'
+} from './progression.ts'
+import { entryExcluded } from './history.ts'
+import { EXDB, isAssisted } from './exercises.ts'
+import { makeSideSet } from './workout-model.ts'
 
 // A plainly loaded lift: more weight is harder. The first match used to be `assisted chest dip`,
 // whose stack takes weight off you and which therefore progresses downwards (issue #232) — these
@@ -147,6 +148,15 @@ describe('defaultIncrement', () => {
   })
   it('falls back for an unknown exercise', () => {
     expect(defaultIncrement('nope', 'kg')).toBe(2.5)
+  })
+  // #1659: a dumbbell rear lunge logged per bell went from 12 to 17 kg in each hand.
+  it('gives dumbbell and kettlebell leg lifts the small step', () => {
+    expect(defaultIncrement('0381', 'kg')).toBe(2.5)
+    expect(defaultIncrement('0381', 'lb')).toBe(5)
+    // kettlebell front squat
+    expect(defaultIncrement('0533', 'kg')).toBe(2.5)
+    // a barbell squat keeps the heavy step
+    expect(defaultIncrement('0043', 'kg')).toBe(5)
   })
 })
 
@@ -797,6 +807,72 @@ describe('an edited plan restarts progression (#275)', () => {
     expect(p).toMatchObject({ kind: 'hold', sec: 30 })
   })
 
+  // #1530 (from @Brandon168's #1533): double and steady progression judge the reps reached at a
+  // weight, so a set more or less leaves where the range stands. Every other policy reads its rows,
+  // so there it is an edit.
+  describe('a change of sets alone', () => {
+    const range = { sets: 2, reps: 20, repsMin: 12, weight: 45 }
+    const abduction = logged(LIFT, range, { ...range }, 45, [13, 12, 12])
+    const S = { unit: 'kg', workouts: [abduction] }
+    const wider = { id: LIFT, sets: 3, reps: 20, repsMin: 12, weight: 45, prog: 'double' }
+
+    it('is not a plan change under double or steady progression', () => {
+      expect(planChanged(range, wider)).toBe(true)
+      expect(planChanged(range, wider, 'double')).toBe(false)
+      expect(planChanged(range, wider, 'steady')).toBe(false)
+      expect(planChanged(range, wider, 'linear')).toBe(true)
+      expect(planChanged(range, wider, 'triple')).toBe(true)
+      // The reps still are one.
+      expect(planChanged(range, { ...wider, repsMin: 10 }, 'double')).toBe(true)
+    })
+
+    it('leaves double progression where it was, with its own line', () => {
+      const p = nextPrescription(S, wider, R)
+      expect(p).toMatchObject({ kind: 'hold', weight: 45, reps: 13 })
+      expect(p.why[0]).toBe('Same weight, aim for {0} reps this time.')
+      // One set fewer is no restart either, and a raise earned at the top still comes (the Hip
+      // Thrust in #1530: adding a set cost the increase).
+      expect(nextPrescription(S, { ...wider, sets: 1 }, R).why[0]).toBe('Same weight, aim for {0} reps this time.')
+      const top = { unit: 'kg', workouts: [logged(LIFT, range, { ...range }, 45, [20, 20])] }
+      expect(nextPrescription(top, wider, R)).toMatchObject({ kind: 'up', weight: 47.5, reps: 12 })
+    })
+
+    it('leaves steady double progression where it was', () => {
+      const steadyRange = { sets: 2, reps: 12, repsMin: 8, weight: 40 }
+      const st = { unit: 'kg', workouts: [logged(LIFT, steadyRange, { ...steadyRange, reps: 10 }, 40, [10, 10])] }
+      const cfg = { id: LIFT, sets: 3, reps: 12, repsMin: 8, weight: 40, prog: 'steady' }
+      const p = nextPrescription(st, cfg, R)
+      expect(p).toMatchObject({ kind: 'hold', weight: 40, reps: 11 })
+      expect(p.why[0]).toBe('Every set hit {0}. Same weight, {1} reps this time.')
+    })
+
+    it('still restarts the other policies', () => {
+      const two = { sets: 2, reps: 10, weight: 40 }
+      const st = { unit: 'kg', workouts: [logged(LIFT, two, { ...two }, 40, [10, 10])] }
+      const p = nextPrescription(st, { id: LIFT, sets: 3, reps: 10, weight: 40, prog: 'linear' }, R)
+      expect(p).toMatchObject({ kind: 'hold', weight: 40, reps: 10 })
+      expect(p.why[0]).toBe('Plan changed, so starting from your new target.')
+      // The same history with the plan left alone earns its raise.
+      expect(nextPrescription(st, { id: LIFT, sets: 2, reps: 10, weight: 40, prog: 'linear' }, R)).toMatchObject({ kind: 'up', weight: 42.5 })
+    })
+
+    it('keeps a stall streak under double progression, and ends it for the others', () => {
+      const at = (planned, reps) => ({ d: '2026-04-01', routineIds: ['r'], entries: [{ id: LIFT, planned, target: { ...planned }, sets: reps.map(r => ({ w: 50, r, done: true })) }] })
+      const old = { sets: 2, reps: 12, repsMin: 8, weight: 50 }
+      const more = { ...old, sets: 3 }
+      const miss = { unit: 'kg', workouts: [at(old, [9, 9]), at(more, [9, 9, 9])] }
+      const rows = sessionsFor(miss, LIFT, null, 'r')
+      expect(stallCount(rows, 'double')).toBe(2)
+      expect(stallCount(rows, 'linear')).toBe(1)
+    })
+
+    it('still restarts a bodyweight climb, where the sets are what progression adds', () => {
+      const S2 = { unit: 'kg', workouts: [logged(PUSH, { sets: 2, reps: 15, weight: 0 }, { sets: 2, reps: 15, weight: 0 }, 0, [15, 15])] }
+      const p = nextPrescription(S2, { id: PUSH, sets: 3, reps: 15, weight: 0, bodyweight: true, prog: 'double' }, R)
+      expect(p.why[0]).toBe('Plan changed, so starting from your new target.')
+    })
+  })
+
   it('starts a routine from its own target when the only history is another routine\'s', () => {
     const B = { d: '2026-04-01', routineIds: ['b'], entries: [{ id: PUSH, rid: 'b', planned: { sets: 2, reps: 15, weight: 0 }, target: { sets: 2, reps: 15, weight: 0 }, sets: [{ w: 0, r: 15, done: true }, { w: 0, r: 15, done: true }] }] }
     const p = nextPrescription({ unit: 'kg', workouts: [B] }, { id: PUSH, sets: 2, reps: 10, weight: 0, bodyweight: true }, { id: 'a', ex: [] })
@@ -1138,5 +1214,41 @@ describe('a weight off the increment grid keeps its offset when it goes up (issu
   it('still snaps from a weight that sits on the grid', () => {
     const p = nextPrescription(hist(LIFT, [[60, 5, 5, 5]]), { id: LIFT, sets: 3, reps: 5, weight: 60, prog: 'linear', inc: 2.5 })
     expect(p.weight).toBe(62.5)
+  })
+})
+
+describe('per-side even rep rounding after asymmetric sets', () => {
+  it('snaps odd totals to even steps in double, steady, bodyweight, and planChanged', () => {
+    const dblCfg = { id: LIFT, sets: 3, reps: 24, repsMin: 16, weight: 20, prog: 'double', side: true }
+    const dbl = nextPrescription(hist(LIFT, [[20, 17, 17, 17]], { sets: 3, reps: 24, repsMin: 16, weight: 20, side: true }), dblCfg)
+    expect(dbl).toMatchObject({ kind: 'hold', reps: 18 })
+
+    const steadyCfg = { id: LIFT, sets: 3, reps: 24, repsMin: 16, weight: 20, prog: 'steady', side: true }
+    const steady = nextPrescription(hist(LIFT, [[20, 17, 17, 17]], { sets: 3, reps: 17, repsMin: 16, weight: 20, side: true }), steadyCfg)
+    expect(steady).toMatchObject({ kind: 'hold', reps: 18 })
+
+    const bwCfg = { id: LIFT, sets: 3, reps: 16, repsMax: 24, weight: 0, bodyweight: true, prog: 'linear', side: true }
+    const bw = nextPrescription(hist(LIFT, [[0, 17, 17, 17]], { sets: 3, reps: 17, weight: 0, bodyweight: true, side: true }), bwCfg)
+    expect(bw).toMatchObject({ kind: 'up', reps: 18 })
+
+    const bwAtCeilingCfg = { id: LIFT, sets: 3, reps: 10, repsMax: 17, weight: 0, bodyweight: true, prog: 'linear', side: true }
+    const bwAtCeiling = nextPrescription(hist(LIFT, [[0, 17, 17, 17]], { sets: 3, reps: 17, weight: 0, bodyweight: true, side: true }), bwAtCeilingCfg)
+    expect(bwAtCeiling).toMatchObject({ kind: 'up', sets: 4, reps: 10 })
+
+    const changed = nextPrescription(
+      stamped(hist(LIFT, [[20, 17, 17, 17]], { sets: 3, reps: 20, repsMin: 16, weight: 20, side: true }), { sets: 3, reps: 20, repsMin: 16, weight: 20 }),
+      { ...dblCfg, reps: 24 },
+    )
+    expect(changed).toMatchObject({ kind: 'hold', reps: 18 })
+  })
+
+  it('splits odd rep prescriptions into whole integers per side in applyPrescription', () => {
+    const rows = [makeSideSet({ w: 20, r: 16 })]
+    const out = applyPrescription(rows, { kind: 'hold', weight: 20, reps: 19 }, 2.5)
+    expect(out[0].sides.L.r).toBe(10)
+    expect(out[0].sides.R.r).toBe(9)
+    const rowOut = applyPrescription(rows, { kind: 'hold', weight: 20, reps: 18, rowReps: [17] }, 2.5)
+    expect(rowOut[0].sides.L.r).toBe(9)
+    expect(rowOut[0].sides.R.r).toBe(8)
   })
 })

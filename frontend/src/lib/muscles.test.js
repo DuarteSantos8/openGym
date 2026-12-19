@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { EXIDX, EXDB, smOf } from './exercises.js'
-import { LANGS, DERIVED_LOCALES } from './i18n-core.js'
+import { EXIDX, EXDB, smOf } from './exercises.ts'
+import { LANGS, DERIVED_LOCALES } from './i18n-core.ts'
 import {
   MUSCLE_NAME, exerciseMuscleSnapshot, hasExplicitMuscleMetadata, levelsOf, loadOf,
   loadOfWorkouts, loadOfWeeklyPlan, matchesMuscleGroups, muscleBalanceWindow, muscleGroupsOf,
   musclesOf, muscleWeightsOf, rankOf
-} from './muscles.js'
+} from './muscles.ts'
 
 describe('multi-muscle exercise metadata', () => {
   it('normalizes legacy primary/secondary fields and removes duplicate groups', () => {
@@ -240,6 +240,69 @@ describe('planned weekly muscle volume', () => {
     expect(loadOfWeeklyPlan(queued)).toEqual({ chest: 2, triceps: 0.8, biceps: 3 })
   })
 
+  // #1249: a loop is not a week. Six sessions at four a week is 4/6 of one turn of the loop,
+  // a routine named twice counted twice and rest days not at all.
+  describe('your own rotation with a weekly target (#1249)', () => {
+    const loop = (sequence, weekTarget, ids = ['push', 'arms']) => ({
+      ...state, weekTarget,
+      rotation: { id: 'rot', sequence, label: '' },
+      queue: { ids, since: 1, startsOn: '2026-08-17', rotationId: 'rot' },
+    })
+
+    it('scales one turn of the loop to the sessions a week holds', () => {
+      // push, arms: chest 2, triceps 0.8, biceps 3 a turn; four sessions a week is two turns.
+      const load = loadOfWeeklyPlan(loop(['push', 'arms'], 4))
+      expect(load.chest).toBeCloseTo(4)
+      expect(load.triceps).toBeCloseTo(1.6)
+      expect(load.biceps).toBeCloseTo(6)
+    })
+
+    it('counts a routine as often as the loop names it, whichever part of the loop is running', () => {
+      // push, arms, rest, push: three sessions, run as [push, arms] and then [push].
+      const seq = ['push', 'arms', 'rest', 'push']
+      const first = loadOfWeeklyPlan(loop(seq, 3, ['push', 'arms']))
+      expect(first.chest).toBeCloseTo(4)
+      expect(first.biceps).toBeCloseTo(3)
+      expect(loadOfWeeklyPlan(loop(seq, 3, ['push']))).toEqual(first)
+    })
+
+    it('fewer sessions a week than the loop holds plans less than one turn', () => {
+      expect(loadOfWeeklyPlan(loop(['push', 'arms'], 1)).biceps).toBeCloseTo(1.5)
+    })
+
+    it('leaves the weekday routines out: the target is the whole week', () => {
+      // state.week names arms and push on weekdays; with a target the loop is the plan.
+      expect(loadOfWeeklyPlan(loop(['push'], 2)).biceps).toBeUndefined()
+    })
+
+    // #1418: a loop with a repeat or a rest day runs one segment at a time, and the plan is the
+    // whole loop, not the segment that happens to be running.
+    it('with no target, counts one whole turn of a loop that runs in segments', () => {
+      const seq = ['push', 'arms', 'rest', 'push']
+      const turn = { chest: 4, triceps: 1.6, biceps: 3 }
+      expect(loadOfWeeklyPlan({ ...loop(seq, null, ['push', 'arms']), week: {} })).toEqual(turn)
+      expect(loadOfWeeklyPlan({ ...loop(seq, null, ['push']), week: {} })).toEqual(turn)
+    })
+
+    it('with no target, a weekday routine that is in the loop is the loop\'s session, not one more', () => {
+      // state.week names arms and push; both are in the loop, so only the loop counts, whichever
+      // segment runs.
+      expect(loadOfWeeklyPlan(loop(['push', 'arms', 'rest', 'push'], null, ['push']))).toEqual({ chest: 4, triceps: 1.6, biceps: 3 })
+    })
+
+    it('with no target, a weekday routine the loop no longer holds still counts, even while the queue does', () => {
+      // The loop was edited down to push on one device; the queue, merged apart from it, still
+      // names arms. Arms is on a weekday, so it is planned once, as that weekday's routine.
+      expect(loadOfWeeklyPlan(loop(['push', 'rest', 'push'], null, ['push', 'arms']))).toEqual({ chest: 4, triceps: 1.6, biceps: 3 })
+    })
+
+    it('with no target, or a queue that is not this rotation, counts as before', () => {
+      expect(loadOfWeeklyPlan(loop(['push'], null, ['push']))).toEqual({ chest: 2, triceps: 0.8, biceps: 3 })
+      const planner = { ...loop(['push'], 4, ['push']), queue: { ids: ['push'], since: 1, startsOn: '2026-08-17' } }
+      expect(loadOfWeeklyPlan(planner)).toEqual({ chest: 2, triceps: 0.8, biceps: 3 })
+    })
+  })
+
   it('returns an empty projection for missing or empty plans', () => {
     expect(loadOfWeeklyPlan()).toEqual({})
     expect(loadOfWeeklyPlan({ routines: [], week: { 1: ['missing'] } })).toEqual({})
@@ -346,5 +409,17 @@ describe('remembered catalogue muscles', () => {
     expect(Object.keys(musclesOf(own))).toEqual(['chest'])
     own.tg = 'biceps'
     expect(Object.keys(musclesOf(own))).toEqual(['biceps'])
+  })
+})
+
+describe('one-sided sets in the muscle count (2026-11-24)', () => {
+  const side = (l, r) => ({ w: 10, r: 16, done: l && r, sides: { L: { w: 10, r: 8, done: l }, R: { w: 10, r: 8, done: r } } })
+  it('both sides: one set; one side: half a set; none: nothing', async () => {
+    const { loadOfWorkouts, sessionLoad } = await import('./muscles.ts')
+    const w = { d: '2026-11-24', entries: [{ id: '0294', sets: [side(true, true), side(true, false), side(false, false)] }] }
+    const load = loadOfWorkouts([w])
+    expect(load.biceps).toBeCloseTo(1.5)
+    expect(sessionLoad(w.entries).done.biceps).toBeCloseTo(1.5)
+    expect(sessionLoad(w.entries).planned.biceps).toBeCloseTo(3)
   })
 })

@@ -28,7 +28,7 @@ vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async () => {} },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'ios', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'ios', isNativePlatform: () => true }, registerPlugin: () => ({ setEnabled: async () => {} }) }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 
 const readFile = name => { const v = h.files.get('DATA/' + name); return v == null ? null : JSON.parse(v) }
@@ -78,6 +78,34 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     expect(h.files.has('DATA/opengym-state.next.json')).toBe(false)
   })
 
+  // #1089: a value typed into a set is not a move. Typing "102.5" used to write the whole
+  // profile to the file five times; it waits the usual 800 ms like any other change.
+  it('a typed weight waits the usual 800 ms, and goes once', async () => {
+    await localPhone()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const fs = (await import('@capacitor/filesystem')).Filesystem
+    const writes = vi.spyOn(fs, 'writeFile')
+    for (const w of [1, 10, 102, 102.5]) useStore.getState().update(s => { s.active.entries[0].sets[0].w = w })
+    await tick()
+    expect(readFile('opengym-state.json').active.entries[0].sets[0].w).toBe(60)
+    await new Promise(r => setTimeout(r, 850))
+    expect(readFile('opengym-state.json').active.entries[0].sets[0].w).toBe(102.5)
+    expect(writes.mock.calls.filter(([o]) => o.path === 'opengym-state.next.json')).toHaveLength(1)   // the whole copy, once
+  })
+
+  it('an added set and a ticked side are in the file at once', async () => {
+    await localPhone()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.active.entries[0].sets.push({ w: 60, r: 8, done: false }) })
+    await tick()
+    expect(readFile('opengym-state.json').active.entries[0].sets).toHaveLength(3)
+    useStore.getState().update(s => { s.active.entries[0].sets[2] = { w: 60, r: 8, done: false, sides: { L: { w: 60, r: 4, done: true }, R: { w: 60, r: 4, done: false } } } })
+    await tick()
+    expect(readFile('opengym-state.json').active.entries[0].sets[2].sides.L.done).toBe(true)
+  })
+
   it('a finished workout is in the file at once too', async () => {
     await localPhone()
     const useStore = await freshStore()
@@ -119,5 +147,58 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     document.dispatchEvent(new Event('pause'))
     await tick()
     expect(readFile('opengym-state.json').restSec).toBe(80)
+  })
+
+  it('deleting the last workout writes the empty list to the file at once', async () => {
+    const { DEF } = await import('./useStore.js')
+    const S = { ...JSON.parse(JSON.stringify(DEF)), _ts: 1000, workouts: [workout('w1')] }
+    h.files.clear()
+    localStorage.clear()
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local' }))
+    h.files.set('DATA/opengym-state.json', JSON.stringify(S))
+    localStorage.setItem('gym_state_v1', JSON.stringify(S))
+    localStorage.setItem('gym_guest', '1')
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts = [] })
+    await tick()
+    expect(readFile('opengym-state.json').workouts).toEqual([])
+  })
+
+  it('boot keeps newer localStorage after deleting the last workout if the file mirror is stale', async () => {
+    const { DEF } = await import('./useStore.js')
+    const stale = { ...JSON.parse(JSON.stringify(DEF)), _ts: 1000, workouts: [workout('w1')] }
+    const newer = { ...JSON.parse(JSON.stringify(DEF)), _ts: 2000, workouts: [], deleted: { workouts: { w1: 2000 } } }
+    h.files.clear()
+    localStorage.clear()
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local' }))
+    h.files.set('DATA/opengym-state.json', JSON.stringify(stale))
+    localStorage.setItem('gym_state_v1', JSON.stringify(newer))
+    localStorage.setItem('gym_guest', '1')
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await tick()
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(readFile('opengym-state.json').workouts).toEqual([])
+    expect(readFile('opengym-state.json')._ts).toBe(2000)
+  })
+
+  it('boot keeps newer settings and day notes when lists are empty and the file mirror is stale', async () => {
+    const { DEF } = await import('./useStore.js')
+    const stale = { ...JSON.parse(JSON.stringify(DEF)), _ts: 1000, restSec: 90, dayNotes: {} }
+    const newer = { ...JSON.parse(JSON.stringify(DEF)), _ts: 2000, restSec: 120, dayNotes: { '2026-10-14': { tag: 'rest', text: 'recovery', _ts: 2000 } } }
+    h.files.clear()
+    localStorage.clear()
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local' }))
+    h.files.set('DATA/opengym-state.json', JSON.stringify(stale))
+    localStorage.setItem('gym_state_v1', JSON.stringify(newer))
+    localStorage.setItem('gym_guest', '1')
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await tick()
+    expect(useStore.getState().S.restSec).toBe(120)
+    expect(useStore.getState().S.dayNotes['2026-10-14'].text).toBe('recovery')
+    expect(readFile('opengym-state.json').restSec).toBe(120)
+    expect(readFile('opengym-state.json')._ts).toBe(2000)
   })
 })

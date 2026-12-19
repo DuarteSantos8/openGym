@@ -13,6 +13,10 @@ export const WRAPPED_COPY = {
     "title": "openGym-এ আপনার {0} তৈরি 🎉",
     "body": "ওয়ার্কআউট, রেকর্ড আর একটা খুবই সৎ পার্সোনালিটি টেস্ট। আপনার বছর দেখতে ট্যাপ করুন।"
   },
+  "ca": {
+    "title": "El teu {0} a openGym ja és a punt 🎉",
+    "body": "Entrenaments, rècords i un test de personalitat ben sincer. Toca per veure el resum de l'any."
+  },
   "cs": {
     "title": "Tvůj rok {0} v openGym je hotový 🎉",
     "body": "Tréninky, rekordy a jeden hodně upřímný test osobnosti. Klepni a podívej se na svůj rok."
@@ -33,9 +37,17 @@ export const WRAPPED_COPY = {
     "title": "{0} شما در openGym آماده است 🎉",
     "body": "تمرینات، رکوردها و یک تست شخصیت خیلی صادقانه. بزنید تا سالتان را ببینید."
   },
+  "fi": {
+    "title": "openGym-vuosikatsauksesi {0} on valmis 🎉",
+    "body": "Treenit, ennätykset ja yksi hyvin rehellinen persoonallisuustesti. Napauta ja katso vuotesi."
+  },
   "fr": {
     "title": "Ton année {0} sur openGym est prête 🎉",
     "body": "Séances, records et un test de personnalité très honnête. Touche pour voir ton année."
+  },
+  "he": {
+    "title": "ה-{0} שלך ב-openGym מוכן 🎉",
+    "body": "אימונים, שיאים ומבחן אישיות אחד כנה מאוד. הקשה כדי לראות את השנה שלך."
   },
   "hi": {
     "title": "openGym में आपका {0} तैयार है 🎉",
@@ -52,6 +64,10 @@ export const WRAPPED_COPY = {
   "it": {
     "title": "Il tuo {0} su openGym è pronto 🎉",
     "body": "Allenamenti, record e un test della personalità molto onesto. Tocca per vedere il tuo anno."
+  },
+  "ja": {
+    "title": "openGymで{0}年の振り返りができました 🎉",
+    "body": "トレーニング、記録、そして飾らないタイプ診断。タップして1年を振り返りましょう。"
   },
   "ko": {
     "title": "openGym에서 보낸 {0}년이 준비됐어요 🎉",

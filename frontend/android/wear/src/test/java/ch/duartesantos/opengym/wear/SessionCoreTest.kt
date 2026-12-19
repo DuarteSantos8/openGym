@@ -1,5 +1,7 @@
 package ch.duartesantos.opengym.wear
 
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -270,6 +272,15 @@ class SessionCoreTest {
         assertNull(SessionCore.summary(w, 0.0, kcal = Double.NaN).kcal)
         assertNull(SessionCore.summary(w, 0.0, kcal = Double.POSITIVE_INFINITY).kcal)
         assertNull(SessionCore.summary(w, 0.0, kcal = -5.0).kcal)
+    }
+
+    @Test fun finishTellsThePhoneTheMeasuredCaloriesNeverOnADiscard() {
+        val s = started(squat)
+        assertEquals(312L, SessionCore.finish(s, 1.0, "f", kcal = 311.6).second!!["kcal"]!!.jsonPrimitive.long)
+        assertNull("none measured", SessionCore.finish(s, 1.0, "f").second!!["kcal"])
+        assertNull(SessionCore.finish(s, 1.0, "f", kcal = Double.NaN).second!!["kcal"])
+        assertNull(SessionCore.finish(s, 1.0, "f", kcal = 0.0).second!!["kcal"])
+        assertNull("a discard saves nothing", SessionCore.finish(s, 1.0, "f", discard = true, kcal = 300.0).second!!["kcal"])
     }
 
     @Test fun weightStepsStayOnTheGrid() {
@@ -655,6 +666,7 @@ class SessionCoreTest {
         val ticks = SessionCore.phoneTicks(before, s.workout)
         assertEquals("the watch's own tick and a set without a time are left out",
             listOf(PhoneTick("0025", 0, 1, 3000.0)), ticks)
+        assertNull(ticks.single().side)
         assertEquals(emptyList<PhoneTick>(), SessionCore.phoneTicks(s.workout, s.workout))
         assertEquals("another workout", emptyList<PhoneTick>(), SessionCore.phoneTicks(before, pw("p2", listOf(row(60.0, 8.0, done = true, at = 5.0)))))
     }
@@ -663,8 +675,14 @@ class SessionCoreTest {
         val w = pw("p1", listOf(row(20.0, 0.0).copy(sides = Sides(L = SideRow(20.0, 10.0, false), R = SideRow(20.0, 10.0, false)))))
         val before = SessionCore.applySnapshot(SessionState(), snap(w)).workout
         val first = w.entries[0]
-        val after = w.copy(entries = listOf(first.copy(sets = listOf(SessionCore.markSide(first.sets[0], "L", 20.0, 10.0, 2000.0)))) + w.entries.drop(1))
-        assertEquals(listOf(2000.0), SessionCore.phoneTicks(before, after).map { it.at })
+        val afterL = w.copy(entries = listOf(first.copy(sets = listOf(SessionCore.markSide(first.sets[0], "L", 20.0, 10.0, 2000.0)))) + w.entries.drop(1))
+        val ticksL = SessionCore.phoneTicks(before, afterL)
+        assertEquals(listOf(2000.0), ticksL.map { it.at })
+        assertEquals(listOf("L"), ticksL.map { it.side })
+        val afterR = w.copy(entries = listOf(first.copy(sets = listOf(SessionCore.markSide(afterL.entries[0].sets[0], "R", 20.0, 10.0, 3000.0)))) + w.entries.drop(1))
+        val ticksR = SessionCore.phoneTicks(afterL, afterR)
+        assertEquals(listOf(3000.0), ticksR.map { it.at })
+        assertEquals(listOf("R"), ticksR.map { it.side })
     }
 
     @Test fun theSetHrEventIsTheAppleWatchs() {

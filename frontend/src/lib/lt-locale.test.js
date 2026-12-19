@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import lt from '../locales/lt.js'
 import pl from '../locales/pl.js'
-import { DATE_LOCALES, LANGS, _setLangState, t, tn } from './i18n-core.js'
+import { DATE_LOCALES, LANGS, _setLangState, t, tn } from './i18n-core.ts'
 
 const placeholders = value => [...String(value).matchAll(/\{\d+\}/g)].map(match => match[0]).sort()
 

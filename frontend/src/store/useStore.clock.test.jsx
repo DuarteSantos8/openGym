@@ -37,7 +37,7 @@ describe('update stamps after what the copy has seen', () => {
   // QA retest 2026-10-06: a weigh-in corrected on the phone that runs behind kept its raw clock
   // time and lost to the entry it had just corrected on the next merge.
   it('a weigh-in logged or corrected comes after the newest stamp too, and wins the merge', async () => {
-    const { mergeStates } = await import('../lib/sync-merge.js')
+    const { mergeStates } = await import('../lib/sync-merge.ts')
     const S = { ...clone(DEF), _ts: AHEAD, bodyweight: [{ d: '2026-10-06', w: 80, t: AHEAD }] }
     useStore.setState({ S })
     useStore.getState().update(s => { s.bodyweight[0].w = 78.4; s.bodyweight[0].t = Date.now() })

@@ -20350,11 +20350,11 @@
   "0137": {
     "name": "body-up",
     "instructions": [
-      "Commence par placer tes mains sur une surface surélevée, comme un banc ou des barres parallèles, les paumes tournées vers le bas et les doigts pointés vers l'avant.",
-      "Étends tes jambes devant toi, en gardant les talons au sol et le corps droit.",
-      "Abaisse ton corps en fléchissant tes coudes, en les gardant près de tes côtés, jusqu'à ce que le haut de tes bras soit parallèle au sol.",
-      "Marque une pause, puis pousse sur tes paumes pour tendre tes bras et ramener ton corps vers le haut jusqu'à la position de départ.",
-      "Répète le nombre de répétitions souhaité."
+      "Commence en planche sur les avant-bras : avant-bras et paumes à plat au sol, coudes sous les épaules, corps droit de la tête aux talons.",
+      "Gaine le tronc et serre les fessiers pour garder les hanches alignées avec les épaules.",
+      "Pousse les paumes dans le sol et tends les coudes pour décoller les avant-bras jusqu'à avoir les bras tendus.",
+      "Marque une pause en haut, puis plie les coudes et redescends les avant-bras au sol avec contrôle.",
+      "Répète autant de fois que souhaité."
     ]
   },
   "0138": {
@@ -21986,15 +21986,14 @@
     ]
   },
   "0316": {
-    "name": "curl incliné aux haltères",
+    "name": "écarté incliné aux haltères (paumes vers l’avant)",
+    "description": "Un écarté aux haltères sur banc incliné, paumes vers l’avant. Les bras s’ouvrent largement, presque tendus, puis se rejoignent au-dessus de la poitrine pour travailler le haut des pectoraux.",
     "instructions": [
-      "Installe un banc incliné à un angle de 45 degrés.",
-      "Assieds-toi sur le banc, le dos contre le coussin et les pieds à plat sur le sol.",
-      "Tiens un haltère dans chaque main avec une prise en pronation, les paumes tournées vers l'avant.",
-      "Commence avec les bras complètement tendus, perpendiculaires au sol.",
-      "Abaisse lentement les haltères sur les côtés de ta poitrine, en gardant tes coudes à un angle de 90 degrés.",
-      "Marque une pause en bas, puis pousse les haltères vers le haut jusqu'à la position de départ.",
-      "Répète le nombre de répétitions souhaité."
+      "Règle un banc incliné à environ 45 degrés et adosse-toi avec un haltère dans chaque main.",
+      "Pousse les haltères au-dessus du haut de la poitrine, paumes vers l’avant, bras presque tendus.",
+      "Garde les coudes légèrement fléchis et ouvre les bras sur les côtés en un large arc jusqu’à sentir l’étirement des pectoraux.",
+      "Contracte les pectoraux pour ramener les haltères en arc jusqu’à ce qu’ils se rejoignent au-dessus de la poitrine, paumes toujours vers l’avant.",
+      "Répète pour le nombre de répétitions voulu."
     ]
   },
   "0317": {
@@ -24247,7 +24246,7 @@
     ]
   },
   "0576": {
-    "name": "développé poitrine à la machine",
+    "name": "développé poitrine à la machine (à disques)",
     "instructions": [
       "Règle la hauteur du siège et installe-toi sur la machine, le dos bien à plat contre le coussin.",
       "Saisis les poignées avec une prise en pronation et place tes coudes à un angle de 90 degrés.",
@@ -24489,7 +24488,7 @@
       "Règle la machine pour l'adapter à ton corps et assieds-toi dessus, le dos contre le dossier.",
       "Place le bas de tes jambes sous le levier rembourré, juste au-dessus de tes chevilles.",
       "Saisis les poignées sur les côtés de la machine pour te soutenir.",
-      "En gardant le haut de tes jambes immobile, expire et fléchis tes jambes vers le haut aussi loin que possible.",
+      "En gardant le haut de tes jambes immobile, expire et fléchis tes jambes vers le bas et vers l'arrière aussi loin que possible.",
       "Maintiens la position contractée pendant une brève pause en contractant tes ischio-jambiers.",
       "Inspire et abaisse lentement le levier jusqu'à la position de départ.",
       "Répète le nombre de répétitions souhaité."

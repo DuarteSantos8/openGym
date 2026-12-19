@@ -14,7 +14,7 @@
  * model verbatim for the one repair round (FR-48) — and a list of six problems produces a
  * better second attempt than the first of them does.
  */
-import { libraryHas, libraryName, equipmentAllows, isDumbbellLift, machineAllows } from './library.js';
+import { libraryHas, libraryName, equipmentAllows, isDumbbellLift, machineAllows, LIBRARY } from './library.js';
 
 // A catalogue exercise the person's equipment does not reach, and that was not in the library
 // slice they were offered (which already pins what they train). The prompt says "their
@@ -45,7 +45,9 @@ export const WARMUP_MODES = ['auto', 'own', 'none'];
 const MAX_PROGRAMME_WEEKS = 16;
 const MAX_WEEK_TARGETS = 24;
 const halfStep = v => Math.round(v * 2) / 2;
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time'];
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation'];
+// The training-max rules (frontend lib/training-max.ts) are an exercise's own: a routine cannot default to them.
+const ROUTINE_POLICIES = POLICIES.filter(p => p !== 'wendler' && p !== 'accumulation');
 const MODES = ['reps', 'time', 'cardio'];
 const MAX_INC = 50;
 // A prescription, not a world record. Anything past this is a model slip or a hostile answer,
@@ -97,6 +99,10 @@ const resolveExId = (id, has) => (typeof id === 'string' && has(id) ? id : asLib
 const BAD_EX_ID = (where, id) =>
   `${where} ${JSON.stringify(id) ?? 'was missing'} is not an exercise id from the library — `
   + `copy an id exactly as it appears in the library array, leading zeros included ("0024", not 24)`;
+// A custom exercise exists only in this profile's state, so the catalogue cannot resolve it.
+// The plan resolves it through the profile's customEx; a proposal names it through the names
+// the library slice already carried (ctx.customNames, set by the pipeline).
+const nameOf = (id, ctx) => libraryName(id) || (ctx?.customNames instanceof Map ? ctx.customNames.get(id) : null) || null;
 // The minutes and pace of a cardio exercise a review adds, in the bounds the 'cardio' change
 // holds them to. Without them the app fell back to 20 min at 8 km/h whatever was shown (#640).
 const cardioTarget = e => (e.mode !== 'cardio' ? {} : {
@@ -143,6 +149,41 @@ const INVERTED_RANGE = where =>
 
 /* =============================== created plans =============================== */
 
+/* What else a custom exercise of the Coach's carries (#1250): its equipment, its main and
+ * supporting muscles and other names for it. It used to arrive with a name only, though the
+ * person's own table said what it needs and what it trains. The same gate as a plan file's
+ * custom exercise (frontend lib/plan-share.js cleanCustom), hand-copied because the core cannot
+ * import the frontend (the parity test is frontend/src/lib/coach-custom-meta.test.js): only muscles
+ * the map can draw, a supporting muscle never repeating a main one, equipment the app knows.
+ * An empty field stays absent, and mergePlan runs cleanCustom over it once more. */
+export const CUSTOM_MUSCLES = new Set([
+  'trapezius', 'front-delts', 'side-delts', 'rear-delts', 'chest', 'lats', 'upper-back', 'serratus',
+  'biceps', 'triceps', 'forearm',
+  'abs', 'obliques', 'lower-back',
+  'gluteal', 'quadriceps', 'hamstring', 'adductors', 'hip-flexors',
+  'calves', 'tibialis',
+  'deltoids', 'cardiovascular system'
+]);
+let equipment = null;
+export const customEquipment = () => equipment || (equipment = new Set([
+  ...LIBRARY.map(e => e.eq).filter(Boolean), 'clubbell', 'macebell', 'bench', 'adjustable bench', 'pull-up bar'
+]));
+const muscles = v => [...new Set((Array.isArray(v) ? v : []).map(m => String(m).toLowerCase().trim()).filter(m => CUSTOM_MUSCLES.has(m)))].slice(0, 6);
+function customMeta(c) {
+  const o = {};
+  const eq = isStr(c.eq) ? c.eq.toLowerCase().trim() : '';
+  if (customEquipment().has(eq)) o.eq = eq;
+  const prim = muscles(c.primaries);
+  const sec = muscles(c.secondaries).filter(m => !prim.includes(m));
+  if (prim.length) o.primaries = prim;
+  if (sec.length) o.secondaries = sec;
+  // Named in the current muscle model, so the 1.4.5 split is not applied to it a second time.
+  if (prim.length || sec.length) o.mv = 2;
+  const aliases = (Array.isArray(c.aliases) ? c.aliases : []).filter(isStr).map(a => clampStr(a.trim(), 60)).slice(0, 5);
+  if (aliases.length) o.aliases = aliases;
+  return o;
+}
+
 /**
  * Validate a creation bundle into something `mergePlan` can consume unchanged.
  * Returns { ok, bundle } or { ok:false, errors }.
@@ -168,7 +209,7 @@ export function validatePlan(data, ctx = {}) {
   const customEx = (Array.isArray(data.customEx) ? data.customEx : [])
     .filter(c => c && safeId(c.id) && !libraryHas(c.id) && isStr(c.n))
     .slice(0, 20)
-    .map(c => ({ id: clampStr(c.id, 40), n: clampStr(c.n, 60), bp: clampStr(c.bp || 'waist', 30), ...(c.desc ? { desc: clampText(c.desc, 1000) } : {}) }));
+    .map(c => ({ id: clampStr(c.id, 40), n: clampStr(c.n, 60), bp: clampStr(c.bp || 'waist', 30), ...(c.desc ? { desc: clampText(c.desc, 1000) } : {}), ...customMeta(c) }));
   // Ids the plan may name: invented in this same answer, or already the user's own.
   const proposedIds = new Set([...customEx.map(c => c.id), ...(ctx.customIds || [])]);
 
@@ -176,7 +217,7 @@ export function validatePlan(data, ctx = {}) {
   (Array.isArray(data.routines) ? data.routines : []).slice(0, MAX_ROUTINES).forEach((r, ri) => {
     if (!r || typeof r !== 'object') { errors.push(`routines[${ri}] is not an object`); return; }
     if (!isStr(r.name)) errors.push(`routines[${ri}].name is required`);
-    if (r.prog != null && !POLICIES.includes(r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${POLICIES.join(', ')}`);
+    if (r.prog != null && !ROUTINE_POLICIES.includes(r.prog)) errors.push(`routines[${ri}].prog "${r.prog}" is not one of ${ROUTINE_POLICIES.join(', ')}`);
     const ex = [];
     (Array.isArray(r.ex) ? r.ex : []).slice(0, MAX_EX_PER_ROUTINE).forEach((e, ei) => {
       const where = `routines[${ri}].ex[${ei}]`;
@@ -262,7 +303,7 @@ export function validatePlan(data, ctx = {}) {
       id: rid,
       name: clampStr(r.name || 'Routine', 40),
       emoji: glyphStr(r.emoji),
-      ...(POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
+      ...(ROUTINE_POLICIES.includes(r.prog) ? { prog: r.prog } : {}),
       ...(isStr(r.why) ? { why: clampText(r.why, 1500) } : {}),
       ex
     });
@@ -430,7 +471,7 @@ export function validateReview(data, plan, ctx = {}) {
         if (perSide && isInt(a.reps, 1, 100) && a.reps % 2) { errors.push(ODD_PER_SIDE(`${where}.after.reps`)); return; }
         if (isInt(a.repsMax, 1, 100) && isInt(a.repsMin, 1, 100) && a.repsMax < a.repsMin) { errors.push(INVERTED_RANGE(`${where}.after`)); return; }
         out.after = {
-          id: aid, name: libraryName(aid),
+          id: aid, name: nameOf(aid, ctx),
           sets: isInt(a.sets, 1, 10) ? a.sets : 3,
           ...(MODES.includes(a.mode) ? { mode: a.mode } : { mode: 'reps' }),
           ...(isInt(a.reps, 1, 100) ? { reps: a.reps } : {}),
@@ -459,7 +500,7 @@ export function validateReview(data, plan, ctx = {}) {
         if (offEquipment(ctx, aid)) { errors.push(OFF_EQUIPMENT(`${where}.after.id`, aid)); return; }
         if (aid === planned.id) { errors.push(`${where} swaps an exercise for itself`); return; }
         out.after = {
-          id: aid, name: libraryName(aid),
+          id: aid, name: nameOf(aid, ctx),
           ...(isInt(a.sets, 1, 10) ? { sets: a.sets } : {}),
           ...(isInt(a.reps, 1, 100) ? { reps: a.reps } : {}),
           ...(isNum(a.weight) && a.weight > 0 && a.weight <= MAX_WEIGHT ? { weight: a.weight } : {})
@@ -494,6 +535,8 @@ export function validateReview(data, plan, ctx = {}) {
       }
       case 'inc': if (!isNum(c.after) || c.after <= 0 || c.after > MAX_INC) { errors.push(`${where}.after must be a positive increment no larger than ${MAX_INC}`); return; } break;
       case 'routine-prog':
+        if (!ROUTINE_POLICIES.includes(c.after)) { errors.push(`${where}.after must be one of ${ROUTINE_POLICIES.join(', ')}`); return; }
+        break;
       case 'exercise-prog':
         if (!POLICIES.includes(c.after)) { errors.push(`${where}.after must be one of ${POLICIES.join(', ')}`); return; }
         break;
@@ -554,9 +597,9 @@ export function validateReview(data, plan, ctx = {}) {
         if (odd) { errors.push(ODD_PER_SIDE(`${where}.after.ex "${odd.id}"`)); return; }
         out.after = {
           name: clampStr(a.name, 40), emoji: glyphStr(a.emoji),
-          ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
+          ...(ROUTINE_POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
           ex: ex.map(e => ({
-            id: e.id, name: libraryName(e.id),
+            id: e.id, name: nameOf(e.id, ctx),
             sets: isInt(e.sets, 1, 10) ? e.sets : 3,
             mode: MODES.includes(e.mode) ? e.mode : 'reps',
             ...(isInt(e.reps, 1, 100) ? { reps: e.reps } : {}),
@@ -689,6 +732,7 @@ export function validateReview(data, plan, ctx = {}) {
   // Checked per change above against the plan as it stands; two changes that each bring the
   // same exercise into one routine pass that alone and duplicate it together.
   const incoming = new Map();
+  const droppedOrSwapped = new Map();
   kept.forEach(ch => {
     const rid = ch.target.routineId;
     if (['add-exercise', 'swap-exercise'].includes(ch.type)) {
@@ -696,6 +740,12 @@ export function validateReview(data, plan, ctx = {}) {
       if (incoming.has(key)) {
         errors.push(`changes "${incoming.get(key)}" and "${ch.id}" both bring exercise "${ch.after.id}" into routine "${routines.get(rid)?.name || rid}" — an exercise can appear in a routine only once, so keep one of them`);
       } else incoming.set(key, ch.id);
+    }
+    if (ch.type === 'remove-exercise' || ch.type === 'swap-exercise') {
+      const key = rid + '\u0000' + ch.target.exId;
+      if (droppedOrSwapped.has(key)) {
+        errors.push(`changes "${droppedOrSwapped.get(key).id}" and "${ch.id}" both remove or replace exercise "${ch.target.exId}" in routine "${routines.get(rid)?.name || rid}"`);
+      } else droppedOrSwapped.set(key, ch);
     }
     if (rid) {
       if (!byRoutine.has(rid)) byRoutine.set(rid, []);
@@ -721,6 +771,20 @@ export function validateReview(data, plan, ctx = {}) {
     }
     if (removedRoutines.has(rid) && types.some(t => t !== 'remove-routine')) {
       errors.push(`routine "${routines.get(rid)?.name || rid}" is removed and also changed in the same review`);
+    }
+  });
+
+  // A change that targets (or supersets with) an exercise removed or swapped out in the same
+  // routine passes per-change validation against the original plan, then throws mid-apply.
+  kept.forEach(ch => {
+    const rid = ch.target.routineId;
+    if (!rid || ch.type === 'remove-exercise' || ch.type === 'swap-exercise') return;
+    const refs = [ch.target.exId, ch.type === 'superset' && ch.after?.link ? ch.after.with : null].filter(isStr);
+    for (const exId of refs) {
+      const killer = droppedOrSwapped.get(rid + '\u0000' + exId);
+      if (killer) {
+        errors.push(`routine "${routines.get(rid)?.name || rid}" both ${killer.type === 'remove-exercise' ? 'removes' : 'swaps out'} exercise "${exId}" ("${killer.id}") and changes it in "${ch.id}" (${ch.type})`);
+      }
     }
   });
 
@@ -901,7 +965,11 @@ export function validateAdapt(data, today, ctx = {}) {
       if (!openWork(en).length) { errors.push(`${where} changes today.entries[${c.entry}], whose sets are all logged — logged sets are never changed`); return; }
       if (touched.has(c.entry)) { errors.push(`${where} is a second change to today.entries[${c.entry}] — one change per exercise`); return; }
       touched.add(c.entry);
-      out.entry = c.entry; out.exId = en.id; out.name = libraryName(en.id);
+      out.entry = c.entry; out.exId = en.id;
+      // `swapSlice` carries at most ten custom exercises, so the eleventh is absent from
+      // `ctx.customNames` even though `cleanToday` named the entry when the payload was built.
+      // The entry's own name is the same bounded value the person is looking at on the phone.
+      out.name = nameOf(en.id, ctx) || (typeof en.name === 'string' && en.name ? en.name : null);
     }
     // Flat fields rather than one `after` of many shapes: a provider that enforces a strict
     // schema (every object closed) can still write each of them (#804).
@@ -912,7 +980,7 @@ export function validateAdapt(data, today, ctx = {}) {
         if (c.to === en.id) { errors.push(`${where} swaps an exercise for itself`); return; }
         if (inSession.has(c.to)) { errors.push(`${where}.to "${c.to}" is already in today's session — pick another`); return; }
         if (offEquipment(ctx, c.to)) { errors.push(OFF_EQUIPMENT(`${where}.to`, c.to)); return; }
-        out.to = c.to; out.toName = libraryName(c.to);
+        out.to = c.to; out.toName = nameOf(c.to, ctx);
         if (isInt(c.reps, 1, 100)) out.reps = c.reps;
         if (isNum(c.weight) && c.weight >= 0 && c.weight <= MAX_WEIGHT) out.weight = c.weight;
         inSession.add(c.to);
@@ -942,11 +1010,12 @@ export function validateAdapt(data, today, ctx = {}) {
         if (inSession.has(c.to)) { errors.push(`${where}.to "${c.to}" is already in today's session`); return; }
         if (offEquipment(ctx, c.to)) { errors.push(OFF_EQUIPMENT(`${where}.to`, c.to)); return; }
         if (c.entry != null && !isInt(c.entry, 0, entries.length - 1)) { errors.push(`${where}.entry, when given, is the index of the exercise the new one follows`); return; }
-        out.to = c.to; out.toName = libraryName(c.to);
+        out.to = c.to; out.toName = nameOf(c.to, ctx);
         out.sets = isInt(c.sets, 1, 6) ? c.sets : 3;
         if (isInt(c.sec, 5, 600)) out.sec = c.sec; else out.reps = isInt(c.reps, 1, 50) ? c.reps : 10;
         if (isNum(c.weight) && c.weight > 0 && c.weight <= MAX_WEIGHT) out.weight = c.weight;
-        if (isInt(c.entry, 0, entries.length - 1)) out.entry = c.entry;
+        // The anchor's id travels with its index, so the app can find it again if the session changes.
+        if (isInt(c.entry, 0, entries.length - 1)) { out.entry = c.entry; out.exId = entries[c.entry].id; }
         inSession.add(c.to);
         break;
       }

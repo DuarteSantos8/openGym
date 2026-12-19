@@ -2,6 +2,7 @@ package ch.duartesantos.opengym;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
 import androidx.health.connect.client.records.HeartRateRecord;
@@ -13,7 +14,9 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.Test;
 
 // v1.4.3: what HealthConnectPlugin hands to JS when it reads heart rate and weigh-ins back.
@@ -76,5 +79,36 @@ public class HealthReadTest {
         assertEquals("android.permission.health.READ_HEART_RATE_VARIABILITY", HealthRead.readPermission("hrv"));
         assertEquals("android.permission.health.READ_STEPS", HealthRead.readPermission("steps"));
         assertNull(HealthRead.readPermission("menstruation"));
+    }
+
+    // v1.4.7: the Google Play build declares only these health permissions (src/play/AndroidManifest.xml).
+    private static final List<String> PLAY = Arrays.asList(
+            "android.permission.health.WRITE_EXERCISE", "android.permission.health.WRITE_WEIGHT",
+            "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED", "android.permission.health.READ_WEIGHT",
+            "android.permission.health.READ_HEART_RATE", "android.permission.health.READ_EXERCISE",
+            "android.permission.health.READ_BODY_FAT", "android.permission.health.READ_LEAN_BODY_MASS",
+            "android.permission.CAMERA");
+
+    @Test
+    public void declaredReadsFollowThePackagesPermissions() {
+        assertEquals(Arrays.asList("heartRate", "weight", "bodyFat", "leanMass", "exercise"), HealthRead.declaredReads(PLAY));
+        // Every name is a known permission, and a build that declares them all offers them all.
+        List<String> all = new java.util.ArrayList<>();
+        for (String n : HealthRead.READ_NAMES) {
+            assertNotNull(n, HealthRead.readPermission(n));
+            all.add(HealthRead.readPermission(n));
+        }
+        assertEquals(Arrays.asList(HealthRead.READ_NAMES), HealthRead.declaredReads(all));
+        assertEquals(Collections.emptyList(), HealthRead.declaredReads(null));
+    }
+
+    @Test
+    public void undeclaredPermissionsAreNeverAskedFor() {
+        Set<String> asked = new HashSet<>(Arrays.asList(
+                "android.permission.health.READ_SLEEP", "android.permission.health.READ_STEPS",
+                "android.permission.health.READ_BODY_FAT", "android.permission.health.READ_BONE_MASS"));
+        assertEquals(Collections.singleton("android.permission.health.READ_BODY_FAT"), HealthRead.onlyDeclared(asked, PLAY));
+        // The original set is left alone.
+        assertEquals(4, asked.size());
     }
 }

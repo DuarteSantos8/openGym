@@ -4,11 +4,11 @@ import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { api, beacon } from '../lib/api.js'
-import { nextPrescription } from '../lib/progression.js'
+import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.js'
-import { buildCompletedWorkout } from '../lib/finish-workout.js'
-import { isWarmupRow } from '../lib/workout-model.js'
-import { discardedFor } from '../lib/watch-sync.js'
+import { buildCompletedWorkout } from '../lib/finish-workout.ts'
+import { isWarmupRow } from '../lib/workout-model.ts'
+import { discardedFor } from '../lib/watch-sync.ts'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.js'
 
@@ -66,6 +66,7 @@ const mocks = vi.hoisted(() => {
     addRest: state.addRest,
     startWork: state.startWork,
     toast: state.toast,
+    sheets: [],
   })
   return state
 })
@@ -1124,6 +1125,13 @@ describe('progression guidance', () => {
       .toContain('Linear progression · Every rep last time. 2.5 kg more.')
   })
 
+  it('does not say the rule twice when its reason names it (QA 1.4.7)', async () => {
+    await mount([exercise('plain-bench', [false, false, false], {
+      plan: { policy: 'wendler', kind: 'hold', weight: 65, why: ['5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.', 100, 'kg'] },
+    })])
+    expect(container.querySelector('.progline')?.textContent).toBe('5/3/1 starts at week 1 on a training max of 100 kg, from your plan.')
+  })
+
   it('is a keyboard-accessible button that opens settings for the pressed grouped entry', async () => {
     const plan = {
       policy: 'linear', kind: 'up', weight: 62.5,
@@ -1151,6 +1159,18 @@ describe('progression guidance', () => {
     expect(JSON.stringify(mocks.S.active.entries[0])).toBe(firstBefore)
     expect(mocks.S.active.entries[1].target.prog).toBe('double')
     expect(mocks.S.active.cur).toBe(0)
+  })
+
+  it('saving a superset member\'s settings keeps the group\'s own name and rests (#1656)', async () => {
+    const plan = { policy: 'linear', kind: 'up', weight: 62.5, why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'] }
+    const meta = { sgName: 'Arms', sgRest: 90, sgGap: 15 }
+    const entries = [0, 1].map(() => exercise('plain-bench', [false, false], {
+      sg: 'group', plan, target: { mode: 'reps', sets: 2, reps: 8, weight: 60, bodyweight: false, ...meta },
+    }))
+    await mount(entries)
+    await pressProgression(0)
+    await act(async () => mocks.exConfigSheet.mock.calls.at(-1)[2]({ mode: 'reps', sets: 2, reps: 10, weight: 60 }))
+    expect(mocks.S.active.entries[0].target).toMatchObject({ reps: 10, ...meta })
   })
 
   it('does not save into a different duplicate occurrence after the entry list shifts', async () => {
@@ -1390,6 +1410,35 @@ describe('saving progression settings unchanged', () => {
     expect(after.planned).toEqual({ sets: 3, reps: 10, repsMin: 8, weight: 40 })
     expect(after.plan.why[0]).toBe('Plan changed, so starting from your new target.')
     expect(rows(after).map(r => r[0])).toEqual([40, 40, 40])
+  })
+})
+
+// Settings → Workout → Rate warm-ups too (#1374, thanks @lodepav for the idea in #1374).
+describe('rate warm-ups too, switched off', () => {
+  const ramped = () => exercise('plain-bench', [false, false], {
+    sets: [{ w: 30, r: 5, done: false, phase: 'warmup', rir: 2 }, { w: 60, r: 5, done: false }],
+  })
+  const shownEffort = () => [...container.querySelectorAll('.setrow .effcell:not(.effgap), .setrow .effcell-stp')]
+
+  it('rates warm-ups like any set by default', async () => {
+    await mount([ramped()], 0, { effort: 'rir' })
+    expect(shownEffort()).toHaveLength(2)
+  })
+
+  for (const view of ['cards', 'list', 'compact']) {
+    it(`${view}: the warm-up keeps a hidden slot, the work set its cell, the logged rating its value`, async () => {
+      await mount([ramped()], 0, { effort: 'rir', warmupEffort: false, active: { workoutView: view } })
+      const rows = [...container.querySelectorAll('.setrow')]
+      expect(rows[0].querySelector('.effgap[aria-hidden="true"]')).toBeTruthy()
+      expect(rows[0].querySelector('.effcell:not(.effgap), .effcell-stp')).toBeNull()
+      expect(rows[1].querySelector('.effcell')).toBeTruthy()
+      expect(mocks.S.active.entries[0].sets[0].rir).toBe(2)
+    })
+  }
+
+  it('Focus shows no effort button on the warm-up', async () => {
+    await mount([ramped()], 0, { effort: 'rir', warmupEffort: false, active: { workoutView: 'focus' } })
+    expect(container.querySelector('.focus-effort')).toBeNull()
   })
 })
 
@@ -1666,6 +1715,32 @@ describe('active workout whole-unit move controls', () => {
 
     expect(action('Move up')?.disabled).toBe(true)
     expect(action('Move down')?.disabled).toBe(true)
+  })
+})
+
+describe('moving an exercise in the list by hold-and-drag (Discord 2026-11-21)', () => {
+  const grips = () => [...container.querySelectorAll('.wl-unit [data-reorder-handle]')]
+  const key = async (el, k) => {
+    const e = new dom.Event('keydown', { bubbles: true })
+    Object.defineProperty(e, 'key', { value: k })
+    await act(async () => { el.dispatchEvent(e) })
+  }
+  it('every unit in the list is a reorder row with a grip named for it, and its arrow keys move it', async () => {
+    await mount([exercise('first', [true]), exercise('second', [false]), exercise('third', [false])], 1, { active: { workoutView: 'list' } })
+    const rows = [...container.querySelectorAll('.workout-list > [data-reorder-row]')]
+    expect(rows.length).toBe(3)
+    expect(grips().length).toBe(3)
+    expect(grips()[0].getAttribute('aria-label')).toMatch(/^Move /)
+    await key(grips()[0], 'ArrowDown')
+    expect(mocks.S.active.entries.map(e => e.id)).toEqual(['second', 'first', 'third'])
+    // the marker stays on the exercise it was on
+    expect(mocks.S.active.entries[mocks.S.active.cur].id).toBe('second')
+    expect(mocks.stopWork).toHaveBeenCalled()
+  })
+  it('no grip while a timed set runs, since it writes by index', async () => {
+    mocks.work = { left: 5, total: 5, endsAt: Date.now() + 5000 }
+    await mount([exercise('first', [false]), exercise('second', [false])], 0, { active: { workoutView: 'list' } })
+    expect(grips()).toEqual([])
   })
 })
 
@@ -2437,6 +2512,13 @@ describe('the plan line', () => {
     expect(line()).toBe('Plan: 2 × 10')
   })
 
+  it('leads the same row as the muscle and equipment pills', async () => {
+    await mount([{ ...planned(), id: '0025' }])   // a real exercise, so it has muscle and equipment pills
+    const row = container.querySelector('.planline').parentElement
+    expect(row.firstElementChild).toBe(container.querySelector('.planline'))
+    expect(row.querySelectorAll('.tag').length).toBeGreaterThan(0)
+  })
+
   it('says when progression moved the sets or reps', async () => {
     await mount([planned({ target: { mode: 'reps', sets: 3, reps: 10, weight: 0, bodyweight: true } })])
     expect(line()).toBe('Plan: 2 × 10 · today 3 × 10')
@@ -2470,6 +2552,19 @@ describe('the plan line', () => {
     expect(line()).toBe('Plan: 12 · 8 · 6 · Max · 12')
   })
 
+  it('carries the failure mark the routine row has (QA 1.4.7)', async () => {
+    await mount([planned({ target: { mode: 'reps', sets: 2, reps: 10, weight: 62.5, lastToFailure: true } })])
+    expect(line()).toBe('Plan: 2 × 10(+)')
+  })
+
+  it('reads a 5/3/1 week as the rule plans it, with its TM, not the slot\'s sets (QA 1.4.7)', async () => {
+    await mount([planned({
+      planned: { sets: 4, reps: 8, weight: 60, tm: 100, tmU: 'kg' },
+      target: { mode: 'reps', prog: 'wendler', sets: 3, reps: 5, weight: 65, tm: 100, tmU: 'kg', wk: 0, rowReps: [5, 5, 5] },
+    })])
+    expect(line()).toBe('Plan: 3 × 5+ · TM 100 kg')
+  })
+
   it('is not there for an entry with no plan (freestyle, or started before plans were kept)', async () => {
     await mount([exercise('plain-bench', [false])])
     expect(container.querySelector('.planline')).toBeNull()
@@ -2499,11 +2594,11 @@ describe('workout view header menu', () => {
     expect(menu.sections.map(g => g.more ? 'more' : g.items.filter(Boolean).map(it => it.label))).toEqual([
       ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Layout'], 'more',
     ])
-    expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Don’t count for progression'])
+    expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression'])
     // No Discard here: it ended this menu as a red trash, right where the exercise ⋯ keeps
     // Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
     expect(menuItemsOf(menu).map(it => it.label)).toEqual([
-      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Don’t count for progression',
+      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
     expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
     expect(item(menu, 'Workout settings').sub).toBe('1:30 rest · Silent')
@@ -3017,7 +3112,8 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(mocks.S.active.cur).toBe(1)
     await unmount()
     mocks.timer = null
-    await mount([exercise('plain-bench', [true, true]), exercise('plain-row', [false])], 0)
+    // weighted work with "Next exercise when the rest ends" switched off stays where it is
+    await mount([exercise('plain-bench', [true, true]), exercise('plain-row', [false])], 0, { autoNextExercise: false })
     mocks.timer = { ready: true, left: 0, forIdx: 0, endsAt: 124 }
     await rerender()
     expect(mocks.S.active.cur).toBe(0)
@@ -3025,8 +3121,9 @@ describe('workout controls: the more menu and the set menu', () => {
   })
 
   // #1017: "Next exercise when the rest ends" does the same for weighted work, not mid-superset.
-  it('with next exercise when the rest ends on, weighted work moves on too; a running rest or the last exercise does not', async () => {
-    await mount([exercise('plain-bench', [true, true]), exercise('plain-row', [false])], 0, { autoNextExercise: true })
+  // On unless switched off (#1149): lifters expect the app to move on after the last set.
+  it('by default weighted work moves on too; a running rest or the last exercise does not', async () => {
+    await mount([exercise('plain-bench', [true, true]), exercise('plain-row', [false])], 0)
     mocks.timer = { ready: true, left: 0, forIdx: 0, endsAt: 125 }
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
@@ -3069,6 +3166,20 @@ describe('workout controls: the more menu and the set menu', () => {
     await act(async () => { container.querySelector('button[aria-label="Set 2"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await act(async () => { item('Remove this set').onClick() })
     expect(mocks.S.active.entries[0].sets.length).toBe(1)
+  })
+
+  it('rates a timed hold in RPE from its set menu too', async () => {
+    await mount([exercise('plain-plank', [false], {
+      target: { mode: 'time', sec: 60 },
+      sets: [{ sec: 60, done: true }],
+    })], 0, { effort: 'rir' })
+    await act(async () => { container.querySelector('button[aria-label="Set 1"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(item('Taken to failure')).toBeTruthy()
+    await act(async () => { item('How hard it felt').onClick() })
+    const [scale, value, onPick, opts] = mocks.effortPickerSheet.mock.calls.at(-1)
+    expect([scale, value, opts]).toEqual(['rpe', null, { cardio: true }])
+    await act(async () => { onPick(8) })
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ rpe: 8, sec: 60 })
   })
 
   // Cardio effort (Discord thehypetrainhobo): the third column stays the incline, so the rating
@@ -3345,7 +3456,7 @@ describe('per-side effort completion', () => {
 // exercise name has to show the same label the detail sheet does (Glutes), not the raw id.
 describe('Workout exercise tags', () => {
   it('names a custom exercise\'s target muscle by its display name', async () => {
-    const { registerCustom } = await import('../lib/exercises.js')
+    const { registerCustom } = await import('../lib/exercises.ts')
     registerCustom([{ id: 'cqa1', n: 'QA Custom Thrust', bp: 'upper legs', eq: 'barbell', custom: true, tg: 'gluteal', sm: [], primaries: ['gluteal'], secondaries: [], muscleGroups: ['gluteal'] }])
     try {
       await mount([exercise('cqa1', [false])])
@@ -3358,7 +3469,7 @@ describe('Workout exercise tags', () => {
   // The cardio target "cardiovascular system" is a translated key of its own; mapping it through
   // MUSCLE_NAME must not turn "Herz-Kreislauf" back into English for every built-in cardio exercise.
   it('keeps the cardio target translated (burpee, de)', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: de } = await import('../locales/de.js')
     _setLangState('de', de, null, null)
     try {
@@ -3598,7 +3709,7 @@ describe('the reference line: last time or best set', () => {
   // right, each word stood on the wrong side of its numbers and the numbers after it turned
   // round; isolated in its own direction it reads as before, next to sets that are forced.
   it('leaves a set with right-to-left words in its own direction', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: ar } = await import('../locales/ar.js')
     const side = r => ({ w: 15, r, done: true })
     const sided = [{ d: '2026-08-26', start: Date.parse('2026-08-26T18:00:00'), routineIds: ['A'],
@@ -3649,8 +3760,29 @@ describe('mark all sets done while logging a past workout', () => {
     expect(mocks.workoutCompleteSheet).toHaveBeenCalledTimes(1)
   })
 
-  it('is only there for a past workout', async () => {
-    await mount([exercise('plain-bench', [false])], 0, { active: { routineIds: [] } })
+  it('sits under More in a live workout, asks first and starts no rest', async () => {
+    await mount([exercise('plain-bench', [false, true]), exercise('plain-row', [false])], 0, { active: { routineIds: [] } })
+    const menu = await openMenu()
+    // Not among the rows on show: one stray tap there would tick a whole session.
+    expect(menu.sections[1].items.filter(Boolean).map(it => it.label)).not.toContain('Mark all sets done')
+    const item = menuItemsOf(menu).find(it => it.label === 'Mark all sets done')
+    expect(item).toBeTruthy()
+    await act(async () => { item.onClick() })
+    expect(mocks.S.active.entries.every(e => e.sets.every(s => s.done))).toBe(false)
+    const ask = mocks.confirmSheet.mock.calls.at(-1)[0]
+    expect(ask.message).toContain('2 sets')
+    await act(async () => { ask.onConfirm() })
+    expect(mocks.S.active.entries.every(e => e.sets.every(s => s.done))).toBe(true)
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    expect(mocks.workoutCompleteSheet).toHaveBeenCalledTimes(1)
+    // The toast puts the sets back the way they were.
+    const [, opts] = mocks.toast.mock.calls.at(-1)
+    await act(async () => { opts.onAction() })
+    expect(mocks.S.active.entries.map(e => e.sets.map(s => s.done))).toEqual([[false, true], [false]])
+  })
+
+  it('is not offered once every set is ticked', async () => {
+    await mount([exercise('plain-bench', [true])], 0, { active: { routineIds: [] } })
     expect(labels(await openMenu())).not.toContain('Mark all sets done')
   })
 })
@@ -3822,8 +3954,8 @@ describe('the workout screen chrome (v1.3.11)', () => {
   })
 
   it('offers each planned backup of the slot in one tap, and only the ones that exist (#649)', async () => {
-    const { EXIDX } = await import('../lib/exercises.js')
-    const { exerciseNameText } = await import('../lib/format.js')
+    const { EXIDX } = await import('../lib/exercises.ts')
+    const { exerciseNameText } = await import('../lib/format.ts')
     await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60, subs: ['0047', 'gone', '0025'] } })])
     await openMore()
     const today = lastMenu().sections[0].items.filter(Boolean)
@@ -4006,3 +4138,45 @@ describe('a set\'s own form video (v1.4.4)', () => {
   })
 })
 
+
+// #1347: the Start screen's other routines sit under their folders, as on Plan.
+describe('Start workout: other routines by folder', () => {
+  const start = async routines => {
+    mocks.S = { ...workout([], 0, { routines }), active: null, week: {}, dayPlan: {} }
+    installDom()
+    await act(async () => { root.render(React.createElement(Workout)) })
+  }
+  const r = (id, name, folder) => ({ id, name, ex: [], ...(folder ? { folder } : {}) })
+
+  it('lists loose routines first, then each folder with its own header', async () => {
+    try { localStorage.clear() } catch (e) { /* none in this env */ }
+    await start([r('a', 'Leg Day', 'Block 1'), r('b', 'Cardio'), r('c', 'Leg Day', 'Block 2'), r('d', 'Old', 'Archive')])
+    const heads = [...container.querySelectorAll('.plan-folder')].map(b => b.querySelector('.grow').textContent)
+    expect(heads).toEqual(['Block 1', 'Block 2', 'Archive'])
+    const names = sel => [...container.querySelectorAll(sel + ' .tt')].map(x => x.textContent)
+    expect(names('[data-folder="Block 1"]')).toEqual(['Leg Day'])
+    expect(names('[data-folder="Block 2"]')).toEqual(['Leg Day'])
+    // The archive starts folded, the way Plan shows it.
+    expect(names('[data-folder="Archive"]')).toEqual([])
+    expect(container.querySelector('.list .tt').textContent).toBe('Cardio')
+    const blk = container.querySelector('[data-folder="Block 1"] .plan-folder')
+    await act(async () => { blk.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    expect(names('[data-folder="Block 1"]')).toEqual([])
+  })
+
+  it('shows no folder headers when no routine has a folder', async () => {
+    await start([r('a', 'Push'), r('b', 'Pull')])
+    expect(container.querySelectorAll('.plan-folder').length).toBe(0)
+    expect([...container.querySelectorAll('.list .tt')].map(x => x.textContent)).toEqual(['Push', 'Pull'])
+  })
+
+  // QA 1.4.7 #7: the Start sheet put starred routines first, the Start tab did not.
+  it('lists the starred routines first, out of their folders, with their star', async () => {
+    await start([r('a', 'Push'), { ...r('b', 'Pull'), fav: true }, { ...r('c', 'Legs', 'Block 1'), fav: true }, r('d', 'Arms', 'Block 1')])
+    const first = container.querySelector('.list')
+    expect([...first.querySelectorAll('.tt')].map(x => x.textContent)).toEqual(['Pull', 'Legs'])
+    expect(first.querySelectorAll('.fav-star').length).toBe(2)
+    const all = [...container.querySelectorAll('.list .tt')].map(x => x.textContent)
+    expect(all.slice(0, 3)).toEqual(['Pull', 'Legs', 'Push'])
+  })
+})

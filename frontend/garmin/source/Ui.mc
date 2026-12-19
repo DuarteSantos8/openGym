@@ -302,16 +302,32 @@ module Ui {
         return fh;
     }
 
-    //! The Instinct: the time and the sync pill go in its round window, a title beside it.
+    //! The Instinct: the time and the sync pill go in its round window, a title beside it. The
+    //! Instinct Crossover is black and white too but has no such window (getSubscreen() is null
+    //! there; reading the window's box crashed the app on its first screen): the time (or the
+    //! title) and the pill share a line at the top, as on the colour watches, and the screens
+    //! below keep that line free (Views.mc: statusH when there is no sub-screen).
     (:mono)
     function status(dc, y, first) {
         var f = Graphics.FONT_XTINY;
         var fh = dc.getFontHeight(f);
         var sb = subscreen();
-        var cx = sb[0] + sb[2] / 2;
-        var cy = sb[1] + sb[3] / 2;
         var n0 = Core.waiting(G.state);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        if (sb == null) {
+            var ly = y + fh / 2;
+            var pw = n0 > 0 ? syncPill(dc, 0, 0, n0, false) + 8 : 0;
+            var text = fit(dc, first != null ? first : clockNow(), f, widthFor(dc, ly, fh) - pw);
+            var tw = dc.getTextWidthInPixels(text, f);
+            var x = dc.getWidth() / 2 - (tw + pw) / 2;
+            dc.drawText(x, ly, f, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            if (n0 > 0) {
+                syncPill(dc, x + tw + 8, ly, n0, true);
+            }
+            return fh;
+        }
+        var cx = sb[0] + sb[2] / 2;
+        var cy = sb[1] + sb[3] / 2;
         dc.drawText(cx, n0 > 0 ? cy - fh / 2 + 2 : cy, f, clockNow(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         if (n0 > 0) {
             var pw0 = syncPill(dc, 0, 0, n0, false);
@@ -596,6 +612,10 @@ module Ui {
     //! biggest of fonts that takes it, else on two (up to maxLines), else the smallest font, cut
     //! with "..." at the end. Returns [font, lines].
     function title(dc, s, fonts, y, maxLines) {
+        // nothing to set (a routine or workout without a name): lines() has no line for it
+        if (s.length() == 0) {
+            return [fonts[0], [s]];
+        }
         // one line at any of the fonts before two lines at the biggest
         for (var n = 1; n <= maxLines; n += 1) {
             for (var i = 0; i < fonts.size(); i += 1) {

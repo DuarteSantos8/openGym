@@ -3,7 +3,7 @@
 // the apply engine accepts. Also the three things this mode has to get right on its own: the
 // daily cap, the key never touching S, and a proposal surviving in the device file.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 // The device file and the secret store are in-memory here; nativeFetch is the script.
 const device = { data: null }
@@ -18,7 +18,7 @@ const wire = { calls: [], answer: null }
 vi.mock('./capacitor-fetch.js', () => ({
   nativeFetch: async (url, init) => {
     wire.calls.push({ url, init, body: init.body ? JSON.parse(init.body) : null })
-    const a = typeof wire.answer === 'function' ? wire.answer(wire.calls.length, url, init) : wire.answer
+    const a = await (typeof wire.answer === 'function' ? wire.answer(wire.calls.length, url, init) : wire.answer)
     return { ok: a.status < 300, status: a.status, text: async () => JSON.stringify(a.body), json: async () => a.body }
   }
 }))
@@ -26,7 +26,7 @@ vi.mock('./capacitor-fetch.js', () => ({
 const local = await import('./coach-local.js')
 const { _resetCoachDevice, loadCoachDevice, saveCoachDevice, COACH_LIMITS } = await import('./coach-device.js')
 const { applyChangeSet, markStale, planHash } = await import('./coach.js')
-const { todayISO } = await import('./format.js')
+const { todayISO } = await import('./format.ts')
 const { EXERCISES } = await import('../../../api/coach/core/library-data.js')
 
 const EX = EXERCISES[0].id, EX2 = EXERCISES[1].id
@@ -167,6 +167,33 @@ describe('the Coach on a phone with its own key', () => {
     expect((await loadCoachDevice()).compat).toBeNull()
   })
 
+  it('a connection the background cut off is asked again once back in the app, with one reply (#1290)', async () => {
+    const events = []
+    local.setNotifier(ev => events.push(ev.kind))
+    wire.answer = n => { if (n === 1) throw new Error('Software caused connection abort'); return chat(JSON.stringify(review)) }
+    const S = state()
+    local._appState(false)   // backgrounded right after the tap
+    await local.localReview(S, '')
+    await new Promise(r => setTimeout(r, 20))
+    expect((await local.localStatus()).job).toBeTruthy()   // still thinking, waiting for the app
+    expect(wire.calls).toHaveLength(1)
+    local._appState(true)
+    const s = await settle()
+    expect(wire.calls).toHaveLength(2)
+    expect(s.lastError).toBe(null)
+    expect(s.pending.kind).toBe('review')
+    expect(events).toEqual(['resumed', 'ready'])
+    local.setNotifier(null)
+  })
+
+  it('a connection that drops with the app on screen is still an error, and not asked twice', async () => {
+    wire.answer = () => { throw new Error('Software caused connection abort') }
+    await local.localReview(state(), '')
+    const s = await settle()
+    expect(wire.calls).toHaveLength(1)
+    expect(['cutoff', 'unreachable']).toContain(s.lastError.errorClass)
+  })
+
   it('a 401 is an auth failure, and never a proposal', async () => {
     wire.answer = { status: 401, body: { error: { message: 'bad key' } } }
     await local.localReview(state())
@@ -277,9 +304,13 @@ describe('the Coach on a phone with its own key', () => {
     expect(s.pending.answer).toBe('Two to three minutes between heavy sets.')
     expect(s.pending.changes).toBeUndefined()
     expect(wire.calls.at(-1).body.messages[1].content).toContain('how long should I rest?')
-    await local.localResolve()
+    const askId = s.pending.id
+    await local.localResolve({ id: askId, accepted: ['ask'] })
     expect(device.data.pending.kind).toBe('review')
     expect(device.data.pending.changes).toHaveLength(1)
+    // The same answer resent (a retry) is about the question, not the review that came back.
+    await local.localResolve({ id: askId, accepted: ['ask'] })
+    expect(device.data.pending.kind).toBe('review')
     await local.localResolve()
     expect(device.data.pending).toBeNull()
   })
@@ -350,5 +381,65 @@ describe('Ask the Coach mid-workout, on a phone with its own key', () => {
     // Read: the slot gives back what was waiting before the question.
     await local.localResolve({ accepted: ['a0'] })
     expect((await local.localStatus()).pending).toBeNull()
+  })
+})
+
+describe('forgetting the phone Coach mid-job', () => {
+  beforeEach(async () => {
+    _resetCoachDevice(); local._resetLocal()
+    device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
+    wire.calls = []; secret.key = 'sk-test-1'
+  })
+
+  it('aborts an active request and discards a late answer without errors or state writes', async () => {
+    let release
+    wire.answer = () => new Promise(r => { release = r })
+    await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+    const sig = wire.calls[0].init.signal
+    expect(sig.aborted).toBe(false)
+    expect((await local.localStatus()).job).toBeTruthy()
+
+    await local.localForget()
+    expect(sig.aborted).toBe(true)
+    expect((await local.localStatus()).job).toBeNull()
+
+    release(chat(JSON.stringify(review)))
+    await new Promise(r => setTimeout(r, 20))
+    const s = await local.localStatus()
+    expect(s.job).toBeNull()
+    expect(s.lastError).toBeNull()
+    expect(s.pending).toBeNull()
+    expect(s.last).toBeNull()
+    expect((await loadCoachDevice()).reviewedAt).toBeNull()
+  })
+
+  it('keeps a new job intact when a forgotten earlier job settles later', async () => {
+    const releases = []
+    wire.answer = () => new Promise(r => { releases.push(r) })
+    await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+
+    await local.localForget()
+    await new Promise(r => setTimeout(r, 2))
+    const second = await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+    expect(releases).toHaveLength(2)
+
+    // First job resolves late: must not overwrite pending or clear the second job's handle.
+    releases[0](chat(JSON.stringify({ ...review, summary: 'Stale answer.' })))
+    await new Promise(r => setTimeout(r, 20))
+    const mid = await local.localStatus()
+    expect(mid.job?.id).toBe(second.job.id)
+    expect(mid.pending).toBeNull()
+    expect(mid.lastError).toBeNull()
+
+    releases[1](chat(JSON.stringify({ ...review, summary: 'Fresh answer.' })))
+    const s = await settle()
+    expect(s.job).toBeNull()
+    expect(s.lastError).toBeNull()
+    expect(s.pending?.id).toBe(second.job.id)
+    expect(s.pending?.summary).toBe('Fresh answer.')
+    expect(s.last?.id).toBe(second.job.id)
   })
 })

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.js'
-import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.js'
+import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '../lib/format.ts'
+import { workoutDay, workoutDuration, sessionVolume } from '../lib/history.ts'
 import { t, tn } from '../lib/i18n.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { Segmented } from './ui.jsx'
@@ -15,7 +15,12 @@ const normalizeMetric = value => value === 'vol' ? 'vol' : 'time'
 export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChange, counts, legend, countLabel }) {
   const wrapRef = useRef(null)
   const [localMetric, setLocalMetric] = useState(() => normalizeMetric(selectedMetric ?? S?.heatmapMetric))
-  useEffect(() => { if (wrapRef.current) wrapRef.current.scrollLeft = wrapRef.current.scrollWidth }, [])
+  // Scrolled to today on the next frame, not inside the mount: reading scrollWidth there forced a
+  // layout while the rest of Stats was still mounting (review 1.4.6).
+  useEffect(() => {
+    const id = requestAnimationFrame(() => { if (wrapRef.current) wrapRef.current.scrollLeft = wrapRef.current.scrollWidth })
+    return () => cancelAnimationFrame(id)
+  }, [])
 
   const metric = normalizeMetric(selectedMetric ?? localMetric)
   const metricValue = counts ? 'n' : metric === 'vol' ? 'vol' : 'min'

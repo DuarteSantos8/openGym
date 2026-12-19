@@ -163,7 +163,8 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                         failed.append(id)
                     }
                 }
-                if self.store.authorizationStatus(for: self.bodyMass) == .sharingAuthorized {
+                let weightsDenied = self.store.authorizationStatus(for: self.bodyMass) != .sharingAuthorized
+                if !weightsDenied {
                     var samples: [(String, HKQuantitySample)] = []
                     for w in weights {
                         if let sample = self.weightSample(w) { samples.append(((w["id"] as? String) ?? "", sample)) } else { skipped.append((w["id"] as? String) ?? "") }
@@ -179,7 +180,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                         }
                     }
                 }
-                call.resolve(["skipped": skipped.filter { !$0.isEmpty }, "failed": failed.filter { !$0.isEmpty }])
+                call.resolve(["skipped": skipped.filter { !$0.isEmpty }, "failed": failed.filter { !$0.isEmpty }, "weightsDenied": weightsDenied])
             } catch {
                 self.fail(call, error)
             }
@@ -197,6 +198,9 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                 if !sessions.isEmpty, self.caloriesGranted, let kcal = self.activeEnergy {
                     _ = try? await self.delete(kcal, ids: sessions.map { $0 + "-kcal" })
                 }
+                // Gone from Apple Health, so the phone session's "saved" mark goes too: left standing, the next
+                // write of this workout (Health turned on again) is skipped as already saved (PhoneWorkoutLedger).
+                for id in sessions where !left.contains(id) { PhoneWorkoutLedger.mark(id, nil) }
                 if !weights.isEmpty { left += try await self.delete(self.bodyMass, ids: weights) }
                 call.resolve(["left": left])
             } catch {

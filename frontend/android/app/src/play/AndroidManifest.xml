@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The Google Play build only (v1.4.7). Google Play's Health Connect review (2026-12-11, "Excessive
+     Data Access" / minimum scope) accepts only the permissions a core feature needs, so this build
+     leaves out sleep, resting heart rate, HRV, steps (the Vitals switch), bone mass, body water and
+     BMR (body composition keeps body fat and lean mass) and the history permission (the weigh-in
+     read works without it). The GitHub APK, F-Droid and the rest keep them all (main manifest).
+     HealthConnectPlugin reads what the package declares and the page hides the rest
+     (lib/health-caps.ts). Keep this list in step with src/playNoBackgroundLocation/AndroidManifest.xml,
+     which replaces this file with -PplayWithoutBackgroundLocation. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.health.READ_BONE_MASS" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_BODY_WATER_MASS" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_BASAL_METABOLIC_RATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" tools:node="remove" />
+</manifest>

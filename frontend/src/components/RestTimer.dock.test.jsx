@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
 let host, root, originalS
 
@@ -65,11 +65,11 @@ describe('the docked rest bar', () => {
     mount()
     const slots = () => [...host.querySelectorAll('#timer .acts > button')].map(b => b.className.match(/adj|pause-slot|pause|skip/)[0])
     expect(slots()).toEqual(['adj', 'adj', 'pause', 'skip'])
-    expect(host.querySelector('#timer .t').dataset.alt).toBe('Ready')
+    expect(host.querySelector('#timer .t').dataset.alt).toBe('+0:00')
     const skipCell = () => [...host.querySelectorAll('#timer .skip > span:not(.skip-probe) > span')].map(s => s.textContent).sort()
     expect(skipCell()).toEqual(['Dismiss', 'Skip'])
     act(() => vi.advanceTimersByTime(1000))
-    expect(host.querySelector('#timer .t').textContent).toBe('Ready')
+    expect(host.querySelector('#timer .t').textContent).toBe('+0:00')
     expect(slots()).toEqual(['adj', 'adj', 'pause-slot', 'skip'])
     expect(host.querySelector('#timer .t').dataset.alt).toBe('0:00')
     expect(skipCell()).toEqual(['Dismiss', 'Skip'])

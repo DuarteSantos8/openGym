@@ -5,10 +5,9 @@
 // that a bad row is skipped and counted rather than thrown on, and that nothing leaves parseImport
 // the rest of the app cannot render — plus the merge rule that an import adds and never overwrites.
 import { describe, expect, it } from 'vitest'
-import { parseImport, parseWhen, mergeImport } from './import-csv.js'
-import { EXIDX } from './exercises.js'
+import { parseCSV, parseImport, parseWhen, mergeImport } from './import-csv.js'
+import { EXIDX } from './exercises.ts'
 
-const BODY_PARTS = new Set(['chest', 'back', 'shoulders', 'upper arms', 'lower arms', 'upper legs', 'lower legs', 'waist', 'cardio', 'neck'])
 const kg = { unit: 'kg' }
 const FITNOTES = 'Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment'
 // One FitNotes row; "Zorb Twirl" matches nothing in the catalogue, so it always becomes a custom.
@@ -18,14 +17,12 @@ const health = (...recs) => '<?xml version="1.0"?><HealthData>' + recs.map(r =>
   `<Record type="HKQuantityTypeIdentifierBodyMass" unit="${r.unit ?? 'kg'}" value="${r.value}" startDate="${r.date} 08:00:00 +0000"/>`).join('') + '</HealthData>'
 
 describe('lookup columns that spell a prototype property', () => {
-  it('a category of __proto__ or constructor still yields a real body part', () => {
+  it('ignores a category that names a prototype property', () => {
     for (const cat of ['__proto__', 'constructor']) {
       const p = parseImport(csv(row({ cat, w: 50, u: 'kg', r: 5 })), kg)
       expect(p.error).toBeUndefined()
       expect(p.customEx).toHaveLength(1)
-      const bp = p.customEx[0].bp
-      expect(typeof bp, `category "${cat}" gave bp ${String(bp)}`).toBe('string')
-      expect(BODY_PARTS.has(bp)).toBe(true)
+      expect(p.customEx[0].bp).toBeNull()
     }
   })
 
@@ -94,6 +91,24 @@ describe('numbers that are not numbers', () => {
     const mixed = parseImport(csv(row({ w: 50, u: 'kg', r: 5 }), row({ date: '2024-03-08', w: 100, u: 'lbs', r: 5 })), kg)
     expect(mixed.mixedUnits).toBe(true)
     expect(mixed.workouts[1].entries[0].sets[0].w).toBe(45.36)
+  })
+})
+
+describe('a quote mark inside a cell', () => {
+  it('an unescaped quote in a FitNotes name or comment stays in the cell and the rows after it stay rows', () => {
+    const p = parseImport(csv(
+      row({ ex: 'Zorb Step 16"', w: 20, u: 'kg', r: 10, note: 'felt "easy"' }),
+      row({ ex: 'Zorb Twirl', w: 50, u: 'kg', r: 5 }),
+      row({ ex: 'Zorb Step 16"', w: 20, u: 'kg', r: 8 }),
+    ), kg)
+    expect(p.skipped).toBe(0)
+    expect(p.sets).toBe(3)
+    expect(p.customEx.map(c => c.n).sort()).toEqual(['zorb step 16"', 'zorb twirl'])
+    expect(p.workouts[0].entries.map(e => e.note).filter(Boolean)).toEqual(['felt "easy"'])
+  })
+
+  it('a quoted cell still reads its doubled quotes and commas', () => {
+    expect(parseCSV('"Zorb Step 16""",b\n"a, b",c')).toEqual([['Zorb Step 16"', 'b'], ['a, b', 'c']])
   })
 })
 
@@ -230,12 +245,13 @@ describe('mergeImport adds and never overwrites', () => {
     expect(S.workouts[2].entries[0].sets[0]).toEqual({ min: 30, speed: 10, done: true })
   })
 
-  it('weigh-ins: existing days win and the list stays sorted', () => {
+  it('weigh-ins: a different weight joins its day, the day\'s own stays its value, the list sorted', () => {
     const S = state()
     const p = parseImport('Date,Weight (kg)\n2024-03-07,99\n2024-03-05,79\n2024-03-09,81', kg)
     expect(p.kind).toBe('bodyweight')
-    expect(mergeImport(S, p)).toEqual({ added: 2, skipped: 1 })
+    expect(mergeImport(S, p)).toEqual({ added: 3, skipped: 0 })
     expect(S.bodyweight.map(b => [b.d, b.w])).toEqual([['2024-03-05', 79], ['2024-03-07', 80], ['2024-03-09', 81]])
+    expect(S.bodyweight[1].ins.map(r => r.w)).toEqual([80, 99])
   })
 
 })

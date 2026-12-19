@@ -20,7 +20,7 @@ vi.mock('../store/useUI.js', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/sound.js', () => ({
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(),
   unlock: () => {},
   vibrate: p => mocks.buzz.push(p),
   queueTones: (on, notes) => { if (on) mocks.tones.push(...notes); return () => { mocks.silenced++ } },
@@ -88,5 +88,15 @@ describe('the tempo guide', () => {
     const before = mocks.silenced
     act(() => button('Stop').click())
     expect(mocks.silenced).toBeGreaterThan(before)
+  })
+  // QA 1.4.7 (build 86): the gap between two held reps read "Rest 3", like a rest between sets.
+  it('hold each rep: the gap between holds gets set for the next rep', () => {
+    mount(<TempoGuide hold={3} reps={2} close={() => {}} />)
+    act(() => button('Start').click())
+    act(() => { vi.advanceTimersByTime(3200) })
+    expect(host.querySelector('.tempo-phase').textContent).toBe('Hold')
+    act(() => { vi.advanceTimersByTime(3000) })
+    expect(host.querySelector('.tempo-phase').textContent).toBe('Get set')
+    expect(host.querySelector('.tempo-sub').textContent).toBe('Rep 2 of 2')
   })
 })

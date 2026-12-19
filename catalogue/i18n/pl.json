@@ -20030,11 +20030,11 @@
   "0137": {
     "name": "body-up",
     "instructions": [
-      "Zacznij, umieszczając dłonie na podwyższonej powierzchni, takiej jak ławka lub poręcze, z dłońmi skierowanymi w dół, a palcami skierowanymi do przodu.",
-      "Wyprostuj nogi przed sobą, trzymając pięty na podłodze, a ciało proste.",
-      "Opuść ciało, uginając łokcie, trzymając je blisko boków, aż ramiona będą równoległe do podłogi.",
-      "Zatrzymaj się na chwilę, a następnie wypchnij się dłońmi, prostując ramiona i unosząc ciało z powrotem do pozycji wyjściowej.",
-      "Powtórz zadaną liczbę powtórzeń."
+      "Zacznij w desce na przedramionach: przedramiona i dłonie płasko na podłodze, łokcie pod barkami, ciało proste od głowy do pięt.",
+      "Napnij brzuch i pośladki, żeby biodra zostały w jednej linii z barkami.",
+      "Wciśnij dłonie w podłogę i wyprostuj łokcie, unosząc przedramiona, aż ręce będą proste.",
+      "Zatrzymaj się na chwilę na górze, potem ugnij łokcie i powoli opuść przedramiona z powrotem na podłogę.",
+      "Powtórz tyle razy, ile chcesz."
     ]
   },
   "0138": {
@@ -21657,16 +21657,7 @@
     ]
   },
   "0316": {
-    "name": "rozpiętki z hantlami na ławce skośnej (breeding)",
-    "instructions": [
-      "Ustaw ławkę skośną pod kątem 45 stopni.",
-      "Usiądź na ławce, plecy oparte o zagłówek, stopy płasko na podłodze.",
-      "Chwyć hantle w obie ręce chwytem nachwytem, dłonie skierowane do przodu.",
-      "Zacznij z ramionami w pełni wyprostowanymi, prostopadle do podłogi.",
-      "Powoli opuść hantle po bokach klatki piersiowej, utrzymując łokcie pod kątem 90 stopni.",
-      "Zatrzymaj się na chwilę w najniższym punkcie, a następnie wypchnij hantle z powrotem do pozycji wyjściowej.",
-      "Powtórz zalecaną liczbę powtórzeń."
-    ]
+    "name": "rozpiętki z hantlami na ławce skośnej (dłonie do przodu)"
   },
   "0317": {
     "name": "uginanie ramion z hantlami na ławce skośnej wer. 3",
@@ -23918,7 +23909,7 @@
     ]
   },
   "0576": {
-    "name": "wyciskanie klatki na maszynie wer. 2",
+    "name": "wyciskanie klatki na maszynie (z talerzami)",
     "instructions": [
       "Wyreguluj wysokość siedziska i usiądź na maszynie, opierając plecy płasko o poduszkę.",
       "Chwyć uchwyty nachwytem i ustaw łokcie pod kątem 90 stopni.",
@@ -24160,7 +24151,7 @@
       "Wyreguluj maszynę do swojej sylwetki i usiądź na niej, opierając plecy o oparcie.",
       "Umieść podudzia pod wyścielonym wałkiem, tuż nad kostkami.",
       "Chwyć uchwyty po bokach maszyny dla podparcia.",
-      "Utrzymując uda nieruchomo, wydychaj powietrze i unieś nogi jak najdalej.",
+      "Utrzymując uda nieruchomo, wydychaj powietrze i zegnij nogi w dół i do tyłu jak najdalej.",
       "Przytrzymaj skurczoną pozycję przez chwilę, napinając mięśnie dwugłowe uda.",
       "Wdychaj powietrze i powoli opuść wałek do pozycji wyjściowej.",
       "Powtórz zadaną liczbę powtórzeń."

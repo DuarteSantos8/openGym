@@ -3,14 +3,15 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
+import { resolvePending } from '../lib/coach-api.js'
 import { CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
-import { effectiveRoutine } from '../lib/history.js'
-import { todayISO } from '../lib/format.js'
+import { effectiveRoutine } from '../lib/history.ts'
+import { todayISO } from '../lib/format.ts'
 
 // The chat is where a plan is imported. These pin that the Import button applies the pending
 // plan through the store, writes the decision into the thread, and leaves today startable.
 const mocks = vi.hoisted(() => {
-  const state = { S: null, pending: null, job: null, community: false, maxMessageLen: 2200, nav: vi.fn(), toast: vi.fn(), openSheet: vi.fn(), refresh: vi.fn() }
+  const state = { S: null, pending: null, job: null, last: null, lastError: null, community: false, maxMessageLen: 2200, nav: vi.fn(), toast: vi.fn(), openSheet: vi.fn(), refresh: vi.fn() }
   state.storeSnapshot = () => ({
     S: state.S,
     user: { id: 'u1' },
@@ -35,15 +36,18 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../lib/coach-api.js', () => ({
-  useCoachStatus: () => ({ pending: mocks.pending, job: mocks.job, cap: null, loading: false, lastError: null, last: null, refresh: mocks.refresh, maxMessageLen: mocks.maxMessageLen }),
+  useCoachStatus: () => ({ pending: mocks.pending, job: mocks.job, cap: null, loading: false, lastError: mocks.lastError, last: mocks.last, refresh: mocks.refresh, maxMessageLen: mocks.maxMessageLen }),
   resolvePending: vi.fn(() => Promise.resolve({})),
   refinePlan: vi.fn(() => Promise.resolve({})),
   requestReview: vi.fn(() => Promise.resolve({})),
   requestDebrief: vi.fn(() => Promise.resolve({})),
   cohortStats: vi.fn(() => Promise.resolve({ ok: false, enabled: true, sharing: false })),
   setCohortShare: vi.fn(() => Promise.resolve({ ok: true, sharing: true })),
-  JOB_ERRORS: { internal: 'x' },
+  JOB_ERRORS: { internal: 'x', provider: 'Provider setup error' },
+  jobErrorText: (cls, detail, message) => message || detail || cls,
   ensureAiConsent: vi.fn(() => Promise.resolve(true)),
+  agreeCadence: vi.fn(() => Promise.resolve('openai|api.openai.com')),
+  recheckCadence: vi.fn(() => Promise.resolve()),
   isDeclined: e => e?.code === 'declined',
   awaitedJob: () => null,
   settleAwaited: vi.fn(),
@@ -106,7 +110,7 @@ async function click(el) {
   await act(async () => { el.dispatchEvent(new dom.Event('click', { bubbles: true })) })
 }
 
-beforeEach(() => { vi.clearAllMocks() })
+beforeEach(() => { vi.clearAllMocks(); mocks.last = null; mocks.lastError = null })
 afterEach(async () => {
   if (root) { await act(async () => { root.unmount() }); root = null }
   container = null; dom = null
@@ -230,6 +234,24 @@ describe('the Coach chat', () => {
     expect(mocks.S.coach.chat.at(-1).ref).toBe(mocks.S.coach.log.at(-1).id)
   })
 
+  it('does not bring a decided card back while the server still lists it as pending', async () => {
+    await mount({ id: 'd1', kind: 'debrief', workout: { id: 'w1', name: 'Push', d: '2026-08-29' }, summary: 'ok', score: 8, highlights: [], watch: [], nextTime: [] })
+    await click(byText(/Got it/))
+    expect(mocks.refresh).toHaveBeenCalled()   // only after the resolve call settled
+    await act(async () => { root.render(React.createElement(CoachChat)) })   // the poll still says d1 is pending
+    expect(byText(/Got it/)).toBeFalsy()
+    expect(mocks.S.coach.chat.filter(m => m.kind === 'debrief')).toHaveLength(1)
+  })
+
+  it('sends the answer again for a card decided here that the server still lists, and frees the quick actions', async () => {
+    const S = state()
+    S.coach.log.push({ id: 'l1', kind: 'review', proposalId: 'r9', at: 1, dismissed: true, decisions: [] })
+    await mount({ id: 'r9', kind: 'review', changes: [] }, null, { S })
+    expect(resolvePending).toHaveBeenCalledWith({ id: 'r9', dismissed: true })
+    expect(byText(/Dismiss all/)).toBeFalsy()
+    expect(byText(/Review my training/)).toBeTruthy()
+  })
+
   it('lays the plan’s week out from the day the week is set to start on', async () => {
     const days = () => [...container.querySelectorAll('.pcard-wd')].map(d => d.textContent)
     await mount({ id: 'p1', kind: 'create', bundle: bundle({ 0: 'x1', 1: 'x2' }) })
@@ -253,5 +275,19 @@ describe('the Coach chat', () => {
     expect(byText(/^Compare$/)).toBeFalsy()
     await mount(null, null, { community: true })
     expect(byText(/^Compare$/)).toBeTruthy()
+  })
+
+  it('posts a job error into chat even when a previous suggestion card is still pending', async () => {
+    const pending = {
+      id: 'r1', kind: 'review', summary: 's',
+      changes: [{ id: 'a', type: 'week', target: { weekday: 1 }, before: null, after: null, why: 'rest' }]
+    }
+    mocks.last = { id: 'r1', kind: 'review', outcome: 'ready' }
+    await mount(pending, { id: 'j2', kind: 'ask', state: 'running', startedAt: Date.now() })
+    mocks.job = null
+    mocks.last = { id: 'j2', kind: 'ask', outcome: 'failed', errorClass: 'provider', message: 'Provider setup error' }
+    await act(async () => { root.render(React.createElement(CoachChat)) })
+    expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'coach', kind: 'error', text: 'Provider setup error' })
+    expect(container.querySelector('.pcard')).toBeTruthy()
   })
 })
