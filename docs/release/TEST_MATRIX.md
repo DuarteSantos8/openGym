@@ -44,16 +44,16 @@ In frontend, `npx --no-install vitest run src/lib/units.test.js src/lib/backup-m
 
 ## Automated review follow-up
 
-PR #319's automated reviewers raised six threads. Four were confirmed and fixed test-first (IV18–IV21), one is a mixed-version limit recorded under IV14, and one (the workers.dev noindex rule, IV05) matches Cloudflare's documented example. Each new or corrected test failed before its fix (exit 1) and passed after:
+PR #319's automated reviewers raised eight threads. Six were confirmed and fixed test-first (IV18–IV23), one is a mixed-version limit recorded under IV14, and one (the workers.dev noindex rule, IV05) matches Cloudflare's documented example. Each new or corrected test failed before its fix (exit 1) and passed after:
 
 - frontend `npx --no-install vitest run src/lib/progression.test.js -t "float residue"`: 1.3 instead of 1.25, then the 13 progression files passed 275.
 - `src/lib/units.test.js -t "legacy volume"`, `src/lib/backup-sane.test.js`, `src/lib/backup-media.test.js`: zero volume for an emptied row with a saved volume, then 55 passed.
 - `src/lib/volume-warmups.test.js`: `0 kg` instead of `1,500 kg`, then 137 passed with the card, text, units and backup files.
 - api `node --test test/conflict-snapshot-volume.test.js test/sync-stamps.test.js`: volume undefined, then 27 passed. Frontend parity and lineage files: one failure, then 149 passed.
 
-A seventh thread on the pushed follow-up (unmarked summary rows still 0 in History totals) failed one new test, then passed with the related readers (488 in 20 files). Two full frontend runs then failed only the Cloud bundle test on Vite's build lock (IV22); with another build holding the lock the three build tests failed, and after the fix passed 20.
+A seventh thread on the pushed follow-up (unmarked summary rows still 0 in History totals) failed one new test, then passed with the related readers (488 in 20 files). Two full frontend runs then failed only the Cloud bundle test on Vite's build lock (IV22); with another build holding the lock the three build tests failed, and after the fix passed 20. An eighth thread (a workout emptied by the statistics exclusion kept a volume saved as text, IV23) failed one new test, then passed with the stats, counted-log, volume, units, backup and history files (313 in 11 files).
 
-Full rerun on the follow-up, Windows Node 24.23.0, all exit 0: frontend `npx --no-install vitest run --maxWorkers=8` 12,467 passed in 1,058 files; API `npm test` 1,715 passed, zero skipped; `npm run build`, the bundle budget (835.5 kB script, 60.2 kB styles) and eight Safari syntax checks passed. MCP, Worker, offline Supabase and root checks were not rerun because their packages did not change. The 119 selected browser cases were not rerun: the follow-up changes pure library functions that the unit suites cover.
+Full rerun on the follow-up, Windows Node 24.23.0, all exit 0: frontend `npx --no-install vitest run --maxWorkers=8` 12,468 passed in 1,058 files; API `npm test` 1,715 passed, zero skipped; `npm run build`, the bundle budget (835.5 kB script, 60.2 kB styles) and eight Safari syntax checks passed. MCP, Worker, offline Supabase and root checks were not rerun because their packages did not change. The 119 selected browser cases were not rerun: the follow-up changes pure library functions that the unit suites cover.
 
 ## Final package sweep
 
