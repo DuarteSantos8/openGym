@@ -626,7 +626,8 @@ export const useUI = create((set, get) => ({
     const wk = get().work
     if (!wk || wk.paused) return
     stopWorkTicking()
-    const left = Math.max(1, Math.ceil((wk.endsAt - Date.now()) / 1000))
+    // Past the target the time left is negative, and it is what Done and Resume count from.
+    const left = Math.max(wk.overtime ? -MAX_WORK_OVERTIME_SEC : 1, Math.ceil((wk.endsAt - Date.now()) / 1000))
     set({ work: { ...wk, left, paused: true } })
     if (MOBILE) disarmRestAlert()
   },
@@ -635,7 +636,7 @@ export const useUI = create((set, get) => ({
     if (!wk?.paused) return
     const { paused, ...rest } = wk
     pageHiddenAt = document.hidden ? Date.now() : null
-    const endsAt = resumedEnd(wk)
+    const endsAt = wk.overtime && wk.left < 0 ? Date.now() + wk.left * 1000 : resumedEnd(wk)
     set({ work: { ...rest, endsAt } })
     if (wk.auto && wk.owner) bookAutoChain('hold', endsAt, { ...wk.owner, label: wk.label, plan: wk.total })
     else if (wk.booked && MOBILE) armRestAlert(endsAt, { title: autoWords.done(wk.label || t('Hold')), totalSec: wk.total, countdown: false, ...alertPrefs(useStore.getState().S) })

@@ -258,3 +258,31 @@ describe('timed holds that run themselves', () => {
     expect(useUI.getState().countIn).toBeNull()
   })
 })
+
+// Pause past the target (#2094): the time left is negative there, and clamping it to one second
+// logged a 50-second hold of a 30-second target as 29.
+describe('pausing a hold in overtime', () => {
+  const T0 = new Date('2026-12-01T10:00:00').getTime()
+  const held = act => {
+    vi.useFakeTimers({ now: T0 })
+    const S = useStore.getState().S
+    useStore.setState({ S: { ...S, timedSetOvertime: true } })
+    const log = vi.fn()
+    useUI.getState().startWork(30, 'Plank', log, null, { auto: true })
+    vi.advanceTimersByTime(50_000)
+    act()
+    useUI.getState().finishWorkEarly()
+    useStore.setState({ S })
+    vi.useRealTimers()
+    return log.mock.calls[0][0]
+  }
+  it('logs what was held, the pause left out', () => {
+    expect(held(() => { useUI.getState().pauseWork(); vi.advanceTimersByTime(6000) })).toBe(50)
+  })
+  it('carries on past the target after Resume', () => {
+    expect(held(() => {
+      useUI.getState().pauseWork(); vi.advanceTimersByTime(6000)
+      useUI.getState().resumeWork(); vi.advanceTimersByTime(5000)
+    })).toBe(55)
+  })
+})
