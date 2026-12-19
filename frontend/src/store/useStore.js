@@ -721,6 +721,13 @@ export const useStore = create((set, get) => {
   }
   const UNSET = Symbol()
   let lastCustomEx = UNSET, lastExAliases = UNSET, lastExShownName = UNSET
+  const registerExerciseIndexes = S => {
+    registerCustom(S.customEx)
+    registerExerciseAliases(S.exAliases, S.exShownName)
+    lastCustomEx = S.customEx
+    lastExAliases = S.exAliases
+    lastExShownName = S.exShownName
+  }
   const persist = (S, push = true, stamp = true) => {
     if (sandbox) { set({ S }); return }
     if (refuseStale(S)) return
@@ -1062,8 +1069,7 @@ export const useStore = create((set, get) => {
     seenWid = readWid()
     handedOver = false
     meta.set(S, { base: readStoredSync(), owed: storedOwed() })
-    registerCustom(S.customEx)
-    registerExerciseAliases(S.exAliases, S.exShownName)
+    registerExerciseIndexes(S)
     set({ S })
     followSignIn()
     return true
@@ -1110,8 +1116,7 @@ export const useStore = create((set, get) => {
     if (sameCopy(merged, theirs)) {
       merged._ts = Math.max(Number(theirs._ts) || 0, Number(mine._ts) || 0)
       meta.set(merged, { base: readStoredSync(), owed: storedOwed() })
-      registerCustom(merged.customEx)
-      registerExerciseAliases(merged.exAliases, merged.exShownName)
+      registerExerciseIndexes(merged)
       set({ S: merged })
       return
     }
