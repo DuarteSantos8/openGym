@@ -19110,6 +19110,7 @@
   },
   "0043": {
     "name": "sentadilla con barra",
+    "description": "Sentadilla profunda con la barra sobre la parte alta de la espalda. Desarrolla cuádriceps, glúteos y la fuerza general de las piernas.",
     "instructions": [
       "Ponte de pie con los pies separados a la altura de los hombros, con los dedos de los pies ligeramente hacia afuera.",
       "Sujeta la barra sobre la parte superior de la espalda, apoyándola en los trapecios o los deltoides posteriores.",
@@ -20028,13 +20029,14 @@
     "name": "postura del bote (yoga)"
   },
   "0137": {
-    "name": "body-up (elevación en banco)",
+    "name": "body-up",
+    "description": "Desde una plancha sobre los antebrazos, empuja el cuerpo hacia atrás hasta apoyarte en las manos. Trabaja los tríceps.",
     "instructions": [
-      "Comienza colocando las manos sobre una superficie elevada, como un banco o unas barras paralelas, con las palmas hacia abajo y los dedos apuntando hacia adelante.",
-      "Extiende las piernas frente a ti, manteniendo los talones en el suelo y el cuerpo recto.",
-      "Baja el cuerpo flexionando los codos, manteniéndolos cerca del cuerpo, hasta que los brazos superiores queden paralelos al suelo.",
-      "Haz una pausa breve, luego empuja con las palmas para extender los brazos y levantar el cuerpo de vuelta a la posición inicial.",
-      "Repite el número de repeticiones deseado."
+      "Empieza en plancha sobre los antebrazos: antebrazos y palmas apoyados en el suelo, codos bajo los hombros y el cuerpo recto de la cabeza a los talones.",
+      "Activa el core y aprieta los glúteos para que la cadera quede alineada con los hombros.",
+      "Presiona el suelo con las palmas y estira los codos, levantando los antebrazos hasta que los brazos queden rectos.",
+      "Haz una pausa arriba, luego flexiona los codos y baja los antebrazos al suelo con control.",
+      "Repite las veces que quieras."
     ]
   },
   "0138": {
@@ -24159,7 +24161,7 @@
       "Ajusta la máquina a tu cuerpo y siéntate en ella con la espalda apoyada en el respaldo.",
       "Coloca la parte baja de las piernas debajo de la palanca acolchada, justo por encima de los tobillos.",
       "Sujeta las asas a los lados de la máquina para mayor apoyo.",
-      "Manteniendo la parte superior de las piernas inmóvil, exhala y flexiona las piernas hacia arriba todo lo que puedas.",
+      "Manteniendo la parte superior de las piernas inmóvil, exhala y flexiona las piernas hacia abajo y hacia atrás todo lo que puedas.",
       "Mantén la posición contraída durante una pausa breve mientras aprietas los isquiotibiales.",
       "Inhala y baja lentamente la palanca de vuelta a la posición inicial.",
       "Repite el número de repeticiones deseado."

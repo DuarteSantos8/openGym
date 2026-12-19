@@ -35,7 +35,7 @@
 }
 .ob-day.on{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
 .ob-day:active{transform:scale(.94)}
-.ob-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+.ob-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
 .ob-wd{
   padding:10px 0 9px;border-radius:var(--r);background:var(--surface);text-align:center;
   font-size:var(--fs-footnote);font-weight:600;color:var(--label-2);border:1.5px solid transparent;transition:background-color var(--fast),color var(--fast),border-color var(--fast)

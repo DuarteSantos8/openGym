@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildCompletedWorkout, sessionEnd, FORGOTTEN_GAP_MS } from './finish-workout.js'
-import { cascadeWeight } from './history.js'
+import { buildCompletedWorkout, sessionEnd, deviceZone, FORGOTTEN_GAP_MS } from './finish-workout.ts'
+import { cascadeWeight } from './history.ts'
 import { buildSessionEntries } from './session-start.js'
-import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
+import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
 
 describe('completed workout boundary', () => {
   it('builds the same legacy-shaped record doFinishWorkout stores and keeps it visible', () => {
@@ -17,6 +17,21 @@ describe('completed workout boundary', () => {
       entries: [{ id: '0025', sets: [{ done: true, w: 60, r: 8 }], topW: 60, target: { sets: 1, reps: 8 } }],
       prs: []
     })
+  })
+
+  // A swapped entry carries what its slot was (active-exercise-swap.js) into the saved workout, so
+  // the "didn't get to" offer (leftovers.js) can tell a replaced exercise from a skipped one.
+  it('keeps what a swapped exercise replaced, and writes nothing for an unswapped one', () => {
+    const active = {
+      id: 'a', d: '2026-09-18', start: 1000,
+      entries: [
+        { id: 'incline', swapFrom: ['bench', 7], sets: [{ done: true, w: 30, r: 8 }] },
+        { id: 'row', sets: [{ done: true, w: 50, r: 8 }] },
+      ],
+    }
+    const [swapped, plain] = buildCompletedWorkout(active, { end: 2000 }).entries
+    expect(swapped.swapFrom).toEqual(['bench', '7'])
+    expect('swapFrom' in plain).toBe(false)
   })
 
   // planSec is live-session bookkeeping — the plan a hold displaced before it finished put aside
@@ -113,6 +128,63 @@ describe('completed workout boundary', () => {
     expect(freestyle.routineId).toBe(null)
   })
 
+  // "Finish the leftover exercises" (#985) starts today's routine with yesterday's leftovers on
+  // top, each keeping its own routine's rid. Doing only the leftovers saved the workout under
+  // today's routine and moved the rotation past a routine that was never done (#1648).
+  describe('a session that started with leftovers (#1648)', () => {
+    const set = [{ done: true, w: 60, r: 8 }]
+    const names = { A: 'Push', B: 'Pull' }
+    const nameFor = ids => ids.map(id => names[id]).join(' + ') || null
+    const session = entries => ({ id: 'w', d: '2026-12-01', start: 1, routineIds: ['B'], name: 'Pull', entries })
+
+    it('is saved under the leftovers\' routine when only they were done', () => {
+      const w = buildCompletedWorkout(session([
+        { id: '0025', rid: 'A', sets: set },
+        { id: '0047', rid: 'B', sets: [{ done: false, w: 40, r: 10 }] },
+      ]), { nameFor })
+      expect(w.routineIds).toEqual(['A'])
+      expect(w.routineId).toBe('A')
+      expect(w.name).toBe('Push')
+    })
+
+    it('keeps today\'s routine too, after the leftovers, when some of it was done', () => {
+      const w = buildCompletedWorkout(session([
+        { id: '0025', rid: 'A', sets: set },
+        { id: '0047', rid: 'B', sets: set },
+      ]), { nameFor })
+      expect(w.routineIds).toEqual(['A', 'B'])
+      expect(w.routineId).toBe('A')
+      expect(w.name).toBe('Push + Pull')
+    })
+
+    it('leaves a name the lifter gave the session alone', () => {
+      const w = buildCompletedWorkout({ ...session([{ id: '0025', rid: 'A', sets: set }]), name: 'Evening', customName: true }, { nameFor })
+      expect(w.routineIds).toEqual(['A'])
+      expect(w.name).toBe('Evening')
+    })
+
+    it('names a leftovers-only session after the leftovers that were done', () => {
+      // Started from leftovers alone: no routine of today's, named after both leftover routines.
+      const w = buildCompletedWorkout({ ...session([
+        { id: '0025', rid: 'A', sets: set },
+        { id: '0047', rid: 'B', sets: [{ done: false, w: 40, r: 10 }] },
+      ]), routineIds: [], name: 'Push + Pull' }, { nameFor })
+      expect(w.routineIds).toEqual(['A'])
+      expect(w.name).toBe('Push')
+    })
+
+    it('renames even when today\'s routine was renamed after the session started', () => {
+      const w = buildCompletedWorkout(session([{ id: '0025', rid: 'A', sets: set }]), { nameFor: ids => ids.map(id => ({ A: 'Push', B: 'Back' })[id]).join(' + ') || null })
+      expect(w.name).toBe('Push')
+    })
+
+    it('changes nothing for a session without leftovers', () => {
+      const w = buildCompletedWorkout({ ...session([{ id: '0047', rid: 'B', sets: set }, { id: '9999', sets: set }]), routineIds: ['B', 'C'] }, { nameFor })
+      expect(w.routineIds).toEqual(['B', 'C'])
+      expect(w.name).toBe('Pull')
+    })
+  })
+
   it('carries per-entry rid and noProg onto the saved entry, written only when set', () => {
     const active = {
       id: 'w', d: '2026-08-08', start: 1, routineIds: ['strength', 'rehab'],
@@ -205,6 +277,15 @@ describe('completed workout boundary', () => {
     expect(completed.entries[1].muscleSnapshot).toEqual({
       n: 'Custom lift', muscleWeights: { chest: 1 },
     })
+  })
+
+  it('clamps end to at least active.start so a completed workout never has negative duration', () => {
+    const active = {
+      id: 'active-1', d: '2026-08-08', start: 5000,
+      entries: [{ id: '0025', sets: [{ done: true, w: 60, r: 8 }] }],
+    }
+    expect(buildCompletedWorkout(active, { end: 1000 }).end).toBe(5000)
+    expect(buildCompletedWorkout({ ...active, pausedAt: 4000 }, { end: 6000 }).end).toBe(5000)
   })
 })
 
@@ -361,6 +442,30 @@ describe('sessionEnd: a workout finished long after its last set', () => {
     // session (Finish then ends it at the pause, lib/workout-pause.js stopAt).
     const paused = { ...at(0, 5), pausedAt: T0 + 6 * MIN }
     expect(sessionEnd(paused, T0 + 66 * MIN)).toBe(T0 + 66 * MIN)
+    // A completed pause after the last set shifted active.start forward, so rolling back to
+    // the last set adds that completed pause and keeps end >= start.
+    const resumedLate = {
+      id: 'w-pause', d: '2026-11-03',
+      start: T0 + 30 * MIN,
+      pauses: [{ from: T0 + 15 * MIN, to: T0 + 45 * MIN }],
+      entries: [{ id: 'x', sets: [{ done: true, w: 50, r: 8, at: T0 + 10 * MIN }] }],
+    }
+    const end = sessionEnd(resumedLate, T0 + 90 * MIN)
+    expect(end).toBe(T0 + 40 * MIN)
+    const saved = buildCompletedWorkout(resumedLate, { end })
+    expect(saved.start).toBe(T0 + 30 * MIN)
+    expect(saved.end).toBe(T0 + 40 * MIN)
+    // Only completed pauses shift the rolled-back end, not an active pausedAt after a long idle.
+    const mixedPauses = {
+      start: T0 + 50 * MIN,
+      pauses: [
+        { from: T0 + 10 * MIN, to: T0 + 40 * MIN },
+        { from: T0 + 50 * MIN, to: T0 + 70 * MIN },
+      ],
+      pausedAt: T0 + 100 * MIN,
+      entries: [{ id: 'x', sets: [{ done: true, w: 50, r: 8, at: T0 + 45 * MIN }] }],
+    }
+    expect(sessionEnd(mixedPauses, T0 + 120 * MIN)).toBe(T0 + 65 * MIN)
   })
 
   it('counts a per-side set once one side is done', () => {
@@ -369,5 +474,19 @@ describe('sessionEnd: a workout finished long after its last set', () => {
       sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 8, done: false } },
     }] }] }
     expect(sessionEnd(active, T0 + FORGOTTEN_GAP_MS + 1)).toBe(T0)
+  })
+})
+
+describe('the zone a workout was finished in (#1594)', () => {
+  const active = { id: 'a', d: '2026-11-27', start: 1000, entries: [{ id: '0025', sets: [{ done: true, w: 60, r: 8 }] }] }
+  it('keeps the zone it is given, and nothing when there is none', () => {
+    expect(buildCompletedWorkout(active, { end: 2000, tz: 'Europe/Vilnius' }).tz).toBe('Europe/Vilnius')
+    expect('tz' in buildCompletedWorkout(active, { end: 2000 })).toBe(false)
+  })
+  it('keeps the zone the session started in when the device moved on before Finish', () => {
+    expect(buildCompletedWorkout({ ...active, tz: 'UTC' }, { end: 2000, tz: 'Europe/Vilnius' }).tz).toBe('UTC')
+  })
+  it('reads the device zone', () => {
+    expect(deviceZone()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })
 })

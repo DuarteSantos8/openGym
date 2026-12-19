@@ -16,11 +16,11 @@
 //
 // Warm-ups never count. A per-side row counts each side as its own set. Only rep work with a
 // load or with reps has records here; holds and cardio have their own lines elsewhere.
-import { isWarmupRow, isSideSet } from './workout-model.js'
-import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.js'
-import { isAssisted, beatsWeight } from './exercises.js'
-import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.js'
-import { historyAs } from './dumbbells.js'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
+import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.ts'
+import { isAssisted, beatsWeight } from './exercises.ts'
+import { estimate1RM, oneRmRepsOf, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.ts'
+import { historyAs } from './dumbbells.ts'
 import { t, tn } from './i18n.js'
 
 export const RECORD_KINDS = ['weight', 'reps', 'e1rm', 'volume']
@@ -36,11 +36,21 @@ export const recordSoundOn = S => S?.recordSound !== false
 /** Whether the line before a set says how close it is to a record. On unless switched off. */
 export const recordHintsOn = S => S?.recordHints !== false
 
-// Every done work set (side) of one entry, as { w, r, rir }.
+// The reps a set stands for in the reps record: a rest-pause set's activation set, not its bursts,
+// and a cluster set's biggest mini-set (onerm.ts oneRmRepsOf). 10 × 12+6+3 is twelve reps at 10 kg,
+// not 21 in one go (QA 1.4.7); its volume still counts all 21.
+const recordReps = (set, r) => Math.round(oneRmRepsOf(set, r))
+
+// Every done work set (side) of one entry, as { w, r, rr, rir }: `r` every rep (volume), `rr` the
+// reps the reps record reads (recordReps).
 function doneSets(entry) {
   const out = []
   for (const row of metricRowsForEntry(entry, 'reps')) {
-    for (const s of sidesOf(row)) if (s?.done === true && num(s.r) > 0) out.push({ w: num(s.w), r: Math.round(num(s.r)), rir: s.rir ?? null })
+    for (const s of sidesOf(row)) {
+      if (s?.done !== true || !(num(s.r) > 0)) continue
+      const r = Math.round(num(s.r))
+      out.push({ w: num(s.w), r, rr: recordReps(s, r), rir: s.rir ?? null })
+    }
   }
   return out
 }
@@ -91,7 +101,8 @@ export function repsRecordAt(base, w) {
     if (!atOrHarder(base.assisted, p.w, num(w))) continue
     // A loaded set never stands for a bodyweight one and back: 0 kg means "body only".
     if ((p.w > 0) !== (num(w) > 0)) continue
-    if (best == null || p.r > best) best = p.r
+    const r = p.rr ?? p.r
+    if (best == null || r > best) best = r
   }
   return best
 }
@@ -109,9 +120,9 @@ export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
   // (nothing loaded before) is not a record here, as it is not one anywhere on this set.
   if (w > 0 && base.weight > 0 && beatsWeight(base.exId, w, base.weight)) kinds.push('weight')
   const rec = repsRecordAt(base, w)
-  if (rec != null && r > rec) kinds.push('reps')
+  if (rec != null && recordReps(set, r) > rec) kinds.push('reps')
   if (!base.assisted && w > 0) {
-    const est = estimate1RM(w, r, formula, set.rir ?? null)
+    const est = estimate1RM(w, oneRmRepsOf(set, r), formula, set.rir ?? null)
     if (est != null && base.e1rm > 0 && est > base.e1rm + EPS) kinds.push('e1rm')
     if (base.volume > 0 && w * r > base.volume + EPS) kinds.push('volume')
   }
@@ -122,14 +133,14 @@ export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
 function fold(base, set, formula) {
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return base
-  const est = !base.assisted && w > 0 ? estimate1RM(w, r, formula, set.rir ?? null) : null
+  const est = !base.assisted && w > 0 ? estimate1RM(w, oneRmRepsOf(set, r), formula, set.rir ?? null) : null
   const better = w > 0 && (base.weight <= 0 || (base.assisted ? w < base.weight : w > base.weight))
   return {
     ...base,
     weight: better ? w : base.weight,
     e1rm: est != null && est > base.e1rm ? est : base.e1rm,
     volume: !base.assisted && w * r > base.volume ? w * r : base.volume,
-    points: [...base.points, { w, r }],
+    points: [...base.points, { w, r, rr: recordReps(set, r) }],
   }
 }
 
@@ -195,10 +206,11 @@ export function recordHint(set, base, formula = DEFAULT_FORMULA) {
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return null
   const record = recordKindsOf(set, base, formula)
-  const est = !base.assisted && w > 0 ? estimate1RM(w, r, formula, set.rir ?? null) : null
+  const est = !base.assisted && w > 0 ? estimate1RM(w, oneRmRepsOf(set, r), formula, set.rir ?? null) : null
   const pct = est != null && base.e1rm > 0 ? Math.round(est / base.e1rm * 100) : null
   const rec = repsRecordAt(base, w)
-  const moreReps = rec != null && r <= rec ? rec + 1 - r : null
+  const rr = recordReps(set, r)
+  const moreReps = rec != null && rr <= rec ? rec + 1 - rr : null
   if (pct == null && moreReps == null && !record.length) return null
   return { pct, moreReps, record }
 }
@@ -238,13 +250,13 @@ export function repRecordTable(S, exId, { as = 'as', formula = DEFAULT_FORMULA, 
   for (let r = 1; r <= max; r++) {
     let best = null
     for (const s of sets) {
-      if (s.r < r) continue
+      if (s.rr < r) continue
       const better = !best || (assisted ? s.w < best.w : s.w > best.w) || (s.w === best.w && s.t < best.t)
       if (better) best = s
     }
     const f = e1rm > 0 ? repFactor(r, formula) : null
     const possible = f ? Math.round(e1rm / f * 2) / 2 : null
-    rows.push({ r, best: best && { w: best.w, r: best.r, d: best.d }, possible })
+    rows.push({ r, best: best && { w: best.w, r: best.rr, d: best.d }, possible })
   }
   return rows
 }

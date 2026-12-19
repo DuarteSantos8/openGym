@@ -1,6 +1,6 @@
 # Sister apps: openNutrition and openRunning
 
-openGym has two sister apps: **openNutrition** (food, in private beta: the repository is not public yet) and
+openGym has two sister apps: [**openNutrition**](https://github.com/DuarteSantos8/openNutrition) (food) and
 **openRunning** (runs and rides, planned, working name). They stay separate apps with separate
 data. openGym only ever **reads** from them, only after you link them, and every link can be
 undone from both sides.
@@ -51,16 +51,22 @@ S.activities = {
   and the per-session cap of 12 sets.
 - Scoped tokens and the MCP server see them under the `workouts` category (`api/tokens.js`).
 
+## openGym → openNutrition
+
+Link in this direction to read openGym training and body weight in openNutrition.
+
+1. In openGym, go to **Settings → Account → Pair the mobile app** to show a code.
+2. In openNutrition, go to **Settings → Your data → openGym → Connect openGym**.
+   Enter the openGym server address and the code.
+
+openNutrition redeems this code at `POST /api/pair/redeem` and keeps the token server side.
+
 ## openNutrition → openGym
 
-### Linking (the same pattern as openNutrition → openGym, mirrored)
+Link in this direction to read openNutrition summaries in openGym.
 
-openNutrition already links to openGym: openGym shows a pairing code (Settings → Account →
-"Pair the mobile app"), openNutrition redeems it at `POST /api/pair/redeem` and keeps the token
-server side. The other direction works the same way, with the roles swapped and a narrower token:
-
-1. openNutrition, Settings → Connected apps → **Link openGym**: shows an 8-character code,
-   valid 10 minutes, for the scope `summary:read`.
+1. In openNutrition, go to **Settings → Your data → Connected apps → Link openGym**.
+   The code is valid for 10 minutes and grants `summary:read`.
 2. openGym, Settings → Integrations → Sister apps → openNutrition: the openNutrition address
    (guessed as `nutrition.<your domain>`) and the code.
 3. openGym redeems it:
@@ -81,9 +87,8 @@ server side. The other direction works the same way, with the roles swapped and 
    in the phone's secure storage (the browser's storage on the web), **never** in the synced
    profile or a backup. Each device links on its own.
 
-**Today, before step 1 exists:** openNutrition's Settings → Connected apps can already create a
-personal token with `summary:read`. Pasting that `on_…` token into the same field works the same,
-so the link is usable now against any openNutrition that serves the summary.
+**Alternative:** In openNutrition, **Settings → Your data → Connected apps** can also create
+a personal token with `summary:read`. You can paste that token into the same openGym field.
 
 ### What openGym reads
 

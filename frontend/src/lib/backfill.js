@@ -1,9 +1,9 @@
 // Logging a workout after the fact. The session itself is the ordinary active workout with a
 // `backfill` field on it; these helpers are the parts that differ from a live session, kept
 // pure so the date arithmetic and the history surgery can be tested without the UI.
-import { bestWeightForEntry } from './history.js'
-import { isSideSet, syncSideAggregate } from './workout-model.js'
-import { mergeWorkoutMedia, stampWorkout } from './sync-merge.js'
+import { bestWeightForEntry } from './history.ts'
+import { isSideSet, syncSideAggregate } from './workout-model.ts'
+import { mergeWorkoutMedia, stampWorkout } from './sync-merge.ts'
 
 export const workoutsOn = (S, iso) => (S.workouts || []).filter(w => w.d === iso)
 

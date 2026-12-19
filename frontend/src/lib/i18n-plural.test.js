@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { t, tn, _setLangState } from './i18n-core.js'
+import { t, tn, _setLangState } from './i18n-core.ts'
 import ru from '../locales/ru.js'
 import de from '../locales/de.js'
 import uk from '../locales/uk.js'

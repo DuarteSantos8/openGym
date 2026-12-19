@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSession, swapPick, sessionRoutine, targetMuscles, estimateMinutes, capOf } from './session-builder.js'
-import { EXIDX } from './exercises.js'
-import { musclesOf } from './muscles.js'
+import { EXIDX } from './exercises.ts'
+import { musclesOf } from './muscles.ts'
 import { exAvailable } from './equipment.js'
 
 const base = () => ({ unit: 'kg', workouts: [], routines: [], customEx: [], bodyweight: [] })

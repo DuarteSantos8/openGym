@@ -8,7 +8,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => ({ health: { on: false }, link: { paired: true, installed: true } }))
 vi.mock('../lib/health-sync.js', () => ({ loadHealth: async () => mocks.health, onHealthChange: () => () => {}, initHealthSync: () => {} }))
-vi.mock('../lib/watch-sync.js', () => ({ watchStatus: async () => mocks.link }))
+vi.mock('../lib/watch-sync.ts', () => ({ watchStatus: async () => mocks.link }))
 
 import WatchSettingsPage from './WatchSettings.jsx'
 import { useStore } from '../store/useStore.js'
