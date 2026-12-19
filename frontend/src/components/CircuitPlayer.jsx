@@ -47,8 +47,10 @@ function useNow(running) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!running) return
-    const id = setInterval(() => setNow(Date.now()), 200)
-    return () => clearInterval(id)
+    const tick = () => { if (!document.hidden) setNow(Date.now()) }
+    const id = setInterval(tick, 200)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
   }, [running])
   return running ? now : Date.now()
 }

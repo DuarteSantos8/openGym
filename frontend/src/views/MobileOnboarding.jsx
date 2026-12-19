@@ -110,7 +110,7 @@ export function CfAccessSheet({ close, server = '' }) {
 // address it had is filled in when it still has one, so only the new code is left to type, and
 // the sheet says that what the phone kept is merged, not replaced.
 export function ConnectSheet({ close, initialUrl = '', again = false }) {
-  const { connectToServer, connectWithProvider } = useStore()
+  const { connectToServer, connectWithProvider } = useStore.getState()
   const [url, setUrl] = useState(initialUrl)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
@@ -177,7 +177,7 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
 }
 
 export default function MobileOnboarding() {
-  const { chooseLocalMode } = useStore()
+  const { chooseLocalMode } = useStore.getState()
   // openGym Offline (lib/build-caps.js): there is no server to connect to, so one way in.
   const offline = useOfflineBuild()
   const head = <>

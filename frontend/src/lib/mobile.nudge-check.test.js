@@ -27,6 +27,16 @@ describe('syncReminder and the background check', () => {
     expect(scheduled.length).toBeGreaterThan(0)
     expect(mocks.arm).toHaveBeenCalledWith(state, scheduled)
   })
+  it('skips rescheduling when the reminder schedule has not changed', async () => {
+    const state = S({ on: true, nudge: true, time: '09:00' })
+    await syncReminder(state)
+    expect(mocks.schedule).toHaveBeenCalledTimes(1)
+    mocks.schedule.mockClear()
+    mocks.arm.mockClear()
+    expect(await syncReminder(state)).toBe(true)
+    expect(mocks.schedule).not.toHaveBeenCalled()
+    expect(mocks.arm).not.toHaveBeenCalled()
+  })
   it('the reminder off, or no permission: the check is handed nothing', async () => {
     await syncReminder(S({ on: false }))
     mocks.perm = 'denied'

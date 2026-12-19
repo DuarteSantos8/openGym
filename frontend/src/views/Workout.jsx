@@ -227,7 +227,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const live = useStore(s => s.S)
   const S = exView(sessionGymView(live), live.active.entries[entryIdx]?.id)
   const update = useStore(s => s.update)
-  const working = useUI(s => s.work)
+  const workEnds = useUI(s => s.work?.endsAt || 0)
+  const working = useUI(s => !!s.work)
   const restEnds = useUI(s => s.timer?.endsAt)
   const swipeHint = useUI(s => (s.swipeHint?.idx === entryIdx ? s.swipeHint : null))
   const setFlash = useUI(s => (s.setFlash?.idx === entryIdx ? s.setFlash : null))
@@ -979,7 +980,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       onDelete={() => onRemoveSetAt(i)} onCopy={() => onCopySetAt(i)}
       onBlocked={() => useUI.getState().toast(t('Keep at least one set, champ'))}
       onStart={dismissHint}
-      closeKey={[entry.sets.length, s.done ? 1 : 0, count === 2 && entry.sets[from + 1]?.done ? 1 : 0, s.sides?.L?.done ? 1 : 0, s.sides?.R?.done ? 1 : 0, restEnds || 0, working?.endsAt || 0, S.active.cur].join('|')}
+      closeKey={[entry.sets.length, s.done ? 1 : 0, count === 2 && entry.sets[from + 1]?.done ? 1 : 0, s.sides?.L?.done ? 1 : 0, s.sides?.R?.done ? 1 : 0, restEnds || 0, workEnds, S.active.cur].join('|')}
       flash={setFlash && mine(setFlash.i) ? setFlash.id : 0}
       peek={swipeHint && mine(swipeHint.i) ? swipeHint.id : 0}>
       {row}
