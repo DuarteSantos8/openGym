@@ -6079,4 +6079,14 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  // --- Settings > Equipment: kettlebells, a count per size ---
+  "Kettlebells": "Kahvakuulat",
+  "How many of each size you own. Progression, deloads, warm-ups and the + and − buttons of kettlebell lifts land only on these. A lift set to “Both” moves through the pairs they make.": "Kuinka monta kutakin kokoa sinulla on. Progressio, kevennykset, lämmittelyt sekä kahvakuulaliikkeiden + ja − -painikkeet käyttävät vain näitä. Liike, jonka asetus on ”Molemmat”, etenee niistä saatavien parien kautta.",
+  "I own no kettlebells": "Minulla ei ole kahvakuulia",
+  "Kettlebell lifts stay out of the library, the picker and the Coach’s plans.": "Kahvakuulaliikkeet pysyvät poissa kirjastosta, valitsimesta ja AI-valmentajan suunnitelmista.",
+  "No list yet, so kettlebell lifts step by their increment as usual.": "Ei listaa vielä, joten kahvakuulaliikkeet etenevät tavallisella korotuksella.",
+  "One per line, or like this: 16, 16, 24, 24, 40": "Yksi riville tai näin: 16; 16; 24; 24; 40",
+  "None, so kettlebell lifts stay hidden.": "Ei yhtään, joten kahvakuulaliikkeet pysyvät piilossa.",
+  "Everything but kettlebells": "Kaikki paitsi kahvakuulat",
+  "You’ve outgrown your kettlebells: {0} {1} is the heaviest they make, so the weight stays.": "Kahvakuulasi eivät enää riitä: {0} {1} on painavin, mitä niistä saa, joten paino pysyy samana.",
 }

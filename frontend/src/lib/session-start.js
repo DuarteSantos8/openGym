@@ -169,7 +169,9 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // On the gym's own bells or stack: history or the confirmed weight may hold a load this rack lacks.
   const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
   const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
-  const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null) : built, plan.rowAmrap)
+  // A fixed-step back-off steps by the number, so it is put back on what you own (16 → 20 on a
+  // 4 kg step is no use with bells of 16 and 24); a % back-off already lands on the gym's grid.
+  const stepped = withAmrap(backoffStep ? rowsOnOwned(applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null), owned) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
   const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))
@@ -207,7 +209,13 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   else delete target.wk
   if (tmRule && (plan.ph === 'acc' || plan.ph === 'int')) target.ph = plan.ph
   else delete target.ph
-  if ((tmRule && Array.isArray(plan.rowWeights)) || backoffPct) target.rowWeights = rows.filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
+  // A fixed-step back-off stamps its rows as well where the step alone would not read them back, and
+  // readSession holds each set to the load it opened at. On owned bells or a stack they may sit under
+  // the plain step-down (24, 16, 16 with no 20). And a session logged as each bell or both together
+  // can be read in the other meaning (dumbbells.ts entryAs), which scales the stamps with its rows,
+  // where a step-down recomputed from a scaled step can land on a different grid.
+  const fixedSteps = backoffStep && !backoffPct && ((Array.isArray(owned) && owned.length > 0) || meaning !== 'as')
+  if ((tmRule && Array.isArray(plan.rowWeights)) || backoffPct || fixedSteps) target.rowWeights = rows.filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
   else delete target.rowWeights
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup

@@ -1,6 +1,6 @@
 // What a gym's list entry says about itself (#1723).
 //
-// The plates of a unit, the dumbbells of a unit and a machine's stack are entries with a stamp
+// The plates of a unit, the dumbbells or kettlebells of a unit and a machine's stack are entries with a stamp
 // (`_ts`), and the newer stamp wins a sync (sync-merge.js mergeStampedMap). Loading a gym stamps
 // its entries with the time of the switch (gym-inventory.js load), so a list that was only loaded
 // looked like one edited then, and beat an edit another device had made to that gym in between.
@@ -24,7 +24,7 @@ const clone = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v
 const stampOf = (v: unknown): number => (isMap(v) ? Number(v._ts) || 0 : 0)
 
 /** The gym lists whose entries carry their own stamp. */
-export const MARKED: string[] = ['plates', 'dumbbells', 'stackWeights']
+export const MARKED: string[] = ['plates', 'dumbbells', 'kettlebells', 'stackWeights']
 
 /** Whether the entry's marker is in force. */
 export const marked = (e: unknown): e is MarkedEntry => isMap(e) && e._ts != null && Array.isArray(e._l) && e._l.length === 3 && e._l[0] === e._ts
@@ -42,11 +42,13 @@ export const under = (e: unknown, at: number, gym: unknown): MarkedEntry => ({ .
 
 /**
  * Another gym's entry in the working copy of a gym that has none under that key: it stays as an
- * emptied one, the form the app itself writes for "none listed" (lib/dumbbells.js, lib/plates.js),
+ * emptied one, the form the app itself writes for "none listed" (lib/dumbbells.js, lib/kettlebells.ts,
+ * lib/plates.js),
  * never edited here. Taking the key out would let an older copy of it come back with the next
  * sync, since nothing records it gone.
  */
-export const gone = (k: string, key: string, e: unknown, gym: unknown): MarkedEntry => ({ ...(k !== 'dumbbells' ? {} : key === 'none' ? { on: false } : { weights: [] }), _ts: stampOf(e), _l: [stampOf(e), 0, gym] })
+export const gone = (k: string, key: string, e: unknown, gym: unknown): MarkedEntry => ({ ...emptied(k, key), _ts: stampOf(e), _l: [stampOf(e), 0, gym] })
+const emptied = (k: string, key: string): Bag => (k !== 'dumbbells' && k !== 'kettlebells' ? {} : key === 'none' ? { on: false } : k === 'kettlebells' ? { bells: [] } : { weights: [] })
 
 /** The entry as the gym it has always been at takes it over: its own, edited when its stamp says. */
 export const adopted = (e: unknown, gym: unknown): unknown => (isMap(e) ? { ...clone(bare(e)), _ts: stampOf(e), _l: [stampOf(e), stampOf(e), gym] } : clone(e))

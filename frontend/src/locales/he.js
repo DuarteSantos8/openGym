@@ -6079,4 +6079,14 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  // --- Settings > Equipment: kettlebells, a count per size ---
+  "Kettlebells": "קטלבלים",
+  "How many of each size you own. Progression, deloads, warm-ups and the + and − buttons of kettlebell lifts land only on these. A lift set to “Both” moves through the pairs they make.": "כמה יש לך מכל גודל. התקדמות, הורדות עומס, חימומים וכפתורי ה-+ וה-− בתרגילי קטלבל נוחתים רק עליהם. תרגיל שמוגדר ל“שתיהן” עובר דרך הזוגות שהם יוצרים.",
+  "I own no kettlebells": "אין לי קטלבלים",
+  "Kettlebell lifts stay out of the library, the picker and the Coach’s plans.": "תרגילי קטלבל לא יופיעו בספרייה, בבוחר ובתוכניות של המאמן.",
+  "No list yet, so kettlebell lifts step by their increment as usual.": "עדיין אין רשימה, ולכן תרגילי קטלבל עולים לפי המדרגה הרגילה שלהם.",
+  "One per line, or like this: 16, 16, 24, 24, 40": "אחד בכל שורה, או כך: 16, 16, 24, 24, 40",
+  "None, so kettlebell lifts stay hidden.": "אין, ולכן תרגילי קטלבל מוסתרים.",
+  "Everything but kettlebells": "הכול חוץ מקטלבלים",
+  "You’ve outgrown your kettlebells: {0} {1} is the heaviest they make, so the weight stays.": "הקטלבלים שלך כבר לא מספיקים: {0} {1} הוא הכבד ביותר שהם יוצרים, ולכן המשקל נשאר.",
 }

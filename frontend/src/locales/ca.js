@@ -6201,4 +6201,14 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+  // --- Settings > Equipment: kettlebells, a count per size ---
+  "Kettlebells": "Peses russes",
+  "How many of each size you own. Progression, deloads, warm-ups and the + and − buttons of kettlebell lifts land only on these. A lift set to “Both” moves through the pairs they make.": "Quantes en tens de cada mida. La progressió, les descàrregues, els escalfaments i els botons + i − dels exercicis amb pesa russa només faran servir aquests pesos. Un exercici configurat com a «Totes dues» avança per les parelles que formen.",
+  "I own no kettlebells": "No tinc peses russes",
+  "Kettlebell lifts stay out of the library, the picker and the Coach’s plans.": "Els exercicis amb pesa russa quedaran exclosos de la biblioteca, del selector i dels plans de l'entrenador.",
+  "No list yet, so kettlebell lifts step by their increment as usual.": "Encara no hi ha cap llista, així que els exercicis amb pesa russa pugen segons l'increment habitual.",
+  "One per line, or like this: 16, 16, 24, 24, 40": "Una per línia, o així: 16, 16, 24, 24, 40",
+  "None, so kettlebell lifts stay hidden.": "Cap; els exercicis amb pesa russa quedaran amagats.",
+  "Everything but kettlebells": "Tot excepte peses russes",
+  "You’ve outgrown your kettlebells: {0} {1} is the heaviest they make, so the weight stays.": "Les teves peses russes se t’han quedat curtes: {0} {1} és el màxim que fan, així que el pes es manté.",
 }

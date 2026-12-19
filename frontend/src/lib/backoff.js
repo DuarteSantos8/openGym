@@ -89,6 +89,9 @@ export function backoffPctAt(top, pct, step, grid = null) {
     const down = snapDown(raw, grid)
     const up = s > 0 ? snapDown(raw + s, grid) : down
     v = up > raw && up - raw < raw - down ? up : down
+    // Already something you can load: the one-step floor below would leave the grid (kettlebells
+    // of 2 and 6 kg on a 4 kg step: 65 % of 6 is the 2, not a 4 you do not own).
+    if (v > 0) return Math.min(t, v)
   }
   else if (s > 0) {
     const onStep = tidy(Math.round(raw / s) * s)

@@ -18,7 +18,7 @@
  *
  * One kind per answer: new routines win, then plan edits, then the rest, so the screen is always
  * one coherent thing to say yes or no to. */
-import { libraryHas, LIB_BY_ID, equipmentAllows, isDumbbellLift, machineAllows } from './library.js';
+import { libraryHas, LIB_BY_ID, equipmentAllows, isDumbbellLift, isKettlebellLift, machineAllows } from './library.js';
 import { validatePlan, validateReview } from './validate.js';
 
 export const ACTION_TYPES = ['routine', 'schedule', 'swap', 'target', 'workout', 'start', 'note', 'exercise', 'show', 'import'];
@@ -48,7 +48,7 @@ function itemsOf(a, where, ctx, errors) {
     const it = list[i] || {};
     const id = known.has(it.id) ? it.id : libId(it.id);
     if (!libraryHas(id) && !known.has(id)) { errors.push(`${where}.items[${i}].id ${JSON.stringify(it.id)} is not in the exercise library — copy an id exactly as the library lists it`); return null; }
-    if (libraryHas(id) && !(ctx.offered && ctx.offered.has(id)) && ((ctx.equipment?.length && !equipmentAllows(ctx.equipment, id)) || (ctx.noDumbbells && isDumbbellLift(id)) || !machineAllows(ctx.machines, id))) {
+    if (libraryHas(id) && !(ctx.offered && ctx.offered.has(id)) && ((ctx.equipment?.length && !equipmentAllows(ctx.equipment, id)) || (ctx.noDumbbells && isDumbbellLift(id)) || (ctx.noKettlebells && isKettlebellLift(id)) || !machineAllows(ctx.machines, id))) {
       errors.push(`${where}.items[${i}].id "${id}" needs equipment the user does not have — use an exercise from the library provided`); return null;
     }
     if (out.some(x => x.id === id)) { errors.push(`${where}.items[${i}].id "${id}" is listed twice — list each exercise once`); return null; }

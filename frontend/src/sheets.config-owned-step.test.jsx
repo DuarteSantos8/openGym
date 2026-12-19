@@ -228,6 +228,38 @@ describe('exercise settings: the Weight stepper over what you own', () => {
   })
 })
 
+describe('exercise settings: the Weight stepper over the kettlebells you own', () => {
+  const SWING = '0549'      // kettlebell swing
+  const KB_PRESS = '0553'   // kettlebell two arm military press
+  const bells = { kettlebells: { kg: { bells: [{ w: 16, n: 2 }, { w: 20, n: 2 }, { w: 24, n: 2 }], _ts: 1 } } }
+
+  it('the exercises used here are what the test assumes', () => {
+    expect(EXIDX[SWING].eq).toBe('kettlebell')
+    expect(EXIDX[KB_PRESS].eq).toBe('kettlebell')
+    expect(EXIDX[KB_PRESS].n).toMatch(/two arm/)
+  })
+
+  it('walks the sizes you own for one bell', () => {
+    const { host } = open(SWING, { weight: 16 }, bells)
+    tap(host, 'Weight (kg)', 1)
+    expect(shown(host, 'Weight (kg)')).toBe('20')
+    tap(host, 'Weight (kg)', 1)
+    tap(host, 'Weight (kg)', 1)
+    expect(shown(host, 'Weight (kg)')).toBe('24')
+  })
+
+  it('walks the totals the pairs make once the weight is both bells together', () => {
+    const { host, onSave } = open(KB_PRESS, { weight: 32 }, bells)
+    act(() => seg(host, 'Both').click())
+    tap(host, 'Weight (kg)', 1)
+    expect(shown(host, 'Weight (kg)')).toBe('36')
+    tap(host, 'Weight (kg)', 1)
+    expect(shown(host, 'Weight (kg)')).toBe('40')
+    save(host)
+    expect(onSave.mock.calls[0][0].weight).toBe(40)
+  })
+})
+
 describe('exercise settings: the Weight stepper with nothing listed', () => {
   it('moves 2.5 as before, on a squat too, whose own step is 5 kg (#1284)', () => {
     const press = open(PRESS, { weight: 60 })

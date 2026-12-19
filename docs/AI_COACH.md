@@ -322,7 +322,7 @@ up to six changes to the **unfinished part of that session**, as cards you tick:
 | `swap` | the sets left of the exercise go to another one (like for like: the same muscle first) |
 | `sets` | how many sets are left of it: fewer drops the trailing open sets, more copies the last |
 | `reps` | the target reps of its open sets |
-| `weight` | its open sets −50 % to +10 %, rounded down to the active gym's plates or dumbbells, warm-ups re-aimed |
+| `weight` | its open sets −50 % to +10 %, rounded down to the active gym's plates, dumbbells or kettlebells, warm-ups re-aimed |
 | `add` | another exercise, built the way an exercise added by hand is built |
 | `skip` | drops what is left of it |
 | `move` | do it next, or last (only one not started) |
@@ -365,7 +365,7 @@ All built in `api/coach/core/context.js` and `payload.js`, by name, bounded, and
 
 - `muscles`: work sets per target muscle over the last 7 days, the 4-week weekly average, the
   last 72 hours and days since it was trained (weekly volume and recovery);
-- `gym`: the active gym's equipment, plate sizes and dumbbells (sizes, never the gym's name);
+- `gym`: the active gym's equipment, plate sizes, dumbbells and kettlebells (sizes, for kettlebells with how many of each, never the gym's name);
 - `challenges`: this month's three goals and which are done;
 - the warm-up choice of every exercise and the warm-up setting (`meta.warmups`);
 - `plan.programmes`: the six most recent programmes and which one runs, in which week;

@@ -54,6 +54,39 @@ describe('owning no dumbbells', () => {
   })
 })
 
+// "I own no kettlebells": the same switch in the Kettlebells sheet, S.kettlebells.none.
+describe('owning no kettlebells', () => {
+  const NONE = { kettlebells: { none: { on: true, _ts: 1 } } }
+  const swing = { id: '0549', n: 'kettlebell swing', eq: 'kettlebell' }
+
+  test('filters kettlebell lifts with no profile at all, and nothing else', () => {
+    expect(exAvailable({}, swing)).toBe(true)
+    const p = activeProfile(NONE)
+    expect(p).toMatchObject({ id: '', name: 'Everything but kettlebells', noKettlebells: true })
+    expect(p.equipment).not.toContain('kettlebell')
+    expect(p.equipment).toContain('dumbbell')
+    expect(exAvailable(NONE, swing)).toBe(false)
+    expect(exAvailable(NONE, { n: 'dumbbell curl', eq: 'dumbbell' })).toBe(true)
+    expect(exAvailable(NONE, { n: 'chin-up', eq: 'body weight' })).toBe(true)
+  })
+
+  test('holds under a profile that has kettlebells ticked, and goes when switched off', () => {
+    const S = { ...NONE, equipFilterOn: true, activeEquipId: 'home', equipProfiles: [{ id: 'home', name: 'Home', equipment: ['kettlebell', 'barbell'], accV: ACC_V }] }
+    expect(exAvailable(S, swing)).toBe(false)
+    expect(exAvailable(S, { n: 'barbell curl', eq: 'barbell' })).toBe(true)
+    expect(exAvailable({ ...S, kettlebells: { none: { on: false, _ts: 2 } } }, swing)).toBe(true)
+    expect(activeProfile({ kettlebells: { none: { on: false, _ts: 2 } } })).toBe(null)
+  })
+
+  test('with no dumbbells either, the profile stops naming one thing', () => {
+    const both = { ...NONE, dumbbells: { none: { on: true, _ts: 1 } } }
+    const p = activeProfile(both)
+    expect(p).toMatchObject({ name: 'Your equipment', noDumbbells: true, noKettlebells: true })
+    expect(exAvailable(both, swing)).toBe(false)
+    expect(exAvailable(both, { n: 'dumbbell curl', eq: 'dumbbell' })).toBe(false)
+  })
+})
+
 // "dumbbell bench press" is tagged `dumbbell` and "chin-up" `body weight`, so the catalogue's
 // equipment value alone let a dumbbells-only profile see a bench and a bare one see a bar.
 describe('bench and pull-up bar', () => {

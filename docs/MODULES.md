@@ -18,7 +18,7 @@ cannot be switched off.
 | Module | What it adds, and what disappears while it's off |
 |---|---|
 | **Effort** | The RIR or RPE column in a workout, the Effort part of Stats, effort on the exercise chart and in its day list, the Effort per set setting. Ratings you already logged stay in your history. |
-| **Plates and warm-ups** | The plate line under each set (and the plate badge in Focus view), and automatic warm-ups. Warm-ups you planned yourself stay. Your plates, bars and dumbbells in Equipment stay, as they also round weights. |
+| **Plates and warm-ups** | The plate line under each set, or the pair of kettlebells behind a double lift (and the same badge in Focus view), and automatic warm-ups. Warm-ups you planned yourself stay. Your plates, bars, dumbbells and kettlebells in Equipment stay, as they also round weights. |
 | **Strength levels** | The Strength levels card in Stats, the level in an exercise's detail, the About you row. |
 | **Form videos** | Filming a set, the video badge on a set row, the form videos in an exercise's detail. Videos you filmed stay. |
 | **Watch** | The Apple Watch and Zepp OS pages. A paired Apple Watch, Wear OS, Zepp or Garmin watch is told there is nothing to show, as with the watch's own off switch. It stays paired. |

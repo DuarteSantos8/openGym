@@ -125,7 +125,7 @@ The last two have no test that compares the code itself, so a change on one side
 caught automatically.
 
 Equipment per gym (#808) needed no new rule on either side, on purpose. Each equipment profile
-carries its gym's `plates`, `dumbbells`, `barDefaults` and `stackWeights` as ordinary entry fields
+carries its gym's `plates`, `dumbbells`, `kettlebells`, `barDefaults` and `stackWeights` as ordinary entry fields
 (merged field by field like any other, and put back by the server when an older app leaves them
 out), and the top-level fields of the same names stay the active gym's copy, which every reader and
 every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each

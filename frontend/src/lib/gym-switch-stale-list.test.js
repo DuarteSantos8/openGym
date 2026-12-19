@@ -16,7 +16,7 @@ const gym = (S, id) => S.equipProfiles.find(p => p.id === id)
 const change = (prev, fn, wall) => { const S = clone(prev), now = Math.max(wall, highestStamp(prev) + 1); fn(S); syncGymInventory(S, prev, now); S._ts = stampChange(prev, S, now); return S }
 // A change by an app from before the marker (1.4.4 to 1.4.6): the same, and the entries it stamps
 // carry no marker in force.
-const oldChange = (prev, fn, now) => { const S = change(prev, fn, now); for (const k of ['plates', 'dumbbells', 'stackWeights']) for (const e of Object.values(S[k] || {})) delete e._l; for (const p of S.equipProfiles) for (const k of ['plates', 'dumbbells', 'stackWeights']) for (const e of Object.values(p[k] || {})) delete e._l; return S }
+const oldChange = (prev, fn, now) => { const S = change(prev, fn, now); for (const k of ['plates', 'dumbbells', 'kettlebells', 'stackWeights']) for (const e of Object.values(S[k] || {})) delete e._l; for (const p of S.equipProfiles) for (const k of ['plates', 'dumbbells', 'kettlebells', 'stackWeights']) for (const e of Object.values(p[k] || {})) delete e._l; return S }
 // A change that has nothing to do with the gyms.
 const idle = (S, now) => change(S, s => { s.restSec = (s.restSec || 60) + 1 }, now)
 const sync = (mine, theirs) => Object.assign(clone(DEF), mergeStates(mine, theirs))
@@ -27,6 +27,16 @@ const KINDS = {
     set: (S, v, ts, key = 'kg') => { S.dumbbells = { ...S.dumbbells, [key]: { weights: v, _ts: ts } } },
     get: (inv, key = 'kg') => inv.dumbbells?.[key]?.weights,
     other: 'lb', home: [5, 10, 15, 20], big: [10, 20, 30], more: [10, 20, 30, 40], side: [15, 25],
+  },
+  // Kettlebells (lib/kettlebells.ts): a count per size, per unit, the same stamped shape.
+  kettlebells: {
+    set: (S, v, ts, key = 'kg') => { S.kettlebells = { ...S.kettlebells, [key]: { bells: v, _ts: ts } } },
+    get: (inv, key = 'kg') => inv.kettlebells?.[key]?.bells,
+    other: 'lb',
+    home: [{ w: 12, n: 1 }, { w: 16, n: 2 }],
+    big: [{ w: 16, n: 2 }, { w: 24, n: 2 }],
+    more: [{ w: 16, n: 2 }, { w: 24, n: 2 }, { w: 32, n: 1 }],
+    side: [{ w: 35, n: 2 }],
   },
   plates: {
     set: (S, v, ts, key = 'kg') => { S.plates = { ...S.plates, [key]: { ...v, _ts: ts } } },
@@ -194,7 +204,7 @@ describe.each(Object.keys(KINDS))('a gym switch on a device that has not synced:
   // Device A switched to Big gym at 4000 without having pulled: Big gym's list, loaded stale.
   const atBig = () => change(agreed(K), s => { switchGym(s, 'big', 4000) }, 4000)
   // Emptied: this gym's, never edited here, and with nothing listed (not the other gym's list relabelled).
-  const emptied = e => known(e, 'big') && editedAt(e) === 0 && JSON.stringify(bare(e)) === JSON.stringify(kind === 'dumbbells' ? { weights: [] } : {})
+  const emptied = e => known(e, 'big') && editedAt(e) === 0 && JSON.stringify(bare(e)) === JSON.stringify(kind === 'dumbbells' ? { weights: [] } : kind === 'kettlebells' ? { bells: [] } : {})
 
   it('an entry a device at another gym synced in gives way to this gym’s own, whatever settles it', () => {
     const S = putTop(clone(atBig()), K.more, 5000, 4900, 'home')
@@ -636,7 +646,7 @@ describe('a restore that replaces', () => {
     // Taken before 1.4.4: the gyms hold no lists, there is only the one working copy.
     const backup = clone(base)
     delete backup.invGym
-    backup.equipProfiles = backup.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
+    backup.equipProfiles = backup.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'kettlebells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
     // B has been to Big gym and holds its list as loaded there; it has not seen the restore.
     const B = change(base, s => { switchGym(s, 'big', 3000) }, 3000)
     // A restores the backup, makes a change, then meets B.
@@ -746,7 +756,7 @@ describe.each(Object.keys(KINDS))('a backup merged in: %s', kind => {
     const { backup, server } = setup()
     const old = clone(backup)
     delete old.invGym
-    old.equipProfiles = old.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
+    old.equipProfiles = old.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'kettlebells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
     const R = mergeIn(clone(server), server, old, 5000)
     expect(top(R)).toEqual(K.big)
     expect(known(entry(R, kind), 'big')).toBe(true)
@@ -759,7 +769,7 @@ describe.each(Object.keys(KINDS))('a backup merged in: %s', kind => {
     // Where that one list is what the working copy held already, nothing was put back.
     const kept = clone(server)
     delete kept.invGym
-    kept.equipProfiles = kept.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
+    kept.equipProfiles = kept.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'kettlebells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
     for (const e of Object.values(kept[kind])) delete e._l
     expect(entry(mergeIn(clone(server), server, kept, 5000), kind)._ts).toBe(entry(server, kind)._ts)
   })
