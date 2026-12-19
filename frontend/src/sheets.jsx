@@ -2049,9 +2049,15 @@ export function deleteCustomEx(ex, afterDelete) {
         // Extra sets are not workouts, so the loop above cannot reach them. Keep the same snapshot
         // on every block for this custom exercise; the latest catalogue row stays authoritative
         // while it exists, and recovery can still read this after it is deleted.
+        const snapshotAt = Date.now()
         Object.values(s.extraLogs || {}).forEach(e => {
           if (!e || e.exId !== ex.id) return
-          if (!e.muscleSnapshot || !Object.keys(e.muscleSnapshot).length) e.muscleSnapshot = snapshot
+          if (!e.muscleSnapshot || !Object.keys(e.muscleSnapshot).length) {
+            e.muscleSnapshot = snapshot
+            // The snapshot is an edit in its own right: without a newer stamp a stale device
+            // could win the merge with its snapshot-less copy after an unrelated change.
+            e._ts = snapshotAt
+          }
         })
         s.customEx = (s.customEx || []).filter(x => x.id !== ex.id)
         s.routines.forEach(r => { r.ex = r.ex.filter(e => e.id !== ex.id); cleanupSg(r.ex) })

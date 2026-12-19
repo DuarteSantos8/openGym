@@ -94,9 +94,10 @@ describe('a custom exercise stored without the flag', () => {
     expect(S().customEx).toEqual([])
     expect(S().routines[0].ex.map(e => e.id)).toEqual(['0027'])
     expect(S().workouts[0].entries[0].n).toBe('My row')
-    expect(S().workouts[0].entries[0].muscleSnapshot.n).toBe('My row')
-    expect(S().extraLogs.x1.muscleSnapshot).toMatchObject({ n: 'My row', bp: 'back' })
-  })
+        expect(S().workouts[0].entries[0].muscleSnapshot.n).toBe('My row')
+        expect(S().extraLogs.x1.muscleSnapshot).toMatchObject({ n: 'My row', bp: 'back' })
+        expect(S().extraLogs.x1._ts).toBeGreaterThan(1)
+      })
 
   it('the routine exercise settings offer "Edit or delete this exercise"', () => {
     const ex = legacy()
