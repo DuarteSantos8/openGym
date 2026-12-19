@@ -51,7 +51,9 @@ PR #319's automated reviewers raised six threads. Four were confirmed and fixed 
 - `src/lib/volume-warmups.test.js`: `0 kg` instead of `1,500 kg`, then 137 passed with the card, text, units and backup files.
 - api `node --test test/conflict-snapshot-volume.test.js test/sync-stamps.test.js`: volume undefined, then 27 passed. Frontend parity and lineage files: one failure, then 149 passed.
 
-Full rerun on the follow-up, Windows Node 24.23.0, all exit 0: frontend `npx --no-install vitest run --maxWorkers=8` 12,466 passed in 1,058 files; API `npm test` 1,715 passed, zero skipped; `npm run build`, the bundle budget (835.4 kB script, 60.2 kB styles, unchanged) and eight Safari syntax checks passed. MCP, Worker, offline Supabase and root checks were not rerun because their packages did not change. The 119 selected browser cases were not rerun: the follow-up changes pure library functions that the unit suites cover.
+A seventh thread on the pushed follow-up (unmarked summary rows still 0 in History totals) failed one new test, then passed with the related readers (488 in 20 files). Two full frontend runs then failed only the Cloud bundle test on Vite's build lock (IV22); with another build holding the lock the three build tests failed, and after the fix passed 20.
+
+Full rerun on the follow-up, Windows Node 24.23.0, all exit 0: frontend `npx --no-install vitest run --maxWorkers=8` 12,467 passed in 1,058 files; API `npm test` 1,715 passed, zero skipped; `npm run build`, the bundle budget (835.5 kB script, 60.2 kB styles) and eight Safari syntax checks passed. MCP, Worker, offline Supabase and root checks were not rerun because their packages did not change. The 119 selected browser cases were not rerun: the follow-up changes pure library functions that the unit suites cover.
 
 ## Final package sweep
 
