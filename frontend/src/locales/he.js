@@ -562,7 +562,6 @@ export default {
   "Exercise {0} / {1}": "תרגיל {0} / {1}",
   "Superset · do these back-to-back, rest when done": "סופרסט · מבצעים ברצף, נחים בסוף",
   "Freestyle workout. Add your first exercise and off you go.": "אימון חופשי. מוסיפים את התרגיל הראשון ויוצאים לדרך.",
-  "Finish workout early · {0} exercises": "סיום מוקדם · {0} תרגילים",
   "Rest’s over. Next set!": "המנוחה נגמרה. לסט הבא!",
   "Hi {0}": "היי {0}",
   "This week": "השבוע",

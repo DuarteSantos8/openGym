@@ -568,7 +568,6 @@ export default {
   'Exercise {0} / {1}': 'Gyakorlat {0} / {1}',
   'Superset · do these back-to-back, rest when done': 'Szuperszett · végezd egymás után, pihenj csak utána',
   'Freestyle workout. Add your first exercise and off you go.': 'Szabad edzés. Add hozzá az első gyakorlatot, és mehet.',
-  'Finish workout early · {0} exercises': 'Edzés korai befejezése · {0} gyakorlat',
   'Rest’s over. Next set!': 'Vége a pihenőnek. Jöhet a következő sorozat!',
   // --- home ---
   'Hi {0}': 'Szia {0}',

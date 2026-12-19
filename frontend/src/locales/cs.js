@@ -582,7 +582,6 @@ export default {
   'Exercise {0} / {1}': 'Cvik {0} / {1}',
   'Superset · do these back-to-back, rest when done': 'Supersérie · cviky hned po sobě, pauza až potom',
   'Freestyle workout. Add your first exercise and off you go.': 'Volný trénink. Přidej první cvik a jde se na to.',
-  'Finish workout early · {0} exercises': 'Dokončit trénink dřív · cviky: {0}',
   'Rest’s over. Next set!': 'Pauza skončila. Další série!',
   'Hi {0}': 'Ahoj, {0}',
   'This week': 'Tento týden',

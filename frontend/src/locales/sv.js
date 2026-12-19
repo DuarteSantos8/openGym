@@ -578,7 +578,6 @@ export default {
   'Exercise {0} / {1}': 'Övning {0} / {1}',
   'Superset · do these back-to-back, rest when done': 'Superset · gör dessa direkt efter varandra och vila när du är klar',
   'Freestyle workout. Add your first exercise and off you go.': 'Fritt pass. Lägg till din första övning och sätt igång.',
-  'Finish workout early · {0} exercises': 'Avsluta passet i förtid · {0} övningar',
   'Rest’s over. Next set!': 'Vilan är slut. Nästa set!',
   // --- home ---
   'Hi {0}': 'Hej {0}',

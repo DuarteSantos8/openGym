@@ -558,7 +558,6 @@ export default {
   "Exercise {0} / {1}": "تمرین {0} / {1}",
   "Superset · do these back-to-back, rest when done": "سوپرست · تمرین‌ها را پشت سر هم انجام دهید و پس از پایان استراحت کنید",
   "Freestyle workout. Add your first exercise and off you go.": "تمرین آزاد. اولین تمرین خود را اضافه کنید و شروع کنید.",
-  "Finish workout early · {0} exercises": "پایان زودهنگام تمرین · {0} تمرین",
   "Rest’s over. Next set!": "استراحت تمام شد. ست بعدی!",
   "Hi {0}": "سلام {0}",
   "This week": "این هفته",

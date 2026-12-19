@@ -582,7 +582,6 @@ export default {
   "Exercise {0} / {1}": "Pratimas {0} / {1}",
   "Superset · do these back-to-back, rest when done": "Supersetas · atlikite šiuos pratimus iš eilės, poilsį imkite baigę",
   "Freestyle workout. Add your first exercise and off you go.": "Laisvojo stiliaus treniruotė. Pridėkite pirmąjį pratimą ir pradėkite.",
-  "Finish workout early · {0} exercises": { one: "Baigti treniruotę anksčiau · {0} pratimas", few: "Baigti treniruotę anksčiau · {0} pratimai", many: "Baigti treniruotę anksčiau · {0} pratimo", other: "Baigti treniruotę anksčiau · {0} pratimų" },
   "Rest’s over. Next set!": "Poilsis baigtas. Kita serija!",
   "Hi {0}": "Labas, {0}",
   "This week": "Šią savaitę",

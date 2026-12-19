@@ -597,7 +597,6 @@ export default {
   "Exercise {0} / {1}": "Øvelse {0} / {1}",
   "Superset · do these back-to-back, rest when done": "Supersæt · udfør disse lige efter hinanden, hold pause til sidst",
   "Freestyle workout. Add your first exercise and off you go.": "Frit pas. Tilføj din første øvelse og kom i gang.",
-  "Finish workout early · {0} exercises": "Afslut passet før tid · {0} øvelser",
   "Rest’s over. Next set!": "Pausen er slut. Næste sæt!",
   "Hi {0}": "Hej {0}",
   "This week": "Denne uge",

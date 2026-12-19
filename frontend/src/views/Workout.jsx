@@ -3132,13 +3132,15 @@ function ActiveWorkout() {
       </div>
     </>}
     <div style={{ height: 16 }} />
-    {/* Finish is a full-width primary button once every set is done; before that it is the quiet
-        "Finish workout early" line, since the header's Finish already covers the early way out. */}
+    {/* Finish is a full-width primary button once every set is done: the way out where the last
+        set leaves your thumb. Before that there is none down here. A quiet "Finish workout early"
+        line stood here, a button that read as a caption, and one tap on it ended the session; the
+        header's Finish is the early way out, and the chips already say how far along you are. */}
     {(() => {
-      const exDone = A.entries.filter(e => e.sets.length && e.sets.every(s => s.done)).length
-      const allDone = A.entries.length > 0 && exDone === A.entries.length
+      const allDone = A.entries.length > 0 && A.entries.every(e => e.sets.length && e.sets.every(s => s.done))
+      if (!editing && !allDone) return null
       return <button className={allDone ? 'btn primary' : 'btn ghost dim'} onClick={finishWorkout}>
-        {editing ? t('Save changes') : allDone ? t('Finish workout') : t('Finish workout early · {0} exercises', exDone + '/' + A.entries.length)}
+        {editing ? t('Save changes') : t('Finish workout')}
       </button>
     })()}
     <div className="workout-end-spacer" />

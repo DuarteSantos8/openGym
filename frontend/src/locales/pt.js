@@ -570,7 +570,6 @@ export default {
   'Exercise {0} / {1}': 'Exercício {0} / {1}',
   'Superset · do these back-to-back, rest when done': 'Supersérie · faz seguidos, descansa no final',
   'Freestyle workout. Add your first exercise and off you go.': 'Treino livre. Adiciona o primeiro exercício e bora lá.',
-  'Finish workout early · {0} exercises': 'Terminar mais cedo · {0} exercícios',
   'Rest’s over. Next set!': 'Acabou o descanso. Próxima série!',
   'Hi {0}': 'Olá {0}',
   'This week': 'Esta semana',
