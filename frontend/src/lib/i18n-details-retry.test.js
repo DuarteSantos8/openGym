@@ -50,3 +50,40 @@ describe('a failed load of the English steps', () => {
     expect(i18n.instrFor(ex)).toEqual(['Stand tall.', 'Lift.'])
   })
 })
+
+describe('optional non-English descriptions', () => {
+  it('publishes cached English details without waiting for translated descriptions, and retries failed descriptions on online', async () => {
+    vi.resetModules()
+    let descUp = false
+    let releaseDesc
+    let descLoads = 0
+    const pendingDesc = new Promise(r => { releaseDesc = r })
+    vi.doMock('../locales/de.js', () => ({ default: {} }))
+    vi.doMock('../instr/de.js', () => ({ default: {} }))
+    vi.doMock('../exercise-names/de.js', () => ({ default: {} }))
+    vi.doMock('../instr/en.js', () => ({ default: { 9999: ['Stand tall.', 'Lift.'] } }))
+    vi.doMock('../exercise-desc/en.js', () => ({ default: { 9999: 'A lift.' } }))
+    vi.doMock('../exercise-desc/de.js', async () => {
+      descLoads++
+      if (descLoads === 1) { await pendingDesc; throw new TypeError('offline') }
+      return descUp ? { default: { 9999: 'Ein Heben.' } } : offline()
+    })
+    const mod = await import('./i18n.js')
+    await mod.setLang('de')
+    expect(mod.descFor(ex)).toBe('')
+    await settle()
+    expect(mod.instrFor(ex)).toEqual(['Stand tall.', 'Lift.'])
+    expect(mod.descFor(ex)).toBe('A lift.')
+    expect(descLoads).toBe(1)
+
+    releaseDesc()
+    await settle()
+    expect(mod.descFor(ex)).toBe('A lift.')
+
+    descUp = true
+    window.dispatchEvent(new Event('online'))
+    await settle()
+    expect(descLoads).toBe(2)
+    expect(mod.descFor(ex)).toBe('Ein Heben.')
+  })
+})
