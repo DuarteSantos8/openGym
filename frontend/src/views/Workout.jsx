@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Component, Fragment, Suspense, lazy, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
@@ -64,10 +64,29 @@ import { useCoachGate } from '../lib/use-coach-gate.js'
 // Open the sheet in the same tick as the menu or picker closes so history stays in sync,
 // while still loading the Coach sheet and its CSS only when opened.
 const WorkoutCoachSheet = lazy(() => import('../components/WorkoutCoachSheet.jsx'))
+// Local boundary so a failed chunk/CSS load cannot unmount the active workout.
+class CoachSheetBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(err) { console.error('openGym sheet error:', err) }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="empty">
+        <div className="ico"><Icon name="info" /></div>
+        <div style={{ fontWeight: 600, marginBottom: 6 }}>{t('Something went wrong')}</div>
+        <p className="small dim" style={{ margin: '0 0 12px' }}>{t('This screen could not be drawn. Your data is safe on this device.')}</p>
+        <Button variant="primary" onClick={this.props.close}>{t('Close')}</Button>
+      </div>
+    )
+  }
+}
 const openWorkoutCoachSheet = (entryIdx, reason = null) => useUI.getState().openSheet(close => (
-  <Suspense fallback={null}>
-    <WorkoutCoachSheet entryIdx={entryIdx} reason={reason} close={close} />
-  </Suspense>
+  <CoachSheetBoundary close={close}>
+    <Suspense fallback={<h2 className="pcard-h">{t('Ask the Coach')}</h2>}>
+      <WorkoutCoachSheet entryIdx={entryIdx} reason={reason} close={close} />
+    </Suspense>
+  </CoachSheetBoundary>
 ))
 import { splitLabel } from '../lib/gym-split.js'
 import { hasConsent } from '../lib/coach.js'
