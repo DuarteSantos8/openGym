@@ -62,6 +62,7 @@ import { BandChips } from './components/Bands.jsx'
 import { Button, Slider, Switch, Segmented, SelectRow, Row, TextField, NumberField, MultiSelectRow, Check, openSelectSheet } from './components/ui.jsx'
 import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.js'
 import BodyMap from './components/BodyMap.jsx'
+import { SheetErrorBoundary } from './components/ErrorBoundary.jsx'
 const LazyMuscleExplorer = lazy(() => import('./components/MuscleExplorer.jsx'))
 const LazyPrintPlanSheet = lazy(() => import('./components/PrintPlanSheet.jsx'))
 import GymHiddenLine from './components/GymHiddenLine.jsx'
@@ -1746,6 +1747,7 @@ function usageMap(st) {
 const SAME = '≈'
 function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCoach }) {
   const st = useStore(s => s.S)
+  const langV = useLang()
   const isSwap = !!like || title === t('Swap exercise') || title === t('Replace exercise') || title === 'Swap exercise' || title === 'Replace exercise'
   const quickIcon = actionIcon || (isSwap ? 'swap' : 'plus')
   const quickLabel = e => isSwap
@@ -1810,7 +1812,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
       eqOpts: byEq.opts, eqOn: byEq.on, narrowedList: byEq.list,
       f: bp === SAME ? sameMuscleFirst(r, likeEx) : r,
     }
-  }, [all, bp, usage, likeEx, st.exGym, st.workouts, st.favEx, st.bench, st.equipProfiles, st.activeEquipId, st.equipFilterOn, st.hiddenEx, gym, q, cat, eq, profile, showAll]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [all, bp, usage, likeEx, st.exGym, st.workouts, st.favEx, st.bench, st.equipProfiles, st.activeEquipId, st.equipFilterOn, st.hiddenEx, gym, q, cat, eq, profile, showAll, langV]) // eslint-disable-line react-hooks/exhaustive-deps
   const showSuggestions = !!like && !q.trim() && bp !== '★' && bp !== '☆'
   // A planned backup is already listed first, so it is not suggested a second time.
   const pool = backupList.length && !q.trim() ? f.filter(e => !backupList.includes(e)) : f
@@ -1852,7 +1854,9 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     <div className="row between" style={{ marginBottom: 10 }}><h3>{title || t('Add exercise')}</h3>
       <Button size="sm" variant="ghost" onClick={() => setByMuscle(false)}>{t('All')}</Button>
     </div>
-    <Suspense fallback={null}><LazyMuscleExplorer onPick={onPick} pickIcon={quickIcon} /></Suspense>
+    <SheetErrorBoundary close={close}>
+      <Suspense fallback={null}><LazyMuscleExplorer onPick={onPick} pickIcon={quickIcon} /></Suspense>
+    </SheetErrorBoundary>
   </>
 
   return <>
@@ -3287,7 +3291,13 @@ export async function exportProgrammeFile(id) {
 // (Android's WebView has no window.print()). Same printable HTML both ways. Without `routineId`
 // it is the whole week; with it, that one routine (#282), and `name` names its print job.
 export const printPlanSheet = ({ routineId, name } = {}) =>
-  ui().openSheet(close => <Suspense fallback={null}><LazyPrintPlanSheet routineId={routineId} name={name} close={close} /></Suspense>)
+  ui().openSheet(close => (
+    <SheetErrorBoundary close={close}>
+      <Suspense fallback={<h3 style={{ marginBottom: 10 }}>{name || t('Weekly Training Plan')}</h3>}>
+        <LazyPrintPlanSheet routineId={routineId} name={name} close={close} />
+      </Suspense>
+    </SheetErrorBoundary>
+  ))
 export const printWholePlan = () => printPlanSheet()
 // A picked plan file → the import sheet, or a toast saying why not.
 export function importPlanFile(f, onRead) {
@@ -3733,7 +3743,13 @@ function WorkoutDetail({ w, close, again }) {
   const saveAsPdf = () => {
     saveNote()
     const rec = { ...(st.workouts.find(x => sameWorkout(x, w)) || w), note: note.trim() }
-    import('./lib/report-print.js').then(m => m.printWorkout(st, rec, { owner: useStore.getState().user?.name || '' })).catch(() => {})
+    const user = useStore.getState().user
+    const userId = user?.id ?? null
+    const owner = user?.name || ''
+    import('./lib/report-print.js').then(m => {
+      if ((useStore.getState().user?.id ?? null) !== userId) return
+      m.printWorkout(st, rec, { owner })
+    }).catch(() => toast(t('Could not create the file')))
   }
   const shareAsImage = () => shareWorkoutSheet(st.workouts.find(x => sameWorkout(x, w)) || w)
   // A combined session's entries carry a `rid`; group them into per-routine sections in merge
