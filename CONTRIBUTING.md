@@ -79,6 +79,9 @@ clone again.
   the locale check alongside two independent reads of the committed diff. The checker catches
   a missing placeholder. The reviewers can also catch a translation that keeps the placeholder
   but changes what it means. Check the JSON verdict and findings before pushing.
+  Review findings need added lines. On a deletion-only patch, the locale checker still runs
+  locally and prints any missing keys. A successful local check leaves the review incomplete
+  (exit 2), and a failed check blocks it (exit 3). Neither result counts as two reviews.
   This uses authenticated Claude Code and Codex CLIs. Both providers receive the patch and
   may charge for it. For sensitive or large patches (over 80 KB), use the local check above.
 
