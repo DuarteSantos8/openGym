@@ -1908,9 +1908,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setrow.eff3 .effcell,.sethead.eff3 .eff-sp{flex:.7 1 0}
 .setrow.eff3 .stp.w button,.setrow.eff3 .stp.r button{width:26px}
 .setrow.eff3 .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
-/* A timed row never has the effort column, but in a profile that rates effort its numbers take the
-   effort rows' size: at 17 px a weighted carry read 3 px bigger than the rep cards around it. */
-.setrow.timed.effort-on .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
+/* A row with no third column (a timed hold, a carry by distance, cardio without an incline) takes the
+   effort rows' size in a profile that rates effort: at 17 px a weighted carry read 3 px bigger than the rep cards around it. */
+.setrow.effort-on .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
 /* the same reserved widths as a plain row's, at the smaller font */
 .setrow.eff3 .stp.w,.sethead.eff3 .w-sp{--num:calc(41px * var(--num-k))}
 .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{--num:calc(30px * var(--num-k))}
