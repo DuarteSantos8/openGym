@@ -102,6 +102,13 @@ describe('every reader follows it', () => {
     expect(lifetimeVolume(S)).toBe(1500)
   })
 
+  it('counts a volume saved as text on an unmarked summary row', () => {
+    const old = { id: 'old', d: '2026-01-01', entries: [], vol: '1500', prs: [] }
+    const S = profile(true, [old])
+    expect(sessionVolume(old, S)).toBe(1500)
+    expect(lifetimeVolume(S)).toBe(1500)
+  })
+
   it('a summary row shows its saved volume either way, having no sets to add up', () => {
     const w = { id: 'old', d: '2026-01-01', name: 'Imported', entries: [], vol: 1500, volumeOnly: true, prs: [] }
     const vol = m => m.stats.find(s => s.label === 'Volume').value
