@@ -351,7 +351,7 @@ function MusclesCard({ S, training = S, planFocus = false }) {
     const label = [name + ': ' + t('{0} sets', fmtNum(r.v))]
     if (r.range) label.push(t('Target range') + ' ' + r.range[0] + '–' + r.range[1], SET_STATUS[status]())
     if (r.plan != null) label.push(t('Planned') + ' ' + t('{0} sets', fmtNum(r.plan)))
-    return <BarRow key={r.m} data-muscle-volume={r.m} className={sel === r.m ? 'on' : ''}
+    return <BarRow key={r.m} data-muscle-volume={r.m} onClick={() => toggleSel(r.m)} aria-pressed={sel === r.m} className={sel === r.m ? 'on' : ''}
       label={name} tone={status || 'neutral'} fill={r.v / top}
       band={r.range ? [r.range[0] / top, r.range[1] / top] : null}
       tick={r.plan > 0 ? r.plan / top : null}
@@ -369,9 +369,11 @@ function MusclesCard({ S, training = S, planFocus = false }) {
     : lastTrained[sel] == null ? t('not trained') : Math.round(strength[sel] * 100) + '%'
 
   return <div className="card muscles-card" id="weekly-volume" data-tour="stats-body" data-muscles>
+    <div className="muscle-head">
     <h2>{t('Muscles')}</h2>
     <Segmented className="seg-range" of={t('Muscles')} value={view} onChange={v => { setView(v); setMore(false) }}
       options={[{ value: 'sets', label: t('Sets') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }]} />
+    </div>
     {view === 'sets' && <div data-weekly-volume-comparison data-mode={mode} data-week={weekly && !planned ? selectedWeek : undefined}>
       {/* One line of controls: what to count, and over which stretch. */}
       <div className="mus-ctl">
@@ -412,6 +414,10 @@ function MusclesCard({ S, training = S, planFocus = false }) {
       {empty
         ? <div className="muted small">{planned ? t('No muscle volume planned.') : t('No workouts in this period yet.')}</div>
         : <>
+          <div className="volume-head">
+            <h3>{t('Weekly sets per muscle')}</h3>
+            <span>{t('Muscle groups')} <b>{MUSCLES.filter(m => load[m] > 0).length}</b></span>
+          </div>
           <div className="sbar-list">{rows.map(barRow)}</div>
           {selFind && <div className="sbar-find">{findExercises(sel)}</div>}
           {!sel && all.length > MUSCLE_ROWS && <Button className="weekly-volume-toggle" trailingIcon={more ? 'chevronUp' : 'chevronDown'} aria-expanded={more} aria-label={nameIn(t('Muscles'), t(more ? 'Show less' : 'Show more'))}
@@ -439,6 +445,12 @@ function MusclesCard({ S, training = S, planFocus = false }) {
       </>}
     </> : view === 'fatigue' ? <>
       <div className="muted small" style={{ marginTop: 10 }}>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
+      {sel && <div className="fdetail" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
+        <div className="fname"><b>{t(MUSCLE_NAME[sel])}</b></div>
+        <FatigueBar value={selFatigue} />
+        {selRecovery.toRecoveringMs != null && <div className="small dim" style={{ marginTop: 6 }}>{t('Recovering {0}', fmtRecoveryIn(selRecovery.toRecoveringMs))}</div>}
+        {selRecovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(selRecovery.toReadyMs))} ({fmtReadyAt(now + selRecovery.toReadyMs, now)})</div>}
+      </div>}
       {/* Recovery in hours (gm-live 1.4.5): when each tired muscle is ready again, from the same
           half-life model, assuming you rest it. Soonest first; a tap shows it on the map. */}
       {etas.length > 0 && <div className="rec-etas" data-recovery-etas>
@@ -450,12 +462,6 @@ function MusclesCard({ S, training = S, planFocus = false }) {
           <span className="rec-t">{fmtRecoveryShort(e.ms)}</span>
           <span className="rec-at">{fmtReadyAt(e.at, now)}</span>
         </button>)}
-      </div>}
-      {sel && <div className="fdetail" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
-        <div className="fname"><b>{t(MUSCLE_NAME[sel])}</b></div>
-        <FatigueBar value={selFatigue} />
-        {selRecovery.toRecoveringMs != null && <div className="small dim" style={{ marginTop: 6 }}>{t('Recovering {0}', fmtRecoveryIn(selRecovery.toRecoveringMs))}</div>}
-        {selRecovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(selRecovery.toReadyMs))} ({fmtReadyAt(now + selRecovery.toReadyMs, now)})</div>}
       </div>}
     </> : <>
       <div className="muted small" style={{ marginTop: 10 }}>{t('Strength shows retained muscle strength. Train again to reset it.')}</div>

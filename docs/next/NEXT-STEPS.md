@@ -16,6 +16,9 @@ Webhooks now wait briefly for the account billing lock and read the current subs
 ### 2026-12-18 · Overview and Add-ons
 
 The combined frontend brings the five Overview groups and Home changes forward onto the load, video and muscle tools. Progress → Video · Rep Buddy opens the same review screen as Explore → More ways to train → Rep Buddy. The shortcut also appears in Search.
+### 2026-12-18 · IronVane muscle dashboard visual update
+
+Implemented on `next/premium-muscle-dashboard`. Open `#/stats?focus=weekly-muscle`. Chart rows select and clear muscles, recovery details precede the ETA list, and the Progress viewer uses camera-relative studio lighting. Exercise selection and extension views keep their existing lighting. No changes to saved data or recovery calculations. Verify touch rotation and contrast on physical phones before release.
 
 ### 2026-12-17 · Rep Buddy video review
 
