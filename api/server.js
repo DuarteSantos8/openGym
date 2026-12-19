@@ -439,12 +439,20 @@ const deviceIdOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v
 // effectiveRoutineId (queue-aware) lives in ./queue.js — see there for the DONE RULE.
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
+const TZ_FMT_MAX = 128;
+const tzFormatters = new Map();
 function userNow(tz) {
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz, hour12: false,
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-    }).formatToParts(new Date());
+    let fmt = tzFormatters.get(tz);
+    if (!fmt) {
+      fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: tz, hour12: false,
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+      if (tzFormatters.size >= TZ_FMT_MAX) tzFormatters.delete(tzFormatters.keys().next().value);
+      tzFormatters.set(tz, fmt);
+    }
+    const parts = fmt.formatToParts(new Date());
     const g = t => parts.find(p => p.type === t)?.value;
     const date = `${g('year')}-${g('month')}-${g('day')}`;
     // Weekday is derived from the zone's own date, not the server's — a Sunday-evening review
@@ -987,6 +995,27 @@ function json(res, code, obj, extraHeaders) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
   res.end(body);
 }
+function ifNoneMatchMatches(header, etag) {
+  if (typeof header !== 'string' || !header) return false;
+  const trimmed = header.trim();
+  if (trimmed === '*') return true;
+  const target = etag.replace(/^W\//, '');
+  let i = 0;
+  while (i < trimmed.length) {
+    while (i < trimmed.length && (trimmed[i] === ' ' || trimmed[i] === '\t' || trimmed[i] === ',')) i++;
+    if (i >= trimmed.length) break;
+    if (trimmed[i] === 'W' && trimmed[i + 1] === '/') i += 2;
+    if (trimmed[i] !== '"') return false;
+    const end = trimmed.indexOf('"', i + 1);
+    if (end < 0) return false;
+    const tag = trimmed.slice(i, end + 1);
+    i = end + 1;
+    while (i < trimmed.length && (trimmed[i] === ' ' || trimmed[i] === '\t')) i++;
+    if (i < trimmed.length && trimmed[i] !== ',') return false;
+    if (tag === target) return true;
+  }
+  return false;
+}
 // A request the caller got wrong. The catch-all at the bottom answers it with this status and
 // message and does not log it: three of the routes below are reachable without a session, and a
 // stack trace per malformed body would let anyone fill the container log with noise that looks
@@ -1340,8 +1369,10 @@ function noteTokenRead(t) {
     const k = `${t.row.id}|${cat}|${day}`;
     if (tokenLooks.has(k)) continue;
     if (tokenLooks.size > 20000) tokenLooks.clear();
-    tokenLooks.add(k);
-    try { shareLog.noteAccess(t.user.id, tokenActor(t.row), cat); } catch (e) { console.error('share log', e.message); }
+    try {
+      shareLog.noteAccess(t.user.id, tokenActor(t.row), cat);
+      tokenLooks.add(k);
+    } catch (e) { console.error('share log', e.message); }
   }
 }
 // The token a request carries, and its profile, or null after answering 401 (or 429). Only the
@@ -2216,7 +2247,7 @@ const passkeyRoutes = {
 // either way: an admin deleting a profile must still remove files uploaded while it was on.
 const MEDIA_LIMITS = mediaLimits(process.env);
 const MEDIA_ON = MEDIA_LIMITS.enabled;
-const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState });
+const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState: readStateCached });
 // Leftovers of uploads the previous process was receiving when it stopped.
 try { MEDIA.cleanTmp(); } catch (e) { console.error('media: boot cleanup failed', e.message); }
 // Per profile, not per address: every upload is signed in, and behind a proxy one address can be
@@ -3177,13 +3208,22 @@ const routes = {
   // `_unstamped` is the server's note of what it stamped for an older app's last push
   // (sync-stamps.js ownRecord), `_prior` what each field held before (notePrior): read back only
   // by the next PUT, never sent to a client.
+  // Weak RFC 9110 If-None-Match comparison: '*' or a comma-separated list of quoted ETags.
+  // Commas inside quotes are preserved; invalid syntax fails closed to a full 200 response.
   'GET /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const state = readStateStrict(user.id);
     if (state === UNREADABLE) { console.error('state file unreadable for', user.id); return json(res, 503, { error: 'state unreadable' }); }
+    const wid = typeof state?._wid === 'string' && /^[A-Za-z0-9_-]+$/.test(state._wid) ? state._wid : '';
+    const etag = `W/"r${Number(state?._rev) || 0}-t${Number(state?._ts) || 0}${wid ? '-' + wid : ''}"`;
     notePull(user);
-    json(res, 200, { state: forClient(state), rev: state?._rev || 0 });
+    if (ifNoneMatchMatches(req.headers['if-none-match'], etag)) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    json(res, 200, { state: forClient(state), rev: state?._rev || 0 }, { ETag: etag });
   },
   // Just the revision: the client asks this every half minute while it is open and on every
   // return to the foreground, and fetches the document only when the number moved — a signed-in
@@ -3413,7 +3453,7 @@ const routes = {
     const admin = requireAdmin(req, res); if (!admin) return;
     const view = ADMIN_DATA_VIEW;
     const users = db.users.map(u => {
-      const S = readState(u.id) || {};
+      const S = readStateCached(u.id) || {};
       const workouts = records(S.workouts);
       const last = workouts[workouts.length - 1];
       const live = livePresence(u.id);
@@ -3697,7 +3737,7 @@ coachJobs.setProposalHook((uid, pending) => {
   });
 });
 integrations.start();
-startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent });
+startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent, readState: readStateCached });
 startWarmup();
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the

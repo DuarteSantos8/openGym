@@ -12,19 +12,34 @@ const DAY = 86400000;
 const safe = uid => String(uid).replace(/[^a-zA-Z0-9_-]/g, '');
 
 const INBOX_DAYS = 365;
+const CACHE_MAX = 64;
 
 export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDays = 30, now = Date.now } = {}) {
   const file = uid => path.join(dir, safe(uid) + '.json');
   const cache = new Map();
+  // lean: dirty entries stay pinned until a write succeeds (same as pre-cap during disk errors).
+  const dirty = new Set();
+  const remember = (uid, doc) => {
+    cache.delete(uid);
+    cache.set(uid, doc);
+    for (const k of cache.keys()) {
+      if (cache.size <= CACHE_MAX) break;
+      if (!dirty.has(k)) cache.delete(k);
+    }
+  };
 
   function read(uid) {
-    if (cache.has(uid)) return cache.get(uid);
+    if (cache.has(uid)) {
+      const hit = cache.get(uid);
+      remember(uid, hit);
+      return hit;
+    }
     let doc;
     try { doc = JSON.parse(fs.readFileSync(file(uid), 'utf8')); } catch { doc = null; }
     if (!doc || !Array.isArray(doc.log)) doc = { v: 1, log: [] };
     if (!Array.isArray(doc.inbox)) doc.inbox = [];
     if (!Array.isArray(doc.undo)) doc.undo = [];
-    cache.set(uid, doc);
+    remember(uid, doc);
     return doc;
   }
   function write(uid, doc) {
@@ -36,9 +51,15 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     const t = now();
     doc.inbox = doc.inbox.filter(i => (i.status === 'open' ? !(i.expires && i.expires < t - INBOX_DAYS * DAY) : (i.answeredAt || i.at) >= t - INBOX_DAYS * DAY)).slice(-500);
     doc.undo = doc.undo.filter(u => u.at >= t - undoDays * DAY).slice(-300);
-    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    atomicWrite(file(uid), JSON.stringify(doc), 0o600);
-    cache.set(uid, doc);
+    try {
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      atomicWrite(file(uid), JSON.stringify(doc), 0o600);
+    } catch (e) {
+      dirty.add(uid);
+      throw e;
+    }
+    dirty.delete(uid);
+    remember(uid, doc);
   }
   const actorOf = a => (a ? { kind: a.kind, id: a.id, name: String(a.name || '').slice(0, 60) } : null);
 
@@ -108,6 +129,7 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     /** Account deleted: the member's own log goes with them. */
     remove(uid) {
       cache.delete(uid);
+      dirty.delete(uid);
       try { fs.unlinkSync(file(uid)); } catch { /* never had one */ }
     },
     /** A trainer or lead deleted their account: their name leaves every log it is in (design 10.4.4). */

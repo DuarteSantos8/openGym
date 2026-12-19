@@ -76,6 +76,38 @@ test('connections are capped on the way in and the log keeps the newest 50', t =
   assert.equal(capRecord({ log: Array(500).fill({ ev: 'x' }) }).log.length, LOG_MAX);
 });
 
+test('removing the last connection persists unlink before caching and propagates non-ENOENT errors', t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const store = createStore({ dir, key: deriveKey(SECRET) });
+  store.add('u1', { id: 'c1', provider: 'webhook', label: 'Hook', events: ['workout.finished'], info: { url: 'https://example.com' }, secrets: {} });
+  const file = path.join(dir, 'u-u1.json');
+
+  const realUnlink = fs.unlinkSync;
+  const mock = t.mock.method(fs, 'unlinkSync', p => {
+    if (p === file) throw Object.assign(new Error('permission denied'), { code: 'EACCES' });
+    return realUnlink(p);
+  });
+  assert.throws(() => store.remove('u1', 'c1'), { code: 'EACCES' });
+  // Cache must still reflect the undeleted connection, even after evicting past 128 UIDs.
+  for (let i = 0; i < 140; i++) store.list('other-' + i);
+  assert.equal(store.has('u1'), true);
+  assert.equal(store.get('u1', 'c1').id, 'c1');
+
+  // Once unlink succeeds, removal sticks even after cache eviction.
+  mock.mock.restore();
+  assert.equal(store.remove('u1', 'c1'), true);
+  assert.equal(fs.existsSync(file), false);
+  for (let i = 0; i < 140; i++) store.list('other-' + i);
+  assert.equal(store.has('u1'), false);
+
+  // ENOENT is ignored when the file was already removed out-of-band.
+  store.add('u2', { id: 'c2', provider: 'webhook', label: 'Hook 2', events: ['workout.finished'], info: { url: 'https://example.com' }, secrets: {} });
+  fs.unlinkSync(path.join(dir, 'u-u2.json'));
+  assert.equal(store.remove('u2', 'c2'), true);
+  assert.equal(store.has('u2'), false);
+});
+
 /* ---------- the outbox ---------- */
 
 test('backoff doubles from 30 s up to 6 h, with a quarter of jitter either way', () => {
