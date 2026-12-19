@@ -3621,6 +3621,21 @@ describe('set-row column header', () => {
     expect(container.querySelectorAll('.setrow.timed').length).toBe(1)
   })
 
+  // Rep rows shrink their numbers for the effort column (eff3); a timed row has none, so it says the
+  // profile rates effort and the CSS gives its numbers the same size.
+  it('marks a timed hold\'s rows when the profile rates effort, and not otherwise', async () => {
+    const carry = () => exercise('timed-carry', [false], {
+      target: { mode: 'time', sec: 40, weight: 16, bodyweight: false },
+      sets: [{ sec: 40, w: 16, done: false }],
+    })
+    await mount([carry(), exercise('plain-bench', [false])], 0, { effort: 'rir', active: { workoutView: 'list' } })
+    expect(container.querySelectorAll('.setrow.timed.effort-on').length).toBe(1)
+    expect(container.querySelector('.setrow.eff3').classList.contains('effort-on')).toBe(false)
+    await unmount()
+    await mount([carry()], 0, { active: { workoutView: 'list' } })
+    expect(container.querySelector('.setrow.timed').classList.contains('effort-on')).toBe(false)
+  })
+
   // With the +/- buttons switched off the cells' floors are the bare numbers; the header must
   // freeze its columns the same way or the labels drift, so it carries the cells' `plain`.
   it('carries `plain` on the header when the steppers are off', async () => {
