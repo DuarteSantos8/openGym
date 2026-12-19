@@ -6173,6 +6173,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Każde powtórzenie: do pozycji, przytrzymaj {0} s, powrót do spoczynku. Na treningu przewodnik liczy za ciebie.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Do rehabilitacji i kontrolowanej pracy: zatrzymaj się w pozycji w każdym powtórzeniu. 0 to wyłączone.",
 
-  "{0} per side ({1} with plates)": "{0} per side ({1} with plates)",
-  "{0} per side ({1} with plates) on a {2} bar": "{0} per side ({1} with plates) on a {2} bar",
+  "{0} per side ({1} with plates)": "{0} na stronę ({1} z talerzami)",
+  "{0} per side ({1} with plates) on a {2} bar": "{0} na stronę ({1} z talerzami) na sztandze {2}",
 }

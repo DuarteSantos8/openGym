@@ -6170,6 +6170,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
 
-  "{0} per side ({1} with plates)": "{0} per side ({1} with plates)",
-  "{0} per side ({1} with plates) on a {2} bar": "{0} per side ({1} with plates) on a {2} bar",
+  "{0} per side ({1} with plates)": "{0} на сторону ({1} з блинами)",
+  "{0} per side ({1} with plates) on a {2} bar": "{0} на сторону ({1} з блинами) на грифі {2}",
 }

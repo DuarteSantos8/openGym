@@ -6080,6 +6080,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
 
-  "{0} per side ({1} with plates)": "{0} per side ({1} with plates)",
-  "{0} per side ({1} with plates) on a {2} bar": "{0} per side ({1} with plates) on a {2} bar",
+  "{0} per side ({1} with plates)": "{0} לכל צד ({1} בצלחות)",
+  "{0} per side ({1} with plates) on a {2} bar": "{0} לכל צד ({1} בצלחות) על מוט {2}",
 }

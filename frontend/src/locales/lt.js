@@ -6169,6 +6169,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
 
-  "{0} per side ({1} with plates)": "{0} per side ({1} with plates)",
-  "{0} per side ({1} with plates) on a {2} bar": "{0} per side ({1} with plates) on a {2} bar",
+  "{0} per side ({1} with plates)": "{0} kiekvienoje pusėje ({1} su diskais)",
+  "{0} per side ({1} with plates) on a {2} bar": "{0} kiekvienoje pusėje ({1} su diskais) ant {2} grifo",
 }

@@ -6220,6 +6220,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
 
-  "{0} per side ({1} with plates)": "{0} per side ({1} with plates)",
-  "{0} per side ({1} with plates) on a {2} bar": "{0} per side ({1} with plates) on a {2} bar",
+  "{0} per side ({1} with plates)": "{0} per sida ({1} med skivor)",
+  "{0} per side ({1} with plates) on a {2} bar": "{0} per sida ({1} med skivor) på en {2}-stång",
 }
