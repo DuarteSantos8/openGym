@@ -12,6 +12,7 @@ import { fmtDate } from '../lib/format.ts'
 import { compareRows, cellAspect, panBy, pinchZoom, clampZoom, daysApart } from '../lib/photo-compare.js'
 import { useMediaUrl } from './CustomMedia.jsx'
 import { Segmented } from './ui.jsx'
+import { DatePill } from './PhotoStats.jsx'
 import Icon from './Icon.jsx'
 
 const GAP = 6
@@ -79,7 +80,7 @@ function Cell({ p, size, pos, onPos, urls }) {
   return <div className="pcmp-cell" style={{ width: size.w, height: size.h }}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
     {url && <img src={url} alt="" draggable={false} style={zoomedStyle(p, size, pos)} />}
-    <span className="pp-pill">{fmtDate(p.d, true)}</span>
+    <DatePill d={p.d} label={fmtDate(p.d, true)} />
   </div>
 }
 
@@ -107,8 +108,8 @@ function Slider({ a, b, size, pos, pct, setPct, urls }) {
     {before.url && <img className="pp-img" src={before.url} alt="" draggable={false}
       style={{ objectPosition: posCss(pos[a.key]), clipPath: `inset(0 ${100 - pct}% 0 0)` }} />}
     <div className="pp-handle" style={{ left: pct + '%' }}><div className="pp-grip" /></div>
-    <span className="pp-pill pp-label-before">{fmtDate(a.d, true)}</span>
-    <span className="pp-pill pp-label-after">{fmtDate(b.d, true)}</span>
+    <DatePill d={a.d} label={fmtDate(a.d, true)} className="pp-label-before" />
+    <DatePill d={b.d} label={fmtDate(b.d, true)} className="pp-label-after" />
   </div>
 }
 
