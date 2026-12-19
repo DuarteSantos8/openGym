@@ -35,6 +35,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -92,14 +94,18 @@ class WorkoutService : Service() {
             stopSelf()
             return
         }
-        // Restarted by Android for a workout idle for hours (SensorPlan): no sensor, the plain notification.
-        if (WearStore.sensorsResting) { stopSelf(); return }
+        // Restarted by Android for a workout idle for hours (SensorPlan) or already gone: no sensor.
+        if (WearStore.sensorsResting || WearStore.state.value.workout == null) { stopSelf(); return }
         scope.launch { startHeartRate() }
         scope.launch {
-            WearStore.state.combine(WearStore.rest) { s, r -> s to r }.collect { (s, r) ->
-                if (s.workout == null) { stopSelf(); return@collect }
-                getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(this@WorkoutService, s, r))
-            }
+            WearStore.state.combine(WearStore.rest) { s, r -> NotifSnapshot.of(s, r) }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { snap ->
+                    if (!snap.active) { stopSelf(); return@collect }
+                    getSystemService(NotificationManager::class.java)
+                        .notify(NOTIF_ID, notification(this@WorkoutService, WearStore.state.value, WearStore.rest.value))
+                }
         }
     }
 
@@ -176,6 +182,24 @@ class WorkoutService : Service() {
         // Stopped with the workout still on (the sensor resting): the system took the service's
         // notification with it, so the plain one comes back.
         if (running) post(this)
+    }
+
+    /** Fields that actually change the ongoing notification, so unrelated state updates skip notify(). */
+    private data class NotifSnapshot(
+        val active: Boolean,
+        val name: String?,
+        val lang: String?,
+        val done: Int,
+        val total: Int,
+        val restEndsAt: Long?,
+        val restPausedLeft: Long?,
+    ) {
+        companion object {
+            fun of(s: SessionState, r: Rest?): NotifSnapshot {
+                val (done, total) = SessionCore.progress(s)
+                return NotifSnapshot(s.workout != null, s.workout?.name, s.settings.lang, done, total, r?.endsAt, r?.pausedLeft)
+            }
+        }
     }
 
     companion object {

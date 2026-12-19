@@ -24,38 +24,60 @@ import kotlinx.coroutines.withContext
  */
 object PhoneLink {
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Single writer keeps outbox commits ordered and off the main thread.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val disk = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private const val OUTBOX = "outbox"
+    private const val NEAR_SYNCED_MS = 120_000L
+    private const val NEAR_WAITING_MS = 30_000L
+    private var cache: Outbox? = null
+    private var saveGen = 0L
+    private var writtenGen = 0L
+    private val diskLock = Any()
+    @Volatile private var lastNearAt = 0L
 
     /** Events not applied on the phone yet (the small "syncs later" count). */
     val waiting = kotlinx.coroutines.flow.MutableStateFlow(0)
     /** Sets logged here the phone's side has not stored yet: the "Waiting to sync 3" pill (1.4.5). */
     val waitingSets = kotlinx.coroutines.flow.MutableStateFlow(0)
 
-    /** The same count read from the saved outbox, for the Tile and the complication. */
-    fun waitingSetsNow(ctx: Context): Int = OutboxCore.waitingSets(load(ctx.applicationContext))
+    /** The same count read from the in-memory outbox (loaded once), for the Tile and the complication. */
+    fun waitingSetsNow(ctx: Context): Int = synchronized(this) { OutboxCore.waitingSets(cached(ctx.applicationContext)) }
 
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE)
 
-    private fun load(ctx: Context): Outbox {
+    private fun cached(ctx: Context): Outbox = cache ?: run {
         val p = prefs(ctx)
         val saved = p.getString(OUTBOX, null)?.let { try { WireJson.decodeFromString(Outbox.serializer(), it) } catch (_: Exception) { null } }
         // Before the outbox (1.4.4) the seq lived on its own: carried on, so the order holds.
-        return saved ?: Outbox(seq = p.getLong("seq", 0))
+        (saved ?: Outbox(seq = p.getLong("seq", 0))).also { cache = it }
     }
 
-    private fun save(ctx: Context, o: Outbox) {
-        // commit, not apply: the outbox is the event's only copy until the Data Layer has it.
-        prefs(ctx).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+    private fun writeOutbox(app: Context, o: Outbox, gen: Long) = synchronized(diskLock) {
+        if (gen <= writtenGen) return
+        prefs(app).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+        writtenGen = gen
+    }
+
+    private fun save(ctx: Context, o: Outbox, sync: Boolean = false) {
+        val app = ctx.applicationContext
+        cache = o
+        val gen = ++saveGen
         waiting.value = OutboxCore.waiting(o)
         val sets = OutboxCore.waitingSets(o)
         val changed = sets != waitingSets.value
         waitingSets.value = sets
         if (changed) WearStore.refreshSurfacesSoon()
+        // New events commit synchronously before send() returns; ack/sent/delivered stay off main.
+        // writeOutbox skips stale generations so an older async commit cannot overwrite a newer one.
+        if (sync) writeOutbox(app, o, gen)
+        else disk.launch { writeOutbox(app, o, gen) }
     }
 
-    private fun <T> edit(ctx: Context, fn: (Outbox) -> Pair<Outbox, T>): T = synchronized(this) {
-        val (o, out) = fn(load(ctx))
-        save(ctx, o)
+    private fun <T> edit(ctx: Context, sync: Boolean = false, fn: (Outbox) -> Pair<Outbox, T>): T = synchronized(this) {
+        val prev = cached(ctx)
+        val (o, out) = fn(prev)
+        if (o !== prev) save(ctx, o, sync)
         out
     }
 
@@ -65,7 +87,7 @@ object PhoneLink {
         // Every event says how far this watch's clock is off the phone's when it was made (protocol 2):
         // the phone moves its times onto its own clock. Resends keep it (the times are of that moment).
         val withOff = RestEvents.withOff(event, WearStore.clockOff())
-        val item = edit(app) { o -> OutboxCore.add(o, withOff) ?: (o to null) } ?: return
+        val item = edit(app, sync = true) { o -> OutboxCore.add(o, withOff) ?: (o to null) } ?: return
         io.launch { put(app, listOf(item)); refreshNear(app) }
     }
 
@@ -85,7 +107,7 @@ object PhoneLink {
     fun flush(ctx: Context, all: Boolean = false) {
         val app = ctx.applicationContext
         val now = System.currentTimeMillis()
-        val (items, box) = synchronized(this) { load(app).let { (if (all) OutboxCore.onReconnect(it, now) else OutboxCore.due(it, now)) to it } }
+        val (items, box) = synchronized(this) { cached(app).let { (if (all) OutboxCore.onReconnect(it, now) else OutboxCore.due(it, now)) to it } }
         waiting.value = OutboxCore.waiting(box)
         waitingSets.value = OutboxCore.waitingSets(box)
         if (items.isEmpty()) return
@@ -142,9 +164,11 @@ object PhoneLink {
         }
     }
 
-    /** Every 30 s while a workout runs or something waits (WearStore's idle loop): reach, and what is due. */
+    /** Every 30 s while a workout runs or something waits (WearStore's idle loop): reach (throttled when synced), and what is due. */
     fun upkeep(ctx: Context) {
-        refreshNear(ctx)
+        val now = System.currentTimeMillis()
+        val every = if (waiting.value > 0 || !WearStore.phoneNear.value) NEAR_WAITING_MS else NEAR_SYNCED_MS
+        if (now - lastNearAt >= every || now < lastNearAt) refreshNear(ctx)
         flush(ctx)
     }
 
@@ -153,6 +177,7 @@ object PhoneLink {
 
     /** Whether the phone is connected right now. */
     fun refreshNear(ctx: Context) {
+        lastNearAt = System.currentTimeMillis()
         val app = ctx.applicationContext
         io.launch {
             val near = nearForTest ?: try { Reach.phone(Wearable.getNodeClient(app).connectedNodes.await().size) } catch (_: Exception) { false }

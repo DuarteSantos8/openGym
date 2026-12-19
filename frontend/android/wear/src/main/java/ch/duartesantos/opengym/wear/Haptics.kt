@@ -1,6 +1,10 @@
 package ch.duartesantos.opengym.wear
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import android.os.VibrationEffect
@@ -94,11 +98,64 @@ object Haptics {
 }
 
 /**
- * Awake for a countdown (AwakePlan): a partial wake lock per countdown ("rest", "hold"), with its
- * own time limit, so one that is never released still ends. Nothing here throws.
+ * Awake for a countdown (AwakePlan): uses an exact alarm to wake ~12 s before the end and hold a
+ * partial wake lock only for that final window, falling back to a full-duration lock when exact
+ * alarms are denied. Every lock carries its own time limit. Nothing here throws.
  */
 object Awake {
+    const val EXTRA_NAME = "name"
+    const val EXTRA_ENDS_AT = "endsAt"
+    private const val PREF_LAST_ALARM = "lastIdleAlarmAt"
     private val locks = mutableMapOf<String, PowerManager.WakeLock>()
+    @Volatile private var lastIdleAlarmAt = -1L
+
+    private fun lastAlarmAt(ctx: Context): Long {
+        if (lastIdleAlarmAt < 0L) {
+            lastIdleAlarmAt = ctx.applicationContext.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).getLong(PREF_LAST_ALARM, 0L)
+        }
+        return lastIdleAlarmAt
+    }
+
+    /** Records that Android delivered an allow-while-idle alarm, consuming the ~9 min idle quota. */
+    fun noteAlarmFired(ctx: Context, at: Long) {
+        lastIdleAlarmAt = at
+        ctx.applicationContext.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).edit().putLong(PREF_LAST_ALARM, at).apply()
+    }
+
+    @RequiresApi(31)
+    private object Api31 {
+        fun canExact(am: AlarmManager): Boolean = am.canScheduleExactAlarms()
+    }
+
+    private fun alarmIntent(ctx: Context, name: String, endsAt: Long, flags: Int): PendingIntent? =
+        PendingIntent.getBroadcast(
+            ctx.applicationContext,
+            name.hashCode(),
+            Intent(ctx.applicationContext, WakeAlarmReceiver::class.java)
+                .putExtra(EXTRA_NAME, name)
+                .putExtra(EXTRA_ENDS_AT, endsAt),
+            flags or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    @Synchronized fun schedule(ctx: Context, name: String, endsAt: Long) {
+        release(name, ctx)
+        val now = System.currentTimeMillis()
+        if (AwakePlan.holdMs(endsAt, now) <= 0) return
+        val app = ctx.applicationContext
+        val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        val canExact = am != null && (Build.VERSION.SDK_INT < 31 || Api31.canExact(am))
+        val wakeAt = AwakePlan.alarmAt(endsAt, now, canExact, lastAlarmAt(app))
+        if (wakeAt != null && am != null) {
+            try {
+                val pi = alarmIntent(app, name, endsAt, PendingIntent.FLAG_UPDATE_CURRENT)
+                if (pi != null) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wakeAt, pi)
+                    return
+                }
+            } catch (_: Exception) { /* exact alarm revoked or unavailable: fall back to wake lock */ }
+        }
+        until(app, name, endsAt)
+    }
 
     @Synchronized fun until(ctx: Context, name: String, endsAt: Long) {
         release(name)
@@ -110,7 +167,29 @@ object Awake {
         } catch (_: Exception) {}
     }
 
-    @Synchronized fun release(name: String) {
+    @Synchronized fun release(name: String, ctx: Context? = null) {
         try { locks.remove(name)?.takeIf { it.isHeld }?.release() } catch (_: Exception) {}
+        if (ctx != null) cancelAlarm(ctx, name)
+    }
+
+    private fun cancelAlarm(ctx: Context, name: String) {
+        try {
+            val app = ctx.applicationContext
+            val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val pi = alarmIntent(app, name, 0L, PendingIntent.FLAG_NO_CREATE) ?: return
+            am.cancel(pi)
+            pi.cancel()
+        } catch (_: Exception) {}
+    }
+}
+
+/** Acquires the short wake lock and re-syncs the running countdown job after waking from doze. */
+class WakeAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val name = intent.getStringExtra(Awake.EXTRA_NAME) ?: return
+        val endsAt = intent.getLongExtra(Awake.EXTRA_ENDS_AT, 0L)
+        if (endsAt <= 0L) return
+        Awake.noteAlarmFired(ctx, System.currentTimeMillis())
+        if (WearStore.onWakeAlarm(name, endsAt)) Awake.until(ctx, name, endsAt)
     }
 }

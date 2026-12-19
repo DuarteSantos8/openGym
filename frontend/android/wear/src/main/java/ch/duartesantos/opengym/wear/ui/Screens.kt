@@ -289,10 +289,16 @@ fun StartScreen(s: ch.duartesantos.opengym.wear.SessionState) {
     val empty = today == null && others.isEmpty()
     // To the very top (scrollToItem centres the item: a tall Today card stood half under the clock).
     LaunchedEffect(empty) { if (!empty) list.scrollBy(-100_000f) }
-    val ctx = LocalContext.current
-    // Idle, nothing else looks at the link: check it every 30 s while this screen is up (stops when it leaves).
-    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); PhoneLink.refreshNear(ctx) } }
     val near by WearStore.phoneNear.collectAsState()
+    val waiting by PhoneLink.waiting.collectAsState()
+    val ctx = LocalContext.current
+    // While events wait, WearStore's idle loop already calls PhoneLink.upkeep every 30 s.
+    // When idle and synced, poll less often while connected and faster while away.
+    LaunchedEffect(near, waiting > 0) {
+        if (waiting > 0) return@LaunchedEffect
+        val everyMs = if (near) 120_000L else 30_000L
+        while (true) { kotlinx.coroutines.delay(everyMs); PhoneLink.refreshNear(ctx) }
+    }
     Box(Modifier.fillMaxSize()) {
     OgList(
         state = list, modifier = Modifier.fillMaxSize(),
@@ -810,7 +816,7 @@ private fun PlaceLine(e: Entry, ref: SetRef, fixing: Boolean, side: String?, par
         if (partner != null && !fixing) PartnerLine(partner, small = true)
         if (fixing && rest != null) {
             // The rest runs on while a set is fixed: its time stays in sight.
-            val now = rememberNow()
+            val now = rememberNow(paused = rest.pausedLeft != null)
             Text(clock(kotlin.math.ceil(rest.leftMs(now) / 1000.0).toLong()), color = a.accent, fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold, style = Og.Number)
         }
@@ -995,7 +1001,7 @@ fun RestView(rest: Rest) {
     val rated by WearStore.lastRated.collectAsState()
     val a = LocalAccent.current
     val dim = LocalAmbient.current
-    val now = rememberNow()
+    val now = rememberNow(paused = rest.pausedLeft != null)
     // Paused on the phone, the countdown stands (Rest.pausedLeft).
     val left = (rest.leftMs(now) / 1000.0).coerceAtLeast(0.0)
     val round = LocalRound.current
@@ -1035,9 +1041,11 @@ fun RestView(rest: Rest) {
             }
             if (s.settings.show?.rest != "plain") {
                 val p = rest.pausedLeft
-                // Paused: the bar stands where the phone's rest stands.
-                if (p != null) TimeBar(now - (rest.total * 1000L - p).coerceAtLeast(0), now + p, a.accent, Modifier.padding(horizontal = 8.dp))
-                else TimeBar(rest.startedAt, rest.endsAt, a.accent, Modifier.padding(horizontal = 8.dp))
+                // Paused: the bar stands where the phone's rest stands (independent of frozen `now` and Ambient changes).
+                if (p != null) {
+                    val f = (p / (rest.total * 1000f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    TimeBar(0L, 0L, a.accent, Modifier.padding(horizontal = 8.dp), pausedFraction = f)
+                } else TimeBar(rest.startedAt, rest.endsAt, a.accent, Modifier.padding(horizontal = 8.dp))
             }
             // −15, Skip, +15 mid-screen, where a round screen is widest. Always On hides them but keeps their place.
             Row(Modifier.fillMaxWidth().insideCircle(20.dp).alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1101,7 +1109,8 @@ private fun UpNext(roomy: Boolean) {
     // The workout's time (#1100), standing still while the phone has the workout paused.
     val time: @Composable () -> Unit = {
         WearStore.workoutStart()?.let { start ->
-            val now = rememberNow()
+            val paused = (w.pausedAt ?: 0.0) > 0
+            val now = rememberNow(paused = paused)
             val at = w.pausedAt?.takeIf { it > 0 }?.toLong() ?: now
             Text(clock(((at - start) / 1000).coerceAtLeast(0)), color = Og.Label2.copy(alpha = if (dim) 0.75f else 1f), fontSize = 12.sp,
                 fontWeight = FontWeight.Bold, style = Og.Number, maxLines = 1)
@@ -1403,18 +1412,20 @@ fun MetricsStack(onScreen: Boolean) {
 /** The whole workout's heart rate: its average as the big number, and the line of every reading. */
 @Composable
 private fun PulsePage() {
-    val readings by WearStore.readingCount.collectAsState()   // every reading draws it again, even an equal bpm
+    val stats by WearStore.hrStats.collectAsState()
     val dim = LocalAmbient.current
-    val samples = remember(readings) { WearStore.heartSamples() }
+    // Update immediately for the first 60 readings, then downsample at most every 5 s.
+    val sparkKey = if (stats.count <= 60) stats.count.toLong() else (stats.lastAt ?: 0L) / 5_000L
+    val points = remember(sparkKey) { WearStore.heartSparkline(60) }
     val round = LocalRound.current
     CapText { BoxWithConstraints(Modifier.fillMaxSize()) {
         val hero = ((maxHeight.value - 30f - (if (round) 26f else 12f)) * 0.3f).coerceIn(40f, 68f)  // below the 30 dp top padding, above the page dots, which a round screen's curve makes 26 dp
-        val range = Metrics.range(samples)
+        val range = stats.range
         val avail = maxWidth.value - (if (round) maxWidth.value * TopLine.ROUND_INSET else 10f) - 16f  // the column's inner width
         val pageW = maxWidth.value; val pageH = maxHeight.value
         Column(Modifier.fillMaxSize().padding(start = if (round) (maxWidth.value * TopLine.ROUND_INSET).dp else 10.dp, end = 16.dp, top = 30.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetricRow(Metrics.average(samples)?.toString() ?: "‒‒‒", stringResource(R.string.avg).uppercase(), G.HEART, hero, Og.Red)
+            MetricRow(stats.average?.toString() ?: "‒‒‒", stringResource(R.string.avg).uppercase(), G.HEART, hero, Og.Red)
             if (range != null) {
                 val hi = "${range.last}"; val lo = "${range.first}"
                 val maxL = stringResource(R.string.max).uppercase(); val minL = stringResource(R.string.min).uppercase()
@@ -1432,7 +1443,7 @@ private fun PulsePage() {
             // (it ran into the bezel at both bottom corners, Google Play's "Watch shapes" review 2026-12-11).
             val foot = if (round) pageH * 0.2f else 14f
             val endIn = if (round) (RoundEdge.inset(pageW, pageH, pageH - foot) + 4f - 16f).coerceAtLeast(0f) else 0f
-            Sparkline(Metrics.downsample(samples, 60), Og.Red.copy(alpha = if (dim) 0.75f else 1f), dot = !dim,
+            Sparkline(points, Og.Red.copy(alpha = if (dim) 0.75f else 1f), dot = !dim,
                 Modifier.fillMaxWidth().weight(1f).padding(end = endIn.dp, bottom = foot.dp))
         }
     } }
@@ -1611,14 +1622,15 @@ fun MetricsPage() {
     val kcal by WearStore.calories.collectAsState()
     val dim = LocalAmbient.current
     val w = s.workout ?: return
-    val now = rememberNow()
+    val paused = (w.pausedAt ?: 0.0) > 0
+    val now = rememberNow(paused = paused)
     // Only once Health Services measures them (not while another app records the workout), and the phone's switch is on.
     val showKcal = kcal != null && s.settings.show?.showKcal != false
     val start = WearStore.workoutStart() ?: now
     // Paused on the phone (#976): the clock stands at the pause.
     val at = w.pausedAt?.takeIf { it > 0 }?.toLong() ?: now
-    val (done, total) = SessionCore.progress(s)
-    val sum = SessionCore.summary(w, now.toDouble())
+    val (done, total) = remember(w) { SessionCore.progress(s) }
+    val sum = remember(w) { SessionCore.summary(w, 0.0) }
     val locale = LocalConfiguration.current.locales[0]
     val round = LocalRound.current
     CapText { BoxWithConstraints(Modifier.fillMaxSize()) {

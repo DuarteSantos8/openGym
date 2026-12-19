@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.draw.alpha
@@ -346,39 +348,73 @@ fun adjustActions(onAdjust: ((Int) -> Unit)?): List<CustomAccessibilityAction>? 
     return listOf(CustomAccessibilityAction(more) { onAdjust(1); true }, CustomAccessibilityAction(less) { onAdjust(-1); true })
 }
 
-/** A clock that ticks: four times a second awake, once a second in Always On. */
+/** A clock that ticks on second boundaries (1 Hz), paused in Always On or when paused. */
 @Composable
-fun rememberNow(fast: Boolean = false): Long {
+fun rememberNow(paused: Boolean = false): Long {
     val dim = LocalAmbient.current
-    val now by produceState(System.currentTimeMillis(), dim, fast) {
-        while (true) { value = System.currentTimeMillis(); delay(if (dim) 1000L else if (fast) 33L else 250L) }
+    val now by produceState(System.currentTimeMillis(), dim, paused) {
+        if (dim || paused) { value = System.currentTimeMillis(); return@produceState }
+        while (true) {
+            val t = System.currentTimeMillis()
+            value = t
+            delay(1000L - (t % 1000L))
+        }
     }
     return now
 }
 
-/** A bar that empties from `start` to `end`. */
+/** Keeps wall-clock countdown progress at 1x even when "Remove animations" sets scale to 0. */
+internal object RealTimeScale : MotionDurationScale {
+    override val scaleFactor: Float = 1f
+}
+
+/** A bar that empties from `start` to `end` in the draw phase (0 recompositions per frame). */
 @Composable
-fun TimeBar(start: Long, end: Long, color: Color, modifier: Modifier = Modifier) {
-    val now = rememberNow()
-    val left = ch.duartesantos.opengym.wear.RestMath.left(start, end, now)
+fun TimeBar(start: Long, end: Long, color: Color, modifier: Modifier = Modifier, pausedFraction: Float? = null) {
     val dim = LocalAmbient.current
-    Box(modifier.height(5.dp).fillMaxWidth().clip(CircleShape).background(Og.Surface2)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(left).clip(CircleShape).background(color.copy(alpha = if (dim) 0.6f else 1f)))
+    val initial = pausedFraction ?: ch.duartesantos.opengym.wear.RestMath.left(start, end, System.currentTimeMillis())
+    val progress = remember { Animatable(initial) }
+    androidx.compose.runtime.LaunchedEffect(start, end, dim, pausedFraction) {
+        if (pausedFraction != null) {
+            progress.snapTo(pausedFraction)
+            return@LaunchedEffect
+        }
+        val now = System.currentTimeMillis()
+        val cur = ch.duartesantos.opengym.wear.RestMath.left(start, end, now)
+        progress.snapTo(cur)
+        if (!dim && end > now && cur > 0f) {
+            withContext(RealTimeScale) {
+                progress.animateTo(0f, tween((end - now).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing))
+            }
+        }
+    }
+    val fill = color.copy(alpha = if (dim) 0.6f else 1f)
+    Canvas(modifier.height(5.dp).fillMaxWidth()) {
+        val r = androidx.compose.ui.geometry.CornerRadius(size.height / 2f, size.height / 2f)
+        drawRoundRect(Og.Surface2, cornerRadius = r)
+        val w = size.width * progress.value.coerceIn(0f, 1f)
+        if (w > 0f) drawRoundRect(fill, size = Size(w, size.height), cornerRadius = r)
     }
 }
 
-/** A ring: the track, and the part of it that is left. */
+/** A ring driven by a draw-phase fraction lambda: the track, and the part of it that is left. */
 @Composable
-fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, stroke: Dp = 7.dp) {
+fun Ring(fraction: () -> Float, color: Color, modifier: Modifier = Modifier, stroke: Dp = 7.dp) {
     Canvas(modifier) {
         val px = stroke.toPx()
         val inset = px / 2 + 2
         val sz = Size(size.width - inset * 2, size.height - inset * 2)
         val tl = Offset(inset, inset)
         drawArc(Og.Surface2, 0f, 360f, false, tl, sz, style = Stroke(px))
-        if (fraction > 0f) drawArc(color, -90f, 360f * fraction.coerceIn(0f, 1f), false, tl, sz, style = Stroke(px, cap = StrokeCap.Round))
+        val f = fraction().coerceIn(0f, 1f)
+        if (f > 0f) drawArc(color, -90f, 360f * f, false, tl, sz, style = Stroke(px, cap = StrokeCap.Round))
     }
 }
+
+/** A ring: the track, and the part of it that is left. */
+@Composable
+fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, stroke: Dp = 7.dp) =
+    Ring({ fraction }, color, modifier, stroke)
 
 /* ---------- the sync status ---------- */
 

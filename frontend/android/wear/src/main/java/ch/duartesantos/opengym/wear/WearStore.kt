@@ -74,9 +74,6 @@ object WearStore {
     val summary: StateFlow<WorkoutSummary?> = _summary
     private val _heartRate = MutableStateFlow<Int?>(null)
     val heartRate: StateFlow<Int?> = _heartRate
-    // heartRate skips equal values; this counts every reading so the Pulse page redraws on each
-    private val _readingCount = MutableStateFlow(0)
-    val readingCount: StateFlow<Int> = _readingCount
     /** Whether the phone is connected right now. */
     val phoneNear = MutableStateFlow(true)
 
@@ -108,8 +105,11 @@ object WearStore {
     /** Always On (wrist down): outlines, nothing moves (MainActivity's AmbientLifecycleObserver). */
     val ambient = MutableStateFlow(false)
 
-    // Heart-rate readings since the workout started, for a set's avg/max and the summary's.
+    // Heart-rate readings since the workout started, for a set's avg/max, sparkline, and the summary's.
     private val readings = ArrayDeque<Pair<Long, Int>>()
+    private val heartStats = HeartStats()
+    private val _hrStats = MutableStateFlow(HrSnapshot())
+    val hrStats: StateFlow<HrSnapshot> = _hrStats
     private var setFrom = 0L
     private var seenAt = 0L
     /** The last change to the running workout, made here or from the phone (the Apple Watch's activityAt). */
@@ -168,7 +168,9 @@ object WearStore {
         // A workout restored from yesterday, never finished: the sensor waits for something to happen in it.
         sensorsResting = SensorPlan.idle(_state.value.workout, null, now().toDouble(), busy = _rest.value != null)
         loadTargets()
-        watchIdle()
+        heartStats.reset(currentMaxHr())
+        syncIdleLoop()
+        scope.launch { PhoneLink.waiting.collect { syncIdleLoop() } }
     }
 
     val lang: String? get() = _state.value.settings.lang
@@ -248,13 +250,13 @@ object WearStore {
             val discarded = snap.discarded?.contains(gone.id) == true
             _summary.value = if (discarded) null else SessionCore.summary(gone, now().toDouble(), endedOnPhone = true, hr = hrOf(0), kcal = _calories.value)
             stopHold(); stopHoldCount(); stopRest(); closeFix()
-            readings.clear()
+            clearReadings()
         }
         if (gone?.id != after.workout?.id && after.workout != null) {
             // Another workout: the last one's rest ends here, and its stamp with it (protocol 2, rule 2).
             if (gone != null) { closeRest(now()); stopRest() }
             noteRestAt(0.0, after.workout.id)
-            readings.clear(); setFrom = now(); seenAt = now(); _summary.value = null; restAfter = null
+            clearReadings(); setFrom = now(); seenAt = now(); _summary.value = null; restAfter = null
             kcal.switchTo(after.workout.id); _calories.value = null
             picked.clear(); closeFix(); page.value = Page.SET; lastLogged.value = null; lastSide = null
         }
@@ -268,6 +270,8 @@ object WearStore {
         val echo = echoOf != null && snap.acked?.contains(echoOf) == true
         if (echo) echoOf = null
         val ownWorkout = active != null && after.workout?.id == active.id
+        // Commit settings before following/arming the rest so armRest and autoHoldIfDue see them.
+        commit(after)
         // Protocol 2: one rest, followed when the phone's change is newer than this watch's (RestFollow).
         val follow = if (ownWorkout) RestFollow.of(active!!, restAtFor(after.workout?.id), off,
             _rest.value?.takeIf { it.pausedLeft == null }?.endsAt, _rest.value?.pausedLeft) else RestFollow.Legacy
@@ -286,7 +290,7 @@ object WearStore {
             RestFollow.Ignore -> {}
             RestFollow.Legacy -> legacyRest(snap, after, phoneRest, echo)
         }
-        commit(after)
+        if (heartStats.syncMaxHr(currentMaxHr(), readings)) _hrStats.value = heartStats.snapshot()
         // The phone logged the set a hold (or its 3-2-1) here runs for: this one ends with it, unlogged.
         // Then the next timed set may be due its own 3-2-1, which the rest's end could not start before this.
         if (holdFor?.openIn(after) == false) { stopHold(); stopHoldCount(); autoHoldIfDue() }
@@ -648,7 +652,7 @@ object WearStore {
         val at = now()
         val (s1, event) = SessionCore.start(_state.value, session, "watch-" + UUID.randomUUID(), at.toDouble(), UUID.randomUUID().toString(), bw)
         PhoneLink.send(app, event)
-        readings.clear()
+        clearReadings()
         setFrom = at; seenAt = at; idleSnooze = 0
         picked.clear()
         _summary.value = null
@@ -694,7 +698,7 @@ object WearStore {
 
     private fun endAll() {
         stopHoldCount(); stopHold(); stopRest(); closeFix()
-        readings.clear()
+        clearReadings()
         lowerIdle()
         lastLogged.value = null
         page.value = Page.SET
@@ -739,7 +743,7 @@ object WearStore {
     fun stopRest() {
         restJob?.cancel()
         _rest.value = null
-        Awake.release(REST)
+        Awake.release(REST, app)
         prefs.edit().remove("restEndsAt").remove("restPausedLeft").apply()
         ackRestOver()
     }
@@ -748,7 +752,7 @@ object WearStore {
     private fun pauseRest(leftMs: Long) {
         restJob?.cancel()
         ackRestOver()
-        Awake.release(REST)
+        Awake.release(REST, app)
         val total = _rest.value?.total ?: (leftMs / 1000).toInt().coerceAtLeast(1)
         val r = Rest(now() + leftMs, total, startedAt = _rest.value?.startedAt ?: (now() + leftMs - total * 1000L), pausedLeft = leftMs, shift = _rest.value?.shift ?: 0)
         _rest.value = r
@@ -761,8 +765,14 @@ object WearStore {
         ackRestOver()                              // a new rest (from the phone too) ends the last one's second buzz
         _rest.value = r
         prefs.edit().putLong("restEndsAt", r.endsAt).putInt("restTotal", r.total).remove("restPausedLeft").apply()
-        // Awake until the buzz: with the screen off the watch sleeps, and the rest's end came late (AwakePlan).
-        Awake.until(app, REST, r.endsAt)
+        // Wake by exact alarm ~12 s before the end (or fall back to lock) only if buzzing or auto-holding.
+        if (AwakePlan.needsWake(buzz(), _state.value.settings.autoHolds == true)) Awake.schedule(app, REST, r.endsAt)
+        else Awake.release(REST, app)
+        launchRestJob(r)
+    }
+
+    private fun launchRestJob(r: Rest) {
+        restJob?.cancel()
         restJob = scope.launch {
             val soon = r.endsAt - 10_000 - now()
             if (soon > 0 && r.total >= 30) { delay(soon); if (buzz()) Haptics.restSoon(app) }
@@ -771,7 +781,8 @@ object WearStore {
                 val at = r.endsAt - left * 1000L
                 if (r.total > left + 1 && at > now()) { delay(at - now()); if (buzz()) Haptics.restCount(app) }
             }
-            delay((r.endsAt - now()).coerceAtLeast(0))
+            val leftEnd = r.endsAt - now()
+            if (leftEnd > 0) delay(leftEnd)
             if (buzz()) {
                 Haptics.restOver(app)
                 // Once more after a few seconds if nobody reacts (a set, a skip, a hold), as on the Apple Watch.
@@ -782,7 +793,7 @@ object WearStore {
                 }
             }
             _rest.value = null
-            Awake.release(REST)
+            Awake.release(REST, app)
             prefs.edit().remove("restEndsAt").apply()
             // The rest is part of no set: its heart rate goes to the set before it, the next set's counts from here.
             closeRest(now())
@@ -816,8 +827,12 @@ object WearStore {
         val end = start + (seconds * 1000).toLong()
         _hold.value = Hold(start, end)
         holdFor = HoldSet(entryIndex, si, e.sets[si].sideUp, e.sets[si].sid, draft.value.w)
-        Awake.until(app, HOLD, end)
+        Awake.schedule(app, HOLD, end)
         Haptics.start(app)
+        launchHoldJob(end, seconds)
+    }
+
+    private fun launchHoldJob(end: Long, seconds: Double) {
         holdJob?.cancel()
         holdJob = scope.launch {
             // The last three seconds, one click each, so the wrist knows without a look.
@@ -825,11 +840,30 @@ object WearStore {
                 val at = end - left * 1000L
                 if (seconds > left + 1 && at > now()) { delay(at - now()); Haptics.count(app) }
             }
-            delay((end - now()).coerceAtLeast(0))
+            val leftEnd = end - now()
+            if (leftEnd > 0) delay(leftEnd)
             // Time's up gets the rest end's strong buzz, not a light tick: a plank ends with the
             // arm on the floor and the screen out of sight (Discord, 12-2026).
             if (buzz()) Haptics.restOver(app)
             endHold(early = false)
+        }
+    }
+
+    /** Re-syncs the coroutine timer to wall-clock time after the exact wake alarm fires. */
+    fun onWakeAlarm(name: String, endsAt: Long): Boolean {
+        if (!::app.isInitialized) return false
+        return when (name) {
+            REST -> {
+                val r = _rest.value?.takeIf { it.pausedLeft == null && it.endsAt == endsAt } ?: return false
+                launchRestJob(r)
+                true
+            }
+            HOLD -> {
+                val h = _hold.value?.takeIf { it.endsAt == endsAt } ?: return false
+                launchHoldJob(h.endsAt, (h.endsAt - h.startedAt) / 1000.0)
+                true
+            }
+            else -> false
         }
     }
 
@@ -844,7 +878,7 @@ object WearStore {
         if (lasted >= 1 && !gone) completeSet(heldFor = lasted, held = held, heldW = heldW)
     }
 
-    fun stopHold() { holdJob?.cancel(); _hold.value = null; holdFor = null; if (::app.isInitialized) Awake.release(HOLD) }
+    fun stopHold() { holdJob?.cancel(); _hold.value = null; holdFor = null; if (::app.isInitialized) Awake.release(HOLD, app) }
 
     private const val REST = "rest"
     private const val REST_AGAIN = "restAgain"
@@ -886,17 +920,22 @@ object WearStore {
         if (askDone.value) askDone.value = false
     }
 
-    /** Checked every 30 s: "All done?" after 20 minutes without a set (asked, never ended here). */
-    private fun watchIdle() {
-        idleJob?.cancel()
+    /** Runs only while a workout runs or events wait in the outbox. */
+    private fun syncIdleLoop() {
+        if (!::app.isInitialized) return
+        if (!Reach.upkeep(_state.value.workout != null, PhoneLink.waiting.value)) {
+            idleJob?.cancel()
+            idleJob = null
+            return
+        }
+        if (idleJob?.isActive == true) return
         idleJob = scope.launch {
-            while (isActive) {
+            while (isActive && Reach.upkeep(_state.value.workout != null, PhoneLink.waiting.value)) {
                 checkIdle()
-                // The link looked after while it matters: whether the phone is in reach (it walked
-                // off, it came back), and what is due goes out again (OutboxCore.due).
-                if (Reach.upkeep(_state.value.workout != null, PhoneLink.waiting.value)) PhoneLink.upkeep(app)
+                PhoneLink.upkeep(app)
                 delay(30_000)
             }
+            idleJob = null
         }
     }
 
@@ -966,19 +1005,34 @@ object WearStore {
 
     /* ---------- heart rate (WorkoutService) ---------- */
 
+    private fun currentMaxHr(): Double? =
+        Metrics.age(_state.value.settings.birthYear, java.time.Year.now().value)?.let(Metrics::maxHeartRate)
+
+    private fun clearReadings() {
+        readings.clear()
+        heartStats.reset(currentMaxHr())
+        _hrStats.value = heartStats.snapshot()
+    }
+
     fun onHeartRate(bpm: Int, at: Long = now()) {
         if (bpm !in 25..250) return
         _heartRate.value = bpm
         readings.addLast(at to bpm)
-        while (readings.size > 20_000) readings.removeFirst()
-        _readingCount.value++
+        // Batch eviction keeps readings capped at 20,000 while keeping heartStats exact with rare rebuilds.
+        if (readings.size > 20_000) {
+            while (readings.size > 19_500) readings.removeFirst()
+            heartStats.rebuild(currentMaxHr(), readings)
+        } else {
+            heartStats.add(at, bpm)
+        }
+        _hrStats.value = heartStats.snapshot()
     }
 
     // The calories stay with the workout: an exercise restarted mid-workout adds to them (KcalCount).
     fun clearHeartRate() { _heartRate.value = null }
 
-    /** The workout's heart-rate readings so far (time, bpm), for the Pulse page. */
-    fun heartSamples(): List<Pair<Long, Int>> = readings.toList()
+    /** Downsampled heart-rate line for the Pulse page sparkline. */
+    fun heartSparkline(n: Int): List<Pair<Double, Double>> = Metrics.downsample(readings.toList(), n)
 
     private val kcal = KcalCount()
     private val _calories = MutableStateFlow<Double?>(null)
@@ -1038,9 +1092,13 @@ object WearStore {
 
     /** avg and max of the readings from `from` up to `to` (ms), or null without any (the phone's sanitizeHr shape). */
     private fun hrOf(from: Long, to: Long = Long.MAX_VALUE): Pair<Int, Int>? {
-        val xs = readings.filter { it.first in from..to }.map { it.second }
-        if (xs.isEmpty()) return null
-        return xs.average().roundToInt() to xs.max()
+        var sum = 0L; var n = 0; var mx = 0
+        for (r in readings) {
+            if (r.first < from || r.first > to) continue
+            sum += r.second; n++
+            if (r.second > mx) mx = r.second
+        }
+        return if (n == 0) null else Math.round(sum.toDouble() / n).toInt() to mx
     }
 
     /* ---------- saving and telling the rest of the watch ---------- */
@@ -1048,14 +1106,24 @@ object WearStore {
     private fun commit(s: SessionState) {
         val had = _state.value.workout != null
         val wasId = _state.value.workout?.id
+        val wasWake = AwakePlan.needsWake(buzz(), _state.value.settings.autoHolds == true)
         // Any change to the running workout, a tap here or an edit on the phone, is the workout going on.
         // The phone walking out of the gym is not: it would hide "Looks like you left the gym".
         if (s.workout != null && s.workout.copy(leftGymAt = null) != _state.value.workout?.copy(leftGymAt = null)) {
             activityAt = now(); sensorsResting = false
         }
         _state.value = s
+        val nowWake = AwakePlan.needsWake(buzz(), s.settings.autoHolds == true)
+        if (wasWake != nowWake) {
+            _rest.value?.takeIf { it.pausedLeft == null }?.let { r ->
+                if (nowWake) Awake.schedule(app, REST, r.endsAt)
+                else Awake.release(REST, app)
+            }
+        }
         if (wasId != s.workout?.id) dropStaleStills(s.workout?.id)
         prefs.edit().putString("state", WireJson.encodeToString(SessionState.serializer(), s)).apply()
+        if (s.workout == null) lowerIdle()
+        syncIdleLoop()
         if (had != (s.workout != null) || s.workout != null) WorkoutService.sync(app)
         refreshSurfacesSoon()
     }
