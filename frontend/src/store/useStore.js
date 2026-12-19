@@ -719,6 +719,8 @@ export const useStore = create((set, get) => {
     if (hasData(S)) keepAside(S, t('This device, before signing in'), staleUid).catch(() => {})
     return true
   }
+  const UNSET = Symbol()
+  let lastCustomEx = UNSET, lastExAliases = UNSET, lastExShownName = UNSET
   const persist = (S, push = true, stamp = true) => {
     if (sandbox) { set({ S }); return }
     if (refuseStale(S)) return
@@ -731,8 +733,12 @@ export const useStore = create((set, get) => {
     // custom exercises marked as such (#378): one stored without the flag by an older plan import
     // goes out with it on the next push, without a stamp of its own (healCustomEx).
     S.customEx = healCustomEx(S.customEx)
-    registerCustom(S.customEx)
-    registerExerciseAliases(S.exAliases, S.exShownName)
+    if (S.customEx !== lastCustomEx) { registerCustom(S.customEx); lastCustomEx = S.customEx }
+    if (S.exAliases !== lastExAliases || S.exShownName !== lastExShownName) {
+      registerExerciseAliases(S.exAliases, S.exShownName)
+      lastExAliases = S.exAliases
+      lastExShownName = S.exShownName
+    }
     // A refused write used to take the change with it — Finish looked like it simply did
     // nothing. The copy is kept in memory either way and marked as owed to the server, so a
     // signed-in device still gets it there; and it is said out loud once, because a change that
@@ -1632,13 +1638,14 @@ export const useStore = create((set, get) => {
       for (const k of ['deleted', 'edited']) if (S[k] && typeof S[k] === 'object' && S[k] === prev[k]) S[k] = clone(S[k])
       // Equipment per gym (#808): the active gym's plates, dumbbells, bars and stacks are kept in
       // step with its profile, whichever side this change (or a sync before it) touched.
-      const now = Math.max(Date.now(), highestStamp(prev) + 1)
+      const prevMax = highestStamp(prev)
+      const now = Math.max(Date.now(), prevMax + 1)
       syncGymInventory(S, prev, now)
       // What the change removed, and which routines, workouts, settings and plan days it touched,
       // each with one time that comes after every stamp the copy already carries: a conflict then
       // keeps a removal and the edit made last, even from a device whose clock runs behind
       // (lib/sync-merge.js stampChange).
-      S._ts = stampChange(prev, S, now)
+      S._ts = stampChange(prev, S, now, prevMax)
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
       persist(S, push)
       // A photo or video added to a workout is a change worth the day's backup too: the one
