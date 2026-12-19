@@ -3,6 +3,10 @@
 openGym is two small containers (a web server and an API) plus a folder of your data.
 This guide takes you from "just cloned it" to "using it from my phone over the internet".
 
+> **New here?** [Get started](GET_STARTED.md) is the short version: no clone, and three paths
+> (this computer, your phone with Tailscale, your own domain) of a few steps each. This page is
+> the full reference behind it.
+
 **On this page**
 
 1. [Run it locally](#1-run-it-locally-5-minutes) — five minutes, nothing else needed

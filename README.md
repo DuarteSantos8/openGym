@@ -144,22 +144,24 @@ The full list of what changed release by release is in the [changelog](CHANGELOG
 
 ## Quick start
 
-You need [Docker](https://docs.docker.com/get-docker/) with Compose.
+You need [Docker](https://docs.docker.com/get-docker/). No clone needed:
 
 ```bash
-git clone https://github.com/DuarteSantos8/openGym
-cd openGym
-cp .env.example .env
-docker compose pull      # prebuilt images, amd64 + arm64 (skip this to build from source)
+mkdir opengym && cd opengym
+curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
 docker compose up -d
 ```
 
 Open <http://localhost:8080>, tap **Create profile**, and you're in. The exercise animations are
 part of the image, so there's nothing else to download.
 
-To reach it from your phone with passkeys you need HTTPS on a domain; that's a two-line change in
-`.env`. The [self-hosting guide](docs/SELF_HOSTING.md) walks through Cloudflare Tunnel, Caddy,
-Traefik and nginx, and there are separate guides for
+**On your phone:** passkeys need HTTPS on a real hostname. [Get started](docs/GET_STARTED.md) has
+three short paths: this computer only, your phone with Tailscale (free, no domain), or your own
+domain.
+
+Building from source works too: clone the repository, `cp .env.example .env`, then
+`docker compose up -d --build`. The [self-hosting guide](docs/SELF_HOSTING.md) is the full
+reference: Cloudflare Tunnel, Caddy, Traefik and nginx, and there are separate guides for
 [HTTPS on a LAN](docs/SELF_HOSTING_HTTPS.md), [a Mac with Tailscale](docs/SELF_HOSTING_MAC.md) and [Kubernetes](docs/SELF_HOSTING_KUBERNETES.md).
 
 > [!NOTE]

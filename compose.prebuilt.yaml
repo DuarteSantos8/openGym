@@ -1,0 +1,45 @@
+# openGym from the prebuilt images, with nothing else from this repository: no clone, no build.
+# docs/GET_STARTED.md uses it:
+#
+#   mkdir opengym && cd opengym
+#   curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
+#   docker compose up -d
+#
+# Then open http://localhost:8080. Your data is in ./data next to this file: back that folder up.
+#
+# Settings go in a .env file beside it, and none is needed to start. For your phone, set the
+# hostname passkeys are bound to (docs/GET_STARTED.md says how to get one):
+#
+#   RP_ID=gym.example.com
+#   ORIGIN=https://gym.example.com
+#
+# Every other setting is in docs/SELF_HOSTING.md and the repository's .env.example. The .env
+# being optional needs Docker Compose 2.24 or newer (`docker compose version`); on an older one,
+# create an empty .env first. To build from source instead, clone the repository and use its
+# docker-compose.yml.
+name: opengym
+services:
+  api:
+    image: ghcr.io/duartesantos8/opengym-api:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATA_DIR=/data
+      - PORT=${PORT:-3000}
+      - TRUST_PROXY=${TRUST_PROXY:-1}
+    volumes:
+      - ./data:/data    # profiles, passkeys, every workout: BACK THIS UP
+  web:
+    image: ghcr.io/duartesantos8/opengym-web:latest
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "${WEB_PORT:-8080}:${NGINX_PORT:-80}"
+    environment:
+      - NGINX_PORT=${NGINX_PORT:-80}
+      - PORT=${PORT:-3000}
+      - BASE_PATH=${BASE_PATH:-}
