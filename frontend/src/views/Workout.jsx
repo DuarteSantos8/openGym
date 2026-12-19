@@ -2060,25 +2060,28 @@ function ActiveWorkout() {
   // One-tap "You often add" from the finish sheet: after the current unit, with the same
   // prescription quick-add uses. Nothing is written to the routine here; the finish summary still
   // offers that (#592).
-  const addExtraExercise = id => {
-    if (!id || A.entries.some(e => e.id === id)) return
-    const curEntry = A.entries[A.cur]
-    const curRid = curEntry?.rid
-    const routine = curRid ? S.routines.find(r => r.id === curRid) : null
-    // A suggestion added into a deload or rehab block stays out of progression, exactly as an
-    // exercise added there through the picker does. An exercise's own noProg is not inherited;
-    // joinSessionNoProg below carries the session-wide one.
-    const noProg = !!routine && builtOutOfProgression(curEntry, routine)
-    const cfg = !routine
-      ? freestyleConfig(sessionHistory(S), { id, ...pickedExerciseConfig(id, undefined, S) })
-      : pickedExerciseConfig(id, undefined, S)
+  const addExtraExercise = (id, sessionId) => {
+    if (!id) return
     if (focusMode) focusPointerEpoch.current++
     update(s => {
-      const before = s.active.entries.slice()
+      const active = s.active
+      if (!active || active.backfill || active.id !== sessionId) return
+      if (active.entries.some(e => e.id === id)) return
+      // A Lock Screen Prev or another tab can move the cursor while the sheet is open. Read the
+      // current unit, its routine and progression flag at the tap, so placement and ownership
+      // always describe the same block, and never write into a successor or backfill workout.
+      const curEntry = active.entries[active.cur]
+      const curRid = curEntry?.rid
+      const routine = curRid ? s.routines.find(r => r.id === curRid) : null
+      const noProg = !!routine && builtOutOfProgression(curEntry, routine)
+      const cfg = !routine
+        ? freestyleConfig(sessionHistory(s), { id, ...pickedExerciseConfig(id, undefined, s) })
+        : pickedExerciseConfig(id, undefined, s)
+      const before = active.entries.slice()
       const built = buildSessionEntry(s, id, cfg, routine, curEntry)
-      const insertAt = insertionIndexAfterCurrentUnit(supersetUnits(before), s.active.cur, before.length)
-      s.active.entries.splice(insertAt, 0, joinSessionNoProg(s.active, { id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) }))
-      s.active.cur = insertAt
+      const insertAt = insertionIndexAfterCurrentUnit(supersetUnits(before), active.cur, before.length)
+      active.entries.splice(insertAt, 0, joinSessionNoProg(active, { id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) }))
+      active.cur = insertAt
       useUI.getState().shiftRestOwner(insertAt, 1)
     })
   }
@@ -2088,7 +2091,7 @@ function ActiveWorkout() {
     workoutCompleteSheet({
       backfill,
       extras: backfill ? undefined : extrasFor(live, { exclude: (live?.active?.entries || []).map(e => e.id) }),
-      onAdd: addExtraExercise,
+      onAdd: id => addExtraExercise(id, live?.active?.id),
     })
   }
   // Ending the session without saving it, from the Finish sheet only. It used to end the header ⋯

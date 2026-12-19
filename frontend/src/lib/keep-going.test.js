@@ -56,3 +56,12 @@ describe('extra exercise suggestions: retired plans and warm-ups', () => {
   })
 })
 
+describe('extra exercise suggestions: entries explicitly marked extra', () => {
+  it('counts a completed extra: true entry even when the linked routine now has that exercise', () => {
+    const routines = [{ id: 'push', ex: [{ id: 'dip' }] }]
+    const st = S(routines)
+    st.workouts = [w('2026-12-04', ['push'], [{ id: 'dip', rid: 'push', extra: true, sets: tick() }])]
+    expect(extrasFor(st)).toEqual([{ id: 'dip', n: 1, last: Date.parse('2026-12-04T12:00:00') }])
+  })
+})
+

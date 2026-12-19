@@ -32,7 +32,7 @@ export function extrasFor(S, { exclude = [], limit = 3 } = {}) {
       // A finished warm-up is still warming up, not an extra exercise the lifter chose to add.
       if (!(e.sets || []).some(x => !isWarmupRow(x) && hasCompletedWork(x))) continue
       if (!EXIDX[id] && !custom.has(id)) continue
-      if (plans.some(r => (r.ex || []).some(x => x?.id === id))) continue
+      if (e.extra !== true && plans.some(r => (r.ex || []).some(x => x?.id === id))) continue
       seen.add(id)
       const hit = found.get(id) || { id, n: 0, last: 0 }
       hit.n += 1
