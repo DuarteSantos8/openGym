@@ -177,18 +177,34 @@ describe('a Cloudflare Access token that could not be read', () => {
 
 describe('Cloudflare Access saying no', () => {
   const resp = (status, body, headers = {}) => Object.assign(new Response(body, { status, headers }), {})
-  it('a 403 from the Cloudflare edge that is not openGym JSON has its own message', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => resp(403, '<html>Forbidden</html>', { 'cf-ray': '8abc-ZRH', 'content-type': 'text/html' })))
+  const edge403 = () => vi.fn(async () => resp(403, '<html>Forbidden</html>', { 'cf-ray': '8abc-ZRH', 'content-type': 'text/html' }))
+  it('a 403 from the Cloudflare edge to a request with a service token has its own message', async () => {
+    await saveCfAccess({ clientId: 'id', clientSecret: 'secret', server: GYM })
+    vi.stubGlobal('fetch', edge403())
     setRemoteAuth(GYM, 'TOKEN')
     const e = await api('/api/data/rev').catch(x => x)
     expect(e.code).toBe('cf-access')
     expect(e.status).toBe(403)
   })
+  // cf-ray is on every answer through Cloudflare: a WAF rule or the proxy behind it saying no is
+  // not Access, when no Access token went along (#2078).
+  it('the same 403 to a request without a service token is a plain refusal, not Access', async () => {
+    vi.stubGlobal('fetch', edge403())
+    setRemoteAuth(GYM, 'TOKEN')
+    const e = await api('/api/data/rev').catch(x => x)
+    expect(e.code).not.toBe('cf-access')
+    expect(e.status).toBe(403)
+  })
   it('openGym\'s own 401 behind Cloudflare stays a refusal of the device', () => {
     const r = resp(401, '', { 'cf-ray': '1' })
-    expect(cfAccessRefusal(r, { error: 'not signed in' })).toBe(false)
-    expect(cfAccessRefusal(r, null)).toBe(true)
+    expect(cfAccessRefusal(r, { error: 'not signed in' }, true)).toBe(false)
+    expect(cfAccessRefusal(r, null, true)).toBe(true)
+    expect(cfAccessRefusal(r, null)).toBe(false)
     expect(cfAccessRefusal(Object.assign(resp(200, ''), { url: 'https://team.cloudflareaccess.com/cdn-cgi/access/login/gym' }), null)).toBe(true)
-    expect(cfAccessRefusal(resp(500, '', { 'cf-ray': '1' }), null)).toBe(false)
+    expect(cfAccessRefusal(resp(500, '', { 'cf-ray': '1' }), null, true)).toBe(false)
+  })
+  it('Access\'s own markers count with or without a service token', () => {
+    expect(cfAccessRefusal(resp(403, '', { 'cf-access-domain': 'gym.example.com' }), null)).toBe(true)
+    expect(cfAccessRefusal(resp(401, '', { 'www-authenticate': 'Bearer realm="team.cloudflareaccess.com"' }), null)).toBe(true)
   })
 })
