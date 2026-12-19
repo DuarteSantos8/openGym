@@ -1907,10 +1907,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{flex:1.1}
 .setrow.eff3 .effcell,.sethead.eff3 .eff-sp{flex:.7 1 0}
 .setrow.eff3 .stp.w button,.setrow.eff3 .stp.r button{width:26px}
-.setrow.eff3 .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
 /* A row with no third column (a timed hold, a carry by distance, cardio without an incline) takes the
    effort rows' size in a profile that rates effort: at 17 px a weighted carry read 3 px bigger than the rep cards around it. */
-.setrow.effort-on .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
+.setrow.eff3 .stp .num,.setrow.effort-on .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
 /* the same reserved widths as a plain row's, at the smaller font */
 .setrow.eff3 .stp.w,.sethead.eff3 .w-sp{--num:calc(41px * var(--num-k))}
 .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{--num:calc(30px * var(--num-k))}
@@ -2093,6 +2092,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
      tick) and was 15 px over at 320 px with the full-size floors: seconds ("120") and the load
      ("102.5") at the 14 px size and 16 px button floors, as an effort row does. */
   .setrow.timed .stp .num{font-size:.875rem}
+  /* with effort rated, capped like the effort rows' numbers, or Largest text reads 19.6 px beside their 15.7 */
+  .setrow.timed.effort-on .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
   .setrow.timed .stp.w,.sethead.timed .w-sp{--num:30px}
   .setrow.timed .stp.r,.sethead.timed .r-sp{--num:41px}
   .setrow.timed .stp.w:not(.plain),.setrow.timed .stp.r:not(.plain),.sethead.timed:not(.plain) .w-sp,.sethead.timed:not(.plain) .r-sp{--btn-floor:16px}
