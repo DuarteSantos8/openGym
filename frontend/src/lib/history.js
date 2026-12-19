@@ -1014,7 +1014,7 @@ export const countsWarmups = S => S?.volumeWarmups === true
 // switch always apply. A legacy record without entries only has its cached number.
 // With "Count body weight in bodyweight lifts" on (#794) the session's body weight goes in too.
 export function sessionVolume(w, S) {
-  if (Array.isArray(w?.entries)) {
+  if (Array.isArray(w?.entries) && !(w.volumeOnly === true && w.entries.length === 0)) {
     const bodyweight = countsBodyweight(S) ? bodyweightFor(w, S) : 0
     return Math.max(0, Number(workoutVolume(w, { warmups: countsWarmups(S), bodyweight })) || 0)
   }
