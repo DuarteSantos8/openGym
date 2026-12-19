@@ -19,7 +19,9 @@ const serviceRole = [
 function cloudBuild(key, inspect) {
   const out = mkdtempSync(join(tmpdir(), 'og-cloud-bundle-'))
   try {
-    const result = spawnSync(process.execPath, [vite, 'build', '--outDir', out, '--logLevel', 'error'], {
+    // Each build writes to its own temporary folder, and Vitest runs these files in parallel: Vite's
+    // one-build-per-project lock would fail whichever build starts second.
+    const result = spawnSync(process.execPath, [vite, 'build', '--outDir', out, '--logLevel', 'error', '--bypass-lock'], {
       cwd: frontend,
       encoding: 'utf8',
       env: {
