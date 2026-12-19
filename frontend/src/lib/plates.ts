@@ -270,12 +270,13 @@ export function rowLoad(kind: string | null | undefined, weight: unknown, base: 
   // Under the bar is not "bar only": a weight no bar this heavy can show, which usually means the
   // log counts the plates without the bar (Discord, 2026-11-04). `bar` names it for the line.
   if (w <= b) return { kind, barOnly: true, ...(w < b ? { underBar: true, bar: b } : {}), perSide: 0, plates: [], missing: 0 }
-  const perSide = Math.round(((w - b) / (kind === 'pairs' ? 2 : 1)) * 100) / 100
+  const perSideTarget = (w - b) / (kind === 'pairs' ? 2 : 1)
+  const perSide = Math.round(perSideTarget * 100) / 100
   // The inventory counts pairs. A bar takes one plate of a pair per side; a single stack can
   // take both, so one pair of 20s is two 20s on a sled, not one.
   const stock = kind === 'single' ? (inv || []).map(p => ({ ...p, n: p.n * 2 })) : inv
   const { plates, missing } = plateStack(perSide, stock)
-  return { kind, barOnly: false, perSide, plates, missing }
+  return { kind, barOnly: false, perSide, plates, missing, ...(perSideTarget !== perSide ? { perSideExact: perSideTarget } : {}) }
 }
 
 /** Two rows load the same when their stacks match, both are (or are not) bar-only, and the same amount is missing. */
