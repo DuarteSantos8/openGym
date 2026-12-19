@@ -19,6 +19,7 @@ import { ASSISTANTS, assistantById, connectorsOf, connectionOf, reachability, SE
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
+import '../coach.css'
 
 const open = url => window.open(url, '_blank', 'noopener')
 const POLL_MS = 5000
