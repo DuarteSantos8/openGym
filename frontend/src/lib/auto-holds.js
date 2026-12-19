@@ -2,7 +2,7 @@
 //
 // Without it a hold waits for its play button after every rest. With it the chain goes on its
 // own: the rest ends (or a hold's set is ticked with no rest after it), the next timed set counts
-// in (3, 2, 1, with the Timer alerts' sound and buzz), the hold starts, at 0 its set is ticked
+// in (3, 2, 1 by default, with the Timer alerts' sound and buzz), the hold starts, at 0 its set is ticked
 // with the planned time, the set's rest starts, and round again. The two sides of a per-side hold
 // keep their short switch pause, and a superset keeps its own turn order: the chain only ever
 // starts the set the workout screen would lead to next (lib/workout-keys.js nextOpenSet).
@@ -18,8 +18,38 @@ import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './superse
 import { pyramidRestFor } from './pyramid.js'
 import { supersetUnits } from './history.ts'
 
-/** The count-in before a hold that starts by itself, in seconds: 3, 2, 1, go. */
+/** The count-in before a hold, in seconds, when nobody chose another length: 3, 2, 1, go. */
 export const COUNT_IN_SEC = 3
+
+/** The lengths Settings and an exercise's settings offer; 0 is no count-in at all. */
+export const COUNT_IN_CHOICES = [0, 3, 5, 10, 15]
+
+/** A count-in length read from a saved setting: a whole number of seconds from 0 to 60, else null. */
+const cleanCountIn = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 60 ? Math.round(v) : null)
+
+/**
+ * How long the count-in before a hold of this exercise lasts, in seconds. The exercise's own
+ * choice (`target.countInSec`) wins over the profile's (`S.countInSec`), which wins over the 3
+ * seconds it always was, so nothing changes until someone picks another length. 0 is no count-in.
+ */
+export function countInSecFor (S, target) {
+  const own = cleanCountIn(target && target.countInSec)
+  if (own != null) return own
+  const prof = cleanCountIn(S && S.countInSec)
+  return prof != null ? prof : COUNT_IN_SEC
+}
+
+/**
+ * Whether a hold started by hand (the play button) counts in first, "Count-in also when starting by
+ * hand" in Settings. Only with a count-in longer than 0, and never in a saved workout being edited
+ * or one entered after the fact. It is the same count-in as the chain's but it does not start the
+ * chain: once the hold runs, `autoHoldsFor` says what comes after it, as it always did.
+ */
+export function countInByHandFor (S, target) {
+  const A = S && S.active
+  if (!A || A.editingWorkoutId || A.backfill) return false
+  return S.countInByHand === true && countInSecFor(S, target) > 0
+}
 
 /** A hold with no seconds of its own holds this long (Workout.jsx startTimed does the same). */
 export const DEFAULT_HOLD_SEC = 45
@@ -53,8 +83,8 @@ export function holdPlanSec (row) {
 }
 
 /**
- * The hold the chain starts next: `{ idx, i, id, plan, current }` (entry, set, exercise id, its
- * seconds, and whether it is in the exercise marked current), or null when the next thing to do
+ * The hold the chain starts next: `{ idx, i, id, plan, countIn, current }` (entry, set, exercise id,
+ * its seconds, its count-in seconds, and whether it is in the exercise marked current), or null when the next thing to do
  * is not a timed set that starts by itself. A reps set, a per-side reps row or an exercise with
  * auto off ends the chain there: the workout goes on as it always did.
  */
@@ -65,7 +95,7 @@ export function nextAutoHold (S, isTimed) {
   if (!next || next.side) return null
   const e = A.entries[next.idx]
   if (!e || !isTimed(next.idx) || !autoHoldsFor(S, e.target)) return null
-  return { idx: next.idx, i: next.i, id: e.id, plan: holdPlanSec(e.sets[next.i]), current: !!next.current }
+  return { idx: next.idx, i: next.i, id: e.id, plan: holdPlanSec(e.sets[next.i]), countIn: countInSecFor(S, e.target), current: !!next.current }
 }
 
 /**
@@ -123,7 +153,7 @@ const restAfterRow = (S, entries, idx, i) => {
  * The holds of the same exercise after `from` (`{ idx, i }`, the hold now counting in or running),
  * as the chain will run them if nobody touches anything: `[{ i, restBefore, plan, kind }]`, where
  * restBefore is the rest (or the switch pause, `kind: 'switch'`) between the previous hold's end
- * and this one's count-in. The phone books an alert for each, so a locked phone still says when to
+ * and this one's count-in, `countIn` that count-in's seconds. The phone books an alert for each, so a locked phone still says when to
  * get ready and when to stop. Kept to one plain exercise: a superset, another exercise or a set
  * that is not a timed one ends the forecast (the page books again as soon as it runs).
  */
@@ -153,7 +183,7 @@ export function forecastHolds (S, from, { isTimed, switchSec = 10, max = 4 } = {
       restBefore = pause > 0 ? pause : 0
       kind = 'switch'
     }
-    out.push({ i: j, restBefore: Math.max(0, Math.round(restBefore || 0)), plan: holdPlanSec(next), kind })
+    out.push({ i: j, restBefore: Math.max(0, Math.round(restBefore || 0)), plan: holdPlanSec(next), countIn: countInSecFor(S, e.target), kind })
     i = j
   }
   return out
@@ -163,17 +193,21 @@ export function forecastHolds (S, from, { isTimed, switchSec = 10, max = 4 } = {
  * The alerts a locked phone rings for the chain, from the end of the phase now running
  * (`first`, ms since 1970) on: `{ at, cues: [{ dt, title }] }`, each cue `dt` ms after `at`.
  * `start` is what the first end is: 'rest' (the count-in begins, then the hold), 'countin' (the
- * hold begins) or 'hold' (it ends, then the forecast holds follow). `words` are the titles, already
- * in the app's language: { ready(name), go(name), done(name) }.
+ * hold begins) or 'hold' (it ends, then the forecast holds follow). `countIn` is the first
+ * hold's count-in in seconds (a forecast hold brings its own); with none (0) there is no "get
+ * ready", the hold just begins. `words` are the titles, already in the app's language:
+ * { ready(name), go(name), done(name) }.
  */
-export function chainCues ({ start, at, name, plan, forecast = [], words, maxCues = 12 }) {
+export function chainCues ({ start, at, name, plan, countIn = COUNT_IN_SEC, forecast = [], words, maxCues = 12 }) {
   const cues = []
   let dt = 0
   const push = (ms, title) => { dt += ms; cues.push({ dt, title }) }
   let title
   if (start === 'rest') {
-    title = words.ready(name)
-    push(COUNT_IN_SEC * 1000, words.go(name))
+    if (countIn > 0) {
+      title = words.ready(name)
+      push(countIn * 1000, words.go(name))
+    } else title = words.go(name)
     push(plan * 1000, words.done(name))
   } else if (start === 'countin') {
     title = words.go(name)
@@ -183,8 +217,11 @@ export function chainCues ({ start, at, name, plan, forecast = [], words, maxCue
   }
   for (const f of forecast) {
     if (cues.length + 3 > maxCues) break
-    push(f.restBefore * 1000, words.ready(name))
-    push(COUNT_IN_SEC * 1000, words.go(name))
+    const ci = f.countIn == null ? COUNT_IN_SEC : f.countIn
+    if (ci > 0) {
+      push(f.restBefore * 1000, words.ready(name))
+      push(ci * 1000, words.go(name))
+    } else push(f.restBefore * 1000, words.go(name))
     push(f.plan * 1000, words.done(name))
   }
   return { at, title, cues }

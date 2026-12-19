@@ -13,6 +13,7 @@ import { speedUnitOf } from '../lib/speed.js'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
+import { COUNT_IN_CHOICES, countInSecFor } from '../lib/auto-holds.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
@@ -830,6 +831,17 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             subtitle={t('When the rest ends: 3, 2, 1 and the hold starts. Pause, restart or stop it any time.')}>
             <Switch aria-label={t('Timed holds start by themselves')} checked={S.autoHolds === true}
               onChange={v => update(s => { s.autoHolds = v })} />
+          </Row>
+          {/* The get-ready before a timed hold (lib/auto-holds.js countInSecFor): how long, and
+              whether the play button counts in too. 3 seconds and off is how it always was. */}
+          <SelectRow icon="timer" iconTint="var(--teal)" title={t('Count-in before holds')}
+            subtitle={t('Time to get into position before a timed hold starts. An exercise can set its own.')}
+            value={String(countInSecFor(S, null))} onChange={v => update(s => { s.countInSec = Number(v) })}
+            options={COUNT_IN_CHOICES.map(n => ({ value: String(n), label: n === 0 ? t('None') : t('{0} seconds', n) }))} />
+          <Row icon="play" iconTint="var(--teal)" title={t('Count-in also when starting by hand')}
+            subtitle={t('The play button counts in first, then starts the hold. Go now skips it.')}>
+            <Switch aria-label={t('Count-in also when starting by hand')} checked={S.countInByHand === true}
+              onChange={v => update(s => { s.countInByHand = v })} />
           </Row>
         </Section>
         {/* The lean workout screen keeps the sets and one "more" button per exercise; each switch

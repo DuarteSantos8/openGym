@@ -6201,4 +6201,8 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
+  "Count-in before holds": "Compte enrere abans dels manteniments",
+  "Time to get into position before a timed hold starts. An exercise can set its own.": "Temps per posar-te en posició abans que comenci un manteniment cronometrat. Un exercici pot tenir el seu.",
+  "Count-in also when starting by hand": "Compte enrere també en començar a mà",
+  "The play button counts in first, then starts the hold. Go now skips it.": "El botó de reproducció compta enrere primer i després comença el manteniment. Comença ara la salta.",
 }

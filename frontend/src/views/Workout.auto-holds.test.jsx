@@ -7,7 +7,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Workout from './Workout.jsx'
+import Workout, { deleteActiveSet } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 
@@ -202,5 +202,79 @@ describe('holds that start by themselves', () => {
     act(() => useUI.getState().closeAll())
     wait(3000)
     expect(useUI.getState().work).not.toBeNull()
+  })
+})
+
+describe('a count-in before the play button', () => {
+  it('is off by default: the hold starts at once, as always', () => {
+    renderWorkout([plank(2)], { autoHolds: false })
+    tapStart()
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().work).toMatchObject({ total: 10 })
+  })
+
+  it('counts in first when asked to, then starts the hold, which does not run the chain', () => {
+    renderWorkout([plank(2)], { autoHolds: false, countInByHand: true, countInSec: 5 })
+    tapStart()
+    expect(useUI.getState().work).toBeNull()
+    expect(useUI.getState().countIn).toMatchObject({ total: 5, manual: true, owner: { idx: 0, i: 0 } })
+    wait(5000)
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().work).toMatchObject({ total: 10 })
+    expect(useUI.getState().work.auto).toBeFalsy()
+    wait(10_000 + REST * 1000)
+    expect(doneOf()).toEqual([true, false])
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().timer).toMatchObject({ ready: true })
+  })
+
+  it('Go now skips it', () => {
+    renderWorkout([plank(2)], { autoHolds: false, countInByHand: true, countInSec: 10 })
+    tapStart()
+    wait(2000)
+    act(() => useUI.getState().goNow())
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().work).toMatchObject({ total: 10 })
+  })
+
+  it('with 0 seconds starts the hold at once', () => {
+    renderWorkout([plank(2)], { autoHolds: false, countInByHand: true, countInSec: 0 })
+    tapStart()
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().work).toMatchObject({ total: 10 })
+  })
+
+  it('uses the exercise’s own length, and the chain keeps going after a hold started this way', () => {
+    renderWorkout([plank(2, { countInSec: 3 })], { autoHolds: true, countInByHand: true, countInSec: 10 })
+    tapStart()
+    expect(useUI.getState().countIn).toMatchObject({ total: 3, manual: true })
+    wait(3000)
+    expect(useUI.getState().work).toMatchObject({ total: 10, auto: true })
+    wait(10_000 + REST * 1000)
+    expect(useUI.getState().countIn).toMatchObject({ total: 3, owner: { i: 1 } })
+    expect(useUI.getState().countIn.manual).toBeFalsy()
+  })
+
+  it('follows its set when a row above it goes, and is dropped with its own', () => {
+    renderWorkout([plank(3)], { autoHolds: false, countInByHand: true, countInSec: 10 })
+    act(() => useUI.getState().startCountIn({ idx: 0, i: 1, id: '1001', plan: 10, label: 'Plank' }, { manual: true }))
+    act(() => { deleteActiveSet(0, 0) })
+    expect(useUI.getState().countIn.owner.i).toBe(0)
+    act(() => { deleteActiveSet(0, 0) })
+    expect(useUI.getState().countIn).toBeNull()
+    wait(10_000)
+    expect(useUI.getState().work).toBeNull()
+  })
+
+  it('starts, ticks and rests a hand-started hold when the screen is left mid count-in', () => {
+    renderWorkout([plank(2)], { autoHolds: false, countInByHand: true, countInSec: 10 })
+    tapStart()
+    act(() => root.unmount())
+    root = null
+    wait(10_000)
+    expect(useUI.getState().work).toMatchObject({ total: 10 })
+    wait(10_000)
+    expect(doneOf()).toEqual([true, false])
+    expect(useUI.getState().timer).toMatchObject({ total: REST })
   })
 })

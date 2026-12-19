@@ -6079,4 +6079,8 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  "Count-in before holds": "ספירה לאחור לפני החזקות",
+  "Time to get into position before a timed hold starts. An exercise can set its own.": "זמן להגיע לתנוחה לפני שהחזקה מתוזמנת מתחילה. לתרגיל יכולה להיות ספירה משלו.",
+  "Count-in also when starting by hand": "ספירה לאחור גם בהתחלה ידנית",
+  "The play button counts in first, then starts the hold. Go now skips it.": "כפתור ההפעלה סופר קודם לאחור ואז מתחיל את ההחזקה. להתחיל עכשיו מדלג עליה.",
 }

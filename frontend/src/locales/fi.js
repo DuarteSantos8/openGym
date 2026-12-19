@@ -6079,4 +6079,8 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  "Count-in before holds": "Valmistautumisaika ennen pitoja",
+  "Time to get into position before a timed hold starts. An exercise can set its own.": "Aikaa asettua asentoon ennen ajastetun pidon alkua. Liikkeellä voi olla oma.",
+  "Count-in also when starting by hand": "Valmistautumisaika myös käsin aloittaessa",
+  "The play button counts in first, then starts the hold. Go now skips it.": "Toistopainike laskee ensin alas ja aloittaa sitten pidon. Aloita nyt ohittaa sen.",
 }

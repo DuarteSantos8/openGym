@@ -80,14 +80,15 @@ function useSkipFits(actsRef, deps) {
 // the clock of the count-in and of the hold. Pause holds whichever clock runs, Restart takes the
 // hold back to its count-in (nothing logged for the try it drops), Stop auto ends the chain and
 // leaves the rest of the workout as it always was. Big enough for a thumb mid-plank.
-function AutoRow({ paused, restart = true }) {
+function AutoRow({ paused, restart = true, manual = false }) {
   const { pauseAuto, resumeAuto, restartHold, stopAuto } = useUI.getState()
+  // The count-in of a hold started by hand is not the chain: it offers Cancel, not Stop auto.
   return (
-    <div className="autorow" role="group" aria-label={t('Timed holds start by themselves')}>
+    <div className="autorow" role="group" aria-label={manual ? t('Count-in before holds') : t('Timed holds start by themselves')}>
       <Button size="sm" icon={paused ? 'play' : 'pause'} aria-pressed={!!paused}
         onClick={() => (paused ? resumeAuto() : pauseAuto())}>{t(paused ? 'Resume' : 'Pause')}</Button>
       {restart && <Button size="sm" icon="reset" onClick={() => restartHold()}>{t('Restart')}</Button>}
-      <Button size="sm" icon="xmark" onClick={() => stopAuto()}>{t('Stop auto')}</Button>
+      <Button size="sm" icon="xmark" onClick={() => stopAuto()}>{manual ? t('Cancel') : t('Stop auto')}</Button>
     </div>
   )
 }
@@ -123,7 +124,7 @@ export default function RestTimer() {
   // reads a region that changes, not one that arrives with its words already in it).
   const say = <span className="vh" role="status" aria-live="polite">{autoSay}</span>
   if (!on) return say
-  const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100))
+  const pct = on.total > 0 ? Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100)) : 0
 
   if (countIn) {
     const n = countIn.left ?? countIn.total
@@ -138,7 +139,7 @@ export default function RestTimer() {
         <div className="acts">
           <Button size="sm" variant="primary" icon="play" onClick={goNow}>{t('Go now')}</Button>
         </div>
-        <AutoRow paused={countIn.paused} />
+        <AutoRow paused={countIn.paused} manual={!!countIn.manual} />
       </div>
     </>
   }

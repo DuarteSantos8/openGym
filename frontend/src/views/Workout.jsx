@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.js'
 import { askLayout, shouldAskLayout } from '../components/LayoutPick.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
-import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
+import { autoHoldsFor, countInByHandFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
@@ -1173,6 +1173,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
 // (timer.forSet). Removing the set either one belongs to stops it first; Undo does not start it
 // again. Rows above or below just shift.
 let holdAt = null    // { owner, idx, i }: the row a running hold will write to (startTimed)
+let countFocus = null // { idx, i, cb }: the Focus view's progress callback, kept through a hand start's count-in
 let flashSeq = 0
 // UI state written from here and from effects; a test that stubs the UI store without setState
 // simply does not see it.
@@ -1184,6 +1185,10 @@ const shiftRowRefs = (idx, from, by) => {
   if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
+  // The hold a count-in is counting down to moves too, else it would start whichever row slid into its place.
+  if (countFocus && countFocus.idx === idx && countFocus.i >= from) countFocus = { ...countFocus, i: countFocus.i + by }
+  const ci = useUI.getState().countIn
+  if (ci?.owner && ci.owner.idx === idx && ci.owner.i >= from) setUI({ countIn: { ...ci, owner: { ...ci.owner, i: ci.owner.i + by } } })
 }
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
  *  timed per-side L/R pair as one set. */
@@ -1212,6 +1217,7 @@ export function deleteActiveSet(idx, i, { editing = false, onExerciseDone } = {}
   if (holdHere) { holdAt = null; ui.stopWork(); stopped = true }
   const rest = ui.timer
   if (rest && rest.forIdx === idx && inSpan(rest.forSet)) { ui.stopRest(); stopped = !rest.ready || stopped }
+  if (ui.countIn?.owner.idx === idx && inSpan(ui.countIn.owner.i)) { ui.stopCountIn(); stopped = true }
   shiftRowRefs(idx, start + count, -count)
   const n = setNumberAt(e.sets, i)
   const warm = isWarmupRow(row)
@@ -2266,9 +2272,21 @@ function ActiveWorkout() {
   // checks the set off through the normal path, so rest, supersets and the finish prompt all
   // behave exactly as they do for a reps set.
   // `startedAt`/`auto`: a hold the chain started by itself when its count-in ended (lib/auto-holds.js).
-  const startTimed = (idx, i, onFocusProgress, { startedAt = null } = {}) => {
+  // `counted`: the count-in is already behind it (the chain's, or the one a hand start went through).
+  const startTimed = (idx, i, onFocusProgress, { startedAt = null, counted = false } = {}) => {
     if (editing) return
     const e = A.entries[idx]
+    // Started by hand with "Count-in also when starting by hand" on: the same count-in the chain
+    // uses, then this same function again to start the hold. The chain is not started by it; after
+    // the hold, autoHoldsFor says what comes next, as for any hold started by hand.
+    if (!counted && !startedAt && !useUI.getState().work && countInByHandFor(useStore.getState().S, e.target)) {
+      unlock(S.sound)
+      const row = e.sets[i]
+      const plan = (!row.done && row.planSec) || row.sec || 45
+      countFocus = { idx, i, cb: onFocusProgress }
+      useUI.getState().startCountIn({ idx, i, id: e.id, plan, label: exerciseNameText(exOr(e.id)) }, { manual: true })
+      return
+    }
     // This tap may be the only one before the hold's countdown beeps (a timed first exercise):
     // get the audio context running while it still counts as a gesture (iOS, #152).
     unlock(S.sound)
@@ -2333,7 +2351,11 @@ function ActiveWorkout() {
     const en = live?.entries?.[owner.idx]
     // Only the set it counted in for, while it is still that one and still open.
     if (!en || en.id !== owner.id || !en.sets?.[owner.i] || en.sets[owner.i].done || useUI.getState().work) return
-    startTimed(owner.idx, owner.i, undefined, { startedAt })
+    // It names its set, so a count-in that was cancelled never lends it to another hold.
+    const kept = countFocus
+    countFocus = null
+    const focus = kept && kept.idx === owner.idx && kept.i === owner.i ? kept.cb : undefined
+    startTimed(owner.idx, owner.i, focus, { startedAt, counted: true })
   }
   // The switch pause of a per-side hold ran out with nothing counting in (holds that start by
   // themselves count the other side in on their own, lib/auto-holds.js): the pause belongs to the

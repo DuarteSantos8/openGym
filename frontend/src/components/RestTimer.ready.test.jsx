@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RestTimer from './RestTimer.jsx'
-import { useUI } from '../store/useUI.js'
+import { bindAuto, useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   originalS = useStore.getState().S
   useStore.setState({ S: { ...originalS, sound: false, timedSetOvertime: true } })
-  useUI.setState({ timer: null, work: null, timerFlashId: 0 })
+  useUI.setState({ timer: null, work: null, countIn: null, timerFlashId: 0 })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -111,6 +111,24 @@ describe('RestTimer pause and resume', () => {
     act(() => useUI.getState().startWork(30, 'Hold', vi.fn()))
     expect(host.querySelector('#timer.working')).not.toBeNull()
     expect(pause()).toBeNull()
+  })
+})
+
+describe('RestTimer count-in of another length', () => {
+  it('counts a 10 second count-in down on the bar, and drops it when the hold starts', () => {
+    const started = vi.fn()
+    useStore.setState({ S: { ...useStore.getState().S, countInSec: 10 } })
+    const unbind = bindAuto({ startHold: started })
+    act(() => useUI.getState().startCountIn({ idx: 0, i: 0, id: 'plank', plan: 30, label: 'Plank' }, { manual: true }))
+    mount()
+    expect(host.querySelector('#timer.countin .t').textContent).toBe('10')
+    act(() => vi.advanceTimersByTime(4000))
+    expect(host.querySelector('#timer.countin .t').textContent).toBe('6')
+    expect(started).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(6000))
+    expect(started).toHaveBeenCalledOnce()
+    expect(host.querySelector('#timer')).toBeNull()
+    unbind()
   })
 })
 

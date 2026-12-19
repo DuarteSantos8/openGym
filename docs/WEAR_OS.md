@@ -43,7 +43,8 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
     a second after Done. ‹ opens the set just done to fix it while the rest runs on.
   - Hold: the seconds left big, a teal bar whose last 5 s turn orange, a tick for each of the last
     three, Stop. Finish mid-hold logs the seconds held. "Timed holds start by themselves" on the
-    phone: a 3-2-1 after the rest, then the hold.
+    phone: a 3-2-1 after the rest, then the hold. The phone's "Count-in before holds" length (and the count-in
+    for the play button) is not sent to the watch: its count-in stays at 3 seconds.
     If the phone logged that hold's set first (its own hold ended first), the hold here ends with it,
     unlogged (`HoldSet`), so one hold is one set.
   - Metrics: the workout's time (it stands still while the phone has the workout paused), heart

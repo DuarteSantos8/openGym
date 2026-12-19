@@ -11,14 +11,14 @@ import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNativ
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.js'
 import { accentValue } from '../lib/accent.js'
-import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
+import { autoHoldsFor, chainCues, countInSecFor, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
 // next and how to start it (bindAuto, views/Workout.jsx), this store runs the clocks. Without the
 // workout screen nothing starts by itself: a rest ends the way it always did.
-//   peek()                   the next hold that starts by itself, { idx, i, id, plan, label }, or null
+//   peek()                   the next hold that starts by itself, { idx, i, id, plan, countIn, label }, or null
 //   focus(owner)             makes its exercise the current one, when the chain moves on to it
 //   startHold(owner, at)     starts that hold as if its play button was tapped at `at`
 //   forecast(owner)          the holds after it, for the alerts a locked phone rings
@@ -71,7 +71,7 @@ const bookRestEnd = (endsAt, totalSec, kind) => {
   // The rest before a hold that starts by itself: its end is the count-in, and the alerts after
   // it (go, hold done, the next ones) are booked with it, for a phone that stays locked.
   const next = autoPeek()
-  const chain = next ? chainCues({ start: 'rest', at: endsAt, name: next.label, plan: next.plan, forecast: autoForecast(next), words: autoWords }) : null
+  const chain = next ? chainCues({ start: 'rest', at: endsAt, name: next.label, plan: next.plan, countIn: next.countIn, forecast: autoForecast(next), words: autoWords }) : null
   armRestAlert(endsAt, { title: chain ? chain.title : switching ? t('Switch sides') : restOverTitle(line), countdownTitle: switching ? t('Switch sides') : t('Rest'), totalSec, ...alertPrefs(S, switching ? null : useUI.getState().timer?.rk), ...(chain ? { cues: chain.cues } : {}) })
     .then(ok => {
       // Only for the rest that asked: one skipped or moved since then has booked its own end.
@@ -83,14 +83,37 @@ const bookRestEnd = (endsAt, totalSec, kind) => {
 // `tone`: the rest's sound, a built-in one or one of one's own (lib/user-sounds.js toneFor).
 // `rk`: the kind of rest (#165), whose own sound the native alarm plays when it was given one.
 const alertPrefs = (S, rk = null) => ({ accent: accentValue(S), sound: !!S.sound, classic: restSoundOf(S) === 'classic', tone: toneFor(S, 'rest', rk), vibrate: S.vibrate !== false, alarmBuzz: S.vibrate !== false && !!S.vibrateOnSilent, lightScreen: S.restLightScreen !== false })
+// How long the count-in before this hold is: what the owner says (the chain's peek), else what its
+// exercise and Settings say (lib/auto-holds.js countInSecFor). Read here, not asked of the workout
+// screen: a restart from the bar works on any screen.
+const autoCountIn = owner => {
+  if (Number.isFinite(owner?.countIn)) return Math.max(0, owner.countIn)
+  const { S } = useStore.getState()
+  const en = S?.active?.entries?.[owner?.idx]
+  return countInSecFor(S, en && en.id === owner.id ? en.target : null)
+}
+// The count-in is over (or skipped, or there is none): its hold starts, as the workout screen's
+// play button would. One from the play button was asked for, so it starts even with that screen
+// gone (minimized mid count-in), through the start the screen had when it was tapped
+// (manualStart): the set, its rest and the rest of the flow go as for any hold left running. The
+// chain starts nothing without its screen.
+let manualStart = null
+const startCounted = (owner, at, manual) => {
+  const start = autoHooks?.startHold || (manual ? manualStart : null)
+  try { start?.(owner, at) } catch { /* the play button still works */ }
+}
 const autoForecast = owner => { try { return autoHooks?.forecast?.(owner) || [] } catch { return [] } }
 // The count-in and the hold of a chain, booked with the phone the same way (no countdown card:
 // that one is the rest's, with the rest's buttons). Only the phone app, and not the tour.
-const bookAutoChain = (start, at, owner) => {
+// `manual`: the count-in of a hold started by hand. Where the chain does not carry on after it, it
+// rings "go" and no more: that hold rings nothing of its own, so an "end" booked with it would
+// still ring after an early Done or a Cancel.
+const bookAutoChain = (start, at, owner, { manual = false } = {}) => {
   if (!MOBILE || !owner || useStore.getState().tourSandbox) return
   const { S } = useStore.getState()
+  const goOnly = manual && !autoHoldsFor(S, S.active?.entries?.[owner.idx]?.target)
   const chain = chainCues({ start, at, name: owner.label, plan: owner.plan, forecast: autoForecast(owner), words: autoWords })
-  armRestAlert(at, { title: chain.title, totalSec: Math.max(1, Math.round((at - Date.now()) / 1000)), countdown: false, cues: chain.cues, ...alertPrefs(S) })
+  armRestAlert(at, { title: chain.title, totalSec: Math.max(1, Math.round((at - Date.now()) / 1000)), countdown: false, cues: goOnly ? [] : chain.cues, ...alertPrefs(S) })
 }
 
 const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window
@@ -319,7 +342,7 @@ export const useUI = create((set, get) => ({
                        // forSet: index of that set in the entry's rows, so removing the set stops its rest
                        // paused: held at `left`; `endsAt` means nothing until resumeRest sets it again
   work: null,          // work countdown DURING a timed set (issue #16) — { left, total, endsAt, label, overtime?, paused?, auto? }
-  countIn: null,       // the 3-2-1 before a hold that starts by itself — { owner, left, total, endsAt, paused?, waiting? }
+  countIn: null,       // the 3-2-1 (or longer, lib/auto-holds.js countInSecFor) before a hold — { owner, left, total, endsAt, paused?, waiting?, manual? }
   autoSay: '',         // what the count-in last said, for a screen reader (RestTimer.jsx, a polite live region)
   timerFlashId: 0,     // changing the id retriggers the theme-blink visual alert
   bindAuto(h) { return bindAuto(h) },   // the workout screen's hooks for holds that run themselves
@@ -645,25 +668,43 @@ export const useUI = create((set, get) => ({
   /* ---- holds that start by themselves (lib/auto-holds.js) ----
      The count-in is a third clock beside the rest and the hold, never running with either: the
      rest ended to start it, and it ends by starting the hold. Like them it runs from its end time,
-     so a phone that was locked through it starts the hold from when it ended. */
-  startCountIn(owner, { from = Date.now() } = {}) {
+     so a phone that was locked through it starts the hold from when it ended.
+     Its length is the exercise's or Settings' (autoCountIn), 3 seconds unless chosen. 0 is none:
+     the hold starts at once, and a sheet on top still holds it back the same way.
+     `manual`: the count-in of a hold started by the play button (Settings → "Count-in also when
+     starting by hand"). It runs the same way but is not the chain: Stop cancels it, nothing more. */
+  startCountIn(owner, { from = Date.now(), manual = false } = {}) {
     if (!owner) return
     stopCountInTicking()
+    if (manual && autoHooks?.startHold) manualStart = autoHooks.startHold
     try { autoHooks?.focus?.(owner) } catch { /* the marker just stays */ }
-    const endsAt = from + COUNT_IN_SEC * 1000
-    // Typing in a sheet, or any sheet on top: held at 3 until it closes (autoResumeWhenFree).
-    if (autoMustWait() && endsAt > Date.now()) {
-      set({ countIn: { owner, total: COUNT_IN_SEC, left: COUNT_IN_SEC, endsAt, paused: true, waiting: true }, autoSay: '' })
+    // A hand start has no rest in front of it that the count-in would end, so it ends it itself.
+    if (manual) get().stopRest()
+    const sec = autoCountIn(owner)
+    const endsAt = from + sec * 1000
+    const flag = manual ? { manual: true } : {}
+    // Typing in a sheet, or any sheet on top: held at its full length until it closes (autoResumeWhenFree).
+    // With no count-in that is a hold due now; one already long over starts, as a count-in run out does.
+    if (autoMustWait() && (sec > 0 ? endsAt > Date.now() : Date.now() - from < 1500)) {
+      set({ countIn: { owner, total: sec, left: sec, endsAt, paused: true, waiting: true, ...flag }, autoSay: '' })
       if (MOBILE) disarmRestAlert()
       return
     }
-    set({ countIn: { owner, total: COUNT_IN_SEC, left: null, endsAt }, autoSay: '' })
-    bookAutoChain('countin', endsAt, owner)
+    if (sec <= 0) {
+      set({ countIn: null, autoSay: '' })
+      startCounted(owner, from, manual)
+      return
+    }
+    set({ countIn: { owner, total: sec, left: null, endsAt, ...flag }, autoSay: '' })
+    bookAutoChain('countin', endsAt, owner, { manual })
     runCountIn(set, get)
   },
   stopCountIn() {
     stopCountInTicking()
-    if (get().countIn) set({ countIn: null })
+    if (!get().countIn) return
+    set({ countIn: null })
+    // Its "go" (and what was booked after it) goes with it.
+    if (MOBILE) disarmRestAlert()
   },
   pauseCountIn() {
     const ci = get().countIn
@@ -676,8 +717,8 @@ export const useUI = create((set, get) => ({
     const ci = get().countIn
     if (!ci?.paused) return
     const endsAt = resumedEnd(ci)
-    set({ countIn: { owner: ci.owner, total: ci.total, left: null, endsAt } })
-    bookAutoChain('countin', endsAt, ci.owner)
+    set({ countIn: { owner: ci.owner, total: ci.total, left: null, endsAt, ...(ci.manual ? { manual: true } : {}) } })
+    bookAutoChain('countin', endsAt, ci.owner, { manual: !!ci.manual })
     runCountIn(set, get)
   },
   // No count-in left to sit through: the hold starts now.
@@ -686,7 +727,9 @@ export const useUI = create((set, get) => ({
     if (!ci) return
     stopCountInTicking()
     set({ countIn: null, autoSay: t('Go!') })
-    try { autoHooks?.startHold?.(ci.owner, Date.now()) } catch { /* the play button still works */ }
+    // Skipped, so the "go" booked for its end must not ring later. The chain books again.
+    if (MOBILE) disarmRestAlert()
+    startCounted(ci.owner, Date.now(), ci.manual)
   },
   // The rest is over (it ran out, or was skipped at `at`): the next hold counts in, when there is
   // one that starts by itself. True when it did, for the rest to end without its Ready.
@@ -728,7 +771,7 @@ export const useUI = create((set, get) => ({
   // Start this hold over: back to its count-in, nothing logged for the try that is dropped.
   restartHold() {
     const s = get()
-    if (s.countIn) { s.startCountIn(s.countIn.owner); return }
+    if (s.countIn) { s.startCountIn(s.countIn.owner, { manual: !!s.countIn.manual }); return }
     const wk = s.work
     if (!wk?.owner) return
     const owner = { idx: wk.owner.idx, i: wk.owner.i, id: wk.owner.id, plan: wk.total, label: wk.label }
@@ -738,8 +781,15 @@ export const useUI = create((set, get) => ({
   // "Stop auto": the chain ends here, and the rest of this workout runs as it always did. A hold
   // already running finishes as a hold started by hand would; a rest keeps counting.
   stopAuto() {
-    try { autoHooks?.stop?.() } catch { /* the session flag is all it is */ }
     const s = get()
+    // A count-in from the play button is not the chain: Stop just cancels it, and "Stop auto"
+    // does not switch the chain off for the rest of the workout.
+    if (s.countIn?.manual) { s.stopCountIn(); return }
+    // The flag is the session's, so it is set without the workout screen too (the bar shows anywhere).
+    try {
+      if (autoHooks?.stop) autoHooks.stop()
+      else useStore.getState().update(st => { if (st.active) st.active.autoHoldsOff = true })
+    } catch { /* the session flag is all it is */ }
     if (s.countIn) { stopCountInTicking(); set({ countIn: null }); if (MOBILE) disarmRestAlert() }
     if (s.work?.auto) {
       set({ work: { ...s.work, auto: false } })
@@ -783,7 +833,7 @@ const runCountIn = (set, get) => {
     if (live) { beep(snd, 990, 0.3); vibrate(250); cues.go() }
     stopCountInTicking()
     set({ countIn: null, autoSay: live ? t('Go!') : '' })
-    try { autoHooks?.startHold?.(ci.owner, ci.endsAt) } catch { /* the play button still works */ }
+    startCounted(ci.owner, ci.endsAt, ci.manual)
   }
   ciInt = setInterval(() => ciTick?.(), 250)
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', ciTick)
