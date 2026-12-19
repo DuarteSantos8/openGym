@@ -590,7 +590,6 @@ export default {
   "Exercise {0} / {1}": "Liike {0} / {1}",
   "Superset · do these back-to-back, rest when done": "Supersarja · tee nämä peräkkäin, pidä tauko vasta lopuksi",
   "Freestyle workout. Add your first exercise and off you go.": "Vapaa treeni. Lisää ensimmäinen liike ja aloita.",
-  "Finish workout early · {0} exercises": "Lopeta treeni etuajassa · {0} liikettä",
   "Rest’s over. Next set!": "Tauko ohi. Seuraava sarja!",
   "Hi {0}": "Hei {0}",
   "This week": "Tämä viikko",

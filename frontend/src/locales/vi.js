@@ -582,7 +582,6 @@ export default {
   'Exercise {0} / {1}': 'Bài tập {0} / {1}',
   'Superset · do these back-to-back, rest when done': 'Superset · tập liền nhau không nghỉ, xong toàn bộ mới nghỉ',
   'Freestyle workout. Add your first exercise and off you go.': 'Buổi tập tự do. Thêm bài tập đầu tiên và bắt đầu ngay.',
-  'Finish workout early · {0} exercises': 'Kết thúc sớm buổi tập · {0} bài tập',
   'Rest’s over. Next set!': 'Hết giờ nghỉ. Vào hiệp tiếp theo!',
   'Hi {0}': 'Xin chào {0}',
   'This week': 'Tuần này',

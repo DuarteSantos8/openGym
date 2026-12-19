@@ -256,7 +256,6 @@ export default {
   "Exercise {0} / {1}": "Exercici {0}/{1}",
   "Superset · do these back-to-back, rest when done": "Supersèrie · encadena'ls i descansa al final",
   "Freestyle workout. Add your first exercise and off you go.": "Entrenament lliure. Afegeix el primer exercici i som-hi!",
-  "Finish workout early · {0} exercises": "Acaba l'entrenament abans d'hora · {0} exercicis",
   "Rest’s over. Next set!": "S'ha acabat el descans. Següent sèrie!",
   "Hi {0}": "Hola, {0}",
   "This week": "Aquesta setmana",

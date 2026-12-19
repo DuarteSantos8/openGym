@@ -1612,26 +1612,72 @@ function ActiveWorkout() {
   const listRef = useRef(null)
   const hdrRef = useRef(null)
   const [visibleExercise, setVisibleExercise] = useState(cur)
-  useEffect(() => { setVisibleExercise(cur) }, [cur, listMode, A.id])
+  // A current exercise that moves during a chip's hold (a tick on the watch, Set current mid-glide)
+  // leaves the tapped chip lit: the hold's end decides, from where the page stopped.
+  useEffect(() => { if (!chipHold.current) setVisibleExercise(cur) }, [cur])
+  // Another workout or layout starts over: a hold left from the last one is dropped, so its timer
+  // cannot light that workout's tapped index here.
+  useEffect(() => {
+    setVisibleExercise(cur)
+    return () => {
+      if (chipHold.current) window.clearTimeout(chipHold.current)
+      chipHold.current = null
+    }
+  }, [listMode, A.id])
+  // A chip tapped in the list holds its marker while the page glides to its unit: measured on the
+  // way, the units it passes lit up in turn (2, then 1 again, then 2). The hold ends once the
+  // scroll has been still for a moment, or at once if there was nothing to scroll. Then, if the
+  // tapped unit is not on screen (a thumb stopped the glide on its way), the list is measured once
+  // so the marker says where the page stopped. A tapped unit that is on screen keeps it: near the
+  // end of a short page the measure's bottom rule would light the unit after it.
+  const chipHold = useRef(null)
+  const chipHeld = useRef(null)
+  const remeasure = useRef(null)
+  const holdChip = index => {
+    if (index != null) chipHeld.current = index
+    if (chipHold.current) window.clearTimeout(chipHold.current)
+    chipHold.current = window.setTimeout(() => {
+      chipHold.current = null
+      const el = listRef.current?.querySelector(`.wl-unit[data-exidx="${chipHeld.current}"]`)
+      const r = el?.getBoundingClientRect()
+      const under = hdrRef.current?.getBoundingClientRect().bottom || 0
+      const page = document.scrollingElement || document.documentElement
+      const atBottom = page.scrollTop + window.innerHeight >= page.scrollHeight - 2
+      const offScreen = !r || r.bottom <= under || r.top >= window.innerHeight
+      // The glide ends with the unit just under the header, or at the bottom of the page.
+      const stoppedShort = !atBottom && r && Math.abs(r.top - under) > 48
+      if (offScreen || stoppedShort) remeasure.current?.()
+      else setVisibleExercise(chipHeld.current)
+    }, 250)
+  }
   useEffect(() => {
     if (!listMode) return
     let frame
     const measure = () => {
       frame = undefined
+      if (chipHold.current) return
       const line = (hdrRef.current?.getBoundingClientRect().bottom || 0) + 24
       const rows = [...(listRef.current?.querySelectorAll('.wl-unit') || [])]
         .map(el => ({ index: Number(el.dataset.exidx), rect: el.getBoundingClientRect() }))
         .filter(({ rect }) => rect.height > 0 && rect.bottom > line && rect.top < window.innerHeight)
-      if (rows.length) setVisibleExercise(rows[0].index)
+      if (!rows.length) return
+      // The last units can never reach the line: the page ends first. Scrolled to the bottom, the
+      // last unit on screen is the one you came down to see.
+      const page = document.scrollingElement || document.documentElement
+      const atBottom = page.scrollHeight > window.innerHeight && page.scrollTop + window.innerHeight >= page.scrollHeight - 2
+      setVisibleExercise((atBottom ? rows[rows.length - 1] : rows[0]).index)
     }
     const onScroll = event => {
       // Revealing a chip scrolls the header horizontally, not the exercise list.
       if (event.target instanceof Node && hdrRef.current?.contains(event.target)) return
+      if (chipHold.current) { holdChip(); return }
       if (frame === undefined) frame = window.requestAnimationFrame(measure)
     }
+    remeasure.current = () => { if (frame === undefined) frame = window.requestAnimationFrame(measure) }
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     window.addEventListener('resize', onScroll)
     return () => {
+      remeasure.current = null
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onScroll)
       if (frame !== undefined) window.cancelAnimationFrame(frame)
@@ -2756,6 +2802,7 @@ function ActiveWorkout() {
   const pickChip = chip => {
     if (listMode) {
       setVisibleExercise(chip.unit[0])
+      holdChip(chip.unit[0])
       // A folded unit opens as you jump to it: you tapped it to see it.
       if (collapsed.has(chip.key)) setUnitOpen(chip.key, true)
       const go = () => scrollToUnit(listRef.current?.querySelector(`.wl-unit[data-unit-key="${chip.key}"]`), true)
@@ -3116,13 +3163,15 @@ function ActiveWorkout() {
       </div>
     </>}
     <div style={{ height: 16 }} />
-    {/* Finish is a full-width primary button once every set is done; before that it is the quiet
-        "Finish workout early" line, since the header's Finish already covers the early way out. */}
+    {/* Finish is a full-width primary button once every set is done: the way out where the last
+        set leaves your thumb. Before that there is none down here. A quiet "Finish workout early"
+        line stood here, a button that read as a caption, and one tap on it ended the session; the
+        header's Finish is the early way out, and the chips already say how far along you are. */}
     {(() => {
-      const exDone = A.entries.filter(e => e.sets.length && e.sets.every(s => s.done)).length
-      const allDone = A.entries.length > 0 && exDone === A.entries.length
+      const allDone = A.entries.length > 0 && A.entries.every(e => e.sets.length && e.sets.every(s => s.done))
+      if (!editing && !allDone) return null
       return <button className={allDone ? 'btn primary' : 'btn ghost dim'} onClick={finishWorkout}>
-        {editing ? t('Save changes') : allDone ? t('Finish workout') : t('Finish workout early · {0} exercises', exDone + '/' + A.entries.length)}
+        {editing ? t('Save changes') : t('Finish workout')}
       </button>
     })()}
     <div className="workout-end-spacer" />

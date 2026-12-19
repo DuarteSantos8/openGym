@@ -286,7 +286,6 @@ export default {
   "Exercise {0} / {1}": "種目 {0} / {1}",
   "Superset · do these back-to-back, rest when done": "スーパーセット・続けて行い、すべて終わってから休憩",
   "Freestyle workout. Add your first exercise and off you go.": "自由にトレーニング。最初の種目を追加して始めましょう。",
-  "Finish workout early · {0} exercises": "トレーニングを途中で終了・{0}種目",
   "Rest’s over. Next set!": "休憩終了。次のセットへ！",
   "Hi {0}": "こんにちは、{0}さん",
   "This week": "今週",

@@ -601,7 +601,6 @@ export default {
   "Exercise {0} / {1}": "Latihan {0} / {1}",
   "Superset · do these back-to-back, rest when done": "Superset · lakukan ini secara berurutan, istirahat setelah selesai",
   "Freestyle workout. Add your first exercise and off you go.": "Latihan bebas. Tambahkan latihan pertamamu dan langsung mulai.",
-  "Finish workout early · {0} exercises": "Selesaikan latihan lebih awal · {0} latihan",
   "Rest’s over. Next set!": "Istirahat sudah berakhir. Lakukan set berikutnya!",
   "Hi {0}": "Hai {0}",
   "This week": "Minggu ini",
