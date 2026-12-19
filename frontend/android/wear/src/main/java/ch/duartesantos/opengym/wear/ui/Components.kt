@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.draw.alpha
@@ -361,17 +363,29 @@ fun rememberNow(paused: Boolean = false): Long {
     return now
 }
 
+/** Keeps wall-clock countdown progress at 1x even when "Remove animations" sets scale to 0. */
+internal object RealTimeScale : MotionDurationScale {
+    override val scaleFactor: Float = 1f
+}
+
 /** A bar that empties from `start` to `end` in the draw phase (0 recompositions per frame). */
 @Composable
-fun TimeBar(start: Long, end: Long, color: Color, modifier: Modifier = Modifier, paused: Boolean = false) {
+fun TimeBar(start: Long, end: Long, color: Color, modifier: Modifier = Modifier, pausedFraction: Float? = null) {
     val dim = LocalAmbient.current
-    val progress = remember { Animatable(ch.duartesantos.opengym.wear.RestMath.left(start, end, System.currentTimeMillis())) }
-    androidx.compose.runtime.LaunchedEffect(start, end, dim, paused) {
+    val initial = pausedFraction ?: ch.duartesantos.opengym.wear.RestMath.left(start, end, System.currentTimeMillis())
+    val progress = remember { Animatable(initial) }
+    androidx.compose.runtime.LaunchedEffect(start, end, dim, pausedFraction) {
+        if (pausedFraction != null) {
+            progress.snapTo(pausedFraction)
+            return@LaunchedEffect
+        }
         val now = System.currentTimeMillis()
         val cur = ch.duartesantos.opengym.wear.RestMath.left(start, end, now)
         progress.snapTo(cur)
-        if (!dim && !paused && end > now && cur > 0f) {
-            progress.animateTo(0f, tween((end - now).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing))
+        if (!dim && end > now && cur > 0f) {
+            withContext(RealTimeScale) {
+                progress.animateTo(0f, tween((end - now).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing))
+            }
         }
     }
     val fill = color.copy(alpha = if (dim) 0.6f else 1f)

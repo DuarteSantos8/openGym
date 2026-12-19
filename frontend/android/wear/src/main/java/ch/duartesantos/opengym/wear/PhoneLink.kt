@@ -31,6 +31,9 @@ object PhoneLink {
     private const val NEAR_SYNCED_MS = 120_000L
     private const val NEAR_WAITING_MS = 30_000L
     private var cache: Outbox? = null
+    private var saveGen = 0L
+    private var writtenGen = 0L
+    private val diskLock = Any()
     @Volatile private var lastNearAt = 0L
 
     /** Events not applied on the phone yet (the small "syncs later" count). */
@@ -50,23 +53,31 @@ object PhoneLink {
         (saved ?: Outbox(seq = p.getLong("seq", 0))).also { cache = it }
     }
 
-    private fun save(ctx: Context, o: Outbox) {
+    private fun writeOutbox(app: Context, o: Outbox, gen: Long) = synchronized(diskLock) {
+        if (gen <= writtenGen) return
+        prefs(app).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+        writtenGen = gen
+    }
+
+    private fun save(ctx: Context, o: Outbox, sync: Boolean = false) {
         val app = ctx.applicationContext
         cache = o
+        val gen = ++saveGen
         waiting.value = OutboxCore.waiting(o)
         val sets = OutboxCore.waitingSets(o)
         val changed = sets != waitingSets.value
         waitingSets.value = sets
         if (changed) WearStore.refreshSurfacesSoon()
-        // Ordered single-thread commit off main: keeps durability without blocking UI taps.
-        disk.launch {
-            prefs(app).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
-        }
+        // New events commit synchronously before send() returns; ack/sent/delivered stay off main.
+        // writeOutbox skips stale generations so an older async commit cannot overwrite a newer one.
+        if (sync) writeOutbox(app, o, gen)
+        else disk.launch { writeOutbox(app, o, gen) }
     }
 
-    private fun <T> edit(ctx: Context, fn: (Outbox) -> Pair<Outbox, T>): T = synchronized(this) {
-        val (o, out) = fn(cached(ctx))
-        save(ctx, o)
+    private fun <T> edit(ctx: Context, sync: Boolean = false, fn: (Outbox) -> Pair<Outbox, T>): T = synchronized(this) {
+        val prev = cached(ctx)
+        val (o, out) = fn(prev)
+        if (o !== prev) save(ctx, o, sync)
         out
     }
 
@@ -76,7 +87,7 @@ object PhoneLink {
         // Every event says how far this watch's clock is off the phone's when it was made (protocol 2):
         // the phone moves its times onto its own clock. Resends keep it (the times are of that moment).
         val withOff = RestEvents.withOff(event, WearStore.clockOff())
-        val item = edit(app) { o -> OutboxCore.add(o, withOff) ?: (o to null) } ?: return
+        val item = edit(app, sync = true) { o -> OutboxCore.add(o, withOff) ?: (o to null) } ?: return
         io.launch { put(app, listOf(item)); refreshNear(app) }
     }
 

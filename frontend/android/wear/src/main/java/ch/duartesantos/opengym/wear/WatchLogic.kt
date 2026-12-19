@@ -369,6 +369,12 @@ class HeartStats {
         }
     }
 
+    /** Rebuilds all stats and zone totals from `samples` (used after evicting old readings). */
+    fun rebuild(maxHr: Double?, samples: Iterable<Pair<Long, Int>>) {
+        reset(maxHr)
+        for (s in samples) add(s.first, s.second)
+    }
+
     /** Rebuilds zone totals only when the configured max heart rate changes (for example birth year updated). */
     fun syncMaxHr(maxHr: Double?, samples: Iterable<Pair<Long, Int>>): Boolean {
         if (maxHr == zoneMaxHr) return false
@@ -792,6 +798,8 @@ object AwakePlan {
     const val PAST_MS = 3_000L
     /** Wake by exact alarm this long before the end so the 10 s nudge and 3-2-1 ticks run awake. */
     const val LEAD_MS = 12_000L
+    /** Android throttles successive allow-while-idle alarms in Doze to roughly once per 9 minutes. */
+    const val IDLE_QUOTA_MS = 9 * 60_000L
 
     /** How long to stay awake for a countdown ending at `endsAt`; 0 for one that is over. */
     fun holdMs(endsAt: Long, now: Long): Long = if (endsAt <= now) 0 else min(endsAt - now + PAST_MS, MAX_MS)
@@ -800,8 +808,12 @@ object AwakePlan {
     fun needsWake(buzz: Boolean, autoHolds: Boolean): Boolean = buzz || autoHolds
 
     /** Alarm trigger time for the final countdown window, or null to acquire the wake lock immediately. */
-    fun alarmAt(endsAt: Long, now: Long, canExact: Boolean): Long? =
-        if (canExact && endsAt - now > LEAD_MS) endsAt - LEAD_MS else null
+    fun alarmAt(endsAt: Long, now: Long, canExact: Boolean, lastAlarmAt: Long = 0L): Long? {
+        if (!canExact || endsAt - now <= LEAD_MS) return null
+        val wakeAt = endsAt - LEAD_MS
+        if (lastAlarmAt > 0L && wakeAt >= lastAlarmAt && wakeAt - lastAlarmAt < IDLE_QUOTA_MS) return null
+        return wakeAt
+    }
 }
 
 /**

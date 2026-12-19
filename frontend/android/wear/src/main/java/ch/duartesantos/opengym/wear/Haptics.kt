@@ -105,7 +105,22 @@ object Haptics {
 object Awake {
     const val EXTRA_NAME = "name"
     const val EXTRA_ENDS_AT = "endsAt"
+    private const val PREF_LAST_ALARM = "lastIdleAlarmAt"
     private val locks = mutableMapOf<String, PowerManager.WakeLock>()
+    @Volatile private var lastIdleAlarmAt = -1L
+
+    private fun lastAlarmAt(ctx: Context): Long {
+        if (lastIdleAlarmAt < 0L) {
+            lastIdleAlarmAt = ctx.applicationContext.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).getLong(PREF_LAST_ALARM, 0L)
+        }
+        return lastIdleAlarmAt
+    }
+
+    /** Records that Android delivered an allow-while-idle alarm, consuming the ~9 min idle quota. */
+    fun noteAlarmFired(ctx: Context, at: Long) {
+        lastIdleAlarmAt = at
+        ctx.applicationContext.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).edit().putLong(PREF_LAST_ALARM, at).apply()
+    }
 
     @RequiresApi(31)
     private object Api31 {
@@ -129,7 +144,7 @@ object Awake {
         val app = ctx.applicationContext
         val am = app.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
         val canExact = am != null && (Build.VERSION.SDK_INT < 31 || Api31.canExact(am))
-        val wakeAt = AwakePlan.alarmAt(endsAt, now, canExact)
+        val wakeAt = AwakePlan.alarmAt(endsAt, now, canExact, lastAlarmAt(app))
         if (wakeAt != null && am != null) {
             try {
                 val pi = alarmIntent(app, name, endsAt, PendingIntent.FLAG_UPDATE_CURRENT)
@@ -174,7 +189,7 @@ class WakeAlarmReceiver : BroadcastReceiver() {
         val name = intent.getStringExtra(Awake.EXTRA_NAME) ?: return
         val endsAt = intent.getLongExtra(Awake.EXTRA_ENDS_AT, 0L)
         if (endsAt <= 0L) return
-        Awake.until(ctx, name, endsAt)
-        if (!WearStore.onWakeAlarm(name, endsAt)) Awake.release(name)
+        Awake.noteAlarmFired(ctx, System.currentTimeMillis())
+        if (WearStore.onWakeAlarm(name, endsAt)) Awake.until(ctx, name, endsAt)
     }
 }

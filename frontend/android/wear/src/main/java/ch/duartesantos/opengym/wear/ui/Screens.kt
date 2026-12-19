@@ -1041,9 +1041,11 @@ fun RestView(rest: Rest) {
             }
             if (s.settings.show?.rest != "plain") {
                 val p = rest.pausedLeft
-                // Paused: the bar stands where the phone's rest stands.
-                if (p != null) TimeBar(now - (rest.total * 1000L - p).coerceAtLeast(0), now + p, a.accent, Modifier.padding(horizontal = 8.dp), paused = true)
-                else TimeBar(rest.startedAt, rest.endsAt, a.accent, Modifier.padding(horizontal = 8.dp))
+                // Paused: the bar stands where the phone's rest stands (independent of frozen `now` and Ambient changes).
+                if (p != null) {
+                    val f = (p / (rest.total * 1000f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    TimeBar(0L, 0L, a.accent, Modifier.padding(horizontal = 8.dp), pausedFraction = f)
+                } else TimeBar(rest.startedAt, rest.endsAt, a.accent, Modifier.padding(horizontal = 8.dp))
             }
             // −15, Skip, +15 mid-screen, where a round screen is widest. Always On hides them but keeps their place.
             Row(Modifier.fillMaxWidth().insideCircle(20.dp).alpha(if (dim) 0f else 1f), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -42,6 +42,7 @@ import ch.duartesantos.opengym.wear.Countdown
 import ch.duartesantos.opengym.wear.R
 import ch.duartesantos.opengym.wear.RestMath
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /*
  * Motion on the wrist, calm and with a reason (a glance mid-set is a second long), as on the Apple
@@ -88,7 +89,9 @@ fun CountdownView(from: Long, label: String, onTap: () -> Unit, onCancel: () -> 
         val leftMs = (end - System.currentTimeMillis()).coerceAtLeast(0L)
         progress.snapTo(RestMath.left(from, end, System.currentTimeMillis()))
         if (!dim && leftMs > 0L) {
-            progress.animateTo(0f, tween(leftMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing))
+            withContext(RealTimeScale) {
+                progress.animateTo(0f, tween(leftMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing))
+            }
         }
     }
     val n by produceState(maxOf(1, Countdown.number(System.currentTimeMillis() - from)), from, dim) {

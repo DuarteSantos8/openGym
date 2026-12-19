@@ -754,6 +754,16 @@ class SessionCoreTest {
         ooo.add(1_000L, 100)
         assertEquals(List(5) { 0.0 }, ooo.snapshot().zones)
 
+        // Rebuild after evicting an outlier aligns avg, range, count, and zones with the retained window.
+        val retained = samples.drop(1)
+        stats.add(0L, 250)
+        stats.rebuild(180.0, retained)
+        val rebuilt = stats.snapshot()
+        assertEquals(Metrics.average(retained), rebuilt.average)
+        assertEquals(Metrics.range(retained), rebuilt.range)
+        assertEquals(Metrics.timeInZones(retained, 180.0), rebuilt.zones)
+        assertEquals(3, rebuilt.count)
+
         // Reset clears every counter and zone bucket.
         stats.reset(180.0)
         val empty = stats.snapshot()

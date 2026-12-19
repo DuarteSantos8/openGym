@@ -270,6 +270,8 @@ object WearStore {
         val echo = echoOf != null && snap.acked?.contains(echoOf) == true
         if (echo) echoOf = null
         val ownWorkout = active != null && after.workout?.id == active.id
+        // Commit settings before following/arming the rest so armRest and autoHoldIfDue see them.
+        commit(after)
         // Protocol 2: one rest, followed when the phone's change is newer than this watch's (RestFollow).
         val follow = if (ownWorkout) RestFollow.of(active!!, restAtFor(after.workout?.id), off,
             _rest.value?.takeIf { it.pausedLeft == null }?.endsAt, _rest.value?.pausedLeft) else RestFollow.Legacy
@@ -288,7 +290,6 @@ object WearStore {
             RestFollow.Ignore -> {}
             RestFollow.Legacy -> legacyRest(snap, after, phoneRest, echo)
         }
-        commit(after)
         if (heartStats.syncMaxHr(currentMaxHr(), readings)) _hrStats.value = heartStats.snapshot()
         // The phone logged the set a hold (or its 3-2-1) here runs for: this one ends with it, unlogged.
         // Then the next timed set may be due its own 3-2-1, which the rest's end could not start before this.
@@ -1017,8 +1018,13 @@ object WearStore {
         if (bpm !in 25..250) return
         _heartRate.value = bpm
         readings.addLast(at to bpm)
-        while (readings.size > 20_000) readings.removeFirst()
-        heartStats.add(at, bpm)
+        // Batch eviction keeps readings capped at 20,000 while keeping heartStats exact with rare rebuilds.
+        if (readings.size > 20_000) {
+            while (readings.size > 19_500) readings.removeFirst()
+            heartStats.rebuild(currentMaxHr(), readings)
+        } else {
+            heartStats.add(at, bpm)
+        }
         _hrStats.value = heartStats.snapshot()
     }
 
@@ -1100,12 +1106,20 @@ object WearStore {
     private fun commit(s: SessionState) {
         val had = _state.value.workout != null
         val wasId = _state.value.workout?.id
+        val wasWake = AwakePlan.needsWake(buzz(), _state.value.settings.autoHolds == true)
         // Any change to the running workout, a tap here or an edit on the phone, is the workout going on.
         // The phone walking out of the gym is not: it would hide "Looks like you left the gym".
         if (s.workout != null && s.workout.copy(leftGymAt = null) != _state.value.workout?.copy(leftGymAt = null)) {
             activityAt = now(); sensorsResting = false
         }
         _state.value = s
+        val nowWake = AwakePlan.needsWake(buzz(), s.settings.autoHolds == true)
+        if (wasWake != nowWake) {
+            _rest.value?.takeIf { it.pausedLeft == null }?.let { r ->
+                if (nowWake) Awake.schedule(app, REST, r.endsAt)
+                else Awake.release(REST, app)
+            }
+        }
         if (wasId != s.workout?.id) dropStaleStills(s.workout?.id)
         prefs.edit().putString("state", WireJson.encodeToString(SessionState.serializer(), s)).apply()
         if (s.workout == null) lowerIdle()
