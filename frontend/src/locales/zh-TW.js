@@ -1,4 +1,8 @@
 export default {
+  // --- Exercises: Filters group the equipment by kind ---
+  "Body weight & bands": "自身體重與彈力帶",
+  "Free weights": "自由重量",
+  "Balls & recovery": "球類與恢復",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

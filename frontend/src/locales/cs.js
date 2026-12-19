@@ -1,5 +1,9 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Exercises: Filters group the equipment by kind ---
+  "Body weight & bands": "Vlastní váha a gumy",
+  "Free weights": "Volné váhy",
+  "Balls & recovery": "Míče a regenerace",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

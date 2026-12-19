@@ -1,6 +1,10 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Exercises: Filters group the equipment by kind ---
+  "Body weight & bands": "Kropsvægt og elastikker",
+  "Free weights": "Frie vægte",
+  "Balls & recovery": "Bolde og restitution",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

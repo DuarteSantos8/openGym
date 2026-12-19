@@ -1,5 +1,9 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Exercises: Filters group the equipment by kind ---
+  "Body weight & bands": "শরীরের ওজন ও ব্যান্ড",
+  "Free weights": "ফ্রি ওয়েট",
+  "Balls & recovery": "বল ও রিকভারি",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

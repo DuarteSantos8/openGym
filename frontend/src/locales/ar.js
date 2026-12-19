@@ -1,5 +1,9 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Exercises: Filters group the equipment by kind ---
+  "Body weight & bands": "وزن الجسم والأحزمة المطاطية",
+  "Free weights": "الأوزان الحرة",
+  "Balls & recovery": "الكرات والاستشفاء",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---
