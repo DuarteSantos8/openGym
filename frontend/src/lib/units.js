@@ -160,8 +160,14 @@ export function convertStateUnit(S, to) {
   // sets, so they must move with the sets or show kg totals under an lb label (QA C11). The
   // volume is re-added from the converted sets, so it agrees with the set list to the number.
   const convSession = s => {
-    const out = { ...s, entries: (s.entries || []).map(convEntry) }
+    const out = { ...s }
     if (out.bw != null) out.bw = bw(out.bw)
+    // Legacy summaries have no set list. Even an empty array would override their only volume.
+    if (!Array.isArray(out.entries)) {
+      if (out.vol != null) out.vol = convertExact(out.vol, from, to)
+      return out
+    }
+    out.entries = out.entries.map(convEntry)
     if (Number.isFinite(out.vol)) out.vol = workoutVolume({ entries: out.entries.filter(e => Array.isArray(e?.sets)) })
     return out
   }

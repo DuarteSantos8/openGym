@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { convertWeight, convertStateUnit } from './units.js'
-import { workoutVolume } from './history.js'
+import { sessionVolume, workoutVolume } from './history.js'
 import { inventoryFor, withPlatePairs } from './plates.js'
 
 describe('convertWeight', () => {
@@ -75,6 +75,14 @@ describe('convertStateUnit', () => {
   it('converts a pyramid’s weight per set, leaving a set at 0 at 0 (#445)', () => {
     const state = { ...S, routines: [{ id: 'r', ex: [{ id: '0025', sets: 3, reps: 12, weight: 0, pyramid: [12, 10, 8], pyramidWeight: [60, 0, 80] }] }] }
     expect(convertStateUnit(state, 'lb').routines[0].ex[0].pyramidWeight).toEqual([132.5, 0, 176.5])
+  })
+  it('preserves legacy volume without inventing an empty set list on a unit switch', () => {
+    const original = { unit: 'kg', workouts: [{ vol: 1000 }, { vol: '1000', entries: null }, { vol: 1000, entries: [] }] }
+    const lb = convertStateUnit(original, 'lb')
+    expect(lb.workouts.map(w => sessionVolume(w, lb))).toEqual([2204.6226, 2204.6226, 0])
+    expect(lb.workouts[0]).not.toHaveProperty('entries')
+    expect(convertStateUnit(lb, 'kg').workouts[0].vol).toBe(1000)
+    expect(original.workouts[0]).toEqual({ vol: 1000 })
   })
   // History rows, the detail header, the month calendar and the heatmap tooltips read the
   // cached `vol` and `bw` off the saved workout rather than summing sets, so a conversion that

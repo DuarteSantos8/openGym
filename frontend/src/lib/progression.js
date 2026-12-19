@@ -162,7 +162,9 @@ export function addStep(w, step, inc) {
   // step finer than 0.4: with a 0.1 step everything is within a tenth of the grid.
   const onGrid = inc > 0 && Math.abs(v - Math.round(v / inc) * inc) <= Math.min(0.1, inc / 4) + 1e-9
   const next = v + step
-  return Math.max(0, onGrid ? snapWeight(next, inc) : roundToStep(next, Math.abs(step) || inc))
+  if (onGrid) return Math.max(0, snapWeight(next, inc))
+  const scale = 10 ** Math.max(stepPlaces(v), stepPlaces(step || inc))
+  return Math.max(0, Math.round(next * scale) / scale)
 }
 export function stepWeight(value, step, direction) {
   const v = Number(value) || 0
