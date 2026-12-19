@@ -1,5 +1,16 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Otestovat připojení",
+  "Issued by {0}": "Vydavatel: {0}",
+  "Client certificate key is unavailable": "Klíč klientského certifikátu není dostupný",
+  "Client certificate required": "Je vyžadován klientský certifikát",
+  "Client certificate rejected": "Klientský certifikát byl odmítnut",
+  "Server certificate is not trusted": "Certifikát serveru není důvěryhodný",
+  "Secure connection failed": "Zabezpečené připojení se nezdařilo",
+  "Client certificate (mTLS)": "Klientský certifikát (mTLS)",
+  "Server certificate does not match the hostname": "Certifikát serveru neodpovídá názvu hostitele",
+  "Could not import certificate. Check the file and password.": "Certifikát nelze importovat. Zkontrolujte soubor a heslo.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

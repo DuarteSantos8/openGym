@@ -41,6 +41,7 @@ class MainViewController: CAPBridgeViewController {
     }
 
     override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(ClientCertificatePlugin())
         bridge?.registerPluginInstance(PrintPlugin())
         bridge?.registerPluginInstance(SaveImagePlugin())
         bridge?.registerPluginInstance(RestAlertPlugin())

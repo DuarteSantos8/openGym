@@ -106,6 +106,20 @@ and with nothing else: a pairing with any other address goes without them. Disco
 the server removes them. Both are kept in the phone's secure storage (Android Keystore / iOS
 Keychain), never in synced data or backups.
 
+### Client certificates (mTLS)
+
+Use this when the HTTPS proxy asks the phone to prove its identity before it can reach openGym. You still need a pairing code or provider sign-in. Web and installed PWA users select certificates through their browser or OS.
+
+1. Open **Connect to my server** or **Connection settings** and enter the final HTTPS address, including any non-default port and mount path. Open **Client certificate (mTLS)**. Check the displayed origin before continuing. All paths at that host and port share the selection.
+2. On Android, tap **Select** for an installed credential. To add one, tap **Import**, open the password-protected .p12 or .pfx and choose **VPN & app user certificate**. If **Downloads** looks empty, browse to **Internal storage → Download** from the file picker's sidebar. You can also install the credential in Android Settings. Select it for openGym in the system dialog and remove temporary copies of the file. Installing a server CA is a separate operation.
+3. On iPhone or iPad, tap **Import**, choose a .p12 or .pfx containing one identity and its chain in Files and enter the password in the native dialog. Use a protected file no larger than 1 MiB. A Safari or MDM profile normally belongs to a different Keychain access group ([Apple QA1745](https://developer.apple.com/library/archive/qa/qa1745/_index.html)). Keep the original file safe and remove temporary copies from Files.
+4. Save any Cloudflare Access service token for this origin, then tap **Test connection**. It checks the openGym health response. A public health route cannot prove that the proxy protects the rest of the API. Pair normally. A browser used for provider sign-in needs its own certificate access.
+5. Under **Settings → Account → Server & sync**, open **Client certificate (mTLS)** to replace the selection without changing your workouts. Android and iOS 18 or later show a warning within 30 days of expiration. On Apple devices the issuer is shown when included in the chain. Tap **Remove** to stop using this certificate for the origin. The certificate stays in Android KeyChain or the app's Apple Keychain. Signing out leaves the selection in place, so remove it before handing over a device.
+
+If the key is unavailable, unlock the phone, check the credential and retry. On iOS and iPadOS before 18 an expired or not-yet-valid identity can also appear unavailable. An unavailable key leaves the selection in place. Background checks can try again after the key becomes available.
+
+If you see **Secure connection failed**, check the proxy logs, server trust and any Cloudflare Access rules before replacing a certificate. On Apple devices, a proxy's HTTP 403 can appear as a certificate error even after it accepted the certificate. Use the final URL because certificate requests refuse redirects.
+
 ### Connection states
 
 Settings → Account → **Server & sync** shows the server, the account, how things stand, when the phone

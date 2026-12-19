@@ -477,7 +477,7 @@ final class GymReminder {
         });
         long t0 = System.currentTimeMillis();
         Future<Boolean> f = ex.submit(() -> {
-            HttpURLConnection c = (HttpURLConnection) new URL(base + "/api/nudge-check?date=" + URLEncoder.encode(today, "UTF-8")).openConnection();
+            HttpURLConnection c = ServerIdentity.open(ctx, new URL(base + "/api/nudge-check?date=" + URLEncoder.encode(today, "UTF-8")), false);
             try {
                 c.setConnectTimeout((int) SERVER_CHECK_MS);
                 c.setReadTimeout((int) SERVER_CHECK_MS);

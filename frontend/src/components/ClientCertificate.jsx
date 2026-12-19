@@ -1,0 +1,84 @@
+import { useEffect, useState } from 'react'
+import { t } from '../lib/i18n.js'
+import { testClientCertificate } from '../lib/api.js'
+import { certificateError, certificates, systemPicker, usesCertificate } from '../lib/client-certificate.js'
+import { Button } from './ui.jsx'
+
+export default function ClientCertificate({ server, close, onChange }) {
+  const origin = new URL(server).origin
+  const [configured, setConfigured] = useState(null)
+  const [info, setInfo] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    let live = true
+    setInfo(null)
+    usesCertificate(origin).then(async selected => {
+      if (!live) return
+      setConfigured(selected)
+      if (selected) {
+        const details = await certificates().details({ server: origin })
+        if (live) setInfo(details)
+      }
+    }).catch(() => { if (live) setMessage(certificateError('unavailable').message) })
+    return () => { live = false }
+  }, [origin, revision])
+
+  const run = async action => {
+    if (busy) return
+    setBusy(true)
+    setMessage('')
+    try {
+      if (action === 'test') {
+        await testClientCertificate(server)
+        setMessage(t('Connected'))
+        return
+      }
+      const plugin = certificates()
+      if (action === 'clear') await plugin.clear({ server: origin })
+      else {
+        if (action === 'install' && systemPicker()) await plugin.install()
+        await plugin.select({ server: origin, passwordLabel: t('Password'), cancelLabel: t('Cancel'), importLabel: t('Import') })
+      }
+      setConfigured(null)
+      setRevision(n => n + 1)
+      onChange?.()
+    } catch (error) {
+      if (error.code === 'cancelled') return
+      setMessage(action === 'test'
+        ? error.code && error.code !== 'network' ? error.message : t('The server cannot be reached')
+        : certificateError(error.code).message)
+    } finally { setBusy(false) }
+  }
+
+  const remaining = info?.expires == null ? Infinity : info.expires - Date.now()
+  const warning = remaining < 30 * 86400000
+  const problem = info?.problem || (remaining <= 0 ? 'expired' : null)
+  const picker = systemPicker()
+  return <div>
+    <h3>{t('Client certificate (mTLS)')}</h3>
+    <div className="muted small" style={{ overflowWrap: 'anywhere' }}>
+      {t('Sent only to {0}, never to another server.', origin)}
+    </div>
+    <div className="card small" style={{ margin: '14px 0', lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+      {configured === false && t('Not set')}
+      {info?.subject && <strong>{info.subject}</strong>}
+      {info?.issuer && <div>{t('Issued by {0}', info.issuer)}</div>}
+      {info?.expires != null && <div style={{ color: warning ? 'var(--red)' : undefined }}>
+        {warning && '⚠ '}{t('Valid until {0}', new Date(info.expires).toLocaleDateString())}
+      </div>}
+      {problem && <div role="alert">{certificateError(problem).message}</div>}
+      {message && <div role="status">{message}</div>}
+    </div>
+    <div style={{ display: 'grid', gap: 10 }}>
+      {picker && <Button icon="key" variant={configured ? 'tinted' : 'primary'} disabled={busy} onClick={() => run('select')}>
+        {configured ? t('Change') : t('Select')}
+      </Button>}
+      <Button icon="key" variant={picker || configured ? 'tinted' : 'primary'} disabled={busy} onClick={() => run('install')}>{t('Import')} .p12 / .pfx</Button>
+      <Button variant={configured ? 'primary' : 'plain'} disabled={busy || configured === null} onClick={() => run('test')}>{t('Test connection')}</Button>
+      {configured && <Button icon="trash" variant="danger" disabled={busy} onClick={() => run('clear')}>{t('Remove')}</Button>}
+      <Button variant="ghost" disabled={busy} onClick={close}>{t('Done')}</Button>
+    </div>
+  </div>
+}

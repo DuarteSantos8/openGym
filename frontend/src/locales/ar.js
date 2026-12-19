@@ -1,5 +1,16 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "اختبار الاتصال",
+  "Issued by {0}": "جهة الإصدار: {0}",
+  "Client certificate key is unavailable": "مفتاح شهادة العميل غير متاح",
+  "Client certificate required": "شهادة العميل مطلوبة",
+  "Client certificate rejected": "رُفضت شهادة العميل",
+  "Server certificate is not trusted": "شهادة الخادم غير موثوقة",
+  "Secure connection failed": "فشل الاتصال الآمن",
+  "Client certificate (mTLS)": "شهادة العميل (mTLS)",
+  "Server certificate does not match the hostname": "شهادة الخادم لا تطابق اسم المضيف",
+  "Could not import certificate. Check the file and password.": "تعذّر استيراد الشهادة. تحقق من الملف وكلمة المرور.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---

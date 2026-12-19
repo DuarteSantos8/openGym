@@ -13,6 +13,8 @@ import { offlineBuild } from '../lib/build-caps.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { DEMO } from '../lib/demo.js'
 import { askAddDeviceData, menuSheet, confirmSheet } from '../sheets.jsx'
+import ClientCertificate from './ClientCertificate.jsx'
+import { certificateError, supportsCertificates } from '../lib/client-certificate.js'
 import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
 import { passwordOn, openPasswordSignIn } from './PasswordAuth.jsx'
 import { Section, Row, Button } from './ui.jsx'
@@ -83,6 +85,10 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
         banner: sync.pending ? t('Offline. Your changes are saved on this device and sync when you’re back online.') : t('Offline. Showing the last copy synced with the server.'),
       }
     case 'error':
+      if (err.code === 'client-certificate') {
+        const line = certificateError(err.tlsReason).message
+        return { tone: 'bad', icon: 'lock', action: 'retry', line, banner: sync.pending ? line + ' · ' + t('Your changes wait on this phone') : line }
+      }
       // Cloudflare Access in front of the server said no (#1529): its token, not the server.
       if (err.code === 'cf-access') return { tone: 'bad', icon: 'lock', action: 'retry', line: t('Cloudflare Access refused the request'), banner: mobile ? t('Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.') : t('Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.') }
       return err.code === 'bad-response'
@@ -276,6 +282,9 @@ export function ServerSyncSection({ children }) {
       subtitle={t('Signed in as {0}', user.name)} />
     <Row icon={view.icon} iconTint={TINT[view.tone]} title={view.line} subtitle={sub} className="sync-status" />
     <Row icon="reset" iconTint="var(--acc)" title={busy ? t('Syncing…') : t('Sync now')} onClick={now} />
+    {supportsCertificates() && sync.server?.startsWith('https://') &&
+      <Row icon="key" title={t('Client certificate (mTLS)')} accessory="chevron"
+        onClick={() => ui().openSheet(close => <ClientCertificate server={sync.server} close={close} />, { locked: true })} />}
     {MOBILE && <Row icon="key" iconTint="var(--orange)" title={t('Cloudflare Access')} accessory="chevron"
       onClick={() => ui().openSheet(close => <CfAccessSheet close={close} server={sync.server || ''} />)} />}
     {sync.status === 'auth' && (MOBILE

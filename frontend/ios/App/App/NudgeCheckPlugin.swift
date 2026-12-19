@@ -106,8 +106,9 @@ public class NudgeCheckPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let url = parts.url else { continue }
             var request = URLRequest(url: url, timeoutInterval: 20)
             for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
+            guard let session = try? IdentitySession.background(url, config: .ephemeral) else { continue }
             group.enter()
-            let t = URLSession.shared.dataTask(with: request) { data, response, _ in
+            let t = session.dataTask(with: request) { data, response, _ in
                 defer { group.leave() }
                 guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
                       let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
@@ -119,6 +120,7 @@ public class NudgeCheckPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             tasks.append(t)
             t.resume()
+            session.finishTasksAndInvalidate()
         }
         task.expirationHandler = { tasks.forEach { $0.cancel() } }
         group.notify(queue: .main) {

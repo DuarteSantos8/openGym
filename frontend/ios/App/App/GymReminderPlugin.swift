@@ -262,7 +262,7 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
         cfg.timeoutIntervalForRequest = 3
         cfg.timeoutIntervalForResource = 3
         cfg.waitsForConnectivity = false
-        let session = URLSession(configuration: cfg)
+        guard let session = try? IdentitySession.background(url, config: cfg) else { done(false); return }
         var finished = false
         let finish: (Bool) -> Void = { v in
             DispatchQueue.main.async {

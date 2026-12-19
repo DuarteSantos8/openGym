@@ -1,5 +1,16 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Testaa yhteyttä",
+  "Issued by {0}": "Myöntäjä: {0}",
+  "Client certificate key is unavailable": "Asiakasvarmenteen avain ei ole käytettävissä",
+  "Client certificate required": "Asiakasvarmenne vaaditaan",
+  "Client certificate rejected": "Asiakasvarmenne hylättiin",
+  "Server certificate is not trusted": "Palvelimen varmenteeseen ei luoteta",
+  "Secure connection failed": "Suojattu yhteys epäonnistui",
+  "Client certificate (mTLS)": "Asiakasvarmenne (mTLS)",
+  "Server certificate does not match the hostname": "Palvelimen varmenne ei vastaa isäntänimeä",
+  "Could not import certificate. Check the file and password.": "Varmenteen tuonti epäonnistui. Tarkista tiedosto ja salasana.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---

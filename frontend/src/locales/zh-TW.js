@@ -1,4 +1,15 @@
 export default {
+  // Client certificates
+  "Test connection": "測試連線",
+  "Issued by {0}": "簽發者：{0}",
+  "Client certificate key is unavailable": "用戶端憑證金鑰無法使用",
+  "Client certificate required": "需要用戶端憑證",
+  "Client certificate rejected": "用戶端憑證遭拒",
+  "Server certificate is not trusted": "伺服器憑證不受信任",
+  "Secure connection failed": "安全連線失敗",
+  "Client certificate (mTLS)": "用戶端憑證（mTLS）",
+  "Server certificate does not match the hostname": "伺服器憑證與主機名稱不符",
+  "Could not import certificate. Check the file and password.": "無法匯入憑證。請檢查檔案和密碼。",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -4,6 +4,17 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // Client certificates
+  "Test connection": "Testar conexão",
+  "Issued by {0}": "Emitido por {0}",
+  "Client certificate key is unavailable": "A chave do certificado de cliente não está disponível",
+  "Client certificate required": "É necessário um certificado de cliente",
+  "Client certificate rejected": "Certificado de cliente rejeitado",
+  "Server certificate is not trusted": "O certificado do servidor não é confiável",
+  "Secure connection failed": "Falha na conexão segura",
+  "Client certificate (mTLS)": "Certificado de cliente (mTLS)",
+  "Server certificate does not match the hostname": "O certificado do servidor não corresponde ao nome do host",
+  "Could not import certificate. Check the file and password.": "Não foi possível importar o certificado. Verifique o arquivo e a senha.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

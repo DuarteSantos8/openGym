@@ -527,7 +527,7 @@ export const useStore = create((set, get) => {
        'local'   no server: a phone in local mode, a guest, nobody signed in
        'auth'    the server refuses this device (a 401), or the phone has lost its pairing
        'offline' the server could not be reached at all (no network, DNS, a timeout)
-       'error'   it answered with a failure: 5xx, 403, 413, a page that is not openGym's
+       'error'   TLS failed or the server returned a failure: 5xx, 403, 413, a page that is not openGym's
        'held'    signed in, but the question about this device's own entries is still open
        'pending' reachable, and a change is still waiting to reach it
        'ok'      this device holds what the server holds
@@ -538,7 +538,7 @@ export const useStore = create((set, get) => {
   // 'held': a sign-in's question about this device's own entries is still open (adoptProfile), and
   // nothing syncs until it is answered — said after a failed connection, which is why it is held.
   const statusOf = (x, user) => x.auth ? 'auth' : !user ? 'local' : x.offline ? 'offline' : x.lastError ? 'error' : x.held ? 'held' : x.pending ? 'pending' : 'ok'
-  const sameError = (a, b) => (a && b ? a.status === b.status && a.code === b.code : a === b)
+  const sameError = (a, b) => (a && b ? a.status === b.status && a.code === b.code && a.tlsReason === b.tlsReason : a === b)
   const setSync = patch => {
     const cur = get().sync
     const next = { ...cur, ...patch }
@@ -555,6 +555,8 @@ export const useStore = create((set, get) => {
   // in again, and nothing on it is lost meanwhile.
   const failed = (e, extra = {}) => {
     const lastError = { status: e?.status ?? 0, code: e?.code || (e?.status === 401 ? 'auth' : isNetworkError(e) ? 'network' : 'http') }
+    // Keep only the TLS reason so the banner can translate it in the current language.
+    if (e?.code === 'client-certificate') lastError.tlsReason = e.tlsReason
     if (refused(e)) setSync({ auth: true, offline: false, lastError, ...extra })
     else if (isNetworkError(e)) setSync({ offline: true, lastError, ...extra })
     else setSync({ offline: false, lastError, ...extra })

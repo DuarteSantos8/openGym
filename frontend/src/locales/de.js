@@ -1,5 +1,16 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Verbindung testen",
+  "Issued by {0}": "Ausgestellt von {0}",
+  "Client certificate key is unavailable": "Schlüssel des Clientzertifikats nicht verfügbar",
+  "Client certificate required": "Clientzertifikat erforderlich",
+  "Client certificate rejected": "Clientzertifikat abgelehnt",
+  "Server certificate is not trusted": "Das Serverzertifikat ist nicht vertrauenswürdig",
+  "Secure connection failed": "Sichere Verbindung fehlgeschlagen",
+  "Client certificate (mTLS)": "Clientzertifikat (mTLS)",
+  "Server certificate does not match the hostname": "Das Serverzertifikat passt nicht zum Hostnamen",
+  "Could not import certificate. Check the file and password.": "Zertifikat konnte nicht importiert werden. Prüfe Datei und Passwort.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Von jemandem aus der Community gemacht, nicht von einem Coach. Trainier im Rahmen deiner Grenzen.",
   // --- Home: change today's plan in rotation mode (#1974) ---
