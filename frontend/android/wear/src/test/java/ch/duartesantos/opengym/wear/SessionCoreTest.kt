@@ -729,4 +729,38 @@ class SessionCoreTest {
         assertEquals(1, Metrics.rowsThatFit(listOf(200f, 10f), 50f, 2f, 14f))        // the top muscle always shows
         assertEquals(4, Metrics.rowsThatFit(List(5) { 18f }, 98f, 2f, 14f, total = 8)) // 5 fit alone, but 3 more need their line
     }
+
+    @Test fun heartStatsMatchesFullScanAndResetsCleanly() {
+        val stats = HeartStats()
+        stats.reset(180.0)
+        val samples = listOf(0L to 100, 10_000L to 130, 20_000L to 170, 120_000L to 170, 125_000L to 0)
+        samples.forEach { (at, bpm) -> stats.add(at, bpm) }
+        val snap = stats.snapshot()
+        assertEquals(Metrics.average(samples), snap.average)
+        assertEquals(Metrics.range(samples), snap.range)
+        assertEquals(Metrics.timeInZones(samples, 180.0), snap.zones)
+        assertEquals(4, snap.count)
+        assertEquals(125_000L, snap.lastAt)
+
+        // Changing maxHr rebuilds zones; passing the same maxHr is a no-op.
+        assertFalse(stats.syncMaxHr(180.0, samples))
+        assertTrue(stats.syncMaxHr(160.0, samples))
+        assertEquals(Metrics.timeInZones(samples, 160.0), stats.snapshot().zones)
+
+        // Out-of-order samples add 0 seconds just like Metrics.timeInZones.
+        val ooo = HeartStats()
+        ooo.reset(180.0)
+        ooo.add(5_000L, 100)
+        ooo.add(1_000L, 100)
+        assertEquals(List(5) { 0.0 }, ooo.snapshot().zones)
+
+        // Reset clears every counter and zone bucket.
+        stats.reset(180.0)
+        val empty = stats.snapshot()
+        assertNull(empty.average)
+        assertNull(empty.range)
+        assertEquals(0, empty.count)
+        assertNull(empty.lastBpm)
+        assertEquals(List(5) { 0.0 }, empty.zones)
+    }
 }

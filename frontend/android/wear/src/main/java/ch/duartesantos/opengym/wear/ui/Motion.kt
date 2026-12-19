@@ -6,6 +6,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +41,7 @@ import androidx.wear.compose.material3.Text
 import ch.duartesantos.opengym.wear.Countdown
 import ch.duartesantos.opengym.wear.R
 import ch.duartesantos.opengym.wear.RestMath
+import kotlinx.coroutines.delay
 
 /*
  * Motion on the wrist, calm and with a reason (a glance mid-set is a second long), as on the Apple
@@ -77,17 +81,31 @@ fun CountdownView(from: Long, label: String, onTap: () -> Unit, onCancel: () -> 
     val a = LocalAccent.current
     val dim = LocalAmbient.current
     val reduce = LocalReduceMotion.current
-    // Frame by frame for three seconds (a smooth drain), once a second with the wrist down.
-    val now = rememberNow(fast = true)
-    val left = RestMath.left(from, from + Countdown.SECONDS * 1000L, now)
-    val n = maxOf(1, Countdown.number(now - from))
+    val end = from + Countdown.SECONDS * 1000L
+    // Drain the ring purely in the draw phase (0 recompositions per frame), paused in Always On.
+    val progress = remember(from) { Animatable(RestMath.left(from, end, System.currentTimeMillis())) }
+    LaunchedEffect(from, dim) {
+        val leftMs = (end - System.currentTimeMillis()).coerceAtLeast(0L)
+        progress.snapTo(RestMath.left(from, end, System.currentTimeMillis()))
+        if (!dim && leftMs > 0L) {
+            progress.animateTo(0f, tween(leftMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), easing = LinearEasing))
+        }
+    }
+    val n by produceState(maxOf(1, Countdown.number(System.currentTimeMillis() - from)), from, dim) {
+        if (dim) return@produceState
+        while (value > 1) {
+            val elapsed = (System.currentTimeMillis() - from).coerceAtLeast(0L)
+            delay(1000L - (elapsed % 1000L))
+            value = maxOf(1, Countdown.number(System.currentTimeMillis() - from))
+        }
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize().padding(6.dp).combinedClickable(role = Role.Button, onClick = onTap)
                 .semantics { contentDescription = "$label, $n" },
             contentAlignment = Alignment.Center,
         ) {
-            Ring(left, a.accent.copy(alpha = if (dim) 0.6f else 1f), Modifier.fillMaxSize())
+            Ring({ progress.value }, a.accent.copy(alpha = if (dim) 0.6f else 1f), Modifier.fillMaxSize())
             AnimatedContent(n, transitionSpec = {
                 if (dim) EnterTransition.None togetherWith ExitTransition.None
                 else if (reduce) fadeIn(tween(150)) togetherWith fadeOut(tween(150))

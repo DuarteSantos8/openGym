@@ -316,6 +316,86 @@ object Effort {
     }
 }
 
+/**
+ * Incremental heart-rate stats for the running workout so each sample updates min, max, mean and
+ * zone durations in O(1) without copying or rescanning the full readings buffer.
+ */
+data class HrSnapshot(
+    val average: Int? = null,
+    val range: IntRange? = null,
+    val zones: List<Double> = List(5) { 0.0 },
+    val lastBpm: Int? = null,
+    val lastAt: Long? = null,
+    val count: Int = 0,
+)
+
+class HeartStats {
+    private var minBpm: Int? = null
+    private var maxBpm: Int? = null
+    private var sumBpm: Long = 0L
+    private var count: Int = 0
+    private var lastAt: Long? = null
+    private var lastBpm: Int? = null
+    private var zoneMaxHr: Double? = null
+    private val zones = DoubleArray(5)
+
+    fun reset(maxHr: Double? = zoneMaxHr) {
+        minBpm = null
+        maxBpm = null
+        sumBpm = 0L
+        count = 0
+        lastAt = null
+        lastBpm = null
+        zoneMaxHr = maxHr
+        zones.fill(0.0)
+    }
+
+    fun add(at: Long, bpm: Int) {
+        val prevAt = lastAt
+        val prevBpm = lastBpm
+        val mh = zoneMaxHr
+        if (mh != null && prevAt != null && prevBpm != null) {
+            Metrics.zone(prevBpm.toDouble(), mh)?.let { z ->
+                zones[z - 1] += ((at - prevAt) / 1000.0).coerceIn(0.0, 30.0)
+            }
+        }
+        lastAt = at
+        lastBpm = bpm
+        if (bpm > 0) {
+            sumBpm += bpm
+            count++
+            if (minBpm == null || bpm < minBpm!!) minBpm = bpm
+            if (maxBpm == null || bpm > maxBpm!!) maxBpm = bpm
+        }
+    }
+
+    /** Rebuilds zone totals only when the configured max heart rate changes (for example birth year updated). */
+    fun syncMaxHr(maxHr: Double?, samples: Iterable<Pair<Long, Int>>): Boolean {
+        if (maxHr == zoneMaxHr) return false
+        zoneMaxHr = maxHr
+        zones.fill(0.0)
+        if (maxHr != null) {
+            var prev: Pair<Long, Int>? = null
+            for (s in samples) {
+                prev?.let { a ->
+                    Metrics.zone(a.second.toDouble(), maxHr)?.let { z ->
+                        zones[z - 1] += ((s.first - a.first) / 1000.0).coerceIn(0.0, 30.0)
+                    }
+                }
+                prev = s
+            }
+        }
+        return true
+    }
+
+    fun snapshot(): HrSnapshot {
+        val avg = if (count == 0) null else Math.round(sumBpm.toDouble() / count).toInt()
+        val lo = minBpm; val hi = maxBpm
+        val range = if (lo == null || hi == null) null else lo..hi
+        return HrSnapshot(avg, range, zones.toList(), lastBpm, lastAt, count)
+    }
+}
+
 /** The Pulse and Effort pages' arithmetic (WatchCore Metrics.swift). Volume and sets are SessionCore's. */
 object Metrics {
     /** The mean of the readings (time, bpm) in whole bpm; none without any (zeros are no reading). */
@@ -710,9 +790,18 @@ object BurnIn {
 object AwakePlan {
     const val MAX_MS = 15 * 60_000L
     const val PAST_MS = 3_000L
+    /** Wake by exact alarm this long before the end so the 10 s nudge and 3-2-1 ticks run awake. */
+    const val LEAD_MS = 12_000L
 
     /** How long to stay awake for a countdown ending at `endsAt`; 0 for one that is over. */
     fun holdMs(endsAt: Long, now: Long): Long = if (endsAt <= now) 0 else min(endsAt - now + PAST_MS, MAX_MS)
+
+    /** Rest needs a wake lock or alarm only when it buzzes or auto-starts a timed hold. */
+    fun needsWake(buzz: Boolean, autoHolds: Boolean): Boolean = buzz || autoHolds
+
+    /** Alarm trigger time for the final countdown window, or null to acquire the wake lock immediately. */
+    fun alarmAt(endsAt: Long, now: Long, canExact: Boolean): Long? =
+        if (canExact && endsAt - now > LEAD_MS) endsAt - LEAD_MS else null
 }
 
 /**

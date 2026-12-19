@@ -295,6 +295,16 @@ class OfflineSyncTest {
         assertEquals(93_000L, AwakePlan.holdMs(190_000, 100_000))
         assertEquals(0L, AwakePlan.holdMs(100_000, 100_000))
         assertEquals(AwakePlan.MAX_MS, AwakePlan.holdMs(100_000 + 3_600_000, 100_000))
+        // rest wakes only when it buzzes or auto-starts a timed hold
+        assertTrue(AwakePlan.needsWake(buzz = true, autoHolds = false))
+        assertTrue(AwakePlan.needsWake(buzz = false, autoHolds = true))
+        assertFalse(AwakePlan.needsWake(buzz = false, autoHolds = false))
+        // exact alarm wakes LEAD_MS before the end; falls back to immediate wake lock otherwise
+        assertEquals(178_000L, AwakePlan.alarmAt(190_000, 100_000, canExact = true))
+        assertNull(AwakePlan.alarmAt(112_000, 100_000, canExact = true))
+        assertNull(AwakePlan.alarmAt(110_000, 100_000, canExact = true))
+        assertNull(AwakePlan.alarmAt(190_000, 100_000, canExact = false))
+        assertNull(AwakePlan.alarmAt(100_000, 100_000, canExact = true))
         // the watch checks in after an update, or every few hours, or when its clock went back
         assertTrue(CheckIn.due(0, null, "1.4.5", 1000))
         assertFalse(CheckIn.due(1000, "1.4.5", "1.4.5", 1000 + CheckIn.EVERY_MS - 1))

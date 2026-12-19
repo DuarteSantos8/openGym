@@ -58,15 +58,14 @@ private fun spokenTime(sec: Long, locale: java.util.Locale): String {
 @Composable
 internal fun ZonesPage() {
     val s by WearStore.state.collectAsState()
-    val readings by WearStore.readingCount.collectAsState()   // every reading draws it again
+    val stats by WearStore.hrStats.collectAsState()
     val dim = LocalAmbient.current
     val round = LocalRound.current
     val locale = LocalConfiguration.current.locales[0]
-    val samples = remember(readings) { WearStore.heartSamples() }
     val maxHr = Metrics.age(s.settings.birthYear, java.time.Year.now().value)?.let(Metrics::maxHeartRate)
-    val times = remember(readings, maxHr) { if (maxHr != null) Metrics.timeInZones(samples, maxHr) else List(5) { 0.0 } }
+    val times = if (maxHr != null) stats.zones else List(5) { 0.0 }
     val bands = remember(maxHr) { if (maxHr != null) Metrics.zoneBands(maxHr) else emptyList() }
-    val now = remember(readings, maxHr) { if (maxHr != null) samples.lastOrNull()?.let { Metrics.zone(it.second.toDouble(), maxHr) } else null }
+    val now = remember(stats.lastBpm, maxHr) { if (maxHr != null) stats.lastBpm?.let { Metrics.zone(it.toDouble(), maxHr) } else null }
     val longest = times.maxOrNull() ?: 0.0
     val zonesTitle = stringResource(R.string.zones)
     CapText { BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = zonesTitle }) {

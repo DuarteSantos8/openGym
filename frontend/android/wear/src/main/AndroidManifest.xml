@@ -5,6 +5,7 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- The workout service: heart rate while it runs, the rest's buzz with the screen off. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -63,6 +64,11 @@
         <!-- Keep going, from the "Still training?" notification (IdleNotice.kt). -->
         <receiver
             android:name=".IdleNoticeReceiver"
+            android:exported="false" />
+
+        <!-- Short wake lock right before a rest or hold ends (Haptics.kt Awake). -->
+        <receiver
+            android:name=".WakeAlarmReceiver"
             android:exported="false" />
 
         <!-- The running workout: heart rate (Health Services), the rest timer and its buzz, the
