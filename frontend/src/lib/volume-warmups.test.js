@@ -92,6 +92,16 @@ describe('every reader follows it', () => {
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true })).toContain('1,000 kg')
   })
 
+  it('an unmarked row with no entries but a saved volume counts that volume everywhere', () => {
+    // What an older client's unit switch leaves: the number survives, the sets do not.
+    const old = { id: 'old', d: '2026-01-01', entries: [], vol: 1500, prs: [] }
+    const empty = { id: 'empty', d: '2026-01-02', entries: [], vol: 0, prs: [] }
+    const S = profile(true, [old, empty])
+    expect(sessionVolume(old, S)).toBe(1500)
+    expect(sessionVolume(empty, S)).toBe(0)
+    expect(lifetimeVolume(S)).toBe(1500)
+  })
+
   it('a summary row shows its saved volume either way, having no sets to add up', () => {
     const w = { id: 'old', d: '2026-01-01', name: 'Imported', entries: [], vol: 1500, volumeOnly: true, prs: [] }
     const vol = m => m.stats.find(s => s.label === 'Volume').value
