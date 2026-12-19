@@ -91,10 +91,13 @@ public class WatchBridgePlugin extends Plugin {
     private static volatile WatchBridgePlugin live;
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
+    // Clip uploads wait up to 10 s per item: keep them off `io` so events and commands are not blocked.
+    private final ExecutorService clipIo = Executors.newSingleThreadExecutor();
     // a watch that never answers a ping holds its thread for 5 s: not the one that carries the events
     private final ExecutorService pinger = Executors.newSingleThreadExecutor();
+    private final ExecutorService snapshotExec = Executors.newSingleThreadExecutor();
     /** The snapshot messages to the Wear OS watches: their own thread, the newest only (WatchEventQueue.LatestOnly). */
-    private final WatchEventQueue.LatestOnly snapshotMessages = new WatchEventQueue.LatestOnly(Executors.newSingleThreadExecutor());
+    private final WatchEventQueue.LatestOnly snapshotMessages = new WatchEventQueue.LatestOnly(snapshotExec);
     private CapabilityClient.OnCapabilityChangedListener capListener;
 
     @Override
@@ -102,7 +105,13 @@ public class WatchBridgePlugin extends Plugin {
         live = this;
         GarminLink.get(getContext());
         try {
-            capListener = info -> { wearNodesAt = 0; notifyListeners("watchState", new JSObject().put("installed", !info.getNodes().isEmpty())); };
+            capListener = info -> {
+                List<String> ids = nodeIds(info.getNodes());
+                wearNodes = ids;
+                wearNodesAt = System.currentTimeMillis();
+                if (!ids.isEmpty()) wearInstalled = Boolean.TRUE;
+                notifyListeners("watchState", new JSObject().put("installed", !ids.isEmpty()));
+            };
             Wearable.getCapabilityClient(getContext()).addListener(capListener, CAPABILITY_WEAR);
         } catch (Exception ignored) {
             // No Play services: no watch, and nothing to listen to.
@@ -116,7 +125,9 @@ public class WatchBridgePlugin extends Plugin {
         if (live == this) live = null;
         try { if (capListener != null) Wearable.getCapabilityClient(getContext()).removeListener(capListener); } catch (Exception ignored) {}
         io.shutdown();
+        clipIo.shutdown();
         pinger.shutdown();
+        snapshotExec.shutdown();
     }
 
     /* ---------- the page's calls ---------- */
@@ -136,6 +147,9 @@ public class WatchBridgePlugin extends Plugin {
                 supported = true;
                 paired = installed || !connected.isEmpty();
                 reachable = !near.getNodes().isEmpty();
+                wearNodes = nodeIds(near.getNodes());
+                wearNodesAt = System.currentTimeMillis();
+                wearInstalled = installed;
                 watches = WatchNodes.list(nodes(connected), nodes(all.getNodes()), nodes(near.getNodes()));
             } catch (Exception e) {
                 // No Play services (or no answer): no Wear OS watch. A Garmin may still be there.
@@ -168,6 +182,17 @@ public class WatchBridgePlugin extends Plugin {
         return out;
     }
 
+    private static List<String> nodeIds(java.util.Collection<Node> in) {
+        List<String> out = new ArrayList<>();
+        for (Node n : in) out.add(n.getId());
+        return out;
+    }
+
+    private boolean wearNodesFresh(long now) {
+        long at = wearNodesAt;
+        return at > 0 && now - at <= 30_000 && now >= at;
+    }
+
     @PluginMethod
     public void sendSnapshot(PluginCall call) {
         String json = call.getString("json");
@@ -175,6 +200,11 @@ public class WatchBridgePlugin extends Plugin {
         // The Garmin's cut-down snapshot (lib/garmin-snapshot.js), when the page made one.
         String garmin = call.getString("garmin");
         boolean garminSent = garmin != null && GarminLink.get(getContext()).send(garmin);
+        // Skip GMS work when status() confirmed no Wear watch has the app; null (unknown) still sends.
+        if (Boolean.FALSE.equals(wearInstalled)) {
+            call.resolve(new JSObject().put("sent", garminSent));
+            return;
+        }
         try {
             PutDataMapRequest req = PutDataMapRequest.create(SNAPSHOT);
             req.getDataMap().putString("snapshot", json);
@@ -182,12 +212,17 @@ public class WatchBridgePlugin extends Plugin {
             // Never back with the clock (WatchEventQueue.nextStamp); remembered across launches.
             long at = stamp(getContext());
             req.getDataMap().putLong("at", at);
-            PutDataRequest put = req.asPutDataRequest().setUrgent();
+            // And as a message to the watches in reach (protocol 2): on time, for the watch's clock offset.
+            byte[] msg = WatchEventQueue.snapshotMessage(at, json);
+            PutDataRequest put = req.asPutDataRequest();
+            // Skip urgent wakeup on the data item when a reachable watch gets the live message;
+            // keep it urgent if the snapshot is too big for a message or no watch is known in reach.
+            if (msg == null || !wearNodesFresh(System.currentTimeMillis()) || wearNodes.isEmpty()) {
+                put.setUrgent();
+            }
             Wearable.getDataClient(getContext()).putDataItem(put)
                 .addOnSuccessListener(item -> call.resolve(new JSObject().put("sent", true)))
                 .addOnFailureListener(e -> call.resolve(new JSObject().put("sent", garminSent).put("error", String.valueOf(e.getMessage()))));
-            // And as a message to the watches in reach (protocol 2): on time, for the watch's clock offset.
-            byte[] msg = WatchEventQueue.snapshotMessage(at, json);
             // Not on `io`: the stills' uploads wait seconds there, and a late message misleads the watch's clock.
             if (msg != null) snapshotMessages.submit(() -> messageWatches(msg));
         } catch (Exception e) {
@@ -226,16 +261,16 @@ public class WatchBridgePlugin extends Plugin {
     /** The watches with the app in reach, asked again at most every 30 s (and when the capability changes). */
     private volatile List<String> wearNodes = new ArrayList<>();
     private volatile long wearNodesAt = 0;
+    /** Whether status() or capListener confirmed a Wear OS watch has the app; null means not checked yet. */
+    private volatile Boolean wearInstalled = null;
 
     private void messageWatches(byte[] msg) {
         Context ctx = getContext();
         try {
             long now = System.currentTimeMillis();
-            if (now - wearNodesAt > 30_000 || now < wearNodesAt) {
+            if (!wearNodesFresh(now)) {
                 CapabilityInfo near = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_REACHABLE), 5, TimeUnit.SECONDS);
-                List<String> ids = new ArrayList<>();
-                for (Node n : near.getNodes()) ids.add(n.getId());
-                wearNodes = ids;
+                wearNodes = nodeIds(near.getNodes());
                 wearNodesAt = now;
             }
             for (String id : wearNodes) {
@@ -334,7 +369,7 @@ public class WatchBridgePlugin extends Plugin {
             queued++;
         }
         call.resolve(new JSObject().put("queued", queued));
-        io.execute(() -> {
+        clipIo.execute(() -> {
             synchronized (stillsSent) {
                 // Another workout's list is no use now: only this one's is kept.
                 stillsSent.keySet().retainAll(java.util.Collections.singleton(wid));
@@ -388,7 +423,7 @@ public class WatchBridgePlugin extends Plugin {
     /** The workout is over: its stills leave the Data Layer, and the watch drops its copies. */
     @PluginMethod
     public void dropClips(PluginCall call) {
-        io.execute(() -> {
+        clipIo.execute(() -> {
             synchronized (stillsSent) { stillsSent.clear(); }
             try {
                 Uri prefix = new Uri.Builder().scheme("wear").path(STILL_PREFIX).build();

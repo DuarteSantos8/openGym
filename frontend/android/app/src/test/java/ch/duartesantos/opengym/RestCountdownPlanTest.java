@@ -19,18 +19,19 @@ public class RestCountdownPlanTest {
     }
 
     @Test
-    public void screenOnTicksOnWholeSecondsAndLandsOnTheEnd() {
-        assertEquals(1000, RestCountdownPlan.nextTickMs(90_000, true, false));
-        assertEquals(500, RestCountdownPlan.nextTickMs(89_500, true, false));
+    public void screenOnRepostsTheBarEveryFiveSecondsAndLandsOnTheEnd() {
+        assertEquals(5_000, RestCountdownPlan.nextTickMs(90_000, true, false));
+        assertEquals(5_000, RestCountdownPlan.nextTickMs(89_500, true, false));
+        assertEquals(2_500, RestCountdownPlan.nextTickMs(2_500, true, false));
         assertEquals(1, RestCountdownPlan.nextTickMs(1, true, false));
-        // Walk a whole 90 s rest: 90 runs, the last exactly on the end.
+        // Walk a whole 90 s rest: 18 runs, the last exactly on the end.
         long left = 90_000;
         int runs = 0;
         while (left > 0) {
             left -= RestCountdownPlan.nextTickMs(left, true, false);
             runs++;
         }
-        assertEquals(90, runs);
+        assertEquals(18, runs);
         assertEquals(0, left);
     }
 

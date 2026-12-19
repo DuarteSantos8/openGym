@@ -16,8 +16,8 @@ import android.os.PowerManager;
 /**
  * Foreground while a rest is running. Shows one clock and one bar, and applies the same controls
  * as the in-app timer: pause, −15s, +15s, skip. The clock is a Chronometer the system runs; the
- * card is reposted every second only while the screen is on and the app is not in front (for the
- * bar), see RestCountdownPlan.
+ * card is reposted every five seconds only while the screen is on (for the bar), see
+ * RestCountdownPlan.
  */
 public class RestTimerService extends Service {
     // Up between onCreate and onDestroy: the workout card (WorkoutNotification) shares this
@@ -158,10 +158,15 @@ public class RestTimerService extends Service {
         if (intent != null && intent.hasExtra("accent")) accent = intent.getIntExtra("accent", accent);
         if (intent != null && intent.hasExtra("ink")) ink = intent.getIntExtra("ink", ink);
         handler.removeCallbacks(tick);
-        // A foreground service must post its card now, whether or not the screen is on, and before
-        // the first tick: one that finds the end already past stops without showing it.
+        // A foreground service must post its card now, whether or not the screen is on. Post the
+        // first tick delayed instead of running it immediately so the card is not built twice.
         show();
-        tick.run();
+        long left = endsAt - System.currentTimeMillis();
+        if (left <= 0) {
+            reachEnd();
+        } else {
+            handler.postDelayed(tick, RestCountdownPlan.nextTickMs(left, interactive(), RestAlertPlugin.appInFront()));
+        }
         return START_NOT_STICKY;
     }
 
