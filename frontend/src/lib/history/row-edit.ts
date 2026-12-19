@@ -5,6 +5,12 @@ import { backoffAt } from '../backoff.js'
 import type { SetRow } from '../../types/model.ts'
 import type { Side } from '../../types/training.ts'
 
+type CascadeOptions = {
+  prev?: unknown
+  followers?: ReadonlySet<number>
+  onFollow?: (index: number) => void
+}
+
 /**
  * Cascade an explicit work-set load edit through the later inherited work sets.
  *
@@ -26,8 +32,9 @@ import type { Side } from '../../types/training.ts'
  * still holds that same weight is inherited and follows; a row with a load of its own (a pyramid's
  * 70/85/100/110, or each set's weight carried from last time) keeps it. Without it, every later
  * undone row follows, as before. Back-off rows always follow, since they hang off the edited one.
+ * A repeated stepper edit may also restrict matches to the followers observed on its first tap.
  */
-export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: { prev?: unknown } | null = {}): SetRow[] {
+export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: CascadeOptions | null = {}): SetRow[] {
   const source = rows[from]
   if (!source || isWarmupRow(source)) return rows.slice()
   const sides: Side[] | null = isSideSet(source) ? (side ? [side] : ['L', 'R']) : null
@@ -55,6 +62,7 @@ export function cascadeWeight(rows: SetRow[], from: number, value: number | null
     // How many work sets below the edited one this row sits, done or not: a logged set in
     // between still holds its place in the sequence.
     k++
+    if (byPrev && opts?.followers && !opts.followers.has(j)) continue
     if (sides) {
       if (!isSideSet(row)) continue
       let out: SetRow = row
@@ -63,6 +71,7 @@ export function cascadeWeight(rows: SetRow[], from: number, value: number | null
     } else if (!isSideSet(row) && !row.done && row.weightOrigin !== WEIGHT_ORIGIN_MANUAL && inherits(row.w)) {
       next[j] = setWeight(row)
     }
+    if (byPrev && next[j] !== row) opts?.onFollow?.(j)
   }
   return next
 }
