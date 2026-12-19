@@ -198,3 +198,16 @@ export function bestWeightFor(S: State, exId: string, as?: string | null): numbe
   }))
   return best
 }
+export function bestWeightsByExercise(S: State): Record<string, number> {
+  // Single-pass equivalent of bestWeightFor(S, exId) across all logged exercises.
+  const out: Record<string, number> = Object.create(null)
+  ;(S?.workouts || []).forEach(w => (w?.entries || []).forEach(e => {
+    const id = e?.id
+    if (!id) return
+    const entryBest = bestWeightForEntry(e)
+    if (!(entryBest > 0)) return
+    const prev = out[id] || 0
+    out[id] = prev > 0 ? betterWeight(id, prev, entryBest) : entryBest
+  }))
+  return out
+}

@@ -9,7 +9,7 @@ import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesFo
 import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.ts'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
-import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, getLang, useLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 import { arrange, groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
@@ -249,17 +249,25 @@ function MusclesCard({ S, planFocus = false }) {
   const selectedWeek = isoOf(selectedWeekDate)
   const weekly = win === 7
   const planned = mode === 'planned'
-  const inWin = weekly
-    ? workouts.filter(workout => workoutDay(workout) && weekKey(workoutDay(workout), ws) === selectedWeek)
-    : muscleBalanceWindow(workouts, win, now, todayISO(), ws)
-  // Counting only the sets taken near failure turns the bars from "where did the volume go" into
-  // "where did the stimulus go". Offered only when the window holds ratings at all, since with
-  // none the hard view would just be empty and read as "you trained nothing".
-  const rated = inWin.some(w => w.entries.some(e => e.sets.some(s => s.done && isHardSet(s))))
+  const { inWin, rated, done, plan, hasPlan } = useMemo(() => {
+    const winWorkouts = weekly
+      ? workouts.filter(workout => workoutDay(workout) && weekKey(workoutDay(workout), ws) === selectedWeek)
+      : muscleBalanceWindow(workouts, win, now, todayISO(), ws)
+    // Counting only the sets taken near failure turns the bars from "where did the volume go" into
+    // "where did the stimulus go". Offered only when the window holds ratings at all, since with
+    // none the hard view would just be empty and read as "you trained nothing".
+    const hasRated = winWorkouts.some(w => w.entries.some(e => e.sets.some(s => s.done && isHardSet(s))))
+    const hardOn = !planned && !weekly && hard && hasRated
+    const wPlan = loadOfWeeklyPlan(S)
+    return {
+      inWin: winWorkouts,
+      rated: hasRated,
+      done: loadOfWorkouts(winWorkouts, hardOn ? isHardSet : null),
+      plan: wPlan,
+      hasPlan: Object.values(wPlan).some(v => v > 0),
+    }
+  }, [workouts, weekly, ws, selectedWeek, win, now, planned, hard, S.routines, S.schedule, S.rotation, S.queue]) // eslint-disable-line react-hooks/exhaustive-deps
   const on = !planned && !weekly && hard && rated
-  const done = loadOfWorkouts(inWin, on ? isHardSet : null)
-  const plan = loadOfWeeklyPlan(S)
-  const hasPlan = Object.values(plan).some(v => v > 0)
   const weeks = weekly ? 1 : weeksIn(win, inWin, now)
   const tickOn = !planned && weekly && weekOffset === 0 && hasPlan
   const rowOf = m => ({ m, v: round1(planned ? plan[m] : (done[m] || 0) / weeks), range: targetOf(S, m), plan: tickOn ? round1(plan[m]) : null })
@@ -423,6 +431,7 @@ function detrainedRows(strength, workouts, now, strengthHint) {
 const EFFORT_RAMP = [1, 0.72, 0.5, 0.34]
 function EffortCard({ S }) {
   const [win, setWin] = useState(90)
+  const today = todayISO()
   const kind = displayScale(S)
   const hd = scaleName(kind)
   // Every set without a logged rating is estimated (the same precedence fatigue scoring uses:
@@ -447,11 +456,16 @@ function EffortCard({ S }) {
   }, [anchors, opts])
   // With enough real ratings in the period the card is those ratings alone; the estimate only
   // stands in for a history with too few, and says what it is (lib/effort.js readsRatingsOnly).
-  const enoughRated = readsRatingsOnly(S, win)
-  const read = enoughRated ? rirOf : resolve
-  const sum = effortSummary(S, win, read)
-  const weeks = effortWeeks(S, win, read)
-  const hist = effortHistogram(S, win, read)
+  const { enoughRated, sum, weeks, hist } = useMemo(() => {
+    const enough = readsRatingsOnly(S, win)
+    const read = enough ? rirOf : resolve
+    return {
+      enoughRated: enough,
+      sum: effortSummary(S, win, read),
+      weeks: effortWeeks(S, win, read),
+      hist: effortHistogram(S, win, read),
+    }
+  }, [S.workouts, S.unit, S.bodyweight, S.weekStart, today, win, resolve]) // eslint-disable-line react-hooks/exhaustive-deps
   const estimated = !enoughRated && sum.est > 0
   // The week's set count rides along in the tooltip, because the pair is the reading:
   // volume up with effort up is fatigue piling up, volume up with effort flat is adaptation.
@@ -593,6 +607,8 @@ export function StatsIndex({ sections }) {
 
 export default function Stats() {
   const nav = useNavigate()
+  const langVer = useLang()
+  const today = todayISO()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
   // What only says you trained that day, the Activity heatmap by time and Recent workouts, reads
   // the log as it is, like History and the calendar: a workout kept out of progression was still
@@ -640,12 +656,12 @@ export default function Stats() {
   const bw30 = S.bodyweight.filter(b => weighInAt(b) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
-  const monthW = workouts.filter(w => workoutDay(w)?.slice(0, 7) === todayISO().slice(0, 7)).length
-  const lifetime = lifetimeVolume(S)
+  const monthW = useMemo(() => workouts.filter(w => workoutDay(w)?.slice(0, 7) === today.slice(0, 7)).length, [workouts, today])
+  const lifetime = useMemo(() => lifetimeVolume(S), [S.workouts, S.unit, S.volumeBodyweight, S.volumeWarmups, S.bands, S.bodyweight]) // eslint-disable-line react-hooks/exhaustive-deps
   const totals = useMemo(() => lifetimeTotals(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
   const likeness = likenessOf(S.unit === 'lb' ? lifetime * LB_KG : lifetime)
   // The streak with its best run, freezes and badges (lib/streak.js).
-  const streak = streakInfo(logS)
+  const streak = useMemo(() => streakInfo(logS), [logS, today])
 
   // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.js), so the
   // chart and its best compare like with like across a switch between per bell and total.
@@ -716,9 +732,12 @@ export default function Stats() {
     }
     return { mx: 0, unit: S.unit }
   }
-  const exHist = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
-  const exCurrent = Object.fromEntries(exHist.map(id => [id, currentOf(id)]))
-  exHist.sort((a, b) => exCurrent[b].mx - exCurrent[a].mx || nameOf(a).localeCompare(nameOf(b)))
+  const { exHist, exCurrent } = useMemo(() => {
+    const ids = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
+    const cur = Object.fromEntries(ids.map(id => [id, currentOf(id)]))
+    ids.sort((a, b) => cur[b].mx - cur[a].mx || nameOf(a).localeCompare(nameOf(b)))
+    return { exHist: ids, exCurrent: cur }
+  }, [workouts, S.unit, S.speedUnit, S.exUnit, S.dbLoad, langVer]) // eslint-disable-line react-hooks/exhaustive-deps
   // Your key lifts (lib/key-lifts.ts) lead the list and the card opens on the first of them;
   // without any it opens on the heaviest, as it always did.
   const keyLifts = keyLiftsOf(S).filter(id => exHist.includes(id))
