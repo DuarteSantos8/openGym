@@ -3,6 +3,7 @@ import Capacitor
 import Foundation
 import HealthKit
 import ImageIO
+import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
 import WatchConnectivity
@@ -11,8 +12,10 @@ import WatchConnectivity
  * The phone's end of the Apple Watch link (frontend lib/watch-sync.js, watch app in ios/App/Watch).
  *
  * Phone → watch: the page hands over a snapshot of the running workout (what to lift, what is
- * done, the rest) as a JSON string. It goes out as the application context, which the watch gets
- * whenever it next can, and as a message too when the watch is reachable right now.
+ * done, the rest) as a JSON string. When the watch is reachable it goes as a live message, and
+ * falls back to the application context on error; when unreachable, on workout end, on losing
+ * reachability, or when the app leaves the foreground, the latest snapshot is saved to the
+ * application context so the watch gets it whenever it next wakes.
  *
  * Watch → phone: the watch sends what happened on it (a set ticked, with its weight and reps) with
  * transferUserInfo, which iOS delivers even when this app is not running. Every event is written to
@@ -169,7 +172,9 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("json is required")
             return
         }
-        WatchBridgePlugin.keepActivity(of: json)
+        let hadActive = UserDefaults.standard.string(forKey: WatchBridgePlugin.idleWidKey) != nil
+        let hasActive = WatchBridgePlugin.keepActivity(of: json)
+        let workoutEnded = hadActive && !hasActive
         // The Garmin's cut-down snapshot (lib/garmin-snapshot.js), when the page made one.
         var garminSent = false
         if let g = call.getString("garmin") { garminSent = GarminLink.onMain { GarminLink.shared.send(g) } }
@@ -184,14 +189,23 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         // reads "snapshot", and skips a stamp older than the newest it applied (SnapshotOrder), so
         // the stamp goes up with every snapshot whatever the clock does (nextStamp).
         let payload: [String: Any] = ["snapshot": json, "at": WatchBridgePlugin.stampSnapshot()]
-        do {
-            try s.updateApplicationContext(payload)
-        } catch {
-            call.resolve(["sent": garminSent, "error": error.localizedDescription])
-            return
-        }
+        let at = payload["at"] as? Double ?? 0
+        WatchLink.shared.recordSnapshot(payload, at: at)
         if s.isReachable {
-            s.sendMessage(payload, replyHandler: nil, errorHandler: nil)
+            // Send live only when reachable; fall back to application context on failure or when
+            // the workout ends so the watch does not decode every edit twice.
+            s.sendMessage(payload, replyHandler: nil, errorHandler: { _ in
+                WatchLink.shared.flushSnapshotContext(s)
+            })
+            if workoutEnded { WatchLink.shared.flushSnapshotContext(s) }
+        } else {
+            do {
+                try s.updateApplicationContext(payload)
+                WatchLink.shared.markContextSynced(at: at)
+            } catch {
+                call.resolve(["sent": garminSent, "error": error.localizedDescription])
+                return
+            }
         }
         call.resolve(["sent": true])
     }
@@ -255,6 +269,7 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     /// The workout is over: its clips still waiting to go to the watch are cancelled (they would
     /// pile up in the queue while the watch is away, and the watch drops them on arrival anyway).
     @objc func dropClips(_ call: CAPPluginCall) {
+        setActiveClipWid(nil)
         if WCSession.isSupported(), WCSession.default.activationState == .activated {
             WCSession.default.outstandingFileTransfers.filter { $0.file.metadata?["kind"] == nil }.forEach { $0.cancel() }
         }
@@ -274,6 +289,20 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     /// The clips already on their way for each workout, by exercise.
     private var clipsSent: [String: Set<String>] = [:]
     private let clipQueue = DispatchQueue(label: "ch.opengym.watch-clips", qos: .utility)
+    private let clipLock = NSLock()
+    private var activeClipWid: String?
+
+    private func setActiveClipWid(_ wid: String?) {
+        clipLock.lock()
+        activeClipWid = wid
+        clipLock.unlock()
+    }
+
+    private func isActiveClipWid(_ wid: String) -> Bool {
+        clipLock.lock()
+        defer { clipLock.unlock() }
+        return activeClipWid == wid
+    }
 
     @objc func sendClips(_ call: CAPPluginCall) {
         guard let wid = call.getString("wid"), WCSession.isSupported() else { call.resolve(["sent": 0]); return }
@@ -281,59 +310,76 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         guard s.activationState == .activated, s.isPaired, s.isWatchAppInstalled else { call.resolve(["sent": 0]); return }
         let clips = (call.getArray("clips") ?? []).compactMap { $0 as? [String: Any] }
         call.resolve(["queued": clips.count])
+        setActiveClipWid(wid)
         // Another workout's clips still queued (the watch was away): cancelled, this one's go first.
         for t in s.outstandingFileTransfers where t.file.metadata?["kind"] == nil && (t.file.metadata?["wid"] as? String) != wid { t.cancel() }
         clipQueue.async {
+            guard self.isActiveClipWid(wid) else { return }
             var sent = self.clipsSent[wid] ?? []
             if self.clipsSent.count > 4 { self.clipsSent = self.clipsSent.filter { $0.key == wid } }
-            defer { WatchBridgePlugin.pruneClipCache() }
+            var wroteGif = false
+            defer { if wroteGif { WatchBridgePlugin.pruneClipCache() } }
             for clip in clips {
-                guard let exId = clip["exId"] as? String, !sent.contains(exId),
-                      let gif = WatchBridgePlugin.gifFor(clip, named: exId) else { continue }
+                guard self.isActiveClipWid(wid) else { return }
+                guard let exId = clip["exId"] as? String, !sent.contains(exId) else { continue }
+                var created = false
+                guard let gif = WatchBridgePlugin.gifFor(clip, named: exId, created: &created) else { continue }
+                if created { wroteGif = true }
+                guard self.isActiveClipWid(wid) else { return }
                 s.transferFile(gif, metadata: ["exId": exId, "wid": wid])
                 sent.insert(exId)
             }
-            self.clipsSent[wid] = sent
+            if self.isActiveClipWid(wid) { self.clipsSent[wid] = sent }
         }
     }
 
     /// The clip as a small GIF: a file of a downloaded animation pack (`packId` + `drawing`, read
     /// through Background Assets, never by path) or a file in the app package (`path` under
-    /// public/). Anything else is refused.
-    static func gifFor(_ clip: [String: Any], named exId: String) -> URL? {
+    /// public/). Anything else is refused. Sets `created` when a new GIF file is written.
+    static func gifFor(_ clip: [String: Any], named exId: String, created: inout Bool) -> URL? {
+        created = false
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("watch-clips")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if let pack = clip["packId"] as? String, let drawing = clip["drawing"] as? String {
             let out = dir.appendingPathComponent("\(pack)-\(drawing).gif")
             if FileManager.default.fileExists(atPath: out.path) { touch(out); return out }
             guard let data = AnimationPacksPlugin.packData(pack, drawing) else { return nil }
-            return ClipCodec.makeGif(data: data, to: out, maxPixels: 160) ? out : nil
+            guard ClipCodec.makeGif(data: data, to: out, maxPixels: 160) else { return nil }
+            created = true
+            return out
         }
         guard let path = clip["path"] as? String, !path.hasPrefix("/"), !path.contains(".."),
               ["webp", "gif", "mp4"].contains((path as NSString).pathExtension.lowercased()) else { return nil }
         let source = Bundle.main.bundleURL.appendingPathComponent("public").appendingPathComponent(path)
         guard FileManager.default.isReadableFile(atPath: source.path) else { return nil }
         let stem = (path as NSString).deletingPathExtension
-        return gif(for: source, named: stem.isEmpty ? exId : "\(exId)-\(stem)")
+        return gif(for: source, named: stem.isEmpty ? exId : "\(exId)-\(stem)", created: &created)
     }
 
     /// A small looping GIF of a clip (160 px), cached by exercise: an animated WebP or GIF frame by
     /// frame through ImageIO, an MP4 sampled about ten times a second through AVFoundation.
-    static func gif(for source: URL, named name: String) -> URL? {
+    static func gif(for source: URL, named name: String, created: inout Bool) -> URL? {
+        created = false
         let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("watch-clips")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let safe = name.replacingOccurrences(of: "/", with: "_")
         let out = dir.appendingPathComponent(safe + ".gif")
         if FileManager.default.fileExists(atPath: out.path) { touch(out); return out }
-        if source.pathExtension.lowercased() != "mp4" { return gifFromImage(source, to: out) }
+        if source.pathExtension.lowercased() != "mp4" {
+            guard let made = gifFromImage(source, to: out) else { return nil }
+            created = true
+            return made
+        }
         let asset = AVURLAsset(url: source)
         let seconds = CMTimeGetSeconds(asset.duration)
         guard seconds.isFinite, seconds > 0 else { return nil }
         let gen = AVAssetImageGenerator(asset: asset)
         gen.appliesPreferredTrackTransform = true
         gen.maximumSize = CGSize(width: 160, height: 160)
-        gen.requestedTimeToleranceBefore = .zero
-        gen.requestedTimeToleranceAfter = .zero
+        // Small tolerance lets AVFoundation avoid exact-frame decoding on every sample.
+        let tolerance = CMTime(seconds: 0.05, preferredTimescale: 600)
+        gen.requestedTimeToleranceBefore = tolerance
+        gen.requestedTimeToleranceAfter = tolerance
         let count = max(2, min(30, SafeNum.int(seconds * 10)))
         let step = seconds / Double(count)
         guard let dest = CGImageDestinationCreateWithURL(out as CFURL, UTType.gif.identifier as CFString, count, nil) else { return nil }
@@ -351,6 +397,7 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             try? FileManager.default.removeItem(at: out)
             return nil
         }
+        created = true
         return out
     }
 
@@ -372,13 +419,15 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The running workout and when it was last used on this phone, from the newest snapshot the
     /// page handed over (sent to the watch or not), kept on disk: the watch may ask while the app
-    /// was woken in the background only to answer it.
-    static func keepActivity(of json: String) {
+    /// was woken in the background only to answer it. Returns true when a workout is active.
+    @discardableResult
+    static func keepActivity(of json: String) -> Bool {
         let snap = json.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
         let active = snap?["active"] as? [String: Any]
         let d = UserDefaults.standard
         if let wid = active?["id"] as? String { d.set(wid, forKey: idleWidKey) } else { d.removeObject(forKey: idleWidKey) }
         if let at = active?["activeAt"] as? NSNumber { d.set(at.doubleValue, forKey: idleActiveAtKey) } else { d.removeObject(forKey: idleActiveAtKey) }
+        return active != nil
     }
 
 }
@@ -395,12 +444,68 @@ final class WatchLink: NSObject, WCSessionDelegate {
     /// The page's plugin, once it loaded: told of new events and of the link changing.
     weak var plugin: WatchBridgePlugin?
     let queue = DispatchQueue(label: "ch.opengym.watch-events")
+    private let snapshotLock = NSLock()
+    private var lastSnapshotPayload: [String: Any]?
+    private var lastSnapshotAt: Double = 0
+    private var contextSyncedAt: Double = 0
+    private var observingLifecycle = false
 
     func start() {
         guard WCSession.isSupported() else { return }
+        if !observingLifecycle {
+            observingLifecycle = true
+            let nc = NotificationCenter.default
+            nc.addObserver(self, selector: #selector(appLeavingForeground), name: UIApplication.willResignActiveNotification, object: nil)
+            nc.addObserver(self, selector: #selector(appLeavingForeground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        }
         let session = WCSession.default
         session.delegate = self
         if session.activationState != .activated { session.activate() }
+    }
+
+    func recordSnapshot(_ payload: [String: Any], at: Double) {
+        snapshotLock.lock()
+        if at >= lastSnapshotAt {
+            lastSnapshotPayload = payload
+            lastSnapshotAt = at
+        }
+        snapshotLock.unlock()
+    }
+
+    func markContextSynced(at: Double) {
+        snapshotLock.lock()
+        if at > contextSyncedAt { contextSyncedAt = at }
+        snapshotLock.unlock()
+    }
+
+    func newestSnapshot(over context: [String: Any]) -> [String: Any] {
+        snapshotLock.lock()
+        let latest = lastSnapshotPayload
+        snapshotLock.unlock()
+        guard let latest = latest,
+              (latest["at"] as? Double ?? 0) >= (context["at"] as? Double ?? 0) else { return context }
+        return latest
+    }
+
+    /// Writes the latest snapshot to applicationContext if it has not been synced yet.
+    func flushSnapshotContext(_ session: WCSession) {
+        guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        snapshotLock.lock()
+        guard let payload = lastSnapshotPayload, lastSnapshotAt > contextSyncedAt else {
+            snapshotLock.unlock()
+            return
+        }
+        let at = lastSnapshotAt
+        snapshotLock.unlock()
+        do {
+            try session.updateApplicationContext(payload)
+            markContextSynced(at: at)
+        } catch {}
+    }
+
+    @objc private func appLeavingForeground() {
+        guard WCSession.isSupported() else { return }
+        flushSnapshotContext(WCSession.default)
     }
 
     func tell(_ name: String, _ data: [String: Any]) {
@@ -485,9 +590,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
     /// the background. The last snapshot goes as a message (its stamp unchanged, which the watch
     /// accepts), and an awake page is told so it sends a fresh one.
     public func sessionReachabilityDidChange(_ session: WCSession) {
-        guard session.isReachable else { return }
+        guard session.isReachable else { flushSnapshotContext(session); return }
         tell("watchState", ["reachable": true])
         var last = session.applicationContext
+        last = newestSnapshot(over: last)
         if last["snapshot"] != nil {
             // Cached context replay: replyHandler routes even v1.4.6 watch apps to live: false,
             // and `cached: true` marks it explicitly so ClockOffset never mistakes age for skew.

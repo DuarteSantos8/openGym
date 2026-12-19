@@ -44,6 +44,36 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     static let fileName = "widget.json"
+    private static let streakKind = "OpenGymStreak"
+
+    /// Only what OpenGymStreak renders (StreakCircleView in WidgetViews.swift).
+    private struct StreakFields: Equatable {
+        let streak: Int?
+        let label: String?
+    }
+
+    private let streakLock = NSLock()
+    private var lastStreak: StreakFields?
+
+    private static func streakFields(in data: Data) -> StreakFields? {
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        let labels = obj["labels"] as? [String: Any]
+        return StreakFields(streak: obj["streak"] as? Int, label: labels?["streak"] as? String)
+    }
+
+    private func shouldReloadStreak(for data: Data) -> Bool {
+        let next = WidgetBridgePlugin.streakFields(in: data)
+        streakLock.lock()
+        defer { streakLock.unlock() }
+        // Reload on first write, when streak fields change, or when the payload could not be parsed.
+        guard let next = next else {
+            lastStreak = nil
+            return true
+        }
+        let changed = lastStreak != next
+        lastStreak = next
+        return changed
+    }
 
     @objc func write(_ call: CAPPluginCall) {
         guard let json = call.getString("json"), let data = json.data(using: .utf8) else {
@@ -56,7 +86,10 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         do {
             try data.write(to: dir.appendingPathComponent(WidgetBridgePlugin.fileName), options: .atomic)
-            WidgetCenter.shared.reloadAllTimelines()
+            WidgetLogger.reloadWidgets()
+            if shouldReloadStreak(for: data) {
+                WidgetCenter.shared.reloadTimelines(ofKind: WidgetBridgePlugin.streakKind)
+            }
             call.resolve()
         } catch {
             call.reject("could not write the widget data")
