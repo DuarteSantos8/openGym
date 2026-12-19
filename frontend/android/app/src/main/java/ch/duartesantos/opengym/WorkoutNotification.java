@@ -358,16 +358,26 @@ final class WorkoutNotification {
         }
     }
 
+    // Small cache of 128 px stills so notification rebuilds avoid decoding assets again.
+    private static final android.util.LruCache<String, android.graphics.Bitmap> STILLS = new android.util.LruCache<>(6);
+
     /** The exercise's still from the app package, 128 px at most, or null. Never an animation. */
     private static android.graphics.Bitmap stillOf(Context ctx, String path) {
         if (path == null) return null;
+        android.graphics.Bitmap cached = STILLS.get(path);
+        if (cached != null) return cached;
         try (java.io.InputStream in = ctx.getAssets().open("public/" + path)) {
             android.graphics.Bitmap full = android.graphics.BitmapFactory.decodeStream(in);
             if (full == null) return null;
             int max = Math.max(full.getWidth(), full.getHeight());
-            if (max <= 128) return full;
-            float k = 128f / max;
-            return android.graphics.Bitmap.createScaledBitmap(full, Math.max(1, Math.round(full.getWidth() * k)), Math.max(1, Math.round(full.getHeight() * k)), true);
+            android.graphics.Bitmap out = full;
+            if (max > 128) {
+                float k = 128f / max;
+                out = android.graphics.Bitmap.createScaledBitmap(full, Math.max(1, Math.round(full.getWidth() * k)), Math.max(1, Math.round(full.getHeight() * k)), true);
+                if (out != full) full.recycle();
+            }
+            STILLS.put(path, out);
+            return out;
         } catch (Exception e) {
             return null;
         }
