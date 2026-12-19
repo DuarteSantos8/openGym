@@ -9,14 +9,18 @@
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const rows = (list, ok = isObj) => (Array.isArray(list) ? list.filter(ok) : [])
 
-// A legacy summary has no sets to validate, so require identity, calendar day and volume.
+// A legacy summary has no sets to validate, so require identity, calendar day and volume. An
+// emptied entry list with a positive volume is one too (an older client's unit switch kept the
+// number but not the sets); a row already marked needs nothing.
 function legacySummary(w) {
-  if (!isObj(w) || w.entries != null || typeof w.id !== 'string' || !w.id.trim()) return false
+  if (!isObj(w) || typeof w.id !== 'string' || !w.id.trim()) return false
+  const emptied = Array.isArray(w.entries) && w.entries.length === 0 && w.volumeOnly !== true
+  if (w.entries != null && !emptied) return false
   if (typeof w.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d)) return false
   const day = Date.parse(w.d)
   if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== w.d) return false
   const vol = typeof w.vol === 'string' && w.vol.trim() ? Number(w.vol) : w.vol
-  return Number.isFinite(vol) && vol >= 0
+  return Number.isFinite(vol) && (emptied ? vol > 0 : vol >= 0)
 }
 
 /**

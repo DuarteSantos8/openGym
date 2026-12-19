@@ -57,13 +57,14 @@ describe('import', () => {
       { id: 'a', d: '2026-01-01', vol: 1000 },
       { id: 'b', d: '2026-01-02', vol: 500, entries: null },
       { id: 'c', d: '2026-01-03', vol: 1000, entries: [] },
+      { id: 'd', d: '2026-01-04', vol: 0, entries: [] },
     ] }
     const lb = convertStateUnit(original, 'lb')
     const data = format === 'zip' ? (await exportBackupZip(lb)).blob : JSON.stringify(lb)
     const { state } = await readBackupFile(new File([data], `backup.${format}`))
-    expect(state.workouts.map(w => w.id)).toEqual(['a', 'b', 'c'])
+    expect(state.workouts.map(w => w.id)).toEqual(['a', 'b', 'c', 'd'])
     const kg = convertStateUnit(state, 'kg')
-    expect(kg.workouts.map(w => sessionVolume(w, kg))).toEqual([1000, 500, 0])
+    expect(kg.workouts.map(w => sessionVolume(w, kg))).toEqual([1000, 500, 1000, 0])
   })
 
   it('a zip brings its state and, once stored, its files as pending', async () => {

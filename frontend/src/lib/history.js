@@ -1010,11 +1010,14 @@ export { countsBodyweight }
 // work sets only whatever it says, so the switch only changes what screens show and can be
 // flipped back without rewriting a single workout.
 export const countsWarmups = S => S?.volumeWarmups === true
+// A summary row (lib/backup-sane.js) has no sets to add up, whatever the warm-up switch says:
+// its saved number is its volume.
+export const volumeSummary = w => !Array.isArray(w?.entries) || (w.volumeOnly === true && w.entries.length === 0)
 // The volume a screen shows for one session: counted from its sets, so units and the warm-up
 // switch always apply. A legacy record without entries only has its cached number.
 // With "Count body weight in bodyweight lifts" on (#794) the session's body weight goes in too.
 export function sessionVolume(w, S) {
-  if (Array.isArray(w?.entries) && !(w.volumeOnly === true && w.entries.length === 0)) {
+  if (!volumeSummary(w)) {
     const bodyweight = countsBodyweight(S) ? bodyweightFor(w, S) : 0
     return Math.max(0, Number(workoutVolume(w, { warmups: countsWarmups(S), bodyweight })) || 0)
   }

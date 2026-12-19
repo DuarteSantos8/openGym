@@ -50,6 +50,21 @@ describe('dropBrokenRows', () => {
     expect(summary).not.toHaveProperty('entries')
   })
 
+  it('marks an emptied workout that still carries its volume as a summary, not as zero', () => {
+    const marked = { id: 'c', d: '2026-01-03', entries: [], vol: 300, volumeOnly: true }
+    const { state } = dropBrokenRows({ workouts: [
+      { id: 'a', d: '2026-01-01', entries: [], vol: 700 },
+      { id: 'b', d: '2026-01-02', entries: [], vol: 0 },
+      marked,
+    ] })
+    expect(state.workouts).toEqual([
+      { id: 'a', d: '2026-01-01', entries: [], vol: 700, volumeOnly: true },
+      { id: 'b', d: '2026-01-02', entries: [], vol: 0 },
+      marked,
+    ])
+    expect(state.workouts[2]).toBe(marked)
+  })
+
   it('keeps a routine whose exercise list is missing, with an empty one', () => {
     const s = good(); s.routines.push({ id: 'r2', name: 'Empty' }, null, { name: 'no id' }, { id: 'r3', ex: [null, { id: '0043' }, { sets: 3 }] })
     const r = dropBrokenRows(s)

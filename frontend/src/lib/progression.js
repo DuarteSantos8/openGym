@@ -164,7 +164,10 @@ export function addStep(w, step, inc) {
   const next = v + step
   if (onGrid) return Math.max(0, snapWeight(next, inc))
   // Quarter plates plus tenths land on a 0.05 grid. Keep those offsets, not conversion residue.
-  const places = Number.isInteger(v * 20) ? 2 : 1
+  // Float sums put a grid value a hair off it (23 × 0.05 is 1.1500000000000001), so compare
+  // with a tolerance rather than Number.isInteger.
+  const twentieths = v * 20
+  const places = Math.abs(twentieths - Math.round(twentieths)) < 1e-9 ? 2 : 1
   const scale = 10 ** Math.max(places, stepPlaces(step || inc))
   return Math.max(0, Math.round(next * scale) / scale)
 }

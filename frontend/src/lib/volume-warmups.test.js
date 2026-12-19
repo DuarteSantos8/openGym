@@ -8,6 +8,7 @@ import { exerciseHistory } from './exercise-history.js'
 import { insightsFor, sessionInsights } from './coach-insights.js'
 import { workoutCardModel } from './workout-card.js'
 import { workoutText } from './workout-text.js'
+import { shareCardModel } from './share-card.js'
 
 const BENCH = '0025'
 const warm = (w, r, done = true) => ({ w, r, done, phase: 'warmup', warmup: true })
@@ -89,5 +90,15 @@ describe('every reader follows it', () => {
     expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true }))).toBe('1,000 kg')
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench' })).toContain('600 kg')
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true })).toContain('1,000 kg')
+  })
+
+  it('a summary row shows its saved volume either way, having no sets to add up', () => {
+    const w = { id: 'old', d: '2026-01-01', name: 'Imported', entries: [], vol: 1500, volumeOnly: true, prs: [] }
+    const vol = m => m.stats.find(s => s.label === 'Volume').value
+    for (const warmups of [false, true]) {
+      expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+      expect(vol(shareCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+      expect(workoutText(w, { unit: 'kg', nameOf: () => '', warmups })).toContain('1,500 kg')
+    }
   })
 })

@@ -162,8 +162,12 @@ export function convertStateUnit(S, to) {
   const convSession = s => {
     const out = { ...s }
     if (out.bw != null) out.bw = bw(out.bw)
-    // History and backups require an array, but an ordinary empty workout has zero volume.
-    if (out.entries == null || (out.volumeOnly === true && out.entries.length === 0)) {
+    // A row without entries but with a saved volume is a summary: an old backup's day total, or a
+    // workout whose sets are gone (an older client's unit switch, a backup's broken entries). Its
+    // number is all there is, so it moves with the unit. History and backups require an array,
+    // and an ordinary empty workout keeps zero volume.
+    const empty = Array.isArray(out.entries) && out.entries.length === 0
+    if (out.entries == null || (empty && (out.volumeOnly === true || Number(out.vol) > 0))) {
       out.entries = []
       if (out.vol != null && out.vol !== '' && Number.isFinite(Number(out.vol))) {
         out.volumeOnly = true
