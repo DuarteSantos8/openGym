@@ -17,6 +17,10 @@ Follow-up to #312 on `fix/stripe-webhook-deadline` — retries recheck lease exp
 
 Webhooks now wait briefly for the account billing lock and read the current subscription after acquiring it. A persistent conflict still returns HTTP 503 for automatic retry. On isolated staging, both delayed-payment outcomes passed with 11 first-attempt deliveries and no manual resends. The two test sessions enabled ACH individually. Keep the default payment settings unchanged. Only the staging `stripe-webhook` function was updated.
 
+### 2026-12-18 · IronVane muscle dashboard visual update
+
+Implemented on `next/premium-muscle-dashboard`. Open `#/stats?focus=weekly-muscle`. Chart rows select and clear muscles, recovery details precede the ETA list, and the Progress viewer uses camera-relative studio lighting. Exercise selection and extension views keep their existing lighting. No changes to saved data or recovery calculations. Verify touch rotation and contrast on physical phones before release.
+
 ### 2026-12-17 · Rep Buddy video review
 
 Implemented on `next/ironvane-repbuddy`, stacked on the exercise load preview. Open Tools → Rep Buddy or More ways to train → Rep Buddy. See [Rep Buddy](REP-BUDDY.md) for the local clip workflow, supported signals, optional analysis cache and validation limits. No data migration or camera permission.
