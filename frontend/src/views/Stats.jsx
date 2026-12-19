@@ -9,7 +9,7 @@ import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesFo
 import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.ts'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
-import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, getLang, useLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 import { arrange, groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
@@ -431,6 +431,7 @@ function detrainedRows(strength, workouts, now, strengthHint) {
 const EFFORT_RAMP = [1, 0.72, 0.5, 0.34]
 function EffortCard({ S }) {
   const [win, setWin] = useState(90)
+  const today = todayISO()
   const kind = displayScale(S)
   const hd = scaleName(kind)
   // Every set without a logged rating is estimated (the same precedence fatigue scoring uses:
@@ -464,7 +465,7 @@ function EffortCard({ S }) {
       weeks: effortWeeks(S, win, read),
       hist: effortHistogram(S, win, read),
     }
-  }, [S.workouts, S.unit, S.bodyweight, win, resolve]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [S.workouts, S.unit, S.bodyweight, S.weekStart, today, win, resolve]) // eslint-disable-line react-hooks/exhaustive-deps
   const estimated = !enoughRated && sum.est > 0
   // The week's set count rides along in the tooltip, because the pair is the reading:
   // volume up with effort up is fatigue piling up, volume up with effort flat is adaptation.
@@ -606,6 +607,8 @@ export function StatsIndex({ sections }) {
 
 export default function Stats() {
   const nav = useNavigate()
+  const langVer = useLang()
+  const today = todayISO()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
   // What only says you trained that day, the Activity heatmap by time and Recent workouts, reads
   // the log as it is, like History and the calendar: a workout kept out of progression was still
@@ -653,12 +656,12 @@ export default function Stats() {
   const bw30 = S.bodyweight.filter(b => weighInAt(b) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
-  const monthW = useMemo(() => workouts.filter(w => workoutDay(w)?.slice(0, 7) === todayISO().slice(0, 7)).length, [workouts])
-  const lifetime = useMemo(() => lifetimeVolume(S), [S.workouts, S.unit, S.countBodyweight, S.countWarmups, S.countBands, S.bodyweight]) // eslint-disable-line react-hooks/exhaustive-deps
+  const monthW = useMemo(() => workouts.filter(w => workoutDay(w)?.slice(0, 7) === today.slice(0, 7)).length, [workouts, today])
+  const lifetime = useMemo(() => lifetimeVolume(S), [S.workouts, S.unit, S.volumeBodyweight, S.volumeWarmups, S.bands, S.bodyweight]) // eslint-disable-line react-hooks/exhaustive-deps
   const totals = useMemo(() => lifetimeTotals(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
   const likeness = likenessOf(S.unit === 'lb' ? lifetime * LB_KG : lifetime)
   // The streak with its best run, freezes and badges (lib/streak.js).
-  const streak = useMemo(() => streakInfo(logS), [logS])
+  const streak = useMemo(() => streakInfo(logS), [logS, today])
 
   // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.js), so the
   // chart and its best compare like with like across a switch between per bell and total.
@@ -734,7 +737,7 @@ export default function Stats() {
     const cur = Object.fromEntries(ids.map(id => [id, currentOf(id)]))
     ids.sort((a, b) => cur[b].mx - cur[a].mx || nameOf(a).localeCompare(nameOf(b)))
     return { exHist: ids, exCurrent: cur }
-  }, [workouts, S.unit, S.speedUnit, S.exUnit, S.dbLoad]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [workouts, S.unit, S.speedUnit, S.exUnit, S.dbLoad, langVer]) // eslint-disable-line react-hooks/exhaustive-deps
   // Your key lifts (lib/key-lifts.ts) lead the list and the card opens on the first of them;
   // without any it opens on the heaviest, as it always did.
   const keyLifts = keyLiftsOf(S).filter(id => exHist.includes(id))
