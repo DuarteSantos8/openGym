@@ -439,10 +439,11 @@ export const useUI = create((set, get) => ({
     const tm = get().timer
     if (!tm) return
     if (tm.ready) { if (sec > 0) get().startRest(Math.min(sec, REST_MAX), tm.forIdx, { forSet: tm.forSet, rest: tm.rk }); else get().stopRest(); return }
+    const curLeft = tm.paused || !Number.isFinite(tm.endsAt) ? tm.left : Math.max(0, Math.round((tm.endsAt - Date.now()) / 1000))
     // +15 s stops where the wheel does (15:00), so the two never disagree about a rest's length.
-    if (sec > 0) sec = Math.min(sec, Math.max(0, REST_MAX - tm.left))
+    if (sec > 0) sec = Math.min(sec, Math.max(0, REST_MAX - curLeft))
     if (!sec) return
-    const left = tm.left + sec
+    const left = curLeft + sec
     // taking off more than is left means "I'm ready now" — same as skipping, and it keeps a
     // negative duration out of both the progress bar and the server-side push schedule
     if (left <= 0) { get().skipRest(); return }
