@@ -6172,4 +6172,7 @@ export default {
   "Hold each rep (s)": "Mantener cada repetición (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetición: a la posición, mantén {0} s, vuelve al reposo. En el entrenamiento, una guía lo cuenta por ti.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para rehabilitación y trabajo controlado: quédate en la posición en cada repetición. 0 es desactivado.",
+  "One more? Your next session will thank you.": "¿Una más? Tu próxima sesión te lo agradecerá.",
+  "You often add": "Sueles añadir",
+  "{0}\u00d7 as an extra": "{0}× como extra",
 }

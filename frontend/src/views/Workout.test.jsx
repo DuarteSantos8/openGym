@@ -3758,6 +3758,9 @@ describe('mark all sets done while logging a past workout', () => {
     expect(mocks.S.active.entries.every(e => e.sets.every(s => s.done))).toBe(true)
     expect(mocks.S.active.entries.map(e => e.topW)).toEqual([60, 70])
     expect(mocks.workoutCompleteSheet).toHaveBeenCalledTimes(1)
+    const complete = mocks.workoutCompleteSheet.mock.calls.at(-1)[0]
+    expect(complete.backfill).toBe(true)
+    expect(complete.extras).toBeUndefined()
   })
 
   it('sits under More in a live workout, asks first and starts no rest', async () => {
