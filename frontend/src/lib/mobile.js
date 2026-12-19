@@ -256,39 +256,57 @@ export const onChannel = (list, channelId) => (channelId ? list.map(n => ({ ...n
 // the bounded window. Cheap enough to run after any state change — the plan or the reminder time
 // may just have been edited. `interactive` gates the OS permission prompt to the Settings toggle;
 // a background resync never pops a dialog.
+let lastReminderFp = null
+let lastNudgeCheckFp = null
 export async function syncReminder(S, interactive = false) {
   // The gym reminder (lib/gym-reminder.js) decides on the phone whether to go off, from what it
   // was last told about today: told again here, after every save and on every return to the app.
   if (MOBILE) import('./gym-reminder.js').then(m => m.pushGymStatus(S)).catch(() => {})
   try {
+    const r = S.reminder
+    // The check-in reminder (lib/checkin-reminder.js) is its own switch: on without the workout one.
+    const checkin = reminderOf(S).on
+    if (!interactive && !r?.on && !checkin && lastReminderFp === 'off' && lastNudgeCheckFp === 'off') return true
     const { LocalNotifications } = await import('@capacitor/local-notifications')
-    await LocalNotifications.cancel({ notifications: [
+    const cancelAll = () => LocalNotifications.cancel({ notifications: [
       ...LEGACY_REMINDER_IDS,
       ...Array.from({ length: REMINDER_WINDOW_DAYS }, (_, d) => ({ id: REMINDER_ID_BASE + d })),
       ...Array.from({ length: NUDGE_WINDOW_DAYS }, (_, d) => ({ id: NUDGE_ID_BASE + d })),
       ...Array.from({ length: CHECKIN_WINDOW_DAYS }, (_, d) => ({ id: CHECKIN_ID_BASE + d })),
-    ] }).catch(() => {})
-    const r = S.reminder
-    // The check-in reminder (lib/checkin-reminder.js) is its own switch: on without the workout one.
-    const checkin = reminderOf(S).on
+    ] })
     // The background check (lib/nudge-check.js) follows what is scheduled: nothing, nothing to check.
-    const check = notifications => import('./nudge-check.js').then(m => m.armNudgeCheck(S, notifications)).catch(() => {})
-    if (!r?.on && !checkin) { await check([]); return true }
+    const check = notifications => import('./nudge-check.js').then(m => m.armNudgeCheck(S, notifications)).catch(() => false)
+    if (!r?.on && !checkin) { await cancelAll(); await check([]); lastReminderFp = 'off'; lastNudgeCheckFp = 'off'; return true }
     let perm = await LocalNotifications.checkPermissions()
     if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
-    if (perm.display !== 'granted') { await check([]); return false }
+    if (perm.display !== 'granted') { lastReminderFp = null; lastNudgeCheckFp = null; await cancelAll(); await check([]); return false }
     // Settings → Reminders → Sounds (lib/reminder-sounds.js): each kind on the channel of its sound.
     const [workoutCh, checkinCh] = await reminderChannels(S)
     const notifications = onChannel(r?.on ? [...buildReminderNotifications(S), ...buildNudgeNotifications(S)] : [], workoutCh)
     const checkins = onChannel(checkin ? buildCheckinNotifications(S, { t, names: keys => checkinNames(S, keys, t) }) : [], checkinCh)
+    const auth = await import('./api.js').then(m => m.remoteAuth()).catch(() => null)
+    const authKey = auth ? [auth.base, auth.headers] : null
+    const fp = JSON.stringify([notifications, checkins, authKey])
+    const nudgeFp = JSON.stringify([notifications, !!(r?.on && r.nudge), authKey])
+    const wantsArm = !!(r?.on && r.nudge && auth && notifications.length)
+    if (!interactive && fp === lastReminderFp) {
+      if (nudgeFp !== lastNudgeCheckFp) {
+        const armed = await check(notifications)
+        lastNudgeCheckFp = (!wantsArm || armed) ? nudgeFp : null
+      }
+      return true
+    }
+    await cancelAll()
     // Exact when Android allows it; the "Alarms & reminders" screen only from the Settings switch (lib/exact-alarm.js).
     if (notifications.length || checkins.length) {
       const { withoutAlarmPrompt } = await import('./exact-alarm.js')
       await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [...notifications, ...checkins], { prompt: interactive }) })
     }
-    await check(notifications)
+    const armed = await check(notifications)
+    lastReminderFp = fp
+    lastNudgeCheckFp = (!wantsArm || armed) ? nudgeFp : null
     return true
-  } catch (e) { return false }
+  } catch (e) { lastReminderFp = null; lastNudgeCheckFp = null; return false }
 }
 
 // Capacitor emits appStateChange when the native shell returns to the foreground. The visibility

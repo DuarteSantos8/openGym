@@ -97,7 +97,7 @@ export default function RestTimer() {
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
-  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
+  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI.getState()
   const on = countIn || work || timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
@@ -115,8 +115,10 @@ export default function RestTimer() {
   useEffect(() => {
     if (readyAt == null) return
     setNow(Date.now())
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
+    const tick = () => { if (!document.hidden) setNow(Date.now()) }
+    const id = setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
   }, [readyAt])
   // The count-in's "3", "2", "1", "Go!", read out politely. Always in the page, in the same place,
   // so it is not a new region each time the bar changes from count-in to hold (a screen reader
