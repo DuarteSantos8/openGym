@@ -93,6 +93,7 @@ fun CountdownView(from: Long, label: String, onTap: () -> Unit, onCancel: () -> 
     }
     val n by produceState(maxOf(1, Countdown.number(System.currentTimeMillis() - from)), from, dim) {
         if (dim) return@produceState
+        value = maxOf(1, Countdown.number(System.currentTimeMillis() - from))
         while (value > 1) {
             val elapsed = (System.currentTimeMillis() - from).coerceAtLeast(0L)
             delay(1000L - (elapsed % 1000L))

@@ -849,11 +849,20 @@ object WearStore {
     }
 
     /** Re-syncs the coroutine timer to wall-clock time after the exact wake alarm fires. */
-    fun onWakeAlarm(name: String, endsAt: Long) {
-        if (!::app.isInitialized) return
-        when (name) {
-            REST -> _rest.value?.takeIf { it.pausedLeft == null && it.endsAt == endsAt }?.let { launchRestJob(it) }
-            HOLD -> _hold.value?.takeIf { it.endsAt == endsAt }?.let { launchHoldJob(it.endsAt, (it.endsAt - it.startedAt) / 1000.0) }
+    fun onWakeAlarm(name: String, endsAt: Long): Boolean {
+        if (!::app.isInitialized) return false
+        return when (name) {
+            REST -> {
+                val r = _rest.value?.takeIf { it.pausedLeft == null && it.endsAt == endsAt } ?: return false
+                launchRestJob(r)
+                true
+            }
+            HOLD -> {
+                val h = _hold.value?.takeIf { it.endsAt == endsAt } ?: return false
+                launchHoldJob(h.endsAt, (h.endsAt - h.startedAt) / 1000.0)
+                true
+            }
+            else -> false
         }
     }
 

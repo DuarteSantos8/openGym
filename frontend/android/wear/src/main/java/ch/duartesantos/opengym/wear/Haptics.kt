@@ -175,6 +175,6 @@ class WakeAlarmReceiver : BroadcastReceiver() {
         val endsAt = intent.getLongExtra(Awake.EXTRA_ENDS_AT, 0L)
         if (endsAt <= 0L) return
         Awake.until(ctx, name, endsAt)
-        WearStore.onWakeAlarm(name, endsAt)
+        if (!WearStore.onWakeAlarm(name, endsAt)) Awake.release(name)
     }
 }
