@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { finishWorkout, finishWorkoutSheet } from './sheets.jsx'
+import { finishWorkout, finishWorkoutSheet, workoutCompleteSheet } from './sheets.jsx'
 import { EXDB } from './lib/exercises-data.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -130,3 +130,34 @@ describe('the Finish sheet', () => {
     expect(host.textContent).toContain('You haven’t checked off any sets.')
   })
 })
+
+describe('backfill keeps the old finish actions', () => {
+  const sheetText = () => {
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    return host
+  }
+
+  it('does not add the new `Continue workout` item to a backfill finish', () => {
+    install([{ w: 40, r: 5, done: true }])
+    useStore.setState(st => ({ S: { ...st.S, active: { ...st.S.active, backfill: { durationMin: 60, replaceId: null } } } }))
+    act(() => finishWorkoutSheet({ onDiscard: vi.fn() }))
+    const host = sheetText()
+    expect([...host.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toEqual(['Finish and save', 'Discard workout'])
+  })
+
+  it('does not show the cheer or suggested extras on a backfill completion', () => {
+    install([{ w: 40, r: 5, done: true }])
+    useStore.setState(st => ({ S: { ...st.S, active: { ...st.S.active, backfill: { durationMin: 60, replaceId: null } } } }))
+    act(() => workoutCompleteSheet({ backfill: true, extras: [{ id: EXDB[0].id, n: 2 }], onAdd: vi.fn() }))
+    const host = sheetText()
+    expect(host.textContent).not.toContain('One more?')
+    expect(host.textContent).not.toContain('You often add')
+    expect(host.textContent).toContain('Finish workout')
+  })
+})
+

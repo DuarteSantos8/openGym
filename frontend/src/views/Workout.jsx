@@ -1730,7 +1730,7 @@ function ActiveWorkout() {
       return
     }
     const next = nextUnfinishedUnit(fresh.entries, all, idx)
-    if (!next) { workoutCompleteSheet(); return }
+    if (!next) { openWorkoutComplete(); return }
     if (collapseOn && unit.includes(fresh.cur)) {
       revealCur.current = true
       update(s => { if (s.active) s.active.cur = next[0] })
@@ -2065,6 +2065,10 @@ function ActiveWorkout() {
     const curEntry = A.entries[A.cur]
     const curRid = curEntry?.rid
     const routine = curRid ? S.routines.find(r => r.id === curRid) : null
+    // A suggestion added into a deload or rehab block stays out of progression, exactly as an
+    // exercise added there through the picker does. An exercise's own noProg is not inherited;
+    // joinSessionNoProg below carries the session-wide one.
+    const noProg = !!routine && builtOutOfProgression(curEntry, routine)
     const cfg = !routine
       ? freestyleConfig(sessionHistory(S), { id, ...pickedExerciseConfig(id, undefined, S) })
       : pickedExerciseConfig(id, undefined, S)
@@ -2073,15 +2077,17 @@ function ActiveWorkout() {
       const before = s.active.entries.slice()
       const built = buildSessionEntry(s, id, cfg, routine, curEntry)
       const insertAt = insertionIndexAfterCurrentUnit(supersetUnits(before), s.active.cur, before.length)
-      s.active.entries.splice(insertAt, 0, joinSessionNoProg(s.active, { id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}) }))
+      s.active.entries.splice(insertAt, 0, joinSessionNoProg(s.active, { id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) }))
       s.active.cur = insertAt
       useUI.getState().shiftRestOwner(insertAt, 1)
     })
   }
   const openWorkoutComplete = () => {
     const live = useStore.getState().S
+    const backfill = !!live?.active?.backfill
     workoutCompleteSheet({
-      extras: extrasFor(live, { exclude: (live?.active?.entries || []).map(e => e.id) }),
+      backfill,
+      extras: backfill ? undefined : extrasFor(live, { exclude: (live?.active?.entries || []).map(e => e.id) }),
       onAdd: addExtraExercise,
     })
   }

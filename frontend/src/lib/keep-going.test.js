@@ -37,3 +37,22 @@ describe('extra exercises on the finish sheet', () => {
     expect(extrasFor({ routines, workouts: [w('2026-12-04', [], [{ id: 'fly', sets: tick() }])] })).toEqual([])
   })
 })
+
+describe('extra exercise suggestions: retired plans and warm-ups', () => {
+  const routines = [{ id: 'push', ex: [{ id: 'bench' }] }]
+  it('skips a combined session when any one of its routines is gone', () => {
+    const st = S(routines)
+    st.workouts.push(w('2026-12-04', ['push', 'deleted'], [{ id: 'fly', sets: tick() }]))
+    expect(extrasFor(st)).toEqual([
+      { id: 'fly', n: 2, last: Date.parse('2026-12-02T12:00:00') },
+      { id: 'dip', n: 1, last: Date.parse('2026-12-02T12:00:00') },
+    ])
+  })
+
+  it('does not count a session whose only work on an exercise was a finished warm-up', () => {
+    const st = S(routines)
+    st.workouts.push(w('2026-12-04', ['push'], [{ id: 'fly', sets: [{ w: 20, r: 10, warmup: true, done: true }] }]))
+    expect(extrasFor(st)[0].n).toBe(2)
+  })
+})
+

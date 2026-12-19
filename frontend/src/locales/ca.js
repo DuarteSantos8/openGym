@@ -6201,7 +6201,7 @@ export default {
   "Hold each rep (s)": "Mantenir cada repetició (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetició: a la posició, mantén {0} s, torna al repòs. Durant l’entrenament, una guia ho compta per tu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per a rehabilitació i treball controlat: queda’t a la posició a cada repetició. 0 és desactivat.",
-  "One more? Your next session will thank you.": "One more? Your next session will thank you.",
-  "You often add": "You often add",
-  "{0}\u00d7 as an extra": "{0}× as an extra",
+  "One more? Your next session will thank you.": "Un més? La teva pròxima sessió t'ho agrairà.",
+  "You often add": "Sovint afegeixes",
+  "{0}\u00d7 as an extra": "{0}× com a extra",
 }

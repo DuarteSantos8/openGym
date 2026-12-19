@@ -2,7 +2,7 @@
 // sessions that were started from one or more routines, never from freestyle sessions, and only
 // exercises that were not in those routines at the time they are read now. The finish sheet uses
 // this as a one-tap "keep going" suggestion; nothing is stored for it.
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork, isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 
 const idsOf = w => [...new Set([].concat(w?.routineIds ?? (w?.routineId ? [w.routineId] : [])))]
@@ -21,13 +21,16 @@ export function extrasFor(S, { exclude = [], limit = 3 } = {}) {
   for (const w of S?.workouts || []) {
     const rids = idsOf(w)
     if (!rids.length) continue
-    const plans = rids.map(id => routines.get(id)).filter(Boolean)
-    if (!plans.length) continue
+    const plans = rids.map(id => routines.get(id))
+    // A combined session with one deleted routine has lost part of the plan it was measured
+    // against. Counting what remains would report the missing routine's exercises as extras.
+    if (!plans.length || plans.some(r => !r)) continue
     const seen = new Set()
     for (const e of w.entries || []) {
       const id = e?.id
       if (!id || seen.has(id) || skip.has(id)) continue
-      if (!(e.sets || []).some(hasCompletedWork)) continue
+      // A finished warm-up is still warming up, not an extra exercise the lifter chose to add.
+      if (!(e.sets || []).some(x => !isWarmupRow(x) && hasCompletedWork(x))) continue
       if (!EXIDX[id] && !custom.has(id)) continue
       if (plans.some(r => (r.ex || []).some(x => x?.id === id))) continue
       seen.add(id)
