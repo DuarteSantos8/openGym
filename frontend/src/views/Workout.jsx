@@ -1614,7 +1614,16 @@ function ActiveWorkout() {
   const [visibleExercise, setVisibleExercise] = useState(cur)
   // A current exercise that moves during a chip's hold (a tick on the watch, Set current mid-glide)
   // leaves the tapped chip lit: the hold's end decides, from where the page stopped.
-  useEffect(() => { if (!chipHold.current) setVisibleExercise(cur) }, [cur, listMode, A.id])
+  useEffect(() => { if (!chipHold.current) setVisibleExercise(cur) }, [cur])
+  // Another workout or layout starts over: a hold left from the last one is dropped, so its timer
+  // cannot light that workout's tapped index here.
+  useEffect(() => {
+    setVisibleExercise(cur)
+    return () => {
+      if (chipHold.current) window.clearTimeout(chipHold.current)
+      chipHold.current = null
+    }
+  }, [listMode, A.id])
   // A chip tapped in the list holds its marker while the page glides to its unit: measured on the
   // way, the units it passes lit up in turn (2, then 1 again, then 2). The hold ends once the
   // scroll has been still for a moment, or at once if there was nothing to scroll. Then, if the
