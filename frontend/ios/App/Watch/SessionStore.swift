@@ -285,15 +285,15 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     private func writeState(_ snapshot: SessionState, gen: UInt64) {
         saveLock.lock()
-        guard gen == saveGen else {
-            saveLock.unlock()
-            return
-        }
-        savePending = false
+        let stale = gen != saveGen
         saveLock.unlock()
+        guard !stale else { return }
         if let data = try? JSONEncoder().encode(snapshot) {
             UserDefaults.standard.set(data, forKey: SessionStore.stateKey)
         }
+        saveLock.lock()
+        if gen == saveGen { savePending = false }
+        saveLock.unlock()
     }
 
     // Coalesce burst edits within one action into a single off-main encode.
@@ -321,7 +321,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let snapshot = state
         saveGen &+= 1
         let gen = saveGen
-        savePending = false
         saveLock.unlock()
         saveDebounce.cancel()
         saveQueue.sync {
@@ -1730,7 +1729,11 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// The phone applied these (a snapshot's `acked`): out of the outbox; then what it lacks goes again.
     private func phoneApplied(_ ids: [String]?) {
-        if let ids = ids, !ids.isEmpty { editBox { o in o = OutboxCore.ack(o, ids) } }
+        if let ids = ids, !ids.isEmpty {
+            // Persist the snapshot that acked these IDs before removing them from the outbox.
+            flushStateSave()
+            editBox { o in o = OutboxCore.ack(o, ids) }
+        }
         flush()
     }
 
