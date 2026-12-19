@@ -357,6 +357,8 @@ export function freshState() {
   // The first workout asks once how it should look, one exercise per page or the whole list
   // (components/LayoutPick.jsx). DEF has no mark: a profile from before never gets asked.
   s.layoutAsk = true
+  // Only profiles started from nothing get the unit setup, never old saved profiles.
+  s.unitsAsk = true
   // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
   s.accent = NEW_ACCENT
   return s
@@ -389,6 +391,13 @@ function loadState() {
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
+
+// A signed-in profile must first have been read from its own server.
+export function needsUnitSetup({ S, user, ready, sync }) {
+  return !DEMO && ready && S.unitsAsk === true && !hasData(S) && !S.active &&
+    !S.unitSet && S.measureUnit == null && S.speedUnit == null &&
+    (!user || (!sync.held && sync.lastSynced > 0 && sync.status === 'ok'))
+}
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -1664,6 +1673,18 @@ export const useStore = create((set, get) => {
       let removed = false
       get().update(S => { removed = deleteEditedWorkout(S) })
       return removed
+    },
+    finishUnitSetup({ unit, measureUnit, speedUnit }) {
+      if (!needsUnitSetup(get())) return
+      const prev = get().S
+      const S = clone(convertStateUnit(prev, unit))
+      const now = Math.max(Date.now(), highestStamp(prev) + 1)
+      S.unitSet = { at: now, convert: true }
+      S.measureUnit = measureUnit
+      S.speedUnit = speedUnit
+      S.unitsAsk = false
+      S._ts = stampChange(prev, S, now)
+      persist(S, true)
     },
     // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.js); off,
     // only the label changes. Either way the choice is stamped (`unitSet`), so a merge with a

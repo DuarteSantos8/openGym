@@ -1,0 +1,22 @@
+.unit-setup {
+  width: min(100%, 440px);
+  margin-inline: auto;
+  padding: 40px 16px 28px;
+  min-height: 78vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.unit-setup-head { text-align: center; margin-bottom: 28px; }
+.unit-setup-head h1 { margin: 24px 0 0; font-size: var(--fs-large); letter-spacing: -.03em; }
+.unit-setup-fields {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  padding: 4px 16px;
+}
+.unit-setup-field { padding: 16px 0; }
+.unit-setup-field + .unit-setup-field { border-top: 1px solid var(--surface-3); }
+.unit-setup-field h2 { font-size: var(--fs-body); font-weight: 600; margin: 0 0 10px; }
+.unit-setup-field .seg button { min-height: 44px; }
+.unit-setup-foot { margin-top: 24px; text-align: center; }
+.unit-setup-foot p { margin: 12px 0 0; line-height: 1.5; }
