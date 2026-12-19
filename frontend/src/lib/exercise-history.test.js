@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { exerciseHistory, HISTORY_SESSIONS, bestSetFor } from './exercise-history.js'
+import { exerciseHistory, HISTORY_SESSIONS, bestSetFor, bestTickedLoad } from './exercise-history.js'
 import { EXDB } from './exercises-data.js'
 import { estimate1RM, e1rmSeries } from './onerm.ts'
 import { lastEntryFor } from './history.ts'
@@ -209,6 +209,17 @@ describe('bestSetFor', () => {
     // a heavier side counts only once it is ticked
     const heavy = { w: 20, r: 16, done: false, sides: { L: { w: 12.5, r: 8, done: true }, R: { w: 20, r: 8, done: false } } }
     expect(bestSetFor({ workouts: [session(0, [side(12.5, 10, 9, true, true), heavy])] }, 'bench', 'reps').set.r).toBe(19)
+  })
+
+  // On an assistance machine 0 is a side with no help entered, not the least help ever: a ticked
+  // side at 20 with its partner at 0 is a 20, and beats an older 30.
+  it('leaves an empty side out of an assisted per-side set’s load', () => {
+    const id = EXDB.find(e => e.eq === 'leverage machine' && /assist/i.test(e.n)).id
+    const at = (i, rows) => ({ id: 'a' + i, d: iso(i), start: T0 + i * DAY, entries: [{ id, target: { mode: 'reps' }, sets: rows }] })
+    const sides = (l, r) => ({ w: Math.max(l, r), r: 16, done: true, sides: { L: { w: l, r: 8, done: true }, R: { w: r, r: 8, done: true } } })
+    expect(bestSetFor({ workouts: [at(0, [sides(30, 30)]), at(1, [sides(20, 0)])] }, id, 'reps').d).toBe(iso(1))
+    expect(bestTickedLoad(id, sides(20, 0))).toBe(20)
+    expect(bestTickedLoad(id, sides(0, 0))).toBe(0)
   })
 
   it('looks across every routine and ignores the order workouts are stored in', () => {
