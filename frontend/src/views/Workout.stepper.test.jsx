@@ -205,3 +205,55 @@ describe('superset stepper — one tap moves one step', () => {
     expect(mocks.S.active.entries[0].sets[0].w).toBe(57.5)
   })
 })
+
+describe('weight stepper — repeated taps preserve the original followers', () => {
+  const loaded = (weights, extra = {}) => exercise('press', [], {
+    sets: weights.map(w => ({ w, r: 5, done: false })),
+    ...extra,
+  })
+  const weights = () => mocks.S.active.entries[0].sets.map(row => row.w)
+  const step = (row, direction) => tap(container.querySelectorAll('.setrow')[row]
+    .querySelector('.stp').querySelector('button[aria-label*=": ' + direction + '"]'))
+
+  it.each([
+    ['pyramid', [100, 95, 85], [[97.5, 95, 85], [95, 95, 85], [92.5, 95, 85], [90, 95, 85]]],
+    ['non-adjacent follower', [100, 95, 100, 85], [[97.5, 95, 97.5, 85], [95, 95, 95, 85], [92.5, 95, 92.5, 85], [90, 95, 90, 85]]],
+  ])('does not recruit a temporarily matching %s row', async (_name, initial, down) => {
+    await mount([loaded(initial)])
+    for (const expected of down) {
+      await step(0, 'Decrease')
+      expect(weights()).toEqual(expected)
+    }
+    for (const expected of [...down.slice(0, -1).reverse(), initial]) {
+      await step(0, 'Increase')
+      expect(weights()).toEqual(expected)
+    }
+  })
+
+  it('continues to update flat followers on every tap', async () => {
+    await mount([loaded([75, 75, 75])])
+    await step(0, 'Increase')
+    expect(weights()).toEqual([77.5, 77.5, 77.5])
+    await step(0, 'Increase')
+    expect(weights()).toEqual([80, 80, 80])
+  })
+
+  it('starts fresh after stepping a different row', async () => {
+    await mount([loaded([100, 95, 100, 85])])
+    for (let i = 0; i < 2; i++) await step(0, 'Decrease')
+    await step(3, 'Increase')
+    await step(0, 'Decrease')
+    expect(weights()).toEqual([92.5, 92.5, 92.5, 87.5])
+  })
+
+  it('does not take follower indices across a same-length reorder', async () => {
+    await mount([loaded([100, 95, 100, 85])])
+    for (let i = 0; i < 2; i++) await step(0, 'Decrease')
+    mocks.storeSnapshot().update(S => {
+      const rows = S.active.entries[0].sets
+      ;[rows[2], rows[3]] = [rows[3], rows[2]]
+    })
+    await step(0, 'Decrease')
+    expect(weights()).toEqual([92.5, 92.5, 85, 92.5])
+  })
+})

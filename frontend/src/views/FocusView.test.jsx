@@ -288,3 +288,46 @@ describe('Focus view cardio speed', () => {
     expect(stored()).toBe(8.5)
   })
 })
+
+describe('Focus load stepper followers', () => {
+  const start = weights => mount({
+    id: SQUAT,
+    target: { mode: 'reps', sets: weights.length, reps: 5, inc: 2.5 },
+    sets: weights.map(w => ({ w, r: 5, done: false })),
+  }, { unit: 'kg' })
+  const step = direction => act(() => container.querySelector('button[aria-label="' + direction + ' load"]').click())
+  const weights = () => useStore.getState().S.active.entries[0].sets.map(row => row.w)
+
+  it('keeps the original followers during a round-trip through a tie', () => {
+    start([100, 95, 100, 85])
+    const down = [97.5, 95, 92.5, 90]
+    for (const value of down) {
+      step('Decrease')
+      expect(weights()).toEqual([value, 95, value, 85])
+    }
+    for (const value of [92.5, 95, 97.5, 100]) {
+      step('Increase')
+      expect(weights()).toEqual([value, 95, value, 85])
+    }
+  })
+
+  it('still increases all flat followers on each tap', () => {
+    start([75, 75, 75])
+    step('Increase')
+    expect(weights()).toEqual([77.5, 77.5, 77.5])
+    step('Increase')
+    expect(weights()).toEqual([80, 80, 80])
+  })
+
+  it('uses the unchanged weight edit path when the user types', () => {
+    start([100, 95, 100, 85])
+    step('Decrease')
+    step('Decrease')
+    const input = container.querySelector('input[aria-label="load"]')
+    act(() => {
+      Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, '91')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(weights()).toEqual([91, 91, 91, 85])
+  })
+})
