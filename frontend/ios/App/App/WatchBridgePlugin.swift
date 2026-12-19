@@ -173,7 +173,7 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let hadActive = UserDefaults.standard.string(forKey: WatchBridgePlugin.idleWidKey) != nil
-        let hasActive = WatchBridgePlugin.keepActivity(of: json)
+        let (hasActive, healthOn) = WatchBridgePlugin.keepActivity(of: json)
         let workoutEnded = hadActive && !hasActive
         // The Garmin's cut-down snapshot (lib/garmin-snapshot.js), when the page made one.
         var garminSent = false
@@ -190,17 +190,19 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         // the stamp goes up with every snapshot whatever the clock does (nextStamp).
         let payload: [String: Any] = ["snapshot": json, "at": WatchBridgePlugin.stampSnapshot()]
         let at = payload["at"] as? Double ?? 0
-        WatchLink.shared.recordSnapshot(payload, at: at)
+        WatchLink.shared.recordSnapshot(payload, at: at, health: healthOn)
         if s.isReachable {
-            // Send live only when reachable; fall back to application context on failure or when
-            // the workout ends so the watch does not decode every edit twice.
+            // Send live only when reachable; fall back to application context on failure, workout
+            // end, health setting change, or while inactive/backgrounded so suspension cannot drop it.
             s.sendMessage(payload, replyHandler: nil, errorHandler: { _ in
                 WatchLink.shared.flushSnapshotContext(s)
             })
-            if workoutEnded { WatchLink.shared.flushSnapshotContext(s) }
+            if workoutEnded || WatchLink.shared.needsContextPersist() {
+                WatchLink.shared.flushSnapshotContext(s)
+            }
         } else {
             do {
-                try WatchLink.shared.syncSnapshotContext(payload, at: at, session: s)
+                try WatchLink.shared.syncSnapshotContext(payload, at: at, health: healthOn, session: s)
             } catch {
                 call.resolve(["sent": garminSent, "error": error.localizedDescription])
                 return
@@ -418,15 +420,17 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The running workout and when it was last used on this phone, from the newest snapshot the
     /// page handed over (sent to the watch or not), kept on disk: the watch may ask while the app
-    /// was woken in the background only to answer it. Returns true when a workout is active.
+    /// was woken in the background only to answer it. Returns whether a workout is active and the
+    /// Apple Health setting carried in the snapshot, if present.
     @discardableResult
-    static func keepActivity(of json: String) -> Bool {
+    static func keepActivity(of json: String) -> (active: Bool, health: Bool?) {
         let snap = json.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
         let active = snap?["active"] as? [String: Any]
+        let health = (snap?["settings"] as? [String: Any])?["health"] as? Bool
         let d = UserDefaults.standard
         if let wid = active?["id"] as? String { d.set(wid, forKey: idleWidKey) } else { d.removeObject(forKey: idleWidKey) }
         if let at = active?["activeAt"] as? NSNumber { d.set(at.doubleValue, forKey: idleActiveAtKey) } else { d.removeObject(forKey: idleActiveAtKey) }
-        return active != nil
+        return (active != nil, health)
     }
 
 }
@@ -447,7 +451,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private let contextLock = NSLock()
     private var lastSnapshotPayload: [String: Any]?
     private var lastSnapshotAt: Double = 0
+    private var lastSnapshotHealth: Bool?
     private var contextSyncedAt: Double = 0
+    private var syncedHealth: Bool?
+    private var appActive = false
     private var observingLifecycle = false
 
     func start() {
@@ -455,26 +462,46 @@ final class WatchLink: NSObject, WCSessionDelegate {
         if !observingLifecycle {
             observingLifecycle = true
             let nc = NotificationCenter.default
+            nc.addObserver(self, selector: #selector(appBecameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
             nc.addObserver(self, selector: #selector(appLeavingForeground), name: UIApplication.willResignActiveNotification, object: nil)
             nc.addObserver(self, selector: #selector(appLeavingForeground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+            let readState = {
+                let active = UIApplication.shared.applicationState == .active
+                self.snapshotLock.lock()
+                self.appActive = active
+                self.snapshotLock.unlock()
+            }
+            if Thread.isMainThread { readState() } else { DispatchQueue.main.sync(execute: readState) }
         }
         let session = WCSession.default
         session.delegate = self
         if session.activationState != .activated { session.activate() }
     }
 
-    func recordSnapshot(_ payload: [String: Any], at: Double) {
+    func recordSnapshot(_ payload: [String: Any], at: Double, health: Bool? = nil) {
         snapshotLock.lock()
         if at >= lastSnapshotAt {
             lastSnapshotPayload = payload
             lastSnapshotAt = at
+            lastSnapshotHealth = health
         }
         snapshotLock.unlock()
     }
 
-    func markContextSynced(at: Double) {
+    func needsContextPersist() -> Bool {
         snapshotLock.lock()
-        if at > contextSyncedAt { contextSyncedAt = at }
+        defer { snapshotLock.unlock() }
+        if !appActive { return true }
+        if let health = lastSnapshotHealth, health != syncedHealth { return true }
+        return false
+    }
+
+    func markContextSynced(at: Double, health: Bool? = nil) {
+        snapshotLock.lock()
+        if at > contextSyncedAt {
+            contextSyncedAt = at
+            if let health = health { syncedHealth = health }
+        }
         snapshotLock.unlock()
     }
 
@@ -489,7 +516,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     /// Writes a snapshot to applicationContext serialized with flushSnapshotContext so an older
     /// payload can never overwrite a newer one.
-    func syncSnapshotContext(_ payload: [String: Any], at: Double, session: WCSession) throws {
+    func syncSnapshotContext(_ payload: [String: Any], at: Double, health: Bool? = nil, session: WCSession) throws {
         contextLock.lock()
         defer { contextLock.unlock() }
         snapshotLock.lock()
@@ -497,7 +524,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         snapshotLock.unlock()
         guard !skip else { return }
         try session.updateApplicationContext(payload)
-        markContextSynced(at: at)
+        markContextSynced(at: at, health: health)
     }
 
     /// Writes the latest snapshot to applicationContext if it has not been synced yet.
@@ -511,14 +538,24 @@ final class WatchLink: NSObject, WCSessionDelegate {
             return
         }
         let at = lastSnapshotAt
+        let health = lastSnapshotHealth
         snapshotLock.unlock()
         do {
             try session.updateApplicationContext(payload)
-            markContextSynced(at: at)
+            markContextSynced(at: at, health: health)
         } catch {}
     }
 
+    @objc private func appBecameActive() {
+        snapshotLock.lock()
+        appActive = true
+        snapshotLock.unlock()
+    }
+
     @objc private func appLeavingForeground() {
+        snapshotLock.lock()
+        appActive = false
+        snapshotLock.unlock()
         guard WCSession.isSupported() else { return }
         flushSnapshotContext(WCSession.default)
     }
