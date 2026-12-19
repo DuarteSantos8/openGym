@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { recordBaseline, recordKindsOf, entryRecords, savedEntryRecords, recordHint, repRecordTable, repsRecordAt, repFactor, liveRecordsOn, recordHintsOn, recordSoundOn } from './set-records.js'
 import { sessionPrs, isWeightPr } from './finish-workout.ts'
 import { estimate1RM } from './onerm.ts'
+import { exerciseHistory } from './exercise-history.js'
 
 const BENCH = '0025'
 const ASSISTED = '0017'
@@ -59,6 +60,21 @@ describe('record kinds', () => {
     expect(sessionPrs(S, [more])).toMatchObject({ prs: [], e1prs: [{ id: BENCH }] })
     expect(entryRecords(more, b)[0]).toContain('e1rm')
   })
+  // #2103: one ticked side of a per-side set is a load PR in the summary, as it is in Exercise
+  // History and on the set's live trophy; a side left unticked is not.
+  it('agrees with Exercise History about a per-side set with one side done', () => {
+    const CURL = '1663'
+    const sideSet = (w, doneL, doneR) => ({ w, r: 16, done: doneL && doneR, sides: { L: { w, r: 8, done: doneL }, R: { w, r: 8, done: doneR } } })
+    const H = S0([wo('a', '2026-10-01', [sideSet(20, true, true)], CURL)])
+    const hb = recordBaseline(H, CURL)
+    expect(sessionPrs(H, [{ id: CURL, sets: [sideSet(25, false, true)] }]).prs).toEqual([CURL])
+    expect(entryRecords({ id: CURL, sets: [sideSet(25, false, true)] }, hb)[0]).toContain('weight')
+    expect(exerciseHistory(S0([...H.workouts, wo('b', '2026-10-08', [sideSet(25, false, true)], CURL)]), CURL)).toMatchObject({ best: 25, prId: 'b' })
+    // neither side ticked: no record anywhere
+    expect(sessionPrs(H, [{ id: CURL, sets: [sideSet(25, false, false)] }]).prs).toEqual([])
+    expect(exerciseHistory(S0([...H.workouts, wo('b', '2026-10-08', [sideSet(25, false, false)], CURL)]), CURL)).toMatchObject({ best: 20, prId: 'a' })
+  })
+
   it('on an assistance machine less help is the record, and it has no 1RM or volume', () => {
     const A = S0([wo('a', '2026-10-01', [set(30, 6)], ASSISTED)])
     const ab = recordBaseline(A, ASSISTED)

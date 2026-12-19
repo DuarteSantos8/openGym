@@ -123,7 +123,10 @@ function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefin
           k += pair ? 2 : 1
         }
       }
-      return { d: w.d, sets: done, target: en.target || null, ...(slot ? { rid: slot } : {}), ...(en.planned ? { planned: en.planned } : {}), ...(warmups.length ? { warmups } : {}), ...(sideTimeSets ? { sideTimeSets } : {}) }
+      // `workSets` is every work row in its place, ticked or not, for a caller that pairs a set
+      // with the same numbered set last time (typo-check lastRowFor, #2102): compacting the
+      // unticked ones away would hold today's set 1 against last time's set 2.
+      return { d: w.d, sets: done, workSets: work, target: en.target || null, ...(slot ? { rid: slot } : {}), ...(en.planned ? { planned: en.planned } : {}), ...(warmups.length ? { warmups } : {}), ...(sideTimeSets ? { sideTimeSets } : {}) }
     }
   }
   return null

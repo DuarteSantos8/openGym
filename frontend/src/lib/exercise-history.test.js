@@ -198,6 +198,19 @@ describe('bestSetFor', () => {
     expect(best).toMatchObject({ d: iso(0), set: { w: 100, r: 6 }, target: { mode: 'reps' } })
   })
 
+  // #2096: a per-side set is ranked by the sides that were ticked, never by a number left in a
+  // side that was not.
+  it('ranks a per-side set by its completed sides only', () => {
+    const side = (w, l, r, doneL, doneR) => ({ w, r: l + r, done: doneL && doneR,
+      sides: { L: { w, r: l, done: doneL }, R: { w, r, done: doneR } } })
+    const best = right => bestSetFor({ workouts: [session(0, [side(12.5, 10, 9, true, true), side(12.5, 8, right, true, false)])] }, 'bench', 'reps')
+    expect(best(12).set.sides.L.r).toBe(10)
+    expect(best(10).set.sides.L.r).toBe(10)
+    // a heavier side counts only once it is ticked
+    const heavy = { w: 20, r: 16, done: false, sides: { L: { w: 12.5, r: 8, done: true }, R: { w: 20, r: 8, done: false } } }
+    expect(bestSetFor({ workouts: [session(0, [side(12.5, 10, 9, true, true), heavy])] }, 'bench', 'reps').set.r).toBe(19)
+  })
+
   it('looks across every routine and ignores the order workouts are stored in', () => {
     const later = { ...session(3, [work(80, 5)]), entries: [{ id: 'bench', rid: 'b', target: { mode: 'reps' }, sets: [work(80, 5)] }] }
     const earlier = { ...session(1, [work(80, 5)]), entries: [{ id: 'bench', rid: 'a', target: { mode: 'reps' }, sets: [work(80, 5)] }] }

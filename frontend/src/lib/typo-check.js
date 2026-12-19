@@ -4,9 +4,10 @@
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 
 // A per-side set is two rows of numbers, one per side; a timed row has no weight or reps to slip.
-const rowsOf = s => (isSideSet(s) ? [s.sides?.L, s.sides?.R].filter(Boolean) : [s])
+// Only what was ticked was lifted: a number left in an unticked set or side is a draft (#2101).
+const rowsOf = s => (isSideSet(s) ? [s.sides?.L, s.sides?.R] : [s]).filter(x => x?.done === true)
 
-/** The heaviest weight and the most reps ever logged for `exId`, over every set of every workout. */
+/** The heaviest weight and the most reps ever logged for `exId`, over every completed set of every workout. */
 export function bestsFor(workouts, exId) {
   let w = 0, r = 0
   for (const wk of workouts || []) for (const e of wk.entries || []) {
@@ -23,6 +24,8 @@ export function bestsFor(workouts, exId) {
  * The row last time that set `i` of `sets` stands for: the same work set (the third work set
  * against last time's third), or the same warm-up. One side of a per-side set reads that side;
  * a per-side set against a plain one (or the other way round) has nothing to compare with.
+ * `lastSets` keeps last time's unticked rows in their places (lastEntryFor's `workSets`), so
+ * the numbering holds (#2102); an unticked row, or side, is no reference.
  */
 export function lastRowFor(lastSets, sets, i, side) {
   const s = sets?.[i]
@@ -31,7 +34,8 @@ export function lastRowFor(lastSets, sets, i, side) {
   const n = sets.slice(0, i).filter(x => isWarmupRow(x) === warm).length
   const prev = lastSets.filter(x => isWarmupRow(x) === warm)[n]
   if (!prev || !!side !== isSideSet(prev)) return null
-  return side ? prev.sides?.[side] || null : prev
+  const row = side ? prev.sides?.[side] : prev
+  return row?.done === true ? row : null
 }
 
 /**
