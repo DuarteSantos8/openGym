@@ -955,6 +955,11 @@ h4.sec{
 }
 @media (max-width:340px){
   .setrow.timed:has(>.sidepill){gap:3px}
+  /* and no room for its numbers to grow with the text, as on an L/R effort row: 13 px at most, in
+     the fields it had before the narrow timed rule below grew them */
+  .setrow.timed:has(>.sidepill) .stp .num{font-size:min(var(--fs-footnote), 13px)}
+  .setrow.timed:has(>.sidepill) .stp.w{--num:30px}
+  .setrow.timed:has(>.sidepill) .stp.r{--num:41px}
 }
 /* favourite marker (issue #6): a small yellow star glued to the exercise name — distinct from
    the accent "chosen" tag at the row's end, which means "already in a routine or the log" */
@@ -2090,12 +2095,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow-side .setrow.side.eff3 .stp.r,.sethead.per-side.eff3 .r-sp{--num:28px}
   /* A weighted timed hold has one control more than a straight row (the play button before the
      tick) and was 15 px over at 320 px with the full-size floors: seconds ("120") and the load
-     ("102.5") at the 14 px size and 16 px button floors, as an effort row does. */
-  .setrow.timed .stp .num{font-size:.875rem}
-  /* with effort rated, capped like the effort rows' numbers, or Largest text reads 19.6 px beside their 15.7 */
-  .setrow.timed.effort-on .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
-  .setrow.timed .stp.w,.sethead.timed .w-sp{--num:30px}
-  .setrow.timed .stp.r,.sethead.timed .r-sp{--num:41px}
+     ("102.5") at the 14 px size and 16 px button floors, as an effort row does. Like an L/R row, the
+     numbers and their fields grow with the text only up to Large (and never shrink below these):
+     "102.5" needs 39 px at 14 px in SF Pro and was cut off at every size. The 6 px gap pays for it. */
+  .setrow.timed,.sethead.timed{gap:6px}
+  .setrow.timed .stp .num{font-size:min(.875rem, calc(14px * var(--num-k)))}
+  .setrow.timed .stp.w,.sethead.timed .w-sp{--num:calc(30px * max(var(--num-k), 1))}
+  .setrow.timed .stp.r,.sethead.timed .r-sp{--num:calc(45px * max(var(--num-k), 1))}
   .setrow.timed .stp.w:not(.plain),.setrow.timed .stp.r:not(.plain),.sethead.timed:not(.plain) .w-sp,.sethead.timed:not(.plain) .r-sp{--btn-floor:16px}
 }
 /* a side row is a .setrow, so its children already fade; fading the row too stacked to .36 */
