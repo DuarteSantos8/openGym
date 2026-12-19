@@ -565,9 +565,16 @@ module Ui {
         if (dc.getTextWidthInPixels(s, font) <= maxW) {
             return s;
         }
-        var n = s.length();
-        while (n > 1 && dc.getTextWidthInPixels(s.substring(0, n) + "...", font) > maxW) {
-            n -= 1;
+        // the longest start that fits, halving the range each time: a width is ~1 ms on a watch
+        var n = 1;
+        var hi = s.length();
+        while (n < hi) {
+            var mid = (n + hi + 1) / 2;
+            if (dc.getTextWidthInPixels(s.substring(0, mid) + "...", font) <= maxW) {
+                n = mid;
+            } else {
+                hi = mid - 1;
+            }
         }
         return s.substring(0, n) + "...";
     }
@@ -600,9 +607,16 @@ module Ui {
                 rest = "";
                 break;
             }
-            var cut = rest.length();
-            while (cut > 1 && dc.getTextWidthInPixels(rest.substring(0, cut), font) > maxW) {
-                cut -= 1;
+            // the longest start that fits, halving the range each time (as in fit)
+            var cut = 1;
+            var hi = rest.length();
+            while (cut < hi) {
+                var mid = (cut + hi + 1) / 2;
+                if (dc.getTextWidthInPixels(rest.substring(0, mid), font) <= maxW) {
+                    cut = mid;
+                } else {
+                    hi = mid - 1;
+                }
             }
             // back to the last space, when there is one in the line
             var sp = cut;
