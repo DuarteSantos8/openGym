@@ -4,7 +4,7 @@
 
 ### 2026-12-19 · IronVane gap closure
 
-See the [release report](../release/FINAL_RELEASE_REPORT.md) and [verification matrix](../release/TEST_MATRIX.md). Local fixes cover legacy workout volume on unit changes, fractional progression, estimated max fallback, desktop Progress, crawler behavior, audited development locks and concurrent test previews. Use the locked toolchain. No schema, provider or billing changes. Hosted isolation, restore, physical devices, rights, legal and publication gates remain open. Recheck overlapping Overview CSS and the Coach branch's MCP lock before integration.
+See the [release report](../release/FINAL_RELEASE_REPORT.md) and [verification matrix](../release/TEST_MATRIX.md). Local fixes cover legacy workout volume on unit changes, fractional progression, estimated max fallback, desktop Progress, crawler behavior, audited development locks and concurrent test previews. Use the locked toolchain. No schema, provider or billing changes. Hosted isolation, restore, physical devices, rights, legal and publication gates remain open. Recheck overlapping Overview CSS and the Coach branch's MCP lock before integration. A summary row (no entries, a saved volume, `volumeOnly`) keeps its number through unit switches, backups, server conflict snapshots and cards; older clients still show it as 0, so ship the frontend before importing legacy backups.
 
 ### 2026-12-19 · Cloud sign-in focus
 

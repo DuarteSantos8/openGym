@@ -42,6 +42,17 @@ These are selected projects and files, not the exhaustive Playwright matrix. No 
 
 In frontend, `npx --no-install vitest run src/lib/units.test.js src/lib/backup-media.test.js src/lib/backup-sane.test.js src/lib/history.test.js src/lib/finish-workout.test.js src/lib/sync-merge.test.js --maxWorkers=8` passed 364 (0). The earlier two-file reproduction failed three tests (1): counting sets threw and JSON/ZIP kept only one of three rows. Raw summary import also failed (1). The initial regression's assumption that `entries` must be absent was replaced by stronger checks on visible volume, empty sets, the next PR calculation, round-trip and original input preservation. Readers and backups require arrays. The independent reviewer reproduced both corrected inputs. See IV14–17.
 
+## Automated review follow-up
+
+PR #319's automated reviewers raised six threads. Four were confirmed and fixed test-first (IV18–IV21), one is a mixed-version limit recorded under IV14, and one (the workers.dev noindex rule, IV05) matches Cloudflare's documented example. Each new or corrected test failed before its fix (exit 1) and passed after:
+
+- frontend `npx --no-install vitest run src/lib/progression.test.js -t "float residue"`: 1.3 instead of 1.25, then the 13 progression files passed 275.
+- `src/lib/units.test.js -t "legacy volume"`, `src/lib/backup-sane.test.js`, `src/lib/backup-media.test.js`: zero volume for an emptied row with a saved volume, then 55 passed.
+- `src/lib/volume-warmups.test.js`: `0 kg` instead of `1,500 kg`, then 137 passed with the card, text, units and backup files.
+- api `node --test test/conflict-snapshot-volume.test.js test/sync-stamps.test.js`: volume undefined, then 27 passed. Frontend parity and lineage files: one failure, then 149 passed.
+
+Full rerun on the follow-up, Windows Node 24.23.0, all exit 0: frontend `npx --no-install vitest run --maxWorkers=8` 12,466 passed in 1,058 files; API `npm test` 1,715 passed, zero skipped; `npm run build`, the bundle budget (835.4 kB script, 60.2 kB styles, unchanged) and eight Safari syntax checks passed. MCP, Worker, offline Supabase and root checks were not rerun because their packages did not change. The 119 selected browser cases were not rerun: the follow-up changes pure library functions that the unit suites cover.
+
 ## Final package sweep
 
 Final code through [184ea14ab](https://github.com/sorensadrgit-art/openGym/commit/184ea14ab) on Windows Node 24.23.0, with process-local Git `sh`. Documentation-only follow-up excluded. All of the following exited 0:

@@ -6,7 +6,7 @@ Main had working local training and prior CI, but a unit switch could erase cach
 
 ## B. Before and after
 
-[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,463 passing; API 1,714 and MCP 231 passing before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
+[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,466 passing; API 1,714 → 1,715; MCP 231 before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
 
 ## C. Feature completion
 
@@ -30,6 +30,8 @@ Main had working local training and prior CI, but a unit switch could erase cach
 [Exact commands, pass counts, failures, environment limits and skipped gates](TEST_MATRIX.md). Local results do not establish hosted acceptance.
 
 The independent review reproduced two P1 issues with the first conversion fix: History and Finish expected an array, and restore discarded rows without one. [The follow-up](https://github.com/sorensadrgit-art/openGym/commit/dde3be937) preserves summary volume while keeping those contracts. The reviewer independently confirmed both synthetic scenarios and rechecked the stronger layout assertions and billing freeze. This does not certify older clients or a production restore.
+
+Automated reviewers on PR #319 then found four more defects, all fixed test-first: a float-residue miss in the 0.05-grid check, unit switches that zeroed emptied rows still carrying a saved volume, a server snapshot conversion that dropped summary volume, and cards that showed 0 for summaries with warm-ups counted (IV18–IV21). Older clients still read summary rows as zero (IV14).
 
 ## F. Visual evidence
 
