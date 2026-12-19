@@ -40,6 +40,13 @@ const listeners = new Set()
 /** Called with the new link (or null) after every change, for the card and the sheets. */
 export function onNutritionChange(cb) { listeners.add(cb); return () => listeners.delete(cb) }
 
+// In-flight requests belong to one link, not just to a range. Relinking (even to the same
+// address) starts a new epoch, so an old request can neither join a new one nor write its result
+// or error onto the replacement link. The sequence orders responses when ranges overlap.
+let linkEpoch = 0
+let requestSeq = 0
+const recentRanges = new Map()
+
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const num = v => (v === null || v === undefined || v === '' ? null : Number.isFinite(+v) ? Math.round(+v * 10) / 10 : null)
@@ -130,6 +137,8 @@ export function saveLink(v) {
 
 /** Forget the link and everything it brought. openNutrition's token stays valid until revoked there. */
 export async function unlink() {
+  linkEpoch++
+  recentRanges.delete(linkEpoch)
   await secureRemove(TOKEN_KEY).catch(() => {})
   return saveLink(null)
 }
@@ -200,7 +209,9 @@ export async function link(rawUrl, secret, { fetchFn = doFetch, now = Date.now()
   }
   const sum = await readSummary(url, token, isoAt(now - 13 * DAY), isoAt(now), fetchFn)
   await secureSet(TOKEN_KEY, token)
-  const l = { url, hint: token.slice(-4), linkedAt: now, show: { report: true, story: true, home: true }, days: {}, fasting: null, at: 0, error: null }
+  linkEpoch++
+  recentRanges.delete(linkEpoch)
+  const l = { url, hint: token.slice(-4), linkedAt: now, show: { report: true, story: true, home: true }, days: {}, fasting: null, at: 0, error: null, errors: {} }
   return saveLink({ ...withSummary(l, sum, now), from: isoAt(now - 13 * DAY), to: isoAt(now) })
 }
 
@@ -213,7 +224,9 @@ export function withSummary(l, sum, now = Date.now()) {
   return { ...l, days, fasting: sum.fasting, at: now, error: null }
 }
 
-let running = null
+// One request per requested range. A wider request (for example the 28-day Coach window) must
+// not join an in-flight 14-day screen refresh and then believe it fetched the wider range.
+const running = new Map()
 /**
  * Bring the cache up to date for [from, to] (default: the last 14 days), at most every FRESH_MS
  * unless `force`. Never throws: a failure is kept on the link as `error` and the old numbers stay.
@@ -224,20 +237,53 @@ export function refresh({ from, to, force = false, now = Date.now(), fetchFn = d
   const f = from || isoAt(now - 13 * DAY), t2 = to || isoAt(now)
   const covered = l.at > now - FRESH_MS && l.from <= f && l.to >= t2
   if (covered && !force) return Promise.resolve(l)
-  if (running) return running
-  running = secureGet(TOKEN_KEY)
+  const epoch = linkEpoch
+  const key = epoch + '|' + f + '|' + t2
+  if (running.has(key)) return running.get(key)
+  const seq = ++requestSeq
+  const overlaps = (a, b) => a.from <= b.to && b.from <= a.to
+  const p = secureGet(TOKEN_KEY)
     .then(token => { if (!token) throw new LinkError('revoked'); return readSummary(l.url, token, f, t2, fetchFn) })
     .then(sum => {
       const cur = loadLink()
-      if (!cur || cur.linkedAt !== l.linkedAt) return cur
-      return saveLink({ ...withSummary(cur, sum, now), from: f, to: t2 })
+      if (!cur || cur.linkedAt !== l.linkedAt || epoch !== linkEpoch) return cur
+      const newer = (recentRanges.get(epoch) || []).filter(x => x.seq > seq && overlaps(x, { from: f, to: t2 }))
+      if (newer.length) {
+        // A newer overlapping answer already won. Keep any days this older answer has outside its
+        // range, but do not replace those days or the shared fasting/at values with older data.
+        const free = sum.days.filter(d => !newer.some(r => d.date >= r.from && d.date <= r.to))
+        if (!free.length) return cur
+        const days = { ...cur.days }
+        for (const d of free) days[d.date] = d
+        const cut = isoAt(now - KEEP_DAYS * DAY)
+        for (const k of Object.keys(days)) if (k < cut) delete days[k]
+        return saveLink({ ...cur, days })
+      }
+      const ranges = recentRanges.get(epoch) || []
+      ranges.push({ seq, from: f, to: t2 })
+      recentRanges.set(epoch, ranges)
+      const next = withSummary(cur, sum, now)
+      const freshCover = cur.at > now - FRESH_MS && cur.from <= f && cur.to >= t2
+      // A 28-day answer can be followed by a 14-day one. The cached wider days are still fresh,
+      // so do not shrink the recorded coverage underneath them.
+      const nextFrom = freshCover ? cur.from : f
+      const nextTo = freshCover ? cur.to : t2
+      const errors = { ...(cur.errors || {}) }
+      delete errors[key]
+      const latest = Object.entries(errors).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0]
+      return saveLink({ ...next, from: nextFrom, to: nextTo, errors, error: latest ? latest[1].code : null, errorAt: latest ? latest[1].at : null })
     })
     .catch(e => {
       const cur = loadLink()
-      return cur ? saveLink({ ...cur, error: e?.code || 'failed', errorAt: now }) : null
+      if (!cur || cur.linkedAt !== l.linkedAt || epoch !== linkEpoch) return cur
+      const code = e?.code || 'failed'
+      const errors = { ...(cur.errors || {}), [key]: { code, at: now } }
+      const latest = Object.entries(errors).sort((a, b) => (b[1].at || 0) - (a[1].at || 0))[0]
+      return saveLink({ ...cur, errors, error: latest[1].code, errorAt: latest[1].at })
     })
-    .finally(() => { running = null })
-  return running
+    .finally(() => { if (running.get(key) === p) running.delete(key) })
+  running.set(key, p)
+  return p
 }
 
 /* ----------------------------------------------------------------- reading ---- */
