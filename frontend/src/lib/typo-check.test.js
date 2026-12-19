@@ -1,29 +1,57 @@
 import { describe, expect, it } from 'vitest'
 import { bestsFor, lastRowFor, oddValues } from './typo-check.js'
 import { makeSideSet } from './workout-model.ts'
+import { lastEntryFor } from './history.ts'
 
 const W = (id, sets) => ({ entries: [{ id, sets }] })
+// makeSideSet starts with neither side ticked; these are sets that were done.
+const doneSides = set => ({ ...set, done: true, sides: { L: { ...set.sides.L, done: true }, R: { ...set.sides.R, done: true } } })
 
 describe('typo check', () => {
   it('reads the best weight and reps over every set, both sides of a per-side set too', () => {
     const workouts = [
       W('a', [{ w: 30, r: 8, done: true }, { w: 25, r: 12, done: true }]),
       W('b', [{ w: 200, r: 50, done: true }]),
-      W('a', [makeSideSet({ w: 32, r: 20 })]),
+      W('a', [doneSides(makeSideSet({ w: 32, r: 20 }))]),
     ]
     expect(bestsFor(workouts, 'a')).toEqual({ w: 32, r: 12 })
     expect(bestsFor([], 'a')).toEqual({ w: 0, r: 0 })
   })
 
+  // #2101: a number left in a set that was never ticked is not something you lifted.
+  it('reads the best over completed sets and sides only', () => {
+    const best = unchecked => bestsFor([W('a', [{ w: 40, r: 7, done: true }, { w: 40, r: unchecked, done: false }])], 'a')
+    expect(best(12)).toEqual({ w: 40, r: 7 })
+    expect(best(7)).toEqual({ w: 40, r: 7 })
+    expect(oddValues({ w: 40, r: 19 }, best(12))).toEqual([{ f: 'r', typed: 19, ref: 7 }])
+    const oneSide = { w: 50, r: 20, done: false, sides: { L: { w: 30, r: 8, done: true }, R: { w: 50, r: 12, done: false } } }
+    expect(bestsFor([W('a', [oneSide])], 'a')).toEqual({ w: 30, r: 8 })
+  })
+
   it('pairs a set with the same work set or warm-up last time', () => {
-    const last = [{ w: 20, r: 10, warmup: true, phase: 'warmup' }, { w: 60, r: 8 }, { w: 60, r: 7 }]
+    const last = [{ w: 20, r: 10, warmup: true, phase: 'warmup', done: true }, { w: 60, r: 8, done: true }, { w: 60, r: 7, done: true }]
     const now = [{ w: 20, r: 10, warmup: true, phase: 'warmup' }, { w: 60, r: 8 }, { w: 6, r: 7 }, { w: 60, r: 6 }]
-    expect(lastRowFor(last, now, 2, null)).toEqual({ w: 60, r: 7 })
+    expect(lastRowFor(last, now, 2, null)).toEqual({ w: 60, r: 7, done: true })
     expect(lastRowFor(last, now, 0, null)).toMatchObject({ w: 20 })
     expect(lastRowFor(last, now, 3, null)).toBeNull()
     expect(lastRowFor(last, now, 1, 'L')).toBeNull()
-    const sides = [makeSideSet({ w: 20, r: 20 })]
+    const sides = [doneSides(makeSideSet({ w: 20, r: 20 }))]
     expect(lastRowFor(sides, sides, 0, 'R')).toMatchObject({ w: 20, r: 10 })
+  })
+
+  // #2102: an unticked set last time keeps its place, so set 2 is still held against set 2.
+  it('keeps the set numbers of last time when an earlier set was not ticked', () => {
+    const S = { workouts: [{ id: 'w1', d: '2026-12-01', entries: [{ id: 'a', sets: [{ w: 40, r: 8, done: false }, { w: 40, r: 12, done: true }] }] }] }
+    const last = lastEntryFor(S, 'a')
+    const now = [{ w: 40, r: 3 }, { w: 40, r: 3 }]
+    expect(lastRowFor(last.workSets, now, 0, null)).toBeNull()
+    expect(lastRowFor(last.workSets, now, 1, null)).toMatchObject({ w: 40, r: 12 })
+    // the rows a session is seeded from stay the completed ones, as before
+    expect(last.sets).toHaveLength(1)
+    // one side ticked: only that side is a reference
+    const oneSide = { w: 20, r: 20, done: false, sides: { L: { w: 20, r: 10, done: true }, R: { w: 20, r: 10, done: false } } }
+    expect(lastRowFor([oneSide], [oneSide], 0, 'L')).toMatchObject({ r: 10 })
+    expect(lastRowFor([oneSide], [oneSide], 0, 'R')).toBeNull()
   })
 
   it('flags a weight or rep count over twice the best', () => {
