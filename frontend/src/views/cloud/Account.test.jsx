@@ -69,6 +69,24 @@ describe('wordFor', () => {
 })
 
 describe('Account', () => {
+  it('keeps focus in an email field selected as soon as the sign-in form appears', async () => {
+    const client = fakeClient()
+    // Focus the field at the first opportunity, before deferred effects run.
+    function SelectEmailOnMount() {
+      React.useLayoutEffect(() => { $('input[name="email"]').focus() }, [])
+      return <Account client={client} server={noServer()} note={noNote()} />
+    }
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root.render(<MemoryRouter initialEntries={['/account']}><SelectEmailOnMount /></MemoryRouter>)
+    })
+    expect(document.activeElement === $('input[name="email"]')).toBe(true)
+    await click('[data-go="signup"]')
+    expect(document.activeElement === $('.iv-acct-title')).toBe(true)
+  })
+
   it('prioritizes the membership comparison after ordinary sign-in without starting a purchase', async () => {
     vi.stubEnv('VITE_ENTITLEMENT_PUBLIC_JWK', '{}')
     try {

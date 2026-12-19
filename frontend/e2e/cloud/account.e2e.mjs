@@ -1,6 +1,7 @@
 // The Cloud edition's account screen, end to end, in the cloud build (ADR 0008, 0013), against
 // a pretend project (./pretend-project.mjs). Every step is scanned with axe, and the shared
 // fixture fails the test if any request leaves this machine.
+import { createHash } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { test as base, expect, workout, enterAsGuest, seedOnNextLoad, answerAge } from '../fixtures.mjs'
 import { linkedApi } from './linked-fixture.mjs'
@@ -308,12 +309,17 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
   await writer.close()
   expect(unexpected).toEqual([])
   await link(page)
+  // The workout can reach the server before its photo. Reloading then can interrupt
+  // WebKit's media check. Verify both the reference and the uploaded bytes first.
+  const hash = tenth.media[0].hash
   await expect.poll(async () => {
     const response = await page.request.get('/api/data')
     expect(response.ok()).toBe(true)
     const saved = (await response.json()).state?.workouts || []
-    return { ids: saved.map(w => w.id).sort(), photo: saved.find(w => w.id === tenth.id)?.media?.[0]?.hash }
-  }, { timeout: 15_000 }).toEqual({ ids, photo: tenth.media[0].hash })
+    const file = await page.request.get('/api/media/' + hash)
+    const uploaded = file.ok() ? createHash('sha256').update(await file.body()).digest('hex') : file.status()
+    return { ids: saved.map(w => w.id).sort(), photo: saved.find(w => w.id === tenth.id)?.media?.[0]?.hash, uploaded }
+  }, { timeout: 15_000 }).toEqual({ ids, photo: hash, uploaded: hash })
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
   await expect.poll(() => savedIds(page)).toEqual(ids)

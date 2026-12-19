@@ -2,6 +2,12 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-19 · Cloud sign-in focus
+
+Fixed the first-input race in Account. The step heading receives focus before paint so it can’t interrupt someone already typing. The regression test selects the email field immediately and checks that switching to sign-up still focuses its heading. Keep the existing browser timeouts and focus checks.
+
+The guest transfer test now checks the uploaded file against its saved hash before reloading. The server can receive workout metadata while the photo is still queued.
+
 ### 2026-12-18 · Rep Buddy live camera
 
 Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses the bundled pose engine. See [Rep Buddy](REP-BUDDY.md) for setup, optional workout logging and physical-device checks still needed.
