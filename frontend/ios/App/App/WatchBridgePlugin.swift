@@ -200,8 +200,7 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             if workoutEnded { WatchLink.shared.flushSnapshotContext(s) }
         } else {
             do {
-                try s.updateApplicationContext(payload)
-                WatchLink.shared.markContextSynced(at: at)
+                try WatchLink.shared.syncSnapshotContext(payload, at: at, session: s)
             } catch {
                 call.resolve(["sent": garminSent, "error": error.localizedDescription])
                 return
@@ -445,6 +444,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     weak var plugin: WatchBridgePlugin?
     let queue = DispatchQueue(label: "ch.opengym.watch-events")
     private let snapshotLock = NSLock()
+    private let contextLock = NSLock()
     private var lastSnapshotPayload: [String: Any]?
     private var lastSnapshotAt: Double = 0
     private var contextSyncedAt: Double = 0
@@ -487,9 +487,24 @@ final class WatchLink: NSObject, WCSessionDelegate {
         return latest
     }
 
+    /// Writes a snapshot to applicationContext serialized with flushSnapshotContext so an older
+    /// payload can never overwrite a newer one.
+    func syncSnapshotContext(_ payload: [String: Any], at: Double, session: WCSession) throws {
+        contextLock.lock()
+        defer { contextLock.unlock() }
+        snapshotLock.lock()
+        let skip = at <= contextSyncedAt
+        snapshotLock.unlock()
+        guard !skip else { return }
+        try session.updateApplicationContext(payload)
+        markContextSynced(at: at)
+    }
+
     /// Writes the latest snapshot to applicationContext if it has not been synced yet.
     func flushSnapshotContext(_ session: WCSession) {
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        contextLock.lock()
+        defer { contextLock.unlock() }
         snapshotLock.lock()
         guard let payload = lastSnapshotPayload, lastSnapshotAt > contextSyncedAt else {
             snapshotLock.unlock()
