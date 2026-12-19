@@ -185,3 +185,98 @@ describe('sister-nutrition: openGym Offline', () => {
     } finally { setOfflineBuild(false) }
   })
 })
+
+// These cover the concurrent range race: a later answer must not be overwritten by an older
+// overlapping one, one range's failure must survive another range's success, and a relink must
+// isolate the replacement from requests that started under the previous link.
+const tick = () => new Promise(resolve => setTimeout(resolve, 0))
+async function until (check, tries = 50) {
+  for (let i = 0; i < tries; i++) { if (check()) return; await tick() }
+  throw new Error('test condition never became true')
+}
+function pendingReads () {
+  const waiting = new Map()
+  const fetchFn = url => new Promise(resolve => {
+    const u = new URL(url)
+    const key = u.searchParams.get('from') + '|' + u.searchParams.get('to')
+    waiting.set(key, result => resolve({ ok: result.status === 200, status: result.status, json: async () => result.body || {} }))
+  })
+  return { fetchFn, waiting }
+}
+const daySummary = (date, kcal, fasting = null) => ({
+  schema: 'opennutrition.summary.v1',
+  days: [{ date, energy: kcal, protein: 20, carbohydrate: 30, fat: 5, complete: true }],
+  fasting,
+})
+
+describe('sister-nutrition: concurrent range answers', () => {
+  it('does not let an older overlapping answer replace newer days or fasting', async () => {
+    const m = mockNutrition()
+    await link('https://nutrition.example.com', m.token, { fetchFn: m.fetchFn, now: NOW })
+    const pending = pendingReads()
+    const oldKey = '2026-10-01|2026-10-14', newKey = '2026-10-05|2026-10-14'
+    const old = refresh({ from: '2026-10-01', to: '2026-10-14', force: true, now: NOW + 1000, fetchFn: pending.fetchFn })
+    const fresh = refresh({ from: '2026-10-05', to: '2026-10-14', force: true, now: NOW + 2000, fetchFn: pending.fetchFn })
+    await until(() => pending.waiting.has(oldKey) && pending.waiting.has(newKey))
+    pending.waiting.get(newKey)({ status: 200, body: daySummary('2026-10-10', 222) })
+    await fresh
+    pending.waiting.get(oldKey)({ status: 200, body: daySummary('2026-10-10', 111, { enabled: true, goalHours: 16 }) })
+    await old
+    const l = loadLink()
+    expect(l.days['2026-10-10'].kcal).toBe(222)
+    expect(l.fasting).toBe(null)
+    expect(l.at).toBe(NOW + 2000)
+  })
+
+  it('does not shrink fresh coverage when a narrower range finishes last', async () => {
+    const m = mockNutrition()
+    await link('https://nutrition.example.com', m.token, { fetchFn: m.fetchFn, now: NOW })
+    await refresh({ from: '2026-10-08', to: '2026-11-04', force: true, now: NOW + 1000, fetchFn: m.fetchFn })
+    await refresh({ from: '2026-10-22', to: '2026-11-04', force: true, now: NOW + 1000, fetchFn: m.fetchFn })
+    const l = loadLink()
+    expect(l.from).toBe('2026-10-08')
+    expect(l.to).toBe('2026-11-04')
+    const asked = m.asked.length
+    await refresh({ from: '2026-10-08', to: '2026-11-04', now: NOW + 2000, fetchFn: m.fetchFn })
+    expect(m.asked.length).toBe(asked)
+  })
+
+  it('keeps a failure from one range until that range itself succeeds', async () => {
+    const m = mockNutrition()
+    await link('https://nutrition.example.com', m.token, { fetchFn: m.fetchFn, now: NOW })
+    const bad = { from: '2026-10-01', to: '2026-10-14' }, good = { from: '2026-11-01', to: '2026-11-04' }
+    const fetchFn = (url, init) => fetchFnFor('2026-10-01', url, init)
+    const fetchFnFor = (badFrom, url, init) => (new URL(url).searchParams.get('from') === badFrom
+      ? Promise.resolve({ ok: false, status: 401, json: async () => ({}) })
+      : m.fetchFn(url, init))
+    await Promise.all([
+      refresh({ ...bad, force: true, now: NOW + 1000, fetchFn }),
+      refresh({ ...good, force: true, now: NOW + 1000, fetchFn }),
+    ])
+    expect(loadLink().error).toBe('revoked')
+    await refresh({ ...good, force: true, now: NOW + 2000, fetchFn: m.fetchFn })
+    expect(loadLink().error).toBe('revoked')
+    await refresh({ ...bad, force: true, now: NOW + 3000, fetchFn: m.fetchFn })
+    expect(loadLink().error).toBeNull()
+  })
+
+  it('does not let a request from before a relink join or change the replacement', async () => {
+    const m = mockNutrition()
+    await link('https://nutrition.example.com', m.token, { fetchFn: m.fetchFn, now: NOW })
+    const pending = pendingReads()
+    const key = '2026-10-01|2026-10-14'
+    const old = refresh({ from: '2026-10-01', to: '2026-10-14', force: true, now: NOW + 1000, fetchFn: pending.fetchFn })
+    await until(() => pending.waiting.has(key))
+    await unlink()
+    const next = mockNutrition({ token: 'on_' + 'b'.repeat(32) })
+    await link('https://nutrition.example.com', next.token, { fetchFn: next.fetchFn, now: NOW + 2000 })
+    const replacement = loadLink()
+    const fresh = await refresh({ from: '2026-10-01', to: '2026-10-14', force: true, now: NOW + 2000, fetchFn: next.fetchFn })
+    expect(fresh.error).toBeNull()
+    pending.waiting.get(key)({ status: 401, body: {} })
+    await old
+    expect(loadLink().error).toBeNull()
+    expect(loadLink().linkedAt).toBe(replacement.linkedAt)
+  })
+})
+
