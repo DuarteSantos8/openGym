@@ -354,25 +354,36 @@ struct EffortChips: View {
     }
 }
 
-/// A bar that empties from `start` to `end`. With the wrist down it moves once a second, not
-/// four times: the screen is updated rarely then anyway, and each update costs.
+/// A bar that empties from `start` to `end`, once a second while the wrist is up and paused
+/// in Always On (no timeline ticks with the wrist down).
 struct TimeBar: View {
     let start: Date
     let end: Date
     var color: Color
-    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: dimmed ? 1 : 0.25)) { ctx in
-            let left = RestMath.left(start: start, end: end, now: ctx.date)
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.surface2)
-                    Capsule().fill(color.opacity(dimmed ? 0.6 : 1)).frame(width: max(0, g.size.width * left))
+        Group {
+            if dimmed {
+                bar(at: Date())
+            } else {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    bar(at: ctx.date)
                 }
             }
         }
         .accessibilityHidden(true)
+    }
+
+    private func bar(at now: Date) -> some View {
+        let left = RestMath.left(start: start, end: end, now: now)
+        return GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.surface2)
+                Capsule().fill(color.opacity(dimmed ? 0.6 : 1)).frame(width: max(0, g.size.width * left))
+            }
+        }
     }
 }
 
@@ -382,8 +393,10 @@ struct HoldView: View {
     let end: Date
     @Environment(\.isLuminanceReduced) private var dimmed
     @ScaledMetric(relativeTo: .largeTitle) private var timeSize: CGFloat = 52
+    @State private var close = false
 
     var body: some View {
+        let isClose = close || end.timeIntervalSinceNow <= 5
         VStack(spacing: 4) {
             HStack(spacing: 4) {
                 Text(verbatim: store.entry?.name ?? "")
@@ -395,19 +408,16 @@ struct HoldView: View {
             }
             Spacer(minLength: 0)
             // The last five seconds in orange: nearly there.
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                let close = end.timeIntervalSince(ctx.date) <= 5
-                VStack(spacing: 4) {
-                    Text(timerInterval: SafeNum.timerRange(min(ctx.date, end), end), countsDown: true)
-                        .font(.system(size: timeSize, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(close ? Theme.orange : Color.white)
-                        .opacity(dimmed ? 0.75 : 1)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                    TimeBar(start: store.holdStartedAt ?? end, end: end, color: close ? Theme.orange : Theme.teal)
-                        .frame(height: 5)
-                        .padding(.horizontal, 8)
-                }
+            VStack(spacing: 4) {
+                Text(timerInterval: SafeNum.timerRange(min(Date(), end), end), countsDown: true)
+                    .font(.system(size: timeSize, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(isClose ? Theme.orange : Color.white)
+                    .opacity(dimmed ? 0.75 : 1)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                TimeBar(start: store.holdStartedAt ?? end, end: end, color: isClose ? Theme.orange : Theme.teal)
+                    .frame(height: 5)
+                    .padding(.horizontal, 8)
             }
             Text("Hold").font(.system(.caption2, design: .rounded)).foregroundStyle(Theme.label2)
             Spacer(minLength: 0)
@@ -420,5 +430,14 @@ struct HoldView: View {
         }
         .padding(.horizontal, 2)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .task(id: end) {
+            let wait = end.timeIntervalSinceNow - 5
+            close = wait <= 0
+            if wait > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(min(wait, 3600) * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                close = true
+            }
+        }
     }
 }
