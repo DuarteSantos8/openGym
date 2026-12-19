@@ -6055,6 +6055,7 @@ export default {
   "{0} looks off. Check it again?": "{0} ঠিক মনে হচ্ছে না। আবার দেখবেন?",
   "Body composition scan": "শরীর গঠন স্ক্যান",
   "Add your height once in Tools and the BMI fills in.": "টুলসে একবার উচ্চতা দিন, BMI নিজেই পূরণ হবে।",
+  "A body composition scan is part of it.": "শরীরের গঠন স্ক্যানও এর অংশ।",
   "BMI": "BMI",
   "Devices": "ডিভাইস",
   "Nothing connected": "কিছুই সংযুক্ত নেই",

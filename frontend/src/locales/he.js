@@ -5901,6 +5901,7 @@ export default {
   "{0} looks off. Check it again?": "{0} נראה חריג. לבדוק שוב?",
   "Body composition scan": "בדיקת הרכב גוף",
   "Add your height once in Tools and the BMI fills in.": "הוסף את הגובה שלך פעם אחת בכלים וה-BMI יתמלא.",
+  "A body composition scan is part of it.": "בדיקת הרכב גוף היא חלק מזה.",
   "BMI": "BMI",
   "Devices": "מכשירים",
   "Nothing connected": "שום דבר לא מחובר",

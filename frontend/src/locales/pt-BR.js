@@ -4435,6 +4435,7 @@ export const PT_BR_OVERRIDES = {
   "{0} looks off. Check it again?": "{0} parece estranho. Quer conferir de novo?",
   "Body composition scan": "Bioimpedância",
   "Add your height once in Tools and the BMI fills in.": "Adicione sua altura uma vez em Ferramentas e o IMC é preenchido.",
+  "A body composition scan is part of it.": "Uma bioimpedância faz parte disso.",
   "BMI": "IMC",
   'Nothing connected': 'Nada conectado',
   "Live": "Ao vivo",

@@ -13,6 +13,8 @@ import { CATALOGUE, searchExercises } from '../lib/exercises.ts'
 import { Section, Row, SelectRow, Button, TextArea, TextField, NumberField, SearchField } from './ui.jsx'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+// What each built-in is, for the trainer's check-in sheet (a level may be 0).
+const BUILTIN_KIND = Object.fromEntries(MEASUREMENT_FIELDS.map(f => [f.key, f.kind]))
 
 async function copyText(s, toast) {
   try { await navigator.clipboard.writeText(s); toast(t('Copied')) } catch { toast(s) }
@@ -270,7 +272,10 @@ export function MeasureSheet({ member, level, close, done }) {
   const [vals, setVals] = useState({})
   const [busy, setBusy] = useState(false)
   const [all, setAll] = useState(false)
-  const values = Object.fromEntries(Object.entries(vals).filter(([, v]) => v !== '' && v != null && +v > 0).map(([k, v]) => [k, +v]))
+  // A visceral fat level or a score of 0 is a reading; everything else has to be above 0.
+  const zeroOk = k => BUILTIN_KIND[k] === 'level'
+  const values = Object.fromEntries(Object.entries(vals).filter(([k, v]) => v !== '' && v != null && Number.isFinite(+v) && (+v > 0 || (zeroOk(k) && +v === 0))).map(([k, v]) => [k, +v]))
+  const unitOf = f => f.kind === 'percent' ? '%' : f.kind === 'mass' ? 'kg' : f.kind === 'kcal' ? 'kcal' : f.kind === 'level' ? '' : 'cm'
   const go = () => {
     setBusy(true)
     sendOps(member.id, [{ op: 'measurement.put', d, values }])
@@ -287,8 +292,8 @@ export function MeasureSheet({ member, level, close, done }) {
     <div className="tr-card tr-edit-ex">
       {fields.map(f => <div key={f.key} className="tr-set">
         <span className="tr-set-l">{t(f.label)}</span>
-        <NumberField value={vals[f.key] ?? ''} onChange={v => setVals(x => ({ ...x, [f.key]: v }))} nullable className="tr-num" aria-label={t(f.label)} />
-        <span className="muted">{f.kind === 'percent' ? '%' : f.kind === 'mass' ? 'kg' : f.kind === 'kcal' ? 'kcal' : f.kind === 'level' ? '' : 'cm'}</span>
+        <NumberField value={vals[f.key] ?? ''} onChange={v => setVals(x => ({ ...x, [f.key]: v }))} nullable className="tr-num" aria-label={unitOf(f) ? `${t(f.label)} (${unitOf(f)})` : t(f.label)} />
+        <span className="muted">{unitOf(f)}</span>
       </div>)}
       {!all && <Button size="xs" variant="plain" onClick={() => setAll(true)}>{t('More measurements')}</Button>}
     </div>

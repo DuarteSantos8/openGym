@@ -5942,6 +5942,7 @@ export default {
   "{0} looks off. Check it again?": "{0} درست به نظر نمی‌رسد. دوباره بررسی شود؟",
   "Body composition scan": "آنالیز ترکیب بدن",
   "Add your height once in Tools and the BMI fills in.": "قدت را یک بار در ابزارها وارد کن تا BMI خودش حساب شود.",
+  "A body composition scan is part of it.": "اسکن ترکیب بدن هم جزو آن است.",
   "BMI": "BMI",
   // Devices sheet (device link status)
   "Devices": "دستگاه‌ها",

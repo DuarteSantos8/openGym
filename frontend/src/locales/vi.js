@@ -5942,6 +5942,7 @@ export default {
   "{0} looks off. Check it again?": "{0} có vẻ không đúng. Kiểm tra lại nhé?",
   "Body composition scan": "Đo thành phần cơ thể",
   "Add your height once in Tools and the BMI fills in.": "Nhập chiều cao một lần trong Công cụ là BMI tự điền.",
+  "A body composition scan is part of it.": "Bao gồm cả lần đo thành phần cơ thể.",
   "BMI": "BMI",
   // Devices sheet (device link status)
   "Devices": "Thiết bị",

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MEASUREMENT_FIELDS, SCAN_KEYS, SCAN_KEY, builtinUnit, builtinCsvColumn, measurementUnit, profileUnits,
   toMeasurementDisplay, fromMeasurementDisplay, normalizeMeasurementEntry, measurementSeries, measurementValue,
-  measurementEntryHasValues, inMeasurementRange, bmiOf, dayWeight, dayBmi, bmiFromWeight, bmiSeries,
+  measurementEntryHasValues, inMeasurementRange, storedUnit, bmiOf, dayWeight, dayBmi, bmiFromWeight, bmiSeries,
 } from './measurements.js'
 import { bodyCSV } from './export-csv.js'
 import { parseBodyweight } from './import-csv.js'
@@ -115,5 +115,39 @@ describe('the server copy of the scan reminder', () => {
   it('names the same scan fields as the app', () => {
     expect(serverReminder.SCAN_KEY).toBe(SCAN_KEY)
     expect([...serverReminder.SCAN_KEYS].sort()).toEqual([...SCAN_KEYS].sort())
+  })
+})
+
+describe('the scan values hold up whichever way they come in', () => {
+  it('a level or rate no one has is no reading, from a CSV or a sync as much as the form', () => {
+    expect(normalizeMeasurementEntry({ d: '2026-11-01', bmr: 7000, visceralFat: 99, compScore: 0, skeletalMuscle: 35 }))
+      .toMatchObject({ compScore: 0, skeletalMuscle: 35 })
+    const e = normalizeMeasurementEntry({ d: '2026-11-01', bmr: 7000, visceralFat: 99 })
+    expect(e.bmr).toBeNull()
+    expect(e.visceralFat).toBeNull()
+    const csv = 'date,weight_kg,bmr_kcal,skeletal_muscle_kg\n2026-11-01,,7000,35\n'
+    expect(parseBodyweight(csv, 'kg').measurements[0].values).toEqual({ skeletalMuscle: 35 })
+  })
+
+  it('a custom field named like a built-in column keeps its own readings through a CSV', () => {
+    const S = {
+      unit: 'kg', bodyweight: [],
+      customMeasurements: [{ id: 'c1', name: 'visceral_fat', unit: 'none' }],
+      measurements: [normalizeMeasurementEntry({ d: '2026-11-01', visceralFat: 7, other: [{ id: 'c1', value: 3, unit: 'none' }] },
+        [{ id: 'c1', name: 'visceral_fat', unit: 'none' }])],
+    }
+    const text = bodyCSV(S)
+    expect(text.split(/\r?\n/)[0].split(',').filter(h => h === 'visceral_fat')).toHaveLength(2)
+    const day = parseBodyweight(text, 'kg').measurements[0]
+    expect(day.values).toEqual({ visceralFat: 7 })
+    expect(day.other).toEqual([expect.objectContaining({ name: 'visceral_fat', value: 3 })])
+  })
+
+  it('says what each built-in is stored in', () => {
+    expect(storedUnit('skeletalMuscle')).toBe('kg')
+    expect(storedUnit('waist')).toBe('cm')
+    expect(storedUnit('bodyFat')).toBe('%')
+    expect(storedUnit('bmr')).toBe('kcal')
+    expect(storedUnit('visceralFat')).toBeNull()
   })
 })

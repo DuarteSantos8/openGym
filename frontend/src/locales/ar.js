@@ -6031,6 +6031,7 @@ export default {
   "{0} looks off. Check it again?": "{0} تبدو غير صحيحة. هل تتحقق مرة أخرى؟",
   "Body composition scan": "تحليل تكوين الجسم",
   "Add your height once in Tools and the BMI fills in.": "أضف طولك مرة واحدة في الأدوات وسيُحسب مؤشر كتلة الجسم.",
+  "A body composition scan is part of it.": "يشمل ذلك فحص تكوين الجسم.",
   "BMI": "مؤشر كتلة الجسم",
   "Devices": "الأجهزة",
   "Nothing connected": "لا شيء متصل",

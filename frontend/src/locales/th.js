@@ -5987,6 +5987,7 @@ export default {
   "{0} looks off. Check it again?": "{0} ดูแปลกๆ ตรวจอีกครั้งไหม?",
   "Body composition scan": "วัดองค์ประกอบร่างกาย",
   "Add your height once in Tools and the BMI fills in.": "ใส่ส่วนสูงครั้งเดียวในเครื่องมือ แล้ว BMI จะคำนวณให้เอง",
+  "A body composition scan is part of it.": "รวมถึงการวัดองค์ประกอบร่างกายด้วย",
   "BMI": "BMI",
   "Devices": "อุปกรณ์",
   "Nothing connected": "ไม่มีอะไรเชื่อมต่อ",

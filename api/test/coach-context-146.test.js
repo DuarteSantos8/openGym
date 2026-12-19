@@ -56,6 +56,11 @@ test('measurements: a visceral fat level of 0 is the latest reading, not a gap',
   assert.equal(m.find(x => x.key === 'compScore').last, 70);
 });
 
+test('measurements: a scan level or rate no one has is left out', () => {
+  const S = { measurements: [{ d: day(3), bmr: 7000, visceralFat: 99, compScore: 151, skeletalMuscle: 35 }] };
+  assert.deepEqual(measurementsOf(S, NOW).map(x => x.key), ['skeletalMuscle']);
+});
+
 test('health: check-ins of two weeks, bounded vitals, the latest blood pressure', () => {
   const S = {
     dayForm: { [day(1)]: { sleep: 2, energy: 3, sore: 9, stress: 4 }, [day(30)]: { sleep: 5 }, bogus: { sleep: 1 } },

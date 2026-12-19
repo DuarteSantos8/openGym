@@ -61,6 +61,8 @@ export const builtinUnit = key => {
   const k = BUILTIN.get(key)?.kind
   return k === 'percent' ? '%' : k === 'mmHg' || k === 'bpm' || k === 'kcal' ? k : k === 'level' ? 'none' : null
 }
+// What a built-in is stored in: cm, kg, %, mmHg, bpm, kcal, or null for a plain level.
+export const storedUnit = key => isMassField(key) ? 'kg' : builtinUnit(key) === 'none' ? null : builtinUnit(key) || 'cm'
 // The built-ins a body-composition scan prints (one reminder for all of them, lib/checkin-reminder.js).
 export const SCAN_KEYS = MEASUREMENT_FIELDS.filter(f => f.scan).map(f => f.key)
 export const SCAN_KEY = 'scan:comp'
@@ -81,7 +83,13 @@ const valid = (v, unit) => v != null && v !== '' && Number.isFinite(+v) &&
   (unit === '%' ? +v >= 0 && +v <= 100 : unit === 'none' ? +v >= 0 : +v > 0)
   ? (unit === 'kg' || unit === 'lb' ? Math.round(+v * 1000) / 1000 : unit === 'mmHg' || unit === 'bpm' || unit === 'kcal' ? Math.round(+v) : round(+v)) : null
 // A built-in's stored value: masses in kg to the gram, so a tenth of a pound round-trips.
-const validBuiltin = (key, v) => valid(v, isMassField(key) ? 'kg' : builtinUnit(key))
+// A scan level or rate outside what a person can have is no reading, whichever way it came in
+// (the form, a CSV, a sync or a trainer). Blood pressure keeps its old leniency for stored data.
+const SCAN_RANGE_KEYS = new Set(['visceralFat', 'compScore', 'bmr'])
+const validBuiltin = (key, v) => {
+  const out = valid(v, isMassField(key) ? 'kg' : builtinUnit(key))
+  return out != null && SCAN_RANGE_KEYS.has(key) && !inMeasurementRange(key, out) ? null : out
+}
 const LB_PER_KG = 2.2046226218
 export const CUSTOM_MEASUREMENT_UNITS = ['cm', 'in', '%', 'kg', 'lb', 'none']
 const unitOf = field => CUSTOM_MEASUREMENT_UNITS.includes(field?.unit) ? field.unit : null

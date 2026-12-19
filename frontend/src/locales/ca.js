@@ -4660,6 +4660,7 @@ export default {
   "{0} looks off. Check it again?": "{0} sembla estrany. Ho tornes a comprovar?",
   "Body composition scan": "Anàlisi de composició corporal",
   "Add your height once in Tools and the BMI fills in.": "Afegeix la teva alçada un cop a Eines i l'IMC s'omple sol.",
+  "A body composition scan is part of it.": "Inclou l'anàlisi de composició corporal.",
   "BMI": "IMC",
   "Select {0}": "Selecciona {0}",
   "Selected members": "Membres seleccionats",

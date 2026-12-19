@@ -5980,6 +5980,7 @@ export default {
   "{0} looks off. Check it again?": "{0}: значение выглядит странно. Проверить ещё раз?",
   "Body composition scan": "Анализ состава тела",
   "Add your height once in Tools and the BMI fills in.": "Укажите рост один раз в Инструментах, и ИМТ заполнится.",
+  "A body composition scan is part of it.": "Сюда входит и анализ состава тела.",
   "BMI": "ИМТ",
   "Devices": "Устройства",
   "Nothing connected": "Ничего не подключено",

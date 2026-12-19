@@ -5901,6 +5901,7 @@ export default {
   "{0} looks off. Check it again?": "{0} näyttää oudolta. Tarkistatko sen uudelleen?",
   "Body composition scan": "Kehonkoostumusmittaus",
   "Add your height once in Tools and the BMI fills in.": "Lisää pituutesi kerran Työkaluihin, niin BMI täyttyy.",
+  "A body composition scan is part of it.": "Myös kehonkoostumusmittaus kuuluu siihen.",
   "BMI": "BMI",
   "Devices": "Laitteet",
   "Nothing connected": "Ei yhdistettyjä",

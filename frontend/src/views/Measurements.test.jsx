@@ -152,6 +152,16 @@ describe('a body composition scan', () => {
     expect(e).toMatchObject({ visceralFat: 8, bmr: 1650 })
   })
 
+  it('switching the scan on keeps the default fields of a profile that never chose any', () => {
+    seed({ measurementEnabled: null })
+    act(() => manageMeasurementsSheet())
+    const row = [...topSheet().querySelectorAll('.lrow')].find(r => r.textContent.startsWith('Full body composition scan'))
+    act(() => { row.querySelector('[role="switch"]').click() })
+    const enabled = useStore.getState().S.measurementEnabled
+    for (const k of DEFAULT_MEASUREMENT_KEYS) expect(enabled).toContain(k)
+    expect(enabled).toContain('skeletalMuscle')
+  })
+
   it('a visceral fat level no one has is refused', () => {
     seed({ measurementEnabled: ['visceralFat'] })
     act(() => measurementLogSheet())

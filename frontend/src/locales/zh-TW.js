@@ -5969,6 +5969,7 @@ export default {
   "{0} looks off. Check it again?": "{0}看起來不太對，要再檢查一次嗎？",
   "Body composition scan": "身體組成檢測",
   "Add your height once in Tools and the BMI fills in.": "在「工具」填一次身高，BMI 就會自動算出來。",
+  "A body composition scan is part of it.": "也包含身體組成測量。",
   "BMI": "BMI",
   "Devices": "裝置",
   "Nothing connected": "沒有已連線的裝置",

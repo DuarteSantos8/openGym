@@ -5976,6 +5976,7 @@ export default {
   "{0} looks off. Check it again?": "{0}看起来不太对，要再检查一次吗？",
   "Body composition scan": "身体成分检测",
   "Add your height once in Tools and the BMI fills in.": "在“工具”里填一次身高，BMI 就会自动算出来。",
+  "A body composition scan is part of it.": "也包括身体成分测量。",
   "BMI": "BMI",
   "Devices": "设备",
   "Nothing connected": "没有已连接的设备",

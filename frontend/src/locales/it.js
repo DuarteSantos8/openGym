@@ -5986,6 +5986,7 @@ export default {
   "{0} looks off. Check it again?": "{0} sembra strano. Ricontrolli?",
   "Body composition scan": "Analisi della composizione corporea",
   "Add your height once in Tools and the BMI fills in.": "Aggiungi la tua altezza una volta in Strumenti e il BMI si compila.",
+  "A body composition scan is part of it.": "Ne fa parte anche l’analisi della composizione corporea.",
   "BMI": "BMI",
   "Devices": "Dispositivi",
   "Nothing connected": "Niente di collegato",

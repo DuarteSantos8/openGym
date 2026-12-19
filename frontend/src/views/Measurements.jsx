@@ -217,9 +217,10 @@ function ManageMeasurements({ close }) {
   })
   // 'Other' holds the custom fields, whatever the built-ins' groups are.
   const groups = [...new Set([...MEASUREMENT_FIELDS.map(f => f.group), 'Other'])]
-  const scanOn = SCAN_KEYS.every(k => (S.measurementEnabled || []).includes(k))
+  const scanOn = SCAN_KEYS.every(k => enabledMeasurementKeys(S).includes(k))
   const toggleScan = on => update(state => {
-    const set = new Set(state.measurementEnabled || [])
+    // From the fields shown now: a profile that never chose keeps its default fields.
+    const set = new Set(enabledMeasurementKeys(state))
     for (const k of SCAN_KEYS) { if (on) set.add(k); else set.delete(k) }
     if (on) set.add('bodyFat')
     state.measurementEnabled = [...set]

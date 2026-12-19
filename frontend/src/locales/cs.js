@@ -5942,6 +5942,7 @@ export default {
   "{0} looks off. Check it again?": "{0} vypadá divně. Zkontrolovat znovu?",
   "Body composition scan": "Analýza složení těla",
   "Add your height once in Tools and the BMI fills in.": "Zadejte jednou výšku v Nástrojích a BMI se doplní.",
+  "A body composition scan is part of it.": "Patří k tomu i analýza složení těla.",
   "BMI": "BMI",
   // Devices sheet (device link status)
   "Devices": "Zařízení",

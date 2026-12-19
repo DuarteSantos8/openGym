@@ -5906,6 +5906,7 @@ export default {
   "{0} looks off. Check it again?": "{0}の値がおかしいようです。もう一度確認しますか？",
   "Body composition scan": "体組成測定",
   "Add your height once in Tools and the BMI fills in.": "ツールで一度身長を入力すると、BMIが入ります。",
+  "A body composition scan is part of it.": "体組成の測定も含まれます。",
   "BMI": "BMI",
   "Customize": "カスタマイズ",
   "Collapsed": "折りたたみ",

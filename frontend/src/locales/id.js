@@ -5941,6 +5941,7 @@ export default {
   "{0} looks off. Check it again?": "{0} terlihat aneh. Periksa lagi?",
   "Body composition scan": "Pemindaian komposisi tubuh",
   "Add your height once in Tools and the BMI fills in.": "Masukkan tinggi badan sekali di Alat dan BMI akan terisi.",
+  "A body composition scan is part of it.": "Pemindaian komposisi tubuh termasuk di dalamnya.",
   "BMI": "BMI",
   // Devices sheet (device link status)
   "Devices": "Perangkat",
