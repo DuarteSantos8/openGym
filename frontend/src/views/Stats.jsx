@@ -537,6 +537,7 @@ export function StatsIndex({ sections }) {
   const first = sections[0]?.value
   const orderKey = sections.map(x => x.value).join(',')
   const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : first)
+  const navRef = useRef(null)
   const quietUntil = useRef(0)   // the scroll a tap started is not the reader's: hold the spy
   const go = (v, smooth = true) => {
     setCur(v)
@@ -586,7 +587,19 @@ export function StatsIndex({ sections }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
   }, [orderKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  return <nav className="stats-index" aria-label={t('Stats')}>
+  // On a narrow phone the tab row scrolls sideways. Keep the selected tab visible when the scroll
+  // spy moves the highlight, or when a link opens a part that starts off screen. Only the row's
+  // own horizontal offset changes: the page must not jump vertically while the reader is reading.
+  useEffect(() => {
+    const row = navRef.current?.querySelector('.seg')
+    const button = row?.querySelector('button.on')
+    if (!row || !button) return
+    const left = button.offsetLeft
+    const right = left + button.offsetWidth
+    if (left < row.scrollLeft) row.scrollLeft = left
+    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth
+  }, [cur, orderKey])
+  return <nav ref={navRef} className="stats-index" aria-label={t('Stats')}>
     {/* Long translated labels ("Упражнения", "Übungen", …) must not be squeezed into equal
         fifths: each tab keeps its label width and the row scrolls sideways on a narrow phone. */}
     <Segmented className="stats-index-seg seg-scroll" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />

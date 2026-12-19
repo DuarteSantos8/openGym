@@ -49,6 +49,23 @@ describe('Stats sections (P5)', () => {
     expect(row.classList.contains('seg-scroll')).toBe(true)
     expect(row.querySelector('.seg-sel')).toBeTruthy()
   })
+  it('scrolls the selected tab into the row without moving the page', () => {
+    window.history.replaceState(null, '', '#/stats')
+    mount()
+    const row = host.querySelector('.stats-index .seg')
+    let left = 0
+    Object.defineProperty(row, 'clientWidth', { value: 120, configurable: true })
+    Object.defineProperty(row, 'scrollLeft', { get: () => left, set: v => { left = v }, configurable: true })
+    const tab = index().at(-1)
+    Object.defineProperty(tab, 'offsetLeft', { value: 240, configurable: true })
+    Object.defineProperty(tab, 'offsetWidth', { value: 100, configurable: true })
+    const pageScroll = vi.spyOn(window, 'scrollTo')
+    act(() => tab.click())
+    expect(tab.getAttribute('aria-pressed')).toBe('true')
+    expect(left).toBe(220)
+    expect(pageScroll).not.toHaveBeenCalled()
+    pageScroll.mockRestore()
+  })
   it('a tap marks the part, scrolls to it and puts it in the address', () => {
     window.history.replaceState(null, '', '#/stats')
     mount()
