@@ -995,6 +995,27 @@ function json(res, code, obj, extraHeaders) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...(extraHeaders || {}) });
   res.end(body);
 }
+function ifNoneMatchMatches(header, etag) {
+  if (typeof header !== 'string' || !header) return false;
+  const trimmed = header.trim();
+  if (trimmed === '*') return true;
+  const target = etag.replace(/^W\//, '');
+  let i = 0;
+  while (i < trimmed.length) {
+    while (i < trimmed.length && (trimmed[i] === ' ' || trimmed[i] === '\t' || trimmed[i] === ',')) i++;
+    if (i >= trimmed.length) break;
+    if (trimmed[i] === 'W' && trimmed[i + 1] === '/') i += 2;
+    if (trimmed[i] !== '"') return false;
+    const end = trimmed.indexOf('"', i + 1);
+    if (end < 0) return false;
+    const tag = trimmed.slice(i, end + 1);
+    i = end + 1;
+    while (i < trimmed.length && (trimmed[i] === ' ' || trimmed[i] === '\t')) i++;
+    if (i < trimmed.length && trimmed[i] !== ',') return false;
+    if (tag === target) return true;
+  }
+  return false;
+}
 // A request the caller got wrong. The catch-all at the bottom answers it with this status and
 // message and does not log it: three of the routes below are reachable without a session, and a
 // stack trace per malformed body would let anyone fill the container log with noise that looks
@@ -1348,8 +1369,10 @@ function noteTokenRead(t) {
     const k = `${t.row.id}|${cat}|${day}`;
     if (tokenLooks.has(k)) continue;
     if (tokenLooks.size > 20000) tokenLooks.clear();
-    tokenLooks.add(k);
-    try { shareLog.noteAccess(t.user.id, tokenActor(t.row), cat); } catch (e) { console.error('share log', e.message); }
+    try {
+      shareLog.noteAccess(t.user.id, tokenActor(t.row), cat);
+      tokenLooks.add(k);
+    } catch (e) { console.error('share log', e.message); }
   }
 }
 // The token a request carries, and its profile, or null after answering 401 (or 429). Only the
@@ -3185,14 +3208,17 @@ const routes = {
   // `_unstamped` is the server's note of what it stamped for an older app's last push
   // (sync-stamps.js ownRecord), `_prior` what each field held before (notePrior): read back only
   // by the next PUT, never sent to a client.
+  // Weak RFC 9110 If-None-Match comparison: '*' or a comma-separated list of quoted ETags.
+  // Commas inside quotes are preserved; invalid syntax fails closed to a full 200 response.
   'GET /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const state = readStateStrict(user.id);
     if (state === UNREADABLE) { console.error('state file unreadable for', user.id); return json(res, 503, { error: 'state unreadable' }); }
-    const etag = `W/"r${state?._rev || 0}-t${state?._ts || 0}"`;
+    const wid = typeof state?._wid === 'string' && /^[A-Za-z0-9_-]+$/.test(state._wid) ? state._wid : '';
+    const etag = `W/"r${Number(state?._rev) || 0}-t${Number(state?._ts) || 0}${wid ? '-' + wid : ''}"`;
     notePull(user);
-    if (req.headers['if-none-match'] === etag) {
+    if (ifNoneMatchMatches(req.headers['if-none-match'], etag)) {
       res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-store' });
       res.end();
       return;

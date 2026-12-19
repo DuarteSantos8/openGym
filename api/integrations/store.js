@@ -101,9 +101,13 @@ export function createStore({ dir, key, now = Date.now }) {
     return list;
   }
   function save(uid, list) {
-    remember(uid, list);
-    if (!list.length) { try { fs.unlinkSync(fileOf(uid)); } catch { /* never written */ } return; }
+    if (!list.length) {
+      try { fs.unlinkSync(fileOf(uid)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      remember(uid, list);
+      return;
+    }
     atomicWrite(fileOf(uid), JSON.stringify({ v: 1, connections: list }), 0o600);
+    remember(uid, list);
   }
   const aad = (uid, id, name) => `${safeUid(uid)}:${id}:${name}`;
 

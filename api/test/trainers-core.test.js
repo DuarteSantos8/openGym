@@ -205,6 +205,41 @@ test('share log: append only, looks folded per day, newest first, retention, ano
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('share log: failed Undo and disclosure writes stay pinned against LRU eviction until persisted', tc => {
+  const dir = tmp();
+  tc.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const t = Date.parse('2026-11-05T10:00:00Z');
+  const log = createShareLog({ dir, now: () => t });
+  const realMkdir = fs.mkdirSync;
+  const mock = tc.mock.method(fs, 'mkdirSync', (p, opts) => {
+    if (p === dir) throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+    return realMkdir(p, opts);
+  });
+
+  // Both Undo and disclosure log writes fail to persist.
+  assert.throws(() => log.addUndo('m1', { action: 'edit', before: { a: 1 } }), { code: 'ENOSPC' });
+  assert.throws(() => log.noteAccess('m2', { kind: 'token', id: 'tok1', name: 'MCP' }, 'workouts'), { code: 'ENOSPC' });
+
+  // Churn well past CACHE_MAX (64) other profiles.
+  for (let i = 0; i < 80; i++) log.all('other-' + i);
+  assert.equal(log.undos('m1').length, 1, 'unpersisted Undo must not be evicted');
+  assert.equal(log.all('m2').length, 1, 'unpersisted disclosure log must not be evicted');
+
+  // Once disk recovers and a later write succeeds, both records reach disk.
+  mock.mock.restore();
+  log.append('m1', { ev: 'grant.update' });
+  log.noteAccess('m2', { kind: 'token', id: 'tok1', name: 'MCP' }, 'workouts');
+  const reopened = createShareLog({ dir, now: () => t });
+  assert.equal(reopened.undos('m1').length, 1);
+  assert.equal(reopened.all('m2').length, 1);
+  assert.equal(reopened.all('m2')[0].n, 2, 'retry folds into the preserved disclosure entry');
+
+  // After successful write, eviction works normally and reload matches disk.
+  for (let i = 0; i < 80; i++) log.all('after-' + i);
+  assert.equal(log.undos('m1').length, 1);
+  assert.equal(log.all('m2').length, 1);
+});
+
 test('origin: one shape for trainer and library copies, cleaned', () => {
   assert.equal(cleanOrigin({ kind: 'sideload', id: 'x' }), null);
   assert.equal(cleanOrigin({ kind: 'library' }), null);

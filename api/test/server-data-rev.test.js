@@ -168,4 +168,48 @@ test('GET /api/data returns ETag and answers If-None-Match with 304 until change
   assert.equal(r2.status, 200);
   const etag2 = r2.headers.get('etag');
   assert.ok(etag2 && etag2 !== etag1, 'ETag changes on second PUT');
+
+  // RFC 9110 If-None-Match forms: list, comma inside quotes, weak/strong compare, '*'.
+  assert.equal((await get({ 'If-None-Match': `W/"old", ${etag2}` })).status, 304);
+  assert.equal((await get({ 'If-None-Match': `W/"a,b", ${etag2}` })).status, 304);
+  assert.equal((await get({ 'If-None-Match': etag2.replace(/^W\//, '') })).status, 304);
+  assert.equal((await get({ 'If-None-Match': '*' })).status, 304);
+  assert.equal((await get({ 'If-None-Match': `w/${etag2.slice(2)}` })).status, 200, 'weak prefix W/ is case-sensitive');
+  assert.equal((await get({ 'If-None-Match': `W/"old"bad, ${etag2}` })).status, 200, 'malformed list fails closed to 200');
+  assert.equal((await get({ 'If-None-Match': 'W/"other"' })).status, 200);
+});
+
+test('GET /api/data ETag is header-safe on bad _ts and distinguishes writes after restore via _wid', async t => {
+  const h = await startServer(t);
+  const uid = 'u_rev_1';
+  const statePath = path.join(h.dataDir, `state-${uid}.json`);
+  const get = (extra = {}) => fetch(`${h.api}/api/data`, { headers: { ...headers(uid), ...extra } });
+  const put = body => fetch(`${h.api}/api/data`, { method: 'PUT', headers: headers(uid), body: JSON.stringify(body) });
+
+  // Bad _ts must not crash GET /api/data with ERR_INVALID_CHAR.
+  assert.equal((await put({ state: { _ts: '\n', workouts: [{ id: 'w1', d: '2026-09-01' }], routines: [] }, baseRev: 0 })).status, 200);
+  const rBad = await get();
+  assert.equal(rBad.status, 200);
+  assert.match(rBad.headers.get('etag'), /^W\/"r1-t0-[A-Za-z0-9_-]+"$/);
+
+  // Restore backup at rev 1, write doc A without _ts, restore rev 1, write doc B without _ts.
+  const backup = fs.readFileSync(statePath, 'utf8');
+  assert.equal((await put({ state: { workouts: [{ id: 'A', d: '2026-09-02' }], routines: [] }, baseRev: 1 })).status, 200);
+  const rA = await get();
+  const etagA = rA.headers.get('etag');
+  assert.equal(rA.status, 200);
+
+  fs.writeFileSync(statePath, backup);
+  assert.equal((await put({ state: { workouts: [{ id: 'B', d: '2026-09-03' }], routines: [] }, baseRev: 1 })).status, 200);
+  const rB = await get({ 'If-None-Match': etagA });
+  assert.equal(rB.status, 200, 'restored write with same _rev and _ts=0 must not return stale 304');
+  assert.notEqual(rB.headers.get('etag'), etagA);
+  const bodyB = await rB.json();
+  assert.deepEqual(bodyB.state.workouts.map(w => w.id), ['B']);
+
+  // Legacy state without _wid falls back cleanly.
+  fs.writeFileSync(statePath, JSON.stringify({ _rev: 5, _ts: 1234, workouts: [], routines: [] }));
+  const rLegacy = await get();
+  assert.equal(rLegacy.status, 200);
+  assert.equal(rLegacy.headers.get('etag'), 'W/"r5-t1234"');
 });
