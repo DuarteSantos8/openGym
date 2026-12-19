@@ -2,6 +2,12 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-19 · Cloud sign-in focus
+
+Fixed the first-input race in Account. The step heading receives focus before paint so it can’t interrupt someone already typing. The regression test selects the email field immediately and checks that switching to sign-up still focuses its heading. Keep the existing browser timeouts and focus checks.
+
+The guest transfer test now checks the uploaded file against its saved hash before reloading. The server can receive workout metadata while the photo is still queued.
+
 ### 2026-12-18 · Rep Buddy live camera
 
 Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses the bundled pose engine. See [Rep Buddy](REP-BUDDY.md) for setup, optional workout logging and physical-device checks still needed.
@@ -10,6 +16,10 @@ Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses t
 The synthetic camera test uses 480p, the Lite model and adaptive precision. Independent movement-only and video replay cases each keep the original 90-second limit. In the #314 browser trace, the saved clip had 20 frames and playback advanced after the original 90-second test expired.
 
 ### 2026-12-18 · Concurrent Stripe webhooks
+
+The pending reservation confirmation migration now removes table-wide UPDATE before granting changes to the expiry column. The SQL tests check that the service cannot change either reservation identifier. Check migration history on each target first. If the original version already ran, reconcile its grants separately because reapplying an edited file cannot update an applied migration.
+
+The same migration supplies the service permissions needed by the profile, billing and webhook handlers on new projects without automatic table grants. The local RLS runner exercises both sets of defaults. On installations where this version is already recorded, check effective permissions before any targeted repair. Keep browser grants unchanged.
 
 Follow-up to #313 on `fix/webhook-lease-confirmation` — webhook inserts reserve the account only through the acquisition deadline. Only a confirmed reservation gets the full lease. Apply migration 20261218151000 before deploying the webhook. It checks expiry after locking the row and grants the service role permission to update only the expiry column. Verify staging can update `billing_operations.expires_at` and repeat the hosted payment checks. No change to client permissions or payment settings.
 
