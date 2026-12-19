@@ -9,6 +9,8 @@ Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses t
 
 The pending reservation confirmation migration now removes table-wide UPDATE before granting changes to the expiry column. The SQL tests check that the service cannot change either reservation identifier. Check migration history on each target first. If the original version already ran, reconcile its grants separately because reapplying an edited file cannot update an applied migration.
 
+The same migration supplies the service permissions needed by the profile, billing and webhook handlers on new projects without automatic table grants. The local RLS runner exercises both sets of defaults. On installations where this version is already recorded, check effective permissions before any targeted repair. Keep browser grants unchanged.
+
 Follow-up to #313 on `fix/webhook-lease-confirmation` — webhook inserts reserve the account only through the acquisition deadline. Only a confirmed reservation gets the full lease. Apply migration 20261218151000 before deploying the webhook. It checks expiry after locking the row and grants the service role permission to update only the expiry column. Verify staging can update `billing_operations.expires_at` and repeat the hosted payment checks. No change to client permissions or payment settings.
 
 Follow-up to #312 on `fix/stripe-webhook-deadline` — retries recheck lease expiry and share a single acquisition deadline. If an insert times out, cleanup targets only this request's lock. This follow-up has been tested locally. The staging result below covers the original fix.

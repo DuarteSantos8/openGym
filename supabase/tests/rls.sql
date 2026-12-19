@@ -109,6 +109,14 @@ reset request.jwt.claims;
 insert into public.entitlements (user_id, feature, source) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'pro', 'promo');
 select pg_temp.expect((select count(*) = 3 from public.entitlements), 'the service reads and writes every entitlement');
 select pg_temp.expect((select count(*) = 1 from public.webhook_events), 'the service reads the webhook ledger');
+insert into public.webhook_events (id, type) values ('evt_2', 'invoice.paid') on conflict do nothing;
+update public.webhook_events set processed_at = now() where id = 'evt_2';
+select pg_temp.expect((select processed_at is not null from public.webhook_events where id = 'evt_2'),
+  'the service records and acknowledges a webhook');
+-- PostgREST merge-duplicates updates both columns from the checkout payload.
+insert into public.customers (user_id, stripe_customer_id)
+values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cus_A')
+on conflict (user_id) do update set user_id = excluded.user_id, stripe_customer_id = excluded.stripe_customer_id;
 update public.profiles set node_uid = 'api-user-1' where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 select pg_temp.expect((select count(*) = 1 from public.profiles where node_uid = 'api-user-1'), 'the service links a profile to an API user');
 
