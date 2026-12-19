@@ -6104,4 +6104,7 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+
+  "{0} per side ({1} with plates)": "片側{0}（プレートで{1}）",
+  "{0} per side ({1} with plates) on a {2} bar": "{2}バーの片側に{0}（プレートで{1}）",
 }

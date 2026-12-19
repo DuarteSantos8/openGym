@@ -6138,4 +6138,7 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+
+  "{0} per side ({1} with plates)": "{0} na stranu ({1} s kotouči)",
+  "{0} per side ({1} with plates) on a {2} bar": "{0} na stranu ({1} s kotouči) na {2} tyči",
 }

@@ -148,6 +148,8 @@ export interface RowLoad extends PlateStack {
   underBar?: boolean
   bar?: number
   perSide: number
+  /** Unrounded per-side target, when the two-decimal display value would hide it. */
+  perSideExact?: number
 }
 
 /** What a dumbbell exercise's logged weight means (lib/dumbbells.ts): as entered, one bell, or both. */
