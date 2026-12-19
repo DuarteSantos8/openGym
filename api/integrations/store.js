@@ -72,14 +72,24 @@ export function capRecord(r, now = Date.now()) {
 }
 
 const safeUid = uid => String(uid || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+const CACHE_MAX = 128;
 
 export function createStore({ dir, key, now = Date.now }) {
   fs.mkdirSync(dir, { recursive: true });
   const fileOf = uid => path.join(dir, 'u-' + safeUid(uid) + '.json');
   const cache = new Map();   // uid -> [records]; a profile without a file is []
+  const remember = (uid, list) => {
+    cache.delete(uid);
+    cache.set(uid, list);
+    while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  };
 
   function load(uid) {
-    if (cache.has(uid)) return cache.get(uid);
+    if (cache.has(uid)) {
+      const hit = cache.get(uid);
+      remember(uid, hit);
+      return hit;
+    }
     let list = [];
     try {
       const doc = JSON.parse(fs.readFileSync(fileOf(uid), 'utf8'));
@@ -87,11 +97,11 @@ export function createStore({ dir, key, now = Date.now }) {
     } catch (e) {
       if (e.code !== 'ENOENT') console.error('integrations: cannot read the connections of', safeUid(uid), e.message);
     }
-    cache.set(uid, list);
+    remember(uid, list);
     return list;
   }
   function save(uid, list) {
-    cache.set(uid, list);
+    remember(uid, list);
     if (!list.length) { try { fs.unlinkSync(fileOf(uid)); } catch { /* never written */ } return; }
     atomicWrite(fileOf(uid), JSON.stringify({ v: 1, connections: list }), 0o600);
   }

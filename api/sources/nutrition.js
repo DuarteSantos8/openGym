@@ -42,9 +42,18 @@ export function cleanDay(d) {
  * openNutrition, for when it is public: `url` is the instance (NUTRITION_URL), `tokenFor(memberId)`
  * the member's sealed `summary:read` token or null (not linked). Answers are cached `cacheMs`.
  */
+const CACHE_MAX = 128;
+
 export function openNutritionSource({ url, tokenFor = () => null, fetchImpl = globalThis.fetch, cacheMs = 15 * 60000, now = Date.now } = {}) {
   const cache = new Map();
   const errors = new Map();
+  const setBounded = (map, k, v, t, stampOf) => {
+    map.delete(k);
+    map.set(k, v);
+    const cut = t - cacheMs;
+    for (const [ek, ev] of map) if (stampOf(ev) <= cut) map.delete(ek);
+    while (map.size > CACHE_MAX) map.delete(map.keys().next().value);
+  };
   const base = String(url || '').replace(/\/+$/, '');
   return {
     id: 'opennutrition',
@@ -67,11 +76,13 @@ export function openNutritionSource({ url, tokenFor = () => null, fetchImpl = gl
         const body = await r.json();
         const v = { source: 'opennutrition', days: (Array.isArray(body?.days) ? body.days : []).map(cleanDay).filter(Boolean).slice(0, 62),
           ...(body?.checkin && typeof body.checkin === 'object' ? { checkin: { trend: num(body.checkin.trend), expenditure: num(body.checkin.expenditure), note: String(body.checkin.note || '').slice(0, 300) } } : {}) };
-        cache.set(key, { at: now(), v });
+        const t = now();
+        setBounded(cache, key, { at: t, v }, t, e => e.at);
         errors.delete(memberId);
         return v;
       } catch {
-        errors.set(memberId, now());
+        const t = now();
+        setBounded(errors, memberId, t, t, e => e);
         return null;
       }
     }

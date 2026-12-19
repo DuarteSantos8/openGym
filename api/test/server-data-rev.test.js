@@ -135,3 +135,37 @@ test('PUT /api/data refuses an empty object, which would wipe the profile and ke
   assert.equal((await put({ state: { _rev: 99, _ts: 1, routines: [] }, baseRev: 1, stamped: true })).status, 200);
   assert.equal(await rev(), 2);
 });
+
+test('GET /api/data returns ETag and answers If-None-Match with 304 until changed', async t => {
+  const h = await startServer(t);
+  const uid = 'u_rev_1';
+  const get = (extra = {}) => fetch(`${h.api}/api/data`, { headers: { ...headers(uid), ...extra } });
+  const put = body => fetch(`${h.api}/api/data`, { method: 'PUT', headers: headers(uid), body: JSON.stringify(body) });
+
+  const r0 = await get();
+  assert.equal(r0.status, 200);
+  const etag0 = r0.headers.get('etag');
+  assert.ok(etag0, 'ETag header is set even when empty');
+  assert.equal((await get({ 'If-None-Match': etag0 })).status, 304);
+
+  const w1 = await put({ state: { _ts: 100, workouts: [{ id: 'w1', d: '2026-09-01' }], routines: [] }, baseRev: 0 });
+  assert.equal(w1.status, 200);
+
+  const r1 = await get({ 'If-None-Match': etag0 });
+  assert.equal(r1.status, 200, 'stale ETag gets fresh 200');
+  const etag1 = r1.headers.get('etag');
+  assert.ok(etag1 && etag1 !== etag0, 'ETag changes after PUT');
+
+  const r304 = await get({ 'If-None-Match': etag1 });
+  assert.equal(r304.status, 304);
+  assert.equal(r304.headers.get('etag'), etag1);
+  assert.equal(await r304.text(), '');
+
+  const w2 = await put({ state: { _ts: 200, workouts: [{ id: 'w2', d: '2026-09-02' }], routines: [] }, baseRev: 1 });
+  assert.equal(w2.status, 200);
+
+  const r2 = await get({ 'If-None-Match': etag1 });
+  assert.equal(r2.status, 200);
+  const etag2 = r2.headers.get('etag');
+  assert.ok(etag2 && etag2 !== etag1, 'ETag changes on second PUT');
+});

@@ -439,12 +439,20 @@ const deviceIdOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v
 // effectiveRoutineId (queue-aware) lives in ./queue.js — see there for the DONE RULE.
 // Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
 // each user's reminder fires by their own clock, wherever they and their phone actually are.
+const TZ_FMT_MAX = 128;
+const tzFormatters = new Map();
 function userNow(tz) {
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: tz, hour12: false,
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-    }).formatToParts(new Date());
+    let fmt = tzFormatters.get(tz);
+    if (!fmt) {
+      fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: tz, hour12: false,
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+      if (tzFormatters.size >= TZ_FMT_MAX) tzFormatters.delete(tzFormatters.keys().next().value);
+      tzFormatters.set(tz, fmt);
+    }
+    const parts = fmt.formatToParts(new Date());
     const g = t => parts.find(p => p.type === t)?.value;
     const date = `${g('year')}-${g('month')}-${g('day')}`;
     // Weekday is derived from the zone's own date, not the server's — a Sunday-evening review
@@ -2216,7 +2224,7 @@ const passkeyRoutes = {
 // either way: an admin deleting a profile must still remove files uploaded while it was on.
 const MEDIA_LIMITS = mediaLimits(process.env);
 const MEDIA_ON = MEDIA_LIMITS.enabled;
-const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState });
+const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState: readStateCached });
 // Leftovers of uploads the previous process was receiving when it stopped.
 try { MEDIA.cleanTmp(); } catch (e) { console.error('media: boot cleanup failed', e.message); }
 // Per profile, not per address: every upload is signed in, and behind a proxy one address can be
@@ -3182,8 +3190,14 @@ const routes = {
     if (!user) return json(res, 401, { error: 'not signed in' });
     const state = readStateStrict(user.id);
     if (state === UNREADABLE) { console.error('state file unreadable for', user.id); return json(res, 503, { error: 'state unreadable' }); }
+    const etag = `W/"r${state?._rev || 0}-t${state?._ts || 0}"`;
     notePull(user);
-    json(res, 200, { state: forClient(state), rev: state?._rev || 0 });
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ETag: etag, 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    json(res, 200, { state: forClient(state), rev: state?._rev || 0 }, { ETag: etag });
   },
   // Just the revision: the client asks this every half minute while it is open and on every
   // return to the foreground, and fetches the document only when the number moved — a signed-in
@@ -3413,7 +3427,7 @@ const routes = {
     const admin = requireAdmin(req, res); if (!admin) return;
     const view = ADMIN_DATA_VIEW;
     const users = db.users.map(u => {
-      const S = readState(u.id) || {};
+      const S = readStateCached(u.id) || {};
       const workouts = records(S.workouts);
       const last = workouts[workouts.length - 1];
       const live = livePresence(u.id);
@@ -3697,7 +3711,7 @@ coachJobs.setProposalHook((uid, pending) => {
   });
 });
 integrations.start();
-startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent });
+startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent, readState: readStateCached });
 startWarmup();
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the

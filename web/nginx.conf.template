@@ -259,7 +259,9 @@ server {
     }
 
     gzip on;
-    gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+    gzip_comp_level 5;
+    gzip_proxied any;
+    gzip_types text/plain text/css text/javascript text/calendar application/json application/javascript application/manifest+json image/svg+xml;
     gzip_vary on;
     gzip_min_length 1024;
 }
