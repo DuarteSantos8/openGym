@@ -163,9 +163,10 @@ export function addStep(w, step, inc) {
   const onGrid = inc > 0 && Math.abs(v - Math.round(v / inc) * inc) <= Math.min(0.1, inc / 4) + 1e-9
   const next = v + step
   if (onGrid) return Math.max(0, snapWeight(next, inc))
-  // Keep quarter-plate offsets, but not conversion residue after unpinning a load.
-  const precision = Number.isInteger(v * 4) && stepPlaces(step || inc) < 2 ? 0.25 : step || inc
-  return Math.max(0, roundToStep(next, precision))
+  // Quarter plates plus tenths land on a 0.05 grid. Keep those offsets, not conversion residue.
+  const places = Number.isInteger(v * 20) ? 2 : 1
+  const scale = 10 ** Math.max(places, stepPlaces(step || inc))
+  return Math.max(0, Math.round(next * scale) / scale)
 }
 export function stepWeight(value, step, direction) {
   const v = Number(value) || 0

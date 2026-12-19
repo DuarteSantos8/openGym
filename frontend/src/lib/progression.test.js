@@ -1131,6 +1131,11 @@ describe('a weight off the increment grid keeps its offset when it goes up (issu
     const cfg = { id: LIFT, sets: 3, reps: 5, weight: 62.25, prog: 'linear', inc: 5 }
     expect(nextPrescription(hist(LIFT, [[62.25, 5, 5, 5]], cfg), cfg).weight).toBe(67.25)
   })
+  it('can undo a tenths increment from a quarter-plate starting load', () => {
+    const up = stepWeight(62.25, 0.3, 1)
+    expect(up).toBe(62.55)
+    expect(stepWeight(up, 0.3, -1)).toBe(62.25)
+  })
   it('adds the step instead of snapping the sum to the grid', () => {
     // A sled logged as its own 167 lb plus plates: 397 with a 10 lb step goes to 407, not 410.
     const lin = { id: LIFT, sets: 3, reps: 5, weight: 397, prog: 'linear', inc: 10 }
