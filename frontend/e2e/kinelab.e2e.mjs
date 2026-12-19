@@ -79,6 +79,9 @@ test.describe('studio recording', () => {
     await expect(video).not.toBeChecked()
     await expect(video).toBeDisabled()
     await expect(page.locator('#rec-timer')).not.toHaveText('00:00', { timeout: 10_000 })
+    // Video replay needs at least two captured pose frames to advance the scrubber.
+    await expect.poll(() => page.locator('#recording-indicator').evaluate(
+      indicator => Number(indicator.dataset.frameCount)), { timeout: 30_000 }).toBeGreaterThan(1)
     await record.click()
     await expect(page.locator('#session-count-badge')).toHaveText('1', { timeout: 12_000 })
     await expect(page.locator('#active-session-title')).toContainText('frames')
