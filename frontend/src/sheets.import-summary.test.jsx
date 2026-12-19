@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { importFromApp } from './sheets.jsx'
@@ -16,7 +16,7 @@ let root, host
 async function summaryFor(text) {
   const file = new File([text], 'export.csv', { type: 'text/csv' })
   importFromApp(file)
-  for (let i = 0; i < 50 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
+  await vi.waitFor(() => expect(useUI.getState().sheets.length).toBeGreaterThan(0), { timeout: 5000 })
   const sheet = useUI.getState().sheets.at(-1)
   expect(sheet).toBeTruthy()
   host = document.createElement('div')
@@ -97,9 +97,8 @@ describe('the import summary with routines', () => {
   })
 
   it('shows the routines, says the script stays a note, and imports both', async () => {
-    const file = new File([liftosaur], 'liftosaur.json', { type: 'application/json' })
-    importFromApp(file)
-    for (let i = 0; i < 50 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
+    importFromApp(new File([liftosaur], 'liftosaur.json', { type: 'application/json' }))
+    await vi.waitFor(() => expect(useUI.getState().sheets.length).toBeGreaterThan(0), { timeout: 5000 })
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
@@ -117,7 +116,7 @@ describe('the import summary with routines', () => {
 
   it('says so when a file looks like an app’s export and does not read as one', async () => {
     importFromApp(new File(['Date (yyyy/mm/dd),Workout,Exercise,Set 1 (Reps)\n2026/02/03,1,Squat,5'], 'sl.csv', { type: 'text/csv' }))
-    for (let i = 0; i < 50 && !useUI.getState().toastMsg; i++) await new Promise(r => setTimeout(r, 5))
+    await vi.waitFor(() => expect(useUI.getState().toastMsg).toBeTruthy(), { timeout: 5000 })
     expect(useUI.getState().toastMsg).toBe('This looks like a StrongLifts export, but we couldn’t read it. Nothing was imported.')
     expect(useUI.getState().sheets).toHaveLength(0)
   })
