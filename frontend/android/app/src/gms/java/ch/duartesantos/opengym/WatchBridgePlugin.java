@@ -149,7 +149,9 @@ public class WatchBridgePlugin extends Plugin {
                 reachable = !near.getNodes().isEmpty();
                 wearNodes = nodeIds(near.getNodes());
                 wearNodesAt = System.currentTimeMillis();
+                boolean wearAppeared = Boolean.FALSE.equals(wearInstalled) && installed;
                 wearInstalled = installed;
+                if (wearAppeared) notifyListeners("watchState", new JSObject().put("installed", true));
                 watches = WatchNodes.list(nodes(connected), nodes(all.getNodes()), nodes(near.getNodes()));
             } catch (Exception e) {
                 // No Play services (or no answer): no Wear OS watch. A Garmin may still be there.
@@ -217,14 +219,21 @@ public class WatchBridgePlugin extends Plugin {
             PutDataRequest put = req.asPutDataRequest();
             // Skip urgent wakeup on the data item when a reachable watch gets the live message;
             // keep it urgent if the snapshot is too big for a message or no watch is known in reach.
-            if (msg == null || !wearNodesFresh(System.currentTimeMillis()) || wearNodes.isEmpty()) {
-                put.setUrgent();
+            boolean fresh = wearNodesFresh(System.currentTimeMillis());
+            List<String> cached = wearNodes;
+            boolean urgent = msg == null || !fresh || cached.isEmpty();
+            if (urgent) put.setUrgent();
+            synchronized (snapshotLock) {
+                if (at > latestSnapshotAt) latestSnapshotAt = at;
+                Wearable.getDataClient(getContext()).putDataItem(put)
+                    .addOnSuccessListener(item -> call.resolve(new JSObject().put("sent", true)))
+                    .addOnFailureListener(e -> call.resolve(new JSObject().put("sent", garminSent).put("error", String.valueOf(e.getMessage()))));
             }
-            Wearable.getDataClient(getContext()).putDataItem(put)
-                .addOnSuccessListener(item -> call.resolve(new JSObject().put("sent", true)))
-                .addOnFailureListener(e -> call.resolve(new JSObject().put("sent", garminSent).put("error", String.valueOf(e.getMessage()))));
             // Not on `io`: the stills' uploads wait seconds there, and a late message misleads the watch's clock.
-            if (msg != null) snapshotMessages.submit(() -> messageWatches(msg));
+            if (msg != null) {
+                String fallbackJson = urgent ? null : json;
+                snapshotMessages.submit(() -> messageWatches(msg, at, fallbackJson));
+            }
         } catch (Exception e) {
             call.resolve(new JSObject().put("sent", garminSent));
         }
@@ -263,21 +272,47 @@ public class WatchBridgePlugin extends Plugin {
     private volatile long wearNodesAt = 0;
     /** Whether status() or capListener confirmed a Wear OS watch has the app; null means not checked yet. */
     private volatile Boolean wearInstalled = null;
+    private final Object snapshotLock = new Object();
+    private long latestSnapshotAt = 0;
 
-    private void messageWatches(byte[] msg) {
+    private void messageWatches(byte[] msg, long at, String fallbackJson) {
         Context ctx = getContext();
+        int sent = 0;
+        boolean failed = false;
         try {
             long now = System.currentTimeMillis();
+            List<String> nodes = wearNodes;
             if (!wearNodesFresh(now)) {
                 CapabilityInfo near = Tasks.await(Wearable.getCapabilityClient(ctx).getCapability(CAPABILITY_WEAR, CapabilityClient.FILTER_REACHABLE), 5, TimeUnit.SECONDS);
-                wearNodes = nodeIds(near.getNodes());
+                nodes = nodeIds(near.getNodes());
+                wearNodes = nodes;
                 wearNodesAt = now;
             }
-            for (String id : wearNodes) {
-                try { Tasks.await(Wearable.getMessageClient(ctx).sendMessage(id, SNAPSHOT, msg), 5, TimeUnit.SECONDS); } catch (Exception ignored) {}
+            for (String id : nodes) {
+                try {
+                    Tasks.await(Wearable.getMessageClient(ctx).sendMessage(id, SNAPSHOT, msg), 5, TimeUnit.SECONDS);
+                    sent++;
+                } catch (Exception ignored) {
+                    failed = true;
+                }
             }
         } catch (Exception ignored) {
+            failed = true;
             // No Play services, or no answer: the data item still carries the snapshot.
+        }
+        if (failed) wearNodesAt = 0;
+        if (fallbackJson != null && (failed || sent == 0)) {
+            PutDataMapRequest req = PutDataMapRequest.create(SNAPSHOT);
+            req.getDataMap().putString("snapshot", fallbackJson);
+            req.getDataMap().putLong("at", at);
+            PutDataRequest urgentPut = req.asPutDataRequest().setUrgent();
+            synchronized (snapshotLock) {
+                if (latestSnapshotAt == at) {
+                    try {
+                        Wearable.getDataClient(ctx).putDataItem(urgentPut);
+                    } catch (Exception ignored) {}
+                }
+            }
         }
     }
 
