@@ -59,6 +59,24 @@ export function muscleLoad(S, now) {
       by.set(muscle, m);
     }
   }
+  // Extra-set blocks are work: include their plain sets in the muscle picture too. They are not
+  // sessions, so they never touch the session counts elsewhere in the coach payload.
+  for (const e of Object.values(isMap(S?.extraLogs) ? S.extraLogs : {})) {
+    if (!isMap(e)) continue;
+    const d = typeof e.d === 'string' ? e.d.slice(0, 10) : '';
+    if (!d || d < from28 || d > today) continue;
+    const lib = LIB_BY_ID.get(e.exId);
+    const muscle = lib?.tg || (typeof custom.get(e.exId)?.bp === 'string' ? custom.get(e.exId).bp.slice(0, 40) : null);
+    if (!muscle || lib?.bp === 'cardio') continue;
+    const n = list(e.sets).filter(s => isMap(s) && !isWarm(s)).length;
+    if (!n) continue;
+    const m = by.get(muscle) || { muscle, sets7d: 0, sets28d: 0, sets72h: 0, last: '' };
+    m.sets28d += n;
+    if (d >= from7) m.sets7d += n;
+    if (d >= from3) m.sets72h += n;
+    if (d > m.last) m.last = d;
+    by.set(muscle, m);
+  }
   return [...by.values()]
     .sort((a, b) => b.sets28d - a.sets28d || (a.muscle < b.muscle ? -1 : 1))
     .slice(0, MAX_MUSCLES)

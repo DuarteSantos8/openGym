@@ -6183,4 +6183,17 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+
+  "A few sets outside a workout": "A few sets outside a workout",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "A few sets outside a workout. They do not count as a workout or change your plan.",
+  "Cardio belongs in Log activity": "Cardio belongs in Log activity",
+  "Choose exercise": "เลือกท่าฝึก",
+  "Deleted exercise": "Deleted exercise",
+  "Enter a valid set": "Enter a valid set",
+  "Extra sets": "Extra sets",
+  "Extra sets saved": "Extra sets saved",
+  "Log extra sets": "Log extra sets",
+  "Note (optional)": "Note (optional)",
+  "Pick a date up to today": "Pick a date up to today",
+  "Time (optional)": "Time (optional)",
 }

@@ -6192,4 +6192,17 @@ export default {
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
+
+  "A few sets outside a workout": "A few sets outside a workout",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "A few sets outside a workout. They do not count as a workout or change your plan.",
+  "Cardio belongs in Log activity": "Cardio belongs in Log activity",
+  "Choose exercise": "Übung wählen",
+  "Deleted exercise": "Deleted exercise",
+  "Enter a valid set": "Enter a valid set",
+  "Extra sets": "Extra sets",
+  "Extra sets saved": "Extra sets saved",
+  "Log extra sets": "Log extra sets",
+  "Note (optional)": "Note (optional)",
+  "Pick a date up to today": "Pick a date up to today",
+  "Time (optional)": "Time (optional)",
 }

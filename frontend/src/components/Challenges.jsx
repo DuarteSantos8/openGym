@@ -9,6 +9,7 @@ import {
   cleanChallenges, storedMonth, shelfOf, challengesOn, hiddenFor, factsFor,
 } from '../lib/challenges.js'
 import { challengeTitle, challengeCount, monthLabel, doneLine } from '../lib/challenge-copy.js'
+import { extraLogsOf } from '../lib/extra-sets.ts'
 
 /* The monthly challenges (lib/challenges.js): Home's card with the month's three and their
    progress, a small party when one is done, and Stats' card with the trophy shelf. */
@@ -52,9 +53,9 @@ export function ChallengesCard({ S, now = new Date() }) {
   const [party, setParty] = useState(null)
   const closeParty = useCallback(() => setParty(null), [])
   const key = monthKeyOf(now)
-  const on = challengesOn(S) && !hiddenFor(S, key) && (S.workouts || []).length > 0
-  const month = useMemo(() => (on ? monthChallenges(S, key) : null), [on, key, S.challenges, S.workouts, S.bodyweight, S.unit, S.weekStart]) // eslint-disable-line react-hooks/exhaustive-deps
-  const progress = useMemo(() => (month ? progressOf(S, month) : []), [month, S.workouts, S.bodyweight, S.unit]) // eslint-disable-line react-hooks/exhaustive-deps
+  const on = challengesOn(S) && !hiddenFor(S, key) && ((S.workouts || []).length > 0 || extraLogsOf(S).length > 0)
+  const month = useMemo(() => (on ? monthChallenges(S, key) : null), [on, key, S.challenges, S.workouts, S.extraLogs, S.customEx, S.bodyweight, S.unit, S.weekStart]) // eslint-disable-line react-hooks/exhaustive-deps
+  const progress = useMemo(() => (month ? progressOf(S, month) : []), [month, S.workouts, S.extraLogs, S.customEx, S.bodyweight, S.unit]) // eslint-disable-line react-hooks/exhaustive-deps
   const fresh = month ? newlyDone(month, progress) : []
   const freshKey = fresh.join(',')
 
@@ -106,8 +107,8 @@ export function ChallengesCard({ S, now = new Date() }) {
 export function ChallengesStatsCard({ S, now = new Date() }) {
   const key = monthKeyOf(now)
   const on = challengesOn(S)
-  const month = useMemo(() => (on ? monthChallenges(S, key) : null), [on, key, S.challenges, S.workouts, S.bodyweight, S.unit, S.weekStart]) // eslint-disable-line react-hooks/exhaustive-deps
-  const progress = useMemo(() => (month ? progressOf(S, month) : []), [month, S.workouts, S.bodyweight, S.unit]) // eslint-disable-line react-hooks/exhaustive-deps
+  const month = useMemo(() => (on ? monthChallenges(S, key) : null), [on, key, S.challenges, S.workouts, S.extraLogs, S.customEx, S.bodyweight, S.unit, S.weekStart]) // eslint-disable-line react-hooks/exhaustive-deps
+  const progress = useMemo(() => (month ? progressOf(S, month) : []), [month, S.workouts, S.extraLogs, S.customEx, S.bodyweight, S.unit]) // eslint-disable-line react-hooks/exhaustive-deps
   const shelf = useMemo(() => shelfOf(S), [S.challenges]) // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState(false)
   if (!month && !shelf.length) return null

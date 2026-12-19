@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lifetimeTotals, likenessOf, cardioWeeks, cardioGoalOf } from './lifetime.js'
+import { workState } from './extra-sets.ts'
 
 const set = (extra = {}) => ({ w: 50, r: 10, done: true, ...extra })
 
@@ -15,6 +16,13 @@ describe('lifetimeTotals', () => {
     expect(r.workouts).toBe(4)
     expect(r.sets).toBe(5)
     expect(r.hours).toBeCloseTo(1.5)
+  })
+  it('counts extra work sets in sets and volume but never as workouts or hours', () => {
+    const S = { workouts: [{ d: '2026-11-01', start: 0, end: 3600e3, entries: [{ id: 'a', sets: [set(), set()] }] }],
+      extraLogs: { x: { d: '2026-11-02', exId: '0025', sets: [{ w: 60, r: 8 }, { w: 60, r: 8 }], _ts: 1 } } }
+    const r = lifetimeTotals(S, workState(S))
+    expect(r).toMatchObject({ workouts: 1, sets: 4, extraSets: 2 })
+    expect(r.hours).toBeCloseTo(1)
   })
   it('names a size for the total, without plurals', () => {
     expect(likenessOf(100)).toBe('')

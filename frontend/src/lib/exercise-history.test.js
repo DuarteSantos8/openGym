@@ -33,6 +33,18 @@ describe('exerciseHistory', () => {
     expect(exerciseHistory({}, 'bench').total).toBe(0)
   })
 
+  it('includes an extra-set block as work, labelled and on the curve, without counting a session', () => {
+    const S = { workouts: [session(0, [work(60, 5)])], extraLogs: {
+      x: { d: iso(1), exId: 'bench', sets: [{ w: 70, r: 5 }], _ts: 2 },
+    } }
+    const h = exerciseHistory(S, 'bench')
+    expect(h.total).toBe(1)
+    expect(h.extraTotal).toBe(1)
+    expect(h.sessions[0]).toMatchObject({ d: iso(1), extra: true, value: 70, pr: true })
+    expect(h.prId).toBe('extra-x')
+    expect(h.points.map(p => [p.d, p.y])).toEqual([[iso(0), 60], [iso(1), 70]])
+  })
+
   it('lists sessions newest first with their work sets, value and volume', () => {
     const S = { workouts: [session(0, [work(60, 5), work(60, 5)]), session(2, [work(65, 5), work(65, 4)])] }
     const h = exerciseHistory(S, 'bench')

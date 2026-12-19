@@ -4574,6 +4574,18 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  "A few sets outside a workout": "Algumas séries fora de um treino",
+  "A few sets outside a workout. They do not count as a workout or change your plan.": "Algumas séries fora de um treino. Não contam como treino nem alteram o seu plano.",
+  "Cardio belongs in Log activity": "Cardio deve ser registrado em Registrar atividade.",
+  "Choose exercise": "Choose exercise",
+  "Deleted exercise": "Exercício excluído",
+  "Enter a valid set": "Informe uma série válida.",
+  "Extra sets": "Séries extras",
+  "Extra sets saved": "Séries extras salvas",
+  "Log extra sets": "Registrar séries extras",
+  "Note (optional)": "Note (optional)",
+  "Pick a date up to today": "Escolha uma data até hoje.",
+  "Time (optional)": "Hora (opcional)",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
