@@ -2455,11 +2455,31 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 .sheet .grab{width:36px;height:5px;border-radius:99px;background:var(--label-4);margin:6px auto 14px}
 .sheet h3{font-size:var(--fs-title3);font-weight:600;letter-spacing:-.021em;margin-bottom:14px}
+/* Stuck at top:0 it sat under the sheet's 8px top padding, and the list scrolled through that strip
+   above it. It sticks over the padding instead and fills it with its own background; the negative
+   margin keeps it where it was at rest. */
 .picker-search{
-  position:sticky;top:0;z-index:2;margin-bottom:0;padding-bottom:10px;
+  position:sticky;top:-8px;z-index:2;margin:-8px 0 0;padding:8px 0 10px;
   background:var(--bg-el);
 }
 :root[data-theme="light"] .picker-search{background:var(--bg)}
+/* The custom exercise form (sheets.jsx CustomExForm): a section header (h4.sec, 22px above) per
+   choice, nothing else adding space of its own, so every group sits the same distance apart. */
+.cx-form .cx-lead{margin:-6px 0 14px}
+/* A chip strip pads itself 4px above and 6px below (room for a focus ring, #162): taken back here,
+   so a header sits 22px under a chip row as under anything else, and 8px over one. */
+.cx-form .chips{margin:-4px 0 -6px}
+.cx-form .kit{margin-top:14px}
+.cx-form .kit>.small{padding:0 4px}   /* in line with the section headers */
+/* The row's name keeps one line and the chosen muscles give way (they ellipsize): squeezed by
+   "No explicit muscle group", "Primary muscle groups" broke over three lines. */
+.cx-form .sect-b .lrow-m{flex:none;max-width:66%}
+.cx-form .sect-b .lrow-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-form .sect-b .lrow-v{min-width:0}
+.cx-form .cx-note{gap:6px;margin:0 4px 8px}
+.cx-form .cx-note .icn{font-size:var(--fs-footnote)}
+.cx-form .cx-media{margin-top:14px}
+.cx-form .cx-actions{display:grid;gap:8px;margin-top:22px}
 /* The swap picker's way to the Coach (#1003): full width above the lists, the accent on its icon. */
 .picker-coach{width:100%;margin:0 0 10px}
 .picker-coach .icn{color:var(--acc-ink)}
@@ -3424,9 +3444,13 @@ button.cal-wk:active{background:var(--press-fill)}
    row whose cells have floors (see .setrow .stp) would widen the whole unit past the screen and
    push the ticks off it. Capped, a row that does not fit overflows its own card instead. */
 .workout-list{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+/* The sets card sits as far from the unit's bottom edge as from its sides: 4px under it read as the
+   card touching the edge. The outline is always there, clear until the unit is the current one, so
+   becoming current fades it in rather than snapping. */
 .wl-unit{
-  border-radius:var(--r-lg);padding:14px 14px 4px;
+  border-radius:var(--r-lg);padding:14px;
   background:var(--surface-2);
+  box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow var(--med) var(--ease);
 }
 /* scrolled to when the list opens (#224): clear the sticky header above it. Workout.jsx
    measures the header (--whdr-h on .workout-list, safe area included) because it grows when
@@ -3438,13 +3462,17 @@ button.cal-wk:active{background:var(--press-fill)}
    which has no pinned header, is untouched. */
 .workout-list .ss-ex,.workout-list .setrow,.workout-list .setrow-side{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
 .wl-unit.cur{box-shadow:inset 0 0 0 1.5px var(--acc-line)}
-.wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+/* min-height: the current unit's "Current" tag is shorter than the others' "Set current" chip, so a
+   tap on one grew the old current unit and shrank the new one, and the page jumped by the
+   difference. Every header is the chip's height. */
+.wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:30px}
 /* The header line is what a finger holds to move the exercise (lib/use-list-reorder.js). */
 .wl-hd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wl-hd .reorder-grip{width:28px;height:28px;margin-inline-start:-6px}
-.wl-summary{display:grid;gap:8px;padding-bottom:10px}
+/* No padding of its own under it: the unit's bottom padding is the space. */
+.wl-summary{display:grid;gap:8px}
 /* the folded unit is a button (a tap opens it again): full width, text where it always sat */
-button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var(--r-sm)}
+button.wl-summary{width:100%;padding:0;text-align:start;border-radius:var(--r-sm)}
 
 /* --- the chip per exercise at the top of a running workout (#323) --- */
 /* One numbered chip per unit, filled from the bottom as far as its work sets are ticked (--f, 0 to 1,
@@ -3477,7 +3505,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (prefers-reduced-motion:reduce){.wchip::before{transition:background-color 200ms}}
 /* part of the give-back above — one edge for all three insets of a row in the list view */
 @media (max-width:404px){
-  .wl-unit{padding:10px 8px 2px}
+  .wl-unit{padding:10px 8px 8px}
 }
 
 /* --- home: today's session row --- */

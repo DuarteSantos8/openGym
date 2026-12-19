@@ -1613,20 +1613,35 @@ function ActiveWorkout() {
   const hdrRef = useRef(null)
   const [visibleExercise, setVisibleExercise] = useState(cur)
   useEffect(() => { setVisibleExercise(cur) }, [cur, listMode, A.id])
+  // A chip tapped in the list holds its marker while the page glides to its unit: measured on the
+  // way, the units it passes lit up in turn (2, then 1 again, then 2). The hold ends once the
+  // scroll has been still for a moment, or at once if there was nothing to scroll.
+  const chipHold = useRef(null)
+  const holdChip = () => {
+    if (chipHold.current) window.clearTimeout(chipHold.current)
+    chipHold.current = window.setTimeout(() => { chipHold.current = null }, 250)
+  }
   useEffect(() => {
     if (!listMode) return
     let frame
     const measure = () => {
       frame = undefined
+      if (chipHold.current) return
       const line = (hdrRef.current?.getBoundingClientRect().bottom || 0) + 24
       const rows = [...(listRef.current?.querySelectorAll('.wl-unit') || [])]
         .map(el => ({ index: Number(el.dataset.exidx), rect: el.getBoundingClientRect() }))
         .filter(({ rect }) => rect.height > 0 && rect.bottom > line && rect.top < window.innerHeight)
-      if (rows.length) setVisibleExercise(rows[0].index)
+      if (!rows.length) return
+      // The last units can never reach the line: the page ends first. Scrolled to the bottom, the
+      // last unit on screen is the one you came down to see.
+      const page = document.scrollingElement || document.documentElement
+      const atBottom = page.scrollHeight > window.innerHeight && page.scrollTop + window.innerHeight >= page.scrollHeight - 2
+      setVisibleExercise((atBottom ? rows[rows.length - 1] : rows[0]).index)
     }
     const onScroll = event => {
       // Revealing a chip scrolls the header horizontally, not the exercise list.
       if (event.target instanceof Node && hdrRef.current?.contains(event.target)) return
+      if (chipHold.current) { holdChip(); return }
       if (frame === undefined) frame = window.requestAnimationFrame(measure)
     }
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
@@ -2756,6 +2771,7 @@ function ActiveWorkout() {
   const pickChip = chip => {
     if (listMode) {
       setVisibleExercise(chip.unit[0])
+      holdChip()
       // A folded unit opens as you jump to it: you tapped it to see it.
       if (collapsed.has(chip.key)) setUnitOpen(chip.key, true)
       const go = () => scrollToUnit(listRef.current?.querySelector(`.wl-unit[data-unit-key="${chip.key}"]`), true)

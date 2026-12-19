@@ -1977,17 +1977,21 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
     toast(existing ? t('Saved') : t('“{0}” created', name))
     onDone && onDone(EXIDX[id])
   }
-  return <>
+  // One labelled section per thing to choose (.cx-form in index.css spaces them): the chip rows had
+  // no names, so a row of body parts and a row of kit read as one wall of chips.
+  return <div className="cx-form">
     {/* A copy just made (duplicateExercise) is saved already, but to the person it is a new one. */}
     <h3>{copy ? t('New copy') : existing ? t('Edit custom exercise') : t('Create your own exercise')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Name it and pick a body part. It works just like any other exercise.')}</div>
+    <p className="cx-lead muted small">{t('Name it and pick a body part. It works just like any other exercise.')}</p>
     <input ref={nameRef} className="input" data-tour="cx-name" placeholder={t('Exercise name')} maxLength={80} value={n} onFocus={onNameFocus} onChange={e => setN(e.target.value)} />
     {aliasesOpen ? <ExerciseAliasesField value={aliases} onChange={setAliases} autoFocus />
       : <div><ExerciseAliasesLink names={normalizeAliases(aliases)} onOpen={() => setAliasesOpen(true)} /></div>}
-    <div className="chips" data-tour="cx-bp" style={{ margin: '12px 0' }}>
+    <h4 className="sec">{t('Body part')}</h4>
+    <div className="chips" data-tour="cx-bp">
       {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => setBp(b)}>{capFirst(t(b))}</button>)}
     </div>
-    <div className="chips" data-tour="cx-eq" style={{ margin: '12px 0' }}>
+    <h4 className="sec">{t('Equipment')}</h4>
+    <div className="chips" data-tour="cx-eq">
       {ALL_EQUIPMENT.map(k => (<button key={k} className={'chip' + (eq === k ? ' on' : '')} onClick={() => setEq(k)}>{capFirst(t(k))}</button>))}
       {/* An imported exercise can carry equipment the list does not have (`custom` from a CSV or
           Hevy import). It stays a chip of its own, picked, so Save does not stop on "Pick equipment". */}
@@ -1995,24 +1999,29 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
     </div>
     <KitChips value={kit} onChange={setKit} known={knownKitList} label={t('Needs your own kit (optional)')} />
     {bp && <>
-      {bp !== 'cardio' && <MultiSelectRow title={t('Primary muscle groups')} sheetTitle={t('Primary muscle groups')}
-        values={primaries}
-        options={chipMuscles.map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
-        onToggle={togglePrimary} noneLabel={t('No explicit muscle group')} doneLabel={t('Done')} />
-      }
-      <MultiSelectRow title={t('Additional muscle groups')} sheetTitle={t('Additional muscle groups')}
-        values={secondaries}
-        options={chipMuscles.filter(m => !primaries.includes(m)).map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
-        onToggle={toggleSecondary} noneLabel={t('No explicit muscle group')} doneLabel={t('Done')} />
+      <h4 className="sec">{t('Muscles')}</h4>
+      {bp === 'cardio' && <p className="cx-note small dim row"><Icon name="figureRun" />{t('Cardio exercises log time + speed instead of weight × reps.')}</p>}
+      <div className="sect-b">
+        {bp !== 'cardio' && <MultiSelectRow title={t('Primary muscle groups')} sheetTitle={t('Primary muscle groups')}
+          values={primaries}
+          options={chipMuscles.map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
+          onToggle={togglePrimary} noneLabel={t('No explicit muscle group')} doneLabel={t('Done')} />
+        }
+        <MultiSelectRow title={t('Additional muscle groups')} sheetTitle={t('Additional muscle groups')}
+          values={secondaries}
+          options={chipMuscles.filter(m => !primaries.includes(m)).map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
+          onToggle={toggleSecondary} noneLabel={t('No explicit muscle group')} doneLabel={t('Done')} />
+      </div>
     </>}
-    {bp === 'cardio' && <div className="small dim row" style={{ marginBottom: 10, gap: 5 }}><Icon name="figureRun" style={{ fontSize: 'var(--fs-footnote)' }} />{t('Cardio exercises log time + speed instead of weight × reps.')}</div>}
+    <h4 className="sec">{t('Notes')}</h4>
     <textarea className="input" rows={4} maxLength={1000} placeholder={t('Description (optional): setup, cues, anything you want to remember')}
-      style={{ margin: '4px 0 14px' }} value={desc} onChange={e => setDesc(e.target.value)} />
-    <div data-tour="cx-media"><CustomMediaField media={media} url={url} onChange={onMedia} /></div>
-    <div style={{ height: 14 }} />
-    <Button variant="primary" data-tour="cx-save" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
-    {existing && <><div style={{ height: 8 }} /><Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing) }}>{t('Delete exercise')}</Button></>}
-  </>
+      value={desc} onChange={e => setDesc(e.target.value)} />
+    <div className="cx-media" data-tour="cx-media"><CustomMediaField media={media} url={url} onChange={onMedia} /></div>
+    <div className="cx-actions">
+      <Button variant="primary" data-tour="cx-save" onClick={save}>{existing ? t('Save') : t('Create exercise')}</Button>
+      {existing && <Button variant="danger" icon="trash" onClick={() => { close(); deleteCustomEx(existing) }}>{t('Delete exercise')}</Button>}
+    </div>
+  </div>
 }
 export const customExSheet = (existing, onDone, prefill, copy = false) => ui().openSheet(close => <CustomExForm existing={existing} prefill={prefill} onDone={onDone} close={close} copy={copy} />)
 
