@@ -1,0 +1,61 @@
+# Verification matrix | default web and isolated Cloud
+
+[Baseline](BASELINE_REPORT.md) commands use npm executables (`.cmd` on Windows) and Git for Windows `sh` on process PATH. Nothing below authorizes a real identity, paid API, production write or deployment. Rebuild after changing source. Platform clinical, legal and commercial acceptance are outside these tests.
+
+| Area | Commands and result | Evidence boundary |
+|---|---|---|
+| Default build | frontend `npm run build`, `node scripts/check-bundle-budget.mjs`, `npx --no-install vitest run scripts/check-bundle-syntax.test.mjs --maxWorkers=8` | Passed locally; [output and lab](PERFORMANCE_REPORT.md). |
+| Workout calculations | frontend `npx --no-install vitest run src/lib/units.test.js src/lib/history.test.js --maxWorkers=8`; same runner with `src/lib/progression.test.js src/lib/ex-unit.test.js`, then `src/lib/onerm.test.js` | Red: 1, 1, 3 failures respectively (exit 1). Green: 209, 159, 60 passed (0). [Examples](RISK_REGISTER.md). Included in full suite, not additional tests. |
+| Worker | root `node --test cloudflare/ironvane-preview/worker.test.mjs cloudflare/worker.test.mjs` | Two individual red cycles (1), then 25 passed (0). No DNS changes. |
+| Account and billing | root `node --test supabase/tests/handlers.test.mjs supabase/tests/migrations.test.mjs supabase/tests/shared.test.mjs` | 72 passed, zero skipped (0). Fake project and Stripe. Not live database roles or account operations. |
+| Guest browser | below: three engines, first workout, rest, completion, edit, delete, history, reload, navigation, axe, desktop regression | First four files 84 passed (0); layout test failed at 1280 (1), then 3 passed (0). Combined 87 passed (0), not 174. |
+| Cloud browser | below: synthetic account, linked profile, two tabs, disconnected save, reconnect, logout, refusal, entitlement | Initial managed startup exit 1 before cases. Frontend `npx --no-install vitest run scripts/playwright-ports.test.mjs --maxWorkers=8`: one red, then four passed. Managed rerun 32 passed (0). |
+| Hosted and devices | [runbook](DEPLOYMENT_RUNBOOK.md), [decisions](OWNER_DECISIONS.md) | Blocked. No hosted registration, recovery, two-user RLS, real charge, real camera, external model or physical screen-reader pass. |
+
+Guest command from frontend, after local API and Vite preview on 3000 and 25173 respectively, using disposable data:
+
+```powershell
+$env:E2E_TEXT_ONLY='1'
+$env:E2E_FIREFOX='1'
+$env:E2E_BASE_URL='http://127.0.0.1:25173'
+npm.cmd run test:e2e -- --project=chromium --project=iphone-webkit --project=firefox a11y.e2e.mjs active-session-accessibility.e2e.mjs first-workout-journey.e2e.mjs app-navigator.e2e.mjs progress-summary.e2e.mjs
+```
+
+Cloud command in a fresh shell without reuse variables, from frontend:
+
+```powershell
+$env:E2E_TEXT_ONLY='1'
+$env:E2E_PORT_OFFSET='21000'
+npx.cmd --no-install playwright test --project=cloud-chromium --project=cloud-iphone-webkit
+```
+
+These are selected projects and files, not the exhaustive Playwright matrix. No retries or skips in the 119 selected cases. [Separate screenshot and keyboard sample](ACCESSIBILITY_AUDIT.md).
+
+## Defensive and public checks
+
+- Reference: [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). Review of specific controls, not certification. Cross-profile reads: `api/permissions.js:34-102`, `api/server.js:2998-3033` and `mcp/test/http.e2e.test.js` bind authorized operations to profile and scope. Check local avatar, passkey and session boundaries with `api/test/server-{avatar,passkeys,config-session}.test.js`. Retest issued grants and delegated access in isolated staging.
+- Untrusted requests: `api/server.js:1003-1027,3617-3665`, `web/nginx.conf.template:44-48,90-91` enforce size boundaries (5 MiB API, 1 MiB MCP at nginx); configured origin policy with public discovery exceptions. `api/test/server-cors.test.js`, `api/test/rate-limit.test.js`. Worker forwards credentials, preserves stricter response headers and defaults missing proxy caching to no-store. Actual upstream configuration not verified.
+- Secret hygiene: tracked-file API scanner plus filename-only Git pattern checks for provider keys, private-key markers and token shapes. A narrower `git log -G` of HEAD ancestry matched only `api/test/no-secrets.test.js` (the scanner fixture). Not an entropy scan of all refs, provider dashboards or logs. Historical metadata remains an owner issue.
+- Read-only HTTPS GET on `ironvane.sorensadr.com` and `ironvane-staging.sorensadr.workers.dev` for `/`, `/robots.txt`, `/api/health`, `/mcp/health`: all eight 200, trusted TLS 1.3. Both reported writable API, MCP 0.3.0 production vs 0.4.0 staging, no-store health, CSP and DENY framing on HTML. HSTS 86400 with subdomains observed on staging, absent on sampled production responses; compare actual version and edge rules. Both robots responses included managed content signals. No noindex header on staging root at observation. Neither hostname demonstrates candidate deployment.
+
+## Independent review follow-up
+
+In frontend, `npx --no-install vitest run src/lib/units.test.js src/lib/backup-media.test.js src/lib/backup-sane.test.js src/lib/history.test.js src/lib/finish-workout.test.js src/lib/sync-merge.test.js --maxWorkers=8` passed 364 (0). The earlier two-file reproduction failed three tests (1): counting sets threw and JSON/ZIP kept only one of three rows. Raw summary import also failed (1). The initial regression's assumption that `entries` must be absent was replaced by stronger checks on visible volume, empty sets, the next PR calculation, round-trip and original input preservation. Readers and backups require arrays. The independent reviewer reproduced both corrected inputs. See IV14–17.
+
+## Final package sweep
+
+Final code through [184ea14ab](https://github.com/sorensadrgit-art/openGym/commit/184ea14ab) on Windows Node 24.23.0, with process-local Git `sh`. Documentation-only follow-up excluded. All of the following exited 0:
+
+- frontend `npx --no-install vitest run --maxWorkers=8`: 12,463 passed in 1,058 files. `npm run build`, `node scripts/check-bundle-budget.mjs dist` and eight Safari syntax checks passed. Warnings for large chunks and ineffective lazy imports remain.
+- API `npm test`: 1,714 passed, zero skipped. MCP `npm test -- --maxWorkers=8`: 231 passed; `npm run check:node-loadable` passed. No changes in either package after those runs.
+- Root `node --test scripts/build-capabilities.test.mjs scripts/main-guard.test.mjs`: 15 passed. Worker 25, offline Supabase 72. Repeated the baseline catalogue, capability, Coach, API docs, locale and strict string checks. Root `npm audit` and `node scripts/ci/deps-audit.mjs frontend api mcp`: zero reported advisories.
+- Final combined run from frontend in a fresh shell after Vitest finished: 119 passed in 8.0 minutes, no failures or skips (87 guest, 32 synthetic Cloud). The screenshots capture the reviewed layout before the final numerical-only rounding adjustments. No claim of exhaustive CI or hosted verification.
+
+```powershell
+$env:E2E_PORT_OFFSET='21000'
+$env:E2E_TEXT_ONLY='1'
+$env:E2E_FIREFOX='1'
+npm.cmd run test:e2e -- --project=chromium --project=iphone-webkit --project=firefox --project=cloud-chromium --project=cloud-iphone-webkit a11y.e2e.mjs active-session-accessibility.e2e.mjs first-workout-journey.e2e.mjs app-navigator.e2e.mjs progress-summary.e2e.mjs account.e2e.mjs logout-order.e2e.mjs
+```
+
+Failures kept for reproducibility: the first post-review frontend sweep had 12,461 passing and one failure: an unpinned value stepped to 22.91 instead of the existing 22.9 contract. The narrowed fix passed 12,462; the independent reviewer then reproduced 62.25 + 0.3 − 0.3 → 62.3. The new regression failed before the 0.05-grid correction. `npx --no-install vitest run src/lib/progression.test.js src/lib/ex-unit.test.js src/lib/weight-step.test.js src/views/Workout.ex-unit.test.jsx --maxWorkers=8` passed 180 on the final fix. A separate concurrent browser attempt exited 1 before tests when Vitest and Playwright launched overlapping Vite builds. Serialize the commands in the same checkout; build locks remain enabled.
