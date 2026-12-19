@@ -15,6 +15,11 @@ You need a computer that stays on (a home server, a NAS, a spare laptop, a small
 
 Paths B and C start with A.
 
+Not using Docker? There's a [NixOS module](NIX.md) that runs it as native services, a
+[Kubernetes setup](SELF_HOSTING_KUBERNETES.md), and a hosted option at the top of the
+[full guide](SELF_HOSTING.md). The [phone apps](MOBILE.md) also work fully on their own, with no
+server at all.
+
 ## A. This computer
 
 ```bash
