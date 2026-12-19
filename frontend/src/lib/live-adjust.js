@@ -7,7 +7,7 @@
 //   { w: { v, t, i }, r: { v, t, i }, e: { v, t, i } }   v the stored values, t as shown, i the set's
 //
 // For effort, -1 stands for "not rated" (the lists are numbers only, for Swift and Java).
-import { fmtNum, cleanNum } from './format.ts'
+import { fmtNum, cleanNum, unitText } from './format.ts'
 import { modeOf, repStep, EFFORT, effortOf } from './history.ts'
 import { weightIncrement, stepWeight } from './progression.ts'
 import { ownedWeightsFor, stepOwned } from './dumbbells.ts'
@@ -64,7 +64,7 @@ export function adjustFor (S, A, entryIdx, setIdx, fields, steps = LIVE_STEPS) {
   try { mode = modeOf(cfg) } catch { mode = 'reps' }
   if (mode === 'cardio') return out
   const row = rowOf(s)
-  const unit = exUnitOf(S, e.id)
+  const unit = unitText(exUnitOf(S, e.id))
   try {
     if (fields.includes('w') && mode === 'reps') {
       const lad = weightLadder(S, cfg, row.w, steps)

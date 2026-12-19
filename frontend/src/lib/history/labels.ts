@@ -1,6 +1,6 @@
 // The lines a set and a plan read as: one logged set ("87.5×8", "L 15×8 · R 15×7", "20 min @ 8
 // km/h"), what a plan asks for per set ("3 × 8–12"), and a planned exercise's one-line summary.
-import { fmtNum } from '../format.ts'
+import { fmtNum, unitText } from '../format.ts'
 import { fmtSpeed } from '../speed.js'
 import { fmtDist, fmtPace } from '../distance.js'
 import { setBandsOf, bandText } from '../bands.js'
@@ -204,7 +204,7 @@ function tmTarget(cfg: ExerciseCfg, at: TmAt = {}): TmTarget {
 // " · TM 100 kg": in the unit the TM was stored in, else the line's.
 const tmTag = (cfg: ExerciseCfg, unit: string, at?: TmAt): string => {
   const own = Number(at?.tm) > 0 ? { tm: Number(at!.tm), tmU: at!.tmU } : { tm: cfg.tm as number, tmU: cfg.tmU }
-  return ' · ' + ltrRun(t('TM {0}', fmtNum(own.tm) + ' ' + (own.tmU === 'kg' || own.tmU === 'lb' ? own.tmU : unit)))
+  return ' · ' + ltrRun(t('TM {0}', fmtNum(own.tm) + ' ' + unitText(own.tmU === 'kg' || own.tmU === 'lb' ? own.tmU : unit)))
 }
 
 /** What a workout entry's plan line reads: the plan with its failure mark, and a TM rule's own sets and TM. */
@@ -240,6 +240,7 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
   // Back-off sets read as the sequence they open at: "3 × 6 · 26 → 24 → 22 kg".
   const backoff = mode === 'reps' && cfg.weight! > 0 ? backoffStepOf(cfg, unit) : 0
+  const loadUnit = unitText(unit)
   // Or at a share of the top set, "100 → 85 → 85 kg", at reps of their own when the plan names
   // them: the numbers the workout builds (session-start.js), so the row and the printout agree.
   const pct = backoff ? backoffPctOf(cfg) : 0
@@ -252,15 +253,15 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   // left to open at what it lifted last time.
   const perSet = mode === 'reps' && isPyramid(cfg) ? normalizePyramidWeight(cfg.pyramidWeight, (cfg.pyramid as unknown[]).length) : []
   const perSetLoad = !perSet.length ? ''
-    : perSet.every(w => w === perSet[0]) ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(perSet[0]!) + ' ' + unit)
-      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + perSet.map(w => (w > 0 ? fmtNum(w) : '–')).join(' → ') + ' ' + unit)
+    : perSet.every(w => w === perSet[0]) ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(perSet[0]!) + ' ' + loadUnit)
+      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + perSet.map(w => (w > 0 ? fmtNum(w) : '–')).join(' → ') + ' ' + loadUnit)
   // A training-max rule (5/3/1, accumulation/intensification) works every set out of its TM, so
   // the TM is the number the line has room for: "3 × 5+ · TM 100 kg".
   const rule = mode === 'reps' && isTmRule(cfg, at) ? tmTarget(cfg, at) : null
   const tm = rule ? tmTag(cfg, unit, at) : ''
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
-    : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
-      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
+    : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + loadUnit)
+      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + loadUnit))
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.

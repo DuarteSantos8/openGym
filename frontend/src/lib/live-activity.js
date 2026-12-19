@@ -37,9 +37,9 @@ import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.js'
-import { exerciseNameText, fmtNum } from './format.ts'
+import { exerciseNameText, fmtNum, unitText } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
-import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
+import { viewRow, exUnitTagText, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.ts'
 import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
@@ -136,7 +136,7 @@ function setView (S, A, { entryIdx, setIdx, restAfter, unit }, needs = null, wit
   const n = warmup ? (e.sets || []).filter(isWarmupRow).indexOf(s) + 1 : work.indexOf(s) + 1
   let label = ''
   // An exercise in a weight unit of its own (#657) reads in it, and says which.
-  try { label = stripBidi(setLabel(e.id, viewRow(S, e.id, s), target, speedUnitOf(S))) + exUnitTag(S, e.id) } catch { label = '' }
+  try { label = stripBidi(setLabel(e.id, viewRow(S, e.id, s), target, speedUnitOf(S))) + exUnitTagText(S, e.id) } catch { label = '' }
   return {
     exId: String(e.id),
     entryIdx,
@@ -191,7 +191,7 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
   const ck = details.flatMap(k => (k === 'effort' ? effortChip : [k])).filter(k => k !== 'pr' && (out.tv || tv)[k])
   if (ck.length) out.ck = ck
   const row = (() => { try { return viewRow(S, e.id, s) } catch { return s } })()
-  const unit = (() => { try { return exUnitOf(S, e.id) } catch { return '' } })()
+  const unit = (() => { try { return unitText(exUnitOf(S, e.id)) } catch { return '' } })()
   if (kind === 'hold') {
     const sec = num(Number(row.sec)) ?? num(Number(e.target?.sec))
     if (sec != null) {
