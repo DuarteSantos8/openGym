@@ -640,10 +640,31 @@ module Ui {
         return out;
     }
 
+    //! The titles set last (title()), by name, place and fonts: at most 12, the watches with the
+    //! least memory have little room to spare.
+    var titles = {};
+
     //! A title (an exercise's or a routine's name) set as big as it fits: whole on one line at the
     //! biggest of fonts that takes it, else on two (up to maxLines), else the smallest font, cut
     //! with "..." at the end. Returns [font, lines].
     function title(dc, s, fonts, y, maxLines) {
+        // the same name in the same place is set the same way: once, not on every draw
+        var key = s + "|" + y + "|" + maxLines + "|" + inset;
+        for (var f = 0; f < fonts.size(); f += 1) {
+            key += "|" + fonts[f];
+        }
+        var out = titles[key];
+        if (out == null) {
+            if (titles.size() >= 12) {
+                titles = {};
+            }
+            out = setTitle(dc, s, fonts, y, maxLines);
+            titles[key] = out;
+        }
+        return out;
+    }
+
+    function setTitle(dc, s, fonts, y, maxLines) {
         // nothing to set (a routine or workout without a name): lines() has no line for it
         if (s.length() == 0) {
             return [fonts[0], [s]];
