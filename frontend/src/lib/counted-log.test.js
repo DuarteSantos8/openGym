@@ -23,6 +23,12 @@ describe('countedWorkouts', () => {
     expect(out[0].entries.map(e => e.id)).toEqual(['0025'])
     expect(out[0].vol).toBe(500)
   })
+  it('leaves a volume it cannot read as a number alone', () => {
+    for (const vol of ['1,500', '', null]) {
+      const ws = [{ d: '2026-10-01', entries: [bench, curl], vol }]
+      expect(countedWorkouts(ws)[0].vol).toBe(vol)
+    }
+  })
   it('drops a workout kept out as a whole, or with every exercise kept out', () => {
     const ws = [
       { d: '2026-10-01', entries: [bench], excludeFromProgression: true },

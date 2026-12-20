@@ -6,7 +6,7 @@ Main had working local training and prior CI, but a unit switch could erase cach
 
 ## B. Before and after
 
-[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,473 passing; API 1,714 → 1,715; MCP 231 before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
+[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,474 passing; API 1,714 → 1,715; MCP 231 before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
 
 ## C. Feature completion
 
