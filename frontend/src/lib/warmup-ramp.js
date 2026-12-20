@@ -222,13 +222,14 @@ export function ownRowsFromSession(rows, floor = 0, assisted = false, grid = 2.5
   const work = workLoadOf(rows)
   const warm = (rows || []).filter(isWarmupRow)
   if (!(work > 0) || !warm.length) return null
-  const out = warm.slice(0, MAX_OWN_WARMUPS).map(row => {
+  const out = warm.slice(0, MAX_OWN_WARMUPS).map((row, index) => {
     const r = isSideSetRow(row) ? Math.max(Number(row.sides.L?.r) || 0, Number(row.sides.R?.r) || 0) : Number(row.r) || 0
     const w = Number(row.w) || 0
     // Rounded up, because the help is read back rounded up to the step: on a 2.5 step 42.5 before
     // 28 is kept as 49% and comes back as 42.5, where 48% would come back as 45.
     if (assisted) {
-      if (!(w > work)) return null
+      // Replay drops repeated or increasing assistance. Reject the block rather than lose a row.
+      if (!(w > work) || (index > 0 && w >= Number(warm[index - 1].w))) return null
       // Several shares can round to the same stack setting. Keep the one the user chose.
       if (Number.isInteger(row.wp) && row.wp >= OWN_PCT_MIN && row.wp <= OWN_PCT_MAX && assistedRungWeight(row, work, grid) === w) return cleanOwnRow({ wp: row.wp, r })
       // Zero means bodyweight. Even the nearest valid share may miss a fine step or a plate load.

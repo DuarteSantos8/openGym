@@ -64,6 +64,13 @@ describe('keeping a session’s warm-ups in the routine (#525)', () => {
       expect(ownWarmupsChange(null, entry, 0, { force: true, grid, onInvalid: () => { invalid = true } })).toBeNull()
       expect(invalid).toBe(true)
     })
+  it.each([[42.5, 42.5], [35, 45]])('rejects non-decreasing assistance from %s to %s', (first, second) => {
+    const entry = { id: '0017', sets: [warm(first, 8), warm(second, 5), work(28)] }
+    let invalid = false
+    const rows = ownWarmupsChange(null, entry, 0, { force: true, grid: 2.5, onInvalid: () => { invalid = true } })
+    expect(rows).toBeNull()
+    expect(invalid).toBe(true)
+  })
   it('reports invalid rows on preview and update without replacing the saved block', () => {
     const rows = [{ wp: 50, r: 5 }]
     const routine = routineWith({ id: '0017', warmup: 'own', warmupRows: rows })
