@@ -118,6 +118,7 @@ public class NudgeCheckPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
                 if answer["done"] as? Bool == true { lock.lock(); settled.insert(date); lock.unlock() }
             }
+            IdentitySession.track(t, in: session)
             tasks.append(t)
             t.resume()
             session.finishTasksAndInvalidate()

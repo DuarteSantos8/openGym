@@ -498,7 +498,7 @@ final class GymReminder {
                 JSONObject a = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
                 return today.equals(a.optString("date", null)) && Boolean.TRUE.equals(a.opt("done"));
             } finally {
-                c.disconnect();
+                ServerIdentity.close(c);
             }
         });
         try {

@@ -17,7 +17,7 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
     private var tasks: [String: URLSessionTask] = [:]
     private var uploads: [String: IdentityUpload] = [:]
     private var buffers: [String: Data] = [:]
-    private var selection: CAPPluginCall? // main thread only
+    private var selection: (call: CAPPluginCall, binding: ServerIdentity.Selection)? // main thread only
 
     private func origin(_ call: CAPPluginCall) throws -> String {
         guard let url = URL(string: call.getString("server") ?? ""),
@@ -63,18 +63,19 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
         perform(call) {
             let origin = try self.origin(call)
             try ServerIdentity.clear(origin)
-            for task in self.tasks.values where task.originalRequest?.url.flatMap(ServerIdentity.origin) == origin {
-                task.cancel()
-            }
             call.resolve(["configured": false])
         }
     }
 
     @objc func select(_ call: CAPPluginCall) {
+        guard let origin = try? origin(call) else { call.reject("Unavailable", "unavailable"); return }
+        let pending = ServerIdentity.Selection.capture(origin)
         DispatchQueue.main.async {
-            guard self.selection == nil, let host = self.bridge?.viewController, host.presentedViewController == nil,
-                  (try? self.origin(call)) != nil else { call.reject("Unavailable", "unavailable"); return }
-            self.selection = call
+            guard self.selection == nil, let host = self.bridge?.viewController, host.presentedViewController == nil else {
+                call.reject("Unavailable", "unavailable")
+                return
+            }
+            self.selection = (call, pending)
             let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: false)
             picker.delegate = self
             picker.isModalInPresentation = true
@@ -83,12 +84,12 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
     }
 
     public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        selection?.reject("Cancelled", "cancelled")
+        selection?.call.reject("Cancelled", "cancelled")
         selection = nil
     }
 
     public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let call = selection else { return }
+        guard let (call, pending) = selection else { return }
         guard let url = urls.first, ["p12", "pfx"].contains(url.pathExtension.lowercased()),
               let host = bridge?.viewController else {
             selection = nil
@@ -102,7 +103,7 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
             call.reject("Cancelled", "cancelled")
         })
         alert.addAction(UIAlertAction(title: call.getString("importLabel"), style: .default) { [weak alert] _ in
-            guard self.selection === call else { return }
+            guard self.selection?.call === call else { return }
             let password = alert?.textFields?.first?.text ?? ""
             self.selection = nil
             self.perform(call) {
@@ -113,7 +114,7 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
                 guard let data = try handle.read(upToCount: 1048577), data.count <= 1048576 else {
                     throw ServerIdentity.Failure.invalid
                 }
-                try ServerIdentity.install(data, password: password, for: self.origin(call))
+                try ServerIdentity.install(data, password: password, for: self.origin(call), expected: pending)
                 call.resolve(["configured": true])
             }
         })
@@ -140,8 +141,7 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
 
     @objc func request(_ call: CAPPluginCall) {
         perform(call) {
-            guard let id = call.getString("id"), let url = URL(string: call.getString("url") ?? ""),
-                  let origin = ServerIdentity.origin(url), let chain = try ServerIdentity.chain(origin) else {
+            guard let id = call.getString("id"), let url = URL(string: call.getString("url") ?? "") else {
                 throw ServerIdentity.Failure.unavailable
             }
             var request = URLRequest(url: url)
@@ -154,9 +154,9 @@ public class ClientCertificatePlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPic
                 request.httpBody = call.getString("body")?.data(using: .utf8)
             }
             let maximum = min(self.limit, call.getInt("max") ?? self.limit)
-            let session = try IdentitySession(url: url, chain: chain, limit: maximum) { bytes in
+            guard let session = try IdentitySession.selected(url, limit: maximum, progress: { bytes in
                 self.notifyListeners("transfer", data: ["id": id, "bytes": bytes])
-            }
+            }) else { throw ServerIdentity.Failure.unavailable }
             let task = session.start(request, upload: self.uploads.removeValue(forKey: id),
                                      download: call.getBool("download") ?? false) { data, response, problem in
                 self.queue.async {

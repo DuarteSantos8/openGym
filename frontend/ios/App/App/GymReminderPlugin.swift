@@ -272,11 +272,13 @@ final class GymReminderCenter: NSObject, CLLocationManagerDelegate {
                 done(v)
             }
         }
-        session.dataTask(with: request) { data, response, _ in
+        let task = session.dataTask(with: request) { data, response, _ in
             guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
                   let a = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { finish(false); return }
             finish((a["date"] as? String) == today && (a["done"] as? Bool) == true)
-        }.resume()
+        }
+        IdentitySession.track(task, in: session)
+        task.resume()
         // The hard stop, whatever URLSession does with DNS or a half-open socket.
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { finish(false) }
     }

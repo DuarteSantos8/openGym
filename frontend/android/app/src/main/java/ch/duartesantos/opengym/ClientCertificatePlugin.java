@@ -20,6 +20,7 @@ import java.security.cert.CertificateExpiredException;
 import java.security.cert.X509Certificate;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -60,7 +61,7 @@ public class ClientCertificatePlugin extends Plugin {
             }
             try { body.close(); } catch (IOException ignored) { /* already cancelled */ }
             HttpURLConnection current = connection;
-            if (current != null) current.disconnect();
+            if (current != null) ServerIdentity.close(current);
         }
 
         void report(String id, int bytes, boolean finished) {
@@ -99,16 +100,21 @@ public class ClientCertificatePlugin extends Plugin {
     }
 
     @PluginMethod public void select(PluginCall call) {
+        URL url;
+        Object picker;
+        try {
+            url = new URL(call.getString("server"));
+            picker = ServerIdentity.beginSelection(url);
+        } catch (Exception e) { fail(call, e); return; }
         getActivity().runOnUiThread(() -> {
             try {
-                URL url = new URL(call.getString("server"));
-                ServerIdentity.origin(url);
                 KeyChain.choosePrivateKeyAlias(getActivity(), alias -> {
                     if (alias == null) { call.reject("Cancelled", "cancelled"); return; }
                     io.execute(() -> {
                         try {
                             ServerIdentity.load(getContext(), alias).chain[0].checkValidity();
-                            try { ServerIdentity.bind(getContext(), url, alias); }
+                            try { ServerIdentity.bind(getContext(), url, alias, picker); }
+                            catch (CancellationException e) { call.reject("Cancelled", "cancelled"); return; }
                             catch (IOException e) { call.reject("Could not save", "save"); return; }
                             call.resolve();
                         } catch (Exception | AssertionError e) { fail(call, e); }
@@ -243,7 +249,7 @@ public class ClientCertificatePlugin extends Plugin {
             } catch (Exception | AssertionError e) {
                 if (t.cancelled) call.reject("Cancelled", "cancelled");
                 else fail(call, e);
-            } finally { if (t.connection != null) t.connection.disconnect(); }
+            } finally { if (t.connection != null) ServerIdentity.close(t.connection); }
         });
     }
 }

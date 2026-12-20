@@ -4,7 +4,18 @@ import Security
 
 // Model only the OS identity store. Do not query or change the developer's Keychain.
 private var identities: [SecIdentity] = []
+private var binding: Data?
+func SecItemDelete(_ query: CFDictionary) -> OSStatus {
+    binding = nil
+    return errSecSuccess
+}
+
 func SecItemCopyMatching(_ query: CFDictionary, _ result: UnsafeMutablePointer<CFTypeRef?>) -> OSStatus {
+    if (query as NSDictionary)[kSecReturnData] != nil {
+        guard let binding else { return errSecItemNotFound }
+        result.pointee = binding as CFData
+        return errSecSuccess
+    }
     result.pointee = identities as CFArray
     return errSecSuccess
 }
@@ -75,7 +86,7 @@ struct AppleCredentialCheck {
                   upload: IdentityUpload? = nil, progress: ((Int64) -> Void)? = nil) async throws
             -> (data: Data, status: Int?, error: String?) {
             let url = URL(string: server + path)!
-            let app = try IdentitySession(url: url, chain: chain, limit: 4 * 1024 * 1024, progress: progress)
+            let app = try IdentitySession.selected(url, limit: 4 * 1024 * 1024, progress: progress)!
             var request = URLRequest(url: url)
             if access {
                 request.setValue("lab", forHTTPHeaderField: "CF-Access-Client-Id")
@@ -93,6 +104,43 @@ struct AppleCredentialCheck {
                 task.resume()
             }
         }
+
+        // Both task owners have already obtained the identity, but neither has started TLS.
+        let url = URL(string: base + "/api/health")!
+        let origin = ServerIdentity.origin(url)!
+        let encoded = try PropertyListEncoder().encode(chain.map { SecCertificateCopyData($0) as Data })
+        binding = encoded
+        var pending = URLRequest(url: url)
+        pending.setValue("lab", forHTTPHeaderField: "CF-Access-Client-Id")
+        pending.setValue("fixture", forHTTPHeaderField: "CF-Access-Client-Secret")
+        let background = try IdentitySession.background(url, config: .ephemeral)
+        let reminder = background.dataTask(with: pending)
+        IdentitySession.track(reminder, in: background)
+        reminder.delegate = LabTrust(background.delegate as! IdentitySession, ca: issuer)
+        let foreground = try IdentitySession.selected(url, limit: 4096)!
+        let request = foreground.start(pending, upload: nil, download: false) { _, _, _ in }
+        request.delegate = LabTrust(foreground, ca: issuer)
+        try ServerIdentity.clear("localhost:0")
+        precondition(reminder.state == .suspended && request.state == .suspended)
+        try ServerIdentity.clear(origin)
+        // Selecting even the same leaf again must not revive the old requests.
+        binding = encoded
+        reminder.resume()
+        request.resume()
+        background.finishTasksAndInvalidate()
+        for task in [reminder, request] {
+            while task.state != .completed { try await Task.sleep(nanoseconds: 10_000_000) }
+            precondition((task.error as? URLError)?.code == .cancelled, "Removed selection authenticated a pending task")
+        }
+
+        // A queued challenge can arrive after cancellation. Drive a new TLS handshake
+        // through the old delegate to verify its captured credential is unusable.
+        let late = URLSession(configuration: .ephemeral, delegate: LabTrust(foreground, ca: issuer), delegateQueue: nil)
+        defer { late.invalidateAndCancel() }
+        do {
+            _ = try await late.data(for: pending)
+            preconditionFailure("A revoked delegate authenticated a new connection")
+        } catch is URLError { }
 
         let untrusted = try await send("/api/health", trust: false, download: true)
         precondition(untrusted.data.isEmpty && untrusted.status == nil)

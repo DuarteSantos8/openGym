@@ -33,12 +33,63 @@ enum ServerIdentity {
         }
     }
 
-    static func clear(_ origin: String) throws {
-        let result = SecItemDelete(query(origin) as CFDictionary)
-        guard result == errSecSuccess || result == errSecItemNotFound else { throw Failure.unavailable }
+    // Hold the same lock through the Keychain commit and the challenge decision.
+    // A reimport of the same leaf still starts a new selection.
+    final class Selection {
+        fileprivate static let lock = NSLock()
+        private static let current = NSMapTable<NSString, Selection>.strongToWeakObjects()
+        fileprivate var revoked = false
+        private let tasks = NSHashTable<URLSessionTask>.weakObjects()
+
+        static func capture(_ origin: String) -> Selection {
+            lock.lock()
+            defer { lock.unlock() }
+            if let selection = current.object(forKey: origin as NSString) { return selection }
+            let selection = Selection()
+            current.setObject(selection, forKey: origin as NSString)
+            return selection
+        }
+
+        fileprivate func chain(_ origin: String) throws -> [SecCertificate]? {
+            Self.lock.lock()
+            defer { Self.lock.unlock() }
+            guard !revoked else { throw Failure.unavailable }
+            return try ServerIdentity.chain(origin)
+        }
+
+        fileprivate func track(_ task: URLSessionTask) {
+            Self.lock.lock()
+            let cancel = revoked
+            if !cancel { tasks.add(task) }
+            Self.lock.unlock()
+            if cancel { task.cancel() }
+        }
+
+        fileprivate static func change(_ origin: String, expected: Selection? = nil, write: () throws -> Void) throws {
+            lock.lock()
+            var cancel: [URLSessionTask] = []
+            defer {
+                lock.unlock()
+                for task in cancel { task.cancel() }
+            }
+            if expected?.revoked == true { throw Failure.unavailable }
+            try write()
+            if let old = current.object(forKey: origin as NSString) {
+                old.revoked = true
+                cancel = old.tasks.allObjects
+                current.removeObject(forKey: origin as NSString)
+            }
+        }
     }
 
-    static func install(_ data: Data, password: String, for origin: String) throws {
+    static func clear(_ origin: String) throws {
+        try Selection.change(origin) {
+            let result = SecItemDelete(query(origin) as CFDictionary)
+            guard result == errSecSuccess || result == errSecItemNotFound else { throw Failure.unavailable }
+        }
+    }
+
+    static func install(_ data: Data, password: String, for origin: String, expected: Selection? = nil) throws {
         var items: CFArray?
         let options = [kSecImportExportPassphrase: password] as CFDictionary
         guard SecPKCS12Import(data as CFData, options, &items) == errSecSuccess,
@@ -54,16 +105,18 @@ enum ServerIdentity {
         // Verify retrieval before replacing a working selection, including on duplicate imports.
         _ = try credential(certs)
         let bytes = try PropertyListEncoder().encode(certs.map { SecCertificateCopyData($0) as Data })
-        let q = query(origin)
-        let update = [kSecValueData: bytes] as CFDictionary
-        var status = SecItemUpdate(q as CFDictionary, update)
-        if status == errSecItemNotFound {
-            var entry = q
-            entry[kSecAttrAccessible] = protection
-            entry[kSecValueData] = bytes
-            status = SecItemAdd(entry as CFDictionary, nil)
+        try Selection.change(origin, expected: expected) {
+            let q = query(origin)
+            let update = [kSecValueData: bytes] as CFDictionary
+            var status = SecItemUpdate(q as CFDictionary, update)
+            if status == errSecItemNotFound {
+                var entry = q
+                entry[kSecAttrAccessible] = protection
+                entry[kSecValueData] = bytes
+                status = SecItemAdd(entry as CFDictionary, nil)
+            }
+            guard status == errSecSuccess else { throw Failure.unavailable }
         }
-        guard status == errSecSuccess else { throw Failure.unavailable }
     }
 
     static func checkDate(_ cert: SecCertificate) throws {
@@ -123,6 +176,7 @@ final class IdentityUpload {
 // One ephemeral session per exchange. No redirects, disk cache, cookies or shared credentials.
 final class IdentitySession: NSObject, URLSessionDataDelegate, URLSessionDownloadDelegate, @unchecked Sendable {
     private let origin: String
+    private let selection: ServerIdentity.Selection
     private let credential: URLCredential
     private let progress: ((Int64) -> Void)?
     private let limit: Int
@@ -134,15 +188,22 @@ final class IdentitySession: NSObject, URLSessionDataDelegate, URLSessionDownloa
     private var transferError: String?
     private var completion: ((Data, HTTPURLResponse?, String?) -> Void)?
 
-    init(url: URL, chain: [SecCertificate], limit: Int, progress: ((Int64) -> Void)? = nil) throws {
-        guard let origin = ServerIdentity.origin(url) else { throw ServerIdentity.Failure.invalid }
+    private init(origin: String, selection: ServerIdentity.Selection, chain: [SecCertificate], limit: Int, progress: ((Int64) -> Void)? = nil) throws {
+        self.selection = selection
         self.origin = origin
         credential = try ServerIdentity.credential(chain)
         self.limit = limit
         self.progress = progress
     }
 
-    func session(_ config: URLSessionConfiguration) -> URLSession {
+    static func selected(_ url: URL, limit: Int, progress: ((Int64) -> Void)? = nil) throws -> IdentitySession? {
+        guard let origin = ServerIdentity.origin(url) else { return nil }
+        let selection = ServerIdentity.Selection.capture(origin)
+        guard let chain = try selection.chain(origin) else { return nil }
+        return try IdentitySession(origin: origin, selection: selection, chain: chain, limit: limit, progress: progress)
+    }
+
+    private func session(_ config: URLSessionConfiguration) -> URLSession {
         config.urlCredentialStorage = nil
         config.httpCookieStorage = nil
         config.urlCache = nil
@@ -150,10 +211,11 @@ final class IdentitySession: NSObject, URLSessionDataDelegate, URLSessionDownloa
     }
 
     static func background(_ url: URL, config: URLSessionConfiguration) throws -> URLSession {
-        guard let origin = ServerIdentity.origin(url), let chain = try ServerIdentity.chain(origin) else {
-            return URLSession(configuration: config)
-        }
-        return try IdentitySession(url: url, chain: chain, limit: 0).session(config)
+        try selected(url, limit: 0)?.session(config) ?? URLSession(configuration: config)
+    }
+
+    static func track(_ task: URLSessionTask, in session: URLSession) {
+        (session.delegate as? IdentitySession)?.selection.track(task)
     }
 
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
@@ -165,6 +227,12 @@ final class IdentitySession: NSObject, URLSessionDataDelegate, URLSessionDownloa
         }
         guard !space.isProxy(), space.protocol?.lowercased() == "https",
               "\(space.host.lowercased()):\(space.port)" == origin, challenge.previousFailureCount == 0 else {
+            completionHandler(.cancelAuthenticationChallenge, nil)
+            return
+        }
+        ServerIdentity.Selection.lock.lock()
+        defer { ServerIdentity.Selection.lock.unlock() }
+        guard !selection.revoked else {
             completionHandler(.cancelAuthenticationChallenge, nil)
             return
         }
@@ -183,12 +251,14 @@ final class IdentitySession: NSObject, URLSessionDataDelegate, URLSessionDownloa
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 60
         let session = session(config)
+        let task: URLSessionTask
         if let upload {
             self.upload = upload
-            return session.uploadTask(with: request, fromFile: upload.url)
-        }
-        if download { return session.downloadTask(with: request) }
-        return session.dataTask(with: request)
+            task = session.uploadTask(with: request, fromFile: upload.url)
+        } else if download { task = session.downloadTask(with: request) }
+        else { task = session.dataTask(with: request) }
+        selection.track(task)
+        return task
     }
 
     // A fast download produced 712 callbacks in 92 ms. As on Android, keep

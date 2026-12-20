@@ -96,7 +96,7 @@ public class NudgeCheckJob extends JobService {
         } catch (Exception e) {
             return null;
         } finally {
-            if (c != null) c.disconnect();
+            if (c != null) ServerIdentity.close(c);
         }
     }
 }

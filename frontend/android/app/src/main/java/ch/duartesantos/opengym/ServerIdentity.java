@@ -15,8 +15,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -84,11 +90,72 @@ final class ServerIdentity implements X509KeyManager {
         return bindings(file(context)).optString(origin(url), null);
     }
 
-    static synchronized void bind(Context context, URL url, String alias) throws Exception {
+    // Register before waiting for KeyChain. Never wait for the service or disconnect
+    // sockets under the binding lock: both operations can block a callback.
+    private static final Set<Exchange> active = new HashSet<>();
+    private static final Map<Object, String> pickers = new WeakHashMap<>();
+    private Exchange exchange;
+
+    private static final class Exchange {
+        final String origin;
+        final Future<ServerIdentity> lookup;
+        volatile boolean revoked;
+        volatile Socket socket;
+        HttpsURLConnection connection;
+
+        Exchange(String origin, Future<ServerIdentity> lookup) {
+            this.origin = origin;
+            this.lookup = lookup;
+        }
+
+        void check() {
+            if (revoked) throw new CancellationException();
+        }
+
+        void stop() {
+            lookup.cancel(true);
+            Socket current = socket;
+            if (current != null) {
+                try { current.close(); } catch (IOException ignored) { /* already closed */ }
+            }
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    static synchronized Object beginSelection(URL url) {
+        Object token = new Object();
+        String origin = origin(url);
+        pickers.values().remove(origin);
+        pickers.put(token, origin);
+        return token;
+    }
+
+    static void bind(Context context, URL url, String alias) throws Exception {
+        bind(context, url, alias, null);
+    }
+
+    static void bind(Context context, URL url, String alias, Object picker) throws Exception {
+        String origin = origin(url);
+        ArrayList<Exchange> cancelled = new ArrayList<>();
+        synchronized (ServerIdentity.class) {
+            if (picker != null && !origin.equals(pickers.get(picker))) throw new CancellationException();
+            save(context, origin, alias);
+            pickers.values().remove(origin);
+            for (Exchange exchange : active) {
+                if (!exchange.origin.equals(origin)) continue;
+                exchange.revoked = true;
+                cancelled.add(exchange);
+            }
+            active.removeAll(cancelled);
+        }
+        for (Exchange exchange : cancelled) exchange.stop();
+    }
+
+    private static void save(Context context, String origin, String alias) throws Exception {
         AtomicFile file = file(context);
         JSONObject values = bindings(file);
-        if (alias == null) values.remove(origin(url));
-        else values.put(origin(url), alias);
+        if (alias == null) values.remove(origin);
+        else values.put(origin, alias);
         byte[] bytes = values.toString().getBytes(StandardCharsets.UTF_8);
         FileOutputStream out = file.startWrite();
         try {
@@ -110,9 +177,16 @@ final class ServerIdentity implements X509KeyManager {
         return thread;
     });
 
-    static ServerIdentity load(Context context, String alias) throws Exception {
+    private static Future<ServerIdentity> lookup(Context context, String alias) {
         Context app = context.getApplicationContext();
-        Future<ServerIdentity> read = readers.submit(() -> new ServerIdentity(app, alias));
+        return readers.submit(() -> new ServerIdentity(app, alias));
+    }
+
+    static ServerIdentity load(Context context, String alias) throws Exception {
+        return await(lookup(context, alias));
+    }
+
+    private static ServerIdentity await(Future<ServerIdentity> read) throws Exception {
         try {
             return read.get(10, TimeUnit.SECONDS);
         } finally {
@@ -127,20 +201,52 @@ final class ServerIdentity implements X509KeyManager {
     }
 
     static HttpURLConnection open(Context context, URL url, boolean required) throws Exception {
-        String alias = "https".equalsIgnoreCase(url.getProtocol()) ? alias(context, url) : null;
-        if (alias == null) {
-            if (required) throw new IllegalStateException("Missing identity");
-            return (HttpURLConnection) url.openConnection();
+        Exchange exchange;
+        synchronized (ServerIdentity.class) {
+            String alias = "https".equalsIgnoreCase(url.getProtocol()) ? alias(context, url) : null;
+            if (alias == null) {
+                if (required) throw new IllegalStateException("Missing identity");
+                return (HttpURLConnection) url.openConnection();
+            }
+            exchange = new Exchange(origin(url), lookup(context, alias));
+            active.add(exchange);
         }
-        ServerIdentity identity = load(context, alias);
-        identity.chain[0].checkValidity();
-        if (!alias.equals(alias(context, url))) throw new IllegalStateException("Identity changed");
-        SSLContext tls = SSLContext.getInstance("TLS");
-        tls.init(new KeyManager[]{identity}, null, null);
-        HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
-        connection.setInstanceFollowRedirects(false);
-        connection.setSSLSocketFactory(new VerifiedSockets(tls.getSocketFactory()));
-        return connection;
+        try {
+            ServerIdentity identity = await(exchange.lookup);
+            exchange.check();
+            identity.chain[0].checkValidity();
+            identity.exchange = exchange;
+            SSLContext tls = SSLContext.getInstance("TLS");
+            tls.init(new KeyManager[]{identity}, null, null);
+            HttpsURLConnection connection = (HttpsURLConnection) url.openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setSSLSocketFactory(new VerifiedSockets(tls.getSocketFactory(), exchange));
+            synchronized (ServerIdentity.class) {
+                exchange.check();
+                exchange.connection = connection;
+            }
+            return connection;
+        } finally {
+            synchronized (ServerIdentity.class) {
+                if (exchange.connection == null) active.remove(exchange);
+            }
+        }
+    }
+
+    static void close(HttpURLConnection connection) {
+        if (connection instanceof HttpsURLConnection) {
+            SSLSocketFactory factory = ((HttpsURLConnection) connection).getSSLSocketFactory();
+            if (factory instanceof VerifiedSockets) {
+                Exchange exchange = ((VerifiedSockets) factory).exchange;
+                synchronized (ServerIdentity.class) {
+                    if (!active.remove(exchange)) return;
+                    exchange.revoked = true;
+                }
+                exchange.stop();
+                return;
+            }
+        }
+        connection.disconnect();
     }
 
     static SSLParameters clientParameters(SSLParameters options) {
@@ -154,9 +260,18 @@ final class ServerIdentity implements X509KeyManager {
 
     private static final class VerifiedSockets extends SSLSocketFactory {
         private final SSLSocketFactory factory;
-        VerifiedSockets(SSLSocketFactory factory) { this.factory = factory; }
+        private final Exchange exchange;
+        VerifiedSockets(SSLSocketFactory factory, Exchange exchange) {
+            this.factory = factory;
+            this.exchange = exchange;
+        }
 
-        private Socket configure(Socket socket) {
+        private Socket configure(Socket socket) throws IOException {
+            exchange.socket = socket;
+            if (exchange.revoked) {
+                socket.close();
+                throw new IOException("Client certificate selection changed");
+            }
             SSLSocket tls = (SSLSocket) socket;
             tls.setSSLParameters(clientParameters(tls.getSSLParameters()));
             return tls;
@@ -183,6 +298,7 @@ final class ServerIdentity implements X509KeyManager {
     }
 
     @Override public String[] getClientAliases(String type, Principal[] issuers) {
+        exchange.check();
         if (!key.getAlgorithm().equalsIgnoreCase(type)) return null;
         if (issuers != null && issuers.length > 0 && Arrays.stream(chain)
                 .noneMatch(cert -> Arrays.asList(issuers).contains(cert.getIssuerX500Principal()))) return null;
@@ -194,8 +310,8 @@ final class ServerIdentity implements X509KeyManager {
         return null;
     }
 
-    @Override public PrivateKey getPrivateKey(String alias) { return "client".equals(alias) ? key : null; }
-    @Override public X509Certificate[] getCertificateChain(String alias) { return "client".equals(alias) ? chain.clone() : null; }
+    @Override public PrivateKey getPrivateKey(String alias) { exchange.check(); return "client".equals(alias) ? key : null; }
+    @Override public X509Certificate[] getCertificateChain(String alias) { exchange.check(); return "client".equals(alias) ? chain.clone() : null; }
     @Override public String[] getServerAliases(String type, Principal[] issuers) { return null; }
     @Override public String chooseServerAlias(String type, Principal[] issuers, Socket socket) { return null; }
 }

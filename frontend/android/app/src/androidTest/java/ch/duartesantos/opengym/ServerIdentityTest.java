@@ -17,6 +17,7 @@ import com.getcapacitor.PluginCall;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -46,6 +47,22 @@ public class ServerIdentityTest {
         assertNull(ServerIdentity.alias(isolated, url));
     }
 
+    @Test public void latePickerResultsCannotRestoreAClearedOrReplacedBinding() throws Exception {
+        URL server = new URL("https://gym.example.com");
+        URL draft = new URL("https://gym.example.com:8443");
+        ServerIdentity.bind(isolated, server, "phone");
+        Object pending = ServerIdentity.beginSelection(server);
+        Object other = ServerIdentity.beginSelection(draft);
+        ServerIdentity.bind(isolated, server, null);
+        assertThrows(CancellationException.class, () -> ServerIdentity.bind(isolated, server, "late", pending));
+        assertNull(ServerIdentity.alias(isolated, server));
+        ServerIdentity.bind(isolated, draft, "draft", other);
+        Object stale = ServerIdentity.beginSelection(draft);
+        ServerIdentity.bind(isolated, draft, "new");
+        assertThrows(CancellationException.class, () -> ServerIdentity.bind(isolated, draft, "old", stale));
+        assertEquals("new", ServerIdentity.alias(isolated, draft));
+    }
+
     @Test public void unavailableStorageDoesNotAuthorizeAnOrdinaryBackgroundRequest() throws Exception {
         Context locked = new ContextWrapper(app) {
             @Override public File getNoBackupFilesDir() { return null; }
@@ -72,6 +89,24 @@ public class ServerIdentityTest {
         ServerIdentity.bind(stalled, url, "phone");
         assertThrows(TimeoutException.class, () -> ServerIdentity.open(stalled, url, false));
         assertEquals("phone", ServerIdentity.alias(stalled, url));
+    }
+
+    @Test @SdkSuppress(minSdkVersion = 30)
+    public void clearingDuringKeyLookupStopsTheReminderBeforeTheKeyTimeout() throws Exception {
+        CountDownLatch binding = new CountDownLatch(1);
+        Context stalled = stalledKeyChain(binding);
+        URL url = new URL("https://gym.example.com/api/nudge-check");
+        ServerIdentity.bind(stalled, url, "phone");
+        CompletableFuture<Exception> result = CompletableFuture.supplyAsync(() -> {
+            try {
+                ServerIdentity.open(stalled, url, false).disconnect();
+                return null;
+            } catch (Exception e) { return e; }
+        });
+        assertTrue(binding.await(3, TimeUnit.SECONDS));
+        ServerIdentity.bind(stalled, url, null);
+        assertTrue(result.get(2, TimeUnit.SECONDS) instanceof CancellationException);
+        assertNull(ServerIdentity.alias(stalled, url));
     }
 
     @Test @SdkSuppress(minSdkVersion = 30)
