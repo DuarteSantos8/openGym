@@ -14,6 +14,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { api } from '../lib/api.js'
+import { incompleteDelete } from '../lib/incomplete-delete.js'
 import { passwordError, ProveOwner } from './PasswordAuth.jsx'
 import { Row, Button } from './ui.jsx'
 
@@ -35,9 +36,10 @@ export function deleteAccountError(e) {
 export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMedia, done }) {
   const user = useStore(s => s.user)
   const [typed, setTyped] = useState('')
-  const [step, setStep] = useState('name')   // 'name' | 'confirm'
+  const [step, setStep] = useState('name')   // 'name' | 'confirm' | 'left'
   const [proofs, setProofs] = useState(null)   // GET /api/account/passkeys: what can prove it is them
   const [err, setErr] = useState(null)
+  const [left, setLeft] = useState(null)       // what the server could not remove, when it says so
   const ref = useRef(null)
   const name = user?.name || ''
   const match = !!name && typed.trim() === name
@@ -50,7 +52,10 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
     setStep('confirm')
   }
   const remove = async proof => {
-    await useStore.getState().deleteAccount(typed.trim(), proof)
+    const answer = await useStore.getState().deleteAccount(typed.trim(), proof)
+    // A delete the server could not finish is not waved away with the goodbye: the sheet stays
+    // until what stayed has been read.
+    if (answer?.complete === false) { setLeft(answer.left); setStep('left'); return }
     close()
     useUI.getState().toast(t('Your account is gone. Thanks for every rep.'))
     done?.()
@@ -62,6 +67,12 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
   // The server already knows the delete would be refused (the only admin, with others on the
   // server): said up front, so nobody types their name and answers a passkey prompt for nothing.
   const blocked = proofs?.deleteBlocked === 'last-admin' ? deleteAccountError({ data: { code: 'last-admin' } }) : null
+  if (step === 'left') return <>
+    <h3>{t('Your account is gone')}</h3>
+    <div className="small" role="alert" style={errStyle}>{incompleteDelete(left)}</div>
+    <div style={{ height: 14 }} />
+    <Button onClick={() => { close(); done?.() }}>{t('Close')}</Button>
+  </>
   return <>
     <h3>{t('Delete your account?')}</h3>
     <div className="muted small" style={{ marginBottom: 14, lineHeight: 1.5 }}>

@@ -9,6 +9,11 @@ import { RESET_KEY } from '../../lib/cloud/pending-reset.js'
 import { cloudAccount, setCloudAccount } from '../../lib/account-badge.js'
 import { useStore } from '../../store/useStore.js'
 
+// The training server's answer to a profile delete (POST /api/oidc/delete-profile). No other
+// test here gets as far as that call.
+vi.mock('../../lib/api.js', async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }))
+import { api } from '../../lib/api.js'
+
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, container
 // This device answered the age question (lib/age-policy.js), 18 or older, unless a test says else.
@@ -714,6 +719,25 @@ describe('Account', () => {
     expect($('[role="alert"]').textContent).toBe('Could not reach your server')
     expect(c.fn).not.toHaveBeenCalled()
     expect(go).not.toHaveBeenCalled()
+  })
+
+  it('a profile delete the training server could not finish is said once the account is gone', async () => {
+    const c = fakeClient({ session: { user: { id: 'u-1', email: 'a@example.com' } } })
+    c.fn.mockImplementation(async (_name, args) => (args?.confirm === 'prepare' ? { status: 200, data: { allowed: true, intent: 'i-1' } } : { status: 200, data: { deleted: true } }))
+    api.mockResolvedValueOnce({ deleted: true, profileId: 'p-1', complete: false, left: ['their sharing log'] })
+    window.sessionStorage.setItem('opengym.cloud.delete-subject', 'u-1')
+    const server = { ...noServer(), configured: true, config: async () => ({ oidc: { deleteProfile: true, webOrigin: location.origin } }), forgetDeletedAccount: vi.fn(async () => {}) }
+    const note = { ...noNote(), beginDeletion: vi.fn(() => vi.fn()) }
+    await mount(c, { url: '/account?server-delete=ready', server, note })
+    await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+
+    expect(api).toHaveBeenCalledWith('/api/oidc/delete-profile', { method: 'POST', body: JSON.stringify({ subject: 'u-1', confirm: 'delete' }) })
+    expect(server.forgetDeletedAccount).toHaveBeenCalledWith('p-1')
+    expect(c.auth.signOut).toHaveBeenCalled()
+    expect(mode()).toBe('signin')
+    const said = $('[role="alert"]')?.textContent || ''
+    expect(said).toContain('did not finish')
+    expect(said).toContain('your sharing log could not be removed')
   })
 
   it('approving a sign-in to the app\'s server names who asks and sends the browser on', async () => {
