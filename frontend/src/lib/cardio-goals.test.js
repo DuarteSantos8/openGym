@@ -150,6 +150,28 @@ describe('the sums per week', () => {
       workouts: [{ d: '2026-11-05', start: t0, end: t0 + 15 * 60000, entries: [{ id: '1161', sets: [{ m: 5000, done: false }] }] }],
     }
     expect(cardioWeekTotals(undone, { today: '2026-11-06' }).at(-1).by.any).toBeUndefined()
+
+    const warmupOnlyLifting = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 30 * 60000, entries: [
+        { id: '0025', sets: [done({ w: 40, r: 5, phase: 'warmup' }), { w: 60, r: 5, done: false }] },
+        { id: '1161', sets: [done({ m: 5000, w: 0 })] },
+      ] }],
+    }
+    const nowWarmup = cardioWeekTotals(warmupOnlyLifting, { today: '2026-11-06' }).at(-1)
+    expect(nowWarmup.by.any).toEqual({ min: 0, km: 5, n: 1 })
+    expect(nowWarmup.by.row).toEqual({ min: 0, km: 5, n: 1 })
+
+    const undoneLifting = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 20 * 60000, entries: [
+        { id: '0025', sets: [{ w: 60, r: 5, done: false }] },
+        { id: '1161', sets: [done({ m: 5000, w: 0 })] },
+      ] }],
+    }
+    const nowUndoneLift = cardioWeekTotals(undoneLifting, { today: '2026-11-06' }).at(-1)
+    expect(nowUndoneLift.by.any).toEqual({ min: 20, km: 5, n: 1 })
+    expect(nowUndoneLift.by.row).toEqual({ min: 20, km: 5, n: 1 })
   })
 })
 

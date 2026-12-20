@@ -69,6 +69,7 @@ export function entryCardio(e) {
   return { min: cardioMinOf(e), km }
 }
 
+const hasAnyDone = e => (Array.isArray(e?.sets) ? e.sets : []).some(s => s && doneUnits(s))
 const hasDoneWork = e => (Array.isArray(e?.sets) ? e.sets : []).some(s => s && !isWarmupRow(s) && doneUnits(s))
 const isCardioEntry = (e, S) => exOf(S, e?.id)?.bp === 'cardio' || isCardio(e?.id)
 
@@ -97,10 +98,14 @@ export function cardioWeekTotals(S, { weeks = 8, today = todayISO() } = {}) {
     const kinds = new Set()
     let hasNonCardio = false, loggedMin = 0, counted = 0
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
-      if (!hasDoneWork(e)) continue
       const cardioEx = isCardioEntry(e, S)
       const { min, km } = entryCardio(e)
-      if (!cardioEx && !(min > 0) && !(km > 0)) { hasNonCardio = true; continue }
+      if (!cardioEx && !(min > 0) && !(km > 0)) {
+        // Count completed lifting warmups as non-cardio so the fallback never folds lifting time into cardio.
+        if (hasAnyDone(e)) hasNonCardio = true
+        continue
+      }
+      if (!hasDoneWork(e)) continue
       counted++
       loggedMin += min
       const kind = kindOfEntry(e, S)
