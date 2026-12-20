@@ -19,6 +19,7 @@
  * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
  * anything and writable by none, and the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
+import { settleVitals } from './sync-stamps.js';
 
 export const TOKEN_PREFIX = 'ogt_';
 export const TOKEN_LEVELS = ['off', 'view', 'apply'];
@@ -213,11 +214,17 @@ const writable = (k, scopes) => {
 /** The categories a key belongs to (for the sharing log), or []. */
 export const categoriesOf = k => (Array.isArray(keyClass(k)) ? keyClass(k) : []);
 
-/** The part of document `S` a token with `scopes` may read. A read-only setting rides along. */
-export function scopedState(S, scopes) {
+// Key `k` of a document as a token reads it at `now`: the vitals without the days past their 120
+// (sync-stamps.js settleVitals). A write drops those only when it comes, so an idle profile's stored
+// copy can still hold them; MCP's get_vitals leaves them out as well.
+const isoDay = t => new Date(t).toISOString().slice(0, 10);
+const asRead = (k, v, now) => (k === 'vitals' && v && typeof v === 'object' && !Array.isArray(v) ? settleVitals(v, isoDay(now)) : v);
+
+/** The part of document `S` a token with `scopes` may read at `now`. A read-only setting rides along. */
+export function scopedState(S, scopes, now = Date.now()) {
   const out = {};
   if (!S || typeof S !== 'object' || Array.isArray(S)) return out;
-  for (const [k, v] of Object.entries(S)) if (readable(k, scopes)) out[k] = v;
+  for (const [k, v] of Object.entries(S)) if (readable(k, scopes)) out[k] = asRead(k, v, now);
   return out;
 }
 
@@ -233,7 +240,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * could never have read, is refused. Bookkeeping keys are the server's and are ignored.
  * → { next, touched: [categories] }
  */
-export function mergeScoped(cur, sent, scopes) {
+export function mergeScoped(cur, sent, scopes, now = Date.now()) {
   if (!sent || typeof sent !== 'object' || Array.isArray(sent)) throw new ScopeError(400, 'bad-state', 'state must be an object');
   const base = cur && typeof cur === 'object' ? cur : {};
   const next = JSON.parse(JSON.stringify(base));
@@ -247,7 +254,8 @@ export function mergeScoped(cur, sent, scopes) {
       }
       continue;
     }
-    if (readable(k, scopes) && same(base[k], v)) continue;
+    // Sent back as read: as stored, or as scopedState gave it (read today, or before midnight).
+    if (readable(k, scopes) && (same(base[k], v) || same(asRead(k, base[k], now), v) || same(asRead(k, base[k], now - DAY), v))) continue;
     throw new ScopeError(403, 'scope', `this token may not change ${JSON.stringify(k).slice(0, 60)}`);
   }
   return { next, touched: [...touched] };

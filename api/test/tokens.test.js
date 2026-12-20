@@ -238,3 +238,20 @@ test('scopedState: vitals only with the vitals category, and never writable', ()
   // A level above view is capped: a token can never write vitals.
   assert.equal(cleanTokenScopes({ vitals: 'apply' }).vitals, 'view');
 });
+
+// The stored copy drops a day past the 120 only when the profile is written; a token's read leaves it
+// out at once, as MCP's get_vitals does, and the document read that way can be sent back unchanged.
+test('scopedState: a token never reads a vitals day past the 120, and may send the read back', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const S = { ...doc(), vitals: { '2026-08-01': { steps: 1, _ts: 3 }, '2026-12-14': { steps: 9000, _ts: 5 }, _clear: { _ts: 2 } } };
+  const scopes = { workouts: 'apply', vitals: 'view' };
+  const v = scopedState(S, scopes, now);
+  assert.deepEqual(v.vitals, { '2026-12-14': { steps: 9000, _ts: 5 }, _clear: { _ts: 2 } });
+  assert.doesNotThrow(() => mergeScoped(S, v, scopes, now));
+  // Read before midnight UTC, sent after it: still the document as read.
+  const edge = { ...S, vitals: { ...S.vitals, '2026-08-16': { steps: 2, _ts: 4 } } };
+  const late = scopedState(edge, scopes, Date.parse('2026-12-14T23:59:00Z'));
+  assert.ok('2026-08-16' in late.vitals);
+  assert.doesNotThrow(() => mergeScoped(edge, late, scopes, Date.parse('2026-12-15T00:01:00Z')));
+  assert.throws(() => mergeScoped(S, { ...v, vitals: { '2026-12-14': { steps: 1, _ts: 6 } } }, scopes, now), e => e instanceof ScopeError && e.status === 403);
+});
