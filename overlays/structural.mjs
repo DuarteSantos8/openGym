@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { Lang, parse } from '@ast-grep/napi'
 
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 24)
-export const grammarFor = path => path.endsWith('.ts') ? Lang.TypeScript : Lang.JavaScript
+export const grammarFor = path => path.endsWith('.html') ? Lang.Html : path.endsWith('.ts') ? Lang.TypeScript : Lang.JavaScript
 
 export function syntax(path, source) {
   const root = parse(grammarFor(path), source).root()

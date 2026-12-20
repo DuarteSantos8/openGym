@@ -1,1 +1,91 @@
-{}
+{
+  "frontend/index.html": [
+    {
+      "scope": "element:32a33be7f346772ddcbceaaa",
+      "parent": "script_element",
+      "old": [
+        "2f2639bab8c6e65d79e72528"
+      ],
+      "text": "\n  // Set direction before first paint so an RTL profile never flashes as LTR.\n  // The app re-applies this on every language change (lib/i18n.js setLang).\n  // i18n-core RTL_LANGS is the runtime source of truth — keep this list in sync.\n  try {\n    var s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}');\n    var browserLang = (navigator.language || '').slice(0, 2).toLowerCase().replace('iw', 'he');\n    var l = s.lang || (browserLang === 'ar' || browserLang === 'fa' || browserLang === 'he' ? browserLang : 'en');\n    document.documentElement.lang = l;\n    document.documentElement.dir = l === 'ar' || l === 'fa' || l === 'he' ? 'rtl' : 'ltr';\n  } catch (e) {}\n  // Boot watchdog. A chunk this browser cannot parse (1.4.2's regex lookbehind on iOS 15.5 to\n  // 16.3) kills the module graph before any of the app runs, and the logo lifted forever. Here,\n  // outside the bundle and in plain old syntax, so it still runs then: a script that fails to\n  // load or parse, or no app after 10 s, puts the reason and a Reload button where the logo was.\n  // English only, as the packs are in the bundle that did not load. lib/boot.js removes #boot\n  // (message included) once the app draws, so a slow start that gets there still gets there.\n  (function () {\n    var shown = false, last = '';\n    // A module request cannot show an Access login. Retry as a real navigation\n    // once, keeping the route and bounding retries even without sessionStorage.\n    function retry() {\n      var url = new URL(location.href);\n      url.searchParams.set('gymRetry', String(Date.now()));\n      location.replace(url.href);\n    }\n    function fail(title, detail, script) {\n      var b = document.getElementById('boot');\n      // Too early for the boot screen (a script in <head>): say it once the page is there.\n      if (!b && document.readyState === 'loading') return document.addEventListener('DOMContentLoaded', function () { fail(title, detail, script); });\n      if (shown || !b || b.getAttribute('data-leaving')) return;\n      shown = true;\n      if (script && navigator.onLine !== false && !new URL(location.href).searchParams.has('gymRetry')) return retry();\n      b.className = 'fail';\n      b.removeAttribute('aria-hidden');\n      b.setAttribute('role', 'alert');\n      b.setAttribute('dir', 'ltr');\n      b.innerHTML = '';\n      var box = document.createElement('div'), h = document.createElement('p'), p = document.createElement('p');\n      h.className = 'h';\n      h.textContent = title;\n      p.textContent = 'Reloading often helps. If it keeps happening, please send us this:';\n      var c = document.createElement('code');\n      c.textContent = (detail || 'No error, it just never finished loading.') + ' (' + navigator.userAgent + ')';\n      var r = document.createElement('button');\n      r.type = 'button';\n      r.textContent = 'Reload';\n      r.onclick = script ? retry : function () { location.reload(); };\n      box.appendChild(h); box.appendChild(p); box.appendChild(c); box.appendChild(r);\n      b.appendChild(box);\n    }\n    window.addEventListener('error', function (e) {\n      var t = e && e.target;\n      if (t && t.tagName === 'SCRIPT') return fail('openGym could not start on this browser.', 'Could not load ' + (t.src || 'a script'), t.type === 'module' && /\\/assets\\/index-/.test(t.src));\n      if (!e || !e.message) return;\n      last = e.message + (e.filename ? ' at ' + e.filename.split('/').pop() + ':' + e.lineno : '');\n      if (/SyntaxError|Unexpected|Invalid regular expression/i.test(e.message)) fail('openGym could not start on this browser.', last);\n    }, true);\n    window.addEventListener('unhandledrejection', function (e) {\n      var r = e && e.reason;\n      if (r) last = String((r && r.message) || r);\n    });\n    setTimeout(function () {\n      fail(last ? 'openGym could not start on this browser.' : 'openGym is taking too long to start.', last);\n    }, 10000);\n  })();\n"
+    }
+  ],
+  "frontend/public/sw.js": [
+    {
+      "scope": "lexical_declaration:cacheFirst",
+      "parent": "call_expression",
+      "old": [
+        "5a45590f8f8666835b788170",
+        "38efd9a76ebce072b4704cea"
+      ],
+      "text": "caches.match(e.request, { ignoreSearch: true }).catch(() => undefined)",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'fetch'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n\n  // Let the browser follow the login redirect even on a slow connection.\n  if (e.request.mode === 'navigate' && url.searchParams.has('gymRetry')) return\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "5d155c2e4976f5795e15d5e4",
+      "after": "12be436f0b815f1c41ef3911"
+    }
+  ],
+  "frontend/src/lib/boot.js": [
+    {
+      "scope": "export_statement:hideBoot",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n  const url = new URL(location.href)\n  if (url.searchParams.has('gymRetry')) {\n    url.searchParams.delete('gymRetry')\n    history.replaceState(history.state, '', url.href)\n  }\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "885fe914e4abefd4259a8423",
+      "after": "1840fd31605e82afe3f32620"
+    }
+  ],
+  "frontend/src/lib/boot-watchdog.test.js": [
+    {
+      "scope": null,
+      "parent": "program",
+      "old": [],
+      "text": "\n\nlet page\n",
+      "leading": true,
+      "trailing": true,
+      "before": "53b2f33871afb3522505c5c2",
+      "after": "f07b7770ac93723840b62ed9"
+    },
+    {
+      "scope": "expression_statement:1d602bff2992a2babcffb751",
+      "parent": "statement_block",
+      "old": [
+        "50eab00efb0404cdadd47e99"
+      ],
+      "text": "\n  page = { href: 'https://gym.test/?plan=1#today', replace: vi.fn() }\n  for (const body of inline) new Function('location', body)(page)\n",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'boot watchdog'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n\n  it('retries a failed entry module once and keeps manual recovery available', () => {\n    const onError = added.find(([type]) => type === 'error')[1]\n    const event = { target: { tagName: 'SCRIPT', type: 'module', src: 'https://gym.test/assets/index-B93PyrcZ.js' } }\n    onError(event)\n    expect(page.replace).toHaveBeenCalledWith(expect.stringMatching(/plan=1&gymRetry=\\d+#today$/))\n    page.href = page.replace.mock.calls[0][0]\n    for (const body of inline) new Function('location', body)(page)\n    added.filter(([type]) => type === 'error').at(-1)[1](event)\n    expect(page.replace).toHaveBeenCalledTimes(1)\n    boot().querySelector('button').click()\n    expect(page.replace).toHaveBeenCalledTimes(2)\n  })\n\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "b46291fd23ee910fc9519497",
+      "after": "121f93ce43f54096f11106d8"
+    }
+  ],
+  "frontend/src/lib/sw-offline-launch.test.js": [
+    {
+      "scope": "expression_statement:'service worker offline cold-launch (issue #274)'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n  it('leaves recovery navigation to the browser so Access can redirect', () => {\n    const { listeners } = loadServiceWorker({ fetchImpl: deadRadio })\n    const e = makeFetchEvent('https://gym.example/?gymRetry=123')\n    listeners.fetch(e)\n    expect(e.response).toBeUndefined()\n  })\n\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "c0afa4c3cab4cd5ff24b55ca"
+    }
+  ]
+}

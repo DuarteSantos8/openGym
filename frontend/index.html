@@ -22,12 +22,20 @@
   // (message included) once the app draws, so a slow start that gets there still gets there.
   (function () {
     var shown = false, last = '';
-    function fail(title, detail) {
+    // A module request cannot show an Access login. Retry as a real navigation
+    // once, keeping the route and bounding retries even without sessionStorage.
+    function retry() {
+      var url = new URL(location.href);
+      url.searchParams.set('gymRetry', String(Date.now()));
+      location.replace(url.href);
+    }
+    function fail(title, detail, script) {
       var b = document.getElementById('boot');
       // Too early for the boot screen (a script in <head>): say it once the page is there.
-      if (!b && document.readyState === 'loading') return document.addEventListener('DOMContentLoaded', function () { fail(title, detail); });
+      if (!b && document.readyState === 'loading') return document.addEventListener('DOMContentLoaded', function () { fail(title, detail, script); });
       if (shown || !b || b.getAttribute('data-leaving')) return;
       shown = true;
+      if (script && navigator.onLine !== false && !new URL(location.href).searchParams.has('gymRetry')) return retry();
       b.className = 'fail';
       b.removeAttribute('aria-hidden');
       b.setAttribute('role', 'alert');
@@ -42,13 +50,13 @@
       var r = document.createElement('button');
       r.type = 'button';
       r.textContent = 'Reload';
-      r.onclick = function () { location.reload(); };
+      r.onclick = script ? retry : function () { location.reload(); };
       box.appendChild(h); box.appendChild(p); box.appendChild(c); box.appendChild(r);
       b.appendChild(box);
     }
     window.addEventListener('error', function (e) {
       var t = e && e.target;
-      if (t && t.tagName === 'SCRIPT') return fail('openGym could not start on this browser.', 'Could not load ' + (t.src || 'a script'));
+      if (t && t.tagName === 'SCRIPT') return fail('openGym could not start on this browser.', 'Could not load ' + (t.src || 'a script'), t.type === 'module' && /\/assets\/index-/.test(t.src));
       if (!e || !e.message) return;
       last = e.message + (e.filename ? ' at ' + e.filename.split('/').pop() + ':' + e.lineno : '');
       if (/SyntaxError|Unexpected|Invalid regular expression/i.test(e.message)) fail('openGym could not start on this browser.', last);
