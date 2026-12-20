@@ -51,10 +51,13 @@ enum ServerIdentity {
         }
 
         fileprivate func chain(_ origin: String) throws -> [SecCertificate]? {
+            // Keychain can block. Validate even a missing binding after the read so
+            // a concurrent removal can't turn a pending request into plain HTTPS.
+            let chain = try ServerIdentity.chain(origin)
             Self.lock.lock()
             defer { Self.lock.unlock() }
             guard !revoked else { throw Failure.unavailable }
-            return try ServerIdentity.chain(origin)
+            return chain
         }
 
         fileprivate func track(_ task: URLSessionTask) {

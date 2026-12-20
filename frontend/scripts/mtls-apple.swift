@@ -5,6 +5,8 @@ import Security
 // Model only the OS identity store. Do not query or change the developer's Keychain.
 private var identities: [SecIdentity] = []
 private var binding: Data?
+private let reading = DispatchSemaphore(value: 0)
+private let releaseRead = DispatchSemaphore(value: 0)
 func SecItemDelete(_ query: CFDictionary) -> OSStatus {
     binding = nil
     return errSecSuccess
@@ -12,6 +14,11 @@ func SecItemDelete(_ query: CFDictionary) -> OSStatus {
 
 func SecItemCopyMatching(_ query: CFDictionary, _ result: UnsafeMutablePointer<CFTypeRef?>) -> OSStatus {
     if (query as NSDictionary)[kSecReturnData] != nil {
+        if (query as NSDictionary)[kSecAttrAccount] as? String == "slow.test:443" {
+            reading.signal()
+            precondition(releaseRead.wait(timeout: .now() + 5) == .success)
+            return errSecItemNotFound
+        }
         guard let binding else { return errSecItemNotFound }
         result.pointee = binding as CFData
         return errSecSuccess
@@ -52,6 +59,29 @@ private final class LabTrust: NSObject, URLSessionTaskDelegate, @unchecked Senda
 
 @main
 struct AppleCredentialCheck {
+    static func checkSlowRead() {
+        let cancelled = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            do {
+                let session = try IdentitySession.background(URL(string: "https://slow.test")!, config: .ephemeral)
+                session.invalidateAndCancel()
+                preconditionFailure("A revoked lookup returned an unauthenticated session")
+            } catch ServerIdentity.Failure.unavailable { cancelled.signal() }
+            catch { preconditionFailure("Unexpected lookup error: \(error)") }
+        }
+        precondition(reading.wait(timeout: .now() + 2) == .success)
+        let ready = DispatchSemaphore(value: 0)
+        DispatchQueue.global().async {
+            let other = try! IdentitySession.background(URL(string: "https://slow.test:8443")!, config: .ephemeral)
+            other.invalidateAndCancel()
+            ready.signal()
+        }
+        precondition(ready.wait(timeout: .now() + 2) == .success, "A slow Keychain read blocked another port")
+        try! ServerIdentity.clear("slow.test:443")
+        releaseRead.signal()
+        precondition(cancelled.wait(timeout: .now() + 2) == .success)
+    }
+
     static func checkUpload() throws {
         var upload: IdentityUpload? = IdentityUpload()
         let url = upload!.url
@@ -65,6 +95,7 @@ struct AppleCredentialCheck {
     }
 
     static func main() async throws {
+        checkSlowRead()
         try checkUpload()
         let bytes = try Data(contentsOf: URL(fileURLWithPath: "phone.p12"))
         var items: CFArray?
