@@ -99,3 +99,29 @@ it('imports and tests before pairing, shows expiry and unbinds without entering 
     vi.unstubAllGlobals()
   }
 })
+
+it('formats expiry in the selected language even when the device uses another date order', async () => {
+  const { setLang } = await import('../lib/i18n.js')
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  phone.selected = true
+  vi.useFakeTimers({ toFake: ['Date'] }).setSystemTime(new Date(2035, 0, 1))
+  phone.expires = new Date(2035, 3, 5).getTime()
+  try {
+    await setLang('de')
+    await act(async () => root.render(<ClientCertificate server="https://gym.test" />))
+    expect(host.textContent).toContain('Gültig bis 5.4.2035')
+    expect(host.textContent).not.toContain('⚠')
+    await setLang('en')
+    await act(async () => root.render(<ClientCertificate server="https://gym.test" />))
+    expect(host.textContent).toContain('Valid until 05/04/2035')
+  } finally {
+    await act(async () => root.unmount())
+    vi.useRealTimers()
+    await setLang('en')
+    delete phone.expires
+    phone.selected = false
+    vi.unstubAllGlobals()
+  }
+})

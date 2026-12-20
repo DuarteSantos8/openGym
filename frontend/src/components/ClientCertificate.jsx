@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { t } from '../lib/i18n.js'
+import { dateLocale, t } from '../lib/i18n.js'
 import { testClientCertificate } from '../lib/api.js'
 import { certificateError, certificates, systemPicker, usesCertificate } from '../lib/client-certificate.js'
 import { Button } from './ui.jsx'
@@ -66,7 +66,7 @@ export default function ClientCertificate({ server, close, onChange }) {
       {info?.subject && <strong>{info.subject}</strong>}
       {info?.issuer && <div>{t('Issued by {0}', info.issuer)}</div>}
       {info?.expires != null && <div style={{ color: warning ? 'var(--red)' : undefined }}>
-        {warning && '⚠ '}{t('Valid until {0}', new Date(info.expires).toLocaleDateString())}
+        {warning && '⚠ '}{t('Valid until {0}', new Date(info.expires).toLocaleDateString(dateLocale()))}
       </div>}
       {problem && <div role="alert">{certificateError(problem).message}</div>}
       {message && <div role="status">{message}</div>}
