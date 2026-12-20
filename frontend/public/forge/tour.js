@@ -88,6 +88,10 @@ function reset() {
   // apart changes the page's shape, and the shape is what the portrait and the height
   // queries watch. The restore belongs to the flight that is being built, so a rebuild that
   // is nested inside this one must not take it away.
+  //
+  // The ownership of the restore is the question of who may take the pending restore away.
+  // It is not the question of whether a flight is coming back: that question is asked below,
+  // on its own terms.
   const owns=restore===null
   if(owns) restore=was
   dispose()
@@ -96,8 +100,14 @@ function reset() {
   // a flight any more: it is cleared.
   if (reduce.matches || motionDisabled() || navigator.connection?.saveData ||
       !('inert' in HTMLElement.prototype)) {
-    // A restore that belongs to a rebuild that is still running is not this one's to clear.
-    if(owns){ restore=null; place=null }
+    // The flight is gone for good, so the place goes with it — whatever rebuild left a
+    // pending restore behind. The pending restore would bring the reader back to a scene
+    // that no flight is coming back to, and the ordinary page has taken over: the reader's
+    // scroll is theirs now. A rebuild that cannot run right now is not a flight that is gone
+    // for good: the height can come back, and the reader is entitled to the place they were
+    // on. That is why the two kinds are asked apart here, and not by the ownership.
+    restore=null
+    place=null
     return
   }
   // The flight cannot run right now, but it can: the viewport is too short, or the page is not
@@ -116,6 +126,11 @@ function reset() {
   // browser sends that click after the release, and a drag that ends on the button is not an
   // activation. It does not outlive the gesture either: the reader's next press takes it away.
   let press=null, dragged=false
+  // The gesture that made the drag ended on the button. The browser sends the click that
+  // belongs to that gesture after the release, and the focus that comes with the release
+  // arrives before that click. The focus is not the reader's own: it is part of the gesture,
+  // and it must not take the drag flag away from the click that is still coming.
+  let landed=false
   // The button's own activation by the keyboard: the browser sends the click, and it is the
   // reader's, and not the tail of a drag.
   let keyed=false
@@ -236,6 +251,8 @@ function reset() {
     // gesture, and the reader's next activation is their own.
     const wasDrag=dragged
     dragged=false
+    // The click that belongs to the gesture has been handled: the gesture is over.
+    landed=false
     const wasKey=keyed
     keyed=false
     if(wasDrag && !wasKey) return
@@ -284,7 +301,16 @@ function reset() {
       // The attempt this flight is on. A rejection from an older attempt must not take the
       // flight down: the reader is watching the newer one.
       const live=++attempt
-      film.play().catch(()=>{if(!events.signal.aborted && live===attempt && playing) dispose()})
+      film.play().catch(()=>{
+        if(events.signal.aborted || live!==attempt || !playing) return
+        // The browser refused to play: the flight is gone for good, and the place it was
+        // remembering is not waiting for a flight any more. The ordinary page takes over,
+        // and the reader's scroll is theirs now: a flight that comes later must not pull
+        // them back to a place they have moved on from.
+        restore=null
+        place=null
+        dispose()
+      })
     }
     if(film.seeking || Math.abs(film.currentTime-time)>.018){
       // The media is not settled where the reader left the flight: the playback waits for the
@@ -406,6 +432,7 @@ function reset() {
     dragged=false
     keyed=false
     cancelClick=false
+    landed=false
   }
   on(window,'pointerdown',start)
   on(window,'touchstart',start)
@@ -439,6 +466,11 @@ function reset() {
     // finger's release does not end this press.
     if(!who(e).some(id=>press.ids.has(id))) return
     press=null
+    // The release is on the button: the browser sends the click that belongs to this
+    // gesture, and the focus that comes with the release does not end the drag. A release
+    // anywhere else sends no click, and the focus that an assistive technology moves to the
+    // button afterwards is the reader's own.
+    landed=e.target===button
   }
   on(window,'pointerup',end)
   on(window,'touchend',end)
@@ -451,6 +483,7 @@ function reset() {
     // The gesture was taken over: the browser sends no click, and the flag does not outlive
     // the gesture.
     dragged=false
+    landed=false
     pause()
   }
   on(window,'pointercancel',cancel)
@@ -462,10 +495,13 @@ function reset() {
   // The button's own activation by the keyboard: the browser sends the click, and it is the
   // reader's, and not the tail of a drag.
   on(button,'keydown',e=>{ if(activationKeys.includes(e.key)) keyed=true })
-  // The reader's focus is on the button: the drag that came before is over. An assistive
-  // technology that moves the focus to the button and then activates it is the reader's own
-  // activation, and the flag of a drag that ended without a click must not swallow it.
-  on(button,'focusin',()=>{dragged=false})
+  // The reader's focus is on the button. A focus that arrives between the release and the
+  // click that belongs to the gesture does not end the drag: on touch the focus comes with
+  // the release, before the click, and a drag that still produces a click must not be taken
+  // for an activation. A focus that comes on its own — an assistive technology that moves
+  // the focus to the button and then activates it — is the reader's own activation, and the
+  // flag of a drag that ended without a click must not swallow it.
+  on(button,'focusin',()=>{ if(!landed) dragged=false })
   on(window,'scroll',()=>{
     // The flight drives the page while it plays, so its own scroll is expected. A scroll that
     // is not the one it asked for is the reader's, and the flight lets go of the page.
@@ -504,9 +540,11 @@ function reset() {
     film.load()
     // The status goes with the flight: a word about a flight that is not there is a lie.
     status('')
-    // The place the reader was on goes with the flight: only a flight that is running has a
-    // place. The rebuild that asked for this flight has already taken the place with it, so a
-    // second rebuild — a turn of the phone asks for two — still knows where the reader was.
+    // The place the reader was on stays with the rebuild that asked for this flight: the
+    // rebuild has already taken the place with it, so a second rebuild — a turn of the phone
+    // asks for two — still knows where the reader was. A flight that is gone for good clears
+    // the place itself, before it comes apart: the ordinary page has taken over, and the
+    // reader's scroll is theirs now.
   }
   // The media failed: the flight is gone for good, and the scene it was remembering is not
   // waiting for a flight any more. A flight that comes later must not pull the reader back

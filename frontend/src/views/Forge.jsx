@@ -102,8 +102,13 @@ function Film({ base, frame }) {
         // path has: the media clock has to move.
         clock = el.currentTime
         since = performance.now()
-        // The watchdog has a loop of its own: the tween can be over while the last seek is
-        // still pending, and the station would wait over the still frame for ever.
+        // The tween is over. Its last write is the one that counts, and a media that was
+        // seeking when the tween finished did not take it: the target is asked for again
+        // when that seek lands.
+        let done = false
+        // The target has been asked for once more. A media that lands short of it again is
+        // not going anywhere, and the watchdog is the one that says so.
+        let asked = false
         const watchSeek = () => {
           if (disposed) return
           // The gap since the last frame is not stall time: the tab may have been in the
@@ -114,6 +119,15 @@ function Film({ base, frame }) {
           // target while the seek is still in flight means the request was made, not that it
           // was honoured, and the frame under the station is still the one it came from.
           if (!el.seeking && Math.abs(el.currentTime - target) < .018) return
+          // The seek landed short of the target: the tween finished while the media was
+          // seeking, so the target was never written. The final destination is kept, and the
+          // rest of the distance is asked for now. The watchdog keeps running while the
+          // retry is in flight: a retry that never lands is a media that is not going
+          // anywhere, and the station falls back to the still frame.
+          if (done && !asked && !el.seeking) {
+            asked = true
+            el.currentTime = target
+          }
           // The seek is still pending, so the watchdog keeps running: a seek that never
           // lands is the media that is not going anywhere, and the station falls back to the
           // still frame.
@@ -131,8 +145,10 @@ function Film({ base, frame }) {
             if (!el.seeking && Math.abs(el.currentTime - camera.time) > .016) el.currentTime = camera.time
           },
           // The last write only counts when the media is taking it: a media that is stuck in
-          // a pending seek does not move because the script says so.
-          onComplete() { if (!el.seeking) el.currentTime = target },
+          // a pending seek does not move because the script says so. A media that is still
+          // seeking when the tween is over is asked for the target again when the seek
+          // lands.
+          onComplete() { done = true; if (!el.seeking) el.currentTime = target },
         })
       }
       if (target < camera.time) return scrub()

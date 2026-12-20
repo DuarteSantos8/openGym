@@ -537,6 +537,50 @@ describe('a flight that is built again', () => {
     }
   })
 
+  it('a playback that starts late keeps following the media', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    await settle(4.65)
+    expect(position()).toBeCloseTo(4.65, 3)
+    // The media is not settled where the reader left the flight: the press waits for the
+    // seek to land before the playback starts.
+    time = 1
+    const started = []
+    let ticker = null
+    video.play = () => {
+      started.push(time)
+      ticker = setInterval(() => { time += .05 }, 50)
+      return Promise.resolve()
+    }
+    try {
+      document.querySelector('header button').click()
+      expect(started).toEqual([])
+      // The settle takes longer than the stall timeout: the flight stops with a word about
+      // it, and the frame loop stops with it.
+      await new Promise(resolve => setTimeout(resolve, 3400))
+      expect(document.querySelector('.flight-status')).toBeTruthy()
+      // The seek lands late, and the reader's press still starts the flight.
+      video.dispatchEvent(new Event('seeked'))
+      expect(started.length).toBe(1)
+      // The published travel is the media's own clock: the flight follows the media while the
+      // playback runs, and a frame that is not asked for is a flight that does not move.
+      await vi.waitFor(() => expect(position()).toBeCloseTo(time, 0), { timeout: 4000, interval: 20 })
+      const followed = position()
+      // And it keeps moving with it.
+      await new Promise(resolve => setTimeout(resolve, 400))
+      expect(position()).toBeGreaterThan(followed)
+    } finally {
+      clearInterval(ticker)
+    }
+  })
+
   it('a flight that stopped on its own does not start again after the reader scrolls', async () => {
     const video = fly()
     Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
@@ -780,5 +824,83 @@ describe('a flight that is built again', () => {
     await new Promise(resolve => setTimeout(resolve, 500))
     expect(document.querySelector('.flight-status')).toBeFalsy()
     expect(document.querySelector('header button').textContent).toBe('Pause')
+  })
+})
+
+// The places the flight leaves behind, and the flag that belongs to a gesture. A flight that
+// is gone for good leaves nothing behind: the ordinary page has taken over, and the reader's
+// scroll is theirs now.
+describe('a flight that is gone for good', () => {
+  it('a refused playback leaves no place behind', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    await settle(4.65)
+    expect(position()).toBeCloseTo(4.65, 3)
+    // The browser refuses to play: the flight is gone for good, and the ordinary page takes
+    // over.
+    video.play = () => Promise.reject(new Error('NotAllowedError'))
+    document.querySelector('header button').click()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(document.querySelector('video')).toBeNull()
+    // The reader scrolls on the ordinary page.
+    scrollTo(0, 0)
+    // The flight is built again, and the media is announced ready.
+    window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }))
+    engage()
+    // The reader is where the ordinary page left them, and not pulled back to a place the
+    // flight never came back to.
+    expect(scrollY).toBeCloseTo(0, 5)
+  })
+
+  it('a short viewport does not leave a restore behind', async () => {
+    fly()
+    await settle(4.65)
+    expect(position()).toBeCloseTo(4.65, 3)
+    // The viewport is too short for the flight: the flight cannot run right now, but it can.
+    const real = window.matchMedia
+    window.matchMedia = query => query === '(min-height:340px)'
+      ? { media: query, get matches() { return false }, addListener() {}, removeListener() {} }
+      : real(query)
+    for (const fn of queries.get('(min-height:340px)') || []) fn({ matches: false })
+    window.matchMedia = real
+    // The flight is gone, and the page under it is shorter: the browser clamps the scroll the
+    // reader was on.
+    expect(document.querySelector('video')).toBeNull()
+    scrollTo(0, 0)
+    // The motion is turned off: the flight is taken away for good, and the place it was
+    // remembering is not waiting for a flight any more.
+    localStorage.setItem('iv_forge_static', '1')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'iv_forge_static', newValue: '1' }))
+    expect(document.querySelector('video')).toBeNull()
+    // The motion comes back: the flight is built again, and the media is announced ready.
+    localStorage.removeItem('iv_forge_static')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'iv_forge_static', newValue: null }))
+    engage()
+    // The reader is where the ordinary page left them, and not pulled back to a place the
+    // flight never came back to.
+    expect(scrollY).toBeCloseTo(0, 5)
+  })
+})
+
+// The drag flag belongs to the gesture that made it, and the click that comes with the
+// gesture is the gesture's own.
+describe('the drag and the click that belongs to it', () => {
+  it('a drag that ends on the button is not an activation after the focus arrives', () => {
+    fly()
+    const play = document.querySelector('header button')
+    play.click()
+    expect(play.textContent).toBe('Pause')
+    // The press starts on the button and moves: it is a drag, and the reader is scrolling.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    expect(play.textContent).toBe('Play tour')
+    // The reader lets go of the button on the button: the browser sends the click that
+    // belongs to that gesture.
+    play.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    // The focus comes with the release, before the click: on touch it does.
+    play.dispatchEvent(new Event('focusin'))
+    play.click()
+    // The release is not an activation: the flight the drag paused stays paused.
+    expect(play.textContent).toBe('Play tour')
   })
 })

@@ -5,6 +5,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
+import { filmPosition } from '../lib/forge.js'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../components/StartSheets.jsx', () => ({ startPickerSheet: vi.fn() }))
@@ -221,5 +222,31 @@ describe('the film of the Forge', () => {
       globalThis.cancelAnimationFrame = realCancel
       Object.defineProperty(document, 'hidden', { value: false, configurable: true })
     }
+  })
+
+  it('a reverse seek that lands short of the target is asked for again', async () => {
+    mount()
+    const video = film()
+    // The film is ahead of the frame of the station, so the station has to move it back.
+    video.currentTime = 5
+    // The media is decoding: it reports that it is seeking for a while, and the writes the
+    // tween makes do not take.
+    const until = performance.now() + 1500
+    Object.defineProperty(video, 'seeking', { get: () => performance.now() < until, configurable: true })
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The tween is still running and the media is not taking its writes: the film is still
+    // on the frame it came from.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1200)) })
+    expect(video.currentTime).toBeCloseTo(5, 1)
+    // The seek lands short of the target: the tween finished while the media was seeking, so
+    // the target was never written. The station asks for the rest of the distance instead of
+    // waiting for ever over the frame it came from.
+    const target = filmPosition(.36) * (10 - .045)
+    await vi.waitFor(() => expect(video.currentTime).toBeCloseTo(target, 1), { timeout: 5000, interval: 50 })
+    // The film is still there: the station arrived, and it did not fall back to the still
+    // frame.
+    expect(host.querySelector('video')).toBe(video)
+    expect(host.querySelector('img')).toBeTruthy()
   })
 })
