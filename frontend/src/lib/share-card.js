@@ -10,7 +10,7 @@
 // GPS. Catalogue stills and animations never go on a card (licence, NOTICE.md): nothing here
 // knows where they live, and the photo slot only takes what the sheet decoded from the owner's
 // file.
-import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.js'
+import { sessionSections, workoutVolume, volumeSummary, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.js'
 import { EXIDX } from './exercises.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.js'
 import { bestSetOf } from './onerm.js'
@@ -120,7 +120,7 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
   const records = lifts.filter(l => l.pr).length
   const stats = [
     ...(ms >= 60000 ? [{ id: 'duration', label: t('Duration'), value: fmtDur(ms) }] : []),
-    { id: 'volume', label: t('Volume'), value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
+    { id: 'volume', label: t('Volume'), value: fmtVol(warmups && !volumeSummary(w) ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
     { id: 'sets', label: t('Sets'), value: fmtNum(lifts.reduce((n, l) => n + l.sets, 0)) },
     { id: 'prs', label: t('PRs'), value: records ? fmtNum(records) : '–', ...(records ? { icon: 'trophy' } : {}) },
     ...(hr ? [{ id: 'hr', label: t('Heart rate'), value: t('{0} bpm', hr.avg), icon: 'heart' }] : []),

@@ -44,7 +44,8 @@ function cloudPreview(origin, folder) {
   const port = Number(new URL(origin).port)
   const outDir = `dist-cloud/${folder}`
   return {
-    command: `npx vite build --outDir ${outDir} --emptyOutDir --logLevel error && npx vite preview --outDir ${outDir} --host 127.0.0.1 --port ${port} --strictPort`,
+    // Vite's preview lock is per project, even for distinct output directories and ports.
+    command: `npx vite build --outDir ${outDir} --emptyOutDir --logLevel error && npx vite preview --outDir ${outDir} --host 127.0.0.1 --port ${port} --strictPort --bypass-lock`,
     port, reuseExistingServer: false, timeout: 300_000,
     env: { ...CLOUD_ENV, NODE_ENV: 'production' },
   }

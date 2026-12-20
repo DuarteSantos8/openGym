@@ -28,6 +28,18 @@ it.each(['0', '24000'])('keeps every local project on its own servers with offse
   }
 })
 
+it('allows only the separate Cloud previews to coexist with the default Vite preview', async () => {
+  const { webServer: [, web, chromium, webkit] } = await config('0')
+  expect(web.command).not.toContain('--bypass-lock')
+  for (const [server, folder] of [[chromium, 'chromium'], [webkit, 'webkit']]) {
+    const [build, preview] = server.command.split(' && ')
+    expect(build).not.toContain('--bypass-lock')
+    expect(preview).toContain(`--outDir dist-cloud/${folder}`)
+    expect(preview).toContain('--host 127.0.0.1')
+    expect(preview).toContain('--bypass-lock')
+  }
+})
+
 it('rejects an offset which would put a preview outside the port range', async () => {
   await expect(config('62000')).rejects.toThrow('E2E_PORT_OFFSET')
 })

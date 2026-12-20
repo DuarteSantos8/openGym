@@ -9,7 +9,7 @@
 //   drawWorkoutCard   — paints a layout onto a 2D canvas context
 // Nothing here stores anything; the workout is read, never written. No exercise picture is ever
 // on the card: the body map is the app's own drawing, the logo is the official lockup (card-draw.js drawBrand).
-import { sessionSections, workoutVolume, workoutDuration, workoutDay, doneUnits } from './history.js'
+import { sessionSections, workoutVolume, volumeSummary, workoutDuration, workoutDay, doneUnits } from './history.js'
 import { EXIDX } from './exercises.js'
 import { isWarmupRow } from './workout-model.js'
 import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.js'
@@ -61,7 +61,7 @@ export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0,
     // Imported history has no clock: an unknown duration is left out rather than shown as 0.
     stats: [
       ...(ms >= 60000 ? [{ label: t('Duration'), value: fmtDur(ms) }] : []),
-      { label: t('Volume'), value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
+      { label: t('Volume'), value: fmtVol(warmups && !volumeSummary(w) ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
       { label: t('Sets'), value: fmtNum(sets) },
       // The trophy is drawn (layoutWorkoutCard), not the system's emoji: it takes the card's accent.
       { label: t('PRs'), value: records.length ? fmtNum(records.length) : '–', ...(records.length ? { icon: 'trophy' } : {}) },

@@ -160,8 +160,22 @@ export function convertStateUnit(S, to) {
   // sets, so they must move with the sets or show kg totals under an lb label (QA C11). The
   // volume is re-added from the converted sets, so it agrees with the set list to the number.
   const convSession = s => {
-    const out = { ...s, entries: (s.entries || []).map(convEntry) }
+    const out = { ...s }
     if (out.bw != null) out.bw = bw(out.bw)
+    // A row without entries but with a saved volume is a summary: an old backup's day total, or a
+    // workout whose sets are gone (an older client's unit switch, a backup's broken entries). Its
+    // number is all there is, so it moves with the unit. History and backups require an array,
+    // and an ordinary empty workout keeps zero volume.
+    const empty = Array.isArray(out.entries) && out.entries.length === 0
+    if (out.entries == null || (empty && (out.volumeOnly === true || Number(out.vol) > 0))) {
+      out.entries = []
+      if (out.vol != null && out.vol !== '' && Number.isFinite(Number(out.vol))) {
+        out.volumeOnly = true
+        out.vol = convertExact(out.vol, from, to)
+      }
+      return out
+    }
+    out.entries = list(out.entries).map(convEntry)
     if (Number.isFinite(out.vol)) out.vol = workoutVolume({ entries: out.entries.filter(e => Array.isArray(e?.sets)) })
     return out
   }

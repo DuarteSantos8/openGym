@@ -4,17 +4,35 @@
 // wrong" until the profile was reset. The import drops what cannot be a row and keeps the rest:
 // a backup with one bad line still brings everything else back.
 //
-// Only the shape is checked here, never the numbers: a set of 1,000,000 reps is the person's own.
+// Set values are not capped: a set of 1,000,000 reps is the person's own.
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const rows = (list, ok = isObj) => (Array.isArray(list) ? list.filter(ok) : [])
 
+// A legacy summary has no sets to validate, so require identity, calendar day and volume. An
+// emptied entry list with a positive volume is one too (an older client's unit switch kept the
+// number but not the sets); a row already marked needs nothing.
+function legacySummary(w) {
+  if (!isObj(w) || typeof w.id !== 'string' || !w.id.trim()) return false
+  const emptied = Array.isArray(w.entries) && w.entries.length === 0 && w.volumeOnly !== true
+  if (w.entries != null && !emptied) return false
+  if (typeof w.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d)) return false
+  const day = Date.parse(w.d)
+  if (!Number.isFinite(day) || new Date(day).toISOString().slice(0, 10) !== w.d) return false
+  const vol = typeof w.vol === 'string' && w.vol.trim() ? Number(w.vol) : w.vol
+  return Number.isFinite(vol) && (emptied ? vol > 0 : vol >= 0)
+}
+
 /**
- * `state` with the rows no reader can use taken out. Returns { state, dropped }: the same object
- * when nothing had to go (dropped 0), a shallow copy with cleaned lists otherwise.
+ * `state` with unreadable rows removed and legacy summaries made safe for array readers.
+ * Returns { state, dropped }, keeping the original object when no changes are needed.
  */
 export function dropBrokenRows(state) {
   if (!isObj(state)) return { state, dropped: 0 }
+  if (Array.isArray(state.workouts) && state.workouts.some(legacySummary)) {
+    state = { ...state, workouts: state.workouts.map(w => legacySummary(w)
+      ? { ...w, vol: Number(w.vol), entries: [], volumeOnly: true } : w) }
+  }
   let dropped = 0
   const out = { ...state }
   const clean = (key, fix) => {

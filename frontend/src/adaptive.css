@@ -84,13 +84,10 @@
   .iv-plan-workspace{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);
     gap:var(--iv-grid-gap);align-items:start;margin-top:16px}
   .iv-plan-workspace>*{min-width:0}
-  #app .iv-stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.34fr);
+  #app .iv-stats{display:grid;grid-template-columns:minmax(0,1fr);
     gap:var(--iv-grid-gap);align-items:start}
   #app .iv-stats>*{grid-column:1/-1;min-width:0}
-  #app .iv-stats>#stats-lifts{grid-column:1}
-  #app .iv-stats>.iv-stats-month{grid-column:2;margin:0}
-  #app .iv-stats>.iv-stats-month .iv-stats-month-grid{grid-template-columns:minmax(0,1fr)}
-  #app .iv-stats>.iv-stats-primary,#app .iv-stats>.stats-shortcuts{margin-block:0}
+  #app .iv-stats>.iv-stats-month,#app .iv-stats>.iv-stats-primary{margin-block:0}
 }
 
 @media (min-width:2200px){

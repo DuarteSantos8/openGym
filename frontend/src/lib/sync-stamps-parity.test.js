@@ -319,6 +319,9 @@ describe('the replacement-lineage rules match on both sides', () => {
     const serverPinned = S.convertConflictUnits(kg, 'kg', 'lb', pinned)
     expect(withoutVol(serverPinned)).toEqual(withoutVol(clientPinned))
     expect(serverPinned.A.versions[0].workout.entries[0].sets[0].w).toBe(176.37)
+    // A summary has no sets to add up again, so both sides carry its converted volume.
+    const summary = { A: { ...kg.A, versions: [{ key: 'B', at: 1, workout: { id: 'B', d: '2026-03-03', entries: [], volumeOnly: true, vol: 1000 } }] } }
+    expect(S.convertConflictUnits(summary, 'kg', 'lb')).toEqual(U.convertStateUnit({ unit: 'kg', replaceConflicts: summary }, 'lb').replaceConflicts)
   })
 
   it('merges the lineage and the conflict records the same way', async () => {

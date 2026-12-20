@@ -8,6 +8,7 @@ import { exerciseHistory } from './exercise-history.js'
 import { insightsFor, sessionInsights } from './coach-insights.js'
 import { workoutCardModel } from './workout-card.js'
 import { workoutText } from './workout-text.js'
+import { shareCardModel } from './share-card.js'
 
 const BENCH = '0025'
 const warm = (w, r, done = true) => ({ w, r, done, phase: 'warmup', warmup: true })
@@ -89,5 +90,25 @@ describe('every reader follows it', () => {
     expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true }))).toBe('1,000 kg')
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench' })).toContain('600 kg')
     expect(workoutText(w, { unit: 'kg', nameOf: () => 'Bench', warmups: true })).toContain('1,000 kg')
+  })
+
+  it('an unmarked row with no entries but a saved volume counts that volume everywhere', () => {
+    // What an older client's unit switch leaves: the number survives, the sets do not.
+    const old = { id: 'old', d: '2026-01-01', entries: [], vol: 1500, prs: [] }
+    const empty = { id: 'empty', d: '2026-01-02', entries: [], vol: 0, prs: [] }
+    const S = profile(true, [old, empty])
+    expect(sessionVolume(old, S)).toBe(1500)
+    expect(sessionVolume(empty, S)).toBe(0)
+    expect(lifetimeVolume(S)).toBe(1500)
+  })
+
+  it('a summary row shows its saved volume either way, having no sets to add up', () => {
+    const w = { id: 'old', d: '2026-01-01', name: 'Imported', entries: [], vol: 1500, volumeOnly: true, prs: [] }
+    const vol = m => m.stats.find(s => s.label === 'Volume').value
+    for (const warmups of [false, true]) {
+      expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+      expect(vol(shareCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+      expect(workoutText(w, { unit: 'kg', nameOf: () => '', warmups })).toContain('1,500 kg')
+    }
   })
 })

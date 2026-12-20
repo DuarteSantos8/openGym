@@ -162,7 +162,14 @@ export function addStep(w, step, inc) {
   // step finer than 0.4: with a 0.1 step everything is within a tenth of the grid.
   const onGrid = inc > 0 && Math.abs(v - Math.round(v / inc) * inc) <= Math.min(0.1, inc / 4) + 1e-9
   const next = v + step
-  return Math.max(0, onGrid ? snapWeight(next, inc) : roundToStep(next, Math.abs(step) || inc))
+  if (onGrid) return Math.max(0, snapWeight(next, inc))
+  // Quarter plates plus tenths land on a 0.05 grid. Keep those offsets, not conversion residue.
+  // Float sums put a grid value a hair off it (23 × 0.05 is 1.1500000000000001), so compare
+  // with a tolerance rather than Number.isInteger.
+  const twentieths = v * 20
+  const places = Math.abs(twentieths - Math.round(twentieths)) < 1e-9 ? 2 : 1
+  const scale = 10 ** Math.max(places, stepPlaces(step || inc))
+  return Math.max(0, Math.round(next * scale) / scale)
 }
 export function stepWeight(value, step, direction) {
   const v = Number(value) || 0

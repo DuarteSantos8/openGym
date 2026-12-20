@@ -188,7 +188,11 @@ export async function handle(request, env, fetchImpl = fetch) {
       return proxy(request, env.PREVIEW_API_ORIGIN, 'discovery', fetchImpl)
     case 'api':
       return proxy(request, env.PREVIEW_API_ORIGIN, 'api', fetchImpl)
-    default:
-      return serveAssets(request, env)
+    default: {
+      const response = await serveAssets(request, env)
+      // Static hits use _headers, but a Worker-served shell can bypass those rules.
+      if (new URL(request.url).hostname.endsWith('.workers.dev')) response.headers.set('x-robots-tag', 'noindex')
+      return response
+    }
   }
 }
