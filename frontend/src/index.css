@@ -1829,12 +1829,32 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    the field's 4 px padding and 2 px against font rounding) — and the two buttons give up width
    first, down to an 18 px floor, before anything is clipped. The cell itself is never narrower
    than number + two floors, so the row's flex hands a starving cell width from the others
-   instead of clipping its buttons. */
+   instead of clipping its buttons. Where the row has room, the − and + take it, up to 56 px
+   each: they are what a thumb aims at mid-set. */
 .setrow .stp button{width:32px;height:44px}
 /* Only the weight/reps buttons: `.effcell-stp` is a `.stp` too, and its value is a `<button>`,
    so a rule on `.setrow .stp button` would outrank `.effcell-stp .val` and stop the value from
-   filling the cell (it bunched left with dead space next to it at desktop widths). */
-.setrow .stp.w button,.setrow .stp.r button{flex:0 1 auto;min-width:var(--btn-floor)}
+   filling the cell (it bunched left with dead space next to it at desktop widths). They are 56 px
+   each where there is room and the first to give way where there is not (the big shrink factor),
+   down to the floor. Past 56 px the number has it all. */
+.setrow .stp.w button:not(.val),.setrow .stp.r button:not(.val){flex:0 1000 56px;width:auto;min-width:var(--btn-floor);
+  background:var(--surface-3);background:color-mix(in srgb,var(--label) 7%,transparent)}
+.setrow .stp.w button:not(.val):active,.setrow .stp.r button:not(.val):active{background:var(--label-4);background:color-mix(in srgb,var(--label) 16%,transparent)}
+.setrow .stp.plain button:not(.val){background:none}
+.setrow .stp.w .val,.setrow .stp.r .val{flex:1 1 var(--num)}
+/* Weight and reps grow from their numbers by the same amount, so their − and + are the same size in
+   both columns, whatever the row carries beside them (an effort column, L/R). The header columns
+   follow, so each label stays over its number. A timed hold swaps the two columns' roles below. */
+.setrow:not(.timed) .stp.w,.setrow:not(.timed) .stp.r,.sethead:not(.timed) .w-sp,.sethead:not(.timed) .r-sp{flex:1 1 var(--num)}
+/* The weight and reps of a set are a button that opens the number wheel (components/NumberSheet.jsx),
+   drawn like the number field it replaces. */
+.setrow .stp button.nval,.stp button.nval{
+  width:auto;height:auto;min-height:40px;align-self:stretch;padding:0 2px;color:var(--label);
+  font-size:min(var(--fs-body), calc(17px * 1.12));font-weight:500;letter-spacing:-.012em;
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;
+  /* centred like the field, not on the baseline .stp .val lines its number and unit up on */
+  display:flex;align-items:center;justify-content:center;
+}
 /* Settings → Text size (1.4.5): a set row's numbers grow with the text up to Large (×1.12) and no
    further, and their columns (`--num`) with them: at Larger and Largest the labels around them keep
    growing, but "227.5" and "10.5" still fit between the − and + of a 390 px row instead of
@@ -1907,7 +1927,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{flex:1.1}
 .setrow.eff3 .effcell,.sethead.eff3 .eff-sp{flex:.7 1 0}
 .setrow.eff3 .stp.w button,.setrow.eff3 .stp.r button{width:26px}
-.setrow.eff3 .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
+.setrow.eff3 .stp :is(.num,.nval){font-size:min(.875rem, calc(14px * 1.12))}
 /* the same reserved widths as a plain row's, at the smaller font */
 .setrow.eff3 .stp.w,.sethead.eff3 .w-sp{--num:calc(41px * var(--num-k))}
 .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{--num:calc(30px * var(--num-k))}
@@ -2027,7 +2047,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow-side .setrow.side .sidetag{width:20px}
   /* its number grows with the text only up to Large, like every set row's (--num-k above): at
      Largest a rem-sized "12.5" outgrew its fixed 41 px and read "12.!" (QA 1.4.5, 360 px) */
-  .setrow-side .setrow.side .stp .num{font-size:min(.875rem, calc(14px * var(--num-k)))}
+  .setrow-side .setrow.side .stp :is(.num,.nval){font-size:min(.875rem, calc(14px * var(--num-k)))}
   .setrow-side .setrow.side .stp.w,.sethead.per-side .w-sp{--num:calc(41px * var(--num-k))}
   .setrow-side .setrow.side .stp.r,.sethead.per-side .r-sp{--num:calc(30px * var(--num-k))}
   .setrow-side .side-rows .setrow.side .stp.w button,.setrow-side .side-rows .setrow.side .stp.r button{width:18px}
@@ -2083,13 +2103,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
      where the number alone is the floor. */
   .setrow-side .setrow.side.eff3 .stp.w:not(.plain),.setrow-side .setrow.side.eff3 .stp.r:not(.plain),.sethead.per-side.eff3:not(.plain) .w-sp,.sethead.per-side.eff3:not(.plain) .r-sp{--btn-floor:16px}
   /* 13 px at most: the row has no room to grow with the text here (QA 1.4.5, Largest read "12.!") */
-  .setrow-side .setrow.side.eff3 .stp .num{font-size:min(var(--fs-footnote), 13px)}
+  .setrow-side .setrow.side.eff3 .stp :is(.num,.nval){font-size:min(var(--fs-footnote), 13px)}
   .setrow-side .setrow.side.eff3 .stp.w,.sethead.per-side.eff3 .w-sp{--num:38px}
   .setrow-side .setrow.side.eff3 .stp.r,.sethead.per-side.eff3 .r-sp{--num:28px}
   /* A weighted timed hold has one control more than a straight row (the play button before the
      tick) and was 15 px over at 320 px with the full-size floors: seconds ("120") and the load
      ("102.5") at the 14 px size and 16 px button floors, as an effort row does. */
-  .setrow.timed .stp .num{font-size:.875rem}
+  .setrow.timed .stp :is(.num,.nval){font-size:.875rem}
   .setrow.timed .stp.w,.sethead.timed .w-sp{--num:30px}
   .setrow.timed .stp.r,.sethead.timed .r-sp{--num:41px}
   .setrow.timed .stp.w:not(.plain),.setrow.timed .stp.r:not(.plain),.sethead.timed:not(.plain) .w-sp,.sethead.timed:not(.plain) .r-sp{--btn-floor:16px}
@@ -3708,6 +3728,12 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .dw-it.out{color:var(--label-4)}
 .dw-unit{position:absolute;top:calc(var(--dw-item) * 2);height:var(--dw-item);display:flex;align-items:center;
   inset-inline-start:calc(50% + 8px);font-size:var(--fs-body);font-weight:600;color:var(--label);pointer-events:none}
+/* components/NumberSheet.jsx: at least half the screen tall, the wheel in the middle of it and
+   the field and Done at the bottom, so the wheel lands about halfway down the screen. */
+.nsheet{min-height:50dvh;display:flex;flex-direction:column}
+.nsheet-wheel{margin:auto auto 16px;width:100%;max-width:220px}
+.nsheet-wheel .dw-it{justify-content:center;padding-inline-end:0;font-size:1.375rem}
+.nsheet-field{margin-bottom:14px}
 .dw-read{text-align:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:-4px 0 2px}
 .dw-foot{text-align:center;margin:-6px 0 14px;line-height:1.4}
 @media (hover:hover){.dw-it:hover{color:var(--label)}}

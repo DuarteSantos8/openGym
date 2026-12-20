@@ -9,11 +9,11 @@ const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replac
 
 describe('per-side set numbers on a narrow phone', () => {
   it('cap their font and size their fields with the text like every set row', () => {
-    expect(css).toContain('.setrow-side .setrow.side .stp .num{font-size:min(.875rem, calc(14px * var(--num-k)))}')
+    expect(css).toContain('.setrow-side .setrow.side .stp :is(.num,.nval){font-size:min(.875rem, calc(14px * var(--num-k)))}')
     expect(css).toContain('.setrow-side .setrow.side .stp.w,.sethead.per-side .w-sp{--num:calc(41px * var(--num-k))}')
     expect(css).toContain('.setrow-side .setrow.side .stp.r,.sethead.per-side .r-sp{--num:calc(30px * var(--num-k))}')
     // the 320 px notch has no room to grow at all: 13 px at most
-    expect(css).toContain('.setrow-side .setrow.side.eff3 .stp .num{font-size:min(var(--fs-footnote), 13px)}')
+    expect(css).toContain('.setrow-side .setrow.side.eff3 .stp :is(.num,.nval){font-size:min(var(--fs-footnote), 13px)}')
     expect(css).not.toMatch(/\.setrow-side \.setrow\.side \.stp \.num\{font-size:\.875rem\}/)
   })
 })

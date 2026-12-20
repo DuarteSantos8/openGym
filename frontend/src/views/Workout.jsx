@@ -30,6 +30,8 @@ import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWate
 import Media from '../components/Media.jsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
+import { numberSheet } from '../components/NumberSheet.jsx'
+import { localiseNumber } from '../lib/number-input.js'
 import { filmSetSheet, SetVideoBadge, ActiveSetVideo } from '../components/SetVideo.jsx'
 import { setVideoOf, filmTarget } from '../lib/set-videos.js'
 import { fmtClip } from '../lib/media-refs.js'
@@ -174,6 +176,8 @@ function rerampOpen(s, e, i) {
   e.sets = liveReramp(e.sets, dropGrid(V, cfg), barFloor(V, e.id), isAssisted(cfg))
 }
 
+// A finger, not a mouse: the phone, or a desktop browser's device view.
+const coarsePointer = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
 // A set-row column's number as it is shown. Most columns show what is stored; one with a `view`
 // (cardio speed, stored in km/h) converts it for the screen.
 const viewOf = (col, value) => (col.view && value != null && value !== '' ? col.view(value) : value)
@@ -549,11 +553,40 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // workout → Workout controls). The lean default keeps the sets and one "more" button; each
   // switch brings one of the old always-visible button rows back.
   const wc = workoutControls(S)
+  // On a touch screen a tap on a set's weight or reps opens the number wheel instead of the number
+  // pad (components/NumberSheet.jsx, #1722); with a mouse the field is quicker and stays. The
+  // sheet's steps are the cell's own − and +: the weights you can load, reps by the plan's step,
+  // or by one on a side of a unilateral row.
+  const wheelFor = col => mode === 'reps' && (col.f === 'w' || col.f === 'r') && coarsePointer()
+  const stepOf = (col, perSide = false) => (v, dir) => col.f === 'w' ? stepLoad(v, col.step, dir)
+    : Math.max(0, Math.round(((v || 0) + dir * (perSide ? 1 : col.step)) * 100) / 100)
+  // The sheet may outlive the row it was opened for: an Undo puts a deleted set back above it, a
+  // warm-up toggle on the lock screen moves it. Its edits go to the row only while it is as the
+  // sheet's own last edit left it (rows carry no id); otherwise they are dropped, as setRestAt's are.
+  const sheetWrite = (i, write) => {
+    const at = useStore.getState().S.active
+    const ref = { id: at?.id, entryId: at?.entries?.[entryIdx]?.id }
+    const now = () => {
+      const n = useStore.getState().S.active, e = n?.entries?.[entryIdx]
+      return n?.id === ref.id && e?.id === ref.entryId ? e.sets.length + ' ' + JSON.stringify(e.sets[i] ?? null) : null
+    }
+    let seen = now()
+    return v => { if (seen == null || now() !== seen) return; write(v); seen = now() }
+  }
+  // Shown as the number field showed it (cleanNum, the language's decimal separator), and said
+  // with its label.
+  const numberCell = (label, value, step, open) => {
+    const text = value == null || value === '' ? '' : localiseNumber(String(cleanNum(value, step)))
+    return <button className="val nval" aria-label={nameIn(label, text)} onClick={open}>{text}</button>
+  }
   const cell = (s, i, col, cls) => (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')))} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>}
-      <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
-        onChange={v => onField(i, col.f, col.store ? col.store(v) : v)} /></span>
+      {wheelFor(col)
+        ? numberCell(inSet(s, i, col.hd), valueOf(col, s), col.step, () => numberSheet({ title: col.hd, value: valueOf(col, liveRow(i) || s),
+          next: stepOf(col), decimal: col.dec, onChange: sheetWrite(i, v => onField(i, col.f, v)) }))
+        : <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
+          onChange={v => onField(i, col.f, col.store ? col.store(v) : v)} /></span>}
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')))} onClick={() => bump(s, i, col, 1)}><Icon name="plus" /></button>}
     </div>
   )
@@ -863,8 +896,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const sideCell = (s, sd, i, side, col, cls) => (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd, side)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')), side)} onClick={() => sideBump(i, side, col, -1)}><Icon name="minus" /></button>}
-      <span className="val"><NumberField decimal={col.dec} value={sd[col.f] ?? ''} aria-label={inSet(s, i, col.hd, side)}
-        onChange={v => setSide(i, side, col.f, v)} /></span>
+      {wheelFor(col)
+        ? numberCell(inSet(s, i, col.hd, side), sd[col.f], col.step, () => numberSheet({ title: col.hd, value: liveRow(i)?.sides?.[side]?.[col.f] ?? sd[col.f],
+          next: stepOf(col, true), decimal: col.dec, onChange: sheetWrite(i, v => setSide(i, side, col.f, v)) }))
+        : <span className="val"><NumberField decimal={col.dec} value={sd[col.f] ?? ''} aria-label={inSet(s, i, col.hd, side)}
+          onChange={v => setSide(i, side, col.f, v)} /></span>}
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')), side)} onClick={() => sideBump(i, side, col, 1)}><Icon name="plus" /></button>}
     </div>
   )
