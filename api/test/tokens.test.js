@@ -220,21 +220,22 @@ test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => 
 // The opt-in server copy of the phone's vitals (frontend lib/vitals.js): health data, so only a
 // token that holds Daily vitals reads it, never as a setting riding along, and no token writes it.
 test('scopedState: vitals only with the vitals category, and never writable', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');   // the fixture's day stays within the 120
   const S = { ...doc(), vitals: { '2026-12-14': { steps: 9000, sleepMin: 420, _ts: 5 } } };
   const all = { workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' };
   for (const scopes of [{ workouts: 'view' }, { measurements: 'view' }, all]) {
-    assert.equal('vitals' in scopedState(S, scopes), false, JSON.stringify(scopes));
+    assert.equal('vitals' in scopedState(S, scopes, now), false, JSON.stringify(scopes));
   }
-  const v = scopedState(S, { vitals: 'view' });
+  const v = scopedState(S, { vitals: 'view' }, now);
   assert.deepEqual(v.vitals, S.vitals);
   assert.equal(v.unit, 'kg', 'settings ride along with a vitals-only token');
   assert.equal('workouts' in v, false);
   assert.deepEqual(readCategories({ vitals: 'view' }), ['vitals']);
-  const sent = scopedState(S, { ...all, vitals: 'view' });
-  assert.doesNotThrow(() => mergeScoped(S, sent, { ...all, vitals: 'view' }), 'sent back as read: ignored');
+  const sent = scopedState(S, { ...all, vitals: 'view' }, now);
+  assert.doesNotThrow(() => mergeScoped(S, sent, { ...all, vitals: 'view' }, now), 'sent back as read: ignored');
   sent.vitals = { '2026-12-14': { steps: 1, _ts: 6 } };
-  assert.throws(() => mergeScoped(S, sent, { ...all, vitals: 'view' }), e => e instanceof ScopeError && e.status === 403);
-  assert.throws(() => mergeScoped(S, { vitals: {} }, all), e => e instanceof ScopeError && e.status === 403);
+  assert.throws(() => mergeScoped(S, sent, { ...all, vitals: 'view' }, now), e => e instanceof ScopeError && e.status === 403);
+  assert.throws(() => mergeScoped(S, { vitals: {} }, all, now), e => e instanceof ScopeError && e.status === 403);
   // A level above view is capped: a token can never write vitals.
   assert.equal(cleanTokenScopes({ vitals: 'apply' }).vitals, 'view');
 });
