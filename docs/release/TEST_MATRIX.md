@@ -51,9 +51,41 @@ PR #319's automated reviewers raised eight threads. Six were confirmed and fixed
 - `src/lib/volume-warmups.test.js`: `0 kg` instead of `1,500 kg`, then 137 passed with the card, text, units and backup files.
 - api `node --test test/conflict-snapshot-volume.test.js test/sync-stamps.test.js`: volume undefined, then 27 passed. Frontend parity and lineage files: one failure, then 149 passed.
 
-A seventh thread on the pushed follow-up (unmarked summary rows still 0 in History totals) failed one new test, then passed with the related readers (488 in 20 files). Two full frontend runs then failed only the Cloud bundle test on Vite's build lock (IV22); with another build holding the lock the three build tests failed, and after the fix passed 20. An eighth thread (a workout emptied by the statistics exclusion kept a volume saved as text, IV23) failed one new test, then passed with the stats, counted-log, volume, units, backup and history files (313 in 11 files). An independent read-only review of the documentation head suggested three optional tests: the first is the one above, and the other two were added (a text-saved volume on an unmarked summary row with no exclusion still counts; a partial exclusion decrements rather than zeroes it). Both passed at once, as they pin behavior the fixes already give. The independent review's source pass (commits `fc3c042c1` and `750b69099`, static reading only) then found no regression and one cohesion gap: `counted-log.js` recomputed the saved volume only for numbers, so a text-saved volume stayed on a partly filtered workout (IV24). Its test failed with `'700'` kept, then passed at 500 after the one-line alignment; two further tests pin the saved-volume boundary values and the unmarked row on the cards and in Copy as text (390 in 15 files).
+A seventh thread on the pushed follow-up (unmarked summary rows still 0 in History totals) failed one new test, then passed with the related readers (488 in 20 files). Two full frontend runs then failed only the Cloud bundle test on Vite's build lock (IV22); with another build holding the lock the three build tests failed, and after the fix passed 20. An eighth thread (a workout emptied by the statistics exclusion kept a volume saved as text, IV23) failed one new test, then passed with the stats, counted-log, volume, units, backup and history files (313 in 11 files). An independent read-only review of the documentation head suggested three optional tests: the first is the one above, and the other two were added (a text-saved volume on an unmarked summary row with no exclusion still counts; a partial exclusion decrements rather than zeroes it). Both passed at once, as they pin behavior the fixes already give. The independent review's source pass (commits `fc3c042c1` and `750b69099`, static reading only) then found no regression and one cohesion gap: `counted-log.js` recomputed the saved volume only for numbers, so a text-saved volume stayed on a partly filtered workout (IV24). Its test failed with `'700'` kept, then passed at 500 after the one-line alignment; two further tests pin the saved-volume boundary values and the unmarked row on the cards and in Copy as text (390 in 15 files). A second read-only review of the rebased branch (base `9849d23`, static reading only) found no regression and suggested a test for the guard's other side: a volume it cannot read as a number (`null`, `''`, `'1,500'`) is left alone (391 in 15 files). It did not run tests either; the counts here come from the runs above.
 
-Full rerun on the follow-up, Windows Node 24.23.0, all exit 0: frontend `npx --no-install vitest run --maxWorkers=8` 12,473 passed in 1,058 files; API `npm test` 1,715 passed, zero skipped; `npm run build`, the bundle budget (835.5 kB script, 60.2 kB styles) and eight Safari syntax checks passed. MCP, Worker, offline Supabase and root checks were not rerun because their packages did not change. The 119 selected browser cases were not rerun: the follow-up changes pure library functions that the unit suites cover.
+Full rerun on the follow-up, Windows Node 24.23.0, all exit 0: frontend `npx --no-install vitest run --maxWorkers=8` 12,474 passed in 1,058 files; API `npm test` 1,715 passed, zero skipped; `npm run build`, the bundle budget (835.5 kB script, 60.2 kB styles) and eight Safari syntax checks passed. MCP, Worker, offline Supabase and root checks were not rerun because their packages did not change. The 119 selected browser cases were not rerun: the follow-up changes pure library functions that the unit suites cover. The frontend total moves 12,452 → 12,463 in #319 and 12,463 → 12,474 in the follow-ups: one test each in progression and backup-sane, two in counted-log, five in volume-warmups and two in stats-exclude.
+
+### Follow-up on the locked toolchain (Node 26), 2026-12-20
+
+The review of this branch raised two points about the paragraph above: the repository test suites
+were not rerun, and the recorded verification used Node 24.23.0 while the locked toolchain is
+Node 26. Both are answered here by runs on **Node 26.15.1** (the version CI uses), from the
+branch head on this VPS. The unchanged code paths are covered by the same suites that CI runs.
+
+| Suite | Command | Result | Exit |
+|---|---|---|---|
+| counted-log (the added test) | `frontend`: `npx --no-install vitest run src/lib/counted-log.test.js` | 11 passed | 0 |
+| Worker | `node --test cloudflare/ironvane-preview/worker.test.mjs cloudflare/worker.test.mjs` | 25 passed | 0 |
+| offline Supabase | `node --test supabase/tests/handlers.test.mjs supabase/tests/migrations.test.mjs supabase/tests/shared.test.mjs` | 72 passed | 0 |
+| Root checks | `node --test scripts/build-capabilities.test.mjs scripts/main-guard.test.mjs` | 15 passed | 0 |
+| MCP | `mcp`: `npm test -- --maxWorkers=8` | 207 passed, 24 skipped, 15 files (12 passed, 3 skipped) | 0 |
+| MCP loadable in plain node | `mcp`: `npm run check:node-loadable` | the whole import graph loads | 0 |
+
+The root checks need the repository-root `npm ci` first: `js-yaml` is a root devDependency
+that `scripts/build-capabilities.mjs` imports. Without it the suite fails on a missing module,
+not on a defect. `npm ci` at the root installs it.
+
+The added test pins the guard's other side: a volume that cannot be read as a number is left
+alone **and** the exercise kept out is still left out. Before the addition the test read only
+`countedWorkouts(ws)[0].vol`, so a `countedWorkouts` that returned the workout unchanged would
+have passed it. The suite passes with the stronger assertion; the behavior it pins was already
+correct.
+
+Not rerun here and not claimed: the full frontend suite (12,474 tests in 1,058 files), the API
+suite, `npm run build`, the bundle budget, the Safari syntax checks, the 119 browser cases, and
+every hosted, device and provider check. CI on this branch's head is the evidence for those: the
+`Tests` run for `cc3d75587` passed every job, including `tests-ok`. The counts above are from
+these local runs only.
 
 ## Final package sweep
 
