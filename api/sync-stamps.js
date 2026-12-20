@@ -670,6 +670,17 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     if (isMap(next.challenges) && isMap(cur.challenges)) next.challenges = mergeChallenges(next.challenges, cur.challenges);
   }
   keepHeld(next, t);
+  // A writer that does not stamp never writes a vitals day (only the app does, stamped): what it
+  // sends is the map as it last read it, which a merge after a 409 may have kept whole. A day stored
+  // newer than the one it sends, or one it lacks, stays as stored.
+  if (!stamped && cur && !reset && isMap(cur.vitals)) {
+    const sentDays = isMap(next.vitals) ? next.vitals : {};
+    let joined = null;
+    for (const [d, v] of Object.entries(cur.vitals)) {
+      if (ISO_DAY.test(d) && isMap(v) && stampOf(v) > stampOf(sentDays[d])) (joined ||= { ...sentDays })[d] = v;
+    }
+    if (joined) next.vitals = joined;
+  }
   // The stored removal marker outlives a write that lacks it or holds an older one: an app from before
   // the vitals copy, merging a stale map after a 409, sends the field whole without the marker it
   // never knew, and would otherwise bring back the days a removal took.

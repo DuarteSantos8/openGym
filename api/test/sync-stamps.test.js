@@ -558,3 +558,19 @@ test('a vitals marker put back or a day it took is reported as a change to a wri
   assert.notEqual(r3.changed, true);
 });
 
+// An older app keeps the vitals as it last read them, and its merge after a 409 can keep that map
+// whole: the days stored since, and newer copies of the ones it sends, stay as stored.
+test('a writer that does not stamp keeps the vitals days stored since it read them', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { '2026-12-13': { steps: 9000, _ts: NOW - 5 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } };
+  const next = clone(cur);
+  delete next._rev;
+  next.restSec = 120;
+  next.vitals = { '2026-12-14': { steps: 3, _ts: NOW - 90 } };
+  const report = {};
+  stampPut(cur, next, { overRead: true, stamped: false, now, report });
+  assert.deepEqual(next.vitals, cur.vitals);
+  assert.equal(next.restSec, 120);
+  assert.equal(report.changed, true);
+});
