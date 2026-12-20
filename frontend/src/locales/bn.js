@@ -6251,4 +6251,13 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "দৈনিক ভাইটালস",
+  "Keep my daily vitals on my server": "আমার দৈনিক ভাইটালস আমার সার্ভারে রাখুন",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "যাতে আপনার নিজের টুল, যেমন API টোকেন বা MCP, এগুলো পড়তে পারে। বন্ধ: নতুন কোনো দিন পাঠানো হয় না, আর যেগুলো আগে থেকেই আপনার সার্ভারে আছে সেগুলো আপনি না সরানো পর্যন্ত থাকে।",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "স্ট্যাটসের দৈনিক ফর্ম কার্ড আর আপনার চেক-ইনের জন্য। আপনার সার্ভারে নতুন কিছু যায় না, তবে সেখানে আগে থেকে থাকা দিনগুলো আপনি না সরানো পর্যন্ত থাকে।",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "স্ট্যাটসের দৈনিক ফর্ম কার্ড আর আপনার চেক-ইনের জন্য। আপনার সার্ভারের দিনগুলো সরানো হচ্ছে, openGym পরের বার সেভ করলে তা শেষ হবে।",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "স্ট্যাটস-এর আজকের ফর্ম কার্ড আর আপনার চেক-ইনের জন্য। প্রতিদিনের একটি সারাংশ আপনার সার্ভারেও যায়, নিচের সেটিং অনুযায়ী।",
+  "Stop keeping your vitals on your server?": "আপনার সার্ভারে ভাইটালস রাখা বন্ধ করবেন?",
+  "The days already there can stay on your server, or be removed from it.": "যে দিনগুলো আগে থেকেই সেখানে আছে, সেগুলো আপনার সার্ভারে থাকতে পারে বা সেখান থেকে সরানো যেতে পারে।",
 }

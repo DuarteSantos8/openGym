@@ -6172,4 +6172,13 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "일일 건강 지표",
+  "Keep my daily vitals on my server": "일일 건강 지표를 내 서버에 보관",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "API 토큰이나 MCP 같은 내 도구가 읽을 수 있도록요. 끄면 새 날은 보내지 않고, 이미 서버에 있는 날은 직접 지울 때까지 남아 있어요.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "통계의 오늘의 컨디션 카드와 체크인에 쓰여요. 서버로 새로 보내는 건 없지만, 이미 서버에 있는 날은 직접 지울 때까지 남아 있어요.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "통계의 오늘의 컨디션 카드와 체크인에 쓰여요. 서버에 있는 날을 지우는 중이에요. openGym이 다음에 저장할 때 끝나요.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "통계의 오늘의 컨디션 카드와 체크인에 쓰여요. 아래 설정대로 하루 요약이 내 서버에도 저장돼요.",
+  "Stop keeping your vitals on your server?": "서버에 건강 지표 보관을 중단할까요?",
+  "The days already there can stay on your server, or be removed from it.": "이미 서버에 있는 날들은 그대로 두거나 서버에서 삭제할 수 있어요.",
 }

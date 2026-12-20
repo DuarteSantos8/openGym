@@ -19,6 +19,7 @@
  * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
  * anything and writable by none, and the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
+import { settleVitals, VITALS_KEEP_DAYS } from './sync-stamps.js';
 
 export const TOKEN_PREFIX = 'ogt_';
 export const TOKEN_LEVELS = ['off', 'view', 'apply'];
@@ -30,6 +31,9 @@ export const TOKEN_CATEGORIES = [
   { id: 'bodyweight', max: 'apply' },
   { id: 'measurements', max: 'apply' },
   { id: 'notes', max: 'view' },
+  // The daily vitals a phone was asked to keep on the server (frontend lib/vitals.js, off by
+  // default): sleep, resting heart rate, HRV and steps per day. Read only, and only when ticked.
+  { id: 'vitals', max: 'view' },
 ];
 export const TOKEN_CATEGORY_IDS = TOKEN_CATEGORIES.map(c => c.id);
 export const TOKENS_MAX = 10;
@@ -50,6 +54,8 @@ export const KEY_CATEGORY = {
   measurements: ['measurements'], customMeasurements: ['measurements'], measurementEnabled: ['measurements'],
   dayNotes: ['notes'], exNotes: ['notes'], gymNotes: ['notes'], journalFolders: ['notes'],
   recoverySessions: ['workouts'], activities: ['workouts'],
+  // Health data: its own category, never a setting that rides along with any token.
+  vitals: ['vitals'],
   // Body facts the Tools page and the strength levels read (v1.4.5): personal, so not a setting
   // that rides along with a plans-only token.
   heightCm: ['bodyweight', 'measurements'], birthYear: ['bodyweight', 'measurements'], sex: ['bodyweight', 'measurements'],
@@ -208,11 +214,27 @@ const writable = (k, scopes) => {
 /** The categories a key belongs to (for the sharing log), or []. */
 export const categoriesOf = k => (Array.isArray(keyClass(k)) ? keyClass(k) : []);
 
-/** The part of document `S` a token with `scopes` may read. A read-only setting rides along. */
-export function scopedState(S, scopes) {
+// Key `k` of a document as a token reads it at `now`: the vitals without the days past their 120
+// (sync-stamps.js settleVitals). A write drops those only when it comes, so an idle profile's stored
+// copy can still hold them; MCP's get_vitals leaves them out as well.
+const isoDay = t => new Date(t).toISOString().slice(0, 10);
+const asRead = (k, v, now) => (k === 'vitals' && v && typeof v === 'object' && !Array.isArray(v) ? settleVitals(v, isoDay(now)) : v);
+// Whether `sent` is vitals map `held` as a token read it on some earlier day: a read keeps every day
+// from a cutoff on, so the oldest day sent names the one read that could have given it (the revision
+// a client read does not expire). Nothing sent is taken in; this only says it came back unchanged.
+const readEarlier = (k, held, sent, now) => {
+  if (k !== 'vitals' || !held || typeof held !== 'object' || !sent || typeof sent !== 'object' || Array.isArray(sent)) return false;
+  const oldest = Object.keys(sent).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0];
+  if (!oldest) return false;
+  const on = Date.parse(oldest + 'T00:00:00Z') + VITALS_KEEP_DAYS * DAY;
+  return on <= now && same(asRead(k, held, on), sent);
+};
+
+/** The part of document `S` a token with `scopes` may read at `now`. A read-only setting rides along. */
+export function scopedState(S, scopes, now = Date.now()) {
   const out = {};
   if (!S || typeof S !== 'object' || Array.isArray(S)) return out;
-  for (const [k, v] of Object.entries(S)) if (readable(k, scopes)) out[k] = v;
+  for (const [k, v] of Object.entries(S)) if (readable(k, scopes)) out[k] = asRead(k, v, now);
   return out;
 }
 
@@ -228,7 +250,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
  * could never have read, is refused. Bookkeeping keys are the server's and are ignored.
  * → { next, touched: [categories] }
  */
-export function mergeScoped(cur, sent, scopes) {
+export function mergeScoped(cur, sent, scopes, now = Date.now()) {
   if (!sent || typeof sent !== 'object' || Array.isArray(sent)) throw new ScopeError(400, 'bad-state', 'state must be an object');
   const base = cur && typeof cur === 'object' ? cur : {};
   const next = JSON.parse(JSON.stringify(base));
@@ -242,7 +264,8 @@ export function mergeScoped(cur, sent, scopes) {
       }
       continue;
     }
-    if (readable(k, scopes) && same(base[k], v)) continue;
+    // Sent back as read: as stored, or as scopedState gave it at some read up to now.
+    if (readable(k, scopes) && (same(base[k], v) || same(asRead(k, base[k], now), v) || readEarlier(k, base[k], v, now))) continue;
     throw new ScopeError(403, 'scope', `this token may not change ${JSON.stringify(k).slice(0, 60)}`);
   }
   return { next, touched: [...touched] };

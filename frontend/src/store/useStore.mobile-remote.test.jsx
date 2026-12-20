@@ -17,7 +17,8 @@ import { syncFingerprint } from '../lib/sync-changes.js'
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.js: MOBILE = import.meta.env.VITE_MOBILE === '1'
   // `refuse`: file names whose writes fail, like a full disk.
-  return { files: new Map(), server: null, calls: [], refuse: new Set() }
+  // `gate`: file names whose writes wait for the promise there, like a slow disk.
+  return { files: new Map(), server: null, calls: [], refuse: new Set(), gate: new Map() }
 })
 
 vi.mock('@capacitor/filesystem', () => ({
@@ -30,6 +31,7 @@ vi.mock('@capacitor/filesystem', () => ({
       return { data: h.files.get(k) }
     },
     writeFile: async ({ path, directory, data }) => {
+      if (h.gate.has(path)) await h.gate.get(path)
       if (h.refuse.has(path)) throw new Error('No space left on device')
       h.files.set(directory + '/' + path, data)
       return { uri: 'file://' + path }
@@ -42,6 +44,8 @@ vi.mock('@capacitor/local-notifications', () => ({
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
+// The question an adoption resumed later asks (resumeAdoption): "keep this device's data?" — no.
+vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => false }))
 
 const BASE = 'https://gym.example.com'
 const USER = { id: 'u1', name: 'andi', admin: true }
@@ -148,7 +152,7 @@ async function freshStore() {
   return useStore
 }
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.refuse.clear() })
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.refuse.clear(); h.gate.clear() })
 afterEach(async () => {
   window.dispatchEvent(new Event('pagehide'))
   await sleep(20)
@@ -404,6 +408,217 @@ describe('another account paired on a phone that still owes the first', () => {
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
     expect(ids(home.doc.workouts)).toEqual(['w1', 'w2'])
     expect(readFile('opengym-stash.json')).toEqual({})
+  })
+})
+
+// Pairing switches the address and the token the requests carry before the account changes over
+// (lib/remote.js writes the pairing file in between): nothing of the account signed in so far may
+// go to the new server in that window, under the new server's token.
+describe('a change still waiting when the phone pairs with another server', () => {
+  it('does not reach the new server while the pairing file is being written', async () => {
+    pairedPhone()
+    serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })   // in the push debounce
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const bea = { id: 'u2', name: 'bea' }
+    const other = (path, method, init) => (path === '/api/pair/redeem' ? json(200, { token: 'T2', user: bea }) : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    let open
+    h.gate.set('opengym-remote.json', new Promise(r => { open = r }))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await sleep(20)
+    window.dispatchEvent(new Event('pagehide'))   // the app sent to the background: the waiting push is flushed
+    await sleep(20)
+    expect(srv.puts).toEqual([])
+    open()
+    h.gate.clear()
+    await pairing
+    expect(ids(srv.doc.workouts)).toEqual(['w1'])                        // nothing of andi's went to bea's server
+    expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toEqual(['w1', 'w2'])   // kept aside for him
+  })
+
+  it('a pairing that fails lets the waiting change go to the server it belongs to', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => (path === '/api/pair/redeem' ? json(400, { error: 'code expired' }) : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await expect(useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))).rejects.toThrow()
+    await sleep(1600)
+    expect(ids(home.doc.workouts)).toEqual(['w1', 'w2'])
+  })
+
+  it('a push already on its way to the old server is not sent again to the new one', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    let answer
+    h.server = (path, method, init) => (path === '/api/data' && method === 'PUT'
+      ? new Promise(r => { answer = () => r(home.handle(path, method, init)) })
+      : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    home.doc._rev = 6   // another device wrote since: the push meets a 409
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await sleep(1600)
+    expect(answer).toBeTypeOf('function')   // the push is out, its answer not back yet
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const bea = { id: 'u2', name: 'bea' }
+    const other = (path, method, init) => (path === '/api/pair/redeem' ? json(200, { token: 'T2', user: bea }) : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    let open
+    h.gate.set('opengym-remote.json', new Promise(r => { open = r }))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await sleep(20)
+    answer()   // the old server's 409 arrives once the requests already go to the new one
+    await sleep(20)
+    expect(srv.puts).toEqual([])
+    open()
+    h.gate.clear()
+    await pairing
+    expect(ids(srv.doc.workouts)).toEqual(['w1'])
+    expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toContain('w2')   // still kept for him
+  })
+
+  // A server from before revisions: the copy has no revision to count its changes from, so only the
+  // push itself said the change was still on its way.
+  const pairWhilePushing = async ({ redeem }) => {
+    pairedPhone()
+    localStorage.removeItem('gym_sync')
+    const doc = clone(SERVER_STATE)
+    delete doc._rev
+    const home = serverWith(doc)
+    let answer
+    h.server = (path, method, init) => {
+      if (path === '/api/data' && method === 'PUT') return new Promise(r => { answer = r })
+      if (path === '/api/data' && method === 'GET') return json(200, { state: clone(home.doc) })
+      return home.handle(path, method, init)
+    }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await sleep(1600)
+    expect(answer).toBeTypeOf('function')   // the push is out, its answer not back yet
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const other = (path, method, init) => (path === '/api/pair/redeem' ? redeem() : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false)).catch(e => e)
+    await sleep(20)
+    answer(Promise.reject(new TypeError('Failed to fetch')))   // the old push does not get through
+    await pairing
+    await sleep(20)
+    return useStore
+  }
+
+  it('a change whose push was still out when another account paired is kept aside for its own', async () => {
+    await pairWhilePushing({ redeem: () => json(200, { token: 'T2', user: { id: 'u2', name: 'bea' } }) })
+    expect(ids(readFile('opengym-stash.json')?.[BASE + '|u1']?.state.workouts)).toContain('w2')
+  })
+
+  it('a change whose push was still out when a pairing failed is still owed to its own server', async () => {
+    const useStore = await pairWhilePushing({ redeem: () => json(400, { error: 'invalid code' }) })
+    expect(useStore.getState().sync.server).toBe(BASE)
+    expect(localStorage.getItem('gym_dirty')).toBe('1')
+  })
+
+  it('an adoption still owed is not asked of the new server while the pairing file is being written', async () => {
+    pairedPhone()
+    localStorage.setItem('gym_adopt', JSON.stringify({ uid: USER.id, rejoined: true, alwaysAsk: false }))
+    const home = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => {
+      if (path === '/api/data') return Promise.reject(new TypeError('Failed to fetch'))   // the adoption does not get through
+      return home.handle(path, method, init)
+    }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await sleep(20)
+    expect(useStore.getState().sync.held).toBe(true)
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const bea = { id: 'u2', name: 'bea' }
+    const asked = []
+    const other = (path, method, init) => {
+      if (path === '/api/pair/redeem') return json(200, { token: 'T2', user: bea })
+      if (path.startsWith('/api/data')) asked.push(method + ' ' + path)
+      return srv.handle(path, method, init)
+    }
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    let open
+    h.gate.set('opengym-remote.json', new Promise(r => { open = r }))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await sleep(20)
+    window.dispatchEvent(new Event('online'))   // a check now would resume andi's adoption
+    await sleep(20)
+    expect(asked).toEqual([])
+    open()
+    h.gate.clear()
+    await pairing
+  })
+})
+
+// What a server offers is that server's: paired to another one, the phone holds nothing it was told
+// by the one before (health-sync sends the vitals only to a server that says it keeps them).
+describe('the server\'s config, when the phone pairs with another server', () => {
+  it('is not the previous server\'s while the new one does not answer it', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => (path === '/api/config' ? json(200, { invite_only: false, vitals: true }) : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().config?.vitals).toBe(true)
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const other = (path, method, init) => (path === '/api/config' ? json(500, { error: 'down' }) : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    await useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    expect(useStore.getState().sync.server).toBe(OTHER)
+    expect(useStore.getState().config?.vitals).toBeFalsy()
+  })
+
+  it('is not an older answer of the same server that came back after a newer one', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    let hold = null
+    h.server = (path, method, init) => (path === '/api/config' ? (hold || json(200, { invite_only: false, vitals: true })) : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    let answer
+    hold = new Promise(r => { answer = r })
+    const asked = useStore.getState().refreshConfig()   // this one's answer is slow to come back
+    hold = null
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => (path === '/api/config' ? json(200, { invite_only: false, vitals: true }) : home.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? srv.handle(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    await useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))
+    expect(useStore.getState().config?.vitals).toBe(true)
+    answer(json(200, { invite_only: false }))   // the first answer, from before the server turned vitals on
+    await asked
+    expect(useStore.getState().config?.vitals).toBe(true)
   })
 })
 

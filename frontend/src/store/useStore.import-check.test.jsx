@@ -158,3 +158,63 @@ describe('importing a backup with no account (local mode, a guest)', () => {
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
   })
 })
+
+// The daily vitals in a backup were copied on a server that keeps them as their own category. A
+// server that does not say so (its GET /api/config without `vitals`) takes the field as a setting
+// every token with any read can read: restored there, the backup's vitals stay out of the copy.
+describe('a backup with daily vitals in it', () => {
+  const VITALS = { '2026-09-19': { steps: 8000, rhr: 52, _ts: 40 } }
+  afterEach(() => useStore.setState({ config: null }))
+
+  it('does not bring them to a server that does not keep them', async () => {
+    signedIn({ ...clone(DEF), _ts: 200, workouts: [workout('w1')] }, 6)
+    useStore.setState({ config: { invite_only: false } })
+    api.mockResolvedValueOnce({ ok: true, rev: 7 })
+    useStore.getState().importBackup({ ...clone(BACKUP), vitals: clone(VITALS) })
+    expect(useStore.getState().S.vitals).toBeUndefined()
+    await useStore.getState().pushState()
+    expect(puts().at(-1).state.vitals).toBeUndefined()
+  })
+
+  it('nor merged in with what such a server holds', async () => {
+    signedIn({ ...clone(DEF), _ts: 200, workouts: [workout('w1')] }, 6)
+    useStore.setState({ config: { invite_only: false } })
+    api.mockResolvedValueOnce({ state: clone(SERVER), rev: 7 })
+    const c = await useStore.getState().importConflict(BACKUP)
+    api.mockResolvedValueOnce({ ok: true, rev: 8 })
+    useStore.getState().importBackup({ ...clone(BACKUP), vitals: clone(VITALS) }, { mergeWith: c })
+    await useStore.getState().pushState()
+    expect(puts().at(-1).state.vitals).toBeUndefined()
+  })
+
+  it('restores them on a server that keeps them', async () => {
+    signedIn({ ...clone(DEF), _ts: 200, workouts: [workout('w1')] }, 6)
+    useStore.setState({ config: { invite_only: false, vitals: true } })
+    api.mockResolvedValueOnce({ ok: true, rev: 7 })
+    useStore.getState().importBackup({ ...clone(BACKUP), vitals: clone(VITALS) })
+    await useStore.getState().pushState()
+    expect(puts().at(-1).state.vitals['2026-09-19']).toMatchObject({ steps: 8000, rhr: 52 })
+  })
+
+  it('keeps them on a device with no account, where nothing is sent anywhere', () => {
+    useStore.setState({ S: { ...clone(DEF), _ts: 200 }, user: null, ready: true })
+    useStore.getState().importBackup({ ...clone(BACKUP), vitals: clone(VITALS) })
+    expect(useStore.getState().S.vitals['2026-09-19']).toMatchObject({ steps: 8000 })
+  })
+
+  it('kept there, go to a server only once it says it keeps them', async () => {
+    useStore.setState({ S: { ...clone(DEF), _ts: 200 }, user: null, ready: true })
+    useStore.getState().importBackup({ ...clone(BACKUP), vitals: clone(VITALS) })
+    // Then the device signs in, or pairs, with an account on an empty server (the adoption pushes
+    // the copy it holds).
+    useStore.setState({ user: { id: 'u1' }, config: { invite_only: false } })
+    api.mockResolvedValueOnce({ ok: true, rev: 1 })
+    await useStore.getState().pushState()
+    expect(puts().at(-1).state.vitals).toBeUndefined()
+    expect(useStore.getState().S.vitals['2026-09-19']).toMatchObject({ steps: 8000 })   // still here
+    useStore.setState({ config: { invite_only: false, vitals: true } })
+    api.mockResolvedValueOnce({ ok: true, rev: 2 })
+    await useStore.getState().pushState()
+    expect(puts().at(-1).state.vitals['2026-09-19']).toMatchObject({ steps: 8000 })
+  })
+})

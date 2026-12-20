@@ -6138,4 +6138,13 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Chỉ số sức khỏe hằng ngày",
+  "Keep my daily vitals on my server": "Giữ chỉ số sức khỏe hằng ngày trên máy chủ của tôi",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Để công cụ riêng của bạn, như token API hoặc MCP, có thể đọc chúng. Tắt: không gửi thêm ngày mới, còn những ngày đã có trên máy chủ của bạn vẫn ở đó cho đến khi bạn xóa.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Cho thẻ phong độ hằng ngày trong Thống kê và lần check-in của bạn. Không có gì mới được gửi lên máy chủ, nhưng những ngày đã có ở đó vẫn còn cho đến khi bạn xóa.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Cho thẻ phong độ hằng ngày trong Thống kê và lần check-in của bạn. Những ngày trên máy chủ của bạn đang được xóa, và sẽ xong khi openGym lưu lần tới.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Cho thẻ Phong độ hôm nay trong Thống kê và check-in của bạn. Bản tóm tắt mỗi ngày cũng được gửi lên máy chủ của bạn, theo cài đặt bên dưới.",
+  "Stop keeping your vitals on your server?": "Ngừng giữ chỉ số sức khỏe trên máy chủ của bạn?",
+  "The days already there can stay on your server, or be removed from it.": "Những ngày đã có ở đó có thể giữ lại trên máy chủ của bạn hoặc xóa khỏi đó.",
 };

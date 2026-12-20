@@ -72,6 +72,9 @@ describe('which tools a scoped token sees', () => {
     // Measurements are their own category (#1205): body weight does not open them, nor the reverse.
     expect(toolAllowed('get_measurements', { measurements: 'view' })).toBe(true)
     expect(toolAllowed('get_measurements', { bodyweight: 'apply', workouts: 'apply' })).toBe(false)
+    // Daily vitals: only with their own category, never with everything else ticked.
+    expect(toolAllowed('get_vitals', { vitals: 'view' })).toBe(true)
+    expect(toolAllowed('get_vitals', { workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' })).toBe(false)
     expect(toolAllowed('get_bodyweight', { measurements: 'apply' })).toBe(false)
     expect(toolAllowed('create_exercise', { plans: 'apply' })).toBe(true)
     expect(toolAllowed('create_exercise', { plans: 'view', workouts: 'apply' })).toBe(false)

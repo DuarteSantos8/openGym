@@ -414,6 +414,7 @@ export const useStore = create((set, get) => {
   let pushAgain = false    // a push asked for while one was in flight — run once more after it
   let pulling = null       // the GET in flight, so two resume signals make one request
   let configFetch = null   // the /api/config in flight, so two callers make one request
+  let configAsk = 0        // which /api/config request is the latest: only its answer is taken
   let pushPending = false  // a change made before boot's pull — pushed once boot is through
   let forceNext = false    // the next push replaces the server copy outright (reset)
   // A backup import's replace: pushed against the revision the import's check read (importRead),
@@ -426,6 +427,10 @@ export const useStore = create((set, get) => {
   let backupTm = null      // phone: the auto-backup after workout media changed, on its debounce
   let adoptHold = false    // a sign-in's adoption has not decided yet: no pull, no push (ADOPT_KEY)
   let adopting = null      // the adoptProfile in flight
+  // A phone pairing: from the moment lib/remote.js points the requests at the new server (its
+  // address, its token) until setUser has put the hold on, what this copy holds still belongs to
+  // the account signed in so far. Nothing is pulled or pushed in between (afterConnect).
+  let pairing = false
   let rejoined = false     // the account signing in is the one this copy already belongs to (setUser)
   let pairedBase = null    // mobile build: the address of the paired server, while there is one
   let fpOf = null          // the copy the stored fingerprint was last taken of (confirmed)
@@ -439,6 +444,8 @@ export const useStore = create((set, get) => {
   // as it was. Syncing waits meanwhile (a pull landing in the copy would be lost with it).
   let sandbox = null       // { real, owesPush }
   const live = () => (sandbox ? sandbox.real : get().S)
+  // The profile signed in: the server and the account, as the stashes key them (null signed out).
+  const profileOf = () => (get()?.user?.id ? stashKey(serverBase(), get().user.id) : null)
   let seenOwner = (() => { try { return localStorage.getItem('gym_owner') } catch { return null } })()
   // Another tab signed in or out under this one (the gym_owner storage event below): what this
   // tab holds is no copy of the new owner's, so it writes nothing until it has taken that owner's
@@ -466,6 +473,17 @@ export const useStore = create((set, get) => {
   const setHold = on => { adoptHold = on; if (get()?.sync) setSync({ held: on }) }
   // The question is answered: sync as usual from here.
   const releaseAdopt = () => { setHold(false); writeAdopt(null) }
+  // The pairing itself (lib/remote.js connect): held while it runs; a pairing that fails lets go,
+  // one that succeeds stays held until afterConnect's setUser takes over. A request already out
+  // for the account signed in so far (a push meeting a 409, a gzip refused, an adoption) is let
+  // go first: its retry would go to the new server. What it was sending is still owed, and marked
+  // so here: once let go, the push no longer counts as owed (owesOwn) and its failure is not told.
+  const holdForPairing = async pair => {
+    pairing = true
+    if (pushing) markOwed(true)
+    openSession()
+    try { return await pair() } catch (e) { pairing = false; throw e }
+  }
   const readStoredSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null } catch { return null } }
   const storedOwed = () => { try { return localStorage.getItem(DIRTY_KEY) === '1' } catch { return false } }
 
@@ -619,38 +637,53 @@ export const useStore = create((set, get) => {
     importRead = null
     lastCheck = 0
   }
-  // The address a phone syncs with changed: what was in flight was for the previous server.
+  // The address a phone syncs with changed: what was in flight was for the previous server, and
+  // what that server offers (its /api/config, the vitals among it) is not this one's.
   const setPairedBase = base => {
     if (base === pairedBase) return
     pairedBase = base
     newSession()
+    configFetch = null
+    set({ config: null })
   }
 
   initReminderSync(() => get().S)
   // A phone with its own Coach key runs its automatic reviews itself, while the app is open.
   initCoachSchedule(() => get())
-  // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does.
-  initHealthSync(() => get().S, fn => get().update(fn))
+  // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does; not
+  // while the tour's practice copy stands in (it would go with that copy). The vitals' server copy is
+  // bound to the profile it was turned on for: the server and the account, as the stashes key them.
+  // Its save asks whose copy went to disk (`of`): a removal owed to one profile is done only by a
+  // write of that profile's copy, not by one of another signed in while the write waited its turn.
+  // Nothing goes to a server that does not say it keeps the vitals as their own category.
+  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow({ of: true }), () => !!sandbox, profileOf,
+    () => !!get().config?.vitals)
 
   // Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
   // restoreFromMirror takes the file back only for that account, and only while the two agree,
   // so a mirror write that failed, or a kill between the two writes, leaves a file that is never
   // taken. One write at a time, each of the copy in the store when its turn comes: a slow write
-  // can never land after a later one.
-  const saveMirror = () => (mirrorQ = mirrorQ.then(async () => {
+  // can never land after a later one. Resolves true only when both writes landed: the file is then
+  // one restoreFromMirror takes back.
+  // With `of`, it resolves { ok, of }: `of` the profile signed in when the write's turn came, whose
+  // copy it wrote (profileOf, the key the vitals copy is bound to).
+  const saveMirrorOf = () => (mirrorQ = mirrorQ.then(async () => {
     const S = live()
+    const of = profileOf()
     let owner = null
     try { owner = localStorage.getItem('gym_owner') } catch { /* unknown — the file is then nobody's */ }
-    await nativeSave(S)
-    await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
-  }).catch(() => {}))
+    const saved = await nativeSave(S)
+    const owned = await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
+    return { ok: saved === true && owned === true, of }
+  }).catch(() => ({ ok: false, of: null })))
+  const saveMirror = () => saveMirrorOf().then(r => r.ok)
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
   // storage eviction) and keep the native reminder schedule in step with the weekly plan.
   // `now` skips the wait and returns the write, for a copy that replaced the last one wholesale.
-  const nativePersist = (now = false) => {
+  const nativePersist = (now = false, of = false) => {
     clearTimeout(saveTm)
     saveTm = null
-    const write = () => { saveTm = null; syncReminder(live()); syncHealth(live()).catch(() => {}); readHealth(live).catch(() => {}); return saveMirror() }
+    const write = () => { saveTm = null; syncReminder(live()); syncHealth(live()).catch(() => {}); readHealth(live).catch(() => {}); return of ? saveMirrorOf() : saveMirror() }
     if (now) return write()
     saveTm = setTimeout(write, 800)
     return null
@@ -811,6 +844,7 @@ export const useStore = create((set, get) => {
     // A sign-in still deciding what becomes of this copy: no check of its own. One whose adoption
     // never ran or did not get through (no server, a pairing that failed on the way to it) runs it
     // here, question and all; one already running is left to answer.
+    if (pairing) return
     if (adoptHold) { if (!adopting && adoptOwed()) get().resumeAdoption(); return }
     if (pulling) return pulling
     const { base } = metaOf()
@@ -895,7 +929,13 @@ export const useStore = create((set, get) => {
     // An older app's owed copy over the revision it read: the server stamps what that app changed
     // against the copy it holds, exactly as it would for that app (api/sync-stamps.js).
     const legacy = readLegacy()
-    const body = { state: S, stamped: !(legacy && legacy.owner === get().user?.id) }
+    // The daily vitals go only to a server that says it keeps them as their own category (health-sync's
+    // rule): one that does not reads them as a setting every token with any read can read. A copy that
+    // holds them anyway (a backup restored with no account, then signed in or paired) keeps them here.
+    // A server that keeps them stores the days a write lacks as they were (api/sync-stamps.js stampPut).
+    let sent = S
+    if (S.vitals !== undefined && !get().config?.vitals) { sent = { ...S }; delete sent.vitals }
+    const body = { state: sent, stamped: !(legacy && legacy.owner === get().user?.id) }
     if (asReplace != null) { body.baseRev = asReplace.rev; if (asReplace.wid) body.baseWid = asReplace.wid }
     else if (!force && base) { body.baseRev = base.rev; if (base.wid) body.baseWid = base.wid }
     try {
@@ -1615,9 +1655,11 @@ export const useStore = create((set, get) => {
     // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the
     // usual wait), localStorage everywhere (persist writes it on every change). What hands a change
     // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
-    // queues) waits for this before it lets go of it.
-    saveNow() {
-      return MOBILE ? nativePersist(true) : Promise.resolve()
+    // queues) waits for this before it lets go of it. Resolves true when the copy is on disk, false
+    // when the phone's file write failed; with `of`, { ok, of } naming the profile whose copy it was.
+    saveNow({ of = false } = {}) {
+      if (MOBILE) return nativePersist(true, of)
+      return Promise.resolve(of ? { ok: true, of: profileOf() } : true)
     },
     update(mut, push = true) {
       const prev = get().S
@@ -1754,6 +1796,10 @@ export const useStore = create((set, get) => {
       const server = read?.state || null
       const now = Math.max(Date.now(), highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
       const next = sanitizeAccent(Object.assign(clone(DEF), backup))
+      // The daily vitals a backup holds go only to a server that says it keeps them as their own
+      // category (health-sync's rule): one that does not takes them as a setting every token with
+      // any read can read. The backup file still has them.
+      if (uid && !get().config?.vitals) delete next.vitals
       if (next.unit) next.unitSet = { at: now, convert: true }
       // A workout running here lives on this device only: no backup and no server copy holds it,
       // so the import keeps it (in the backup's unit). Only with none running does a backup taken
@@ -1831,10 +1877,18 @@ export const useStore = create((set, get) => {
     // flow awaits a refresh of its own immediately after, and there is one answer to have.
     async refreshConfig() {
       if (configFetch) return configFetch
+      const base = pairedBase
+      // A later request (the same server asked again after the phone paired elsewhere and back)
+      // has the newer answer: an older one that comes back after it is dropped.
+      const ask = ++configAsk
       configFetch = (async () => {
-        try { const c = await api('/api/config'); rememberDefaultLang(c); set({ config: c }); return c }
+        try {
+          const c = await api('/api/config')
+          if (pairedBase !== base || ask !== configAsk) return null   // a server since left, or asked again since
+          rememberDefaultLang(c); set({ config: c }); return c
+        }
         catch { return null }
-        finally { configFetch = null }
+        finally { if (pairedBase === base && ask === configAsk) configFetch = null }
       })()
       return configFetch
     },
@@ -1924,7 +1978,7 @@ export const useStore = create((set, get) => {
       if (sandbox) { sandbox.owesPush = true; return }
       clearTimeout(pushTm)
       pushTm = null
-      if (adoptHold) return   // the sign-in has not decided what this copy is yet (adoptProfile)
+      if (adoptHold || pairing) return   // the sign-in has not decided what this copy is yet (adoptProfile)
       const tok = currentSession()   // before `pushing`: one for an account left behind is not waited on
       if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
       pushing = doPush(tok).finally(() => {
@@ -1940,7 +1994,7 @@ export const useStore = create((set, get) => {
     // in the debounce goes first — the server's answer is then the one that already includes it,
     // and the push itself is what catches a conflict.
     async pullState() {
-      if (adoptHold) return   // as pushState: adoptProfile reads the server itself
+      if (adoptHold || pairing) return   // as pushState: adoptProfile reads the server itself
       if (sandbox) return
       const tok = currentSession()
       if (pulling) return pulling
@@ -2096,6 +2150,7 @@ export const useStore = create((set, get) => {
     // The adoption a sign-in still owes — the app was closed with its question open, or the server
     // could not be reached for it: asked again, with the sign-in's own question.
     async resumeAdoption(ask) {
+      if (pairing) return null   // the requests go to the server being paired already (holdForPairing)
       const m = adoptOwed()
       if (!m) { if (adoptHold && !adopting) releaseAdopt(); return null }
       if (adopting) return adopting
@@ -2146,19 +2201,20 @@ export const useStore = create((set, get) => {
     // switches this device over to that account, same as signing in on the web does — the same
     // account pairing again merges what the phone kept (adoptProfile).
     async connectToServer(url, code, ask) {
-      const user = await connect(url, code)   // throws on a bad URL/expired code — caller shows it
+      const user = await holdForPairing(() => connect(url, code))   // throws on a bad URL/expired code — caller shows it
       await get().afterConnect(user, url, ask)
     },
     // Signed in with the server's identity provider from the phone (lib/oidc-app.js): from there on
     // exactly what a pairing does.
     async connectWithProvider(url, label, ask) {
-      const user = await connectWithProvider(url, label)
+      const user = await holdForPairing(() => connectWithProvider(url, label))
       await get().afterConnect(user, url, ask)
     },
     async afterConnect(user, url, ask) {
       // The account first, the address after: a copy another account still owed is kept aside
       // for it under the server it belongs to, not the one being paired.
       get().setUser(user, { adopt: true })
+      pairing = false   // the adoption's hold is on from here
       if (keeping) { await keeping; keeping = null }
       setPairedBase(normalizeServerUrl(url))
       setSync({ server: pairedBase })

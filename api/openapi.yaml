@@ -320,6 +320,12 @@ paths:
                       True when `PUT /api/data` takes a gzipped body (`Content-Encoding: gzip`).
                       Sent to a signed-in caller only. Since v1.4.6; absent on an older server,
                       where the app sends the body plain.
+                  vitals:
+                    type: boolean
+                    description: >-
+                      True when this server keeps a phone's daily vitals (`vitals` in the document)
+                      under their own token category, Daily vitals. Sent to a signed-in caller
+                      only. Absent on an older server, where the phone sends none.
                   coach:
                     description: >-
                       Present for a signed-in caller and absent otherwise; `null` when this
@@ -6280,13 +6286,14 @@ components:
         src: { type: string, description: Only on your own items. }
     TokenScopes:
       type: object
-      description: Per category `off`, `view` or `apply` (notes at most `view`). Missing is `off`.
+      description: Per category `off`, `view` or `apply` (notes and vitals at most `view`). Missing is `off`.
       properties:
         workouts: { type: string, enum: [off, view, apply] }
         plans: { type: string, enum: [off, view, apply] }
         bodyweight: { type: string, enum: [off, view, apply] }
         measurements: { type: string, enum: [off, view, apply] }
         notes: { type: string, enum: [off, view] }
+        vitals: { type: string, enum: [off, view], description: 'Daily sleep, resting heart rate, HRV and steps (`vitals` in the document), there only when a phone was asked to keep them on the server.' }
     CalendarFeed:
       type: object
       properties:

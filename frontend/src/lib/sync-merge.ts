@@ -96,8 +96,10 @@ const list: { <T>(v: T[] | null | undefined): T[]; (v: unknown): Item[] } = (v: 
 // dayPhotos is a progress photo filed under a day (lib/day-photos.js), one entry per photo.
 // recoverySessions is a sauna or an ice bath (lib/recovery-sessions.js), one entry per session;
 // gymNotes a note pinned at one gym, journalFolders a saved journal filter (lib/journal.js),
-// activities a run or a football match (lib/activities.js), one entry per session.
-export const STAMPED_MAPS: string[] = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities']
+// activities a run or a football match (lib/activities.js), one entry per session, vitals a day's
+// sleep, resting heart rate, HRV and steps, only when the phone is asked to keep them on the server
+// (lib/vitals.js vitalsForServer), one entry per day.
+export const STAMPED_MAPS: string[] = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'vitals']
 
 /** The copy with the later `_ts`; on a tie the first argument (callers pass local first). */
 export const newerOf = <T extends { _ts?: number } | null | undefined>(a: T, b: T): T => ((b?._ts || 0) > (a?._ts || 0) ? b : a)
@@ -464,6 +466,107 @@ export function mergeEntry<T extends SyncEntry>(a: T, b: T): T {
   return out as T
 }
 
+// ---- The daily vitals a phone keeps on the server (S.vitals, lib/vitals.js) -------------------
+//
+// A stamped map like the others, with two rules of its own, kept here and in api/sync-stamps.js
+// (settleVitals) so a merge and the server's write both hold them: a day older than
+// VITALS_KEEP_DAYS goes, and a removal ("Stop and remove what it wrote") is one stamped marker,
+// VITALS_CLEAR, that takes every day stamped up to it with it. A marker, not an empty entry per
+// day: a day another phone wrote that this one never saw goes too, once the two copies meet.
+//
+// A day's numbers come from different phones (one tracks the sleep, another counts the steps), so
+// each carries its own stamp in the day's `_f` ({ sleepMin: t, … }; `_ts` is the latest of them),
+// and two copies of a day merge number by number (mergeVitalsDay): one phone's new sleep and
+// another's new steps both stay. hrvKind goes with hrv. A day without `_f` (an older write) has
+// every number at its `_ts`. The removal marker takes a number stamped up to it, the rest stay.
+export const VITALS_KEEP_DAYS = 120
+export const VITALS_CLEAR = '_clear'
+export const VITALS_FIELDS = ['sleepMin', 'rhr', 'hrv', 'steps']
+/** When number `k` of vitals day `v` was written: its own stamp, else the day's. */
+export const vitalsFieldStamp = (v: unknown, k: string): number =>
+  (isMap(v) && isMap(v._f) && Number(v._f[k])) || stampOf(v)
+/** Day `v` with only the numbers written after `clearAt` (all of it without one), or null when none is left. */
+export function vitalsAfter(v: unknown, clearAt: number): Bag | null {
+  if (!isMap(v)) return null
+  if (!clearAt) return v
+  if (stampOf(v) <= clearAt) return null
+  if (!isMap(v._f)) return v
+  const gone = VITALS_FIELDS.filter(k => k in v && vitalsFieldStamp(v, k) <= clearAt)
+  if (!gone.length) return v
+  const out: Bag = { ...v }
+  const f: Bag = { ...v._f }
+  for (const k of gone) { delete out[k]; delete f[k]; if (k === 'hrv') delete out.hrvKind }
+  if (!VITALS_FIELDS.some(k => k in out)) return null
+  out._f = f
+  out._ts = Math.max(0, ...VITALS_FIELDS.filter(k => k in out).map(k => vitalsFieldStamp(v, k)))
+  return out
+}
+// A number of a day as two copies compare it on a stamp tie: hrv with its kind.
+const vitalsValue = (v: Bag, k: string): string => JSON.stringify(k === 'hrv' ? [v[k], v.hrvKind ?? null] : v[k])
+/**
+ * Two copies of one vitals day, number by number: each from the copy that wrote it last, hrvKind
+ * with its hrv. Two different numbers with the same stamp: the larger value (compared as JSON), so
+ * the merge comes out the same whichever copy is `a`. Whatever else a day holds comes from the copy
+ * stamped last.
+ */
+export function mergeVitalsDay(a: unknown, b: unknown): unknown {
+  if (!isMap(a) || !isMap(b)) return isMap(a) ? a : b
+  const out: Bag = { ...(stampOf(b) > stampOf(a) ? b : a) }
+  const f: Bag = {}
+  for (const k of VITALS_FIELDS) {
+    const ta = k in a ? vitalsFieldStamp(a, k) : -1, tb = k in b ? vitalsFieldStamp(b, k) : -1
+    if (ta < 0 && tb < 0) { delete out[k]; continue }
+    const src = ta > tb || (ta === tb && vitalsValue(a, k) >= vitalsValue(b, k)) ? a : b
+    out[k] = src[k]
+    f[k] = Math.max(ta, tb)
+    if (k === 'hrv') { if (src.hrvKind != null) out.hrvKind = src.hrvKind; else delete out.hrvKind }
+  }
+  out._f = f
+  out._ts = Math.max(stampOf(a), stampOf(b))
+  return out
+}
+// The `_f` of vitals day `v` with every number that differs from day `old` (value, hrvKind or
+// stamp) stamped `now`; null when none does.
+function vitalsRestamped(old: unknown, v: Bag, now: number): Bag | null {
+  const f: Bag = { ...(v._f as Bag) }
+  const o: Bag = isMap(old) ? old : {}
+  let moved = false
+  for (const k of VITALS_FIELDS) {
+    if (!(k in v)) continue
+    const kept = k in o && o[k] === v[k] && (k !== 'hrv' || o.hrvKind === v.hrvKind) && vitalsFieldStamp(o, k) === vitalsFieldStamp(v, k)
+    if (!kept) { f[k] = now; moved = true }
+  }
+  return moved ? f : null
+}
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+/** The day `n` days before the ISO day `today`, as an ISO day. */
+export const isoDaysBefore = (today: string, n: number): string =>
+  new Date(Date.parse(today + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10)
+
+/**
+ * S.vitals without what it may no longer hold: days before the retention window of `today` (an
+ * ISO day), days stamped at or before the removal marker, and keys that are not a day. Returns
+ * `map` itself when nothing goes.
+ */
+export function settleVitals(map: unknown, today: string): Bag {
+  if (!isMap(map)) return {}
+  if (!ISO_DAY.test(String(today))) return map
+  const keepFrom = isoDaysBefore(today, VITALS_KEEP_DAYS)
+  const clearAt = stampOf(map[VITALS_CLEAR])
+  const out: Bag = {}
+  let changed = false
+  for (const [k, v] of Object.entries(map)) {
+    const kept = k === VITALS_CLEAR ? (isMap(v) ? v : null) : ISO_DAY.test(k) && k >= keepFrom ? vitalsAfter(v, clearAt) : null
+    if (kept) out[k] = kept
+    if (kept !== v) changed = true
+  }
+  return changed ? out : map
+}
+const localDay = (t: number): string => {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 /**
  * A settings map whose entries carry their own edit time (`{ …, _ts }`), such as the Structural
  * Balance overrides or the plate-loading choices: every key of either side, and of a key both have, the entry set last — the
@@ -724,7 +827,7 @@ function applyDeletions(S: SyncDoc, deleted: Deletions | null): SyncWorkout[] {
 const OWN_MERGE = new Set<string>([
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
-  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities',
+  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'vitals',
 ])
 // Stamped per key instead of whole: one day of the plan, one exercise's note or bar, one programme
 // (lib/programmes.js; the running one, `programme`, is a plain setting).
@@ -970,6 +1073,13 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   for (const f of STAMPED_MAPS) {
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
   }
+  // A vitals day both copies hold: number by number (mergeVitalsDay), unless one side is preferred.
+  if (!prefer && isMap(n.vitals) && isMap(o.vitals) && isMap(out.vitals)) {
+    const v = out.vitals
+    for (const d of Object.keys(n.vitals)) if (ISO_DAY.test(d) && d in o.vitals) v[d] = clone(mergeVitalsDay(n.vitals[d], o.vitals[d]))
+  }
+  // An expired day, or one a removal took off, that the other copy still had stays gone.
+  if (isMap(out.vitals)) out.vitals = settleVitals(out.vitals, localDay(Date.now()))
   // Each stamped setting and plan day from the copy that changed it last (the `edited` section
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {
@@ -1179,11 +1289,21 @@ export function stampChange(prev: SyncDoc | null | undefined, next: SyncDoc | nu
     stampEntry(old, w, now)
   }
   // Settings maps whose entries carry their own stamp (mergeStampedMap): an entry the change
-  // re-stamped takes the change's time.
+  // re-stamped takes the change's time. A vitals day's numbers the change wrote take it too (their
+  // `_f`), so none stays stamped before a removal or edit this copy has already seen; the numbers
+  // it left alone keep theirs.
   for (const f of STAMPED_MAPS) {
     const p = isMap(prev?.[f]) ? prev[f] : {}, n = isMap(next[f]) ? next[f] : null
     if (!n) continue
-    for (const [k, v] of Object.entries(n)) if (isMap(v) && v._ts != null && stampOf(v) !== stampOf(p[k])) v._ts = now
+    for (const [k, v] of Object.entries(n)) {
+      if (!isMap(v) || v._ts == null) continue
+      // The vitals removal marker's stamp is the cutoff it was chosen at, not an edit time: kept as
+      // written, so a removal put in again later still keeps the days written after it.
+      if (f === 'vitals' && k === VITALS_CLEAR) continue
+      // A vitals day keeps the latest of its numbers' stamps as `_ts`, which can be the one it had.
+      const moved = f === 'vitals' && isMap(v._f) ? vitalsRestamped(p[k], v, now) : null
+      if (moved) { v._f = moved; v._ts = now } else if (stampOf(v) !== stampOf(p[k])) v._ts = now
+    }
   }
   // A weigh-in the change logged or corrected (its `t` moved): the newer entry of a day wins the
   // merge (mergeBodyweight), so it takes the change's time like any other stamp. One whose weight

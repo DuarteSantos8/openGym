@@ -21,6 +21,8 @@ export const TOOL_NEEDS = {
   list_workouts: ['workouts', 'view'], get_workout: ['workouts', 'view'], estimate_1rm: ['workouts', 'view'],
   muscle_balance: ['workouts', 'view'], get_bodyweight: ['bodyweight', 'view'],
   get_measurements: ['measurements', 'view'],
+  // Health data a phone keeps on the server only when asked to (frontend lib/vitals.js).
+  get_vitals: ['vitals', 'view'],
   // The library is not the user's data: any token that may see workouts or plans gets it.
   search_exercises: [['workouts', 'view'], ['plans', 'view']],
   // The starred shortlist is picked from the library, for planning and logging alike.
@@ -49,7 +51,7 @@ export function toolAllowed(name, scopes) {
    so Claude, ChatGPT or Gemini plan with the library's ids and ask before they write. */
 export const INSTRUCTIONS = [
   'openGym is the user\'s own gym tracker: their routines, weekly plan, logged workouts and body weight.',
-  'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, list_favourites for the exercises the user starred, get_bodyweight and get_measurements for the body.',
+  'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, list_favourites for the exercises the user starred, get_bodyweight and get_measurements for the body, get_vitals for sleep, resting heart rate, HRV and steps when the user keeps them on the server.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
   'An exercise the library lacks is added as the user\'s own with create_exercise (or create_custom on a routine\'s exercise), once they confirm the name.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',

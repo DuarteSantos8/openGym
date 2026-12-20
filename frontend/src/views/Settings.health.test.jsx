@@ -12,7 +12,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { S: null, MOBILE: true, android: true, status: { status: 'available', granted: false }, health: { on: false, written: {}, error: null } }
   state.snapshot = () => ({
-    S: state.S, user: null, update: vi.fn(),
+    S: state.S, user: state.user, update: state.update, config: state.config,
     replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
   })
@@ -27,6 +27,9 @@ const mocks = vi.hoisted(() => {
   })
   state.disableRead = vi.fn(async kind => { state.health = { ...state.health, [kind === 'hr' ? 'readHr' : 'readWeight']: false }; return state.health })
   state.allowBirthDate = vi.fn(async () => {})
+  state.user = null
+  state.update = vi.fn()
+  state.setKeepVitals = vi.fn(async (on, opts) => { state.health = { ...state.health, keepVitals: on }; state.lastKeep = opts; return state.health })
   state.menuSheet = vi.fn()
   state.toast = vi.fn()
   return state
@@ -62,6 +65,10 @@ vi.mock('../lib/health-sync.js', () => ({
   enableRead: (...a) => mocks.enableRead(...a),
   disableRead: (...a) => mocks.disableRead(...a),
   allowBirthDate: (...a) => mocks.allowBirthDate(...a),
+  setKeepVitals: (...a) => mocks.setKeepVitals(...a),
+  // Bound to the profile it was turned on for (health-sync.js): 'other' stands for another one here.
+  vitalsKept: h => !!h?.keepVitals && h.vOwner !== 'other',
+  vitalsClearing: h => !!h?.vClear,
 }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
@@ -79,7 +86,9 @@ beforeEach(() => {
   mocks.status = { status: 'available', granted: false }
   mocks.health = { on: false, written: {}, error: null }
   mocks.readGrant = true
-  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate']) mocks[k].mockClear()
+  mocks.user = null
+  mocks.config = { vitals: true }
+  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate', 'setKeepVitals', 'update']) mocks[k].mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -278,5 +287,106 @@ describe('Settings — a build with fewer Health Connect permissions (Play)', ()
     await mount()
     expect(row('Sleep, resting heart rate, HRV and steps')).toBeTruthy()
     expect(row('Body composition from your scale').textContent).toContain('bone mass')
+  })
+})
+
+// The vitals' copy on the server (lib/vitals.js, S.vitals): a second switch, off by default, only
+// with the vitals read on and a server to keep them; off asks what happens to the days there.
+describe('Settings — daily vitals on the server', () => {
+  const keepRow = () => row('Keep my daily vitals on my server')
+  const keepSwitch = () => keepRow()?.querySelector('[role="switch"]')
+
+  it('is not offered on a local-only profile', async () => {
+    mocks.health = { on: false, written: {}, error: null, readVitals: true }
+    await mount()
+    expect(keepRow()).toBeUndefined()
+    expect(row('Read on this phone only, never sent anywhere')).toBeTruthy()
+  })
+
+  it('is not offered while the vitals read is off', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.health = { on: false, written: {}, error: null, readVitals: false }
+    await mount()
+    expect(keepRow()).toBeUndefined()
+  })
+
+  // A server from before the copy would keep the vitals as a setting any token reads.
+  it('is not offered by a server that does not say it keeps them, and once on can still be turned off', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.config = { gzip_body: true }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true }
+    await mount()
+    expect(keepRow()).toBeUndefined()
+    act(() => root.unmount())
+    root = createRoot(host)
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: true }
+    await mount()
+    expect(keepSwitch()).toBeTruthy()
+  })
+
+  it('starts off on a profile with a server, and turns on without asking', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true }
+    await mount()
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
+    await act(async () => { keepSwitch().click() })
+    expect(mocks.setKeepVitals).toHaveBeenCalledTimes(1)
+    expect(mocks.setKeepVitals.mock.calls[0][0]).toBe(true)
+    expect(mocks.setKeepVitals.mock.calls[0][1].clear).toBe(false)
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('true')
+    // The read's own line no longer says "never sent anywhere".
+    expect(row('A summary per day also goes to your server')).toBeTruthy()
+  })
+
+  it('turning it off asks whether the days already there stay or go', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: true }
+    await mount()
+    act(() => { keepSwitch().click() })
+    expect(mocks.setKeepVitals).not.toHaveBeenCalled()
+    const sheet = mocks.menuSheet.mock.calls[0][0]
+    expect(sheet.title).toBe('Stop keeping your vitals on your server?')
+    await act(async () => { await sheet.items[1].onClick() })
+    expect(mocks.setKeepVitals).toHaveBeenCalledWith(false, expect.objectContaining({ clear: true }))
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('off, with days still on the server: the read no longer says they were never sent', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.S = { ...mocks.S, vitals: { '2026-12-14': { steps: 9000, _ts: 5 } } }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: false }
+    await mount()
+    expect(row('never sent anywhere')).toBeUndefined()
+    expect(row('the days it already has stay until you remove them')).toBeTruthy()
+    expect(row('Off: no new days are sent, and the ones already on your server stay until you remove them')).toBeTruthy()
+  })
+
+  it('shows the copy off on a profile it was not turned on for', async () => {
+    mocks.user = { id: 'u2' }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: true, vOwner: 'other' }
+    await mount()
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
+    expect(row('A summary per day also goes to your server')).toBeUndefined()
+  })
+
+  it('a removal still on its way says so, not that the days stay', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.S = { ...mocks.S, vitals: { '2026-12-14': { steps: 9000, _ts: 5 } } }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: false, vClear: { at: 9, owner: 'u1' } }
+    await mount()
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('false')
+    expect(row('The days on your server are being removed')).toBeTruthy()
+    expect(row('the days it already has stay until you remove them')).toBeUndefined()
+  })
+
+  it('an off that could not be saved says so and stays on', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: true }
+    mocks.setKeepVitals.mockImplementationOnce(async () => { throw Object.assign(new Error('not saved'), { code: 'save' }) })
+    await mount()
+    act(() => { keepSwitch().click() })
+    await act(async () => { await mocks.menuSheet.mock.calls[0][0].items[0].onClick() })
+    expect(mocks.toast).toHaveBeenCalled()
+    expect(keepSwitch().getAttribute('aria-checked')).toBe('true')
   })
 })

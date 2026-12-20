@@ -6192,4 +6192,13 @@ export default {
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
+  // --- Settings → Apple Health / Health Connect: daily vitals kept on your server (opt-in) ---
+  "Daily vitals": "Tägliche Vitalwerte",
+  "Keep my daily vitals on my server": "Meine täglichen Vitalwerte auf meinem Server behalten",
+  "So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.": "Damit deine eigenen Tools, etwa ein API-Token oder MCP, sie lesen können. Aus: Es werden keine neuen Tage gesendet, und die Tage, die schon auf deinem Server sind, bleiben dort, bis du sie entfernst.",
+  "For the Daily form card in Stats and your check-in. Nothing new goes to your server, but the days it already has stay until you remove them.": "Für die Tagesform-Karte in Statistik und deinen Check-in. Nichts Neues geht an deinen Server, aber die Tage, die schon dort sind, bleiben, bis du sie entfernst.",
+  "For the Daily form card in Stats and your check-in. The days on your server are being removed, which finishes the next time openGym saves.": "Für die Tagesform-Karte in Statistik und deinen Check-in. Die Tage auf deinem Server werden entfernt, das ist erledigt, sobald openGym das nächste Mal speichert.",
+  "For the Daily form card in Stats and your check-in. A summary per day also goes to your server, as set below.": "Für die Tagesform-Karte in Statistik und deinen Check-in. Eine Zusammenfassung pro Tag geht auch an deinen Server, wie unten eingestellt.",
+  "Stop keeping your vitals on your server?": "Vitalwerte nicht mehr auf deinem Server behalten?",
+  "The days already there can stay on your server, or be removed from it.": "Die Tage, die schon dort sind, können auf deinem Server bleiben oder davon entfernt werden.",
 }

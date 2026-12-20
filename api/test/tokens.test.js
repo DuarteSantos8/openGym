@@ -22,15 +22,15 @@ test('a token is shown once and stored only as its SHA-256', () => {
   assert.ok(!JSON.stringify(db).includes(token.slice(4)), 'db.json never holds the token');
   assert.match(row.h, /^[0-9a-f]{64}$/);
   assert.equal(row.hint, token.slice(4, 10));
-  assert.deepEqual(row.scopes, { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' });
+  assert.deepEqual(row.scopes, { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off', vitals: 'off' });
   const listed = listTokens(db, user());
   assert.equal(listed.length, 1);
   assert.equal(listed[0].h, undefined, 'the list carries no hash');
 });
 
 test('scopes are capped and a token that sees nothing is refused', () => {
-  assert.deepEqual(cleanTokenScopes({ notes: 'apply', workouts: 'suggest', plans: 'apply', admin: 'apply' }),
-    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view' });
+  assert.deepEqual(cleanTokenScopes({ notes: 'apply', workouts: 'suggest', plans: 'apply', admin: 'apply', vitals: 'apply' }),
+    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view', vitals: 'view' });
   assert.throws(() => createToken({}, user(), { scopes: {} }), e => e instanceof ScopeError && e.code === 'nothing-granted');
   assert.throws(() => createToken({}, user(), { scopes: { workouts: 'view' }, days: 5 }), e => e.code === 'bad-days');
   const db = {};
@@ -215,4 +215,63 @@ test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => 
   const bw = scopedState(S, { bodyweight: 'view' });
   assert.equal('loadKind' in bw, false);
   assert.equal('barWeights' in bw, false);
+});
+
+// The opt-in server copy of the phone's vitals (frontend lib/vitals.js): health data, so only a
+// token that holds Daily vitals reads it, never as a setting riding along, and no token writes it.
+test('scopedState: vitals only with the vitals category, and never writable', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');   // the fixture's day stays within the 120
+  const S = { ...doc(), vitals: { '2026-12-14': { steps: 9000, sleepMin: 420, _ts: 5 } } };
+  const all = { workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' };
+  for (const scopes of [{ workouts: 'view' }, { measurements: 'view' }, all]) {
+    assert.equal('vitals' in scopedState(S, scopes, now), false, JSON.stringify(scopes));
+  }
+  const v = scopedState(S, { vitals: 'view' }, now);
+  assert.deepEqual(v.vitals, S.vitals);
+  assert.equal(v.unit, 'kg', 'settings ride along with a vitals-only token');
+  assert.equal('workouts' in v, false);
+  assert.deepEqual(readCategories({ vitals: 'view' }), ['vitals']);
+  const sent = scopedState(S, { ...all, vitals: 'view' }, now);
+  assert.doesNotThrow(() => mergeScoped(S, sent, { ...all, vitals: 'view' }, now), 'sent back as read: ignored');
+  sent.vitals = { '2026-12-14': { steps: 1, _ts: 6 } };
+  assert.throws(() => mergeScoped(S, sent, { ...all, vitals: 'view' }, now), e => e instanceof ScopeError && e.status === 403);
+  assert.throws(() => mergeScoped(S, { vitals: {} }, all, now), e => e instanceof ScopeError && e.status === 403);
+  // A level above view is capped: a token can never write vitals.
+  assert.equal(cleanTokenScopes({ vitals: 'apply' }).vitals, 'view');
+});
+
+// The stored copy drops a day past the 120 only when the profile is written; a token's read leaves it
+// out at once, as MCP's get_vitals does, and the document read that way can be sent back unchanged.
+test('scopedState: a token never reads a vitals day past the 120, and may send the read back', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const S = { ...doc(), vitals: { '2026-08-01': { steps: 1, _ts: 3 }, '2026-12-14': { steps: 9000, _ts: 5 }, _clear: { _ts: 2 } } };
+  const scopes = { workouts: 'apply', vitals: 'view' };
+  const v = scopedState(S, scopes, now);
+  assert.deepEqual(v.vitals, { '2026-12-14': { steps: 9000, _ts: 5 }, _clear: { _ts: 2 } });
+  assert.doesNotThrow(() => mergeScoped(S, v, scopes, now));
+  // Read before midnight UTC, sent after it: still the document as read.
+  const edge = { ...S, vitals: { ...S.vitals, '2026-08-16': { steps: 2, _ts: 4 } } };
+  const late = scopedState(edge, scopes, Date.parse('2026-12-14T23:59:00Z'));
+  assert.ok('2026-08-16' in late.vitals);
+  assert.doesNotThrow(() => mergeScoped(edge, late, scopes, Date.parse('2026-12-15T00:01:00Z')));
+  assert.throws(() => mergeScoped(S, { ...v, vitals: { '2026-12-14': { steps: 1, _ts: 6 } } }, scopes, now), e => e instanceof ScopeError && e.status === 403);
+});
+
+// The revision a client read does not expire: a document read days ago and sent back unchanged is
+// still the document as read, though a day it held has since aged out as well.
+test('mergeScoped: a vitals read sent back unchanged after more than one midnight', () => {
+  const S = { ...doc(), vitals: { '2026-08-01': { steps: 1, _ts: 3 }, '2026-08-17': { steps: 2, _ts: 4 }, '2026-12-14': { steps: 9000, _ts: 5 }, _clear: { _ts: 2 } } };
+  const scopes = { workouts: 'apply', vitals: 'view' };
+  const read = scopedState(S, scopes, Date.parse('2026-12-15T12:00:00Z'));
+  assert.deepEqual(Object.keys(read.vitals), ['2026-08-17', '2026-12-14', '_clear']);
+  const later = Date.parse('2026-12-17T12:00:00Z');
+  assert.doesNotThrow(() => mergeScoped(S, { ...read, workouts: [] }, scopes, later));
+  // Only a copy the stored one gave at some earlier read: a day changed, added or left out in the
+  // middle is still refused.
+  for (const vitals of [
+    { ...read.vitals, '2026-12-14': { steps: 1, _ts: 5 } },
+    { ...read.vitals, '2026-12-15': { steps: 1, _ts: 6 } },
+    { '2026-08-17': read.vitals['2026-08-17'], _clear: read.vitals._clear },
+    { '2026-08-01': S.vitals['2026-08-01'], '2026-12-14': S.vitals['2026-12-14'], _clear: S.vitals._clear },
+  ]) assert.throws(() => mergeScoped(S, { ...read, vitals }, scopes, later), e => e instanceof ScopeError && e.status === 403, JSON.stringify(vitals));
 });

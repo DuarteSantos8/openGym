@@ -129,6 +129,7 @@ preview writes with `dry_run`, save after the user agrees.
 | list_favourites | Workouts or Plans: See (the exercises you starred) |
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
+| get_vitals | Daily vitals: See (empty unless the phone app keeps them on the server) |
 | log_workout | Workouts: Change directly |
 | create_routine, update_routine, delete_routine, create_exercise | Plans: Change directly |
 | log_bodyweight | Body weight: Change directly |

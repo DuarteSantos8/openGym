@@ -67,16 +67,86 @@ const capStamps = m => {
 const OWN_MERGE = new Set([
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
-  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities',
+  'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'vitals',
 ]);
 // `modules` (frontend lib/modules.js) per module, `bandEx` (frontend lib/bands.js) per exercise,
 // `dayPlanIds` (frontend lib/day-pick.ts) per date like dayPlan, as the app stamps them.
 const PER_KEY = new Set(['week', 'dayPlan', 'dayPlanIds', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx']);
 // The maps whose every entry carries its own edit time (sync-merge.js STAMPED_MAPS): merged per
 // key by the app, so never stamped here as a whole setting. dayNotes is a note per day off,
-// dayPhotos a progress photo filed under a day (#557), one entry per photo.
-export const STAMPED_MAPS = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities'];
+// dayPhotos a progress photo filed under a day (#557), one entry per photo, vitals a day's sleep,
+// resting heart rate, HRV and steps that a phone was asked to keep on the server (opt-in).
+export const STAMPED_MAPS = ['balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities', 'vitals'];
 const ENTRY_META = new Set(['id', '_ts', '_f', '_u']);
+
+// The daily vitals a phone keeps on the server (sync-merge.js settleVitals): a day older than
+// VITALS_KEEP_DAYS goes, and so does every day stamped at or before the removal marker. Applied to
+// every write, so the stored copy never holds a day an older copy brought back.
+export const VITALS_KEEP_DAYS = 120;
+export const VITALS_CLEAR = '_clear';
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const stampOf = v => (isMap(v) ? Number(v._ts) || 0 : 0);
+export const isoDaysBefore = (today, n) => new Date(Date.parse(today + 'T00:00:00Z') - n * 86400000).toISOString().slice(0, 10);
+// Each number of a day carries its own stamp in the day's `_f` (sync-merge.js vitalsAfter): the
+// removal marker takes the numbers stamped up to it, a day keeps the ones written after.
+export const VITALS_FIELDS = ['sleepMin', 'rhr', 'hrv', 'steps'];
+const vitalsFieldStamp = (v, k) => (isMap(v) && isMap(v._f) && Number(v._f[k])) || stampOf(v);
+export function vitalsAfter(v, clearAt) {
+  if (!isMap(v)) return null;
+  if (!clearAt) return v;
+  if (stampOf(v) <= clearAt) return null;
+  if (!isMap(v._f)) return v;
+  const gone = VITALS_FIELDS.filter(k => k in v && vitalsFieldStamp(v, k) <= clearAt);
+  if (!gone.length) return v;
+  const out = { ...v };
+  const f = { ...v._f };
+  for (const k of gone) { delete out[k]; delete f[k]; if (k === 'hrv') delete out.hrvKind; }
+  if (!VITALS_FIELDS.some(k => k in out)) return null;
+  out._f = f;
+  out._ts = Math.max(0, ...VITALS_FIELDS.filter(k => k in out).map(k => vitalsFieldStamp(v, k)));
+  return out;
+}
+// A number of a day as two copies compare it on a stamp tie: hrv with its kind.
+const vitalsValue = (v, k) => JSON.stringify(k === 'hrv' ? [v[k], v.hrvKind ?? null] : v[k]);
+/** Two copies of one vitals day, number by number (sync-merge.js mergeVitalsDay, the same rule). */
+export function mergeVitalsDay(a, b) {
+  if (!isMap(a) || !isMap(b)) return isMap(a) ? a : b;
+  const out = { ...(stampOf(b) > stampOf(a) ? b : a) };
+  const f = {};
+  for (const k of VITALS_FIELDS) {
+    const ta = k in a ? vitalsFieldStamp(a, k) : -1, tb = k in b ? vitalsFieldStamp(b, k) : -1;
+    if (ta < 0 && tb < 0) { delete out[k]; continue; }
+    const src = ta > tb || (ta === tb && vitalsValue(a, k) >= vitalsValue(b, k)) ? a : b;
+    out[k] = src[k];
+    f[k] = Math.max(ta, tb);
+    if (k === 'hrv') { if (src.hrvKind != null) out.hrvKind = src.hrvKind; else delete out.hrvKind; }
+  }
+  out._f = f;
+  out._ts = Math.max(stampOf(a), stampOf(b));
+  return out;
+}
+// Whether stored day `held` has a number that day `sent` lacks or holds older (or, on a stamp tie,
+// one mergeVitalsDay would take from `held`): then the write gets the two merged.
+const vitalsDayBehind = (sent, held) => !isMap(sent) || VITALS_FIELDS.some(k => {
+  if (!(k in held)) return false;
+  if (!(k in sent)) return true;
+  const th = vitalsFieldStamp(held, k), ts = vitalsFieldStamp(sent, k);
+  return th > ts || (th === ts && vitalsValue(held, k) > vitalsValue(sent, k));
+});
+export function settleVitals(map, today) {
+  if (!isMap(map)) return {};
+  if (!ISO_DAY.test(String(today))) return map;
+  const keepFrom = isoDaysBefore(today, VITALS_KEEP_DAYS);
+  const clearAt = stampOf(map[VITALS_CLEAR]);
+  const out = {};
+  let changed = false;
+  for (const [k, v] of Object.entries(map)) {
+    const kept = k === VITALS_CLEAR ? (isMap(v) ? v : null) : ISO_DAY.test(k) && k >= keepFrom ? vitalsAfter(v, clearAt) : null;
+    if (kept) out[k] = kept;
+    if (kept !== v) changed = true;
+  }
+  return changed ? out : map;
+}
 const ENTRY_LISTS = ['routines', 'customEx', 'equipProfiles', 'gymCards', 'workouts'];
 
 // Whether removal record `v` replaces `cur`: the later stamp, and on a tie the add-back.
@@ -587,6 +657,8 @@ function keepHeld(next, now) {
 // back anything of what a writer sent (stampPut's `report`).
 const BOOKKEEPING = new Set(['_ts', '_f', '_u', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'edited', 'deleted', 'undone']);
 const content = S => JSON.stringify(S, (k, v) => (BOOKKEEPING.has(k) ? undefined : v));
+// With the vitals removal marker's stamp, which is what the marker says (content drops every `_ts`).
+const said = S => `${content(S)}|${stampOf(isMap(S.vitals) ? S.vitals[VITALS_CLEAR] : null)}`;
 
 export function stampPut(cur, next, { overRead = false, stamped = false, now = Date.now(), report = null } = {}) {
   if (!next || typeof next !== 'object') return next;
@@ -598,6 +670,7 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
   // the older app's merge after the 409 such a write causes keeps its own record of edits, so its
   // next push still matches the fingerprint, and its own change is still its own.
   const prevOwn = isMap(cur?._unstamped) ? cur._unstamped : null;
+  let before = null;
   delete next._unstamped;
   delete next._prior;
   if (cur && !reset) {
@@ -608,7 +681,7 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     // them stamped as one it changed (QA 2026-10-07), and such a stamp is dropped here.
     if (e) { delete e._wid; delete e._wids; }
     if (e && Object.keys(e).length) next.edited = e; else delete next.edited;
-    const before = !stamped && report ? content(next) : null;
+    before = !stamped && report ? said(next) : null;
     if (!stamped) keepUnknown(cur, next);
     if (!stamped && overRead) {
       const fp = fingerprint(sent);
@@ -622,9 +695,37 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     }
     if (!stamped && isMap(next.coach) && isMap(cur.coach)) next.coach = mergeCoach(next.coach, cur.coach);
     if (isMap(next.challenges) && isMap(cur.challenges)) next.challenges = mergeChallenges(next.challenges, cur.challenges);
-    if (before != null && content(next) !== before) report.changed = true;
   }
   keepHeld(next, t);
+  // Whoever writes: a day the write lacks stays as stored, and one it sends gains every number stored
+  // newer than its own, number by number (mergeVitalsDay; two copies of a day with the same day stamp
+  // can still hold different versions of one number). A phone never takes a day or a number out but
+  // with the removal marker (settled below), so what a write lacks is only what it has not read: a
+  // writer that does not stamp, or an app from before the vitals copy, which stamps its own changes
+  // but sends the field as it last read it, and whose merge after a 409 can keep that map whole.
+  if (cur && !reset && isMap(cur.vitals)) {
+    const sentDays = isMap(next.vitals) ? next.vitals : {};
+    let joined = null;
+    for (const [d, v] of Object.entries(cur.vitals)) {
+      if (!ISO_DAY.test(d) || !isMap(v) || !vitalsDayBehind(sentDays[d], v)) continue;
+      // The stored day as it is when the one sent holds nothing newer of its own.
+      (joined ||= { ...sentDays })[d] = isMap(sentDays[d]) && vitalsDayBehind(v, sentDays[d]) ? mergeVitalsDay(sentDays[d], v) : v;
+    }
+    if (joined) next.vitals = joined;
+  }
+  // The stored removal marker outlives a write that lacks it or holds an older one: an app from before
+  // the vitals copy, merging a stale map after a 409, sends the field whole without the marker it
+  // never knew, and would otherwise bring back the days a removal took.
+  const keptClear = cur && isMap(cur.vitals) ? cur.vitals[VITALS_CLEAR] : null;
+  if (stampOf(keptClear) > stampOf(isMap(next.vitals) ? next.vitals[VITALS_CLEAR] : null)) {
+    next.vitals = { ...(isMap(next.vitals) ? next.vitals : {}), [VITALS_CLEAR]: keptClear };
+  }
+  // The server's day is UTC; a phone's own may be a day either side, which only moves when the
+  // oldest day goes, by hours.
+  if (isMap(next.vitals)) next.vitals = settleVitals(next.vitals, new Date(Number(now) || Date.now()).toISOString().slice(0, 10));
+  // Compared after the vitals steps too: a marker put back or a day it took is as much a change the
+  // writer did not send as a field it did not know, so it reads the result.
+  if (before != null && said(next) !== before) report.changed = true;
   if (cur && !reset) notePrior(cur, next);
   return next;
 }

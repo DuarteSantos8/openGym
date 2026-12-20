@@ -69,6 +69,7 @@ export async function nativeLoad() {
   } catch (e) { return null }   // first launch, or unreadable — localStorage copy takes over
 }
 
+// Resolves true once the file holds `state`, false when the write failed (the localStorage copy stands).
 export async function nativeSave(state) {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
@@ -77,11 +78,12 @@ export async function nativeSave(state) {
       try {
         await Filesystem.writeFile({ path: FILE_NEW, directory: Directory.Data, data, encoding: Encoding.UTF8 })
         await Filesystem.rename({ from: FILE_NEW, to: FILE, directory: Directory.Data, toDirectory: Directory.Data })
-        return
+        return true
       } catch { /* the plain write below */ }
     }
     await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data, encoding: Encoding.UTF8 })
-  } catch (e) { /* keep the localStorage copy */ }
+    return true
+  } catch (e) { return false /* keep the localStorage copy */ }
 }
 
 // "Connect to my server" mode (lib/remote.js): which of local-only / a paired remote account this
@@ -115,11 +117,12 @@ export async function writeJsonFile(name, data) {
       try {
         await Filesystem.writeFile({ path: nextOf(name), directory: Directory.Data, data: text, encoding: Encoding.UTF8 })
         await Filesystem.rename({ from: nextOf(name), to: name, directory: Directory.Data, toDirectory: Directory.Data })
-        return
+        return true
       } catch { /* the plain write below */ }
     }
     await Filesystem.writeFile({ path: name, directory: Directory.Data, data: text, encoding: Encoding.UTF8 })
-  } catch (e) { /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */ }
+    return true
+  } catch (e) { return false /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */ }
 }
 
 // Where the pairing lives. It holds the session token, so on iOS it stays out of iCloud and

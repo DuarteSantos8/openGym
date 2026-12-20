@@ -135,8 +135,54 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     await useStore.getState().boot()
     useStore.getState().update(s => { s.restSec = 75 })
     expect(readFile('opengym-state.json').restSec).not.toBe(75)
-    await useStore.getState().saveNow()
+    expect(await useStore.getState().saveNow()).toBe(true)
     expect(readFile('opengym-state.json').restSec).toBe(75)
+  })
+
+  // What waits for saveNow before it records a change as kept (lib/health-sync.js vSent) hears
+  // when the file write failed, and the next save that lands says so again.
+  it('saveNow resolves false when the file write failed', async () => {
+    await localPhone()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const { Filesystem } = await import('@capacitor/filesystem')
+    const { writeFile, rename } = Filesystem
+    Filesystem.writeFile = async () => { throw new Error('No space left on device') }
+    try {
+      useStore.getState().update(s => { s.restSec = 70 })
+      expect(await useStore.getState().saveNow()).toBe(false)
+    } finally {
+      Filesystem.writeFile = writeFile
+      Filesystem.rename = rename
+    }
+    expect(await useStore.getState().saveNow()).toBe(true)
+    expect(readFile('opengym-state.json').restSec).toBe(70)
+  })
+
+  // What a vitals removal owed to one profile waits for (lib/health-sync.js clearVitalsAgain): the
+  // save says whose copy it wrote, the profile signed in when its turn came, not when it was asked.
+  it('saveNow with `of` names the profile whose copy the write was of', async () => {
+    await localPhone()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(await useStore.getState().saveNow({ of: true })).toEqual({ ok: true, of: null })
+    const { Filesystem } = await import('@capacitor/filesystem')
+    const { writeFile } = Filesystem
+    let release
+    const gate = new Promise(r => { release = r })
+    Filesystem.writeFile = async (...a) => { await gate; return writeFile(...a) }
+    try {
+      const first = useStore.getState().saveNow()
+      const second = useStore.getState().saveNow({ of: true })
+      useStore.setState({ user: { id: 'B' } })
+      release()
+      await first
+      const r = await second
+      expect(r.ok).toBe(true)
+      expect(r.of).toMatch(/\|B$/)
+    } finally {
+      Filesystem.writeFile = writeFile
+    }
   })
 
   it('going to the background (Capacitor\'s pause) writes a change still waiting', async () => {
