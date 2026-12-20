@@ -529,3 +529,32 @@ test('a write that lacks the stored vitals removal marker keeps it, and the days
   stampPut(cur, none, { overRead: true, stamped: false, now });
   assert.deepEqual(none.vitals, { _clear: { _ts: NOW - 50 } });
 });
+
+// What the server put back or took off the vitals for a writer that does not stamp is reported, so
+// the writer reads the stored copy instead of keeping the days the server dropped.
+test('a vitals marker put back or a day it took is reported as a change to a writer that does not stamp', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { _clear: { _ts: NOW - 50 } };
+  const lacks = clone(cur);
+  delete lacks._rev;
+  lacks.vitals = { '2026-12-13': { steps: 3, _ts: NOW - 90 } };
+  const r1 = {};
+  stampPut(cur, lacks, { overRead: true, stamped: false, now, report: r1 });
+  assert.equal(r1.changed, true);
+  // An older marker and no day it took: the marker alone moved.
+  const older = clone(cur);
+  delete older._rev;
+  older.vitals = { _clear: { _ts: NOW - 500 } };
+  const r2 = {};
+  stampPut(cur, older, { overRead: true, stamped: false, now, report: r2 });
+  assert.equal(r2.changed, true);
+  // The same marker and a day after it: nothing put back.
+  const same = clone(cur);
+  delete same._rev;
+  same.vitals = { _clear: { _ts: NOW - 50 }, '2026-12-14': { steps: 4, _ts: NOW - 10 } };
+  const r3 = {};
+  stampPut(cur, same, { overRead: true, stamped: false, now, report: r3 });
+  assert.notEqual(r3.changed, true);
+});
+

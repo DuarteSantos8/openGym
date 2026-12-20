@@ -630,6 +630,8 @@ function keepHeld(next, now) {
 // back anything of what a writer sent (stampPut's `report`).
 const BOOKKEEPING = new Set(['_ts', '_f', '_u', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'edited', 'deleted', 'undone']);
 const content = S => JSON.stringify(S, (k, v) => (BOOKKEEPING.has(k) ? undefined : v));
+// With the vitals removal marker's stamp, which is what the marker says (content drops every `_ts`).
+const said = S => `${content(S)}|${stampOf(isMap(S.vitals) ? S.vitals[VITALS_CLEAR] : null)}`;
 
 export function stampPut(cur, next, { overRead = false, stamped = false, now = Date.now(), report = null } = {}) {
   if (!next || typeof next !== 'object') return next;
@@ -641,6 +643,7 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
   // the older app's merge after the 409 such a write causes keeps its own record of edits, so its
   // next push still matches the fingerprint, and its own change is still its own.
   const prevOwn = isMap(cur?._unstamped) ? cur._unstamped : null;
+  let before = null;
   delete next._unstamped;
   delete next._prior;
   if (cur && !reset) {
@@ -651,7 +654,7 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     // them stamped as one it changed (QA 2026-10-07), and such a stamp is dropped here.
     if (e) { delete e._wid; delete e._wids; }
     if (e && Object.keys(e).length) next.edited = e; else delete next.edited;
-    const before = !stamped && report ? content(next) : null;
+    before = !stamped && report ? said(next) : null;
     if (!stamped) keepUnknown(cur, next);
     if (!stamped && overRead) {
       const fp = fingerprint(sent);
@@ -665,7 +668,6 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     }
     if (!stamped && isMap(next.coach) && isMap(cur.coach)) next.coach = mergeCoach(next.coach, cur.coach);
     if (isMap(next.challenges) && isMap(cur.challenges)) next.challenges = mergeChallenges(next.challenges, cur.challenges);
-    if (before != null && content(next) !== before) report.changed = true;
   }
   keepHeld(next, t);
   // The stored removal marker outlives a write that lacks it or holds an older one: an app from before
@@ -678,6 +680,9 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
   // The server's day is UTC; a phone's own may be a day either side, which only moves when the
   // oldest day goes, by hours.
   if (isMap(next.vitals)) next.vitals = settleVitals(next.vitals, new Date(Number(now) || Date.now()).toISOString().slice(0, 10));
+  // Compared after the vitals steps too: a marker put back or a day it took is as much a change the
+  // writer did not send as a field it did not know, so it reads the result.
+  if (before != null && said(next) !== before) report.changed = true;
   if (cur && !reset) notePrior(cur, next);
   return next;
 }
