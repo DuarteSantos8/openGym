@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "A fiókod eltűnt",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "A fiókod eltűnt, de a törlés nem fejeződött be. {0} eltávolítása nem sikerült. A szerver adminját értesítettük.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "A fiókod eltűnt, de a törlés nem fejeződött be. A szerver adminját értesítettük arról, mit nem sikerült eltávolítani.",
+  "your training history": "az edzési előzményeid",
+  "your watch link": "az órád összekapcsolása",
+  "a file an older Coach kept of you": "egy fájl, amelyet egy korábbi edző őrzött meg rólad",
+  "your photos and videos": "a fotóid és videóid",
+  "your activity files": "a tevékenységi fájljaid",
+  "your connected apps": "a csatlakoztatott alkalmazásaid",
+  "your trainer and gym connections": "az edzőhöz és az edzőteremhez fűződő kapcsolataid",
+  "your sharing log": "a megosztási naplód",
+  "your name in other members’ logs": "a neved más tagok naplóiban",
+  "your API token activity": "az API-tokenjeid tevékenysége",
+  "what you shared": "amit megosztottál",
+  "your account record": "a fiókadataid",
   "Could not add this set. Check the active workout and log manually.": "A sorozat hozzáadása sikertelen. Ellenőrizd az aktív edzést, és rögzítsd kézzel.",
   "Camera stopped. Check your count before saving.": "A kamera leállt. Mentés előtt ellenőrizd az ismétlésszámot.",
   "Starting camera…": "Kamera indítása…",

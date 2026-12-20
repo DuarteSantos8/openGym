@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "계정이 삭제됐어요",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "계정은 삭제됐지만 삭제가 끝까지 되지 않았어요. {0}을(를) 삭제하지 못했어요. 서버 관리자에게 알려졌어요.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "계정은 삭제됐지만 삭제가 끝까지 되지 않았어요. 서버 관리자에게 무엇을 삭제하지 못했는지 알려졌어요.",
+  "your training history": "내 운동 기록",
+  "your watch link": "내 워치 연결",
+  "a file an older Coach kept of you": "예전 코치가 나에 대해 보관한 파일",
+  "your photos and videos": "내 사진과 동영상",
+  "your activity files": "내 활동 파일",
+  "your connected apps": "연결된 내 앱",
+  "your trainer and gym connections": "내 트레이너 및 짐 연결",
+  "your sharing log": "내 공유 기록",
+  "your name in other members’ logs": "다른 회원의 기록에 있는 내 이름",
+  "your API token activity": "내 API 토큰 활동",
+  "what you shared": "내가 공유한 것",
+  "your account record": "내 계정 정보",
   "Could not add this set. Check the active workout and log manually.": "세트를 추가하지 못했습니다. 진행 중인 운동을 확인하고 직접 기록하세요.",
   "Camera stopped. Check your count before saving.": "카메라가 멈췄습니다. 저장하기 전에 횟수를 확인하세요.",
   "Starting camera…": "카메라 시작 중…",

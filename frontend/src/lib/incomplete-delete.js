@@ -6,7 +6,7 @@
 // name this table does not know is shown as the server gave it, so nothing is ever left out.
 import { t } from './i18n.js'
 
-const WORDS = {
+export const WORDS = {
   'their training history': 'your training history',
   'their watch link': 'your watch link',
   'a file an older Coach kept of them': 'a file an older Coach kept of you',
