@@ -1,0 +1,27 @@
+// For tests of the set rows: a weight or reps cell is a button that opens the number wheel
+// (NumberSheet.jsx), not a field. `shownNumber` reads what the cell shows; `typeNumber` taps it
+// and types into the sheet's own field, the way a person who still wants the keyboard does.
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { useUI } from '../store/useUI.js'
+
+export const numberButtons = root => [...root.querySelectorAll('.setrow .nval')]
+
+export const shownNumber = button => button.textContent
+
+export function typeNumber(button, value) {
+  act(() => button.click())
+  const sheet = useUI.getState().sheets.at(-1)
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  const input = host.querySelector('input')
+  act(() => {
+    Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, String(value))
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  act(() => root.unmount())
+  host.remove()
+  act(() => useUI.getState().closeSheet(sheet.id))
+}
