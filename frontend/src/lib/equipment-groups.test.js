@@ -18,6 +18,11 @@ describe('equipment groups', () => {
     expect(groupEquipment(['dumbbell', 'hover board']).map(g => [g.id, g.items])).toEqual([['free', ['dumbbell']], ['other', ['hover board']]])
   })
 
+  it('does not mistake names on Object.prototype for groups', () => {
+    for (const eq of ['Constructor', 'toString', '__proto__', 'hasOwnProperty']) expect(equipmentGroupOf(eq)).toBe('other')
+    expect(groupEquipment(['Constructor', 'dumbbell']).map(g => [g.id, g.items])).toEqual([['free', ['dumbbell']], ['other', ['Constructor']]])
+  })
+
   it('keeps each group in the order it was given, and the groups in their own order', () => {
     const groups = groupEquipment(['roller', 'dumbbell', 'cable', 'body weight', 'barbell', 'stationary bike', 'band'])
     expect(groups.map(g => g.id)).toEqual(['body', 'free', 'machines', 'cardio', 'balls'])

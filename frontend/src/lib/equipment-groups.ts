@@ -21,9 +21,12 @@ const GROUP_OF: Record<string, EquipmentGroupId> = {
   'stability ball': 'balls', 'bosu ball': 'balls', roller: 'balls', 'wheel roller': 'balls', 'massage ball': 'balls',
 }
 
+// A Map, so only the keys above count: "constructor" or "toString" is unknown, not Object's.
+const GROUP_MAP = new Map(Object.entries(GROUP_OF))
+
 /** The group a piece of equipment belongs to; anything unknown is 'other'. */
 export const equipmentGroupOf = (eq: string): EquipmentGroupId =>
-  GROUP_OF[String(eq || '').trim().toLowerCase()] || 'other'
+  GROUP_MAP.get(String(eq || '').trim().toLowerCase()) ?? 'other'
 
 /**
  * `opts` split into the groups that have any of it, in EQUIPMENT_GROUPS order, each keeping the
