@@ -163,6 +163,10 @@ function StartChooser() {
 }
 
 
+function warmupGrid(s, e) {
+  return dropGrid(exView(s, e.id), { ...e.target, id: e.id })
+}
+
 // The open warm-ups follow the first work set when its weight changes mid-workout (#156,
 // lib/history.js liveReramp): 100 → 110 and the rungs not done yet move with it, on this gym's
 // plates. A rung you typed yourself or already did stays. `e` is the entry in its own unit.
@@ -171,7 +175,7 @@ function rerampOpen(s, e, i) {
   const cfg = { ...(e.target || {}), id: e.id }
   if (modeOf(cfg) !== 'reps') return
   const V = exView(s, e.id)
-  e.sets = liveReramp(e.sets, dropGrid(V, cfg), barFloor(V, e.id), isAssisted(cfg))
+  e.sets = liveReramp(e.sets, warmupGrid(s, e), barFloor(V, e.id), isAssisted(cfg))
 }
 
 // A set-row column's number as it is shown. Most columns show what is stored; one with a `view`
@@ -1673,6 +1677,8 @@ function ActiveWorkout() {
     if (field === 'sec') delete e.sets[i].planSec
     // A cardio row with a distance (#887): its speed follows the distance and the minutes.
     if (field === 'km' || (field === 'min' && Number(e.sets[i].km) > 0)) settleSpeed(e.sets[i])
+    // Reramping can remove an earlier warm-up, so mark this row while i still points to it.
+    e.sets[i] = markWarmupEdited(e.sets[i], field)
     // Changing a work set's weight cascades to the following inherited work sets, so a correction
     // carries through without retyping every row while explicit manual exceptions stay put. A
     // warm-up edit stays on its own row, and the later rungs keep their ramp loads.
@@ -1683,8 +1689,6 @@ function ActiveWorkout() {
       e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, { prev })
       rerampOpen(useStore.getState().S, e, i)
     }
-    // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
-    e.sets[i] = markWarmupEdited(e.sets[i], field)
   })
   const modeAt = idx => modeOf({ ...(A.entries[idx].target || {}), id: A.entries[idx].id })
   const addSet = idx => mutEntry(idx, e => {
@@ -1835,7 +1839,7 @@ function ActiveWorkout() {
   const routineUpdateFor = idx => {
     const entry = A.entries[idx]
     const routine = !editing && entry?.rid ? S.routines.find(r => r.id === entry.rid) : null
-    const found = routine ? routineChangesFromEntry(routine, A.entries, idx, barFloor(S, entry.id)) : null
+    const found = routine ? routineChangesFromEntry(routine, A.entries, idx, barFloor(S, entry.id), warmupGrid(S, entry)) : null
     if (!found) return null
     const activeId = A.id
     const entryId = entry.id
@@ -1855,7 +1859,7 @@ function ActiveWorkout() {
             // The sheet can outlive the workout, or the exercise at this index: fail closed.
             const target = s.routines.find(r => r.id === routine.id)
             if (!target || s.active?.id !== activeId || s.active.entries?.[idx]?.id !== entryId) return
-            applied = updateRoutineFromEntry(target, s.active.entries, idx, barFloor(s, entryId))
+            applied = updateRoutineFromEntry(target, s.active.entries, idx, barFloor(s, entryId), warmupGrid(s, s.active.entries[idx]))
           })
           if (applied) useUI.getState().toast(t('Routine updated'))
         },
@@ -1871,7 +1875,11 @@ function ActiveWorkout() {
     if (!routine || !(entry.sets || []).some(isWarmupRow)) return null
     const at = routineSlotIndex(routine, A.entries, idx)
     if (at < 0) return null
-    const rows = ownWarmupsChange(routine.ex[at], entry, barFloor(S, entry.id), { force: true })
+    let invalid = false
+    const rows = ownWarmupsChange(routine.ex[at], entry, barFloor(S, entry.id), {
+      force: true, grid: warmupGrid(S, entry), onInvalid: () => { invalid = true },
+    })
+    if (invalid) return () => useUI.getState().toast(t('Could not save') + ' · ' + t('Warm-ups') + ' (5–95%)')
     if (!rows) return null
     const activeId = A.id, entryId = entry.id
     return () => {

@@ -215,8 +215,10 @@ export function withWarmupBlock(S, cfg, rows, opts) {
  * keep: no warm-ups, or no work weight to measure them against. On an assistance machine
  * (`assisted`) a warm-up has more help than the work set and its share is the mirror that
  * warmupBlock reads back: 45 of help before 30 is 50%.
+ * @param {import('../types/training.ts').DropGrid} [grid]
+ * @param {() => void} [onInvalid]
  */
-export function ownRowsFromSession(rows, floor = 0, assisted = false, grid = 2.5) {
+export function ownRowsFromSession(rows, floor = 0, assisted = false, grid = 2.5, onInvalid) {
   const work = workLoadOf(rows)
   const warm = (rows || []).filter(isWarmupRow)
   if (!(work > 0) || !warm.length) return null
@@ -228,9 +230,10 @@ export function ownRowsFromSession(rows, floor = 0, assisted = false, grid = 2.5
     if (assisted) {
       if (!(w > work)) return null
       // Several shares can round to the same stack setting. Keep the one the user chose.
-      if (assistedRungWeight(row, work, grid) === w) return cleanOwnRow({ wp: row.wp, r })
+      if (row.wp >= OWN_PCT_MIN && row.wp <= OWN_PCT_MAX && assistedRungWeight(row, work, grid) === w) return cleanOwnRow({ wp: row.wp, r })
       const wp = Math.ceil(200 - (w / work) * 100 - 1e-9)
       // Zero means bodyweight, which cannot represent assistance.
+      if (wp > OWN_PCT_MAX) return null
       if (wp < OWN_PCT_MIN) {
         return assistedRungWeight({ wp: OWN_PCT_MIN }, work, grid) === w
           ? cleanOwnRow({ wp: OWN_PCT_MIN, r }) : null
@@ -240,6 +243,11 @@ export function ownRowsFromSession(rows, floor = 0, assisted = false, grid = 2.5
     if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })
     return cleanOwnRow({ wp: Math.round((w / work) * 100), r })
   }).filter(Boolean)
+  // Never replace a saved block with just the rows we could represent.
+  if (assisted && out.length !== warm.length) {
+    onInvalid?.()
+    return null
+  }
   return out.length ? out : null
 }
 const isSideSetRow = row => !!row?.sides && typeof row.sides === 'object'

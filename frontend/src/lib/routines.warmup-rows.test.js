@@ -33,6 +33,22 @@ describe('keeping a session’s warm-ups in the routine (#525)', () => {
     const slot = { id: BENCH }
     expect(ownWarmupsChange(slot, entryWith([warm(20, 10), warm(40, 5), work()])[0], 20, { force: true })).toEqual([{ wb: true, r: 10 }, { wp: 67, r: 5 }])
   })
+  it('uses the session grid for Keep and routine updates', () => {
+    const slot = { id: '0017', warmup: 'own' }
+    const entry = { id: slot.id, rid: 'R', sets: [warm(30, 8, { wp: 75, edited: true }), work(20)] }
+    const expected = [{ wp: 75, r: 8 }]
+    expect(ownWarmupsChange(slot, entry, 0, { force: true, grid: 10 })).toEqual(expected)
+    const routine = routineWith(slot)
+    updateRoutineFromEntry(routine, [entry], 0, 0, 10)
+    expect(routine.ex[0].warmupRows).toEqual(expected)
+  })
+  it('rejects the whole block if a share would be clamped above 95%', () => {
+    const entry = { id: '0017', sets: [warm(150, 8), warm(102.5, 5), work(100)] }
+    let invalid = false
+    const rows = ownWarmupsChange({ id: entry.id }, entry, 0, { force: true, grid: 2.5, onInvalid: () => { invalid = true } })
+    expect(rows).toBeNull()
+    expect(invalid).toBe(true)
+  })
   it('on an assistance machine more help is kept as a share, not clamped to 95% (#2028)', () => {
     const ASSISTED = '0017'
     const entry = { id: ASSISTED, rid: 'R', target: { sets: 2, reps: 8, weight: 30 }, sets: [warm(45, 8), warm(37.5, 5), work(30, 8)] }
