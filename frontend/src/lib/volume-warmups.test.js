@@ -102,6 +102,13 @@ describe('every reader follows it', () => {
     expect(lifetimeVolume(S)).toBe(1500)
   })
 
+  it('counts a volume saved as text on an unmarked summary row', () => {
+    const old = { id: 'old', d: '2026-01-01', entries: [], vol: '1500', prs: [] }
+    const S = profile(true, [old])
+    expect(sessionVolume(old, S)).toBe(1500)
+    expect(lifetimeVolume(S)).toBe(1500)
+  })
+
   it('a summary row shows its saved volume either way, having no sets to add up', () => {
     const w = { id: 'old', d: '2026-01-01', name: 'Imported', entries: [], vol: 1500, volumeOnly: true, prs: [] }
     const vol = m => m.stats.find(s => s.label === 'Volume').value
@@ -109,6 +116,31 @@ describe('every reader follows it', () => {
       expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
       expect(vol(shareCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
       expect(workoutText(w, { unit: 'kg', nameOf: () => '', warmups })).toContain('1,500 kg')
+    }
+  })
+
+  it('reads only a real number or a numeric string as a saved volume', () => {
+    const S = profile(true)
+    const vol = v => sessionVolume({ id: 'x', d: '2026-01-01', entries: [], vol: v, prs: [] }, S)
+    expect(vol(0)).toBe(0)
+    expect(vol(-1)).toBe(0)
+    expect(vol(0.0001)).toBe(0.0001)
+    expect(vol('')).toBe(0)
+    expect(vol(' 5 ')).toBe(5)
+    expect(vol('1,500')).toBe(0)
+    expect(vol(null)).toBe(0)
+    expect(vol(undefined)).toBe(0)
+  })
+
+  it('an unmarked row shows its saved volume on the cards and in the text too', () => {
+    const row = extra => ({ id: 'old', d: '2026-01-01', name: 'Imported', entries: [], vol: 1500, prs: [], ...extra })
+    const vol = m => m.stats.find(s => s.label === 'Volume').value
+    for (const w of [row({ volumeOnly: false }), row({})]) {
+      for (const warmups of [false, true]) {
+        expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+        expect(vol(shareCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+        expect(workoutText(w, { unit: 'kg', nameOf: () => '', warmups })).toContain('1,500 kg')
+      }
     }
   })
 })
