@@ -7,6 +7,7 @@ import { searchWithBrands } from '../lib/brand-search.js'
 import { EXDB, BODYPARTS, allExercises, byCategories, byEquipment, togglePick, warmSearch, similarExercises } from '../lib/exercises.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
+import { groupEquipment } from '../lib/equipment-groups.ts'
 import { NotHereButton } from '../components/MachinePicker.jsx'
 import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
@@ -161,6 +162,9 @@ function LibraryFilters({ close, cat, eq, filtersFor, onChange }) {
   const [e, setE] = useState(eq)
   const { catOpts, catOn, eqOpts, eqOn } = filtersFor(c, e)
   const set = (nc, ne) => { setC(nc); setE(ne); onChange(nc, ne) }
+  const eqChip = x => <button type="button" key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => set(c, togglePick(e, x))}>{capFirst(t(x))}</button>
+  const eqGroups = eqOpts.length > 8 ? groupEquipment(eqOpts) : []
+  const eqGroupName = { body: t('Body weight & bands'), free: t('Free weights'), machines: t('Machines'), cardio: t('Cardio machines'), balls: t('Balls & recovery'), other: t('Other') }
   return <div className="lib-fsheet">
     <h3>{t('Filters')}</h3>
     {catOpts.length > 1 && <>
@@ -170,12 +174,19 @@ function LibraryFilters({ close, cat, eq, filtersFor, onChange }) {
         {catOpts.map(x => <button type="button" key={x} className={'chip' + (catOn.includes(x) ? ' on' : '')} aria-pressed={catOn.includes(x)} onClick={() => set(togglePick(c, x), e)}>{capFirst(t(x))}</button>)}
       </div>
     </>}
+    {/* Equipment by kind (lib/equipment-groups.ts): 35 chips in the catalogue's order read as one
+        block, the barbells apart and "Roller" beside "Sled machine". One small heading per kind;
+        a single kind, or a short list, needs none. */}
     {eqOpts.length > 1 && <>
       <h4 className="sec">{t('Equipment')}</h4>
       <div className="chips wrap">
         <button type="button" className={'chip nocap' + (!eqOn.length ? ' on' : '')} aria-pressed={!eqOn.length} onClick={() => set(c, [])}>{t('Any equipment')}</button>
-        {eqOpts.map(x => <button type="button" key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => set(c, togglePick(e, x))}>{capFirst(t(x))}</button>)}
+        {eqGroups.length < 2 && eqOpts.map(eqChip)}
       </div>
+      {eqGroups.length > 1 && eqGroups.map(g => <div key={g.id} className="lib-eqgroup" role="group" aria-label={eqGroupName[g.id]}>
+        <div className="lib-eqgroup-h">{eqGroupName[g.id]}</div>
+        <div className="chips wrap">{g.items.map(eqChip)}</div>
+      </div>)}
     </>}
     <div style={{ height: 16 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>

@@ -1043,6 +1043,10 @@ h4.sec{
 .lib-fn{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--label);color:var(--bg);font-size:var(--fs-caption);font-weight:600;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums}
 .chips.wrap{flex-wrap:wrap;overflow:visible;touch-action:auto}
 .lib-fsheet .chip.on{background:var(--surface-3);color:var(--label)}
+/* The equipment kinds (Library.jsx LibraryFilters): a caption over each group of chips, below the
+   section's own header, smaller and lighter than it, so the two levels read apart. */
+.lib-eqgroup{margin-top:10px}
+.lib-eqgroup-h{font-size:var(--fs-caption);font-weight:500;color:var(--label-dim);letter-spacing:var(--ls-small);padding:0 4px 2px}
 /* the row's "add to my plan": a quiet trailing icon button instead of a tinted "+ Plan" on every row */
 .item .lib-add{width:32px;height:32px;font-size:var(--fs-subhead);background:var(--surface-2);color:var(--label-2)}
 .chip .qstate{text-transform:none}

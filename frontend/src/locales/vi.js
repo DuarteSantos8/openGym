@@ -1,5 +1,9 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Exercises: Filters group the equipment by kind ---
+  "Body weight & bands": "Trọng lượng cơ thể & dây kháng lực",
+  "Free weights": "Tạ tự do",
+  "Balls & recovery": "Bóng & phục hồi",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---
