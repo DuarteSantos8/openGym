@@ -13,12 +13,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.jsx'
 import { fmtNum } from '../lib/format.js'
 
-const mocks = vi.hoisted(() => ({ charts: [], S: null }))
+const mocks = vi.hoisted(() => ({ charts: [], S: null, log: vi.fn(), goal: vi.fn(), all: vi.fn() }))
 vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
-  bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {},
-  exerciseHistorySheet: () => {}, weighInsSheet: () => {}, WorkoutRow: () => null, bwDeltaColor: () => 'inherit',
+  bwSheet: mocks.log, goalSheet: mocks.goal, calendarSheet: () => {}, workoutDetailSheet: () => {},
+  exerciseHistorySheet: () => {}, weighInsSheet: mocks.all, WorkoutRow: () => null, bwDeltaColor: () => 'inherit',
 }))
 vi.mock('../components/LineChart.jsx', () => ({ default: props => { mocks.charts.push(props); return null } }))
 vi.mock('../components/Heatmap.jsx', () => ({ default: () => null }))
@@ -42,8 +42,8 @@ const imported = [
 let root, host
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
 
-function mount(bodyweight) {
-  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight, routines: [], exWeights: {}, workouts: [] }
+function mount(bodyweight, extra = {}) {
+  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight, routines: [], exWeights: {}, workouts: [], ...extra }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -97,4 +97,31 @@ describe('Stats: body weight reads the weigh-in\'s own date', () => {
     press('All')
     expect(bwChart().points).toHaveLength(5)
   })
+})
+
+describe('Body weight on Progress', () => {
+  const action = name => [...bwCard().querySelectorAll('button')].find(b => b.textContent.trim() === name)
+
+  it('offers all three actions before the first weigh-in, outside the advanced charts', () => {
+    mount([], { showWeightCard: false, weighIn: false })
+    expect(host.querySelector('.iv-stats-primary + #stats-body')).toBeTruthy()
+    expect(host.querySelectorAll('#stats-body')).toHaveLength(1)
+    expect(bwCard().closest('details')).toBeNull()
+    expect(bwCard().textContent).toContain('No weigh-ins yet.')
+    expect(bwCard().textContent).not.toContain('before every workout')
+    expect(bwCard().querySelector('[data-tour="stats-weighins"]')).toBe(action('All weigh-ins'))
+    for (const [name, call] of [['Log', mocks.log], ['Goal', mocks.goal], ['All weigh-ins', mocks.all]]) {
+      act(() => action(name).click())
+      expect(call).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it.each([[76, '0.3 kg to lose'], [77, '0.7 kg to gain'], [76.3, 'reached!']])(
+    'shows the latest reading and goal progress independently of the chart range (%s kg)', (targetW, status) => {
+      mount(imported, { targetW })
+      expect(bwChart().points).toHaveLength(0)
+      expect(bwCard().textContent).toContain(status)
+      expect(action('Goal')).toBeTruthy()
+      expect(bwCard().querySelector('time').dateTime).toBe('2022-12-01')
+    })
 })

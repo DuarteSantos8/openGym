@@ -36,6 +36,8 @@ describe('Tools page', () => {
     const headings = container.querySelectorAll('.tools-h')
     expect(jump.length).toBe(5)
     jump.forEach((button, i) => {
+      expect(button.getAttribute('aria-controls')).toBe(headings[i].id)
+      expect(button.querySelector('[data-object]')?.getAttribute('aria-hidden')).toBe('true')
       act(() => button.click())
       expect(document.activeElement).toBe(headings[i])
     })

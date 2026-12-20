@@ -40,7 +40,7 @@ test('seeded state survives a save the running app makes before the reload', asy
 // without one looked like nothing had changed, and the live tab's next save wrote over it.
 test('a seed survives a save by another open tab before the seeded tab boots', async ({ page }) => {
   await enterAsGuest(page)
-  await openRoute(page, '/home')
+  await openRoute(page, '/stats')
   const seeded = await page.context().newPage()
   // The seeded tab's app never starts, so it cannot save the seed on its own behalf.
   await seeded.route(/\/assets\/.*\.js$/, route => route.abort())
@@ -54,7 +54,7 @@ test('a seed survives a save by another open tab before the seeded tab boots', a
   await seeded.goto('/')
   await expect.poll(() => seeded.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).active?.id)).toBe('seeded')
   // The live tab saves something unrelated: a body weight.
-  await click(page.getByRole('button', { name: 'Log', exact: true }))
+  await click(page.locator('#stats-body').getByRole('button', { name: 'Log', exact: true }))
   const sheet = page.locator('div', { has: page.getByRole('heading', { name: 'Log body weight' }) }).last()
   await sheet.getByRole('textbox', { name: 'Weight (kg)' }).fill('81.5')
   await click(sheet.getByRole('button', { name: 'Save', exact: true }))

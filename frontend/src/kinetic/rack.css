@@ -53,7 +53,7 @@
 @media(max-width:560px) {
   .iv-library .list:not(.ex-grid) .iv-lib-row { gap:6px }
   .iv-library .list:not(.ex-grid) .iv-lib-row .item-open { flex-basis:6.5rem }
-  .iv-library .list:not(.ex-grid) .iv-lib-row .iv-lib-actions { flex:0 1 8.25rem }
+  .iv-library .list:not(.ex-grid) .iv-lib-row .iv-lib-actions { flex:0 1 9.375rem }
 }
 .iv-mx-jump {
   display:flex; align-items:center; flex-wrap:wrap; width:100%; gap:4px 12px; min-height:48px;

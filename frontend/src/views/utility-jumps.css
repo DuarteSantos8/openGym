@@ -1,0 +1,36 @@
+/* Compact indexes leave the first calculator or lab close to its shortcuts. */
+.iv-tools .iv-tools-jump.iv-utility-jumps,.addons-page .iv-utility-jumps{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-block:8px 20px;
+  container-type:inline-size
+}
+.iv-utility-jumps fieldset{min-width:0;padding:0;margin:0;border:0}
+.iv-utility-jumps legend{
+  padding:0;margin-block-end:8px;font-size:var(--fs-body);font-weight:600;color:var(--label-2)
+}
+.iv-kinetic #app .iv-utility-jumps .iv-stations .iv-tile{
+  align-items:center;grid-template-columns:auto minmax(0,1fr);padding:8px 10px;gap:8px
+}
+.iv-utility-jumps .iv-object{width:clamp(44px,9vw,66px)}
+.iv-utility-jumps .iv-tile strong{line-height:1.22}
+.iv-utility-jumps .iv-stations .iv-tile-mark{inset-block-start:3px;inset-inline-end:3px}
+.iv-utility-jumps .iv-stations .iv-tile:last-child:nth-child(odd){grid-column:1/-1}
+.addons-page .addons-layout .addon-card h2{scroll-margin-block-start:96px}
+.addons-page .addons-layout .addon-card h2:focus-visible,
+.iv-tools .tools-h:focus-visible{outline:3px solid var(--acc-ink);outline-offset:4px}
+.iv-kinetic .addons-page .addons-layout .anatomy-card{grid-row:auto}
+@container (max-width:28rem){
+  .iv-kinetic #app .iv-utility-jumps .iv-stations .iv-tile{
+    grid-template-columns:minmax(0,1fr);align-content:start;justify-items:center;
+    text-align:center;padding:6px 8px 10px;gap:4px
+  }
+}
+@container (max-width:16rem){
+  .iv-utility-jumps .iv-stations{grid-template-columns:minmax(0,1fr)}
+}
+@container (min-width:36rem){
+  .iv-utility-jumps.iv-tools-jump fieldset:first-child .iv-stations{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .iv-utility-jumps.iv-tools-jump .iv-stations .iv-tile:last-child:nth-child(odd){grid-column:auto}
+}
+@container (min-width:45rem){
+  .iv-addons-jump fieldset:first-child .iv-stations{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

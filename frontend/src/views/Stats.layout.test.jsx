@@ -90,8 +90,15 @@ describe('approved Progress layout', () => {
     expect(host.querySelector('.iv-stats-more').open).toBe(true)
   })
 
-  it('opens More for a deep link into a folded section', () => {
+  it('shows a weight link directly without expanding unrelated reports', () => {
     window.location.hash = '#/stats?section=body'
+    mount()
+    expect(host.querySelector('#stats-body')).toBeTruthy()
+    expect(host.querySelector('.iv-stats-more').open).toBe(false)
+  })
+
+  it('opens More for a deep link into a folded section', () => {
+    window.location.hash = '#/stats?section=overview'
     mount()
     expect(host.querySelector('.iv-stats-more').open).toBe(true)
   })

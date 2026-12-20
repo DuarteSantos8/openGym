@@ -395,6 +395,25 @@ for (const vp of VIEWPORTS) {
   })
 }
 
+test('Library selection clears the wrapped rest timer and Resume bar', async ({ page }) => {
+  await seedResponsiveState(page)
+  await openRoute(page, '/workout')
+  await page.getByRole('textbox', { name: 'Set 1: Weight (kg)' }).fill('75')
+  await page.getByRole('textbox', { name: 'Set 1: Reps' }).fill('6')
+  await page.getByRole('checkbox', { name: 'Set 1 done' }).click()
+  const timer = page.locator('#timer')
+  await expect(timer).toBeVisible()
+  await openRoute(page, '/library')
+  await page.locator('.iv-lib-select').first().click()
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(timer).toBeVisible()
+    await assertNoOverflowAndControlsHitTestable(page, ['.iv-lib-primary .primary', '.iv-lib-unpick'], false)
+  }
+  await page.locator('.iv-lib-unpick').click()
+  await expect(page.locator('.iv-lib-primary')).toHaveCount(0)
+})
+
 test('resizing mid-workout keeps logged sets, inputs and rest timer state', async ({ page, browserName }) => {
   await seedResponsiveState(page)
   await openRoute(page, '/workout')

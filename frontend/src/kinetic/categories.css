@@ -1,0 +1,98 @@
+/* Overview shares Search’s dialog, history handling and filtered destinations. */
+.iv-navigation{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-inline-start:auto}
+.iv-navigation .app-nav-trigger{min-height:46px;justify-content:center}
+.iv-category-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-block:14px 8px}
+.iv-category-tabs .chip{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere}
+.iv-category-tabs [aria-pressed=true]{background:var(--acc);color:var(--on-acc);border-color:transparent}
+.iv-kinetic .iv-directory h3,.iv-kinetic .iv-settings-groups .sect-t{
+  font:700 1.15rem/1.22 var(--font-display);letter-spacing:-.01em;color:var(--label);text-transform:none
+}
+.iv-directory .app-nav-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:10px}
+.iv-directory .iv-nav-entry{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;background:none}
+.iv-directory .iv-nav-entry>.iconbtn{position:absolute;inset-block-start:2px;inset-inline-end:2px;z-index:3;border-radius:50%}
+.iv-directory .iv-tile-mark{display:none}
+.iv-kinetic #modal-root .iv-directory .iv-stations .iv-tile{
+  align-content:start;justify-items:start;padding:10px 12px 14px;gap:6px;width:100%;height:100%
+}
+.iv-directory .iv-tile .iv-object{width:min(6.5rem,calc(100% - 32px));justify-self:start}
+.iv-directory .iv-tile-text strong{font-size:1.05rem}
+.iv-kinetic .iv-directory .app-nav-result:focus-visible{outline-offset:-3px}
+.iv-tile:is([data-station=tools],[data-station=camera],[data-station=bands]){--tone:#41d9cd}
+.iv-tile:is([data-station=scale],[data-station=profile],[data-station=coach]){--tone:#8ab5fd}
+.iv-tile:is([data-station=learn],[data-station=nutrition]){--tone:#ffad52}
+
+/* Compact grids for groups containing longer labels and live preference values. */
+.iv-preference-art{justify-self:end;width:min(100%,64px)}
+.iv-kinetic .iv-settings-groups .sect-b,.iv-kinetic #app .iv-options{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:10px
+}
+.iv-kinetic .iv-settings-groups .sect-b{border:none;background:none;box-shadow:none;overflow:visible}
+.iv-kinetic #app .iv-settings-groups .sp-root-row{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:center;align-items:center;
+  padding:12px;gap:3px 10px;border:1px solid var(--iv-edge);border-radius:var(--r-card);
+  background:var(--surface);background:radial-gradient(ellipse at 0 0,var(--acc-soft),transparent 75%),var(--surface);
+  box-shadow:inset 0 1px 0 var(--iv-sheen),var(--iv-shadow);min-height:88px;min-width:0
+}
+.iv-kinetic #app .iv-settings-groups .sp-root-row::after{display:none}
+.iv-kinetic #app .iv-settings-groups .sp-root-row .lrow-i{
+  grid-column:1;grid-row:1/3;background:none;width:auto;height:auto;border-radius:0;overflow:visible
+}
+.iv-settings-groups .lrow-i .iv-object{width:clamp(46px,10vw,70px)}
+.iv-kinetic #app .iv-settings-groups .sp-root-row .lrow-c{grid-column:3;grid-row:1/3;color:var(--acc-ink)}
+.iv-kinetic #app .iv-settings-groups .sp-root-row .lrow-m{grid-column:2;grid-row:1}
+.iv-kinetic #app .iv-settings-groups .sp-root-row .lrow-t{font-weight:700;line-height:1.18;white-space:normal}
+.iv-kinetic #app .iv-settings-groups .sp-root-row .lrow-v{
+  grid-column:2;grid-row:2;text-align:start;max-width:none;font-size:.91rem;line-height:1.24;min-width:0;margin:0
+}
+.iv-kinetic #app .iv-options .iv-tile{
+  grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding-block:10px;padding-inline:12px 24px
+}
+.iv-kinetic #app .iv-stats .iv-options{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5rem),1fr));margin-block:12px;gap:8px
+}
+.iv-kinetic #app .iv-stats .iv-options .iv-tile{padding:8px 10px;gap:8px}
+.iv-stats .iv-options .iv-tile-mark{display:none}
+.iv-stats .iv-options strong{font-size:1rem}
+.iv-options .iv-object{width:clamp(40px,8vw,64px)}
+@media(max-width:539px){
+  .iv-kinetic #app .iv-stats-primary .iv-object{width:min(72%,76px)}
+  .iv-kinetic .stats-weight .card{padding:12px}
+  .iv-kinetic .stats-weight-info{gap:6px}
+  .iv-kinetic .stats-weight-head .iv-object{width:48px}
+  .iv-kinetic .stats-weight-actions .btn{padding-inline:8px;gap:4px;font-size:1rem}
+}
+@media(min-width:375px) and (max-width:539px){
+  .iv-kinetic #app .iv-stats .iv-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .iv-kinetic #app .iv-stats .iv-options .iv-tile{
+    grid-template-columns:minmax(0,1fr);align-content:start;justify-items:center;
+    text-align:center;gap:4px;padding:10px 8px 12px
+  }
+  .iv-kinetic #app .iv-stats .iv-options .iv-object{width:52px}
+}
+
+/* Keep each secondary title with its original back control and actions. */
+.iv-kinetic [data-page-art] .page-in>*>.hdr:has(h1)::after,
+.iv-kinetic [data-page-art] .page-in>*>:is(.addons-hero,.sp-root-title)::before{
+  content:"";display:block;flex:none;width:clamp(64px,11vw,100px);aspect-ratio:6/5;
+  background:var(--page-art) center/contain no-repeat;margin-inline-start:10px
+}
+.iv-kinetic [data-page-art] .page-in>*>:is(.addons-hero,.sp-root-title)::before{float:inline-end}
+.iv-kinetic [data-page-art] .page-in>*>.hdr>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:559px){
+  .iv-navigation .iv-overview span{display:none}
+  .iv-navigation .iv-overview{width:46px;padding:0}
+  .iv-kinetic [data-page-art] .page-in>*>.hdr:has(>button:last-child)::after{display:none}
+}
+@media(max-width:374px){
+  .iv-navigation{gap:4px}
+  .iv-navigation .app-nav-trigger{padding-inline:8px;gap:5px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  :root:not(.reduce-motion) .iv-settings-groups .sp-root-row:is(:hover,:focus-visible) .iv-object{
+    transform:translateY(-3px) rotate(-4deg)
+  }
+}
+@media(forced-colors:active){
+  .iv-settings-groups .sp-root-row{outline:1px solid ButtonText}
+  .iv-category-tabs [aria-pressed=true]{outline:2px solid Highlight;outline-offset:-4px}
+}

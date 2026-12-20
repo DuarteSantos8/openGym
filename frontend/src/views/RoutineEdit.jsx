@@ -383,10 +383,11 @@ export function undoRemoveRoutineExercise({ routineId, i, before, after, base, d
   return true
 }
 
-export default function RoutineEdit() {
+export default function RoutineEdit({ planView }) {
   const addRef = useRef(null)
   const addId = useId()
-  const nav = useNavigate()
+  const navigate = useNavigate()
+  const nav = path => planView ? navigate(path, { state: { planView } }) : navigate(path)
   const { id } = useParams()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)

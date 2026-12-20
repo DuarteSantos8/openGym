@@ -247,12 +247,10 @@ export const DEF = {
   // card and the /checkin route; the saved gymCards stay so turning it back on restores them.
   // Defaults on; an older profile without the key reads as on (`!== false`).
   checkIn: true,
-  // Whether the body-weight summary card is shown on Home. Off only hides that card: existing
-  // entries, Stats, imports and the separate pre-workout weigh-in flow keep working.
-  // Defaults on; an older profile without the key reads as on (`!== false`).
+  // Kept for older synced clients. Weight logging now lives in Progress.
   showWeightCard: true,
   // Whether Start opens the quick weigh-in first (sheets.jsx startFlow, issue #137). Off starts
-  // the session straight away; weight can still be logged from Home/Stats. On here, so an
+  // the session straight away; weight can still be logged from Progress. On here, so an
   // older profile without the key reads as on (`!== false`) and keeps the step it had; a profile
   // started from nothing begins with it off (freshState below, v1.3.11): most people weigh in at
   // home in the morning, not at the gym, and the step cost a tap every workout.

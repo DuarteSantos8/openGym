@@ -19,7 +19,9 @@ import NutriTraceCard from '../components/NutriTraceCard.jsx'
 import ProgressionLab from '../components/ProgressionLab.jsx'
 import MovementLab from '../components/MovementLab.jsx'
 import AnatomyViewer from '../components/AnatomyViewer.jsx'
+import { StationTile } from '../kinetic/Station.jsx'
 import './addons.css'
+import './utility-jumps.css'
 import { t } from '../lib/i18n.js'
 
 const TrendChart = lazy(() => import('../components/AddonTrendChart.jsx'))
@@ -235,6 +237,16 @@ export default function Addons() {
   // A barcode that fails the check never reaches the network: the food is logged by hand instead.
   // A count, not a flag: every press opens the form, also after the last one was saved and closed.
   const [manual, setManual] = useState(0)
+  const showNutriTrace = signedIn && config?.integrations?.providers?.includes('nutritrace')
+  // Keep the cards mounted. Jumping should neither request the camera nor reset a form.
+  const jump = event => {
+    const button = event.currentTarget
+    const heading = button.closest('.addons-page')?.querySelector('#' + button.getAttribute('aria-controls'))
+    if (!heading) return
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView?.({ block: 'start' })
+  }
   return <div className="addons-page">
     <button type="button" className="sp-back addons-back" data-back={backPreview} onClick={back}><Icon name="chevronLeft" /><span>{canGoBack ? t('Back') : t('Integrations')}</span></button>
     <motion.header className="addons-hero" initial={reduceMotion ? false : { opacity: 0, y: 10 }}
@@ -245,14 +257,33 @@ export default function Addons() {
         <Icon name="camera" /> Rep Buddy · {t('Video')}
       </button>
     </motion.header>
+    <div className="iv-addons-jump iv-utility-jumps">
+      <fieldset>
+        <legend>{t('Training')}</legend>
+        <div className="iv-stations">
+          <StationTile name="camera" label={t('Movement lab')} aria-controls="addon-move-title" onClick={jump} />
+          <StationTile name="profile" label={t('3D muscle map')} aria-controls="addon-anatomy-title" onClick={jump} />
+          <StationTile name="plates" label={t('Training volume')} aria-controls="addon-trends-title" onClick={jump} />
+          <StationTile name="journal" label={t('Activity file preview')} aria-controls="addon-activity-title" onClick={jump} />
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{t('Nutrition diary')}</legend>
+        <div className="iv-stations">
+          <StationTile name="nutrition" label={t('Food diary')} aria-controls="diary-title" onClick={jump} />
+          <StationTile name="learn" label={t('Nutrition lookup')} aria-controls="addon-food-title" onClick={jump} />
+          {showNutriTrace && <StationTile name="notebook" label={t('NutriTrace foods')} aria-controls="nt-title" onClick={jump} />}
+        </div>
+      </fieldset>
+    </div>
     <div className="addons-layout">
       <MovementLab />
       <AnatomyViewer onExplore={id => nav('/muscles?m=' + id, { state: { from: '/addons' } })} />
-      <FoodDiary day={day} setDay={setDay} openManual={manual} />
       <TrainingInsights S={S} workouts={workouts} unit={S?.unit || 'kg'} />
-      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} onManual={() => setManual(n => n + 1)} />
-      {signedIn && config?.integrations?.providers?.includes('nutritrace') && <NutriTraceCard day={day} />}
       <ActivityPreview />
+      <FoodDiary day={day} setDay={setDay} openManual={manual} />
+      <FoodLookup enabled={signedIn && config?.addons?.nutrition === true} day={day} onManual={() => setManual(n => n + 1)} />
+      {showNutriTrace && <NutriTraceCard day={day} />}
       {/* The rule editor and the roadmap are for tinkerers: folded away so the page reads as a few
           clear tools first (release pass). */}
       <details className="addon-card addon-advanced">

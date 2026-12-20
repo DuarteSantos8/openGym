@@ -1,0 +1,19 @@
+.stats-weight { container-type:inline-size; scroll-margin-block-start:calc(var(--sat) + var(--conn) + 18px) }
+.stats-weight > .card { display:grid; gap:16px; grid-template-columns:minmax(0,1fr); margin:0 }
+.stats-weight-info { display:grid; gap:10px; align-content:center; min-width:0; overflow-wrap:anywhere }
+.stats-weight-head, .stats-weight-reading, .stats-weight-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+}
+.stats-weight-head .iv-object { width:64px; flex:none }
+.stats-weight-head .stats-sect-h { flex:1; min-width:0; margin:0; font-size:1.375rem }
+.stats-weight-reading { justify-content:space-between; align-items:baseline }
+.stats-weight-reading .metric-v { font-variant-numeric:tabular-nums }
+.stats-weight-goal { color:var(--gold-ink); font-weight:600 }
+.stats-weight-actions .btn {
+  width:auto; flex:1 0 auto; max-width:100%; min-height:48px; white-space:normal; overflow-wrap:anywhere;
+}
+.stats-weight-actions .btn.primary { min-height:56px }
+.stats-weight-chart { min-width:0 }
+@container (min-width:46rem) {
+  .stats-weight > .card:has(.stats-weight-chart) { grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:24px }
+}
