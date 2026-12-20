@@ -2,6 +2,8 @@ header{z-index:4;padding-top:max(12px,env(safe-area-inset-top));pointer-events:n
 header a,header button{pointer-events:auto}
 header button{font:inherit;font-size:.9rem;font-weight:700;color:white;border:1px solid #ffffff60;border-radius:40px;min-height:44px;padding:10px 16px;background:#101010b8;cursor:pointer;margin-left:auto}
 header button:focus-visible{outline:3px solid white}
+/* The word the flight shows when it cannot go on: the reader gets a status and not a frozen page. */
+.flight-status{font-size:.85rem;font-weight:700;color:#ffd099;max-width:26ch;line-height:1.35}
 .flight main{height:600vh;height:600svh}
 .flight section{position:fixed;inset:0;min-height:0;opacity:0;will-change:transform,opacity;transform-origin:50% 48%;padding:0 6vw max(8vh,env(safe-area-inset-bottom))}
 .flight section[inert]{pointer-events:none}
@@ -15,6 +17,6 @@ header button:focus-visible{outline:3px solid white}
 .gantry{position:fixed;top:41%;left:50%;width:max-content;opacity:0;pointer-events:none;letter-spacing:.16em;font:700 min(4vw,5vh)/1 system-ui;letter-spacing:.12em;padding:.65em 1em;background:#161613ec;color:#ffe2bd;border:1px solid #fff5;border-bottom:3px solid #ffcf95;box-shadow:0 10px 45px #0007;will-change:transform,opacity}
 .gantry:before,.gantry:after{content:"";position:absolute;bottom:100%;height:65vh;width:2px;background:#191918;left:10%}
 .gantry:after{left:90%}
-@media(max-width:560px){header{padding-inline:12px}header strong{font-size:.7rem;letter-spacing:.04em}header a,header button{font-size:.78rem;padding:12px 10px}.flight h1{font-size:16vw}.flight h2{font-size:13vw}}
+@media(max-width:560px){header{padding-inline:12px}header strong{font-size:.7rem;letter-spacing:.04em}header a,header button{font-size:.78rem;padding:12px 10px}.flight-status{font-size:.75rem}.flight h1{font-size:16vw}.flight h2{font-size:13vw}}
 @media(max-height:500px){.flight section,.flight section:first-child{padding:0 5vw 5vh;justify-content:end;align-items:start;text-align:left}.flight p{margin:.5em 0;font-size:.9rem;max-width:60ch}.flight h1,.flight h2{font-size:11vh;max-width:22ch}}
 .flight section:not(:first-child) p{background:#151411ab;border:1px solid #ffffff38;border-radius:16px;padding:.8em 1em;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}

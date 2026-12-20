@@ -31,10 +31,16 @@ function useQuery(query) {
 function Film({ base, frame }) {
   const ref = useRef(null)
   const [failed, fail] = useState(false)
+  // The error state is part of the effect's life: a video that fails takes its watcher and its
+  // tween with it, or they keep running against a video that is no longer in the page.
   useEffect(() => {
     const el = ref.current
     if (!el) return
     let flight, id, disposed = false
+    // The media clock, and the moment it last moved. The clock has to move while the station
+    // is on its way: a request that stays pending stops it, and the station would never arrive.
+    const stall = 3000
+    let clock = -1, since = 0
     const move = () => {
       if (!Number.isFinite(el.duration)) return
       const target = filmPosition(frame) * Math.max(0, el.duration - .045)
@@ -61,7 +67,14 @@ function Film({ base, frame }) {
         if (el.currentTime >= target - .012 || el.ended) {
           el.pause()
           el.currentTime = target
-        } else id = requestAnimationFrame(watch)
+          return
+        }
+        // The media clock has to move: a request that stays pending stops it, and the watcher
+        // would keep asking for frames against a video that is not going anywhere. The still
+        // frame is the answer then, the same one a media error gets.
+        if (el.currentTime !== clock) { clock = el.currentTime; since = performance.now() }
+        else if (performance.now() - since > stall) { fail(true); return }
+        id = requestAnimationFrame(watch)
       }
       el.playbackRate = Math.max(1, Math.min(2, distance / 3))
       el.play().then(watch, scrub)
@@ -75,7 +88,7 @@ function Film({ base, frame }) {
       flight?.kill()
       el.removeEventListener('loadedmetadata', move)
     }
-  }, [frame])
+  }, [frame, failed])
   return failed ? null : <video aria-hidden="true" muted playsInline preload="auto"
     poster={base+'.webp'} ref={ref} src={base+'.mp4'} onError={() => fail(true)} />
 }

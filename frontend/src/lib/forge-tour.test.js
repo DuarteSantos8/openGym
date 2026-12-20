@@ -259,3 +259,114 @@ describe('the cinematic flight', () => {
     localStorage.removeItem('iv_forge_static')
   })
 })
+
+// A flight that is built again, and the reads that go with it: the place the reader was on,
+// the playback that starts, the media that stops, and the hash that names a scene.
+describe('a flight that is built again', () => {
+  it('comes back to the scene the reader was on', async () => {
+    fly()
+    await settle(6.55)
+    expect(position()).toBeCloseTo(6.55, 3)
+    // The flight comes apart: its class comes off, the page gets shorter and the browser
+    // clamps the scroll the reader was on.
+    scrollTo(0, 0)
+    window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }))
+    // The flight is built again, and the media is announced ready.
+    engage()
+    // The same scene, and not the scroll the shorter page left behind.
+    expect(scrollY).toBeCloseTo(6.55 / 9.8, 5)
+    await vi.waitFor(() => expect(position()).toBeCloseTo(6.55, 3), { timeout: 4000, interval: 20 })
+  })
+
+  it('does not start the playback from an older frame while a seek is in flight', async () => {
+    fly()
+    const video = document.querySelector('video')
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    await settle(4.65)
+    // The scrub left a seek in flight: the media is still on the old frame.
+    video.currentTime = 1
+    Object.defineProperty(video, 'seeking', { value: true, configurable: true })
+    const started = []
+    video.play = () => { started.push(video.currentTime); return Promise.resolve() }
+    document.querySelector('header button').click()
+    // The playback does not start on the old frame: it waits for the seek to land, or the
+    // camera snaps back to it the moment the flight is running.
+    expect(started).toEqual([])
+    // The media is settled on the place the reader left the flight at.
+    expect(video.currentTime).toBeCloseTo(4.65 * (9.8 - 1 / 48) / 9.8, 3)
+    // The seek lands, and the playback starts there.
+    Object.defineProperty(video, 'seeking', { value: false, configurable: true })
+    video.dispatchEvent(new Event('seeked'))
+    expect(started.length).toBe(1)
+    // The flight is the reader's again.
+    document.querySelector('header button').click()
+  })
+
+  it('does not end the tour when an older play attempt is rejected', async () => {
+    fly()
+    const video = document.querySelector('video')
+    const rejects = []
+    video.play = () => new Promise((_, reject) => { rejects.push(reject) })
+    const button = document.querySelector('header button')
+    button.click()   // the first attempt, still pending
+    button.click()   // the reader pauses
+    button.click()   // and starts again: a newer attempt is on
+    expect(rejects.length).toBe(2)
+    // The older attempt is rejected now. The tour the reader is watching must not end: the
+    // rejection belongs to a playback that is not running any more.
+    rejects[0](new Error('AbortError'))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(document.querySelector('video')).toBeTruthy()
+    expect(document.body.classList.contains('flight')).toBe(true)
+  })
+
+  it('stops the playback with a status when the media stops progressing', async () => {
+    fly()
+    const video = document.querySelector('video')
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    video.play = () => Promise.resolve()
+    document.querySelector('header button').click()
+    // The media clock does not move: the request is still pending, and the flight would wait
+    // for it for ever.
+    await vi.waitFor(() => expect(document.querySelector('.flight-status')).toBeTruthy(),
+      { timeout: 8000, interval: 50 })
+    expect(document.querySelector('.flight-status').textContent).toContain('stalled')
+    // The playback stopped, and the button is the reader's again.
+    expect(document.querySelector('header button').textContent).toBe('Play tour')
+  })
+
+  it('stops with a status when a seek never lands', async () => {
+    fly()
+    const video = document.querySelector('video')
+    // The seek never lands: the request is pending, and the flight would ask for frames for
+    // ever.
+    Object.defineProperty(video, 'seeking', { value: true, configurable: true })
+    await settle(4.65)
+    await vi.waitFor(() => expect(document.querySelector('.flight-status')).toBeTruthy(),
+      { timeout: 8000, interval: 50 })
+    expect(document.querySelector('.flight-status').textContent).toContain('stalled')
+  })
+
+  it('puts the strength scene in the address when the reader goes to it', async () => {
+    fly()
+    sections()[0].querySelector('a').click()
+    // The hash names the scene, so a reload or the history finds it again.
+    expect(location.hash).toBe('#strength')
+    // And the flight is on that scene.
+    expect(scrollY).toBeCloseTo(4.65 / 9.8, 5)
+    location.hash = ''
+  })
+
+  it('does not pull the reader back to the hash after they have moved on', async () => {
+    fly()
+    sections()[0].querySelector('a').click()
+    await settle(6.55)
+    // The flight is built again. The hash has been honoured already, and the reader is on
+    // the scene they moved to.
+    scrollTo(0, 0)
+    window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }))
+    engage()
+    expect(scrollY).toBeCloseTo(6.55 / 9.8, 5)
+    location.hash = ''
+  })
+})

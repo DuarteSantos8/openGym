@@ -1,0 +1,87 @@
+// @vitest-environment happy-dom
+// The Forge's film: a media that fails takes its watcher and its tween with it, and a media
+// that stops progressing must not keep the page waiting for a frame that is not coming.
+import React, { act } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createRoot } from 'react-dom/client'
+import { DEF, useStore } from '../store/useStore.js'
+
+vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('../components/StartSheets.jsx', () => ({ startPickerSheet: vi.fn() }))
+
+import Forge from './Forge.jsx'
+
+let host, root
+beforeEach(() => {
+  useStore.setState({ S: structuredClone(DEF), user: null, config: null })
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  localStorage.removeItem('iv_forge_static')
+  Object.defineProperty(globalThis.navigator, 'connection', {
+    value: { saveData: false, addEventListener: () => {}, removeEventListener: () => {} },
+    configurable: true, writable: true,
+  })
+  host = document.createElement('div')
+  document.body.appendChild(host)
+  root = createRoot(host)
+})
+afterEach(() => { act(() => root.unmount()); host.remove() })
+
+const mount = () => act(() => root.render(<Forge />))
+// A station of the Forge: the film has a frame of its own, and the film goes to it.
+const station = name => {
+  for (const b of host.querySelectorAll('nav button')) {
+    if (b.textContent.trim() === name) { act(() => b.click()); return }
+  }
+  throw new Error('no station ' + name)
+}
+// The film of the stage, with a length the stand-in media does not have on its own.
+const film = () => {
+  const video = host.querySelector('video')
+  Object.defineProperty(video, 'duration', { value: 10, configurable: true })
+  return video
+}
+
+describe('the film of the Forge', () => {
+  it('a media error takes the watcher and the tween with it', async () => {
+    mount()
+    const video = film()
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The film plays on towards the frame of the station.
+    await vi.waitFor(() => expect(video.paused).toBe(false))
+    // The media fails: the video leaves the page, and what it was doing goes with it. The
+    // watcher would keep asking for frames against a video that is no longer there.
+    act(() => video.dispatchEvent(new Event('error')))
+    await vi.waitFor(() => expect(host.querySelector('video')).toBe(null))
+    expect(video.paused).toBe(true)
+  })
+
+  it('a media error kills the tween that moves the film backwards', async () => {
+    mount()
+    const video = film()
+    // The film is ahead of the frame of the station, so the tween moves it back.
+    video.currentTime = 5
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    await vi.waitFor(() => expect(video.currentTime).toBeLessThan(5))
+    act(() => video.dispatchEvent(new Event('error')))
+    await vi.waitFor(() => expect(host.querySelector('video')).toBe(null))
+    const at = video.currentTime
+    await new Promise(resolve => setTimeout(resolve, 200))
+    // The tween is dead: the film is not moving any more.
+    expect(video.currentTime).toBe(at)
+  })
+
+  it('a media that stops progressing does not keep the page waiting', async () => {
+    mount()
+    const video = film()
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The media clock does not move: the request is still pending, and the watcher would keep
+    // asking for frames for ever. The stall is three seconds, and the still frame is the
+    // answer then, the same one a media error gets.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+    expect(host.querySelector('video')).toBe(null)
+    expect(host.querySelector('img')).toBeTruthy()
+  })
+})

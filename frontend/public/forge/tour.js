@@ -17,11 +17,9 @@ const nearest = t => stops.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a)
 const activationKeys=['Enter',' ','Spacebar']
 // How far a press may travel and still be the button's activation.
 const drag=8
-// The viewport as it was at the last reset. A rotation swaps the width and the height, and it
-// is the one reset that has to come back to the scene the reader was on: the document's height
-// and the viewport have changed, so the scroll does not mean the same place any more.
-let view={w:innerWidth,h:innerHeight}
-// The scene the reader was on, and the scene the next flight has to come back to.
+// The scene the reader was on, and the scene the next flight has to come back to. A flight that
+// is built again comes back to the scene: its class comes off, the page gets shorter and the
+// browser clamps the scroll, so the scroll the reader was on does not mean the same place.
 let scene=null, restore=null
 function compose(t) {
   document.body.style.setProperty('--travel',t/9.8)
@@ -58,19 +56,32 @@ function motionDisabled() {
 let dispose=()=>{}
 // The scene a hash asked for is applied once: a later reset must not pull the reader back.
 let corrected=false
-function reset(orientation=false) {
-  // A rotation swapped the width and the height. The document's height and the viewport have
-  // changed, so the scroll the flight was on does not mean the same place any more: the scene
-  // the reader was on is put back when the flight comes back. The other resets keep the scroll
-  // they have, and a reader who never asked for a scene is not moved to one.
-  const turned=(view.w>view.h)!==(innerWidth>innerHeight)
-  view={w:innerWidth,h:innerHeight}
-  if(orientation){ if(turned) restore=restore??scene }
-  else restore=null
+// The status the flight shows when it cannot go on: the reader gets a word and not a frozen
+// page.
+function status(text) {
+  let el=document.querySelector('.flight-status')
+  if(!text){ if(el) el.remove(); return }
+  if(!el){
+    el=document.createElement('span')
+    el.className='flight-status'
+    el.setAttribute('role','status')
+    document.querySelector('header').insertBefore(el,button)
+  }
+  el.textContent=text
+}
+function reset() {
+  // The flight is about to come apart. Its class comes off, the page gets shorter and the
+  // browser clamps the scroll the reader was on, so the place on the timeline is remembered
+  // before the flight comes apart.
+  const was=scene
   dispose()
   if (reduce.matches || motionDisabled() || navigator.connection?.saveData ||
       !('inert' in HTMLElement.prototype) || !signs.length || getComputedStyle(signs[0]).position!=='fixed' ||
-      !matchMedia('(min-height:340px)').matches) return
+      !matchMedia('(min-height:340px)').matches) { restore=null; return }
+  // The flight that is built again comes back to the scene the reader was on: the page under
+  // it is a new one, and a turn of the phone changes the geometry as well, so the scroll it
+  // was on does not mean the same place in either.
+  restore=was
   const film=document.createElement('video')
   const events=new AbortController()
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal})
@@ -80,6 +91,18 @@ function reset(orientation=false) {
   let press=null, dragged=false
   // The scroll the flight asked for. A scroll that is not this one is the reader's.
   let driven=0
+  // The play attempt this flight is on. A rejection from an older attempt must not take the
+  // flight down: the reader is watching the newer one.
+  let attempt=0
+  // The media clock, and the moment it last moved. The clock has to move while the flight
+  // plays: a request that stays pending stops it, and the flight would wait for it for ever.
+  const stall=3000
+  let clock=-1, since=0
+  // A seek that is still in flight, and the moment it started. A seek that never lands is the
+  // same request that never comes, and the flight would ask for frames for ever.
+  let seeking=false, seekSince=0
+  // The media is not going anywhere: the flight does not ask it for a frame any more.
+  let broken=false
   const range=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight)
   const duration=()=>film.duration-1/48
   const update=()=>{if(id==null) id=requestAnimationFrame(tick)}
@@ -99,6 +122,10 @@ function reset(orientation=false) {
     if(playing){
       // The reader scrolled the page and the flight did not: the gesture takes the scroll over.
       if(stolen()){pause();return}
+      // The media clock has to move: a request that stays pending stops it, and the flight
+      // would wait for it for ever, with the page under it and the reader over it.
+      if(film.currentTime!==clock){ clock=film.currentTime; since=now }
+      else if(now-since>stall){ pause(); status('The video stalled. The tour stopped.'); return }
       // The 48 fps media carries the speed ramp. Native playback never changes rate.
       velocity=0
       position=9.8*clamp(film.currentTime/duration())
@@ -119,8 +146,13 @@ function reset(orientation=false) {
       velocity=(slope-omega*(delta+slope*dt))*decay
       if(Math.abs(target-position)<.006) { position=target; velocity=0 }
       const time=position*duration()/9.8
-      if(!film.seeking && Math.abs(film.currentTime-time)>.018) film.currentTime=time
-      if(position!==target || film.seeking) update()
+      // A seek that never lands is the media that is not going anywhere: the request is
+      // pending, and the flight would ask for frames for ever.
+      if(film.seeking && !seeking){ seeking=true; seekSince=now }
+      else if(!film.seeking) seeking=false
+      else if(!broken && now-seekSince>stall){ broken=true; status('The video stalled. The tour stopped.') }
+      if(!broken && !film.seeking && Math.abs(film.currentTime-time)>.018) film.currentTime=time
+      if(position!==target || (film.seeking && !broken)) update()
     }
     if (position!==drawn) { compose(position); drawn=position; scene=nearest(position) }
   }
@@ -132,7 +164,23 @@ function reset(orientation=false) {
     playing=true
     driven=scrollY
     button.textContent='Pause'
-    film.play().catch(()=>{if(!events.signal.aborted && playing) dispose()})
+    // The media is settled on the place the reader left the flight at before the playback
+    // takes over. A seek that is still in flight would land during the playback and replace
+    // the position, and the flight would follow the stale time: the camera would snap back to
+    // an older frame the moment the reader pressed play.
+    const time=position*duration()/9.8
+    let begun=false
+    const begin=()=>{
+      if(begun || !playing) return
+      begun=true
+      status('')
+      // The attempt this flight is on. A rejection from an older attempt must not take the
+      // flight down: the reader is watching the newer one.
+      const mine=++attempt
+      film.play().catch(()=>{if(!events.signal.aborted && mine===attempt && playing) dispose()})
+    }
+    if(film.seeking || Math.abs(film.currentTime-time)>.018){ film.currentTime=time; on(film,'seeked',begin) }
+    else begin()
     update()
   }
   on(film,'loadeddata',()=>{
@@ -141,8 +189,9 @@ function reset(orientation=false) {
     button.textContent='Play tour'
     document.querySelector('header').insertBefore(button,document.querySelector('header a'))
     position=9.8*clamp(scrollY/range())
-    // A rotation changed the geometry: the scene the reader was on is put back, because the
-    // scroll it was on does not mean the same place in the new one.
+    // The flight that is built again comes back to the scene the reader was on: the scroll it
+    // was on does not mean the same place in the new page, and a turn of the phone changes the
+    // geometry as well.
     if(restore!==null){
       position=restore
       scrollTo(0,range()*restore/9.8)
@@ -163,6 +212,14 @@ function reset(orientation=false) {
     if(!ready || e.metaKey || e.ctrlKey || e.shiftKey)return
     e.preventDefault()
     pause()
+    // The hash names the scene, so the reader can come back to it: a reload or the history
+    // finds the strength scene again. The browser's own jump to the fragment would put the
+    // page on the section's document position, which the cinematic layout does not have, so
+    // the hash is written without the jump.
+    try { history.pushState(null,'','#strength') } catch { location.hash='#strength' }
+    // The hash is the tour's own now, and it has been honoured: a later rebuild must not
+    // pull the reader back to it over the place they have moved to.
+    corrected=true
     scrollTo(0,range()*scenes['#strength']/9.8)
   })
   on(window,'keydown',e=>{
@@ -242,6 +299,8 @@ function reset(orientation=false) {
     film.remove()
     film.removeAttribute('src')
     film.load()
+    // The status goes with the flight: a word about a flight that is not there is a lie.
+    status('')
     // The scene is gone with the flight: only a flight that is running has a scene.
     scene=null
   }
@@ -255,8 +314,8 @@ function reset(orientation=false) {
 reduce.addListener(()=>reset())
 // The orientation and the viewport height are the resets a turn of the phone brings: they
 // change the geometry the flight was on, so the flight has to come back to the scene.
-portrait.addListener(()=>reset(true))
-matchMedia('(min-height:340px)').addListener(()=>reset(true))
+portrait.addListener(()=>reset())
+matchMedia('(min-height:340px)').addListener(()=>reset())
 // The preferences are read live, not once at load: the motion switch is written to localStorage,
 // which another tab can change (the storage event fires in the other tabs, not in this one), and
 // the browser can turn the data saver on while this page is open. reset() takes the video out of
