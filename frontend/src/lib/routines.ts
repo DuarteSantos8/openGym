@@ -227,7 +227,11 @@ export function warmupSaveContext(S: State, idx: number) {
   const id = S.active!.entries[idx]!.id
   const view = exView(S, id)
   const entries = view.active!.entries
-  return { entries, floor: barFloor(view, id), grid: dropGrid(view, { ...entries[idx]!.target, id }) }
+  const entry = entries[idx]!
+  // Keeping the rows does not copy a session-only increment to the routine.
+  const routine = isAssisted(entry) && entry.rid ? view.routines?.find((r: Routine) => r.id === entry.rid) : null
+  const slot = routine?.ex[routineSlotIndex(routine, entries, idx)]
+  return { entries, floor: barFloor(view, id), grid: dropGrid(view, slot ?? { ...entry.target, id }) }
 }
 
 function setupOf(entry: Entry, slot: RoutineSlot, floor: number, grid?: DropGrid, onInvalid?: () => void): SlotSetup {

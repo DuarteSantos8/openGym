@@ -64,6 +64,14 @@ describe('keeping a session’s warm-ups in the routine (#525)', () => {
       expect(ownWarmupsChange(null, entry, 0, { force: true, grid, onInvalid: () => { invalid = true } })).toBeNull()
       expect(invalid).toBe(true)
     })
+  it('checks the routine grid when the session uses a smaller step', () => {
+    const id = '0017'
+    const routine = routineWith({ id, inc: 5 })
+    const entry = { id, rid: 'R', target: { inc: 2.5 }, sets: [warm(45, 8), warm(42.5, 5), work(30)] }
+    const { entries, grid } = warmupSaveContext({ unit: 'kg', routines: [routine], active: { entries: [entry] } }, 0)
+    expect(grid).toBe(5)
+    expect(ownWarmupsChange(routine.ex[0], entries[0], 0, { force: true, grid })).toBeNull()
+  })
   it.each([[42.5, 42.5], [35, 45]])('rejects non-decreasing assistance from %s to %s', (first, second) => {
     const entry = { id: '0017', sets: [warm(first, 8), warm(second, 5), work(28)] }
     let invalid = false

@@ -13,7 +13,10 @@
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
 import { deleteRoutine } from './routines.ts'
-import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
+import { exView, viewTarget, storedWeight } from './ex-unit.js'
+import { dropGrid } from './plates.ts'
+import { assistedRungWeight } from './warmup-snap.js'
+import { exerciseOf, isCardio, isBodyweightEq, isAssisted } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, ROUTINE_POLICIES, policyFor, profileRule } from './progression.ts'
@@ -442,6 +445,14 @@ function applyRuleFields(S: RoutineProfile, ex: RoutineExerciseInput | null | un
   }
 }
 
+// Preview and validation use the same machine step and exercise unit as the workout.
+export function assistedWarmupLoad(S: RoutineProfile, slot: PlanSlot, wp: number): number {
+  const view = exView(S, slot.id)
+  const cfg = viewTarget(S, slot.id, slot)
+  const help = assistedRungWeight({ wp }, Number(cfg.weight), dropGrid(view, cfg))
+  return storedWeight(S, slot.id, help, undefined)
+}
+
 // A slot's warm-ups (#1631), stored the way "Keep these warm-ups" stores them (routines.js
 // keepOwnWarmups): `warmup: 'own'` and each row a percent of the work weight, so the block climbs
 // with progression. 'auto' is the generator, 'none' (or []) no warm-ups. A load in `unit` becomes a
@@ -463,6 +474,8 @@ function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: st
   if (want.length > MAX_OWN_WARMUPS) { problems.push({ field: at, problem: `at most ${MAX_OWN_WARMUPS} warm-up sets` }); return }
   const work = Number(slot.weight) || 0
   const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+  const assisted = isAssisted(slot)
+  let previousHelp = Infinity
   const rows: { wb?: boolean; wp?: number; r: number }[] = []
   want.forEach((row: Record<string, unknown> | null, j: number) => {
     const here = `${at}[${j}]`
@@ -471,6 +484,10 @@ function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: st
     const given = ['percent', 'weight', 'bar'].filter(k => row?.[k] != null)
     if (given.length !== 1) { problems.push({ field: here, problem: 'give exactly one of percent, weight or bar' }); return }
     let out: { wb?: true; wp?: number; r: number }
+    if (assisted && given[0] === 'bar') {
+      problems.push({ field: here, problem: 'an assisted warm-up needs a percentage or more help than the work set' })
+      return
+    }
     if (given[0] === 'bar') {
       if (row!.bar !== true) { problems.push({ field: `${here}.bar`, problem: 'bar: true, or leave it out' }); return }
       out = { wb: true, r: reps }
@@ -480,7 +497,17 @@ function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: st
         const w = num(row!.weight)
         if (w == null || w < 0) { problems.push({ field: `${here}.weight`, problem: 'must be 0 or more' }); return }
         const own = unit === profileUnit ? w : (unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG)
-        if (own === 0) pct = 0
+        if (assisted) {
+          if (!(work > 0 && own > work)) {
+            problems.push({ field: here, problem: 'assisted warm-ups need a planned work weight and more help than the work set' })
+            return
+          }
+          pct = Math.max(OWN_PCT_MIN, Math.ceil(200 - (own / work) * 100 - 1e-9))
+          if (pct > OWN_PCT_MAX || Math.abs(assistedWarmupLoad(S, slot, pct) - own) > 0.0001) {
+            problems.push({ field: here, problem: 'the assisted load cannot be replayed with this increment' })
+            return
+          }
+        } else if (own === 0) pct = 0
         else if (typedWork != null && typedWork > 0) pct = (w / typedWork) * 100
         else if (!(work > 0)) { problems.push({ field: `${here}.weight`, problem: 'this exercise has no planned weight to measure the load against: give percent, or a weight for the exercise' }); return }
         else pct = (own / work) * 100
@@ -491,6 +518,14 @@ function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: st
       if (pct == null || (pct !== 0 && (pct < OWN_PCT_MIN || pct > OWN_PCT_MAX))) {
         problems.push({ field: here, problem: `the load is ${pct == null ? '?' : Math.round(pct * 10) / 10}% of the work weight; a warm-up sits between ${OWN_PCT_MIN}% and ${OWN_PCT_MAX}% (0: the body alone)` })
         return
+      }
+      if (assisted) {
+        const help = work > 0 ? assistedWarmupLoad(S, slot, Math.round(pct)) : 100 - Math.round(pct)
+        if (!pct || help >= previousHelp || (work > 0 && help <= work)) {
+          problems.push({ field: here, problem: 'assisted warm-ups must decrease in help toward the work set' })
+          return
+        }
+        previousHelp = help
       }
       out = { wp: Math.round(pct), r: reps }
     }

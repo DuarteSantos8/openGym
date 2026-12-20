@@ -99,7 +99,7 @@ const warmupRowSchema = z.looseObject({
   bar: z.literal(true).optional().describe('The empty bar.'),
 })
 const warmupsSchema = z.union([z.array(warmupRowSchema).max(WARMUP_LIMITS.maxRows), z.enum(['auto', 'none'])])
-  .describe(`Warm-up sets before the work sets, lightest first, at most ${WARMUP_LIMITS.maxRows}, each with reps and exactly one of percent, weight or bar. Saved as percents of the work weight, as the app's "Keep these warm-ups" does, so they climb with progression. "auto": the app's generated ramp. "none" or []: no warm-ups. Omit to keep what the slot has. Rep exercises only.`)
+  .describe(`Warm-up sets before the work sets, lightest first. On assistance machines, start with the most help and decrease toward the work set (50% means 1.5 times the work help). Use at most ${WARMUP_LIMITS.maxRows}, each with reps and exactly one of percent, weight or bar. Saved as percents of the work weight, as the app's "Keep these warm-ups" does, so they climb with progression. "auto": the app's generated ramp. "none" or []: no warm-ups. Omit to keep what the slot has. Rep exercises only.`)
 
 const exerciseSchema = z.looseObject({
   exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("barbell squat"), or an exercise id from search_exercises or an earlier answer (an id never matches the wrong exercise).'),
