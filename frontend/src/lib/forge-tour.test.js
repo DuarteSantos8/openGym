@@ -210,8 +210,8 @@ describe('the cinematic flight', () => {
     // The press moves: it is a drag, and the reader is scrolling.
     window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 100, clientY: 200 }))
     expect(play.textContent).toBe('Play tour')
-    // The drag is not a click either: the button does not take the playback back.
-    play.click()
+    // A pointer click from the drag does not take the playback back.
+    play.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
     expect(play.textContent).toBe('Play tour')
   })
 
@@ -282,8 +282,8 @@ describe('the cinematic flight', () => {
     window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
     // The reader presses the button again, and the browser sends the click for that press.
     play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:2, clientX:100, clientY:100}))
-    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:2, clientX:100, clientY:100}))
-    play.click()
+    play.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:2, clientX:100, clientY:100}))
+    play.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
     // The activation took effect: the flight is the reader's again.
     expect(play.textContent).toBe('Pause')
   })
@@ -303,6 +303,22 @@ describe('the cinematic flight', () => {
     expect(play.textContent).toBe('Pause')
   })
 
+  it('the first click-only activation works after a touch drag ends without a click', () => {
+    fly()
+    const play = document.querySelector('header button')
+    const down = finger(1, 100, 100, play)
+    const dragged = finger(1, 100, 200, play)
+    play.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [down], changedTouches: [down] }))
+    play.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [dragged], changedTouches: [dragged] }))
+    // Touchend still targets the element where the touch began, even after leaving it.
+    play.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [dragged] }))
+    expect(play.textContent).toBe('Play tour')
+    play.focus()
+    expect(document.activeElement).toBe(play)
+    play.click()
+    expect(play.textContent).toBe('Pause')
+  })
+
   it('a drag that ends on the button is not an activation', () => {
     fly()
     const play = document.querySelector('header button')
@@ -314,8 +330,8 @@ describe('the cinematic flight', () => {
     expect(play.textContent).toBe('Play tour')
     // The reader lets go of the button on the button, and the browser sends the click
     // that belongs to that gesture.
-    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
-    play.click()
+    play.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    play.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
     // The release is not an activation: the flight the drag paused stays paused.
     expect(play.textContent).toBe('Play tour')
   })
@@ -328,7 +344,7 @@ describe('the cinematic flight', () => {
     window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
     window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
     // The browser sends the click for that release, and it is the drag's own.
-    play.click()
+    play.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
     expect(play.textContent).toBe('Play tour')
     // The reader's next activation is their own, and it works the first time.
     play.click()
@@ -885,22 +901,19 @@ describe('a flight that is gone for good', () => {
 // The drag flag belongs to the gesture that made it, and the click that comes with the
 // gesture is the gesture's own.
 describe('the drag and the click that belongs to it', () => {
-  it('a drag that ends on the button is not an activation after the focus arrives', () => {
+  it('focus before a compatibility click does not turn a touch drag into an activation', () => {
     fly()
     const play = document.querySelector('header button')
     play.click()
     expect(play.textContent).toBe('Pause')
-    // The press starts on the button and moves: it is a drag, and the reader is scrolling.
-    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
-    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    const down = finger(1, 100, 100, play)
+    const dragged = finger(1, 118, 100, play)
+    play.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [down], changedTouches: [down] }))
+    play.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [dragged], changedTouches: [dragged] }))
     expect(play.textContent).toBe('Play tour')
-    // The reader lets go of the button on the button: the browser sends the click that
-    // belongs to that gesture.
-    play.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
-    // The focus comes with the release, before the click: on touch it does.
-    play.dispatchEvent(new Event('focusin'))
-    play.click()
-    // The release is not an activation: the flight the drag paused stays paused.
+    play.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [dragged] }))
+    play.focus()
+    play.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
     expect(play.textContent).toBe('Play tour')
   })
 })

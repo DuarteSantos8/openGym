@@ -328,6 +328,38 @@ test('a drag that starts on the play button pauses the playback',async({page})=>
   await expect(page.getByRole('button',{name:'Play tour'})).toBeVisible()
 })
 
+test('Play tour accepts the first click-only activation after a touch drag',async({page},testInfo)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/forge/index.html')
+  if(!await canFly(page)) return ordinaryPage(page,async()=>{
+    await expect(page.getByRole('button',{name:'Play tour'})).toHaveCount(0)
+  })
+  const play=page.locator('header').getByRole('button',{name:/^(Play tour|Pause)$/})
+  await expect(play).toHaveText('Play tour')
+  await play.evaluate(button=>{
+    const down={identifier:1,clientX:100,clientY:100}
+    const moved={...down,clientY:200}
+    // Replay the touch-only stream without a click from release. Touchend keeps the
+    // original target, even though the touch moved off the button.
+    for(const [type,touches,changedTouches] of [
+      ['touchstart',[down],[down]], ['touchmove',[moved],[moved]], ['touchend',[],[moved]],
+    ]) button.dispatchEvent(Object.assign(new Event(type,{bubbles:true}),{touches,changedTouches}))
+  })
+  await expect(play).toHaveText('Play tour')
+  await play.focus()
+  await expect(play).toBeFocused()
+  await play.evaluate(button=>button.click())
+  await expect(play).toHaveText('Pause')
+
+  await page.keyboard.press('Enter')
+  await expect(play).toHaveText('Play tour')
+  await page.keyboard.press('Space')
+  await expect(play).toHaveText('Pause')
+  if(testInfo.project.use.hasTouch) await play.tap()
+  else await play.click()
+  await expect(play).toHaveText('Play tour')
+})
+
 test('the tour comes back to the same scene after the phone turns',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.goto('/forge/index.html')

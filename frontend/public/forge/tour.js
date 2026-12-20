@@ -122,21 +122,9 @@ function reset() {
   // The press on the button: where it started, which pointer it belongs to, and whether it
   // moved. A press that stays is the button's activation; a press that moves is a drag, and
   // the reader is scrolling.
-  // The drag flag lives until the click that belongs to the gesture has been handled: the
-  // browser sends that click after the release, and a drag that ends on the button is not an
-  // activation. It does not outlive the gesture either: the reader's next press takes it away.
+  // A drag may produce a pointer click after release. Only a pointer click or a new press
+  // consumes that suppression; keyboard and click-only activation do not depend on it.
   let press=null, dragged=false
-  // The gesture that made the drag ended on the button. The browser sends the click that
-  // belongs to that gesture after the release, and the focus that comes with the release
-  // arrives before that click. The focus is not the reader's own: it is part of the gesture,
-  // and it must not take the drag flag away from the click that is still coming.
-  let landed=false
-  // The button's own activation by the keyboard: the browser sends the click, and it is the
-  // reader's, and not the tail of a drag.
-  let keyed=false
-  // The click the browser sends after the mouse is released. A drag is not a click, and the
-  // mouseup that ends the drag is cancelled, so a reader's scroll does not press the button.
-  let cancelClick=false
   // The scroll the flight asked for. A scroll that is not this one is the reader's.
   let driven=0
   // The play attempt this flight is on. A rejection from an older attempt must not take the
@@ -244,18 +232,13 @@ function reset() {
     }
     if (position!==drawn) { compose(position); drawn=position; place=position }
   }
-  button.onclick=()=>{
-    // A drag that ended on the button is not a click: the reader was scrolling. The click the
-    // keyboard or an assistive technology sends is the reader's own, and not the tail of that
-    // drag. The flag is read here and taken away: this click is the one that belongs to the
-    // gesture, and the reader's next activation is their own.
-    const wasDrag=dragged
-    dragged=false
-    // The click that belongs to the gesture has been handled: the gesture is over.
-    landed=false
-    const wasKey=keyed
-    keyed=false
-    if(wasDrag && !wasKey) return
+  button.onclick=e=>{
+    // Pointer clicks have a click count, including legacy touch-generated MouseEvents.
+    // Keyboard and click-only activation have detail 0, even if focus just moved here.
+    if(dragged && e.detail>0){
+      dragged=false
+      return
+    }
     if(playing){pause();return}
     if(position>9.7) { film.currentTime=0; position=0 }
     playing=true
@@ -427,12 +410,7 @@ function reset() {
     if(press && !press.ids.has(id)) return
     const [x,y]=point(e,id)
     press={x,y,ids:new Set([id]),drag:false}
-    // A new press takes the flag away: a drag that ended without a click does not outlive
-    // the gesture, and the reader's next activation is their own.
     dragged=false
-    keyed=false
-    cancelClick=false
-    landed=false
   }
   on(window,'pointerdown',start)
   on(window,'touchstart',start)
@@ -449,28 +427,17 @@ function reset() {
     if(Math.abs(x-press.x)<=drag && Math.abs(y-press.y)<=drag) return
     press.drag=true
     dragged=true
-    cancelClick=true
     pause()
   }
   on(window,'pointermove',move)
   on(window,'touchmove',move)
-  // The press is over: the pointer is up, the gesture was cancelled, or the touch ended. The
-  // drag flag does not go away here: the browser sends the click after the release, and that
-  // click belongs to this gesture. A drag that ends on the button is not an activation, and
-  // the click that follows it must not start the flight again on the very gesture that
-  // paused it. The flag goes when that click has been handled, and when the reader's next
-  // press starts.
+  // Release ends tracking but may still be followed by a click from the same gesture.
   const end = e => {
     if(!press) return
     // The end belongs to this press only when it is the pointer that started it: another
     // finger's release does not end this press.
     if(!who(e).some(id=>press.ids.has(id))) return
     press=null
-    // The release is on the button: the browser sends the click that belongs to this
-    // gesture, and the focus that comes with the release does not end the drag. A release
-    // anywhere else sends no click, and the focus that an assistive technology moves to the
-    // button afterwards is the reader's own.
-    landed=e.target===button
   }
   on(window,'pointerup',end)
   on(window,'touchend',end)
@@ -480,28 +447,11 @@ function reset() {
     if(!press) return
     if(!who(e).some(id=>press.ids.has(id))) return
     press=null
-    // The gesture was taken over: the browser sends no click, and the flag does not outlive
-    // the gesture.
-    dragged=false
-    landed=false
+    dragged=true
     pause()
   }
   on(window,'pointercancel',cancel)
   on(window,'touchcancel',cancel)
-  // The browser sends a click when the mouse is released, and a drag is not a click: the
-  // mouseup that ends the drag is cancelled, and the reader's scroll does not press the
-  // button.
-  on(window,'mouseup',e=>{ if(!cancelClick) return; cancelClick=false; e.preventDefault() })
-  // The button's own activation by the keyboard: the browser sends the click, and it is the
-  // reader's, and not the tail of a drag.
-  on(button,'keydown',e=>{ if(activationKeys.includes(e.key)) keyed=true })
-  // The reader's focus is on the button. A focus that arrives between the release and the
-  // click that belongs to the gesture does not end the drag: on touch the focus comes with
-  // the release, before the click, and a drag that still produces a click must not be taken
-  // for an activation. A focus that comes on its own — an assistive technology that moves
-  // the focus to the button and then activates it — is the reader's own activation, and the
-  // flag of a drag that ended without a click must not swallow it.
-  on(button,'focusin',()=>{ if(!landed) dragged=false })
   on(window,'scroll',()=>{
     // The flight drives the page while it plays, so its own scroll is expected. A scroll that
     // is not the one it asked for is the reader's, and the flight lets go of the page.

@@ -12,6 +12,8 @@ Six more findings came in on that head, and they are all in the retiming code, w
 
 The eight flight journeys that only ran on Chromium now run in the iPhone WebKit project as well: the codec is there, and the tour had never been tested on it. A browser without the codec cannot have the flight, so it gets the ordinary page with its stills and its links, and that is what those journeys assert there. A browser that leaves the media request pending gets the flight's own answer to it, the stall and the word that goes with it: the headless WebKit on a loaded machine does that now and then. Mobile WebKit has no wheel, so the reader's scroll is a finger on the page there, and the flight listens for the touch. The Forge spec is 54 checks and no skips, up from 37 and 8.
 
+Play tour now blocks the pointer click produced by a drag without blocking a separate keyboard or click-only activation. The unit and browser regressions replay a touch drag that releases without clicking, then focus the button and activate it with a click alone. Verify drag, first tap and TalkBack/VoiceOver activation on physical Android Chrome and iPhone Safari before release; desktop browser profiles do not close that check. Footage and camera timing are unchanged.
+
 Optional [gym tour and explorer](forge-preview/README.md) on the Forge branch. Review device behavior and integration before release. Existing workout entry and release queue remain in place.
 
 ### 2026-12-20 - The IronVane Forge is a module
