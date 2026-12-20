@@ -46,3 +46,21 @@ Directions, none implemented and none measured as an improvement:
 3. Render the instruction independently of scene readiness. That changes what a visitor sees before the scene exists and needs the stage styles in the entry CSS; it is an owner and UX decision, not a measurement fix.
 
 Any of these needs the same lab, at least three runs per build compared by median, and the LCP element with its observed breakdown reported. No field p75 LCP, CLS or INP evidence exists, and nothing here is a hosted or device measurement.
+
+## 2026-12-20 · Directions 2 and 3 measured: neither moves the LCP
+
+Same lab, isolated worktree `perf/iv07-first-rep-cold-start` at `main` `439301272`, clean again after the measurements. Two methods: Lighthouse's default simulated throttling (three runs per build, compared by median) and `--throttling-method=devtools`, which applies the same 1,638.4 kbps, 150 ms and 4× CPU throttling for real (two runs per build). No commit, no push and no pull request came out of this; the candidate files are kept only under the ignored `node_modules/.tmp-ci/iv07-candidate/`.
+
+| Build | Simulated LCP, three runs | DevTools LCP, two runs |
+|---|---|---|
+| `main` `439301272`, unchanged | 7,427 / 7,423 / 7,378 ms, median 7,423 | 8,281 / 8,271 ms, median 8,276 |
+| Direction 2: scene chain asked for early | 7,334 / 6,993 / 8,175 ms, median 7,334 | not run |
+| Direction 3: instruction before the scene | 7,656 / 7,650 / 9,255 ms, median 7,656 | 8,242 / 8,219 ms, median 8,231 |
+
+The LCP element differs between the methods. The simulated runs name `<strong>Drag up to lift</strong>` in `.rep-instruction`, the DevTools runs name `h1.rep-title` (285×63 px). The section above records that Chrome counted no candidate for the title in its run; the difference between the two methods here is not explained. Under real throttling both elements are painted by the first render, so the choice between them does not change the conclusion.
+
+**Direction 2** was built as a Vite plugin (`frontend/scripts/vite-first-rep-preload.mjs`, 10 unit tests, test-first) that emits a small same-origin script, named `async` in the built `index.html`, and asks for the scene chunk, three.js, gsap and the scene stylesheet only when `iv_first_rep_seen` is not `1`, there is no `gym_owner` and reduced motion is off. It is a separate file because the production CSP allows inline scripts by one hash only. It cannot help: the scene chunk imports back into the entry chunk, so it cannot evaluate before the entry has been transferred and evaluated, and on the lab's bandwidth-bound link overlapping the transfers is a wash (median 89 ms better, one run 750 ms worse).
+
+**Direction 3** was tried in the lab only: `FirstRep.jsx` rendered the meter, the grip and the instruction before `ready`, with `stage.css` in the entry CSS. It cannot help either. Under real throttling the first render is what is late, and it is late upstream of the scene: the entry script takes about 4.1 s to transfer (823 kB at 1,638.4 kbps) and 1.5 to 1.7 s to evaluate at 4× CPU (bootup time: entry 1,673 ms in the baseline run and 1,521 ms with direction 3, against 514 and 531 ms for the scene chunk). The first render lands at about 8.2 s with or without the scene.
+
+The remaining lever is the entry itself, which is direction 1: it is large (`sheets.jsx` is a 5,894-line module that `App.jsx` imports statically, and many components and test files import it too), and nothing here measures how much of the entry it would remove.
