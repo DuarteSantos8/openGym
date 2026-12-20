@@ -1,43 +1,28 @@
 #!/usr/bin/env node
 // Two-account isolation probe.
 //
-// A black-box check that one signed-in account cannot reach another account's data through the
-// API. It writes synthetic data to account A, then tries to read, change and delete it as
-// account B. Every identity and every byte it writes is synthetic; it never prints a cookie or
-// a token, and it refuses to run against a production host.
-//
-//   Local: a throwaway data directory and two synthetic accounts, on the API in this repository.
-//     node scripts/acceptance/two-account-isolation.mjs --spawn api
-//
-//   Staging: two sessions the tester signed in on the staging origin and copied out of the
-//   browser. Needs the owner's approval of synthetic hosted tests first.
-//     node scripts/acceptance/two-account-isolation.mjs --base-url https://<staging-host> \
-//       --origin https://<staging-host> --cookie-a "gymsid=..." --cookie-b "gymsid=..."
-//
-// Exit code 0 when every check passed or was skipped because a feature is off, 1 otherwise.
+// Checks account isolation using only synthetic accounts and a disposable local API.
+//   node scripts/acceptance/two-account-isolation.mjs --spawn api
+// Exit 0 on success, 1 on check failure, 2 on invalid usage.
 import { spawn } from 'node:child_process'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-const PRODUCTION_HOSTS = new Set(['ironvane.sorensadr.com', 'www.ironvane.sorensadr.com', 'opengym.ch', 'www.opengym.ch'])
 const PNG_1X1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
 
-const opt = {}
-for (let i = 2; i < process.argv.length; i++) {
-  if (!process.argv[i].startsWith('--')) continue
-  const next = process.argv[i + 1]
-  if (next === undefined || next.startsWith('--')) opt[process.argv[i].slice(2)] = true
-  else { opt[process.argv[i].slice(2)] = next; i++ }
-}
-if (!!opt.spawn === !!opt['base-url']) {
-  console.error('Pass either --spawn <api directory> or --base-url <https url> with --cookie-a and --cookie-b.')
+const [mode, apiDir, ...extra] = process.argv.slice(2)
+if (mode !== '--spawn' || !apiDir?.trim() || apiDir.startsWith('-') || extra.length) {
+  console.error('Usage: --spawn <api-directory>. This probe is local-only.')
   process.exit(2)
 }
-if (opt.spawn === true) { console.error('--spawn needs the api directory.'); process.exit(2) }
+const apiPath = path.resolve(apiDir)
+if (!fs.statSync(path.join(apiPath, 'server.js'), { throwIfNoEntry: false })?.isFile()) {
+  console.error('--spawn requires an API directory containing server.js.')
+  process.exit(2)
+}
 
-// ---------------------------------------------------------------- local mode
 const SECRET = randomBytes(32).toString('hex')
 const UA = 'u_probe_a'
 const UB = 'u_probe_b'
@@ -56,7 +41,7 @@ async function startLocal(apiDir) {
   }))
   const child = spawn(process.execPath, ['server.js'], {
     cwd: apiDir, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ACTIVITY_UPLOADS: 'on' },
+    env: { SystemRoot: process.env.SystemRoot, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ACTIVITY_UPLOADS: 'on' },
   })
   let log = ''
   child.stdout.on('data', d => { log += d })
@@ -86,7 +71,6 @@ async function startLocal(apiDir) {
     throw err
   }
   return {
-    local: true,
     base: `http://127.0.0.1:${port}`,
     origin: 'http://localhost:8080',
     cookieA: `gymsid=${mint(UA)}`,
@@ -95,32 +79,24 @@ async function startLocal(apiDir) {
   }
 }
 
-// ---------------------------------------------------------------- hosted mode
-function startHosted() {
-  const base = String(opt['base-url']).replace(/\/+$/, '')
-  const url = new URL(base)
-  const loopback = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1'
-  if (PRODUCTION_HOSTS.has(url.hostname)) { console.error(`Refusing to write synthetic data to the production host ${url.hostname}.`); process.exit(2) }
-  if (url.protocol !== 'https:' && !loopback) { console.error('A hosted run needs https.'); process.exit(2) }
-  if (typeof opt['cookie-a'] !== 'string' || typeof opt['cookie-b'] !== 'string') { console.error('Pass --cookie-a and --cookie-b.'); process.exit(2) }
-  return { local: false, base, origin: String(opt.origin || base).replace(/\/+$/, ''), cookieA: opt['cookie-a'], cookieB: opt['cookie-b'], async stop() {} }
-}
-
-const target = opt.spawn ? await startLocal(path.resolve(String(opt.spawn))) : startHosted()
+const target = await startLocal(apiPath)
 const { base, origin, cookieA: A, cookieB: B } = target
+const localFetch = (pathname, options) => fetch(base + pathname, {
+  ...options, redirect: 'error', signal: AbortSignal.timeout(15000),
+})
 
 async function call(who, method, p, { body } = {}) {
   const headers = { Origin: origin, 'Sec-Fetch-Site': 'same-origin' }
   if (who) headers.Cookie = who
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const r = await fetch(base + p, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) })
+  const r = await localFetch(p, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined })
   const text = await r.text()
   let json = null
   try { json = JSON.parse(text) } catch { /* not JSON */ }
   return { status: r.status, text, json }
 }
 const bearer = async (token, p) => {
-  const r = await fetch(base + p, { headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(15000) })
+  const r = await localFetch(p, { headers: { Authorization: 'Bearer ' + token } })
   return { status: r.status, text: await r.text() }
 }
 
@@ -165,8 +141,8 @@ try {
   // A's uploaded image, by its hash.
   const png = Buffer.from(PNG_1X1, 'base64')
   const hash = createHash('sha256').update(png).digest('hex')
-  const put = await fetch(base + '/api/media/' + hash, { method: 'PUT', headers: { Cookie: A, Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'image/png' }, body: png, signal: AbortSignal.timeout(15000) })
-  const own = await fetch(base + '/api/media/' + hash, { headers: { Cookie: A, Origin: origin, 'Sec-Fetch-Site': 'same-origin' }, signal: AbortSignal.timeout(15000) })
+  const put = await localFetch('/api/media/' + hash, { method: 'PUT', headers: { Cookie: A, Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'image/png' }, body: png })
+  const own = await localFetch('/api/media/' + hash, { headers: { Cookie: A, Origin: origin, 'Sec-Fetch-Site': 'same-origin' } })
   const other = await call(B, 'GET', '/api/media/' + hash)
   const unknown = await call(B, 'GET', '/api/media/' + 'f'.repeat(64))
   const anon = await call(null, 'GET', '/api/media/' + hash)
@@ -179,7 +155,7 @@ try {
   else {
     const uploadPath = new URL(address.json?.address?.url ?? 'http://invalid/').pathname
     const gpx = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><gpx version="1.1" creator="probe" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Probe</name><type>running</type><trkseg><trkpt lat="47.1" lon="8.5"><time>2026-01-01T07:00:00Z</time></trkpt></trkseg></trk></gpx>`
-    const file = await fetch(base + uploadPath, { method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body: gpx, signal: AbortSignal.timeout(15000) })
+    const file = await localFetch(uploadPath, { method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body: gpx })
     const fileId = (await file.json().catch(() => ({}))).id
     if (!fileId) { record("B cannot reach A's activity file", false, `upload -> ${file.status}`) }
     else {
@@ -231,5 +207,4 @@ const failed = results.filter(r => r.ok === false).length
 const skipped = results.filter(r => r.ok === null).length
 const passed = results.length - failed - skipped
 console.log(`\n${passed} passed, ${failed} failed, ${skipped} skipped`)
-if (!target.local) console.log('Left behind on the hosted instance: one synthetic workout and one 1x1 image in account A. The tokens and the activity file were removed.')
 process.exit(failed ? 1 : 0)

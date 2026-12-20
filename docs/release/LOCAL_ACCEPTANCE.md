@@ -26,14 +26,14 @@ The local rehearsal is ready: `bash test/check.sh ironvane_recovery_test` from `
 
 ## 3. Tenant isolation
 
-New: `scripts/acceptance/two-account-isolation.mjs`. It writes synthetic data to account A and then tries to read, change and delete it as account B.
+`scripts/acceptance/two-account-isolation.mjs` checks account isolation with two synthetic accounts. Each invocation starts a new local API with its own temporary data directory and removes the directory on teardown.
 
 ```
 node scripts/acceptance/two-account-isolation.mjs --spawn api
 ```
 
 - **Local result: 12 of 12 passed**, at `main` `439301272` and again at `2575e9936`. A's state, image, activity file and token were invisible to B; B's write naming A's revision was refused with 409 and left A unchanged; a token read only its own account; a token was not a session; B was refused both admin views; a signed-out request was refused.
-- **Staging: not run.** The hosted form takes two staging sessions (`--base-url`, `--origin`, `--cookie-a`, `--cookie-b`). It writes synthetic data, so it needs the owner's approval of synthetic hosted tests first. It refuses production hosts, requires https, and never prints a cookie or a token.
+- **Hosted isolation: not tested.** The probe only accepts `--spawn <api-directory>`; it does not accept external URLs, origins, or session cookies. The historical staging observations below are read-only and separate from the probe.
 - **Not covered.** The MCP service (the MCP suite covers binding to profile and scope), Supabase row-level security (the offline tests prove nothing about hosted RLS), delegated trainer access beyond the admin views, and shared-library files.
 
 ## 4. Accessibility
