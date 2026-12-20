@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { dateLocale, t } from '../lib/i18n.js'
 import { testClientCertificate } from '../lib/api.js'
-import { certificateError, certificates, systemPicker, usesCertificate } from '../lib/client-certificate.js'
+import { type CertificateInfo, certificateError, certificates, errorCode, systemPicker, usesCertificate } from '../lib/client-certificate.ts'
 import { Button } from './ui.jsx'
 
-export default function ClientCertificate({ server, close, onChange }) {
+type Props = { server: string, close: () => void, onChange?: () => void }
+
+export default function ClientCertificate({ server, close, onChange }: Props) {
   const origin = new URL(server).origin
-  const [configured, setConfigured] = useState(null)
-  const [info, setInfo] = useState(null)
+  const [configured, setConfigured] = useState<boolean | null>(null)
+  const [info, setInfo] = useState<CertificateInfo | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [revision, setRevision] = useState(0)
@@ -25,7 +27,7 @@ export default function ClientCertificate({ server, close, onChange }) {
     return () => { live = false }
   }, [origin, revision])
 
-  const run = async action => {
+  const run = async (action: 'test' | 'clear' | 'select' | 'install') => {
     if (busy) return
     setBusy(true)
     setMessage('')
@@ -45,10 +47,11 @@ export default function ClientCertificate({ server, close, onChange }) {
       setRevision(n => n + 1)
       onChange?.()
     } catch (error) {
-      if (error.code === 'cancelled') return
+      const code = errorCode(error)
+      if (code === 'cancelled') return
       setMessage(action === 'test'
-        ? error.code && error.code !== 'network' ? error.message : t('The server cannot be reached')
-        : certificateError(error.code).message)
+        ? code && code !== 'network' && error instanceof Error ? error.message : t('The server cannot be reached')
+        : certificateError(code).message)
     } finally { setBusy(false) }
   }
 

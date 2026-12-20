@@ -1,13 +1,26 @@
-import { certificateError, certificates } from './client-certificate.js'
+import { type Chunk, certificateError, certificates, errorCode } from './client-certificate.ts'
 import { t } from './i18n-core.ts'
 import { toBase64 } from './media-store-fs.js'
 import { logRequest } from './net-log.js'
 
+type RequestOptions = {
+  method?: string
+  headers?: Record<string, string>
+  body?: string | Uint8Array<ArrayBuffer> | Blob | null
+  signal?: AbortSignal
+}
+type TransferOptions = {
+  activity?: () => void
+  progress?: (bytes: number) => void
+  max?: number
+  download?: boolean
+}
+
 let sequence = 0
 const CHUNK = 3 * 1024 * 1024
 
-function decode(data) {
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(data)
+function decode(data: string): Uint8Array<ArrayBuffer> {
+  if ('fromBase64' in Uint8Array && typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(data)
   const text = atob(data)
   const bytes = new Uint8Array(text.length)
   for (let i = 0; i < bytes.length; i++) bytes[i] = text.charCodeAt(i)
@@ -15,16 +28,16 @@ function decode(data) {
 }
 
 // Only the paired API transport opts in. Keep large files below WebKit's bridge message limit.
-export async function identityFetch(url, { method = 'GET', headers, body, signal }, { activity, progress, max, download } = {}) {
+export async function identityFetch(url: string, { method = 'GET', headers, body, signal }: RequestOptions, { activity, progress, max, download }: TransferOptions = {}) {
   const native = certificates()
   const id = globalThis.crypto?.randomUUID?.() || String(++sequence)
-  let interrupt
-  const stopped = new Promise((_, reject) => { interrupt = reject })
+  let interrupt: (error: DOMException) => void
+  const stopped = new Promise<never>((_, reject) => { interrupt = reject })
   const cancel = () => {
     void native.cancel({ id }).catch(() => {})
     interrupt(new DOMException('Aborted', 'AbortError'))
   }
-  const bounded = task => Promise.race([task, stopped])
+  const bounded = <T>(task: Promise<T>) => Promise.race([task, stopped])
   const check = () => { if (signal?.aborted) throw new DOMException('Aborted', 'AbortError') }
   let listener
   signal?.addEventListener('abort', cancel, { once: true })
@@ -58,8 +71,8 @@ export async function identityFetch(url, { method = 'GET', headers, body, signal
       body: typeof body === 'string' ? body : undefined,
       binary: body instanceof Uint8Array ? toBase64(body) : undefined,
     }))
-    const chunks = []
-    let part = result
+    const chunks: BlobPart[] = []
+    let part: Chunk = result
     for (;;) {
       check()
       if (part.body) {
@@ -73,9 +86,10 @@ export async function identityFetch(url, { method = 'GET', headers, body, signal
     return new Response([204, 205, 304].includes(result.status) ? null : new Blob(chunks), result)
   } catch (error) {
     check()
-    if (error.code === 'too-large') throw error
-    if (error.code === 'network') throw Object.assign(new TypeError(t('The server cannot be reached')), { code: 'network' })
-    throw certificateError(error.code)
+    const code = errorCode(error)
+    if (code === 'too-large') throw error
+    if (code === 'network') throw Object.assign(new TypeError(t('The server cannot be reached')), { code: 'network' })
+    throw certificateError(code)
   } finally {
     signal?.removeEventListener('abort', cancel)
     if (listener) void listener.remove()

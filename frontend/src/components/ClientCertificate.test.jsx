@@ -19,7 +19,7 @@ vi.mock('@capacitor/core', () => ({
 vi.stubEnv('VITE_MOBILE', '1')
 const { default: MobileOnboarding } = await import('../views/MobileOnboarding.jsx')
 const { default: Modals } = await import('./Modals.jsx')
-const { default: ClientCertificate } = await import('./ClientCertificate.jsx')
+const { default: ClientCertificate } = await import('./ClientCertificate.tsx')
 const { useUI } = await import('../store/useUI.js')
 vi.unstubAllEnvs()
 

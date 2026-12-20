@@ -1,7 +1,7 @@
 // Backend + WebAuthn helpers (ported from the vanilla app).
 import { t } from './i18n-core.ts'
-import { certificateError, usesCertificate } from './client-certificate.js'
-import { identityFetch } from './identity-fetch.js'
+import { certificateError, usesCertificate } from './client-certificate.ts'
+import { identityFetch } from './identity-fetch.ts'
 import { MOBILE } from './mobile.js'
 import { appBase } from './app-base.js'
 import { nativeFetch, inAndroidApp } from './capacitor-fetch.js'
