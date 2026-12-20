@@ -89,15 +89,15 @@ these local runs only.
 
 ### After the 2026-12-20 merges
 
-The records above describe the revision through `215517a64`. Three later merges changed `main` on 2026-12-20: #310 (07:42 UTC), #287 (09:24 UTC) and #322 (11:11 UTC). The `Tests` run for `6a1aacd70` (run 50617580475, Node 26) passed every job. Its report artifact gives these counts:
+The records above describe the revision through `215517a64`. Three later merges changed `main` on 2026-12-20: #310 (07:42 UTC), #287 (09:24 UTC) and #322 (11:11 UTC). The `Tests` run for `6a1aacd70` (run 50617580475, Node 26) passed every job that ran; the path filter skipped `nodered`, `catalogue` and `routines`. Its report artifact gives these counts:
 
-| Suite | Result |
-|---|---|
-| Frontend | 11,997 passed in 1,042 files |
-| API | 1,279 passed in 143 files |
-| MCP | 277 passed in 17 files |
+| Suite | Result | Coverage, lines / branches / functions |
+|---|---|---|
+| Frontend | 11,997 passed in 1,042 files | 90.1 / 80.7 / 83 |
+| API | 1,279 passed in 143 files | 95.1 / 83.5 / 60.8 |
+| MCP | 277 passed in 17 files | 96.8 / 81.7 / 94.7 |
 
-Windows web acceptance passed on the same commit, and the Pages, Docker and GitLab mirror workflows were skipped. Files with Coach in their path fell from 153 to 19, 44 of them test files, and `api/coach` no longer exists. The gap-closure test files are still on `main`. No local suite was rerun for the records-only change that added this section.
+Windows web acceptance passed on the same commit (run 50617580510), and the Pages, Docker and GitLab mirror workflows were skipped. Files with Coach in their path fell from 153 to 19, 44 of them test files, and `api/coach` no longer exists. The gap-closure test files are still on `main`. No local suite was rerun for the records-only change that added this section. The `Tests` run for `439301272` (run 50623146550, the #325 merge) also succeeded, but it executed no suite: #325 changed five documentation files, so every test job was skipped and the run produced no artifact. The code on `main` is the code run 50617580475 tested.
 
 ## Final package sweep
 

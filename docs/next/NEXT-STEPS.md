@@ -31,7 +31,8 @@ on its own still falls through to Home.
 `docs/release/DATA_INVENTORY.md` and `LEGAL_COMPLIANCE.md` no longer cite the removed built-in AI
 Coach (`api/coach/core/payload.js` is gone). They now describe scoped API tokens and the MCP
 connector: the categories a person ticks, the settings and measurement tools, the token activity
-log (writes, refused writes, create and revoke; not reads) and the leftover Coach files that
+log (writes, refused writes, create and revoke; not reads, which are noted instead in the member's
+separate sharing log, `DATA_DIR/share/<uid>.json`) and the leftover Coach files that
 account deletion still removes. `BASELINE_REPORT.md` keeps the baseline command as it was run and
 notes that the script is now `scripts/build-domain-assets.mjs`. Counsel and owner approval are still
 required; nothing here is legal advice.
