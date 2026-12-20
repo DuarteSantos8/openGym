@@ -24,6 +24,7 @@
       "/community",
       "/connect/:id",
       "/forge",
+      "/forge/enable",
       "/history",
       "/home",
       "/journal",
@@ -4502,7 +4503,8 @@
       "title": "Forge gym tour and training explorer",
       "group": "workout",
       "routes": [
-        "/forge"
+        "/forge",
+        "/forge/enable"
       ],
       "modules": [
         "forge"
@@ -4514,6 +4516,9 @@
       "dataOwner": "state:workouts",
       "tests": [
         "frontend/src/lib/forge.test.js",
+        "frontend/src/lib/forge-tour.test.js",
+        "frontend/src/views/Forge.coach.test.jsx",
+        "frontend/src/views/Forge.enable.test.jsx",
         "frontend/e2e/forge.e2e.mjs"
       ],
       "status": "VERIFIED_LOCAL",

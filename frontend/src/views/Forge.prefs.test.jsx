@@ -45,6 +45,18 @@ describe('the Forge reads its preferences live', () => {
     expect(motionButton()).toBeFalsy()
   })
 
+  it('a connection change that leaves the data saver alone keeps the video', () => {
+    mount()
+    const video = host.querySelector('video')
+    expect(video).toBeTruthy()
+    // The connection event also fires when the network quality changes. The data saver is still
+    // off, so the state does not change and the video stays the same element: the page does not
+    // tear the video down and load it again.
+    change()
+    expect(globalThis.navigator.connection.saveData).toBe(false)
+    expect(host.querySelector('video')).toBe(video)
+  })
+
   it('another tab turning the motion off takes the video away here too', () => {
     mount()
     expect(host.querySelector('video')).toBeTruthy()

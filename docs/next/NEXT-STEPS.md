@@ -15,6 +15,15 @@ it on. The owner may delete `optIn: true` to have it on for everyone. The public
 runtime flag cannot gate it. The Forge's five new strings are in all 25 packs, pt-BR with explicit
 overrides, so the pt-PT inheritance fingerprint is unchanged.
 
+The three review findings on the pushed head are fixed here. The Forge's Coach station uses the
+same conjunction as Plan (`isOn(S,'coach') && coachAvailable(...)`), so a guest, an instance
+without a Coach and a 13 to 15 profile find no station whose action would send them Home. The
+public tour watches the data saver and not the connection, so a network-quality change no longer
+restarts the video. The tour's "Enter Forge" link lands on the app's `/forge/enable` route,
+which writes the module switch through the module rule and opens the explorer: the page is still
+a static file and cannot reach the store, so the intent travels through the hash. The module
+stays off by default, and `/forge` on its own still falls through to Home.
+
 ### 2026-12-19 · IronVane gap closure
 
 See the [release report](../release/FINAL_RELEASE_REPORT.md) and [verification matrix](../release/TEST_MATRIX.md). Local fixes cover legacy workout volume on unit changes, fractional progression, estimated max fallback, desktop Progress, crawler behavior, audited development locks and concurrent test previews. Use the locked toolchain. No schema, provider or billing changes. Hosted isolation, restore, physical devices, rights, legal and publication gates remain open. Recheck overlapping Overview CSS and the Coach branch's MCP lock before integration. A summary row (no entries, a saved volume, `volumeOnly`) keeps its number through unit switches, backups, server conflict snapshots and cards; older clients still show it as 0, so ship the frontend before importing legacy backups.

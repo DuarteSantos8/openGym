@@ -42,5 +42,15 @@ document.addEventListener('visibilitychange', update)
 // the browser can turn the data saver on while this page is open. reset() takes the video out of
 // the page when motion is off and puts it back when motion comes on.
 window.addEventListener('storage', e => { if (e.key === null || e.key === 'iv_forge_static') reset() })
-navigator.connection?.addEventListener?.('change', reset)
+// The connection event also fires when the network quality changes, not only when the data saver
+// does. reset() takes the video out of the page and puts it back, so a quality change must not
+// restart it: only the data-saver preference is compared, and only a real change resets.
+const connection = navigator.connection
+let saveData = !!connection?.saveData
+connection?.addEventListener?.('change', () => {
+  const next = !!connection?.saveData
+  if (next === saveData) return
+  saveData = next
+  reset()
+})
 reset()

@@ -86,6 +86,21 @@ test('public tour keeps its entry when media fails',async({page})=>{
   await expect(page).toHaveURL(/#\/home/)
 })
 
+test('the public tour opens the Forge for a profile that has not enabled it', async ({page}) => {
+  await seedOnNextLoad(page, () => {
+    localStorage.setItem('gym_guest','1')
+    localStorage.setItem('gym_tour_v1', JSON.stringify({done:1}))
+    // No modules: the Forge is off by default and this profile never chose it.
+    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark'}))
+  })
+  await page.goto('/forge/index.html')
+  await page.getByRole('link',{name:'Enter Forge'}).click()
+  // The tour's last link turns the module on and opens the explorer: it does not fall through
+  // to Home the way a bare /forge does for a profile without the module.
+  await expect(page).toHaveURL(/#\/forge/)
+  await expect(page.locator('.iv-forge')).toBeVisible()
+})
+
 test('cinematic tour scrubs both directions and honors reduced motion', async ({page,browserName})=>{
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.goto('/forge/index.html')

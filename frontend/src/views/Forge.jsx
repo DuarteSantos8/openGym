@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { isOn } from '../lib/modules.js'
+import { coachAvailable } from '../lib/coach.js'
+import { DEMO } from '../lib/demo.js'
+import { useAgeBand } from '../lib/use-age-band.js'
 import { t, tn } from '../lib/i18n.js'
 import { effectiveRoutines } from '../lib/history.js'
 import { todayISO } from '../lib/format.js'
@@ -59,8 +62,17 @@ function Film({ base, frame }) {
 
 export default function Forge() {
   const S = useStore(s => s.S)
+  const config = useStore(s => s.config)
+  const user = useStore(s => s.user)
+  const coachMode = useStore(s => s.coachLocal?.mode)
+  const ageBand = useAgeBand()
   const nav = useNavigate()
-  const list = stations(isOn(S,'coach'), isOn(S,'checkin'))
+  // The Coach station opens /coach, and that screen has a gate of its own. The station is
+  // offered only where the Coach is really there: the same conjunction Plan uses
+  // (views/Plan.jsx), so a guest, an instance without a Coach and a 13 to 15 profile find no
+  // station whose action would send them back Home.
+  const coach = isOn(S, 'coach') && coachAvailable(config, user, { demo: DEMO, mobile: false, coachMode, band: ageBand })
+  const list = stations(coach, isOn(S,'checkin'))
   const [name, select] = useState(() => {
     try { return sessionStorage.getItem('iv_forge_station') || list[0].name } catch { return list[0].name }
   })
