@@ -52,7 +52,9 @@ describe('the built web bundle', () => {
   it('has nothing Safari 15.5, the iOS deployment target, cannot run', () => {
     const out = mkdtempSync(join(tmpdir(), 'og-bundle-syntax-'))
     try {
-      execFileSync(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'],
+      // Each build writes to its own temporary folder, and Vitest runs these files in parallel: Vite's
+      // one-build-per-project lock would fail whichever build starts second.
+      execFileSync(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error', '--bypass-lock'],
         { cwd: frontend, stdio: 'pipe', env: { ...process.env, NODE_ENV: 'production' } })
       expect(checkBundle(out)).toEqual([])
     } finally { rmSync(out, { recursive: true, force: true }) }

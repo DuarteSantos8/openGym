@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest'
 import { isStatsExcluded, statsExcludedIds, withStatsOff, statsWorkouts, statsS, statsPrs } from './stats-exclude.js'
+import { lifetimeVolume } from './history.js'
 import { mergeStates, stampChange, STAMPED_MAPS } from './sync-merge.js'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 import { mergeExercise, undoMerge } from './exercise-merge.js'
@@ -70,6 +71,16 @@ describe('statsWorkouts', () => {
     expect(out[0].entries).toEqual([])
     expect(out[0].vol).toBe(0)
     expect(out[0].prs).toEqual([])
+  })
+  it('clears the volume of a workout left empty even when it was saved as text', () => {
+    // An old backup can carry `vol` as a string (lib/backup-sane.js). Left as it is, the emptied
+    // row reads as a volume summary (history.js volumeSummary) and the statistics would count
+    // the very volume the exclusion took out.
+    const ws = [{ d: '2026-10-01', entries: [test1rm], vol: '140', prs: ['0032'] }]
+    const out = statsWorkouts(ws, new Set(['0032']))
+    expect(out[0].entries).toEqual([])
+    expect(out[0].vol).toBe(0)
+    expect(lifetimeVolume({ unit: 'kg', workouts: out })).toBe(0)
   })
   it('strips an old record of the exercise from a workout that no longer holds it', () => {
     const ws = [{ d: '2026-10-01', entries: [bench], prs: ['0032'] }]

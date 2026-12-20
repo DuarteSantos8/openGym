@@ -142,7 +142,7 @@ export function estimate1RM(w, r, formula = DEFAULT_FORMULA, rir = null) {
   }
 
   if (reps > REP_CAP) return null
-  const fn = FORMULAS[formula] || FORMULAS[DEFAULT_FORMULA]
+  const fn = Object.hasOwn(FORMULAS, formula) ? FORMULAS[formula] : FORMULAS[DEFAULT_FORMULA]
   const est = reps === 1 ? weight : fn(weight, Math.round(reps))
   if (!isFinite(est) || est <= 0) return null
   return Math.round(est * 10) / 10

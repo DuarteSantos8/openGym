@@ -27,3 +27,14 @@ test('a converted snapshot arrives without the cache of the unit it was written 
   assert.equal(converted.A.versions[0].workout.vol, undefined);
   assert.equal(converted.A.versions[0].workout.entries[0].sets[0].w, 220.5);
 });
+
+test('a converted summary snapshot keeps its volume, having no sets to add it up from', () => {
+  const day = { id: 'B', d: '2026-03-03' };
+  for (const w of [{ ...day, entries: [], volumeOnly: true, vol: 1000 }, { ...day, vol: 1000 }, { ...day, entries: [], vol: 1000 }]) {
+    const v = convertConflictUnits(record([{ key: 'B', at: 10, workout: w }]), 'kg', 'lb').A.versions[0].workout;
+    assert.deepEqual({ entries: v.entries, volumeOnly: v.volumeOnly, vol: v.vol }, { entries: [], volumeOnly: true, vol: 2204.6226 });
+  }
+  // An ordinary empty workout has nothing to carry: the client adds up zero again.
+  const empty = convertConflictUnits(record([{ key: 'B', at: 10, workout: { ...day, entries: [], vol: 0 } }]), 'kg', 'lb');
+  assert.equal(empty.A.versions[0].workout.vol, undefined);
+});

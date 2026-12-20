@@ -676,8 +676,19 @@ const convertWorkoutUnit = (w, from, to, exUnit) => {
   };
   const incOf = id => (exUnitPin(exUnit, id) ? v => convertStep(v, from, to) : v => convertStep(v, from, to, 2));
   const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id));
-  const out = { ...w, entries: (w.entries || []).map(convEntry) };
+  // A summary (no entries, a saved volume) has no sets to add the volume up from again, so its
+  // number moves with the unit, exactly as the client's convSession moves it.
+  const empty = Array.isArray(w.entries) && w.entries.length === 0;
+  const summary = w.entries == null || (empty && (w.volumeOnly === true || Number(w.vol) > 0));
+  const out = { ...w, entries: summary ? [] : (w.entries || []).map(convEntry) };
   if (out.bw != null) out.bw = convertBodyWeight(out.bw, from, to);
+  if (summary) {
+    if (out.vol != null && out.vol !== '' && Number.isFinite(Number(out.vol))) {
+      out.volumeOnly = true;
+      out.vol = convertExact(out.vol, from, to);
+    }
+    return out;
+  }
   // The cached volume is dropped, not carried over: it was summed in the unit the snapshot was
   // written in, and the server cannot add it up again (it has no exercise catalogue). A copy
   // that still carries it would overwrite the volume the client recalculated for this unit

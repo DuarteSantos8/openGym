@@ -60,6 +60,9 @@ describe('estimate1RM', () => {
   it('falls back to the default for an unknown formula name', () => {
     expect(estimate1RM(100, 5, 'nope')).toBe(estimate1RM(100, 5))
   })
+  it.each(['__proto__', 'toString', 'constructor'])('uses Epley for an inherited name: %s', name => {
+    expect(estimate1RM(100, 5, name)).toBe(116.7)
+  })
 })
 
 describe('new formulas (oconner, mayhew, wathan, lander)', () => {
