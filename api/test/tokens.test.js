@@ -255,3 +255,22 @@ test('scopedState: a token never reads a vitals day past the 120, and may send t
   assert.doesNotThrow(() => mergeScoped(edge, late, scopes, Date.parse('2026-12-15T00:01:00Z')));
   assert.throws(() => mergeScoped(S, { ...v, vitals: { '2026-12-14': { steps: 1, _ts: 6 } } }, scopes, now), e => e instanceof ScopeError && e.status === 403);
 });
+
+// The revision a client read does not expire: a document read days ago and sent back unchanged is
+// still the document as read, though a day it held has since aged out as well.
+test('mergeScoped: a vitals read sent back unchanged after more than one midnight', () => {
+  const S = { ...doc(), vitals: { '2026-08-01': { steps: 1, _ts: 3 }, '2026-08-17': { steps: 2, _ts: 4 }, '2026-12-14': { steps: 9000, _ts: 5 }, _clear: { _ts: 2 } } };
+  const scopes = { workouts: 'apply', vitals: 'view' };
+  const read = scopedState(S, scopes, Date.parse('2026-12-15T12:00:00Z'));
+  assert.deepEqual(Object.keys(read.vitals), ['2026-08-17', '2026-12-14', '_clear']);
+  const later = Date.parse('2026-12-17T12:00:00Z');
+  assert.doesNotThrow(() => mergeScoped(S, { ...read, workouts: [] }, scopes, later));
+  // Only a copy the stored one gave at some earlier read: a day changed, added or left out in the
+  // middle is still refused.
+  for (const vitals of [
+    { ...read.vitals, '2026-12-14': { steps: 1, _ts: 5 } },
+    { ...read.vitals, '2026-12-15': { steps: 1, _ts: 6 } },
+    { '2026-08-17': read.vitals['2026-08-17'], _clear: read.vitals._clear },
+    { '2026-08-01': S.vitals['2026-08-01'], '2026-12-14': S.vitals['2026-12-14'], _clear: S.vitals._clear },
+  ]) assert.throws(() => mergeScoped(S, { ...read, vitals }, scopes, later), e => e instanceof ScopeError && e.status === 403, JSON.stringify(vitals));
+});

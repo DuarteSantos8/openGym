@@ -19,7 +19,7 @@
  * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
  * anything and writable by none, and the keys in NEVER are not handed to any token at all. */
 import crypto from 'node:crypto';
-import { settleVitals } from './sync-stamps.js';
+import { settleVitals, VITALS_KEEP_DAYS } from './sync-stamps.js';
 
 export const TOKEN_PREFIX = 'ogt_';
 export const TOKEN_LEVELS = ['off', 'view', 'apply'];
@@ -219,6 +219,16 @@ export const categoriesOf = k => (Array.isArray(keyClass(k)) ? keyClass(k) : [])
 // copy can still hold them; MCP's get_vitals leaves them out as well.
 const isoDay = t => new Date(t).toISOString().slice(0, 10);
 const asRead = (k, v, now) => (k === 'vitals' && v && typeof v === 'object' && !Array.isArray(v) ? settleVitals(v, isoDay(now)) : v);
+// Whether `sent` is vitals map `held` as a token read it on some earlier day: a read keeps every day
+// from a cutoff on, so the oldest day sent names the one read that could have given it (the revision
+// a client read does not expire). Nothing sent is taken in; this only says it came back unchanged.
+const readEarlier = (k, held, sent, now) => {
+  if (k !== 'vitals' || !held || typeof held !== 'object' || !sent || typeof sent !== 'object' || Array.isArray(sent)) return false;
+  const oldest = Object.keys(sent).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0];
+  if (!oldest) return false;
+  const on = Date.parse(oldest + 'T00:00:00Z') + VITALS_KEEP_DAYS * DAY;
+  return on <= now && same(asRead(k, held, on), sent);
+};
 
 /** The part of document `S` a token with `scopes` may read at `now`. A read-only setting rides along. */
 export function scopedState(S, scopes, now = Date.now()) {
@@ -254,8 +264,8 @@ export function mergeScoped(cur, sent, scopes, now = Date.now()) {
       }
       continue;
     }
-    // Sent back as read: as stored, or as scopedState gave it (read today, or before midnight).
-    if (readable(k, scopes) && (same(base[k], v) || same(asRead(k, base[k], now), v) || same(asRead(k, base[k], now - DAY), v))) continue;
+    // Sent back as read: as stored, or as scopedState gave it at some read up to now.
+    if (readable(k, scopes) && (same(base[k], v) || same(asRead(k, base[k], now), v) || readEarlier(k, base[k], v, now))) continue;
     throw new ScopeError(403, 'scope', `this token may not change ${JSON.stringify(k).slice(0, 60)}`);
   }
   return { next, touched: [...touched] };
