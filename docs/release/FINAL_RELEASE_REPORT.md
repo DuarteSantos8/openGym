@@ -6,7 +6,7 @@ Main had working local training and prior CI, but a unit switch could erase cach
 
 ## B. Before and after
 
-[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,473 passing; API 1,714 → 1,715; MCP 231 before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
+[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,474 passing; API 1,714 → 1,715; MCP 231 before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
 
 ## C. Feature completion
 
@@ -41,7 +41,7 @@ Automated reviewers on PR #319 then found four more defects, all fixed test-firs
 
 Review follow-ups: [legacy summaries](https://github.com/sorensadrgit-art/openGym/commit/dde3be937), [unpinned loads](https://github.com/sorensadrgit-art/openGym/commit/c669803e1), [visible counts](https://github.com/sorensadrgit-art/openGym/commit/520e65b0d), [tenths reversal](https://github.com/sorensadrgit-art/openGym/commit/184ea14ab). Release records and synthetic evidence are under `docs/release/`; handoff in `docs/next/NEXT-STEPS.md`.
 
-See [risk register](RISK_REGISTER.md) for paths. [Dependency locks](https://github.com/sorensadrgit-art/openGym/commit/90ef5a2ca), [workout helpers and tests](https://github.com/sorensadrgit-art/openGym/commit/86950002d), [crawler and Worker](https://github.com/sorensadrgit-art/openGym/commit/df32eaac5), [Progress CSS and browser test](https://github.com/sorensadrgit-art/openGym/commit/db5686b9a), [managed Cloud previews](https://github.com/sorensadrgit-art/openGym/commit/749fa00ec). No migrations. [Overview](https://github.com/sorensadrgit-art/openGym/pull/310) overlaps `frontend/src/adaptive.css` and the handoff. [Coach/MCP](https://github.com/sorensadrgit-art/openGym/pull/287) overlaps `mcp/package-lock.json` and the handoff. Both had auto-merge enabled when checked; one and zero unresolved threads respectively. Recheck before integration.
+See [risk register](RISK_REGISTER.md) for paths. [Dependency locks](https://github.com/sorensadrgit-art/openGym/commit/90ef5a2ca), [workout helpers and tests](https://github.com/sorensadrgit-art/openGym/commit/86950002d), [crawler and Worker](https://github.com/sorensadrgit-art/openGym/commit/df32eaac5), [Progress CSS and browser test](https://github.com/sorensadrgit-art/openGym/commit/db5686b9a), [managed Cloud previews](https://github.com/sorensadrgit-art/openGym/commit/749fa00ec). No migrations. [Overview](https://github.com/sorensadrgit-art/openGym/pull/310) overlaps `frontend/src/adaptive.css` and the handoff. [Coach/MCP](https://github.com/sorensadrgit-art/openGym/pull/287) overlaps `mcp/package-lock.json` and the handoff. Both had auto-merge enabled when checked; one and zero unresolved threads respectively. Rechecked on 2026-12-20 after #320 merged: #310 has auto-merge off and is behind main without conflicts; #287 still has auto-merge on and conflicts with main in 47 files, the same 47 as before this work. Recheck before integration.
 
 ## H. Owner decisions
 
