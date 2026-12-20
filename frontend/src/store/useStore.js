@@ -399,7 +399,10 @@ const hasData = st => !!((st.workouts || []).length || (st.routines || []).lengt
 //   'wait'  a signed-in profile not yet read from its own server: nothing to ask yet, and the
 //           first-run steps after it (the tour, a tapped NFC tag, a routine link) wait too.
 //   'ask'   a fresh profile, confirmed to be the account's own.
+// Logged activities count as entries here too: hasData leaves them out, but a run logged while the
+// server was out of reach means the profile is in use.
 const freshForUnits = S => S.unitsAsk === true && !hasData(S) && !S.active &&
+  !Object.keys(S.activities || {}).length &&
   !S.unitSet && S.measureUnit == null && S.speedUnit == null
 export function unitSetupStep({ S, user, ready, sync }) {
   if (DEMO || !ready || !freshForUnits(S)) return 'none'
@@ -545,6 +548,12 @@ export const useStore = create((set, get) => {
   // the debounce or in flight, a change made while boot was pulling, or a copy changed since the
   // revision it descends from.
   const localChanged = (S = get().S) => { const { base } = metaOf(S); return !!base && (S._ts || 0) > (base.ts || 0) }
+  // A copy with no entries whose units were chosen on it (the first-run question, or Settings):
+  // worth sending to an empty profile, which would otherwise be confirmed as synced with nothing
+  // sent. Only the choice counts, not any stamp: a copy restarted for another account carries a
+  // stamp too, and none of the account before it goes into a new one. A failed push marks it owed
+  // (doPush), so it stays unsynced until it lands.
+  const settingsToSend = S => !hasData(S) && !!S.unitSet
   // A sign-in whose question is still open (adoptHold, e.g. its GET failed) holds a copy that has
   // reached no server yet: with any data in it, it is owed, so a sign-out asks and keeps it aside
   // instead of wiping the guest's history and what was logged during the hold.
@@ -1455,7 +1464,7 @@ export const useStore = create((set, get) => {
         if (rev != null) writeSync(rev, 0)
         // Settings made before signing in, with no entries (the first-run unit choices): the empty
         // profile takes them now. Calling them synced first would show "synced" with nothing sent.
-        if (localChanged(get().S)) await get().pushState()
+        if (settingsToSend(get().S)) await get().pushState()
         else confirmed(get().S)
       }
       if (gone()) return STALE
@@ -2020,7 +2029,8 @@ export const useStore = create((set, get) => {
             dropSync()
             const restored = restoredStateFor(S, state, dirty)
             if (restored) { persist(restored, false, false); confirmed(get().S) }
-            else if (hasData(S)) await get().pushState()
+            // Nothing there yet: settings-only changes go too (settingsToSend).
+            else if (hasData(S) || (!state && settingsToSend(S))) await get().pushState()
             return
           }
           // No base yet — first pull on this device, or a client that just learned about
@@ -2030,7 +2040,7 @@ export const useStore = create((set, get) => {
             if (dirty && state) { mergeInto(S, state, rev); pushPending = false; await get().pushState(); return }
             const restored = restoredStateFor(S, state, false)
             if (restored) { adopt(restored, rev); confirmed(get().S) }
-            else if (hasData(S)) { writeSync(rev, 0, state?._wid); await get().pushState() }
+            else if (hasData(S) || (!state && settingsToSend(S))) { writeSync(rev, 0, state?._wid); await get().pushState() }
             else { writeSync(rev, state?._ts || 0, state?._wid); confirmed(get().S) }
             return
           }

@@ -38,6 +38,11 @@ describe('first-run unit setup', () => {
     expect(useStore.getState().S).toBe(S)
   })
 
+  it('never prompts a fresh profile that has a logged activity', () => {
+    const S = { ...freshState(), activities: { a1: { d: '2026-12-01', sport: 'run', min: 30 } } }
+    expect(unitSetupStep({ S, user: null, ready: true, sync: local })).toBe('none')
+  })
+
   it('never prompts old existing profiles or a fresh marker with data or settings', () => {
     for (const S of [clone(DEF), { ...freshState(), workouts: [{ id: 'w1' }] },
       { ...freshState(), active: { id: 'a1' } }, { ...freshState(), measureUnit: 'in' },

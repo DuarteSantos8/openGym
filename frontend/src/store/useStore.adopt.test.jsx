@@ -104,6 +104,36 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(sync().rev).toBe(1)
   })
 
+  it('sends a guest\'s unit choices to an empty profile on a server from before revisions', async () => {
+    const units = { ...clone(DEF), _ts: 500, unit: 'lb', measureUnit: 'in', speedUnit: 'mph', unitsAsk: false, unitSet: { at: 500, convert: true } }
+    signedIn(units)
+    api.mockResolvedValueOnce({ state: null })
+    api.mockResolvedValueOnce({ ok: true })
+    await useStore.getState().adoptProfile(vi.fn())
+    expect(puts()).toHaveLength(1)
+    expect(puts()[0].state).toMatchObject({ unit: 'lb', measureUnit: 'in' })
+  })
+
+  it('registering: the first pull sends a guest\'s unit choices to the new, empty profile', async () => {
+    const units = { ...clone(DEF), _ts: 500, unit: 'lb', measureUnit: 'in', speedUnit: 'mph', unitsAsk: false, unitSet: { at: 500, convert: true } }
+    signedIn(units)
+    api.mockResolvedValueOnce({ state: null, rev: 0 })
+    api.mockResolvedValueOnce({ ok: true, rev: 1 })
+    await useStore.getState().pullState()
+    expect(puts()).toHaveLength(1)
+    expect(puts()[0].state).toMatchObject({ unit: 'lb', measureUnit: 'in', speedUnit: 'mph' })
+    expect(sync().rev).toBe(1)
+  })
+
+  it('registering: a failed upload of those choices leaves them owed, not synced', async () => {
+    const units = { ...clone(DEF), _ts: 500, unit: 'lb', unitsAsk: false, unitSet: { at: 500, convert: true } }
+    signedIn(units)
+    api.mockResolvedValueOnce({ state: null, rev: 0 })
+    api.mockRejectedValueOnce(netErr())
+    await useStore.getState().pullState()
+    expect(useStore.getState().sync.lastSynced || 0).toBe(0)
+  })
+
   it('sends nothing for an untouched copy joining an empty profile', async () => {
     signedIn(clone(DEF))
     api.mockResolvedValueOnce({ state: null, rev: 0 })
