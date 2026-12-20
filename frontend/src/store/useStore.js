@@ -1787,6 +1787,10 @@ export const useStore = create((set, get) => {
       const server = read?.state || null
       const now = Math.max(Date.now(), highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
       const next = sanitizeAccent(Object.assign(clone(DEF), backup))
+      // The daily vitals a backup holds go only to a server that says it keeps them as their own
+      // category (health-sync's rule): one that does not takes them as a setting every token with
+      // any read can read. The backup file still has them.
+      if (uid && !get().config?.vitals) delete next.vitals
       if (next.unit) next.unitSet = { at: now, convert: true }
       // A workout running here lives on this device only: no backup and no server copy holds it,
       // so the import keeps it (in the backup's unit). Only with none running does a backup taken
