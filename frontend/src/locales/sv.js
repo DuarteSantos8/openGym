@@ -6060,4 +6060,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "Varje webbplats öppnas i en ny flik. Dina träningsdata delas inte när du loggar in där.",
   "Connectors are off on this server.": "Anslutningar är avstängda på den här servern.",
   "Sign in to openGym to connect a supported assistant.": "Logga in på openGym för att ansluta en assistent som stöds.",
+  "Take a tour": "Ta en rundtur",
+  "Gym floor": "Gymnasiets golv",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "En guidad tur i gymmet och verktygen run runt.",
 }

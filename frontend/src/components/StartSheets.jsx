@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { startFlow, menuSheet } from '../sheets.jsx'
 import { openStartSheet } from './openStartSheet.jsx'
+import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.js'
 import { setLabel, setsFromRows } from '../lib/history.js'
@@ -104,7 +105,14 @@ function StartPicker({ close }) {
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
-export const startPickerSheet = () => openStartSheet(close => <StartPicker close={close} />)
+export const startPickerSheet = () => {
+  // One picker at a time. A second tap while the first is open used to stack a second dialog on
+  // top of it, and choosing from the leftover one started a workout whose beginWorkout() replaced
+  // the running session's state. A sheet that is already open (the preview handing over closes
+  // itself first) means the picker is already there.
+  if (useUI.getState().sheets.length) return
+  return openStartSheet(close => <StartPicker close={close} />)
+}
 
 /* ---------- the preview (#976) ---------- */
 // What the session will put on screen, built the way Start builds it (lib/session-merge.js), so

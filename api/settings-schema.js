@@ -26,7 +26,7 @@ export const LANG_CODES = ['en', 'de', 'de-CH', 'es', 'fr', 'it', 'pt', 'pt-BR',
   'ko', 'hi', 'bn', 'th', 'hu', 'sv', 'ar', 'id', 'vi', 'fa', 'da'];
 // frontend/src/lib/modules.js MODULE_IDS. The removed AI Coach is not among them, and never comes back here.
 export const MODULE_IDS = ['effort', 'plates', 'strength', 'videos', 'checkin', 'bodyfocus', 'body', 'nutrition', 'health',
-  'motivation', 'integrations', 'community', 'seasonal'];
+  'motivation', 'integrations', 'community', 'seasonal', 'forge'];
 // frontend/src/lib/format.js ACCENT_NAMES. 'custom' needs a colour of the user's own (accentCustom), which a token cannot set.
 export const ACCENT_IDS = ['kinetic', 'ironvane', 'brand', 'lime', 'sky', 'orange', 'violet', 'pink', 'red', 'teal', 'gold'];
 // frontend/src/lib/workout-controls.js WC_DEFAULT

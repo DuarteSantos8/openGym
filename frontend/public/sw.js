@@ -306,6 +306,10 @@ self.addEventListener('fetch', e => {
   // Only public, same-origin extra files enter the bounded media cache. Let
   // index.json follow the network-first path so newly reviewed entries appear.
   const path = url.pathname.startsWith(BASE) ? url.pathname.slice(BASE.length) : ''
+  // Standalone tour documents cannot boot the app shell at this relative path.
+  const forgeTour = path === 'forge/index.html' || path === 'forge/'
+  // Preserve native HTTP range semantics, including Safari's initial byte probe.
+  if (path === 'forge/tall.mp4' || path === 'forge/wide.mp4') return
   const extra = /^exercise-(demos|photos)\//.test(path)
   if (extra) {
     if (url.search || e.request.headers?.has?.('authorization')) return
@@ -338,7 +342,7 @@ self.addEventListener('fetch', e => {
   // cache fallback with it). A request the cache cannot answer keeps waiting for the network, as
   // it always did; and the network's answer, whenever it comes, still refreshes the cache.
   const fromCache = () => caches.match(e.request, { ignoreSearch: true }).then(hit =>
-    hit || (e.request.mode === 'navigate' ? caches.match('index.html') : undefined))
+    hit || (!forgeTour && e.request.mode === 'navigate' ? caches.match('index.html') : undefined))
   e.respondWith(new Promise(resolve => {
     const slow = setTimeout(() => fromCache().then(hit => { if (hit) resolve(hit) }, () => {}), NET_WAIT_MS)
     fetch(e.request).then(res => {
@@ -347,7 +351,13 @@ self.addEventListener('fetch', e => {
       resolve(res)
     }, () => {
       clearTimeout(slow)
-      resolve(fromCache().then(hit => hit || new Response(null, { status: 503 })))
+      resolve(fromCache().then(hit => {
+        if (hit) return hit
+        if (forgeTour) return new Response(
+          '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IronVane Forge</title><h1>Tour unavailable offline</h1><a href="../#/home">Open IronVane</a></html>',
+          { status: 503, headers: { 'content-type': 'text/html; charset=utf-8' } })
+        return new Response(null, { status: 503 })
+      }))
     })
   }))
 })

@@ -6005,4 +6005,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "Kiekviena svetainė atidaroma naujame skirtuke. Prisijungus prie jos treniruočių duomenys neperduodami.",
   "Connectors are off on this server.": "Šiame serveryje jungtys išjungtos.",
   "Sign in to openGym to connect a supported assistant.": "Prisijunk prie openGym, kad galėtum susieti palaikomą asistentą.",
+  "Take a tour": "Padarykite turą",
+  "Gym floor": "Sporto salės grindys",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "Kėliavimo ekskursija salėje ir aplinkui esančiais įrankiais.",
 }

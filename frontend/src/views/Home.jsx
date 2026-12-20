@@ -329,7 +329,9 @@ export default function Home() {
     {/* A guest's workouts are only on this device: a backup, now and then (lib/backup-nudge.js). */}
     {!S.active && <BackupNudge S={S} />}
 
+    {isOn(S, 'forge') && <Button variant="ghost" data-forge-entry="true" onClick={() => nav('/forge')}>{t('IronVane Forge')}</Button>}
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
+
     <RecapHomeCard S={S} />
 
     {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}

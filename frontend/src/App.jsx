@@ -58,6 +58,7 @@ import FirstRep from './first-rep/FirstRep.jsx'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
+import ForgeEnable from './views/ForgeEnable.jsx'
 import Workout from './views/Workout.jsx'
 import { lookOf } from './lib/look.js'
 import { oidcArrival, clearOidcArrival, oidcLabel } from './lib/oidc.js'
@@ -104,6 +105,7 @@ const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 const Community = lazyView(() => import('./views/Community.jsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
 // Large optional add-on libraries are not prefetched with the core application.
+const Forge = lazy(() => import('./views/Forge.jsx'))
 const Addons = lazy(() => import('./views/Addons.jsx'))
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.jsx')
@@ -449,6 +451,12 @@ function Shell() {
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
+      {isOn(S, 'forge') && <Route path="/forge" element={<Suspense fallback={<RouteLoading />}><Forge /></Suspense>} />}
+      {/* The public tour page (public/forge/index.html) is outside the app and cannot switch a
+          module on: its "Enter Forge" link lands here, where the switch is written through the
+          module rule and the explorer opens. A profile that does not come through here keeps
+          the Forge off, and /forge on its own still falls through to Home. */}
+      <Route path="/forge/enable" element={<ForgeEnable />} />
       <Route path="/plan" element={<Plan entryState={l.state} />} />
       <Route path="/plan/r/:id" element={<RoutineEdit planView={l.state?.planView} />} />
       <Route path="/plan/programmes" element={<Programmes />} />

@@ -19,6 +19,8 @@
       "/checkin",
       "/community",
       "/connect/:id",
+      "/forge",
+      "/forge/enable",
       "/history",
       "/home",
       "/journal",
@@ -68,6 +70,11 @@
         "id": "effort",
         "group": "training",
         "optIn": false
+      },
+      {
+        "id": "forge",
+        "group": "extras",
+        "optIn": true
       },
       {
         "id": "health",
@@ -3001,7 +3008,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.18. Thirteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the MCP server reads the same data.",
+      "notes": "CAPABILITIES 2.18. Fourteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the MCP server reads the same data.",
       "resolvedModules": [],
       "resolvedApi": []
     },
@@ -4052,6 +4059,40 @@
       "gate": "",
       "notes": "CAPABILITIES 2.2. Supersets, circuits, AMRAP, EMOM and intervals with a full-screen player whose clock survives a reload.",
       "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
+      "id": "workout.forge",
+      "title": "Forge gym tour and training explorer",
+      "group": "workout",
+      "routes": [
+        "/forge",
+        "/forge/enable"
+      ],
+      "modules": [
+        "forge"
+      ],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "state:workouts",
+      "tests": [
+        "frontend/src/lib/forge.test.js",
+        "frontend/src/lib/forge-tour.test.js",
+        "frontend/src/views/Forge.enable.test.jsx",
+        "frontend/e2e/forge.e2e.mjs"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "Optional station navigation and local motion preference. The existing module check gates the gym check-in; there is no Coach station, the AI Coach is gone from the app. Tested with Chromium, Pixel emulation, iPhone WebKit emulation and Firefox.",
+      "resolvedModules": [
+        {
+          "id": "forge",
+          "group": "extras",
+          "optIn": true
+        }
+      ],
       "resolvedApi": []
     },
     {

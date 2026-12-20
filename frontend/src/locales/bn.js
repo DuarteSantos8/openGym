@@ -6092,4 +6092,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "প্রতিটি সাইট নতুন ট্যাবে খোলে। সেখানে সাইন ইন করলে আপনার ব্যায়ামের তথ্য শেয়ার করা হয় না।",
   "Connectors are off on this server.": "এই সার্ভারে কানেক্টর বন্ধ আছে।",
   "Sign in to openGym to connect a supported assistant.": "সমর্থিত সহকারী যুক্ত করতে openGym-এ সাইন ইন করুন।",
+  "Take a tour": "ট্যুরে যান",
+  "Gym floor": "জিমের মেঝে",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "জিম ও এর আশপাশের টুল নিয়ে একটি নির্দেশিত ট্যুর।",
 }

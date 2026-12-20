@@ -5985,4 +5985,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "هر سایت در برگه‌ای جدید باز می‌شود. با ورود به آن، اطلاعات تمرینت به اشتراک گذاشته نمی‌شود.",
   "Connectors are off on this server.": "اتصال‌دهنده‌ها در این سرور غیرفعال‌اند.",
   "Sign in to openGym to connect a supported assistant.": "برای اتصال یک دستیار پشتیبانی‌شده وارد openGym شو.",
+  "Take a tour": "یک گشت بگذار",
+  "Gym floor": "کف باشگاه",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "یک گشت راهنما در باشگاه و ابزارهای پیرامون آن.",
 }

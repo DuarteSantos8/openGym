@@ -6017,4 +6017,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "Каждый сайт открывается в новой вкладке. При входе на сайт данные о тренировках не передаются.",
   "Connectors are off on this server.": "На этом сервере коннекторы отключены.",
   "Sign in to openGym to connect a supported assistant.": "Войди в openGym, чтобы подключить поддерживаемого ассистента.",
+  "Take a tour": "Пройти тур",
+  "Gym floor": "Пол зала",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "Экскурсия по залу и инструментам вокруг него.",
 }

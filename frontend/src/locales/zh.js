@@ -6013,4 +6013,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "每个网站都会在新标签页中打开。登录这些网站不会共享你的训练数据。",
   "Connectors are off on this server.": "此服务器已禁用连接器。",
   "Sign in to openGym to connect a supported assistant.": "登录 openGym 即可连接受支持的助手。",
+  "Take a tour": "参观导览",
+  "Gym floor": "健身房地面",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "带您参观健身房及周边工具的导览。",
 }

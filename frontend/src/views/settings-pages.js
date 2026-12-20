@@ -102,6 +102,7 @@ const MODULE_KW = {
   motivation: 'motivation streak challenges badges trophies recap wrapped year share gamification',
   integrations: 'integrations webhook webhooks home assistant n8n mcp automation',
   seasonal: 'seasonal season halloween theme decoration',
+  forge: 'forge tour explore stations gym floor map ironvane cinematic walkthrough',
 }
 // The words for a theme that only exists in its own weeks (lib/seasonal.js `hidden`): outside
 // December "christmas" or "advent" finds nothing at all.

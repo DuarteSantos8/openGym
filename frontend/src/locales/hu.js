@@ -6016,4 +6016,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "Minden oldal új lapon nyílik meg. A bejelentkezéssel nem osztod meg az edzéseidet.",
   "Connectors are off on this server.": "Ezen a szerveren a csatlakozók ki vannak kapcsolva.",
   "Sign in to openGym to connect a supported assistant.": "Támogatott asszisztens csatlakoztatásához jelentkezz be az openGymbe.",
+  "Take a tour": "Nézz egy kört",
+  "Gym floor": "terem padlója",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "Bemutató körút a terem és a körülötte lévő eszközök körül.",
 }

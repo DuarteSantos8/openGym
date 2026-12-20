@@ -95,6 +95,16 @@ describe('Home follows the modules', () => {
     expect(heads()).toEqual(withPicker)
   })
 
+  // The Forge: off by default, and off leaves the rest of Home unchanged.
+  it('the Forge follows its module, and off leaves the rest of Home unchanged', () => {
+    mountWith({ forge: true })
+    expect(host.querySelector('[data-forge-entry]')).toBeTruthy()
+    const withForge = heads()
+    mountWith({ forge: false })
+    expect(host.querySelector('[data-forge-entry]')).toBe(null)
+    expect(heads()).toEqual(withForge)
+  })
+
   it('the old check-in switch still hides its card until Modules decides', () => {
     mountWith(undefined, { checkIn: false })
     expect(heads()).not.toContain('Check in')

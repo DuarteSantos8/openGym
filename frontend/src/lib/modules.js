@@ -51,6 +51,11 @@ export const MODULES = [
     desc: 'Exercises, plans and sounds people on your server shared, and a way to share yours.' },
   { id: 'seasonal', group: 'extras', icon: 'pumpkin', tint: 'var(--orange)', title: 'Seasonal themes',
     desc: 'Halloween and friends, little extras for the time of year. All optional.' },
+  // The IronVane Forge: a guided tour of the gym and the tools around it. Off by default
+  // (optIn), so nothing changes for the profiles that never asked for it: delete `optIn: true`
+  // and it is on for everyone from the next load.
+  { id: 'forge', group: 'extras', optIn: true, icon: 'map', tint: 'var(--orange)', title: 'IronVane Forge',
+    desc: 'A guided tour of the gym and the tools around it.' },
 ]
 export const MODULE_IDS = MODULES.map(m => m.id)
 export const MODULE = Object.fromEntries(MODULES.map(m => [m.id, m]))

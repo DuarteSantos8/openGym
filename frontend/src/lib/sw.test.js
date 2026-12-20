@@ -221,3 +221,25 @@ describe('sw.js re-registers a rotated push subscription with the page\'s device
     expect(await (await (await globalThis.caches.open(DEVICE_CACHE)).match(DEVICE_URL)).text()).toBe('dev1234abcd')
   })
 })
+
+describe('Forge standalone page and native video requests', () => {
+  it('never substitutes the app shell for an uncached tour', async () => {
+    await loadSW()
+    await previousBuild()
+    globalThis.fetch = async () => { throw new Error('offline') }
+    const request = { method: 'GET', url: 'https://gym.test/forge/index.html', mode: 'navigate' }
+    const res = await (await fire('fetch', { request }))._res
+    expect(res.status).toBe(503)
+    expect(await res.text()).toContain('../#/home')
+    const cache = await caches.open(CACHE)
+    await cache.put(request, new Response('cached tour'))
+    expect(await (await (await fire('fetch', { request }))._res).text()).toBe('cached tour')
+  })
+  it('lets the browser handle both video renditions and their byte ranges', async () => {
+    await loadSW()
+    for (const name of ['tall', 'wide']) {
+      const request = { method: 'GET', url: 'https://gym.test/forge/' + name + '.mp4', headers: new Headers({ range: 'bytes=0-1' }) }
+      expect((await fire('fetch', { request }))._res).toBeUndefined()
+    }
+  })
+})

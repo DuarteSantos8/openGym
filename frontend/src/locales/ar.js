@@ -6067,4 +6067,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "يفتح كل موقع في علامة تبويب جديدة. تسجيل الدخول هناك لا يشارك بيانات تمارينك.",
   "Connectors are off on this server.": "الموصلات معطلة على هذا الخادم.",
   "Sign in to openGym to connect a supported assistant.": "سجّل الدخول إلى openGym لربط مساعد مدعوم.",
+  "Take a tour": "خذ جولة",
+  "Gym floor": "أرضية الصالة",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "جولة إرشادية في الصالة والأدوات من حولها.",
 }

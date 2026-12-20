@@ -2,6 +2,30 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-20 - IronVane Forge preview
+
+Optional [gym tour and explorer](forge-preview/README.md) on the Forge branch. Review device behavior and integration before release. Existing workout entry and release queue remain in place.
+
+### 2026-12-20 - The IronVane Forge is a module
+
+The Forge is registered in `frontend/src/lib/modules.js` as `forge`, off by default (`optIn`), so
+the route, the Home entry and the navigation entry follow the switch and Settings → Modules turns
+it on. The owner may delete `optIn: true` to have it on for everyone. The public tour page
+(`public/forge/index.html`) is a static file in the build and stays reachable by its address: a
+runtime flag cannot gate it. The Forge's five new strings are in all 25 packs, pt-BR with explicit
+overrides, so the pt-PT inheritance fingerprint is unchanged.
+
+The three review findings on the pushed head are fixed here, and the first one changed shape when the
+AI Coach was removed from the app (PR #287, merged into `main`): the Forge has no Coach station
+at all, because `/coach` is not a route any more and a station whose action leads to a route that
+does not exist is a dead end. `lib/forge.js` takes the gym check-in flag and nothing else, so no
+profile finds a Coach station and no argument can bring it back. The public tour watches the data
+saver and not the connection, so a network-quality change no longer restarts the video. The
+tour's "Enter Forge" link lands on the app's `/forge/enable` route, which writes the module switch
+through the module rule and opens the explorer: the page is still a static file and cannot reach
+the store, so the intent travels through the hash. The module stays off by default, and `/forge`
+on its own still falls through to Home.
+
 ### 2026-12-19 · IronVane gap closure
 
 See the [release report](../release/FINAL_RELEASE_REPORT.md) and [verification matrix](../release/TEST_MATRIX.md). Local fixes cover legacy workout volume on unit changes, fractional progression, estimated max fallback, desktop Progress, crawler behavior, audited development locks and concurrent test previews. Use the locked toolchain. No schema, provider or billing changes. Hosted isolation, restore, physical devices, rights, legal and publication gates remain open. Recheck overlapping Overview CSS and the Coach branch's MCP lock before integration. A summary row (no entries, a saved volume, `volumeOnly`) keeps its number through unit switches, backups, server conflict snapshots and cards; older clients still show it as 0, so ship the frontend before importing legacy backups.
