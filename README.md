@@ -144,7 +144,8 @@ The full list of what changed release by release is in the [changelog](CHANGELOG
 
 ## Quick start
 
-You need [Docker](https://docs.docker.com/get-docker/). No clone needed:
+You need [Docker](https://docs.docker.com/get-docker/) with Compose 2.24 or newer (the top of
+[compose.prebuilt.yaml](compose.prebuilt.yaml) covers an older one). No clone needed:
 
 ```bash
 mkdir opengym && cd opengym && \

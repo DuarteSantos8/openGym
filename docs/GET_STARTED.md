@@ -22,6 +22,9 @@ server at all.
 
 ## A. This computer
 
+You need Docker with Compose 2.24 or newer (`docker compose version` tells you). The top of
+[compose.prebuilt.yaml](../compose.prebuilt.yaml) says what to change for an older one.
+
 ```bash
 mkdir opengym && cd opengym && \
   curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
@@ -36,6 +39,13 @@ WEB_PORT=127.0.0.1:8080
 
 ```bash
 docker compose up -d
+```
+
+On a VPS or another remote machine, `localhost` in your browser is your own computer. Open a
+tunnel from your computer first and keep it open while you look:
+
+```bash
+ssh -L 8080:localhost:8080 you@your-server
 ```
 
 Open <http://localhost:8080> and tap **Create profile**. That's it: the exercise library and its
