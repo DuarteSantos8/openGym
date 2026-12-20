@@ -91,6 +91,14 @@ describe('reading a line: name and sets', () => {
     expect(sets('Dead hang 2x1 min')).toEqual(rep(2, { min: 1 }))
   })
 
+  it('reads the Russian unit labels used in the Russian prompts', () => {
+    expect(sets('Присед 100 кг 5x5')).toEqual(rep(5, { w: 100, u: 'kg', reps: 5 }))
+    expect(sets('Планка 3x60 с')).toEqual(rep(3, { sec: 60 }))
+    expect(sets('20 мин 3 км')).toEqual([{ min: 20, dist: 3, du: 'km' }])
+    expect(sets('Жим 22,5 кг x 10')).toEqual([{ w: 22.5, u: 'kg', reps: 10 }])
+    expect(sets('Штанга 135 фунтов x 5')).toEqual([{ w: 135, u: 'lb', reps: 5 }])
+  })
+
   it('cardio: minutes, a distance, in either order', () => {
     expect(sets('Treadmill 20 min 3 km')).toEqual([{ min: 20, dist: 3, du: 'km' }])
     expect(sets('Run 5 km 25:00')).toEqual([{ sec: 1500, dist: 5, du: 'km' }])

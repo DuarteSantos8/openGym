@@ -38,6 +38,17 @@ const UNITS = {
   km: 'km', kms: 'km', kilometer: 'km', kilometers: 'km', kilometre: 'km', kilometres: 'km',
   mi: 'mi', mile: 'mi', miles: 'mi',
   meter: 'm', meters: 'm', metre: 'm', metres: 'm',
+  // Russian: the Russian prompts show 100 кг, 20 мин, 3 км and 3x60 с, so those must read too.
+  'кг': 'kg', 'кило': 'kg', 'килограмм': 'kg', 'килограмма': 'kg', 'килограммов': 'kg', 'килограммы': 'kg',
+  'фунт': 'lb', 'фунта': 'lb', 'фунтов': 'lb', 'фунты': 'lb',
+  'повтор': 'reps', 'повтора': 'reps', 'повторов': 'reps', 'повторы': 'reps', 'раз': 'reps', 'раза': 'reps',
+  'подход': 'sets', 'подхода': 'sets', 'подходов': 'sets', 'подходы': 'sets',
+  'с': 's', 'сек': 's', 'секунда': 's', 'секунды': 's', 'секунд': 's',
+  'мин': 'min', 'минута': 'min', 'минуты': 'min', 'минут': 'min',
+  'ч': 'h', 'час': 'h', 'часа': 'h', 'часов': 'h',
+  'км': 'km', 'километр': 'km', 'километра': 'km', 'километров': 'km', 'километры': 'km',
+  'ми': 'mi', 'миля': 'mi', 'мили': 'mi', 'миль': 'mi',
+  'м': 'm', 'метр': 'm', 'метра': 'm', 'метров': 'm',
 }
 const UNIT_ALT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|')
 // A number and maybe its unit (never followed by a letter, except the "x" of "60kgx8"), the "x",
@@ -67,7 +78,7 @@ export function splitTypedLine(line) {
 // "62,5x6", "22,5 kg", "@ 22,5", "1,5 km" are decimals. "12,12,10" and "60x8, 60x8" are groups:
 // a comma between digits is a decimal only with one or two digits after it and then a unit or
 // the "x", or straight after an "@".
-const DEC_UNIT = '(?:kg|kilo|lb|pound|x|km|mi|min|s\\b|sec)'
+const DEC_UNIT = '(?:kg|kilo|lb|pound|кг|кило|фунт|фунта|фунтов|фунты|км|ми|мин|сек|x|km|mi|min|s\\b|sec)'
 function normalize(rest) {
   return rest.toLowerCase()
     .replace(/body ?weight/g, 'bodyweight')
