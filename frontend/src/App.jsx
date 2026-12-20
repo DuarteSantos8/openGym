@@ -4,7 +4,7 @@ import { useDailyWebdav } from './lib/use-daily-webdav.js'
 import { offlineBuild } from './lib/build-caps.js'
 import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
-import { useStore, unitSetupStep } from './store/useStore.js'
+import { useStore, unitSetupReading, unitSetupStep } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
@@ -194,16 +194,21 @@ function Shell() {
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
   const permSteps = useStore(s => s.permSteps)
-  // The first-run unit question (store unitSetupStep). Once shown it stays up until answered,
-  // so a sync error meanwhile doesn't take the screen, and the choices on it, away.
+  const authed = user || isGuest
   const unitStep = useStore(unitSetupStep)
-  const [unitShown, setUnitShown] = useState(false)
-  useEffect(() => { if (unitStep !== 'wait') setUnitShown(unitStep === 'ask') }, [unitStep])
-  const unitSetup = unitStep === 'ask' || (unitShown && unitStep === 'wait')
-  // Signed in, the account's first read still on its way: a plain screen until it lands, so the
-  // app doesn't show and then give way to the question.
-  const syncStatus = useStore(s => s.sync?.status)
-  const unitFirstRead = unitStep === 'wait' && !unitShown && syncStatus === 'pending'
+  const readingUnits = useStore(unitSetupReading)
+  const unitServer = useStore(s => s.sync?.server)
+  const unitProfile = authed ? JSON.stringify([user?.id ?? null, user ? unitServer : null]) : null
+  const [shownUnitProfile, setShownUnitProfile] = useState(null)
+  const unitShown = unitProfile !== null && shownUnitProfile === unitProfile
+  const unitSetup = !!authed && !needsMobileOnboarding && !permSteps &&
+    (unitStep === 'ask' || (unitShown && unitStep === 'wait'))
+  // Keep the choices through a sync error on the same profile only.
+  useEffect(() => {
+    if (unitSetup && unitStep === 'ask') setShownUnitProfile(unitProfile)
+    else if (!unitShown || unitStep === 'none') setShownUnitProfile(null)
+  }, [unitProfile, unitSetup, unitShown, unitStep])
+  const unitFirstRead = readingUnits && !unitSetup
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
   // Android: Settings → Screen orientation (#821), this device's own choice.
@@ -385,7 +390,6 @@ function Shell() {
   // The first-launch card has no tabs either: they changed the route behind it.
   const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps || unitSetup || unitFirstRead
 
-  const authed = user || isGuest
   // The first setup is through (sign-in or "Use on this device", and the phone's permission
   // steps): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
   // tour?" once after one was closed halfway (lib/tour.js). In the first idle moment after the
@@ -410,7 +414,7 @@ function Shell() {
     </div>
   )
 
-  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : unitSetup ? <UnitSetup /> : unitFirstRead ? (
+  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : unitSetup ? <UnitSetup key={unitProfile} /> : unitFirstRead ? (
     <div aria-busy="true" style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}><BrandMark height={28} /></div>
   ) : (
     <Routes location={l}>

@@ -9,7 +9,7 @@ vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { api } from '../lib/api.js'
-import { DEF, useStore } from './useStore.js'
+import { DEF, freshState, useStore } from './useStore.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const active = { id: 'run1', d: '2026-10-06', start: 1, name: 'Push', entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }, { w: 100, r: 5, done: false }] }] }
@@ -32,4 +32,18 @@ describe('a kept running workout and a unit switch elsewhere', () => {
     expect(after.unit).toBe('lb')
     expect(after.active.entries[0].sets[0].w).toBeCloseTo(220.5, 0)
   })
+})
+
+it('keeps a fresh account’s unsynced unit choices when another account signs in', () => {
+  const store = useStore.getState()
+  store.setUser({ id: 'u1', name: 'First' })
+  useStore.setState({ S: freshState(), ready: true })
+  store.finishUnitSetup({ unit: 'lb', measureUnit: 'cm', speedUnit: 'mph' })
+  store.setUser({ id: 'u2', name: 'Second' }, { adopt: true })
+
+  const kept = Object.values(JSON.parse(localStorage.getItem('gym_stash') ?? '{}'))
+  expect(kept).toContainEqual(expect.objectContaining({
+    uid: 'u1',
+    state: expect.objectContaining({ unit: 'lb', measureUnit: 'cm', speedUnit: 'mph', unitsAsk: false }),
+  }))
 })

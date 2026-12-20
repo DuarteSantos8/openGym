@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { mergeStates } from '../lib/sync-merge.ts'
 import { initialUnits } from '../lib/unit-setup.ts'
-import { DEF, freshState, needsUnitSetup, unitSetupStep, useStore } from './useStore.js'
+import { DEF, freshState, needsUnitSetup, unitSetupReading, unitSetupStep, useStore } from './useStore.js'
 
-const clone = v => JSON.parse(JSON.stringify(v))
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 const local = { status: 'local', lastSynced: 0, held: false }
 const choice = { unit: 'lb', measureUnit: 'cm', speedUnit: 'mph' }
 
@@ -31,7 +32,7 @@ describe('first-run unit setup', () => {
     useStore.getState().finishUnitSetup(choice)
     const S = useStore.getState().S
     expect(S).toMatchObject({ ...choice, unitsAsk: false, unitSet: { convert: true } })
-    expect(JSON.parse(localStorage.getItem('gym_state_v1'))).toMatchObject({ ...choice, unitsAsk: false })
+    expect(JSON.parse(localStorage.getItem('gym_state_v1') ?? 'null')).toMatchObject({ ...choice, unitsAsk: false })
     expect(needsUnitSetup(useStore.getState())).toBe(false)
     useStore.getState().finishUnitSetup(initialUnits('de-DE'))
     expect(useStore.getState().S).toBe(S)
@@ -60,7 +61,7 @@ describe('first-run unit setup', () => {
   })
 
   it('tells waiting for the server apart from done, and an unreachable server from both', () => {
-    const step = sync => { useStore.setState({ user: { id: 'u1' }, sync }); return unitSetupStep(useStore.getState()) }
+    const step = (sync: typeof local) => { useStore.setState({ user: { id: 'u1' }, sync }); return unitSetupStep(useStore.getState()) }
     expect(step({ status: 'pending', held: false, lastSynced: 0 })).toBe('wait')
     expect(step({ status: 'held', held: true, lastSynced: 1 })).toBe('wait')
     expect(step({ status: 'ok', held: false, lastSynced: 1 })).toBe('ask')
@@ -70,6 +71,26 @@ describe('first-run unit setup', () => {
     expect(step({ status: 'offline', held: false, lastSynced: 1 })).toBe('wait')
     useStore.setState({ S: clone(DEF) })
     expect(step({ status: 'pending', held: false, lastSynced: 0 })).toBe('none')
+  })
+
+  it('keeps all three stamped choices when a pre-setup device saves another setting later', () => {
+    const before = useStore.getState().S
+    useStore.getState().finishUnitSetup(choice)
+    const chosen = useStore.getState().S
+    const other = { ...before, _ts: chosen._ts + 1, restSec: 60 }
+    expect(mergeStates(chosen, other)).toMatchObject({ ...choice, restSec: 60, unitsAsk: false })
+  })
+
+  it('blocks the first account read during boot and adoption, then lets offline users through', () => {
+    const read = (status: string, ready: boolean) => unitSetupReading({
+      S: freshState(), user: { id: 'u1' }, ready,
+      sync: { status, held: true, lastSynced: 0 },
+    })
+    expect(read('ok', false)).toBe(true)
+    expect(read('held', true)).toBe(true)
+    expect(read('offline', true)).toBe(false)
+    expect(read('error', true)).toBe(false)
+    expect(unitSetupReading({ S: clone(DEF), user: { id: 'u1' }, ready: false, sync: local })).toBe(false)
   })
 
   it('still saves the choices when the sync drops while the screen is up, but not mid-adoption', () => {

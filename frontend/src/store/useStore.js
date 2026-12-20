@@ -410,6 +410,14 @@ export function unitSetupStep({ S, user, ready, sync }) {
 }
 export const needsUnitSetup = st => unitSetupStep(st) === 'ask'
 
+export function unitSetupReading({ S, user, ready, sync }) {
+  if (DEMO || !user || !freshForUnits(S)) return false
+  // Boot owns the first read even when the cached sync status is 'ok'. During sign-in the
+  // clean adoption hold is 'held'. A failed read changes that status so the routes can open.
+  return !ready || (unitSetupStep({ S, user, ready, sync }) === 'wait' &&
+    (sync.status === 'pending' || sync.status === 'held'))
+}
+
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
 // session belongs to the device that is currently running it.
@@ -1242,14 +1250,15 @@ export const useStore = create((set, get) => {
   const keepForPrevious = (uid, wasHeld = false) => {
     syncFromSaved()
     const S = get().S
-    if (!hasData(S) && !S.active && !pendingRefCount(S)) return
+    const owesUnitSetup = S.unitsAsk === false && !!S.unitSet && owesOwn()
+    if (!hasData(S) && !S.active && !pendingRefCount(S) && !owesUnitSetup) return
     // Still signed in (an account switch on a live session): its server has the copy, so only
     // what it owes and a running workout are kept, as before.
     // A copy still held for that account's sign-in question (an adoption another sign-in cut
     // short) is kept too, marked like stashOwed marks one, to be asked about again.
     const live = get().user?.id === uid
     const held = live && wasHeld && hasData(S)
-    if (live && !held && !(owesOwn() && hasData(S)) && !pendingRefCount(S) && !S.active) return
+    if (live && !held && !(owesOwn() && hasData(S)) && !pendingRefCount(S) && !S.active && !owesUnitSetup) return
     const server = serverBase()
     const key = stashKey(server, uid)
     let all = {}
@@ -1699,6 +1708,8 @@ export const useStore = create((set, get) => {
       S.unitsAsk = false
       S._ts = stampChange(prev, S, now)
       persist(S, true)
+      // Account switching cancels the push timer. Retain the completed setup until it syncs.
+      if (st.user && get().S !== prev) markOwed(true)
     },
     // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.js); off,
     // only the label changes. Either way the choice is stamped (`unitSet`), so a merge with a
