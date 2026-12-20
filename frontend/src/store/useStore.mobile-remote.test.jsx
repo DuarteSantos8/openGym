@@ -407,6 +407,29 @@ describe('another account paired on a phone that still owes the first', () => {
   })
 })
 
+// What a server offers is that server's: paired to another one, the phone holds nothing it was told
+// by the one before (health-sync sends the vitals only to a server that says it keeps them).
+describe('the server\'s config, when the phone pairs with another server', () => {
+  it('is not the previous server\'s while the new one does not answer it', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => (path === '/api/config' ? json(200, { invite_only: false, vitals: true }) : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().config?.vitals).toBe(true)
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const other = (path, method, init) => (path === '/api/config' ? json(500, { error: 'down' }) : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    await useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    expect(useStore.getState().sync.server).toBe(OTHER)
+    expect(useStore.getState().config?.vitals).toBeFalsy()
+  })
+})
+
 describe('remote-mode boot and the durable file mirror', () => {
   it('with localStorage gone, a change only the mirror holds is merged with the server copy and pushed', async () => {
     const mirror = { ...clone(SERVER_STATE), _ts: 5000, workouts: [workout('w1', '2026-09-10'), workout('w2', '2026-09-20')] }

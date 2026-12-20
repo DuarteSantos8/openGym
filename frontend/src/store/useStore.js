@@ -621,11 +621,14 @@ export const useStore = create((set, get) => {
     importRead = null
     lastCheck = 0
   }
-  // The address a phone syncs with changed: what was in flight was for the previous server.
+  // The address a phone syncs with changed: what was in flight was for the previous server, and
+  // what that server offers (its /api/config, the vitals among it) is not this one's.
   const setPairedBase = base => {
     if (base === pairedBase) return
     pairedBase = base
     newSession()
+    configFetch = null
+    set({ config: null })
   }
 
   initReminderSync(() => get().S)
@@ -1847,10 +1850,15 @@ export const useStore = create((set, get) => {
     // flow awaits a refresh of its own immediately after, and there is one answer to have.
     async refreshConfig() {
       if (configFetch) return configFetch
+      const base = pairedBase
       configFetch = (async () => {
-        try { const c = await api('/api/config'); rememberDefaultLang(c); set({ config: c }); return c }
+        try {
+          const c = await api('/api/config')
+          if (pairedBase !== base) return null   // asked of a server the phone has since left
+          rememberDefaultLang(c); set({ config: c }); return c
+        }
         catch { return null }
-        finally { configFetch = null }
+        finally { if (pairedBase === base) configFetch = null }
       })()
       return configFetch
     },
