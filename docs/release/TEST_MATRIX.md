@@ -87,6 +87,18 @@ every hosted, device and provider check. CI on this branch's head is the evidenc
 `Tests` run for `cc3d75587` passed every job, including `tests-ok`. The counts above are from
 these local runs only.
 
+### After the 2026-12-20 merges
+
+The records above describe the revision through `215517a64`. Three later merges changed `main` on 2026-12-20: #310 (07:42 UTC), #287 (09:24 UTC) and #322 (11:11 UTC). The `Tests` run for `6a1aacd70` (run 50617580475, Node 26) passed every job. Its report artifact gives these counts:
+
+| Suite | Result |
+|---|---|
+| Frontend | 11,997 passed in 1,042 files |
+| API | 1,279 passed in 143 files |
+| MCP | 277 passed in 17 files |
+
+Windows web acceptance passed on the same commit, and the Pages, Docker and GitLab mirror workflows were skipped. Files with Coach in their path fell from 153 to 19, 44 of them test files, and `api/coach` no longer exists. The gap-closure test files are still on `main`. No local suite was rerun for the records-only change that added this section.
+
 ## Final package sweep
 
 Final code through [184ea14ab](https://github.com/sorensadrgit-art/openGym/commit/184ea14ab) on Windows Node 24.23.0, with process-local Git `sh`. Documentation-only follow-up excluded. All of the following exited 0:
