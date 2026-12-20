@@ -216,7 +216,7 @@ export function withWarmupBlock(S, cfg, rows, opts) {
  * (`assisted`) a warm-up has more help than the work set and its share is the mirror that
  * warmupBlock reads back: 45 of help before 30 is 50%.
  */
-export function ownRowsFromSession(rows, floor = 0, assisted = false) {
+export function ownRowsFromSession(rows, floor = 0, assisted = false, grid = 2.5) {
   const work = workLoadOf(rows)
   const warm = (rows || []).filter(isWarmupRow)
   if (!(work > 0) || !warm.length) return null
@@ -225,7 +225,18 @@ export function ownRowsFromSession(rows, floor = 0, assisted = false) {
     const w = Number(row.w) || 0
     // Rounded up, because the help is read back rounded up to the step: on a 2.5 step 42.5 before
     // 28 is kept as 49% and comes back as 42.5, where 48% would come back as 45.
-    if (assisted) return cleanOwnRow({ wp: Math.ceil(200 - (w / work) * 100 - 1e-9), r })
+    if (assisted) {
+      if (!(w > work)) return null
+      // Several shares can round to the same stack setting. Keep the one the user chose.
+      if (assistedRungWeight(row, work, grid) === w) return cleanOwnRow({ wp: row.wp, r })
+      const wp = Math.ceil(200 - (w / work) * 100 - 1e-9)
+      // Zero means bodyweight, which cannot represent assistance.
+      if (wp < OWN_PCT_MIN) {
+        return assistedRungWeight({ wp: OWN_PCT_MIN }, work, grid) === w
+          ? cleanOwnRow({ wp: OWN_PCT_MIN, r }) : null
+      }
+      return cleanOwnRow({ wp, r })
+    }
     if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })
     return cleanOwnRow({ wp: Math.round((w / work) * 100), r })
   }).filter(Boolean)

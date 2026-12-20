@@ -117,6 +117,23 @@ describe('your own warm-up rows on an assistance machine (#2028)', () => {
     expect(pairs(liveReramp(rows, 5, 0, true))).toEqual([[25, 5]])
   })
 
+  it('drops a pending share that would give more help than a completed row', () => {
+    const rows = planned(slot(30, [{ wp: 50, r: 8 }, { wp: 75, r: 5 }]))
+    rows[0].done = true
+    rows[2].w = 40
+    const next = liveReramp(rows, 5, 0, true)
+    expect(pairs(next)).toEqual([[45, 8]])
+    expect(next[0]).toBe(rows[0])
+    expect(next.slice(1)).toEqual(rows.slice(2))
+  })
+
+  it('keeps the original share when rounding doubles the help', () => {
+    const rows = planned(slot(5, [{ wp: 50, r: 8 }]))
+    expect(pairs(rows)).toEqual([[10, 8]])
+    expect(ownRowsFromSession(rows, 0, true, 5)).toEqual([{ wp: 50, r: 8 }])
+    expect(ownRowsFromSession([done(15, 8), { w: 5 }], 0, true, 5)).toBeNull()
+  })
+
   it('warm-ups kept from a session come back as the same warm-ups', () => {
     const kept = ownRowsFromSession([done(42.5, 8), done(35, 5), { w: 28, r: 8, done: true }], 0, true)
     expect(kept).toEqual([{ wp: 49, r: 8 }, { wp: 75, r: 5 }])

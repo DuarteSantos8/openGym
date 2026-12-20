@@ -1,7 +1,7 @@
 import { uid } from './format.ts'
 import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.ts'
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
-import { sessionsFor } from './progression.ts'
+import { sessionsFor, weightIncrement } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest } from './supersetFlow.js'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.js'
@@ -249,7 +249,7 @@ export function ownWarmupsChange(slot: RoutineSlot | null | undefined, entry: En
   const saved = chose === 'own' ? ownRowsOf(slot) : []
   const touched = warm.some(r => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
   if (!force && !touched) return null
-  const own = ownRowsFromSession(entry?.sets || [], floor, isAssisted(entry))
+  const own = ownRowsFromSession(entry?.sets || [], floor, isAssisted(entry), weightIncrement({ ...slot, ...entry?.target, id: entry?.id ?? slot?.id }))
   if (!own) return null
   if (chose === 'own' && sameOwnRows(saved, own)) return null
   return own

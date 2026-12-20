@@ -67,6 +67,7 @@ export function rerampWarmups(rows: SetRow[], step: WarmupStep = 2.5, floor: num
   const target = rows[firstWork]!.w || 0
   if (!(target > 0)) return rows
   const out = rows.slice()
+  const omitted = new Set<number>()
   let from = 0
   for (let i = 0; i < firstWork; i++) {
     if (keep(out[i]!)) { from = out[i]!.w || 0; continue }
@@ -80,6 +81,11 @@ export function rerampWarmups(rows: SetRow[], step: WarmupStep = 2.5, floor: num
       : target > from
         ? Math.min(target, Math.max(0, floor, rungDown(from + (target - from) / 2, step)))
         : target
+    // A saved share can round onto or above a rung already logged at the old load.
+    if (assisted && isRungRow(out[i]) && (w <= target || (from > 0 && w >= from))) {
+      omitted.add(i)
+      continue
+    }
     // A per-side warm-up ramps the same bar for both limbs: set each side's weight and resync
     // the aggregate, so the L/R rows and the row's own `w` agree. A straight row sets `w` alone.
     out[i] = isSideSet(out[i])
@@ -87,7 +93,7 @@ export function rerampWarmups(rows: SetRow[], step: WarmupStep = 2.5, floor: num
       : { ...out[i], w }
     from = w
   }
-  return out
+  return omitted.size ? out.filter((_, i) => !omitted.has(i)) : out
 }
 
 /**
