@@ -224,6 +224,26 @@ plain `http://` address on your LAN (type the `http://`; #428). Sign in on the w
 to make the code, since passkeys need https. Over http the code and the app's token cross your
 network unencrypted, so keep it to a network you trust.
 
+#### Mutual TLS at the reverse proxy
+
+Give each device a separate client credential with the client authentication extended key usage. Keep the CA signing key off the proxy. The proxy needs the public client CA certificate, and the phone needs to trust the server certificate for the exact hostname. For example, with Caddy 2.11 and the web container on the same Docker network, use the following site block.
+
+```caddyfile
+gym.example.com {
+    tls {
+        client_auth {
+            mode require_and_verify
+            trust_pool file {
+                pem_file /etc/caddy/client-ca.pem
+            }
+        }
+    }
+    reverse_proxy web:80
+}
+```
+
+Set `ORIGIN` to the final HTTPS URL and keep the upstream port private. Use the configured DNS name so Caddy can select the site during the TLS handshake. If you connect by IP, the proxy must accept connections without server name indication (SNI) and its certificate must cover that IP address. Protect the whole site, including health, pairing, OPTIONS and media. Avoid login and mount redirects on API routes. Forward the openGym Authorization and Cloudflare Access headers unchanged when applicable. When another service terminates TLS first, configure client authentication at that first hop or use TCP passthrough. [Phone setup](MOBILE.md#client-certificates-mtls) covers pairing and rotation.
+
 ## 4. Multiple users
 
 Anyone who can reach the URL can create their own profile — each gets isolated data. That's the

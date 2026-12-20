@@ -109,6 +109,30 @@ Every change carries its own timestamp, down to one setting or one field of a ro
 keeps the newest edit of each and a deletion stays deleted. The server applies the same rules for
 writers that don't stamp (older apps, API scripts) in `api/sync-stamps.js`.
 
+### Mobile client certificates
+
+The paired API, discovery, code redemption, token refresh and media helpers in `frontend/src/lib/api.js` check the HTTPS origin before using the ordinary transport or its cached Android fallback. A selection routes through `identity-fetch.ts` and the local Capacitor `ClientCertificate` plugin. The plugin checks the actual URL again. Redirects stop at the first response. A failed key lookup or exchange ends that request. The browser, external providers, updates and map requests retain their own transports.
+
+Android keeps the alias in an atomic file excluded from backups. A per-connection X509KeyManager uses Android KeyChain, the default platform trust manager and TLS 1.2 or 1.3. Foreground requests and reminder jobs wait up to ten seconds for KeyChain. Cancelling a request also stops the wait for its key.
+
+iOS stores the identity and the public certificate binding in the app Keychain with device-only protection after first unlock. A dedicated ephemeral URLSession answers client certificate challenges only for the selected HTTPS host and port. The native picker and password field keep import material off the bridge.
+
+Removing or replacing a binding revokes pending selections and requests for that HTTPS host and port, including both reminder jobs. Before reporting success, Android cancels outstanding KeyChain reads and disconnects the old exchanges. Its socket factory and key manager refuse further use. Apple clients cancel registered tasks and reject late client certificate challenges, including on tasks created during removal. Selecting the same certificate again creates a fresh binding. Cancelling one transfer leaves the binding and other transfers intact. Removal cannot recall a credential already handed to TLS or undo a request the server has received. A failed transfer never retries without the certificate. A new request after removal uses the ordinary transport.
+
+Large request bodies and binary media cross the bridge in chunks of at most 3 MiB before base64 encoding. Both native clients report the first and final byte counts and space intermediate progress updates at least 100 ms apart. Android keeps the first chunk in memory and writes the rest to an unlinked file in the app cache. On iOS, file protection allows URLSession to reopen temporary uploads after the first unlock. The app removes the file at completion or cancellation and maps URLSession downloads while the bridge reads them. The web layer still builds a Blob for the existing media store. The native transfer limit matches the 200 MiB maximum media reference size. The server and proxy can set lower limits.
+
+Nudge and gym reminder jobs use the same native identity lookup and retain their local decisions on failure. [Watch sync](WATCH_SYNC.md) delivers workout events to the phone via the existing Apple Watch, Wear OS and Garmin bridges. The phone owns the server request. Widgets consume local snapshots. No watch message or workout export contains a credential.
+
+#### Reproduce the TLS integration check
+
+The frontend and iOS workflows run this check in CI. To run it locally, install the locked dependencies in `api` and `frontend` with `npm ci`. From `frontend`, run `MTLS_TEST=1 npx vitest run scripts/mtls.test.js` with Node 26 and OpenSSL 3 or later. The test creates temporary CAs and credentials, starts the actual API and a loopback HTTPS reverse proxy, exercises the public frontend API through a Node substitute for Capacitor, and removes its temporary data. It covers rejected credentials, trust and hostname failures, a second origin, a simulated Access header gate, pairing, compressed sync, an offline edit followed by reconnect, rotation and binary media.
+
+On macOS 15 or later the test also uses `swiftc` to compile the app's `ServerIdentity.swift` with `scripts/mtls-apple.swift`. This check imports PKCS#12 in memory and verifies that the app's URLSession rejects the temporary root by default. A task delegate trusts just that root for a health download, a redirect, an Access refusal and a pairing request uploaded from a file. The identity lookup is simulated and the login Keychain stays unchanged.
+
+Run `./gradlew :app:testSideloadDebugUnitTest` in `frontend/android` for transfer and TLS error tests. On a disposable emulator, `./gradlew :app:connectedSideloadDebugAndroidTest` exercises interrupted writes and unavailable binding storage. On API 30 and later it also checks timeout and cancellation while KeyChain is unresponsive.
+
+Repeat on each phone with a private test instance. Check selection and cancellation, pairing after restart, locked background checks, offline edits and reconnect, media upload progress, rotation, removal, and an ordinary HTTPS server. Confirm the second listener receives no request after a redirect. Run a watch workout offline and reconnect the phone before verifying the server copy. Host tests cannot establish how a device grants access to a private key.
+
 ## Code that exists twice on purpose
 
 The API image only contains `api/`, so a few rules are hand-copied from the frontend instead of

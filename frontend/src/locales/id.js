@@ -1,5 +1,16 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Uji koneksi",
+  "Issued by {0}": "Diterbitkan oleh {0}",
+  "Client certificate key is unavailable": "Kunci sertifikat klien tidak tersedia",
+  "Client certificate required": "Sertifikat klien diperlukan",
+  "Client certificate rejected": "Sertifikat klien ditolak",
+  "Server certificate is not trusted": "Sertifikat server tidak tepercaya",
+  "Secure connection failed": "Koneksi aman gagal",
+  "Client certificate (mTLS)": "Sertifikat klien (mTLS)",
+  "Server certificate does not match the hostname": "Sertifikat server tidak cocok dengan nama host",
+  "Could not import certificate. Check the file and password.": "Gagal mengimpor sertifikat. Periksa file dan kata sandi.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Dibuat oleh seseorang dari komunitas, bukan pelatih. Berlatihlah sesuai batas kemampuanmu.",
   // --- Home: change today's plan in rotation mode (#1974) ---

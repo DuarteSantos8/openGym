@@ -1,5 +1,16 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Tikrinti ryšį",
+  "Issued by {0}": "Išdavė {0}",
+  "Client certificate key is unavailable": "Kliento sertifikato raktas nepasiekiamas",
+  "Client certificate required": "Reikalingas kliento sertifikatas",
+  "Client certificate rejected": "Kliento sertifikatas atmestas",
+  "Server certificate is not trusted": "Serverio sertifikatas nepatikimas",
+  "Secure connection failed": "Nepavyko užmegzti saugaus ryšio",
+  "Client certificate (mTLS)": "Kliento sertifikatas (mTLS)",
+  "Server certificate does not match the hostname": "Serverio sertifikatas neatitinka pagrindinio kompiuterio vardo",
+  "Could not import certificate. Check the file and password.": "Nepavyko importuoti sertifikato. Patikrinkite failą ir slaptažodį.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

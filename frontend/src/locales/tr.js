@@ -1,5 +1,16 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "Bağlantıyı test et",
+  "Issued by {0}": "Veren: {0}",
+  "Client certificate key is unavailable": "İstemci sertifikası anahtarı kullanılamıyor",
+  "Client certificate required": "İstemci sertifikası gerekiyor",
+  "Client certificate rejected": "İstemci sertifikası reddedildi",
+  "Server certificate is not trusted": "Sunucu sertifikasına güvenilmiyor",
+  "Secure connection failed": "Güvenli bağlantı kurulamadı",
+  "Client certificate (mTLS)": "İstemci sertifikası (mTLS)",
+  "Server certificate does not match the hostname": "Sunucu sertifikası ana makine adıyla eşleşmiyor",
+  "Could not import certificate. Check the file and password.": "Sertifika içe aktarılamadı. Dosyayı ve parolayı kontrol edin.",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",
   // --- Home: change today's plan in rotation mode (#1974) ---

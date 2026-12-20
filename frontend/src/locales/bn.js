@@ -1,5 +1,16 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "সংযোগ পরীক্ষা করুন",
+  "Issued by {0}": "ইস্যুকারী: {0}",
+  "Client certificate key is unavailable": "ক্লায়েন্ট সার্টিফিকেটের কী পাওয়া যাচ্ছে না",
+  "Client certificate required": "ক্লায়েন্ট সার্টিফিকেট প্রয়োজন",
+  "Client certificate rejected": "ক্লায়েন্ট সার্টিফিকেট প্রত্যাখ্যাত হয়েছে",
+  "Server certificate is not trusted": "সার্ভারের সার্টিফিকেট বিশ্বস্ত নয়",
+  "Secure connection failed": "সুরক্ষিত সংযোগ ব্যর্থ হয়েছে",
+  "Client certificate (mTLS)": "ক্লায়েন্ট সার্টিফিকেট (mTLS)",
+  "Server certificate does not match the hostname": "সার্ভার সার্টিফিকেট হোস্টনামের সাথে মেলে না",
+  "Could not import certificate. Check the file and password.": "সার্টিফিকেট আমদানি করা যায়নি। ফাইল ও পাসওয়ার্ড পরীক্ষা করুন।",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

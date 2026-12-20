@@ -44,6 +44,8 @@
 		AA0600000000000000000004 /* HealthReadCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0600000000000000000003 /* HealthReadCore.swift */; };
 		AA0600000000000000000006 /* HealthWriteCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0600000000000000000005 /* HealthWriteCore.swift */; };
 		AA0800000000000000000002 /* GymReminderPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0800000000000000000001 /* GymReminderPlugin.swift */; };
+		BC1100000000000000000002 /* ClientCertificatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC1100000000000000000001 /* ClientCertificatePlugin.swift */; };
+		BC1200000000000000000002 /* ServerIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC1200000000000000000001 /* ServerIdentity.swift */; };
 		AA0800000000000000000004 /* GymReminderRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0800000000000000000003 /* GymReminderRules.swift */; };
 		AA1461000000000000000002 /* CueAudioLedger.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1461000000000000000001 /* CueAudioLedger.swift */; };
 		AA1440000000000000000002 /* GymMapPickerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1440000000000000000001 /* GymMapPickerPlugin.swift */; };
@@ -95,6 +97,8 @@
 		AA0600000000000000000003 /* HealthReadCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HealthReadCore.swift; path = ../WatchCore/Sources/WatchCore/HealthReadCore.swift; sourceTree = "<group>"; };
 		AA0600000000000000000005 /* HealthWriteCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HealthWriteCore.swift; path = ../WatchCore/Sources/WatchCore/HealthWriteCore.swift; sourceTree = "<group>"; };
 		AA0800000000000000000001 /* GymReminderPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymReminderPlugin.swift; sourceTree = "<group>"; };
+		BC1100000000000000000001 /* ClientCertificatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClientCertificatePlugin.swift; sourceTree = "<group>"; };
+		BC1200000000000000000001 /* ServerIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerIdentity.swift; sourceTree = "<group>"; };
 		AA1440000000000000000001 /* GymMapPickerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymMapPickerPlugin.swift; sourceTree = "<group>"; };
 		AA0800000000000000000003 /* GymReminderRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GymReminderRules.swift; path = ../GymReminderCore/Sources/GymReminderCore/GymReminderRules.swift; sourceTree = "<group>"; };
 		AA1461000000000000000001 /* CueAudioLedger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CueAudioLedger.swift; path = ../CueAudioCore/Sources/CueAudioCore/CueAudioLedger.swift; sourceTree = "<group>"; };
@@ -220,6 +224,8 @@
 				AA0600000000000000000005 /* HealthWriteCore.swift */,
 				AA1470000000000000000001 /* PhoneRestAlarm.swift */,
 				AA0800000000000000000001 /* GymReminderPlugin.swift */,
+				BC1100000000000000000001 /* ClientCertificatePlugin.swift */,
+				BC1200000000000000000001 /* ServerIdentity.swift */,
 				AA0800000000000000000003 /* GymReminderRules.swift */,
 				AA1461000000000000000001 /* CueAudioLedger.swift */,
 				AA1440000000000000000001 /* GymMapPickerPlugin.swift */,
@@ -415,6 +421,8 @@
 				AA0600000000000000000006 /* HealthWriteCore.swift in Sources */,
 				AA1470000000000000000002 /* PhoneRestAlarm.swift in Sources */,
 				AA0800000000000000000002 /* GymReminderPlugin.swift in Sources */,
+				BC1100000000000000000002 /* ClientCertificatePlugin.swift in Sources */,
+				BC1200000000000000000002 /* ServerIdentity.swift in Sources */,
 				AA0800000000000000000004 /* GymReminderRules.swift in Sources */,
 				AA1461000000000000000002 /* CueAudioLedger.swift in Sources */,
 				AA1440000000000000000002 /* GymMapPickerPlugin.swift in Sources */,

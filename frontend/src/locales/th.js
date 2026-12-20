@@ -1,5 +1,16 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Client certificates
+  "Test connection": "ทดสอบการเชื่อมต่อ",
+  "Issued by {0}": "ออกโดย {0}",
+  "Client certificate key is unavailable": "ไม่สามารถใช้คีย์ของใบรับรองไคลเอนต์ได้",
+  "Client certificate required": "ต้องมีใบรับรองไคลเอนต์",
+  "Client certificate rejected": "ใบรับรองไคลเอนต์ถูกปฏิเสธ",
+  "Server certificate is not trusted": "ใบรับรองเซิร์ฟเวอร์ไม่น่าเชื่อถือ",
+  "Secure connection failed": "การเชื่อมต่อที่ปลอดภัยล้มเหลว",
+  "Client certificate (mTLS)": "ใบรับรองไคลเอนต์ (mTLS)",
+  "Server certificate does not match the hostname": "ใบรับรองเซิร์ฟเวอร์ไม่ตรงกับชื่อโฮสต์",
+  "Could not import certificate. Check the file and password.": "นำเข้าใบรับรองไม่ได้ ตรวจสอบไฟล์และรหัสผ่าน",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

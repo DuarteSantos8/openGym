@@ -14,12 +14,14 @@ import { normalizeServerUrl } from '../lib/remote.js'
 import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
+import ClientCertificate from '../components/ClientCertificate.tsx'
+import { supportsCertificates } from '../lib/client-certificate.ts'
 import { serverConfig } from '../lib/api.js'
 import { oidcOn, oidcLabel } from '../lib/oidc.js'
 
 // Whether the server being typed in offers sign-in with an identity provider, asked once the
 // address has been still for a moment. null while unknown or when it offers none.
-export function useServerProvider(url, { wait = 600, probe } = {}) {
+export function useServerProvider(url, { wait = 600, probe, revision = 0 } = {}) {
   const [provider, setProvider] = useState(null)
   useEffect(() => {
     setProvider(null)
@@ -32,7 +34,7 @@ export function useServerProvider(url, { wait = 600, probe } = {}) {
       catch { /* nothing to ask with */ }
     }, wait)
     return () => { live = false; clearTimeout(tm) }
-  }, [url])
+  }, [url, revision])
   return provider
 }
 
@@ -53,6 +55,28 @@ export const SHEET_SETTLE_MS = 400
 
 // `server`: the address the token is most likely for (the one being typed into ConnectSheet).
 const openCfAccess = server => useUI.getState().openSheet(close => <CfAccessSheet close={close} server={server} />)
+const openCertificate = (server, onChange) => useUI.getState().openSheet(close =>
+  <ClientCertificate server={server} close={close} onChange={onChange} />, { locked: true })
+
+// Keep the address independent of the stored Access token, which may belong to another server.
+function ConnectionSettings() {
+  const [addr, setAddr] = useState('')
+  const ref = useRef(null)
+  const onFocus = useSheetKeyboard(ref, true, { reveal: true })
+  const server = normalizeServerUrl(addr)
+  const label = t('Server address (e.g. gym.example.com)')
+  return <div className="kb-lift">
+    <h3>{t('Connection settings')}</h3>
+    <input ref={ref} className="input" placeholder={label} aria-label={label} value={addr}
+      onFocus={onFocus} onChange={e => setAddr(e.target.value)} autoCapitalize="none" autoCorrect="off" inputMode="url" />
+    <div style={{ height: 12 }} />
+    <Button icon="key" disabled={!server?.startsWith('https://')} onClick={() => openCertificate(server)}>
+      {t('Client certificate (mTLS)')}
+    </Button>
+    <div style={{ height: 10 }} />
+    <Button icon="key" onClick={() => openCfAccess(server || '')}>{t('Cloudflare Access')}</Button>
+  </div>
+}
 
 // A server behind Cloudflare Access (lib/cf-access.js): the service token that lets this phone
 // through, entered before pairing because the pairing request has to get through as well. It is
@@ -137,7 +161,9 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
     catch (e) { setError(e.message || t('Could not connect')) }
     finally { setBusy(false) }
   }
-  const provider = useServerProvider(url)
+  const [revision, setRevision] = useState(0)
+  const provider = useServerProvider(url, { revision })
+  const server = normalizeServerUrl(url)
   const viaProvider = async () => {
     setBusy(true)
     setError('')
@@ -171,6 +197,12 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
     <div style={{ height: 12 }} />
     <Button variant={provider ? undefined : 'primary'} onClick={go} disabled={busy}>{busy ? t('Connecting…') : t('Connect')}</Button>
     <div style={{ height: 10 }} />
+    {supportsCertificates() && server?.startsWith('https://') && <>
+      <Button icon="key" disabled={busy} onClick={() => openCertificate(server, () => setRevision(n => n + 1))}>
+        {t('Client certificate (mTLS)')}
+      </Button>
+      <div style={{ height: 10 }} />
+    </>}
     <Button icon="key" onClick={() => openCfAccess(normalizeServerUrl(url) || '')} disabled={busy}>{t('Cloudflare Access')}</Button>
     <Button variant="ghost" className="dim" onClick={openLostAccess} disabled={busy}>{t('Lost access?')}</Button>
   </div>
@@ -205,7 +237,8 @@ export default function MobileOnboarding() {
         {t('Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.')}
       </div>
       <div style={{ height: 18 }} />
-      <Button icon="gear" onClick={() => openCfAccess()}>{t('Connection settings')}</Button>
+      <Button icon="gear" onClick={() => supportsCertificates()
+        ? useUI.getState().openSheet(() => <ConnectionSettings />) : openCfAccess()}>{t('Connection settings')}</Button>
       </>}
     </div>
   )
