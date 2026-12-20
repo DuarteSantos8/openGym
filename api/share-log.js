@@ -66,12 +66,17 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
   }
   /* A read: what is past its age is gone from the file as well as from the answer. The copy is
    * pruned first and written after, so a write that fails leaves the file as it was and the
-   * next read tries again. */
+   * next read tries again.
+   *
+   * A write that fails must not fail the read: the records that were asked for are readable
+   * and are returned, and only the saving away of what is past its age is lost. The failure
+   * is said out loud, because a log that cannot be pruned is a log that grows. */
   function pruned(uid) {
     const doc = read(uid);
     const copy = { ...doc, log: doc.log.slice(), inbox: doc.inbox.slice(), undo: doc.undo.slice() };
     if (!prune(copy)) return doc;
-    write(uid, copy);
+    try { write(uid, copy); }
+    catch (e) { warn('the sharing log of ' + uid + ' could not be pruned: ' + (e && e.message ? e.message : e)); }
     return copy;
   }
   const actorOf = a => (a ? { kind: a.kind, id: a.id, name: String(a.name || '').slice(0, 60) } : null);
@@ -83,6 +88,10 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
   let warnedDir = null;
   function ensureDir() {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    // The mode is a POSIX thing. Windows has no 0700, and the bits it reports are its own, so
+    // saying anything about them there would be noise about a promise that platform does not
+    // make.
+    if (process.platform === 'win32') return;
     try {
       const mode = fs.statSync(dir).mode & 0o777;
       if ((mode & 0o077) !== 0 && warnedDir !== dir) {

@@ -125,7 +125,14 @@ export function createStore({ dir, key, now = Date.now }) {
       save(uid, list.filter(x => x.id !== id));
       return true;
     },
-    removeUser(uid) { cache.delete(uid); try { fs.unlinkSync(fileOf(uid)); } catch { /* none */ } },
+    /* The file goes with the account. A file that is already gone is not a failure; one that
+     * will not go is, and the caller is told: a sealed secret that stayed on the disk must
+     * not be reported as a clean removal. */
+    removeUser(uid) {
+      cache.delete(uid);
+      try { fs.unlinkSync(fileOf(uid)); }
+      catch (e) { if (e.code !== 'ENOENT') throw e; }
+    },
     /** One more line in the connection's log, the oldest dropping out past LOG_MAX. */
     log(uid, id, entry) {
       return api.update(uid, id, r => { r.log = [...r.log, logEntry(entry, now())].slice(-LOG_MAX); });

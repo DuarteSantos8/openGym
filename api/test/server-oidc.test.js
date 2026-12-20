@@ -135,6 +135,28 @@ test('hosted deletion consumes a proof, removes the profile, and never opens a s
   assert.deepEqual(absent, { status: 200, body: { deleted: false }, cookie: null });
 });
 
+test('hosted deletion names what could not be removed, and does not report a clean delete', async t => {
+  const h = await setup(t);
+  await roundTrip(h);
+  const profileId = h.db().users[0].id;
+  const proof = await roundTrip(h, { query: '?mode=delete' });
+  const cookie = cookieNamed(proof.cb, 'gymoidc-delete');
+  assert.ok(cookie);
+
+  // The profile's history file is a directory, so it cannot be unlinked: a file that stayed
+  // on the disk must not be reported as a clean removal.
+  const history = path.join(h.dataDir, `state-${profileId}.json`);
+  fs.mkdirSync(history, { recursive: true });
+
+  const deletion = await h.post('/api/oidc/delete-profile', { subject: 'user-1', confirm: 'delete' }, { cookie });
+  assert.equal(deletion.status, 200);
+  assert.equal(deletion.body.deleted, true, 'the account itself is gone');
+  assert.equal(deletion.body.complete, false, 'but the delete is not reported as a clean one');
+  assert.ok(Array.isArray(deletion.body.left), JSON.stringify(deletion.body));
+  assert.ok(deletion.body.left.includes('their training history'), JSON.stringify(deletion.body.left));
+  assert.equal(h.db().users.length, 0, 'the account is gone');
+});
+
 test('a wrong confirm does not consume the deletion proof', async t => {
   const h = await setup(t);
   await roundTrip(h);

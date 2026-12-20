@@ -249,6 +249,30 @@ test('share log: the directory the server creates is 0700; one that was already 
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('share log: a log that cannot be pruned away is still readable', t => {
+  const root = tmp();
+  const dir = path.join(root, 'share');
+  let now = Date.parse('2026-11-05T10:00:00Z');
+  const log = createShareLog({ dir, now: () => now, keepDays: 30 });
+  log.append('m', { ev: 'grant.create', actor: { kind: 'self', id: 'm', name: 'Lea' } });
+  // The write the prune does goes through a temporary file that is renamed over the log. That
+  // temporary path is a directory now, so the rename cannot happen: the log cannot be pruned
+  // away, while the log itself is still perfectly readable.
+  fs.mkdirSync(path.join(dir, 'm.json.tmp'), { recursive: true });
+  // Forty days later, with nothing written since: the entry is past its age, and the read
+  // has to try to save that away.
+  now += 40 * 86400000;
+  const said = [];
+  const loud = createShareLog({ dir, now: () => now, keepDays: 30, warn: m => said.push(m) });
+  // The read does not fail because the cleanup could not be saved: the records that were
+  // asked for are readable, and only the saving away of what is past its age is lost.
+  const got = loud.list('m');
+  assert.ok(Array.isArray(got.log), 'the log is readable: ' + JSON.stringify(got));
+  assert.equal(got.log.length, 0, 'and the entry past its age is not handed out: ' + JSON.stringify(got));
+  assert.ok(said.some(m => /could not be pruned/.test(m)), 'the failure is said out loud: ' + JSON.stringify(said));
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test('share log: how long it is kept, and a setting that is not a whole number of days', () => {
   assert.equal(shareLogDays(undefined), SHARE_LOG_DAYS_DEFAULT, 'the default is a year');
   assert.equal(shareLogDays(''), SHARE_LOG_DAYS_DEFAULT, 'and an empty setting says nothing');

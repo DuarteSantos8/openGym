@@ -53,6 +53,22 @@ test('the signature verifies, and refuses another body, secret or an old timesta
 
 /* ---------- the store ---------- */
 
+test('the connections of a profile go with it, and a file that will not go is a failure', () => {
+  const dir = tmp();
+  const store = createStore({ dir, key: deriveKey(SECRET) });
+  store.add('u1', { id: 'c1', provider: 'webhook', label: 'x' });
+  assert.equal(fs.existsSync(path.join(dir, 'u-u1.json')), true, 'the connection is on the disk');
+  store.removeUser('u1');
+  assert.equal(fs.existsSync(path.join(dir, 'u-u1.json')), false, 'the connection went with the profile');
+  // A file that is already gone is not a failure.
+  store.removeUser('u1');
+  // A file that will not go is: the path is a directory, so it cannot be unlinked, and a
+  // sealed secret that stayed on the disk must not be reported as a clean removal.
+  fs.mkdirSync(path.join(dir, 'u-u2.json'), { recursive: true });
+  assert.throws(() => store.removeUser('u2'), /EISDIR|EPERM|EACCES/, 'the failure is not swallowed');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('connections are capped on the way in and the log keeps the newest 50', t => {
   const checkPrivate = privateFileCheck(t);
   const dir = tmp();

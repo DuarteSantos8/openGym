@@ -111,15 +111,19 @@ the server did not enforce, and a mistyped setting that turned "keep a year" int
 The code now keeps what the records promise, and the records say what the code
 does. All of the following exited 0:
 
-- API `npm test`: 1,287 passed in 139 files, zero failed and zero skipped. The
+- API `npm test`: 1,290 passed in 139 files, zero failed and zero skipped. The
   new cases are in `api/test/tokens.test.js` (the display settings ride along
   with any readable category, and only with one), `api/test/server-tokens.test.js`
   (a read that the sharing log could not take is tried again, not skipped for the
   day), `api/test/server-account-delete.test.js` (every removal is attempted and
-  the caller is told what is left) and `api/test/trainers-core.test.js` (the age
-  is applied on a read, the directory mode is reported when it is not the one the
-  server would create, and a mistyped `SHARE_LOG_DAYS` falls back to 365 days).
-  Each of them fails against the head the change was written for.
+  the caller is told what is left), `api/test/server-oidc.test.js` (the hosted
+  delete names what could not be removed too), `api/test/integrations.test.js` (a
+  connection file that will not go is a failure, not a quiet skip) and
+  `api/test/trainers-core.test.js` (the age is applied on a read, a log that
+  cannot be pruned away is still readable, the directory mode is reported when it
+  is not the one the server would create, and a mistyped `SHARE_LOG_DAYS` falls
+  back to 365 days). Each of them fails against the head the change was written
+  for.
 - API `node --check server.js && node --check tokens.js && node --check
   share-log.js`: clean.
 - Root `node --test scripts/build-capabilities.test.mjs scripts/main-guard.test.mjs`:
