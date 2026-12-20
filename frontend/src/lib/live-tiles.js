@@ -10,9 +10,9 @@
 import { stripBidi } from './bidi.js'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.js'
-import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
+import { exerciseNameText, fmtNum, fmtVol, unitText } from './format.ts'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.ts'
-import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
+import { viewRow, exUnitTagText, exUnitOf } from './ex-unit.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { elapsedMs } from './workout-pause.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
@@ -159,12 +159,12 @@ export function setValues (S, A, entryIdx, setIdx, keys, opts = {}) {
       switch (k) {
         case 'ex': put(k, exName(e)); break
         case 'setOf': put(k, warm ? t('Warm-up') + ' ' + ((e.sets || []).filter(isWarmupRow).indexOf(s) + 1) : t('Set {0} of {1}', work.indexOf(s) + 1, work.length)); break
-        case 'target': put(k, stripBidi(setLabel(e.id, row, cfg, speedUnitOf(S))) + exUnitTag(S, e.id)); break
+        case 'target': put(k, stripBidi(setLabel(e.id, row, cfg, speedUnitOf(S))) + exUnitTagText(S, e.id)); break
         case 'weight': {
           if (mode !== 'reps') break
           const w = numish(row.w)
-          if (isBw(cfg)) put(k, w > 0 ? `+${fmtNum(w)} ${exUnitOf(S, e.id)}` : t('Body weight'))
-          else if (w != null) put(k, `${fmtNum(w)} ${exUnitOf(S, e.id)}`)
+          if (isBw(cfg)) put(k, w > 0 ? `+${fmtNum(w)} ${unitText(exUnitOf(S, e.id))}` : t('Body weight'))
+          else if (w != null) put(k, `${fmtNum(w)} ${unitText(exUnitOf(S, e.id))}`)
           break
         }
         case 'reps': { const r = numish(row.r); if (mode === 'reps' && r != null) put(k, fmtNum(Math.round(r))); break }

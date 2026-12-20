@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtNum, fmtDate } from '../lib/format.ts'
+import { fmtNum, fmtDate, unitText } from '../lib/format.ts'
 import {
   CARDIO_KINDS, KIND_LABEL, KIND_ICON, GOALS_MAX, GOAL_MAX, STEP, unitsOf, cardioGoalsOf, withCardioGoals,
   cardioWeekTotals, goalValue, shownUnit, toShown, fromShown, suggestedShown,
@@ -19,7 +19,7 @@ import { Button, Row, Section, Segmented, Stepper } from './ui.jsx'
 export function amountText(v, u) {
   if (u === 'min') return t('{0} min', fmtNum(v))
   if (u === 'n') return t('{0} sessions', fmtNum(v))
-  return `${fmtNum(v)} ${u}`
+  return `${fmtNum(v)} ${unitText(u)}`
 }
 /** "45 of 150 min", "2 of 3 sessions", "4.2 of 10 km". */
 export const progressText = (now, goal, u) => (u === 'min' ? t('{0} of {1} min', fmtNum(now), fmtNum(goal)) : t('{0} of {1}', fmtNum(now), amountText(goal, u)))
@@ -59,7 +59,7 @@ function GoalEditor({ S, goals, edit, setEdit, save }) {
     <Segmented value={unit} onChange={un => pick(kind, un)} options={unitsOf(kind).map(v => ({ value: v, label: t(UNIT_LABEL[v]) }))} />
     <div style={{ height: 12 }} />
     <Stepper label={t('Per week')} value={val} min={0} max={toShown(GOAL_MAX[unit], u)} step={STEP[u]} decimal={u === 'km' || u === 'mi'}
-      unit={u === 'min' ? t('min') : u === 'n' ? t('Sessions') : u} ariaLabel={t('Goal')} onChange={v => setEdit({ ...edit, val: v })} />
+      unit={u === 'min' ? t('min') : u === 'n' ? t('Sessions') : unitText(u)} ariaLabel={t('Goal')} onChange={v => setEdit({ ...edit, val: v })} />
     <div style={{ height: 16 }} />
     <Button variant="primary" icon="check" onClick={commit} disabled={!ok}>{at < 0 ? t('Add') : t('Save')}</Button>
     {at > 0 && <><div style={{ height: 8 }} /><Button icon="arrowUp" onClick={first}>{t('Show first')}</Button></>}

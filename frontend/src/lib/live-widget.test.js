@@ -240,3 +240,26 @@ describe('the buttons, from any surface', () => {
     expect(calls).toEqual([['finish']])
   })
 })
+
+describe('live weight units follow the workout language', () => {
+  it('uses кг in the weight tile, the big line and the adjust lists in Russian', async () => {
+    const { _setLangState } = await import('./i18n-core.ts')
+    const { default: ru } = await import('../locales/ru.js')
+    _setLangState('ru', ru, null, null)
+    try {
+      const A = { id: 'w', start: 1, cur: 0, entries: [entry('0289', [set({ w: 80, r: 8 })])] }
+      const St = S(A, { liveWidget: { buttons: { adjust: true } } })
+      expect(T.setValues(St, A, 0, 0, ['weight']).weight).toBe('80 кг')
+      const adj = J.adjustFor(St, A, 0, 0, ['w'])
+      expect(adj.w.t[adj.w.i]).toBe('80 кг')
+      const live = LA.buildLiveActivity(St)
+      expect(live.state.cur.tv.weight).toBe('80 кг')
+      expect(live.state.cur.tv.reps).toBe('8')
+      expect(live.state.cur.adj.w.t[live.state.cur.adj.w.i]).toBe('80 кг')
+      expect(G.glanceView(live.attributes, live.state, 'lock', Date.now()).big).toBe('80 кг × 8')
+      expect(G.shortOf(live.state.cur)).toBe('80×8')
+    } finally {
+      _setLangState('en', {}, null, null)
+    }
+  })
+})

@@ -120,6 +120,9 @@ export const fmtPlate = (n: number): string => formatter(Intl.NumberFormat, date
 // "7'535 kg" — two numbers you can't compare at a glance.
 // "8,055 kg" stays one left-to-right run in Arabic and Persian (lib/bidi.js), so a line of them
 // ("8,055 kg · 78.6 kg") does not run its numbers and units together into "kg · 78.6 kg 8,055".
+/** The unit as the UI language writes it: kg is кг in Russian, lb stays lb. */
+export const unitText = (unit: string): string => t(unit === 'lb' ? 'lb' : unit === 't' ? 't' : unit === 'km' ? 'km' : unit === 'mi' ? 'mi' : unit === 'cm' ? 'cm' : unit === 'in' ? 'in' : unit === 'bpm' ? 'bpm' : unit === 'kcal' ? 'kcal' : unit === 'm' ? 'm' : unit === 'yd' ? 'yd' : unit === 'ft' ? 'ft' : unit === 'km/h' ? 'km/h' : unit === 'mph' ? 'mph' : unit)
+export const fmtUnit = (unit: string): string => unitText(unit === 'lb' ? 'lb' : 'kg')
 export const fmtVol = (v: number, unit: string): string => isoRun(fmtNum(v) + ' ' + unit)
 /** A weight with its unit, "78.6 kg", isolated the same way. */
 export const fmtWeight = (v: number, unit: string): string => isoRun(fmtNum(v) + ' ' + unit)

@@ -591,7 +591,7 @@ function Insights({ S, window: win, compact }) {
   </div>
 }
 const Tile = ({ v, l }) => <div className="ins-tile"><div className="ins-tile-v">{v}</div><div className="ins-tile-l">{l}</div></div>
-const kfmt = n => (n >= 10000 ? Math.round(n / 1000) + 'k' : fmtNum(n))
+const kfmt = n => (n >= 10000 ? Math.round(n / 1000) + t('k') : fmtNum(n))
 
 /* ---------------------------------- a debrief ---------------------------------- */
 

@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, dateLocale } from '../lib/i18n.js'
+import { unitText } from '../lib/format.js'
 import { weightRate, rateCorridor, rateStatus } from '../lib/bodyweight.js'
 import Icon from './Icon.jsx'
 import { Button, NumberField, Segmented } from './ui.jsx'
@@ -21,7 +22,7 @@ const STATUS = {
   off: { text: () => t('Outside your range'), color: 'var(--gold-ink)' },
 }
 
-export const rateText = (rate, unit) => t('Trend {0} a week ({1})', signed(rate.perWeek) + ' ' + unit, signed(rate.pct) + ' %')
+export const rateText = (rate, unit) => t('Trend {0} a week ({1})', signed(rate.perWeek) + ' ' + unitText(unit), signed(rate.pct) + ' %')
 
 export default function WeightRate({ S }) {
   const rate = useMemo(() => weightRate(S.bodyweight), [S.bodyweight])
@@ -44,7 +45,7 @@ function RateGoalSheet({ close }) {
   const [by, setBy] = useState(had?.by || '%')
   const [lo, setLo] = useState(had ? Math.abs(had.dir === 'gain' ? had.min : had.max) : 0.5)
   const [hi, setHi] = useState(had ? Math.abs(had.dir === 'gain' ? had.max : had.min) : 1)
-  const unit = by === 'w' ? S.unit : '%'
+  const unit = by === 'w' ? unitText(S.unit) : '%'
   const save = () => {
     const goal = dir === 'hold' ? { dir, by, lo: 0, hi: hi || 0 } : { dir, by, lo: lo || 0, hi: hi || 0 }
     if (!rateCorridor(goal)) { useUI.getState().toast(t('Enter a range first')); return }
@@ -61,7 +62,7 @@ function RateGoalSheet({ close }) {
       options={[{ value: 'lose', label: t('Lose') }, { value: 'gain', label: t('Gain') }, { value: 'hold', label: t('Hold') }]} />
     <div style={{ height: 10 }} />
     <Segmented value={by} onChange={setBy}
-      options={[{ value: '%', label: t('% of body weight') }, { value: 'w', label: S.unit }]} />
+      options={[{ value: '%', label: t('% of body weight') }, { value: 'w', label: unitText(S.unit) }]} />
     <div className="rate-range">
       {dir === 'hold'
         ? <label className="measure-field"><span>{t('Within ±')}</span>
