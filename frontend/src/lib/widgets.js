@@ -111,7 +111,7 @@ function activeOf (S) {
 
 const round1 = n => Math.round(n * 10) / 10
 // 12400 → "12.4k", 980 → "980": a widget has room for four or five characters.
-const compact = n => (n >= 10000 ? fmtNum(round1(n / 1000)) + 'k' : fmtNum(Math.round(n)))
+const compact = n => (n >= 10000 ? fmtNum(round1(n / 1000)) + t('k') : fmtNum(Math.round(n)))
 
 function streakOf (S, today) {
   let info

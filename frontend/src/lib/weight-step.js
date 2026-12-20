@@ -6,7 +6,7 @@
 // "Apply to all exercises" clears those so the whole plan follows the one picked here.
 import { setProfileSteps } from './exercises.ts'
 import { modeOf } from './history.ts'
-import { fmtPlate } from './format.ts'
+import { fmtPlate, unitText } from './format.ts'
 
 export const STEPS = {
   kg: [0.1, 0.25, 0.5, 1, 1.25, 2, 2.5, 5],
@@ -14,7 +14,7 @@ export const STEPS = {
 }
 
 /** '0.25 kg': a step as a label, with all the places it has (fmtNum would print 0.3). */
-export const fmtStepLabel = (v, unit) => fmtPlate(v) + ' ' + (unit === 'lb' ? 'lb' : 'kg')
+export const fmtStepLabel = (v, unit) => fmtPlate(v) + ' ' + unitText(unit === 'lb' ? 'lb' : 'kg')
 
 const unitOf = S => (S?.unit === 'lb' ? 'lb' : 'kg')
 

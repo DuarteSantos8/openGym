@@ -8,11 +8,11 @@
 // time, as before. Which one a cardio exercise is logged by is the profile's choice per exercise,
 // S.cardioBy[exId] = 'distance' (absent: speed).
 import { KMH_PER_MPH, speedUnitOf } from './speed.js'
-import { fmtNum } from './format.ts'
+import { fmtNum, unitText } from './format.ts'
 
 /** The distance unit on screen: miles with an mph profile, kilometres otherwise. */
 export const distUnitOf = S => (speedUnitOf(S) === 'mph' ? 'mi' : 'km')
-export const distLabel = unit => (unit === 'mi' ? 'mi' : 'km')
+export const distLabel = unit => unitText(unit === 'mi' ? 'mi' : 'km')
 
 /** Whether this exercise's cardio sets are logged by distance. */
 export const byDistance = (S, exId) => !!(S?.cardioBy && S.cardioBy[exId] === 'distance')

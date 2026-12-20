@@ -29,9 +29,9 @@ const compact = n => {
  * (kg profiles), a compact number of pounds past ten thousand (lb profiles).
  */
 export function volumeParts(volume, unit) {
-  if (unit === 'lb') return volume >= 10000 ? { value: compact(volume), unit: 'lb' } : { value: nf(volume), unit: 'lb' }
-  if (volume >= 1000) { const tn_ = volume / 1000; return { value: nf(tn_, tn_ < 100 ? 1 : 0), unit: 't' } }
-  return { value: nf(volume), unit: 'kg' }
+  if (unit === 'lb') return volume >= 10000 ? { value: compact(volume), unit: t('lb') } : { value: nf(volume), unit: t('lb') }
+  if (volume >= 1000) { const tn_ = volume / 1000; return { value: nf(tn_, tn_ < 100 ? 1 : 0), unit: t('t') } }
+  return { value: nf(volume), unit: t('kg') }
 }
 export const hoursOf = ms => { const h = ms / 3600000; return h < 10 ? Math.round(h * 10) / 10 : Math.round(h) }
 
