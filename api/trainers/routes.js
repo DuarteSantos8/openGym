@@ -10,7 +10,7 @@ import { currentConsent, consentCurrent } from '../consent.js';
 const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, n) : '');
 const idOf = v => (typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
 
-export function trainerRoutes({ json, readBody, readSession, requireAdmin, userById, isAdmin, audit, addressOf, org, perms, log, budgets, codeGuard, on, origin, appUrl = origin, notify, nutrition }) {
+export function trainerRoutes({ json, readBody, readSession, requireAdmin, userById, isAdmin, audit, addressOf, org, perms, log, budgets, codeGuard, on, origin, appUrl = origin, notify, nutrition, refuse = () => null }) {
   // `origin` names this server (the export says where it came from); `appUrl` is the app's own
   // address, BASE_PATH included (server.js WEB_APP), for a link someone opens.
   // Everything below runs only with TRAINERS on and a session; refusals the store throws are the caller's to read.
@@ -148,6 +148,8 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     }),
 
     'POST /api/sharing/connect': guard('sharing.write', async (req, res, user) => {
+      // The age policy (server.js youngProfile): 13 to 15 starts no connection with a trainer or gym.
+      const no = refuse(user); if (no) return json(res, 403, no);
       const body = await readBody(req);
       const pre = normalizeCode(body.code) ? org.findCode(body.code) : null;
       // A gym's join code: a membership and the lead row, agreed to under the lead text.
@@ -178,6 +180,7 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     }),
 
     'POST /api/sharing/update': guard('sharing.write', async (req, res, user) => {
+      const no = refuse(user); if (no) return json(res, 403, no);
       const body = await readBody(req);
       if (!consentBody(res, body.consent)) return;
       const out = org.updateScopes(user.id, idOf(body.id), body.scopes, body.lang);
@@ -341,5 +344,5 @@ export function trainerRoutes({ json, readBody, readSession, requireAdmin, userB
     })
   };
   // The dashboard's routes (dashboard-routes.js) share the helpers above.
-  return { routes, helpers: { guard, nameOf, person, self, gymCard, pausedWhy, consentBody, lookupCode, lapseSuggestions, offerPrivate, trainerLeaves, trainerReturns, text, idOf } };
+  return { routes, helpers: { refuse, guard, nameOf, person, self, gymCard, pausedWhy, consentBody, lookupCode, lapseSuggestions, offerPrivate, trainerLeaves, trainerReturns, text, idOf } };
 }

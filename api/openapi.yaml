@@ -1064,6 +1064,7 @@ paths:
                   tokens: { type: array, items: { $ref: '#/components/schemas/ApiToken' } }
         '400': { description: 'Nothing granted (`nothing-granted`) or bad `days` (`bad-days`).' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '409': { description: 'Ten tokens already (`too-many`).' }
   /api/tokens/revoke:
     post:
@@ -1152,6 +1153,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CalendarFeed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '409': { description: The profile has as many tokens as it may hold. }
   /api/calendar/revoke:
     post:
@@ -1220,6 +1222,7 @@ paths:
             application/json:
               schema: { type: object, properties: { address: { $ref: '#/components/schemas/InboxAddress' } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '404': { description: Activity uploads are off on this server. }
         '409': { description: The profile has as many tokens as it may hold. }
         '503': { description: The server secret is missing, so the address cannot be sealed. }
@@ -2105,7 +2108,15 @@ paths:
                   cid: { type: string, description: 'One-shot challenge id for /api/account/passkeys/verify.' }
                   options: { $ref: '#/components/schemas/WebAuthnRegistrationOptions' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
+        '403':
+          description: >-
+            No acceptable proof that the owner is here (see ProofRefused: `passkey-required`,
+            `passkey`, `current-required`, `current-wrong`), or `age`: the profile's synced
+            age range is 13 to 15 (see AgeRefused).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "confirm with your passkey first", code: "passkey-required" }
         '409': { $ref: '#/components/responses/PasskeyLimit' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
@@ -2226,7 +2237,15 @@ paths:
                   expires: { type: number, description: Expiry (ms). }
               example: { code: "K7WQ-2MZP-4HXA", expires: 1790000000000 }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
+        '403':
+          description: >-
+            No acceptable proof that the owner is here (see ProofRefused: `passkey-required`,
+            `passkey`, `current-required`, `current-wrong`), or `age`: the profile's synced
+            age range is 13 to 15 (see AgeRefused).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "confirm with your passkey first", code: "passkey-required" }
         '409': { $ref: '#/components/responses/PasskeyLimit' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
@@ -3450,6 +3469,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '404': { $ref: '#/components/responses/IntegrationsOff' }
         '409':
           description: 'Too many connections of this kind (`code`: `too-many`).'
@@ -3488,6 +3508,7 @@ paths:
                 properties:
                   connection: { $ref: '#/components/schemas/IntegrationConnection' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '404': { $ref: '#/components/responses/IntegrationsOff' }
         '429': { $ref: '#/components/responses/IntegrationsSlowDown' }
 
@@ -3595,7 +3616,7 @@ paths:
           required: true
           schema: { type: string, enum: [strava] }
       responses:
-        '302': { description: To the service, or back to the app with `intg` and `error`. }
+        '302': { description: 'To the service, or back to the app with `intg` and `error` (`age` for a profile whose synced age range is 13 to 15).' }
   /api/integrations/oauth/callback:
     get:
       tags: [integrations]
@@ -4224,6 +4245,7 @@ paths:
       responses:
         '200': { description: '`redirect`: back to the assistant with a one-time code.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
   /api/oauth/deny:
     post:
       tags: [mcp]
@@ -4348,6 +4370,7 @@ paths:
             application/json:
               schema: { type: object }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '404':
           description: Not found, or `trainers-off`.
           content:
@@ -4418,6 +4441,7 @@ paths:
             application/json:
               schema: { type: object }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AgeRefused' }
         '404':
           description: Not found, or `trainers-off`.
           content:
@@ -5148,7 +5172,7 @@ paths:
               schema: { type: object }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
-          description: Not allowed at this level, or the connection ended (`not-shared`).
+          description: Not allowed at this level, the connection ended (`not-shared`), or `age` when accepting an offer to stay connected with a 13 to 15 age range (see AgeRefused).
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -5489,6 +5513,16 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example: { error: "forbidden" }
+    AgeRefused:
+      description: >-
+        `age`: the profile's own devices synced the age range 13 to 15 (`ageBand: young` in its
+        state), and nothing new that reaches into or out of the profile is made for it: no API
+        token, assistant connector, calendar or upload address, device link, passkey, integration
+        or trainer connection. What exists can still be listed, paused and ended.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: "this needs someone aged 16 or older", code: "age" }
     SharingOff:
       description: >-
         The community library is off on this server (`sharing-off`, `LIBRARY` unset), or the

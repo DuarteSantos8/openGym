@@ -69,6 +69,7 @@ test('axe: signed-out sign-in and profile creation form', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue without account', exact: true })).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Create new profile', exact: true }).click()
+  await page.getByRole('button', { name: '18 or older', exact: true }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Create your profile', exact: true })).toBeVisible()
   await expectAccessible(page)

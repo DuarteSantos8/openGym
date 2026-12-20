@@ -162,7 +162,9 @@ export function directory(ctx) {
   const net = new Set([])
   return CATEGORIES.map(cat => ({
     ...cat,
-    cards: CARDS.filter(c => c.cat === cat.id && !net.has(c.id) && !(CARD_MODULE[c.id] && ctx.mod && !ctx.mod(CARD_MODULE[c.id]))).map(c => ({ ...c, state: cardState(c.id, ctx) })).filter(c => c.state),
+    cards: CARDS.filter(c => c.cat === cat.id && !net.has(c.id) && !(CARD_MODULE[c.id] && ctx.mod && !ctx.mod(CARD_MODULE[c.id]))).map(c => ({ ...c, state: cardState(c.id, ctx) }))
+      // `young` (13 to 15, lib/age-policy.js): no account, so nothing that only works with one.
+      .filter(c => c.state && !(ctx.young && c.state.status === 'server')),
   })).filter(cat => cat.cards.length)
 }
 

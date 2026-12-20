@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   readSession, sessionsFor, stallCount, nextPrescription, applyPrescription, plannedOf, planChanged,
-  policyFor, defaultIncrement, weightIncrement, epley1RM, deloadTarget1RM,
+  policyFor, defaultIncrement, weightIncrement, stepWeight, addStep, epley1RM, deloadTarget1RM,
   deloadFactorOf, DELOAD_FACTOR, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS
 } from './progression.js'
 import { entryExcluded } from './history.js'
@@ -1124,6 +1124,24 @@ describe('drop-sets and rest-pause sets in progression', () => {
 })
 
 describe('a weight off the increment grid keeps its offset when it goes up (issue #175)', () => {
+  it('keeps a fractional starting load when stepping or prescribing a whole increment', () => {
+    const up = stepWeight(62.25, 5, 1)
+    expect(up).toBe(67.25)
+    expect(stepWeight(up, 5, -1)).toBe(62.25)
+    const cfg = { id: LIFT, sets: 3, reps: 5, weight: 62.25, prog: 'linear', inc: 5 }
+    expect(nextPrescription(hist(LIFT, [[62.25, 5, 5, 5]], cfg), cfg).weight).toBe(67.25)
+  })
+  it('keeps a quarter offset when the stored load carries float residue', () => {
+    // 23 × 0.05 is 1.1500000000000001 and 7 × 0.05 is 0.35000000000000003: both still sit on
+    // the 0.05 grid that quarter plates and tenths make.
+    expect(addStep(23 * 0.05, 0.1, 2.5)).toBe(1.25)
+    expect(addStep(7 * 0.05, 0.1, 2.5)).toBe(0.45)
+  })
+  it('can undo a tenths increment from a quarter-plate starting load', () => {
+    const up = stepWeight(62.25, 0.3, 1)
+    expect(up).toBe(62.55)
+    expect(stepWeight(up, 0.3, -1)).toBe(62.25)
+  })
   it('adds the step instead of snapping the sum to the grid', () => {
     // A sled logged as its own 167 lb plus plates: 397 with a 10 lb step goes to 407, not 410.
     const lin = { id: LIFT, sets: 3, reps: 5, weight: 397, prog: 'linear', inc: 10 }

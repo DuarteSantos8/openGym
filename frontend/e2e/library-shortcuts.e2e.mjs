@@ -17,7 +17,7 @@ test.beforeEach(async ({ page, context }) => {
 async function setPreferences(page, preferences = {}) {
   await seedOnNextLoad(page, preferences => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-    Object.assign(state, preferences, { seasonal: { halloween: 'off', christmas: 'off' } })
+    Object.assign(state, preferences, { langAuto: false, seasonal: { halloween: 'off', christmas: 'off' } })
     localStorage.setItem('gym_state_v1', JSON.stringify(state))
   }, preferences)
   // Let guest boot requests settle before replacing the document (WebKit reports aborts).

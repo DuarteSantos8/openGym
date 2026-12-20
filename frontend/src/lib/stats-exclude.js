@@ -69,7 +69,10 @@ export function statsWorkouts(workouts, ids) {
     const next = { ...w }
     if (entriesOut) {
       next.entries = left
-      if (Number.isFinite(w.vol)) next.vol = workoutVolume({ entries: left })
+      // A volume saved as text (an old backup) is a number too: it has to go, or a row left empty
+      // reads as a volume summary (history.js volumeSummary) and the statistics count what was
+      // taken out. The same test as units.js convSession uses for a usable saved volume.
+      if (w.vol != null && w.vol !== '' && Number.isFinite(Number(w.vol))) next.vol = workoutVolume({ entries: left })
     }
     if (prsOut) next.prs = prs
     return next

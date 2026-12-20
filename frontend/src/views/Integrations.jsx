@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { useAgeBand } from '../lib/use-age-band.js'
+import { canHaveAccount } from '../lib/age-policy.js'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -108,6 +110,7 @@ export default function IntegrationsPage() {
   const offered = config?.integrations?.providers || []
   const server = useServerIntegrations(!!user && !DEMO && offered.length > 0)
   const S = useStore(s => s.S)
+  const ageBand = useAgeBand()
   const webdav = useWebdavConfig()
   const nutrition = useNutritionLink()
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
@@ -123,6 +126,7 @@ export default function IntegrationsPage() {
     webdav, tokens, calendar, nutrition, uploads, inbox, inboxUnreadable: (inboxStatus.unreadable || []).length,
     user, demo: DEMO, admin: !!user?.admin, server: server.data, offered,
     mod: id => isOn(S, id),
+    young: !canHaveAccount(ageBand),
   }
   const dir = directory(ctx)
   const [category, setCategory] = useState('all')

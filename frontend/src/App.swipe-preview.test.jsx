@@ -33,6 +33,7 @@ beforeEach(async () => {
   originalS = useStore.getState().S
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)) })
   localStorage.setItem('gym_guest', '1')   // a guest: the app itself, no sign-in screen
+  useStore.setState({ ageDevice: 'adult' })   // the age question answered on this device (lib/age-policy.js)
   window.location.hash = '#/settings'
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   scrolls = []

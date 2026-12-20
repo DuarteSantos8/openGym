@@ -37,7 +37,7 @@ const MESSAGES = {
 
 export function inboxRoutes({
   on, store, db, userById, json, readBody, readSession, audit, auditFail, saveDb, tooMany, writes,
-  key, origin, logToken = () => {}, wrongAccount = () => false,
+  key, origin, logToken = () => {}, wrongAccount = () => false, refuse = () => null,
 }) {
   if (!on) return {};
   const base = String(origin).replace(/\/$/, '') + '/api/inbox/upload';
@@ -108,6 +108,8 @@ export function inboxRoutes({
     // Makes the address, or with `renew: true` a new one that ends the old. Asked again without
     // renew, the address there is stays.
     'POST /api/inbox/address': session(async (req, res, user) => {
+      // The age policy (server.js youngProfile): 13 to 15 gets no upload address.
+      const no = refuse(user); if (no) return json(res, 403, no);
       const body = await readBody(req);
       const cur = rowOf(user.id);
       if (cur && cur.sv === (user.sv || 0) && body.renew !== true) return json(res, 200, { address: view(user) });

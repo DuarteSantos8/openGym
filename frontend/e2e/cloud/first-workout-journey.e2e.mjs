@@ -1,7 +1,7 @@
 // Cloud-project variant of the first-workout journey (Phase C1):
 // sign in with synthetic user -> log & save workout -> open NEW browser context ->
 // sign in again & assert synced workout values -> sign out & confirm no data is visible.
-import { expect } from '../fixtures.mjs'
+import { expect, answerAge } from '../fixtures.mjs'
 import { test as base, mediaSafeOptions, stubCatalogueMedia } from '../media-safe-fixtures.mjs'
 import { linkedApi } from './linked-fixture.mjs'
 import { pretendProject } from './pretend-project.mjs'
@@ -9,13 +9,32 @@ import { pretendProject } from './pretend-project.mjs'
 const test = base.extend(linkedApi)
 test.use(mediaSafeOptions)
 
-const signIn = async page => {
+// "Sign in or create account" asks the age range every time (views/Login.jsx createGo), whatever
+// this device answered before: answered here as 18 or older, the way to the hosted sign-in.
+const answerFirstScreen = async page => {
+  await expect(page.getByRole('heading', { name: 'How old are you?' })).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: '18 or older' }).click()
+}
+// Into the app as Sam. A profile made just now on the app's server has no age range of its own yet:
+// the first screen's answer stays on this device (src/lib/age-policy.js), so the app asks once
+// more, for the account. It may ask a moment after Home shows (once boot has pulled), hence the wait.
+const inApp = async (page, timeout = 20_000) => {
+  const hi = page.getByRole('heading', { name: 'Hi Sam' })
+  const asked = page.getByRole('heading', { name: 'How old are you?' })
+  await expect(hi.or(asked)).toBeVisible({ timeout })
+  await asked.waitFor({ timeout: 3000 }).catch(() => {})
+  if (await asked.isVisible()) await page.getByRole('button', { name: '18 or older' }).click()
+  await expect(hi).toBeVisible({ timeout })
+}
+const signIn = async (page, returning = false) => {
   await page.fill('input[name="email"]', 'sam@example.com')
   await page.fill('input[name="password"]', 'right-password')
   await page.click('[data-submit]')
   await expect(page.locator('.iv-acct')).toHaveAttribute('data-mode', 'account')
   await page.click('[data-continue]')
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+  // On the second device a temporary age prompt disappears as the saved profile arrives.
+  if (returning) await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  else await inApp(page)
 }
 
 // Tour is not under test here. Mark it seen before either context boots so its delayed
@@ -32,6 +51,7 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
 
   // 1. Sign in as synthetic cloud user Sam
   await page.getByRole('button', { name: 'Sign in or create account' }).click()
+  await answerFirstScreen(page)
   await signIn(page)
   const initial = await page.request.get('/api/data')
   expect(initial.ok()).toBe(true)
@@ -106,13 +126,15 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
     })
     // The last matching context route runs first, ahead of the localhost allowlist.
     assertMediaSafe = await stubCatalogueMedia(secondContext)
+    await answerAge(secondContext)   // the other device answered the age question as well
     const secondPage = await secondContext.newPage()
     secondPage.on('pageerror', e => pageErrors.push(e.message))
     await enterCloud(secondPage)
 
     expect((await secondPage.request.get('/api/me')).status()).toBe(401)
     await secondPage.getByRole('button', { name: 'Sign in or create account' }).click()
-    await signIn(secondPage)
+    await answerFirstScreen(secondPage)
+    await signIn(secondPage, true)
 
     // Verify synced workout in History with real values
     await secondPage.evaluate(() => { location.hash = '#/history' })
@@ -124,7 +146,8 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
     await expect(detail).toContainText('82.5×5')
     await expect(detail).toContainText('87.5×5')
     // The detail sheet owns a browser-history entry. Spend that entry before leaving History.
-    await secondPage.goBack()
+    await expect.poll(() => secondPage.evaluate(() => history.state?.openGymSheet)).toBe(true)
+    await secondPage.evaluate(() => history.back())
     await expect(detail).toHaveCount(0)
 
     // Verify Progress updated from synced workout

@@ -2,16 +2,38 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-19 · IronVane gap closure
+
+See the [release report](../release/FINAL_RELEASE_REPORT.md) and [verification matrix](../release/TEST_MATRIX.md). Local fixes cover legacy workout volume on unit changes, fractional progression, estimated max fallback, desktop Progress, crawler behavior, audited development locks and concurrent test previews. Use the locked toolchain. No schema, provider or billing changes. Hosted isolation, restore, physical devices, rights, legal and publication gates remain open. Recheck overlapping Overview CSS and the Coach branch's MCP lock before integration. A summary row (no entries, a saved volume, `volumeOnly`) keeps its number through unit switches, backups, server conflict snapshots and cards; older clients still show it as 0, so ship the frontend before importing legacy backups.
+
+### 2026-12-19 · Cloud sign-in focus
+
+Fixed the first-input race in Account. The step heading receives focus before paint so it can’t interrupt someone already typing. The regression test selects the email field immediately and checks that switching to sign-up still focuses its heading. Keep the existing browser timeouts and focus checks.
+
+The guest transfer test now checks the uploaded file against its saved hash before reloading. The server can receive workout metadata while the photo is still queued.
+
 ### 2026-12-18 · Rep Buddy live camera
 
 Implemented on `next/rep-buddy-live`. Tools → Rep Buddy → Live camera uses the bundled pose engine. See [Rep Buddy](REP-BUDDY.md) for setup, optional workout logging and physical-device checks still needed.
+### KineLab replay browser validation
+
+The synthetic camera test uses 480p, the Lite model and adaptive precision. Independent movement-only and video replay cases each keep the original 90-second limit. In the #314 browser trace, the saved clip had 20 frames and playback advanced after the original 90-second test expired.
+
 ### 2026-12-18 · Concurrent Stripe webhooks
+
+The pending reservation confirmation migration now removes table-wide UPDATE before granting changes to the expiry column. The SQL tests check that the service cannot change either reservation identifier. Check migration history on each target first. If the original version already ran, reconcile its grants separately because reapplying an edited file cannot update an applied migration.
+
+The same migration supplies the service permissions needed by the profile, billing and webhook handlers on new projects without automatic table grants. The local RLS runner exercises both sets of defaults. On installations where this version is already recorded, check effective permissions before any targeted repair. Keep browser grants unchanged.
 
 Follow-up to #313 on `fix/webhook-lease-confirmation` — webhook inserts reserve the account only through the acquisition deadline. Only a confirmed reservation gets the full lease. Apply migration 20261218151000 before deploying the webhook. It checks expiry after locking the row and grants the service role permission to update only the expiry column. Verify staging can update `billing_operations.expires_at` and repeat the hosted payment checks. No change to client permissions or payment settings.
 
 Follow-up to #312 on `fix/stripe-webhook-deadline` — retries recheck lease expiry and share a single acquisition deadline. If an insert times out, cleanup targets only this request's lock. This follow-up has been tested locally. The staging result below covers the original fix.
 
 Webhooks now wait briefly for the account billing lock and read the current subscription after acquiring it. A persistent conflict still returns HTTP 503 for automatic retry. On isolated staging, both delayed-payment outcomes passed with 11 first-attempt deliveries and no manual resends. The two test sessions enabled ACH individually. Keep the default payment settings unchanged. Only the staging `stripe-webhook` function was updated.
+
+### 2026-12-18 · IronVane muscle dashboard visual update
+
+Implemented on `next/premium-muscle-dashboard`. Open `#/stats?focus=weekly-muscle`. Chart rows select and clear muscles, recovery details precede the ETA list, and the Progress viewer uses camera-relative studio lighting. Exercise selection and extension views keep their existing lighting. No changes to saved data or recovery calculations. Verify touch rotation and contrast on physical phones before release.
 
 ### 2026-12-17 · Rep Buddy video review
 

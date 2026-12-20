@@ -318,7 +318,8 @@ The page head also loads analytics (lines 10 and 32-33): a preconnect to
 > or delete. A guest profile lives in its browser, so clearing that browser's data
 > removes it.
 >
-> openGym is not directed at children under 13.
+> openGym is for people 13 and older. Accounts, sync and the Coach start at 16, and
+> paid plans at 18. Under 16 the app works only on the device and sends nothing to us.
 >
 > This website
 >
@@ -356,12 +357,11 @@ The page head also loads analytics (lines 10 and 32-33): a preconnect to
 >   integrations above that you switch on yourself. Switching one on is your
 >   explicit consent for exactly that (Art. 9(2)(a) GDPR), and switching it off
 >   withdraws it. Nothing of it reaches us.
-> - Age. openGym is meant for people aged 13 and over. We do not knowingly collect
->   data from children, and the app itself collects nothing for us at any age. If
->   you are under 16 in the EU (or under the age your country sets), ask a parent
->   before you use a server you do not run yourself or connect online services
->   such as an AI provider. If you think a child sent us data, write to us and we
->   delete it.
+> - Age. openGym is for people 13 and older. Accounts, sync and the Coach start at
+>   16, and paid plans at 18. Under 16 the app works only on the device and sends
+>   nothing to us. The app asks once for an age range and keeps only the range
+>   (13 to 15, 16 or 17, 18 or older), never a birth date; under 13 it stops and
+>   stores nothing. If you think a child sent us data, write to us and we delete it.
 > - Your rights. You can ask what we hold about you, have it corrected or deleted,
 >   restrict or object to its processing, and get a copy to take elsewhere. For
 >   anything on your openGym server, ask whoever runs it. Anything we hold
@@ -435,6 +435,12 @@ The page head also loads analytics (lines 10 and 32-33): a preconnect to
   marked "owner to confirm". These are operational facts no code in this
   repository can prove. They are kept because dropping them would remove real
   disclosures, not because they were verified.
+- Age rewritten to the owner's decision (2026-12): the app is for 13 and older,
+  accounts, sync and the Coach start at 16, paid plans at 18, and under 16 the app
+  works only on the device. The app now asks for the age range and enforces these
+  lines itself (frontend `lib/age-policy.js`), so the page states rules the code
+  keeps rather than asking a parent to step in. The 1a text above is the page in
+  force and is quoted unchanged.
 
 ### 1d. Unresolved legal questions
 
@@ -458,9 +464,13 @@ The page head also loads analytics (lines 10 and 32-33): a preconnect to
 6. OIDC: the identity provider sees each sign-in. Should the page name what the
    provider receives (beyond the sign-in itself), and does that need the
    provider's terms linked per server?
-7. Age threshold: the page keeps 13, with a parental note under 16 in the EU.
-   Still the intended line, given accounts now live on servers the owner does
-   not control?
+7. Age threshold. Decided by the owner (2026-12): 13 to use the app, 16 for
+   accounts, sync and the Coach, 18 for paid plans; under 16 the app works only on
+   the device. The age is self-declared and only the range is kept. Counsel must
+   still confirm these thresholds for each launch country (the GDPR lets member
+   states set the digital consent age between 13 and 16, and other countries set
+   their own), whether a self-declared range is enough there, and whether a server
+   the owner does not run needs its own wording.
 8. Retention: the page promises conversations are deleted when no longer useful
    but names no periods for Umami counts, server logs or the activity log
    defaults (90 days or 5000 events). Should it?

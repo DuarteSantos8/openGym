@@ -18,7 +18,7 @@ $$;
 
 grant usage on schema public, auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
--- Supabase grants everything in `public` to its roles by default; the migrations must be the
--- ones to take it back, so the shim grants it too.
+-- Model a project with broad defaults. The local runner also tests a second
+-- database without automatic table grants.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

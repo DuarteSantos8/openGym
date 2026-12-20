@@ -180,6 +180,14 @@ test('SPA fallback and asset 404 carry HSTS over https', async () => {
   assert.equal(res.headers.get('x-frame-options'), 'DENY')
 })
 
+test('the web build has crawler rules instead of returning the app HTML for robots.txt', () => {
+  const rules = readFileSync(new URL('../../frontend/public/robots.txt', import.meta.url), 'utf8')
+  assert.match(rules, /^User-agent: \*$/m)
+  assert.match(rules, /^Disallow: \/api\/$/m)
+  assert.match(rules, /^Disallow: \/mcp$/m)
+  assert.doesNotMatch(rules, /^Disallow: \/$/m)
+})
+
 test('_headers HSTS stays in sync with the router (asset hits bypass the Worker)', () => {
   // _headers does not cover Worker/proxied responses and the router does
   // not cover platform-served asset hits, so the two HSTS values must
@@ -189,6 +197,20 @@ test('_headers HSTS stays in sync with the router (asset hits bypass the Worker)
   assert.doesNotMatch(headers, /Strict-Transport-Security:[^\n]*preload/)
 })
 
+
+test('Worker aliases keep static and fallback pages out of search without hiding the custom domain', async () => {
+  const { env, fetchImpl } = rig()
+  for (const host of ['ironvane-staging', 'ironvane-preview']) {
+    for (const path of ['/', '/index.html', '/plan']) {
+      const res = await handle(new Request(`https://${host}.sorensadr.workers.dev${path}`), env, fetchImpl)
+      assert.equal(res.headers.get('x-robots-tag'), 'noindex')
+    }
+  }
+  const live = await handle(new Request('https://ironvane.sorensadr.com/plan'), env, fetchImpl)
+  assert.equal(live.headers.has('x-robots-tag'), false)
+  const headers = readFileSync(new URL('../../frontend/public/_headers', import.meta.url), 'utf8')
+  assert.match(headers, /^https:\/\/:version\.:subdomain\.workers\.dev\/\*\r?\n +X-Robots-Tag: noindex$/m)
+})
 
 test('root, explicit index and deep links serve the real SPA shell', async () => {
   const { env, fetchImpl } = rig()

@@ -182,3 +182,17 @@ test('Send test checks the sign-in without posting an activity', async () => {
   assert.equal(r.ok, true);
   assert.equal(s.activities.length, 0);
 });
+
+test('cookie-free callback checks the state owner before exchange and before storing', async () => {
+  for (const restrictDuringExchange of [false, true]) {
+    const { h, s } = hub();
+    const state = stateOf(h.oauthStart('u1', 'strava', 'https://gym.example.com/callback'));
+    const refuse = ({ id }) => {
+      assert.equal(id, 'u1');
+      return !restrictDuringExchange || s.calls.length > 0;
+    };
+    await assert.rejects(h.oauthFinish({ state, code: 'good', scope: 'activity:write' }, null, refuse), e => e.code === 'age');
+    assert.equal(s.calls.length, restrictDuringExchange ? 1 : 0);
+    assert.equal(h.describe('u1').connections.length, 0);
+  }
+});

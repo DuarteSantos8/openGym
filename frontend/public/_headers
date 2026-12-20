@@ -17,6 +17,9 @@
   Referrer-Policy: same-origin
   Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-OUK6dHvh5Q1gdM6i79uVScdmnlIShIbs7qM60Q5tsxc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 
+https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
+
 /index.html
   Cache-Control: no-cache, must-revalidate
 

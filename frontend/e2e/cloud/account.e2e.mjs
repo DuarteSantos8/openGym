@@ -1,8 +1,9 @@
 // The Cloud edition's account screen, end to end, in the cloud build (ADR 0008, 0013), against
 // a pretend project (./pretend-project.mjs). Every step is scanned with axe, and the shared
 // fixture fails the test if any request leaves this machine.
+import { createHash } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
-import { test as base, expect, workout, enterAsGuest, seedOnNextLoad } from '../fixtures.mjs'
+import { test as base, expect, workout, enterAsGuest, seedOnNextLoad, answerAge } from '../fixtures.mjs'
 import { linkedApi } from './linked-fixture.mjs'
 import { pretendProject, PROJECT } from './pretend-project.mjs'
 
@@ -15,6 +16,23 @@ async function serious(page) {
 }
 const open = async (page, hash = '#/account') => { await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('/' + hash); await expect(page.locator('.iv-acct')).toBeVisible({ timeout: 15_000 }) }
 const mode = page => page.locator('.iv-acct')
+// "Sign in or create account" asks the age range every time (views/Login.jsx createGo), whatever
+// this device answered before: answered here as 18 or older, the way to the hosted sign-in.
+const answerFirstScreen = async page => {
+  await expect(page.getByRole('heading', { name: 'How old are you?' })).toBeVisible({ timeout: 15_000 })
+  await page.getByRole('button', { name: '18 or older' }).click()
+}
+// Into the app as Sam. A profile made just now on the app's server has no age range of its own yet:
+// the first screen's answer stays on this device (src/lib/age-policy.js), so the app asks once
+// more, for the account. It may ask a moment after Home shows (once boot has pulled), hence the wait.
+const inApp = async (page, timeout = 20_000) => {
+  const hi = page.getByRole('heading', { name: 'Hi Sam' })
+  const asked = page.getByRole('heading', { name: 'How old are you?' })
+  await expect(hi.or(asked)).toBeVisible({ timeout })
+  await asked.waitFor({ timeout: 3000 }).catch(() => {})
+  if (await asked.isVisible()) await page.getByRole('button', { name: '18 or older' }).click()
+  await expect(hi).toBeVisible({ timeout })
+}
 const signIn = async (page, password = 'right-password') => {
   await page.fill('input[name="email"]', 'sam@example.com')
   await page.fill('input[name="password"]', password)
@@ -173,6 +191,7 @@ test('the first screen offers the account and this device; signed in, Continue g
   expect(await serious(page)).toEqual([])
 
   await account.click()
+  await answerFirstScreen(page)
   await expect(mode(page)).toHaveAttribute('data-mode', 'signin')
   // Not signing in after all: back to the first screen, where this device is offered. (An app
   // installed to the home screen has no browser back to do this with.)
@@ -181,6 +200,7 @@ test('the first screen offers the account and this device; signed in, Continue g
   // Back went back: the account is not left behind in the history to be reopened by the next back.
   expect(await page.evaluate(() => [location.hash.replace(/^#\/?/, ''), history.state?.idx ?? 0])).toEqual(['', 0])
   await account.click()
+  await answerFirstScreen(page)
   await expect(mode(page)).toHaveAttribute('data-mode', 'signin')
   expect(await serious(page)).toEqual([])
   await signIn(page)
@@ -233,7 +253,7 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
     await signIn(p)
     await expect(mode(p)).toHaveAttribute('data-mode', 'account')
     await p.click('[data-continue]')
-    await expect(p.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+    await inApp(p)
   }
 
   test.setTimeout(90_000)
@@ -289,12 +309,17 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
   await writer.close()
   expect(unexpected).toEqual([])
   await link(page)
+  // The workout can reach the server before its photo. Reloading then can interrupt
+  // WebKit's media check. Verify both the reference and the uploaded bytes first.
+  const hash = tenth.media[0].hash
   await expect.poll(async () => {
     const response = await page.request.get('/api/data')
     expect(response.ok()).toBe(true)
     const saved = (await response.json()).state?.workouts || []
-    return { ids: saved.map(w => w.id).sort(), photo: saved.find(w => w.id === tenth.id)?.media?.[0]?.hash }
-  }, { timeout: 15_000 }).toEqual({ ids, photo: tenth.media[0].hash })
+    const file = await page.request.get('/api/media/' + hash)
+    const uploaded = file.ok() ? createHash('sha256').update(await file.body()).digest('hex') : file.status()
+    return { ids: saved.map(w => w.id).sort(), photo: saved.find(w => w.id === tenth.id)?.media?.[0]?.hash, uploaded }
+  }, { timeout: 15_000 }).toEqual({ ids, photo: hash, uploaded: hash })
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
   await expect.poll(() => savedIds(page)).toEqual(ids)
@@ -304,6 +329,7 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
 
   const second = await browser.newContext({ baseURL })
   try {
+    await answerAge(second)   // the other device answered the age question as well
     const other = await second.newPage()
     const external = []
     await second.route(/^https?:/, route => {
@@ -385,6 +411,7 @@ test('Continue links a member profile and keeps the Admin dashboard unavailable 
   await expect(page.getByRole('button', { name: 'Sign in with Ironvane' })).toHaveCount(0)
   expect(await serious(page)).toEqual([])
   await account.click()
+  await answerFirstScreen(page)
   await signIn(page)
   await expect(mode(page)).toHaveAttribute('data-mode', 'account')
   await page.click('[data-continue]')
@@ -392,7 +419,7 @@ test('Continue links a member profile and keeps the Admin dashboard unavailable 
   await expect(page.locator('.iv-acct')).toHaveCount(0, { timeout: 20_000 })
   await expect.poll(() => page.evaluate(() => fetch('api/me').then(r => (r.ok ? r.json() : null)).then(j => j?.user?.name || null)), { timeout: 20_000 }).toBe('Sam')
   // Home greets them by the name the server has, and Settings says the same.
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 15_000 })
+  await inApp(page, 15_000)
   await page.getByRole('button', { name: 'Settings' }).click()
   const card = page.locator('.sp-acct')
   await expect(card.locator('.lrow-t')).toHaveText('Sam')
@@ -418,7 +445,7 @@ test('reloading with an unacknowledged PUT retries the persisted edit', async ({
   await signIn(page)
   await expect(mode(page)).toHaveAttribute('data-mode', 'account')
   await page.locator('[data-continue]').click()
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+  await inApp(page)
   // Drain any sign-in push before the test holds a PUT of its own.
   await page.goto('/#/settings/account')
   const syncNow = page.getByRole('button', { name: 'Sync now', exact: true })
@@ -471,12 +498,16 @@ test('the server profile ends with the account: signed out here, or signed out e
   const onServer = () => page.evaluate(() => fetch('api/me').then(r => (r.ok ? r.json() : null)).then(j => j?.user?.name || null))
   const linkUp = async () => {
     await page.getByRole('button', { name: 'Sign in or create account' }).click()
+    await answerFirstScreen(page)
     await signIn(page)
     await expect(mode(page)).toHaveAttribute('data-mode', 'account')
     await page.click('[data-continue]')
-    await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+    await inApp(page)
     await expect.poll(onServer, { timeout: 15_000 }).toBe('Sam')
   }
+  // The tour is not under test: its offer, made once the app's own age question is answered and
+  // the screen settles, would sit over the account screen's Sign out.
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
   await pretendProject(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
@@ -514,10 +545,11 @@ test('a tab left open does not undo a sign-in made in another tab, and lets go w
   await other.emulateMedia({ reducedMotion: 'reduce' })
   await other.goto('/')
   await other.getByRole('button', { name: 'Sign in or create account' }).click()
+  await answerFirstScreen(other)
   await signIn(other)
   await expect(mode(other)).toHaveAttribute('data-mode', 'account')
   await other.click('[data-continue]')
-  await expect(other.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  await inApp(other)
 
   // Tab A takes the server profile over by itself. It must not then sign it out.
   await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
@@ -550,7 +582,7 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   await open(page)
   await signIn(page)
   await page.click('[data-continue]')
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  await inApp(page)
   const first = await user()
   await page.evaluate(() => { location.hash = '#/account' })
   await expect(mode(page)).toHaveAttribute('data-mode', 'account')
@@ -561,7 +593,10 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   // the logout answer arrives), so seed the device workout only after the tab is signed out too.
   await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_owner'))).toBeNull()
   const deviceWorkout = workout(17, 'bench-press', 1)
-  await page.evaluate(w => {
+  await page.goto('about:blank')
+  // Seed before the new tab state is read. A live store still holds the signed-out
+  // snapshot and can persist it over an out-of-band localStorage edit.
+  await seedOnNextLoad(page, w => {
     localStorage.setItem('gym_guest', '1')
     const current = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     localStorage.setItem('gym_state_v1', JSON.stringify({ ...current, workouts: [w] }))
@@ -609,7 +644,7 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   await page.click('[data-go="signin"]')
   await signIn(page)
   await page.click('[data-continue]')
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  await inApp(page)
   expect((await user()).id).not.toBe(first.id)
 })
 
@@ -618,7 +653,7 @@ test('active subscription refuses before deleting a linked training profile', as
   await open(page)
   await signIn(page)
   await page.click('[data-continue]')
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  await inApp(page)
   const originalProfile = (await (await page.request.get('/api/me')).json()).user.id
   await page.evaluate(() => { location.hash = '#/account' })
   await expect(mode(page)).toHaveAttribute('data-mode', 'account')

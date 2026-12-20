@@ -11,9 +11,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
    where the server offers it, OIDC_ONLY leaves it alone (passkeys tucked away for admins), and a
    refusal on the way back is said on the screen. */
 const mocks = vi.hoisted(() => {
-  const state = { webauthn: true, config: null, user: null, sheets: [] }
+  const state = { webauthn: true, config: null, user: null, ageDevice: null, sheets: [] }
   state.snapshot = () => ({
-    config: state.config, user: state.user, S: {},
+    config: state.config, user: state.user, S: {}, ageDevice: state.ageDevice,
     setUser: vi.fn(), adoptProfile: vi.fn(), setGuest: vi.fn(), loadConfig: vi.fn(async () => state.config),
     pushState: vi.fn(), pullState: vi.fn(),
   })
@@ -50,7 +50,7 @@ function mount(el) {
 const buttons = host => [...host.querySelectorAll('button')].map(b => b.textContent)
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent === text)
 
-beforeEach(() => { mocks.webauthn = true; mocks.config = null; mocks.user = null; mocks.sheets.length = 0 })
+beforeEach(() => { mocks.webauthn = true; mocks.config = null; mocks.user = null; mocks.ageDevice = null; mocks.sheets.length = 0 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
 
 import { startWebSignIn, takeOidcReturn } from '../lib/oidc.js'
@@ -85,6 +85,9 @@ describe('Login with an identity provider', () => {
 
   it('offers the provider first, passkeys still there, and leaves for it on a tap', () => {
     mocks.config = { oidc: { label: 'Authentik' } }
+    // This device answered the age question already (16 or older), so the tap goes straight on;
+    // the question before it is Login.age.test.jsx's.
+    mocks.ageDevice = 'adult'
     const page = mount(<Login />)
     const all = buttons(page)
     expect(all[0]).toBe('Sign in with Authentik')

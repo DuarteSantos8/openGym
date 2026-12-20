@@ -178,11 +178,12 @@ export function PasswordRegisterForm({ close, inviteOnly, name, setName, code, s
     try {
       const u = await passwordRegister(n, pw, code.trim(), mail)
       const st = useStore.getState()
-      st.setUser(u); close()
+      // The age answered for "Create new profile" goes into this new account, and only it.
+      st.setUser(u); st.startAgeCarry(u.id); close()
       if (hasData(useStore.getState().S)) { await st.pushState(); toast(t('Profile created, and this device’s data moved into it')) }
       else { await st.pullState(); toast(t('Welcome, {0}', u.name)) }
     } catch (e) { setErr(passwordError(e)) }
-    finally { setBusy(false) }
+    finally { setBusy(false); useStore.getState().finishAgeCarry() }
   }
   return <form onSubmit={submit} noValidate>
     <input className="input" name="username" autoComplete="username" placeholder={t('Your name')} maxLength={40}
