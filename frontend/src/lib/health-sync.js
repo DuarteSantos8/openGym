@@ -22,6 +22,7 @@
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
 import { mergeVitals, vitalsForServer, vitalsClearAgain } from './vitals.js'
+import { highestStamp } from './sync-merge.ts'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.ts'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
@@ -64,7 +65,7 @@ export async function loadHealth() {
   const f = await readJsonFile(HEALTH_FILE)
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
   if (!f || typeof f !== 'object') return { ...OFF }
-  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals), vSent: f.vSent && typeof f.vSent === 'object' && !Array.isArray(f.vSent) ? f.vSent : null, vOwner: typeof f.vOwner === 'string' ? f.vOwner : null, vClear: f.vClear && typeof f.vClear === 'object' && Number(f.vClear.at) > 0 && typeof f.vClear.owner === 'string' ? f.vClear : null }
+  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals), vSent: f.vSent && typeof f.vSent === 'object' && !Array.isArray(f.vSent) ? f.vSent : null, vOwner: typeof f.vOwner === 'string' ? f.vOwner : null, vClear: clearsOf(f.vClear).length ? clearsOf(f.vClear) : null }
   return cached
 }
 const saveHealth = h => { cached = h; return writeJsonFile(HEALTH_FILE, h) }
@@ -103,10 +104,17 @@ async function saveChoice(out) {
 let ownerRef = null
 const profileKey = () => (ownerRef ? ownerRef() ?? null : '')
 const kept = h => !!(h && h.keepVitals && h.vOwner != null && h.vOwner === profileKey())
+// The removals still owed (vClear), one per profile at most: [{ at, owner }]. One profile's removal
+// never takes the place of another's that has not reached that profile's log yet.
+function clearsOf(v) {
+  const all = Array.isArray(v) ? v : v ? [v] : []
+  return all.filter(c => c && typeof c === 'object' && Number(c.at) > 0 && typeof c.owner === 'string')
+}
+const clearFor = (h, owner) => clearsOf(h?.vClear).find(c => c.owner === owner) || null
 /** Whether the vitals' server copy is on for the profile signed in now (Settings' switch). */
 export const vitalsKept = h => kept(h)
 /** Whether a removal of that copy, chosen for this profile, is still on its way into the log. */
-export const vitalsClearing = h => !!(h?.vClear && h.vClear.owner === profileKey())
+export const vitalsClearing = h => !!clearFor(h, profileKey())
 
 /** { status: 'available' | 'update' | 'missing' | 'unsupported', granted, platform } */
 export async function healthStatus() {
@@ -437,11 +445,13 @@ export async function disableRead(kind) {
  * rejects and nothing changed. Resolves with the file's new content.
  */
 export async function setKeepVitals(on, { clear = false, getState = null, apply = null, saveNow = null, now = Date.now() } = {}) {
+  // The profile the choice was made in, taken before anything is waited for: another one signed in
+  // meanwhile is not given this one's choice, nor its copy.
+  const owner = profileKey()
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
-  const owner = profileKey()
   const keep = !!on && !!h.readVitals && owner !== null
-  const S = getState?.()
+  const S = profileKey() === owner ? getState?.() : null
   const fn = apply || applyRef
   const opts = { now, today: isoOf(new Date(now)) }
   // On: the first copy takes every day this phone has (no `sent` yet), and what went in is recorded,
@@ -449,11 +459,12 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   // next read makes the first copy again. Without a store to put them in, or during the tour, the
   // next read makes it.
   const first = keep && fn && S && !pausedRef?.() ? vitalsForServer(S.vitals, h.vitals, opts) : null
-  // Off and removed: the marker's stamp, later than any it had, kept with the choice until the log
-  // holds it on disk.
+  // Off and removed: the marker's stamp, later than any the log holds (what the store's update would
+  // give it, sync-merge.ts stampChange, which keeps a marker's own stamp), kept with the choice until
+  // the log holds it on disk. Another profile's removal still owed stays beside it.
   const removal = !keep && clear && fn && owner !== null
-    ? { at: Math.max(Number(now) || 0, (Number(S?.vitals?._clear?._ts) || 0) + 1), owner } : null
-  const out = { ...h, keepVitals: keep, vOwner: keep ? owner : null, vSent: null, ...(removal ? { vClear: removal } : {}) }
+    ? { at: Math.max(Number(now) || 0, highestStamp(S) + 1), owner } : null
+  const out = { ...h, keepVitals: keep, vOwner: keep ? owner : null, vSent: null, ...(removal ? { vClear: [...clearsOf(h.vClear).filter(c => c.owner !== owner), removal] } : {}) }
   await saveChoice(out)
   told(out)
   if (removal) return clearVitalsAgain({ getState, apply: fn, saveNow, now })
@@ -478,17 +489,22 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
 // with the stamp it was chosen at (lib/vitals.js vitalsClearAgain, a no-op once it is in). Only for
 // the profile it was chosen for, and not during the tour (it would go with the practice copy).
 async function clearVitalsAgain({ getState = null, apply = null, saveNow = null, now = Date.now() } = {}) {
-  const c = cached?.vClear
+  const c = clearFor(cached, profileKey())
   const fn = apply || applyRef
-  if (!c || !fn || pausedRef?.() || c.owner !== profileKey()) return cached
+  if (!c || !fn || pausedRef?.()) return cached
   const today = isoOf(new Date(now))
   const cur = (getState || getStateRef)?.()
   if (!cur || vitalsClearAgain(cur.vitals, c.at, today)) {
     fn(s => { const next = vitalsClearAgain(s.vitals, c.at, today); if (next) s.vitals = next })
   }
   if (!(await durable(saveNow))) return cached
-  if (cached?.vClear?.at !== c.at || cached.vClear.owner !== c.owner) return cached
-  const done = await savePass({ ...cached, vClear: null }, ['vClear'])
+  // The save is of the profile signed in when its turn came: another one by now, and this one's log
+  // may not hold the removal yet, so it stays owed.
+  if (profileKey() !== c.owner) return cached
+  const left = clearsOf(cached?.vClear)
+  if (!left.some(x => x.at === c.at && x.owner === c.owner)) return cached
+  const rest = left.filter(x => x.owner !== c.owner)
+  const done = await savePass({ ...cached, vClear: rest.length ? rest : null }, ['vClear'])
   told(done)
   return done
 }

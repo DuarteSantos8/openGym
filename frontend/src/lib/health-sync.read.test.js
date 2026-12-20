@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { stampChange } from './sync-merge.ts'
 
 // v1.4.3 (#544, #127): reading heart rate and weigh-ins back from Health Connect / Apple Health.
 // The native plugin and the app's data directory are played in memory, the store by a plain
@@ -69,6 +70,9 @@ const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
 let hs, S, applied
 const getState = () => S
 const apply = fn => { applied++; const next = JSON.parse(JSON.stringify(S)); fn(next); S = next }
+// The store's own update (useStore's update): the change stamped like any other, after every stamp
+// the copy holds (sync-merge.ts stampChange).
+const stamping = fn => { applied++; const prev = S; const next = JSON.parse(JSON.stringify(S)); fn(next); next._ts = stampChange(prev, next, Date.now()); S = next }
 // The store's saveNow: true once the change is on disk.
 const saved = async () => true
 beforeEach(async () => {
@@ -625,7 +629,7 @@ describe('vitals (v1.4.5)', () => {
     const onDisk = JSON.parse(JSON.stringify(S))
     const at = NOW + 60e3
     hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: () => new Promise(() => {}), now: at })
-    await vi.waitFor(() => expect(file().vClear).toEqual({ at, owner }))
+    await vi.waitFor(() => expect(file().vClear).toEqual([{ at, owner }]))
     expect(file().keepVitals).toBe(false)
     expect(hs.vitalsClearing(file())).toBe(true)
     // Killed before the log was saved: it is back as it was, with a day another phone wrote since.
@@ -635,14 +639,14 @@ describe('vitals (v1.4.5)', () => {
       hs = await import('./health-sync.js')
       owner = who
       S = { ...JSON.parse(JSON.stringify(onDisk)), vitals: { ...onDisk.vitals, ...later } }
-      hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+      hs.initHealthSync(getState, stamping, saved, () => false, () => owner)
       await vi.advanceTimersByTimeAsync(3000)
     }
     // Another profile signed in at that launch: nothing of it, and still owed.
     await relaunch('https://gym.example|B')
     await vi.waitFor(() => expect(reads('readVitals').length).toBeGreaterThan(1))
     expect(S.vitals['2026-10-15'].steps).toBe(1200)
-    expect(file().vClear).toEqual({ at, owner: 'https://gym.example|A' })
+    expect(file().vClear).toEqual([{ at, owner: 'https://gym.example|A' }])
     // Its own profile: the marker goes in at the stamp chosen, the later day stays, and it is done.
     await relaunch('https://gym.example|A')
     await vi.waitFor(() => expect(file().vClear).toBeNull())
@@ -650,6 +654,98 @@ describe('vitals (v1.4.5)', () => {
     const before = applied
     await hs.setKeepVitals(false, { getState, apply, now: at + 3 * 60e3 })
     expect(applied).toBe(before)
+  })
+  // The marker's stamp is chosen after every stamp the log holds, as the store's own update would
+  // stamp a change: a day another phone stamped ahead of this phone's clock goes too.
+  it('a removal takes a day stamped ahead of this phone\'s clock too', async () => {
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply: stamping, now: NOW })
+    S = { ...S, vitals: { ...S.vitals, '2026-10-14': { steps: 700, _ts: NOW + 10 * 60e3 } } }
+    await hs.setKeepVitals(false, { clear: true, getState, apply: stamping, saveNow: saved, now: NOW + 60e3 })
+    expect(Object.keys(S.vitals)).toEqual(['_clear'])
+    expect(S.vitals._clear._ts).toBeGreaterThan(NOW + 10 * 60e3)
+  })
+  // The profile is taken when the choice is made: one signed in while a read was still running is
+  // neither given the choice nor sent the copy.
+  it('a choice made while a read runs is the profile\'s it was made in, not one signed in meanwhile', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    let owner = 'https://gym.example|A'
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    let release
+    h.vGate = new Promise(r => { release = r })
+    const read = hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3 })
+    await vi.waitFor(() => expect(reads('readVitals')).toHaveLength(2))
+    const choice = hs.setKeepVitals(true, { getState, apply, now: NOW + 3 * 60e3 })
+    // A signs out and B signs in before the read is back.
+    owner = 'https://gym.example|B'
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    release()
+    await read
+    await choice
+    h.vGate = null
+    expect(file().vOwner).toBe('https://gym.example|A')
+    expect(hs.vitalsKept(file())).toBe(false)
+    expect(S.vitals).toBeUndefined()
+  })
+  // Each profile's removal still owed is kept on its own: B's, made and done, leaves A's in place,
+  // and A's is put in when A is back.
+  it('one profile\'s removal never takes the place of another\'s still owed', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    const A = 'https://gym.example|A', B = 'https://gym.example|B'
+    let owner = A
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const at = NOW + 60e3
+    hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: () => new Promise(() => {}), now: at })
+    await vi.waitFor(() => expect(file().vClear).toEqual([{ at, owner: A }]))
+    const onDisk = { unit: 'kg', workouts: [], bodyweight: [], vitals: { '2026-10-15': { steps: 1200, _ts: NOW } } }
+    // B signs in, turns the copy on, then off with the removal, which goes through.
+    owner = B
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    await hs.setKeepVitals(true, { getState, apply, now: NOW + 2 * 60e3 })
+    await hs.setKeepVitals(false, { clear: true, getState, apply, now: NOW + 3 * 60e3 })
+    expect(Object.keys(S.vitals)).toEqual(['_clear'])
+    expect(file().vClear).toEqual([{ at, owner: A }])
+    // A at the next launch: its own removal goes in, and nothing is owed any more.
+    vi.resetModules()
+    hs = await import('./health-sync.js')
+    owner = A
+    S = onDisk
+    hs.initHealthSync(getState, stamping, saved, () => false, () => owner)
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(file().vClear).toBeNull())
+    expect(S.vitals).toEqual({ _clear: { _ts: at } })
+  })
+  // A save waits its turn, and saves the profile signed in when the turn comes: one that turned out
+  // to be another's leaves the removal owed.
+  it('a removal whose save came after another profile signed in stays owed', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    let owner = 'https://gym.example|A'
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    let release
+    const gate = new Promise(r => { release = r })
+    const at = NOW + 60e3
+    const off = hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: () => gate, now: at })
+    await vi.waitFor(() => expect(S.vitals._clear).toEqual({ _ts: at }))
+    owner = 'https://gym.example|B'
+    release(true)
+    await off
+    expect(file().vClear).toEqual([{ at, owner: 'https://gym.example|A' }])
   })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
