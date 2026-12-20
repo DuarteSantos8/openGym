@@ -100,6 +100,9 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -144,6 +147,7 @@ import ch.duartesantos.opengym.wear.DailyForm
 import ch.duartesantos.opengym.wear.RoundEdge
 import ch.duartesantos.opengym.wear.TitleFit
 import ch.duartesantos.opengym.wear.WorkoutSummary
+import ch.duartesantos.opengym.wear.holdLoad
 import ch.duartesantos.opengym.wear.nextSetNumbers
 import ch.duartesantos.opengym.wear.nudge
 
@@ -1200,7 +1204,18 @@ fun HoldView(start: Long, end: Long) {
         Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = (minOf(46f * fs, room / 1.2f) / fs).coerceAtLeast(24f).sp, maxLines = 1,
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
-        Quiet(stringResource(R.string.hold), 12.sp, Modifier.padding(top = 3.dp))
+        // What the hands carry (a farmer's walk, a weighted plank or dead hang): "Hold · 24 kg", the load in
+        // white, so the weight to pick up is there while the time runs. A bodyweight hold: "Hold".
+        val draft by WearStore.draft.collectAsState()
+        val st by WearStore.state.collectAsState()
+        val load = e?.let { holdLoad(it, draft.w, st.workout?.unit ?: st.unit) }
+        val holdWord = stringResource(R.string.hold)
+        if (load == null) Quiet(holdWord, 12.sp, Modifier.padding(top = 3.dp))
+        else Text(buildAnnotatedString {
+                withStyle(SpanStyle(color = Og.Label2)) { append("$holdWord · ") }
+                withStyle(SpanStyle(color = Og.Text, fontWeight = FontWeight.SemiBold)) { append(load) }
+            }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 3.dp).alpha(if (dim) 0.75f else 1f))
         Spacer(Modifier.weight(1f))
         if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp).insideCircle(), icon = G.STOP) { WearStore.endHold(early = true) }
         else Spacer(Modifier.height(Og.Tap))

@@ -23,4 +23,25 @@ class NextSetNumbersTest {
         assertEquals("22 kg × 7", nextSetNumbers(lunge, 0, "kg"))
         assertNull(nextSetNumbers(lunge, 3, "kg"))
     }
+
+    /** A weighted hold (a farmer's walk, a weighted plank) says what to carry after its time, as on the phone. */
+    @Test fun weightedHolds() {
+        val carry = Entry("fw", "Farmer's Walk", mode = "time", sets = listOf(SetRow(w = 24.0, sec = 45.0), SetRow(w = 0.0, sec = 30.0)))
+        assertEquals("45 s · 24 kg", nextSetNumbers(carry, 0, "kg"))
+        assertEquals("30 s", nextSetNumbers(carry, 1, "kg"))
+        assertEquals("45 s · 24 lb", nextSetNumbers(carry.copy(unit = "lb"), 0, "kg"))
+        // a bodyweight hold with a plate on: no "+", as the phone's history reads it
+        assertEquals("60 s · 10 kg", nextSetNumbers(Entry("pl", "Plank", mode = "time", bodyweight = true, sets = listOf(SetRow(w = 10.0, sec = 60.0))), 0, "kg"))
+        val side = Entry("sc", "Suitcase Hold", mode = "time", sets = listOf(SetRow(w = 16.0, sec = 30.0,
+            sides = Sides(L = SideRow(w = 16.0, done = true), R = SideRow(w = 20.0)))))
+        assertEquals("30 s · 20 kg", nextSetNumbers(side, 0, "kg"))
+    }
+
+    @Test fun holdLoadUnderARunningHold() {
+        val e = Entry("fw", "Farmer's Walk", mode = "time", sets = listOf(SetRow(sec = 45.0)))
+        assertEquals("32.5 kg", holdLoad(e, 32.5, "kg"))
+        assertEquals("70 lb", holdLoad(e.copy(unit = "lb"), 70.0, "kg"))
+        assertNull(holdLoad(e, 0.0, "kg"))
+        assertNull(holdLoad(e, null, "kg"))
+    }
 }

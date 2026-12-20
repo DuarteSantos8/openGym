@@ -218,15 +218,22 @@ data class WatchShow(
 
 /**
  * The weight and reps of set `si` of `e`, for the rest screen's "Next" (#911): "60 kg × 8",
- * "+10 kg × 8", "× 12" or "45 s", the side's own numbers on a per-side set. Null for cardio or a
- * set with nothing to say. The same line the Apple Watch shows (SessionStore.nextSetNumbers).
+ * "+10 kg × 8", "× 12", "45 s" or "45 s · 24 kg" (a weighted hold), the side's own numbers on a
+ * per-side set. Null for cardio or a set with nothing to say. The same line the Apple Watch shows
+ * (WatchCore SetLine.next).
  */
 fun nextSetNumbers(e: Entry, si: Int, workoutUnit: String): String? {
     val s = e.sets.getOrNull(si) ?: return null
     if (e.isCardio) return null
-    if (e.isTimed) return s.sec?.takeIf { it > 0 }?.let { "${fmtNum(it)} s" }
     val side = s.sideUp
     val weight = (if (side != null) s.sides?.get(side)?.w else null) ?: s.w
+    if (e.isTimed) {
+        // A farmer's walk, a weighted plank or dead hang held for time: its load after the time,
+        // as the phone's history reads it (lib/history/labels.ts setLabel). A bodyweight hold: "45 s".
+        val time = s.sec?.takeIf { it > 0 }?.let { "${fmtNum(it)} s" }
+        val load = holdLoad(e, weight, workoutUnit)
+        return listOfNotNull(time, load).joinToString(" · ").ifEmpty { null }
+    }
     val reps = (if (side != null) s.sides?.get(side)?.r else null) ?: s.r
     val times = reps?.takeIf { it > 0 }?.let { "× ${fmtNum(it)}" }
     val load = weight ?: 0.0
@@ -236,6 +243,10 @@ fun nextSetNumbers(e: Entry, si: Int, workoutUnit: String): String? {
     }
     return times
 }
+
+/** The load a timed set carries ("24 kg"), or null for a hold without weight (a plank): under a running hold too. */
+fun holdLoad(e: Entry, w: Double?, workoutUnit: String): String? =
+    w?.takeIf { it > 0 && it.isFinite() }?.let { "${fmtNum(it)} ${e.weightUnit(workoutUnit)}" }
 
 private fun fmtNum(v: Double): String {
     val r = Math.round(v * 100) / 100.0

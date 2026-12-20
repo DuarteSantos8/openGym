@@ -1289,6 +1289,24 @@ module CoreTest {
         return true;
     }
 
+    //! A weighted hold (a farmer's walk, a weighted plank) says its load; a plank without weight, nothing.
+    (:test)
+    function holdLoadSaysTheWeight(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap();
+        sn["active"]["entries"][0]["mode"] = "time";
+        sn["active"]["entries"][0]["sets"][0]["w"] = 24;
+        sn["active"]["entries"][0]["sets"][1]["w"] = 0;
+        Core.applySnapshot(s, sn);
+        var e = Core.entryAt(s, 0);
+        var rows = Core.arrOf(e["sets"]);
+        Test.assert(Core.holdLoad(s, e, Core.dictOf(rows[0])).equals("24 " + Core.unitOf(s, e)));
+        Test.assert(Core.holdLoad(s, e, Core.dictOf(rows[1])) == null);
+        // a rep set says nothing here: its weight has its own place
+        Test.assert(Core.holdLoad(s, Core.entryAt(s, 1), Core.dictOf(Core.arrOf(Core.entryAt(s, 1)["sets"])[0])) == null);
+        return true;
+    }
+
     //! A hold keeps the set it is for (#1403): by the set's id, so a set added before it on the
     //! phone does not change which one it logs, and the phone logging it (its own hold ended
     //! first) or removing it ends the hold here unlogged.

@@ -344,30 +344,17 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     /// The weight and reps of the set up next, for the rest screen's "Next" (#911): "60 kg × 8",
-    /// "+10 kg × 8", "× 12" or "45 s", the side's own numbers on a per-side set. Nil for cardio,
-    /// or when the set has nothing to say. Read from the snapshot's set rows, nothing new sent.
+    /// "+10 kg × 8", "× 12", "45 s" or "45 s · 24 kg" (a weighted hold), the side's own numbers on a
+    /// per-side set. Nil for cardio, or when the set has nothing to say (WatchCore SetLine).
     var nextSetNumbers: String? {
         guard let w = workout, let e = entry, let si = setIndex, e.sets.indices.contains(si) else { return nil }
-        let s = e.sets[si]
-        var weight = s.w
-        var reps = s.r
-        if let side = s.sideUp, let sides = s.sides {
-            weight = sides[side].w ?? weight
-            reps = sides[side].r ?? reps
-        }
-        if e.isCardio { return nil }
-        if e.isTimed {
-            guard let sec = s.sec, sec > 0 else { return nil }
-            return "\(formatNumber(sec)) s"
-        }
-        let unit = e.weightUnit(w.unit)
-        let times: String? = (reps ?? 0) > 0 ? "× \(formatNumber(reps ?? 0))" : nil
-        let load = weight ?? 0
-        if load > 0 {
-            let kg = e.isBodyweight ? "+\(formatNumber(load)) \(unit)" : "\(formatNumber(load)) \(unit)"
-            return times.map { "\(kg) \($0)" } ?? kg
-        }
-        return times
+        return SetLine.next(e, e.sets[si], workoutUnit: w.unit)
+    }
+
+    /// The load of the hold running now ("24 kg"), from the numbers it will log; nil for a hold without weight.
+    var holdLoad: String? {
+        guard let e = entry, e.isTimed else { return nil }
+        return SetLine.load(weight, unit: e.weightUnit(unit))
     }
 
     func pick(set si: Int, in ei: Int) {
@@ -572,7 +559,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 let s = e.sets[si]
                 let (weight, reps) = s.activeNumbers
                 let added = weight ?? 0
-                let numbers: String = e.isTimed ? "\(formatNumber(s.sec ?? 0)) s"
+                let numbers: String = e.isTimed ? (SetLine.hold(sec: s.sec ?? 0, w: weight, unit: e.weightUnit(w.unit)) ?? "0 s")
                     : e.isCardio ? ""
                     : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
                     : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"
