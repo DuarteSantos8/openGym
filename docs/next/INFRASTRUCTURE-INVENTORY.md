@@ -15,8 +15,7 @@ against provider APIs, and no secret value was printed, stored or transmitted: e
 variable names appear without their values throughout.
 
 - Read on: 2026-12-12 (UTC), against `origin/main` = `7c8e70d9`.
-- Cloudflare account: `2a8e1f13e51e53231b56cfdca5207cb4` ("Sorensadr@gmail.com's Account"),
-  authenticated as `sorensadr@gmail.com`.
+- Historical contact and account metadata: redacted. The values are in this file's git history.
 - Builds on: [INFRASTRUCTURE-AUDIT-2026-12-12.md](INFRASTRUCTURE-AUDIT-2026-12-12.md). Section 11
   lists what changed since that snapshot and where this document corrects it.
 
@@ -119,7 +118,7 @@ therefore behind `main`. See risk R3.
 | `590b9a56-1c6a-484d-80a6-81827d61d22c` | 1 | 2026-12-12T03:15:36Z | wrangler (upload) | 100% of a Worker with no route |
 
 Deployment `ca95e260-cdc5-4788-b5c1-ea4aa575d9e9`, annotation `workers/triggered_by=upload`,
-author `sorensadr@gmail.com`. It has no custom domain and no route, so it is reachable only at
+author: the account that owns the Worker. It has no custom domain and no route, so it is reachable only at
 `https://ironvane-staging.sorensadr.workers.dev`.
 
 **Worker configuration, by name only.** `ASSETS` is a static-assets binding. The other three
