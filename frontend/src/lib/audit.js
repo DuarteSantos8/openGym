@@ -23,6 +23,9 @@ const LABELS = {
   'auth.logout.all': 'Signed out everywhere',
   // Settings → "Delete my account": the profile removed itself and everything of theirs.
   'auth.account.delete': 'Deleted their own account',
+  // The delete did not finish: something of theirs would not go, and the account was told
+  // what was left rather than being told a clean delete.
+  'auth.account.delete.incomplete': 'Deleted their account, but some of their files stayed',
   // Device pairing, the phone app's sign-in and the watch relay are gone (ADR 0016). Their labels
   // stay so an audit log written before still reads.
   'auth.pair.create': 'Created a pairing code',
@@ -84,6 +87,9 @@ const LABELS = {
   'admin.user.disable': 'Disabled an account',
   'admin.user.enable': 'Re-enabled an account',
   'admin.user.delete': 'Deleted an account',
+  // The delete did not finish: something of theirs would not go, and the administrator was
+  // told what was left rather than being told a clean delete.
+  'admin.user.delete.incomplete': 'Deleted an account, but some of their files stayed',
   'admin.password.reset': 'Issued a password reset code',
   'admin.role.grant': 'Made someone an admin',
   'admin.role.revoke': 'Removed someone as admin',
