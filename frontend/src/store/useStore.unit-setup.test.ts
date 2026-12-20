@@ -93,6 +93,32 @@ describe('first-run unit setup', () => {
     expect(unitSetupReading({ S: clone(DEF), user: { id: 'u1' }, ready: false, sync: local })).toBe(false)
   })
 
+  it('blocks a new account\'s first pull too, whose status stays ok until it lands', () => {
+    // Registering signs in without the adoption hold, so the read shows only as sync.reading.
+    const read = (reading: boolean, status = 'ok') => unitSetupReading({
+      S: freshState(), user: { id: 'u1' }, ready: true,
+      sync: { status, held: false, lastSynced: 0, reading },
+    })
+    expect(read(true)).toBe(true)
+    expect(read(false)).toBe(false)
+    expect(read(false, 'offline')).toBe(false)
+  })
+
+  it('marks a pull as reading while it is out and clears it when it fails', async () => {
+    const st = useStore.getState()
+    let fail: (e: Error) => void = () => {}
+    const realFetch = globalThis.fetch
+    globalThis.fetch = (() => new Promise((_, rej) => { fail = rej })) as typeof fetch
+    try {
+      useStore.setState({ user: { id: 'u1' } as never })
+      const p = st.pullState()
+      expect(useStore.getState().sync.reading).toBe(true)
+      fail(new TypeError('offline'))
+      await p
+      expect(useStore.getState().sync.reading).toBe(false)
+    } finally { globalThis.fetch = realFetch }
+  })
+
   it('still saves the choices when the sync drops while the screen is up, but not mid-adoption', () => {
     useStore.setState({ user: { id: 'u1' }, sync: { status: 'ok', held: false, lastSynced: 1 } })
     expect(needsUnitSetup(useStore.getState())).toBe(true)

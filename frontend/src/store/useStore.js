@@ -413,9 +413,11 @@ export const needsUnitSetup = st => unitSetupStep(st) === 'ask'
 export function unitSetupReading({ S, user, ready, sync }) {
   if (DEMO || !user || !freshForUnits(S)) return false
   // Boot owns the first read even when the cached sync status is 'ok'. During sign-in the
-  // clean adoption hold is 'held'. A failed read changes that status so the routes can open.
+  // clean adoption hold is 'held'. A new account's first pull (registering) reports neither: its
+  // status stays 'ok' with nothing synced yet, so the read in flight counts too (sync.reading). A
+  // failed read clears it and changes the status, so the routes can open.
   return !ready || (unitSetupStep({ S, user, ready, sync }) === 'wait' &&
-    (sync.status === 'pending' || sync.status === 'held'))
+    (sync.status === 'pending' || sync.status === 'held' || !!sync.reading))
 }
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
@@ -1185,7 +1187,7 @@ export const useStore = create((set, get) => {
     // the signed-out person ate: on a shared device it must not show on the next account's Home,
     // report or month story. Their token goes too; linking again is one code.
     unlinkNutrition().catch(() => {})
-    setSync({ offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })
+    setSync({ offline: false, auth: false, lastError: null, pending: false, reading: false, lastSynced: 0 })
     // On a phone the file is wiped with it, now rather than after the usual wait: a start in
     // between would open in local mode on the signed-out account's data, since that boot takes
     // the file whenever storage holds nothing.
@@ -1585,7 +1587,7 @@ export const useStore = create((set, get) => {
   const user0 = (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })()
   adoptHold = !!user0 && readAdopt()?.uid === user0.id
   syncSession = { uid: user0?.id ?? null, server: serverBase() }
-  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
+  const sync0 = { offline: false, pending: storedOwed(), reading: false, auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
   sync0.status = statusOf(sync0, user0)
 
   return {
@@ -1927,7 +1929,7 @@ export const useStore = create((set, get) => {
           localStorage.setItem('gym_owner', u.id)
           seenOwner = u.id
           persist(restartedState(get().S), false)
-          setSync({ pending: false, lastSynced: 0, lastError: null })
+          setSync({ pending: false, reading: false, lastSynced: 0, lastError: null })
           stopTimers(true)
         }
         // The mark, with the names of what this copy holds now (`pre`) — what the question is
@@ -1990,6 +1992,8 @@ export const useStore = create((set, get) => {
       if (sandbox) return
       const tok = currentSession()
       if (pulling) return pulling
+      // A read is on its way: the first-run unit question waits for it (unitSetupReading).
+      setSync({ reading: true })
       pulling = (async () => {
         try {
           if (pushTm) { clearTimeout(pushTm); pushTm = null; await get().pushState() }
@@ -2042,7 +2046,7 @@ export const useStore = create((set, get) => {
           pushPending = false
           await get().pushState()
         } catch (e) { if (isCurrent(tok)) failed(e) /* keep local; the poll retries */ }
-        finally { if (tok === syncSession) pulling = null }
+        finally { if (tok === syncSession) { pulling = null; setSync({ reading: false }) } }
       })()
       return pulling
     },
