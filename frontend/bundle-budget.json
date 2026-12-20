@@ -1,6 +1,6 @@
 {
   "note": "What the first screen may cost, gzipped, what must stay out of it, and what a default build must not contain at all. Raise a number only in the pull request that needs it, and say why there. scripts/check-bundle-budget.mjs holds the build to this.",
-  "entryJsGzip": 950000,
+  "entryJsGzip": 125000,
   "entryCssGzip": 62000,
   "lazyOnly": [
     {

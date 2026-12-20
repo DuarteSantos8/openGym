@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { DEMO } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
 import { useActivityInbox } from './lib/use-activity-inbox.js'
@@ -55,6 +56,8 @@ import { AgeQuestion, AgePage, YoungAccountNotice } from './components/AgeQuesti
 import { effectiveBand } from './lib/age-policy.js'
 import { persistStorage } from './lib/backup-nudge.js'
 import FirstRep from './first-rep/FirstRep.jsx'
+import PanelWait from './first-rep/PanelWait.jsx'
+import { EntranceContext } from './first-rep/entrance.js'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
@@ -357,6 +360,19 @@ function Shell() {
   const noTabs = inWorkout
 
   const authed = user || isGuest
+  // In the Cloud edition the account screen is reachable before this app has a session of its
+  // own: it is where a link in an email lands, and where the hosted sign-in server sends someone
+  // to approve signing in here (ADR 0013), which by definition happens before they are in.
+  // Deep links, sign-in callbacks, the demo and restored sessions keep their normal route.
+  const entrance = !authed && !DEMO && !loc.search && ['/', '/home'].includes(loc.pathname) && !hasProviderReturn
+  // The entry drew the first-rep screen before any of this was known (IV07). That screen stays
+  // the one screen only while this really is an entrance; anything else asks the entry for the
+  // normal mount instead.
+  const shell = useContext(EntranceContext)
+  const owned = !!shell?.owned
+  useEffect(() => {
+    if (owned && (authed || (ready && !entrance))) shell.release()
+  }, [owned, authed, ready, entrance, shell])
   // The age question before the app goes on (lib/age-policy.js, components/AgeQuestion.jsx): once
   // for a profile that has no band. Signed in, that is the account's own band only: a device
   // answer never stands in for an account, so an account from before the rule is asked here even
@@ -429,7 +445,17 @@ function Shell() {
   }, [setupDone, tourPending, tour])
   // The boot screen in index.html covers the start; it goes once there is something to show.
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
-  if (!ready && !authed) return (
+  // The entry's screen was revealed while its panel still held only the placeholder, so the
+  // focus the panel was given moves on to the sign-in form's first control once that is drawn.
+  useEffect(() => {
+    if (!owned || !ready || authed) return
+    const panel = document.querySelector('.first-rep .rep-auth')
+    if (!panel || document.activeElement !== panel) return
+    const first = panel.querySelector('button:not(:disabled), a[href], input:not(:disabled)') || panel
+    first.focus({ preventScroll: true })
+    if (first.getBoundingClientRect().bottom > window.innerHeight) first.scrollIntoView({ block: 'center' })
+  }, [owned, ready, authed])
+  if (!ready && !authed) return owned ? <PanelWait /> : (
     <div id="app">
       <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}>
         <BrandMark height={28} />
@@ -437,13 +463,8 @@ function Shell() {
     </div>
   )
 
-  // In the Cloud edition the account screen is reachable before this app has a session of its
-  // own: it is where a link in an email lands, and where the hosted sign-in server sends someone
-  // to approve signing in here (ADR 0013), which by definition happens before they are in.
-  // Deep links, sign-in callbacks, the demo and restored sessions keep their normal route.
-  const entrance = !authed && !DEMO && !loc.search && ['/', '/home'].includes(loc.pathname) && !hasProviderReturn
   const view = l => (ageStopped ? <AgePage><AgeQuestion key="stopped" stopped onAnswer={stopAnswer} /></AgePage>
-    : CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? (entrance ? <FirstRep><Login /></FirstRep> : <Login />) : ageAsk && !(l.pathname === '/workout' && S.active)
+    : CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? (entrance && !owned ? <FirstRep><Login /></FirstRep> : <Login />) : ageAsk && !(l.pathname === '/workout' && S.active)
     ? <AgePage><AgeQuestion onAnswer={ageAnswer} onUnder13={() => useUI.getState().setAgeStop(true)} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
     : youngAccount && l.pathname !== '/settings/account' && !(l.pathname === '/workout' && S.active) ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (
     <Routes location={l}>
@@ -497,18 +518,10 @@ function Shell() {
   const hasToolbar = path => authed && !ageGate && !tour &&
     !(path === '/workout' && S.active) && path !== '/start' && !path.startsWith('/connect/')
 
-  return (
+  // Everything outside #app. In the entry's screen the app draws no #app of its own, so these
+  // go to the document root, where they are when the app mounts itself.
+  const layers = (
     <>
-      {/* One page per route, keyed on it: a view that throws is contained, and switching tabs
-          re-mounts the boundary, so the tab bar is always a way out. While an edge swipe back
-          is under way the page it goes back to sits underneath (Page `under`), and as the swipe
-          lands it simply stays: same key, same parent, so React keeps it instead of mounting
-          the route again. */}
-      <div id="app" className={entrance ? 'rep-entry' : undefined}>
-        {(hasToolbar(loc.pathname) || (showPreview && hasToolbar(preview))) && <AppToolbar measureOnly={!hasToolbar(loc.pathname)} />}
-        <Page key={loc.pathname} loc={loc} render={view} toolbar={hasToolbar(loc.pathname)} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
-        {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under toolbar={hasToolbar(preview)} scrollY={scrollPositions.get(preview) || 0} />}
-      </div>
       {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it
           would ride along with the page for the length of it. Decides for itself when to show —
           including on the sign-in screen, when the server has just ended the session. */}
@@ -527,6 +540,21 @@ function Shell() {
       {authed && !(loc.pathname === '/tools' && new URLSearchParams(loc.search).has('repbuddy')) && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
       {/* Your year in openGym (components/WrappedEntry.jsx): nothing loaded until it is opened. */}
       {authed && isOn(S, 'motivation') && <WrappedLayer ready={setupDone} />}
+    </>
+  )
+  return owned ? <>{view(loc)}{createPortal(layers, document.getElementById('root'))}</> : (
+    <>
+      {/* One page per route, keyed on it: a view that throws is contained, and switching tabs
+          re-mounts the boundary, so the tab bar is always a way out. While an edge swipe back
+          is under way the page it goes back to sits underneath (Page `under`), and as the swipe
+          lands it simply stays: same key, same parent, so React keeps it instead of mounting
+          the route again. */}
+      <div id="app" className={entrance ? 'rep-entry' : undefined}>
+        {(hasToolbar(loc.pathname) || (showPreview && hasToolbar(preview))) && <AppToolbar measureOnly={!hasToolbar(loc.pathname)} />}
+        <Page key={loc.pathname} loc={loc} render={view} toolbar={hasToolbar(loc.pathname)} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
+        {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under toolbar={hasToolbar(preview)} scrollY={scrollPositions.get(preview) || 0} />}
+      </div>
+      {layers}
     </>
   )
 }
@@ -589,10 +617,12 @@ function Page({ loc, render, under = false, toolbar = false, scrollY = 0, motion
   </div>
 }
 
-export default function App() {
+// `skipBoot`: the entry mounted this a second time after a boot that already ran (it drew the
+// first-rep screen, then found the visitor was not at the entrance after all).
+export default function App({ skipBoot = false }) {
   const boot = useStore(s => s.boot)
   const ready = useStore(s => s.ready)
-  useEffect(() => { boot() }, [boot])
+  useEffect(() => { if (!skipBoot) boot() }, [boot, skipBoot])
   // Cloud edition: back from the server's sign-in with a refusal, as someone who stays in the
   // app on this device's profile. The sign-in screen that says why is not shown to them, so it
   // is said here (lib/cloud/link-watch.js).
