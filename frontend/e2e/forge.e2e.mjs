@@ -257,6 +257,48 @@ test('the wheel over the play button pauses the playback',async({page,browserNam
   await expect(page.getByRole('button',{name:'Play tour'})).toBeVisible()
 })
 
+test('a drag that starts on the play button pauses the playback',async({page,browserName})=>{
+  test.skip(browserName!=='chromium')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/forge/index.html')
+  test.skip(!await page.evaluate(()=>document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"')))
+  await page.getByRole('button',{name:'Play tour'}).click()
+  const pause=page.getByRole('button',{name:'Pause'})
+  await expect(pause).toBeVisible()
+  // The drag starts on the button. The press is the button's own, but the movement that
+  // follows is the reader scrolling, and the flight has to let go of the page.
+  const box=await pause.boundingBox()
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2+140,{steps:8})
+  await page.mouse.up()
+  await expect.poll(()=>page.locator('video').evaluate(v=>v.paused)).toBe(true)
+  await expect(page.getByRole('button',{name:'Play tour'})).toBeVisible()
+})
+
+test('the tour comes back to the same scene after the phone turns',async({page,browserName})=>{
+  test.skip(browserName!=='chromium')
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/forge/index.html')
+  test.skip(!await page.evaluate(()=>document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"')))
+  await expect.poll(()=>page.evaluate(()=>document.body.classList.contains('flight'))).toBe(true)
+  await toScene(page,4.65)
+  await expect.poll(()=>flightPosition(page)).toBeCloseTo(4.65,2)
+  // The phone turns: the film and the layout change with it, so the flight is made again.
+  await page.evaluate(()=>{document.querySelector('video').dataset.mark='before'})
+  await page.setViewportSize({width:844,height:390})
+  await expect.poll(()=>page.evaluate(()=>{
+    const video=document.querySelector('video')
+    return !!video && !video.dataset.mark
+  })).toBe(true)
+  // The reader is on the same scene, and not on a scroll position that the new geometry does
+  // not mean.
+  await expect.poll(()=>page.evaluate(()=>{
+    const range=document.documentElement.scrollHeight-innerHeight
+    return Math.abs(scrollY-range*4.65/9.8)<6
+  })).toBe(true)
+})
+
 test('leaving the flight gives the ordinary page its links back',async({page,browserName})=>{
   test.skip(browserName!=='chromium')
   await page.emulateMedia({reducedMotion:'no-preference'})

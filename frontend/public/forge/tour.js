@@ -11,12 +11,18 @@ const smooth = x => clamp(x)**2 * (3-2*clamp(x))
 const stops=[0,4.65,6.55,9.8]
 const scenes={'#strength':stops[1]}
 const back=[...stops].reverse()
-// The press that activates the button is the button's own, not a scroll: it must not pause the
-// playback it is about to toggle. A wheel over the button, or a scroll key aimed at it, is the
-// user scrolling, and does pause it.
-const activating = e => e.target===button &&
-  (e.type==='pointerdown' || e.type==='touchstart' ||
-   (e.type==='keydown' && (e.key==='Enter' || e.key===' ' || e.key==='Spacebar')))
+// The scene a place on the timeline belongs to: the stop nearest to it.
+const nearest = t => stops.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a)
+// The keys that activate the button. They are the button's own, and not a scroll.
+const activationKeys=['Enter',' ','Spacebar']
+// How far a press may travel and still be the button's activation.
+const drag=8
+// The viewport as it was at the last reset. A rotation swaps the width and the height, and it
+// is the one reset that has to come back to the scene the reader was on: the document's height
+// and the viewport have changed, so the scroll does not mean the same place any more.
+let view={w:innerWidth,h:innerHeight}
+// The scene the reader was on, and the scene the next flight has to come back to.
+let scene=null, restore=null
 function compose(t) {
   document.body.style.setProperty('--travel',t/9.8)
   signs.forEach((el,i)=>{
@@ -52,7 +58,15 @@ function motionDisabled() {
 let dispose=()=>{}
 // The scene a hash asked for is applied once: a later reset must not pull the reader back.
 let corrected=false
-function reset() {
+function reset(orientation=false) {
+  // A rotation swapped the width and the height. The document's height and the viewport have
+  // changed, so the scroll the flight was on does not mean the same place any more: the scene
+  // the reader was on is put back when the flight comes back. The other resets keep the scroll
+  // they have, and a reader who never asked for a scene is not moved to one.
+  const turned=(view.w>view.h)!==(innerWidth>innerHeight)
+  view={w:innerWidth,h:innerHeight}
+  if(orientation){ if(turned) restore=restore??scene }
+  else restore=null
   dispose()
   if (reduce.matches || motionDisabled() || navigator.connection?.saveData ||
       !('inert' in HTMLElement.prototype) || !signs.length || getComputedStyle(signs[0]).position!=='fixed' ||
@@ -61,6 +75,11 @@ function reset() {
   const events=new AbortController()
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal})
   let velocity=0, id, last, drawn=-1, position=0, playing=false, ready=false
+  // The press on the button: where it started, and whether it moved. A press that stays is the
+  // button's activation; a press that moves is a drag, and the reader is scrolling.
+  let press=null, dragged=false
+  // The scroll the flight asked for. A scroll that is not this one is the reader's.
+  let driven=0
   const range=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight)
   const duration=()=>film.duration-1/48
   const update=()=>{if(id==null) id=requestAnimationFrame(tick)}
@@ -69,16 +88,22 @@ function reset() {
     film.pause()
     button.textContent='Play tour'
   }
+  // The flight drives the page while it plays: a scroll that is not the one it asked for is the
+  // reader's, and the flight lets go of the page.
+  const stolen=()=>playing && Math.abs(scrollY-driven)>2
   function tick(now){
     id=null
     if (!ready || document.hidden) return
     const dt=last && now-last<80 ? now-last : 16
     last=now
     if(playing){
+      // The reader scrolled the page and the flight did not: the gesture takes the scroll over.
+      if(stolen()){pause();return}
       // The 48 fps media carries the speed ramp. Native playback never changes rate.
       velocity=0
       position=9.8*clamp(film.currentTime/duration())
-      scrollTo(0,range()*position/9.8)
+      driven=range()*position/9.8
+      scrollTo(0,driven)
       if(position>=9.8 || film.ended) pause()
       else update()
     }else{
@@ -97,12 +122,15 @@ function reset() {
       if(!film.seeking && Math.abs(film.currentTime-time)>.018) film.currentTime=time
       if(position!==target || film.seeking) update()
     }
-    if (position!==drawn) { compose(position); drawn=position }
+    if (position!==drawn) { compose(position); drawn=position; scene=nearest(position) }
   }
   button.onclick=()=>{
+    // A drag that ended on the button is not a click: the reader was scrolling.
+    if(dragged){dragged=false;return}
     if(playing){pause();return}
     if(position>9.7) { film.currentTime=0; position=0 }
     playing=true
+    driven=scrollY
     button.textContent='Pause'
     film.play().catch(()=>{if(!events.signal.aborted && playing) dispose()})
     update()
@@ -113,6 +141,13 @@ function reset() {
     button.textContent='Play tour'
     document.querySelector('header').insertBefore(button,document.querySelector('header a'))
     position=9.8*clamp(scrollY/range())
+    // A rotation changed the geometry: the scene the reader was on is put back, because the
+    // scroll it was on does not mean the same place in the new one.
+    if(restore!==null){
+      position=restore
+      scrollTo(0,range()*restore/9.8)
+      restore=null
+    }
     // A hash that names a scene asks for that scene. The browser's fragment jump used the
     // section's document position, which the cinematic layout does not have, so the scroll is
     // put on the scene once, when the flight engages.
@@ -141,10 +176,53 @@ function reset() {
     const next=e.key==='ArrowRight' ? stops.find(x=>x>target+.1) : back.find(x=>x<target-.1)
     if(next!==undefined) scrollTo(0,range()*next/9.8)
   })
-  on(window,'scroll',()=>{if(!playing)update()})
-  for(const type of ['wheel','touchstart','keydown','pointerdown']){
-    on(window,type,e=>{if(playing && !activating(e))pause()})
+  // The reader's input stops the playback. The button's own press is the one exception: it
+  // activates the button, so it must not pause the playback it is about to toggle. The
+  // exception is for the activation, not for the whole gesture that starts on the button.
+  const interrupt = e => {
+    if(!playing) return
+    if(e.target===button){
+      // The press may turn out to be an activation. It is not one yet: a press that moves is
+      // a drag, and the drag is caught below.
+      if(e.type==='pointerdown' || e.type==='touchstart') return
+      if(e.type==='keydown' && activationKeys.includes(e.key)) return
+    }
+    pause()
   }
+  for(const type of ['wheel','touchstart','keydown','pointerdown']) on(window,type,interrupt)
+  // The press on the button is watched while it lasts. It is the button's activation while it
+  // stays where it was, and a drag when it moves.
+  const point=e=>{const t=e.touches?.[0]||e.changedTouches?.[0]||e; return [t.clientX||0,t.clientY||0]}
+  const start = e => {
+    if(e.target!==button) return
+    const [x,y]=point(e)
+    press={x,y}
+    dragged=false
+  }
+  on(window,'pointerdown',start)
+  on(window,'touchstart',start)
+  // A press that moves is a drag: the reader is scrolling, so the flight must let go of the
+  // page. The browser takes the gesture over for the scroll and stops the pointer stream, so
+  // the takeover is a drag as well.
+  const move = e => {
+    if(!press) return
+    const [x,y]=point(e)
+    if(Math.abs(x-press.x)<=drag && Math.abs(y-press.y)<=drag) return
+    dragged=true
+    press=null
+    pause()
+  }
+  on(window,'pointermove',move)
+  on(window,'touchmove',move)
+  on(window,'pointercancel',()=>{if(!press)return; press=null; dragged=true; pause()})
+  on(window,'pointerup',()=>{press=null})
+  on(window,'touchend',()=>{press=null})
+  on(window,'scroll',()=>{
+    // The flight drives the page while it plays, so its own scroll is expected. A scroll that
+    // is not the one it asked for is the reader's, and the flight lets go of the page.
+    if(stolen()){pause();return}
+    if(!playing) update()
+  })
   on(document,'visibilitychange',()=>{pause();update()})
   on(window,'resize',update)
   dispose=()=>{
@@ -164,6 +242,8 @@ function reset() {
     film.remove()
     film.removeAttribute('src')
     film.load()
+    // The scene is gone with the flight: only a flight that is running has a scene.
+    scene=null
   }
   on(film,'error',dispose)
   film.muted=film.playsInline=true
@@ -172,9 +252,11 @@ function reset() {
   film.src=portrait.matches?'tall.mp4':'wide.mp4'
   document.body.append(film)
 }
-reduce.addListener(reset)
-portrait.addListener(reset)
-matchMedia('(min-height:340px)').addListener(reset)
+reduce.addListener(()=>reset())
+// The orientation and the viewport height are the resets a turn of the phone brings: they
+// change the geometry the flight was on, so the flight has to come back to the scene.
+portrait.addListener(()=>reset(true))
+matchMedia('(min-height:340px)').addListener(()=>reset(true))
 // The preferences are read live, not once at load: the motion switch is written to localStorage,
 // which another tab can change (the storage event fires in the other tabs, not in this one), and
 // the browser can turn the data saver on while this page is open. reset() takes the video out of

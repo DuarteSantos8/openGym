@@ -23,6 +23,28 @@ const page = `
 <section><h2>See the whole week.</h2><p>Review your training history.</p><a href="../#/forge/enable">Enter Forge</a></section>
 </main>`
 
+// The media queries the script listens to. A page cannot turn itself, so the test turns the
+// phone: the viewport swaps and the query the script registered goes out.
+const queries = new Map()
+const realMatchMedia = window.matchMedia.bind(window)
+window.matchMedia = query => {
+  const list = realMatchMedia(query)
+  return {
+    media: query,
+    get matches() { return list.matches },
+    addListener(fn) {
+      list.addListener(fn)
+      if (!queries.has(query)) queries.set(query, [])
+      queries.get(query).push(fn)
+    },
+    removeListener(fn) { list.removeListener(fn) },
+  }
+}
+// The orientation query the script listens to, the way the browser sends it.
+const turnPhone = () => {
+  for (const fn of queries.get('(max-aspect-ratio:4/5)') || []) fn({ matches: true })
+}
+
 beforeAll(async () => {
   document.body.innerHTML = page
   // The connection stand-in has to be in place before the script loads: the script subscribes to
@@ -160,6 +182,61 @@ describe('the cinematic flight', () => {
     // A wheel aimed at the button is the reader scrolling: the playback stops.
     play.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
     expect(play.textContent).toBe('Play tour')
+    // A scroll key aimed at the button is the reader scrolling as well.
+    play.click()
+    expect(play.textContent).toBe('Pause')
+    play.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    expect(play.textContent).toBe('Play tour')
+  })
+
+  it('a drag that starts on the button pauses the playback', () => {
+    fly()
+    const play = document.querySelector('header button')
+    play.click()
+    expect(play.textContent).toBe('Pause')
+    // The press starts on the button: on its own it is the button's activation, and it must
+    // not pause the playback it is about to toggle.
+    play.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }))
+    expect(play.textContent).toBe('Pause')
+    // The press moves: it is a drag, and the reader is scrolling.
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 100, clientY: 200 }))
+    expect(play.textContent).toBe('Play tour')
+    // The drag is not a click either: the button does not take the playback back.
+    play.click()
+    expect(play.textContent).toBe('Play tour')
+  })
+
+  it('a scroll the flight did not ask for pauses the playback', () => {
+    fly()
+    const play = document.querySelector('header button')
+    play.click()
+    expect(play.textContent).toBe('Pause')
+    // The reader scrolls: the page moves, and the flight is not the one that moved it.
+    scrollTo(0, 50)
+    window.dispatchEvent(new Event('scroll'))
+    expect(play.textContent).toBe('Play tour')
+  })
+
+  it('a turn of the phone brings the flight back to the scene the reader was on', async () => {
+    fly()
+    // The reader is on the strength scene.
+    await settle(4.65)
+    expect(position()).toBeCloseTo(4.65, 3)
+    // The phone turns: the viewport swaps, and the page's height goes with it, so the scroll
+    // the flight was on does not mean the same place any more. The unit page has no layout,
+    // so the test moves the scroll the way a shorter page does.
+    const width = innerWidth, height = innerHeight
+    innerWidth = height
+    innerHeight = width
+    scrollTo(0, 0)
+    turnPhone()
+    // The flight is new: the film is put back and the media is announced ready.
+    engage()
+    // The same scene, and not the scroll the shorter page left behind.
+    expect(scrollY).toBeCloseTo(4.65 / 9.8, 5)
+    await vi.waitFor(() => expect(position()).toBeCloseTo(4.65, 3), { timeout: 4000, interval: 20 })
+    innerWidth = width
+    innerHeight = height
   })
 
   it('leaving the flight restores the ordinary page', async () => {

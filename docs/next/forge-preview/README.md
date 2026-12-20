@@ -22,9 +22,11 @@ Both streams use 470 frames at 48 fps. The 540 by 960 crop eases left during the
 
 The guided flight uses the media clock at normal speed. Manual scrolling uses damped interpolation. Arrow keys step between scenes. The explorer plays forward and uses a GSAP seek for reverse movement. Static WebPs remain available when motion is disabled.
 
+The play button's own press is the only input the guided flight excuses, and only while that press stays a press: a press that moves past eight pixels is a drag, and it pauses the playback like any other scroll. A scroll the flight did not ask for pauses it too, since the flight's own scroll is the one it drove. Turning the phone changes the geometry under the flight, so a reset caused by the turn comes back to the scene the reader was on instead of to a scroll the new geometry does not mean. The other resets (reduced motion, the data saver, a media error, the storage event) keep the scroll they have, and a reader who never asked for a scene is not moved to one.
+
 ## Verification and limits
 
-The Forge Playwright spec covers station selection, six viewport sizes, axe on the explorer, workout picker, Rep Buddy routing, rotation, camera inactivity on the explorer, manual motion preference, missing media and reduced motion. Forward/reverse media time is asserted on Chromium with MP4 support. Use FORGE_PROOF=1 for additional per-project screenshots. Run from frontend after staging media per the existing project instructions.
+The Forge Playwright spec covers station selection, six viewport sizes, axe on the explorer, workout picker, Rep Buddy routing, rotation, camera inactivity on the explorer, manual motion preference, missing media and reduced motion. Forward/reverse media time is asserted on Chromium with MP4 support. The public tour has its own checks in the same spec: an invisible link is not a target, the hash lands on its scene, the arrow keys step from the destination, the wheel over the play button pauses the playback, a drag that starts on the play button pauses it as well, a turn of the phone comes back to the same scene, the flight keeps a native clock through the rack and crane, and the ordinary page keeps its links and its paragraphs. Use FORGE_PROOF=1 for additional per-project screenshots. Run from frontend after staging media per the existing project instructions.
 
     npx vitest run --maxWorkers=8
     npm run build

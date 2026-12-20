@@ -6,6 +6,8 @@
 
 The [48 fps flythrough](forge-preview/README.md) carries the prior cinema work onto main with responsive framing and reversible navigation. Verify physical phone playback before release.
 
+Two input findings on that retimed flight are fixed here, and both are about the reader's hands rather than about the retiming. The play button's own press is excused only while it stays a press: the exemption used to cover the whole gesture that began on the button, so a finger that went down on the button and dragged was ignored and the flight kept driving the scroll under it. A press that moves past eight pixels is a drag now, and it pauses the playback and lets the reader's scroll through; a scroll the flight did not ask for pauses it too, since the flight's own scroll is the one it drove. And a turn of the phone is a reset with the geometry changed under the flight: the document's height and the viewport have changed, so the scroll no longer maps onto the same timeline point. A reset caused by an orientation change comes back to the scene the reader was on (the stop nearest to the position before the reset). The other resets (reduced motion, the data saver, a media error, the storage event) keep the scroll they have, the hash correction is still applied once per page load, and a reader who never asked for a scene is not moved to one. Three unit tests and two browser checks cover them, and each one fails against the retimed head without the fix.
+
 Optional [gym tour and explorer](forge-preview/README.md) on the Forge branch. Review device behavior and integration before release. Existing workout entry and release queue remain in place.
 
 ### 2026-12-20 - The IronVane Forge is a module
