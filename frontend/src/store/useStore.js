@@ -392,12 +392,23 @@ function loadState() {
 // so a profile created from such a copy takes it at once, like one holding a workout.
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
 
-// A signed-in profile must first have been read from its own server.
-export function needsUnitSetup({ S, user, ready, sync }) {
-  return !DEMO && ready && S.unitsAsk === true && !hasData(S) && !S.active &&
-    !S.unitSet && S.measureUnit == null && S.speedUnit == null &&
-    (!user || (!sync.held && sync.lastSynced > 0 && sync.status === 'ok'))
+// Where the first-run unit question stands (views/UnitSetup.jsx):
+//   'none'  not asked: an old profile, one with entries or settings, or one already answered.
+//           Also a signed-in one whose server can't be reached yet: it is used on the defaults
+//           and asked once the server answers, if the account is still empty then.
+//   'wait'  a signed-in profile not yet read from its own server: nothing to ask yet, and the
+//           first-run steps after it (the tour, a tapped NFC tag, a routine link) wait too.
+//   'ask'   a fresh profile, confirmed to be the account's own.
+const freshForUnits = S => S.unitsAsk === true && !hasData(S) && !S.active &&
+  !S.unitSet && S.measureUnit == null && S.speedUnit == null
+export function unitSetupStep({ S, user, ready, sync }) {
+  if (DEMO || !ready || !freshForUnits(S)) return 'none'
+  if (!user || (!sync.held && sync.lastSynced > 0 && sync.status === 'ok')) return 'ask'
+  // Never read from it and it can't be reached: go on without the question for now.
+  if (!sync.held && !(sync.lastSynced > 0) && ['offline', 'error', 'auth'].includes(sync.status)) return 'none'
+  return 'wait'
 }
+export const needsUnitSetup = st => unitSetupStep(st) === 'ask'
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -1674,8 +1685,11 @@ export const useStore = create((set, get) => {
       get().update(S => { removed = deleteEditedWorkout(S) })
       return removed
     },
+    // The screen stays up through a sync error once shown (App.jsx), so a choice made then
+    // still lands; only a profile that is no longer fresh refuses it.
     finishUnitSetup({ unit, measureUnit, speedUnit }) {
-      if (!needsUnitSetup(get())) return
+      const st = get()
+      if (DEMO || !st.ready || !freshForUnits(st.S) || st.sync?.held) return
       const prev = get().S
       const S = clone(convertStateUnit(prev, unit))
       const now = Math.max(Date.now(), highestStamp(prev) + 1)

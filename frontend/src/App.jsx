@@ -4,7 +4,7 @@ import { useDailyWebdav } from './lib/use-daily-webdav.js'
 import { offlineBuild } from './lib/build-caps.js'
 import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
-import { useStore, needsUnitSetup } from './store/useStore.js'
+import { useStore, unitSetupStep } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
@@ -194,7 +194,16 @@ function Shell() {
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
   const permSteps = useStore(s => s.permSteps)
-  const unitSetup = useStore(needsUnitSetup)
+  // The first-run unit question (store unitSetupStep). Once shown it stays up until answered,
+  // so a sync error meanwhile doesn't take the screen, and the choices on it, away.
+  const unitStep = useStore(unitSetupStep)
+  const [unitShown, setUnitShown] = useState(false)
+  useEffect(() => { if (unitStep !== 'wait') setUnitShown(unitStep === 'ask') }, [unitStep])
+  const unitSetup = unitStep === 'ask' || (unitShown && unitStep === 'wait')
+  // Signed in, the account's first read still on its way: a plain screen until it lands, so the
+  // app doesn't show and then give way to the question.
+  const syncStatus = useStore(s => s.sync?.status)
+  const unitFirstRead = unitStep === 'wait' && !unitShown && syncStatus === 'pending'
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
   // Android: Settings → Screen orientation (#821), this device's own choice.
@@ -374,7 +383,7 @@ function Shell() {
   }, [inWorkout])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps || unitSetup
+  const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps || unitSetup || unitFirstRead
 
   const authed = user || isGuest
   // The first setup is through (sign-in or "Use on this device", and the phone's permission
@@ -383,7 +392,7 @@ function Shell() {
   // screen settles (lib/tour-offer.js): never over a sheet, a dialog or a workout, never right
   // after a tap, and only once the copy is the account's own.
   const tour = useTour()
-  const setupDone = authed && ready && !needsMobileOnboarding && !permSteps && !unitSetup
+  const setupDone = authed && ready && !needsMobileOnboarding && !permSteps && unitStep === 'none' && !unitSetup
   // Google Play: the one-time offer of sharper animations, once set up and not mid-workout.
   useAnimOffer(setupDone && !inWorkout)
   // A tapped NFC sticker (components/Nfc.jsx): one that opened the app waits for the setup.
@@ -401,7 +410,9 @@ function Shell() {
     </div>
   )
 
-  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : unitSetup ? <UnitSetup /> : (
+  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : unitSetup ? <UnitSetup /> : unitFirstRead ? (
+    <div aria-busy="true" style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}><BrandMark height={28} /></div>
+  ) : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the

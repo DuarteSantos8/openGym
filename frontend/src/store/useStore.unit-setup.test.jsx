@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { initialUnits } from '../lib/unit-setup.ts'
-import { DEF, freshState, needsUnitSetup, useStore } from './useStore.js'
+import { DEF, freshState, needsUnitSetup, unitSetupStep, useStore } from './useStore.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const local = { status: 'local', lastSynced: 0, held: false }
@@ -57,5 +57,30 @@ describe('first-run unit setup', () => {
     expect(needsUnitSetup(useStore.getState())).toBe(true)
     useStore.setState({ S: { ...clone(DEF), unit: 'lb' } })
     expect(needsUnitSetup(useStore.getState())).toBe(false)
+  })
+
+  it('tells waiting for the server apart from done, and an unreachable server from both', () => {
+    const step = sync => { useStore.setState({ user: { id: 'u1' }, sync }); return unitSetupStep(useStore.getState()) }
+    expect(step({ status: 'pending', held: false, lastSynced: 0 })).toBe('wait')
+    expect(step({ status: 'held', held: true, lastSynced: 1 })).toBe('wait')
+    expect(step({ status: 'ok', held: false, lastSynced: 1 })).toBe('ask')
+    // Never read and out of reach: the app goes on without the question for now.
+    for (const status of ['offline', 'error', 'auth']) expect(step({ status, held: false, lastSynced: 0 })).toBe('none')
+    // Read before, out of reach now: still the account's own, so it is not called done.
+    expect(step({ status: 'offline', held: false, lastSynced: 1 })).toBe('wait')
+    useStore.setState({ S: clone(DEF) })
+    expect(step({ status: 'pending', held: false, lastSynced: 0 })).toBe('none')
+  })
+
+  it('still saves the choices when the sync drops while the screen is up, but not mid-adoption', () => {
+    useStore.setState({ user: { id: 'u1' }, sync: { status: 'ok', held: false, lastSynced: 1 } })
+    expect(needsUnitSetup(useStore.getState())).toBe(true)
+    useStore.setState({ sync: { status: 'held', held: true, lastSynced: 1 } })
+    const before = useStore.getState().S
+    useStore.getState().finishUnitSetup(choice)
+    expect(useStore.getState().S).toBe(before)
+    useStore.setState({ sync: { status: 'offline', held: false, lastSynced: 1 } })
+    useStore.getState().finishUnitSetup(choice)
+    expect(useStore.getState().S).toMatchObject({ ...choice, unitsAsk: false })
   })
 })
