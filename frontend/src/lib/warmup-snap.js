@@ -33,5 +33,24 @@ export function rungWeight(rung, work, grid, floor = 0) {
   return Math.min(work, Math.max(0, floor, snapDown(work * pct / 100, grid)))
 }
 
+/**
+ * The weight of a rung on an assistance machine (exercises.js isAssisted), where the stack
+ * carries part of your body weight and more of it is easier. The rung's share is mirrored: a 50%
+ * rung is as far from the work weight as on any other lift, on the side of more help, so it is
+ * 1.5× the work set's help, and 75% is 1.25× (#2028). Rounded UP to the step the way history.js
+ * assistedRung is (a notch more help is still a warm-up); a list or the gym's plates only round
+ * down, so there the weight is kept as is. The bare bar and the body alone mean nothing on the
+ * machine: 0.
+ */
+export function assistedRungWeight(rung, work, grid) {
+  if (!(work > 0) || rung.wb) return 0
+  const pct = Number(rung.wp)
+  if (!(pct > 0 && pct < 100)) return 0
+  const x = work * (200 - pct) / 100
+  if (typeof grid === 'function' || Array.isArray(grid)) return tidy(x)
+  const step = Number(grid) > 0 ? Number(grid) : 2.5
+  return tidy(Math.ceil(x / step - EPS) * step)
+}
+
 /** Whether a set row was made from a rung (a generated or a saved warm-up), not by halving. */
 export const isRungRow = row => !!row && (row.wb === true || Number.isFinite(row.wp))

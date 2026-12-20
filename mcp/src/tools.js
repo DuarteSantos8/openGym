@@ -14,7 +14,8 @@ import {
 } from '../../frontend/src/lib/history.ts'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { dayPick } from '../../frontend/src/lib/day-pick.ts'
-import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
+import { assistedWarmupLoad } from '../../frontend/src/lib/routine-write.ts'
+import { isAssisted, exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
   bestSetOf, best1RM, e1rmSeries, estimate1RMRange, formulaOf, FORMULAS, DEFAULT_FORMULA, REP_CAP
@@ -170,9 +171,10 @@ function warmupsOf(S, cfg, mode) {
     const rows = ownRowsOf(cfg)
     if (!rows.length) return { mode: 'none' }
     const work = Number(cfg.weight) || 0
+    const about = wp => isAssisted(cfg) ? assistedWarmupLoad(S, cfg, wp) : Math.round(work * wp / 50) / 2
     return {
       mode: 'own',
-      sets: rows.map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) })),
+      sets: rows.map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: about(r.wp) } : {}) })),
       summary: ownRowsLine(rows),
     }
   }

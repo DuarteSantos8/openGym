@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { buildSets, insertWarmupRow } from './history.ts'
+import { buildSets, insertWarmupRow, liveReramp } from './history.ts'
 import { applyPrescription } from './progression.ts'
 import { isAssisted } from './exercises.ts'
+import { buildPlannedEntry } from './session-start.js'
+import { ownRowsFromSession } from './warmup-ramp.js'
+import { isWarmupRow } from './workout-model.ts'
 
 // On an assistance machine the weight is the help the stack gives: less is harder. A warm-up
 // must therefore carry MORE help than the work set, ramping down toward it, the mirror of the
@@ -80,5 +83,60 @@ describe('an assisted warm-up carries more help than the work set', () => {
     const warm = rows.filter(r => r.phase === 'warmup')
     expect(warm.map(r => r.w)).toEqual([45, 37.5])
     for (const r of warm) { expect(r.sides.L.w).toBe(r.w); expect(r.sides.R.w).toBe(r.w) }
+  })
+})
+
+// #2028: "My own" rows are shares of the work weight, and on the machine a share is mirrored: a
+// 50% row is as far from the work weight as on any other lift, on the side of more help.
+describe('your own warm-up rows on an assistance machine (#2028)', () => {
+  const ASSISTED = '0017'   // the catalogue's assisted pull-up, on a 5 kg step
+  const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {} }
+  const slot = (weight, warmupRows, extra = {}) => ({ id: ASSISTED, sets: 2, reps: 8, weight, prog: 'off', mode: 'reps', warmup: 'own', warmupRows, ...extra })
+  const planned = c => buildPlannedEntry(S, c, { id: 'R', name: 'R', ex: [c] }).sets
+  const pairs = rows => rows.filter(isWarmupRow).map(r => [r.w, r.r])
+  const done = (w, r) => ({ w, r, done: true, phase: 'warmup', warmup: true })
+
+  it('a 50% row before 28 kg of help is 45 kg of help, not 10', () => {
+    expect(pairs(planned(slot(28, [{ wp: 50, r: 8 }])))).toEqual([[45, 8]])
+  })
+
+  it('more rows step down toward the work help, rounded up to the step', () => {
+    expect(pairs(planned(slot(28, [{ wp: 50, r: 8 }, { wp: 75, r: 5 }])))).toEqual([[45, 8], [35, 5]])
+    expect(pairs(planned(slot(28, [{ wp: 50, r: 8 }, { wp: 75, r: 5 }], { inc: 2.5 })))).toEqual([[42.5, 8], [35, 5]])
+  })
+
+  it('a row that rounds onto the one before it is one warm-up', () => {
+    expect(pairs(planned(slot(28, [{ wp: 50, r: 8 }, { wp: 55, r: 5 }])))).toEqual([[45, 8]])
+  })
+
+  it('a row keeps its share when the work help changes mid-session', () => {
+    const rows = planned(slot(30, [{ wp: 75, r: 5 }]))
+    expect(pairs(rows)).toEqual([[40, 5]])
+    const at = rows.findIndex(r => !isWarmupRow(r))
+    rows[at] = { ...rows[at], w: 20 }
+    expect(pairs(liveReramp(rows, 5, 0, true))).toEqual([[25, 5]])
+  })
+
+  it('drops a pending share that would give more help than a completed row', () => {
+    const rows = planned(slot(30, [{ wp: 50, r: 8 }, { wp: 75, r: 5 }]))
+    rows[0].done = true
+    rows[2].w = 40
+    const next = liveReramp(rows, 5, 0, true)
+    expect(pairs(next)).toEqual([[45, 8]])
+    expect(next[0]).toBe(rows[0])
+    expect(next.slice(1)).toEqual(rows.slice(2))
+  })
+
+  it('keeps the original share when rounding doubles the help', () => {
+    const rows = planned(slot(5, [{ wp: 50, r: 8 }]))
+    expect(pairs(rows)).toEqual([[10, 8]])
+    expect(ownRowsFromSession(rows, 0, true, 5)).toEqual([{ wp: 50, r: 8 }])
+    expect(ownRowsFromSession([done(15, 8), { w: 5 }], 0, true, 5)).toBeNull()
+  })
+
+  it('warm-ups kept from a session come back as the same warm-ups', () => {
+    const kept = ownRowsFromSession([done(42.5, 8), done(35, 5), { w: 28, r: 8, done: true }], 0, true)
+    expect(kept).toEqual([{ wp: 49, r: 8 }, { wp: 75, r: 5 }])
+    expect(pairs(planned(slot(28, kept, { inc: 2.5 })))).toEqual([[42.5, 8], [35, 5]])
   })
 })

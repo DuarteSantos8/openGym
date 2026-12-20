@@ -1,14 +1,16 @@
 import { uid } from './format.ts'
-import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.ts'
+import { exView } from './ex-unit.js'
+import { dropGrid } from './plates.ts'
+import { barFloor, defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.ts'
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
-import { sessionsFor } from './progression.ts'
+import { sessionsFor, weightIncrement } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest } from './supersetFlow.js'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.js'
 import { isRungRow } from './warmup-snap.js'
 import { dayPick, dayPickList, setDayPick, tidyDayPlanIds } from './day-pick.ts'
 import type { Entry, ISODate, Routine, RoutineSlot, State } from '../types/model.ts'
-import type { ExerciseCfg } from '../types/training.ts'
+import type { DropGrid, ExerciseCfg } from '../types/training.ts'
 import type { OwnWarmupRow, RoutineChange, RoutineSnapshot, WeekKey } from '../types/library.ts'
 
 /** What a session would save into its slot (setupOf): the rest, the note and the warm-ups. */
@@ -220,7 +222,19 @@ export function routineSlotIndex(routine: Routine | null | undefined, entries: (
 // A rest reads as one number: its own seconds, 0 for the default, and -1 for "No timer" (restOff).
 const restOf = (x: unknown): number => { const own = ownExerciseRest(x); return own === 0 ? -1 : own || 0 }
 
-function setupOf(entry: Entry, slot: RoutineSlot, floor: number): SlotSetup {
+// Keep, routine preview and confirmation must measure the rows and the grid in the same unit.
+export function warmupSaveContext(S: State, idx: number) {
+  const id = S.active!.entries[idx]!.id
+  const view = exView(S, id)
+  const entries = view.active!.entries
+  const entry = entries[idx]!
+  // Keeping the rows does not copy a session-only increment to the routine.
+  const routine = isAssisted(entry) && entry.rid ? view.routines?.find((r: Routine) => r.id === entry.rid) : null
+  const slot = routine?.ex[routineSlotIndex(routine, entries, idx)]
+  return { entries, floor: barFloor(view, id), grid: dropGrid(view, slot ?? { ...entry.target, id }) }
+}
+
+function setupOf(entry: Entry, slot: RoutineSlot, floor: number, grid?: DropGrid, onInvalid?: () => void): SlotSetup {
   const target: ExerciseCfg = entry.target || {}
   const out: SlotSetup = {
     restSec: restOf(target),
@@ -229,7 +243,7 @@ function setupOf(entry: Entry, slot: RoutineSlot, floor: number): SlotSetup {
   if (modeOf({ ...target, id: entry.id }) !== 'cardio' && target.intensifier?.type !== 'restpause') {
     // A slot that chose its warm-ups, or a session whose warm-ups were generated (lib/warmup-ramp.js),
     // keeps them as a block of rows; only the older ramp-set slots count them.
-    const rows = ownWarmupsChange(slot, entry, floor)
+    const rows = ownWarmupsChange(slot, entry, floor, { grid, onInvalid })
     if (rows !== undefined) { if (rows) out.warmupRows = rows }
     else out.warmupSets = Math.min(MAX_PLANNED_WARMUPS, (entry.sets || []).filter(isWarmupRow).length)
   }
@@ -242,14 +256,15 @@ function setupOf(entry: Entry, slot: RoutineSlot, floor: number): SlotSetup {
  * warm-ups you touched count as yours: a generated block left alone is the generator's, and
  * saving it would freeze today's rounding. `force` keeps them anyway ("Keep these warm-ups").
  */
-export function ownWarmupsChange(slot: RoutineSlot | null | undefined, entry: Entry | null | undefined, floor: number = 0, { force = false }: { force?: boolean } = {}): OwnWarmupRow[] | null | undefined {
+export function ownWarmupsChange(slot: RoutineSlot | null | undefined, entry: Entry | null | undefined, floor: number = 0, { force = false, grid, onInvalid }: { force?: boolean; grid?: DropGrid; onInvalid?: () => void } = {}): OwnWarmupRow[] | null | undefined {
   const warm = (entry?.sets || []).filter(isWarmupRow)
   const chose = warmupModeOf(slot)
   if (!force && !chose && !warm.some(isRungRow)) return undefined
   const saved = chose === 'own' ? ownRowsOf(slot) : []
   const touched = warm.some(r => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
   if (!force && !touched) return null
-  const own = ownRowsFromSession(entry?.sets || [], floor)
+  const step = grid ?? weightIncrement({ ...slot, ...entry?.target, id: entry?.id ?? slot?.id })
+  const own = ownRowsFromSession(entry?.sets || [], floor, isAssisted(entry), step, onInvalid)
   if (!own) return null
   if (chose === 'own' && sameOwnRows(saved, own)) return null
   return own
@@ -265,11 +280,11 @@ export function ownWarmupsChange(slot: RoutineSlot | null | undefined, entry: En
  * editor does). Sets, reps and weight are not offered: the progression engine moves those every
  * session, and the routine is the plan it reads them against.
  */
-export function routineChangesFromEntry(routine: Routine, entries: Entry[], idx: number, floor: number = 0): { at: number; changes: RoutineChange[] } | null {
+export function routineChangesFromEntry(routine: Routine, entries: Entry[], idx: number, floor: number = 0, grid?: DropGrid, onInvalid?: () => void): { at: number; changes: RoutineChange[] } | null {
   const at = routineSlotIndex(routine, entries, idx)
   if (at < 0) return null
   const slot = routine.ex[at]!
-  const now = setupOf(entries[idx]!, slot, floor)
+  const now = setupOf(entries[idx]!, slot, floor, grid, onInvalid)
   const changes: RoutineChange[] = []
   if (now.warmupRows) changes.push({ key: 'warmupRows', from: warmupModeOf(slot) === 'own' ? ownRowsOf(slot) : null, to: now.warmupRows })
   for (const key of ['warmupSets', 'restSec', 'note'] as const) {
@@ -286,8 +301,8 @@ export function routineChangesFromEntry(routine: Routine, entries: Entry[], idx:
  * does: a key is only stored when it has a value, so "no warm-ups" removes it instead of leaving
  * a 0 that no plan file ever had. Returns the changes it applied, or null.
  */
-export function updateRoutineFromEntry(routine: Routine, entries: Entry[], idx: number, floor: number = 0): RoutineChange[] | null {
-  const found = routineChangesFromEntry(routine, entries, idx, floor)
+export function updateRoutineFromEntry(routine: Routine, entries: Entry[], idx: number, floor: number = 0, grid?: DropGrid, onInvalid?: () => void): RoutineChange[] | null {
+  const found = routineChangesFromEntry(routine, entries, idx, floor, grid, onInvalid)
   if (!found) return null
   const slot = routine.ex[found.at]!
   for (const { key, to } of found.changes) {

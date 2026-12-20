@@ -362,6 +362,22 @@ describe('create_custom on a routine\'s exercise (#1595)', () => {
 })
 
 describe('warm-up sets on a slot (#1631, #1652)', () => {
+  test('absolute assisted warm-ups have to replay on the machine', () => {
+    const plan = weight => createRoutine(base(), { name: 'Pull', exercises: [
+      { exercise: '0017', weight: 30, increment: 5, warmups: [{ weight, reps: 6 }] },
+    ] })
+    expect(plan(15).problems?.[0].field).toContain('warmups')
+    expect(plan(42.5).problems?.[0].field).toContain('warmups')
+    expect(plan(45).routine.ex[0].warmupRows).toEqual([{ wp: 50, r: 6 }])
+  })
+  test('assisted percentages cannot collapse two rows onto the same stack setting', () => {
+    const plan = warmups => createRoutine(base(), { name: 'Pull', exercises: [
+      { exercise: '0017', weight: 30, increment: 5, warmups },
+    ] })
+    expect(plan([{ percent: 50, reps: 8 }, { percent: 55, reps: 6 }]).problems?.[0].field).toContain('warmups')
+    expect(plan([{ percent: 50, reps: 8 }, { percent: 75, reps: 6 }]).problems).toBeUndefined()
+    expect(plan([{ bar: true, reps: 8 }]).problems?.[0].field).toContain('warmups')
+  })
   test('a block of its own, stored as "Keep these warm-ups" stores it', () => {
     const r = createRoutine(base(), { name: 'Legs', exercises: [{ exercise: 'squat', weight: 100, warmups: [{ bar: true, reps: 10 }, { weight: 50, reps: 5 }, { percent: 75, reps: 3 }] }] })
     expect(r.problems).toBeUndefined()

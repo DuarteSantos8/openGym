@@ -80,6 +80,25 @@ describe('a pinned exercise in a running session', () => {
     expect(S.active.entries[0].sets.map(s => shownWeight(S, BENCH, s.w))).toEqual([225, 225, 225])
   })
 
+  it('keeps the work row when editing it removes an earlier assisted warm-up', () => {
+    const id = '0017'
+    const warm = (w, wp, done) => ({ ...work(storedOf(w)), phase: 'warmup', warmup: true, wp, done })
+    mount([entry(id, [warm(45, 50, true), warm(40, 75, false), work(storedOf(30))])],
+      { exUnit: withExUnit({}, id, 'lb', 1) })
+    expect(weights()).toEqual([['45', '40', '30']])
+    const input = container.querySelectorAll('.stp input')[4]
+    act(() => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      set.call(input, '40')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const rows = useStore.getState().S.active.entries[0].sets
+    expect(rows).toHaveLength(2)
+    expect(rows[0].done).toBe(true)
+    expect(rows[1].w).toBe(storedOf(40))
+    expect(weights()).toEqual([['45', '40']])
+  })
+
   it('loads lb plates on the 45 lb bar', () => {
     mount([entry(BENCH, [work(61.235)])], LB)
     const line = container.querySelector('.plateline')
