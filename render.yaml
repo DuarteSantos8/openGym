@@ -74,7 +74,8 @@ services:
         - frontend/src/lib/**
         - api/package.json
         - api/connector-origin.js
-        - api/coach/core/**
+        - api/settings-schema.js
+        - api/domain/**
         - render.yaml
     envVars:
       - key: MCP_PORT

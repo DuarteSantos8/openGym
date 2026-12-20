@@ -9,7 +9,7 @@ export function plannedSetTarget(S, slug) {
   const personal = personalTargetOf(S, slug)
   if (personal) return { range: personal, source: 'personal' }
   const range = DEFAULT_TARGETS[slug]
-  const goal = S?.quiz?.goal ?? S?.coach?.profile?.goal
+  const goal = S?.quiz?.goal
   return goal === 'muscle' && range ? { range: [...range], source: 'default' } : null
 }
 

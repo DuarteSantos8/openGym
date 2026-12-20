@@ -11,9 +11,9 @@ import { MODULES, isOn, presetOf } from '../lib/modules.js'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, user: null, config: null, coachLocal: null, confirms: [], sheets: [] }
+  const state = { S: null, user: null, config: null, confirms: [], sheets: [] }
   state.snapshot = () => ({
-    S: state.S, user: state.user, config: state.config, coachLocal: state.coachLocal,
+    S: state.S, user: state.user, config: state.config,
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
   })
   return state
@@ -27,6 +27,7 @@ vi.mock('../sheets.jsx', () => ({ confirmSheet: opts => mocks.confirms.push(opts
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ connections: [] })) }))
 
 import ModulesPage, { connectionNotes } from './Modules.jsx'
+import { api } from '../lib/api.js'
 import { bindUI } from '../components/ui.jsx'
 import { brandText } from '../lib/brand.js'
 
@@ -35,7 +36,6 @@ beforeEach(() => {
   mocks.S = { unit: 'kg', workouts: [] }
   mocks.user = null
   mocks.config = null
-  mocks.coachLocal = null
   mocks.confirms = []
   mocks.sheets = []
   bindUI({ getState: () => ({ openSheet: render => { mocks.sheets.push(render); return { close: vi.fn() } } }) })
@@ -76,7 +76,7 @@ describe('the Modules page', () => {
     mount()
     expect(sw('Seasonal themes').getAttribute('aria-checked')).toBe('false')
     expect(row('Start from').querySelector('.lrow-v').textContent).toBe('Custom')
-    expect(host.textContent).toContain('11 of 13 modules on.')
+    expect(host.textContent).toContain('10 of 12 modules on.')
     act(() => sw('Seasonal themes').click())
     expect(isOn(mocks.S, 'seasonal')).toBe(true)
   })
@@ -96,29 +96,32 @@ describe('the Modules page', () => {
     expect(isOn(mocks.S, 'effort')).toBe(true)
   })
 
-  it('asks once before switching off a module that is connected, and pauses on yes', () => {
-    mocks.S.coach = { consent: { agreedAt: 1 }, cadence: 'weekly' }   // scheduled reviews running
+  it('asks once before switching off a module that is connected, and pauses on yes', async () => {
+    mocks.user = { id: 'u1', name: 'Anna' }
+    mocks.config = { integrations: { providers: ['webhook'] } }
+    api.mockResolvedValueOnce({ connections: [{ provider: 'webhook' }] })   // a webhook sending
     mount()
-    act(() => sw('AI Coach').click())
+    await act(async () => {})
+    act(() => sw('Integrations').click())
     expect(mocks.S.modules).toBeUndefined()
     expect(mocks.confirms).toHaveLength(1)
-    expect(mocks.confirms[0].title).toBe('Switch off AI Coach?')
+    expect(mocks.confirms[0].title).toBe('Switch off Integrations?')
     act(() => mocks.confirms[0].onConfirm())
-    expect(isOn(mocks.S, 'coach')).toBe(false)
+    expect(isOn(mocks.S, 'integrations')).toBe(false)
     // back on needs no question
     mount()
-    act(() => sw('AI Coach').click())
-    expect(isOn(mocks.S, 'coach')).toBe(true)
+    act(() => sw('Integrations').click())
+    expect(isOn(mocks.S, 'integrations')).toBe(true)
     expect(mocks.confirms).toHaveLength(1)
   })
 
   it('names what pauses for each connected module, and nothing for the rest', () => {
+    // A module this app no longer has (the AI Coach) may still be named by an older profile: no note.
     const notes = connectionNotes(['health', 'integrations', 'coach', 'body'], { webhooks: 2, coach: true })
     expect(notes).toEqual([
       'Your webhooks stop sending while Integrations is off. They stay set up.',
-      'Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.',
     ])
-    expect(connectionNotes(['integrations', 'coach'], {})).toEqual([])
+    expect(connectionNotes(['integrations'], {})).toEqual([])
     for (const n of notes) expect(n).not.toMatch(/—/)
   })
 })

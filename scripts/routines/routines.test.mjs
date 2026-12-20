@@ -11,8 +11,8 @@ import {
   checkRoutine, catalogueFrom, factsOf, indexEntry, planFile, linkBundle, encodePayload, decodePayload, payloadFromLink,
   sessionsFromPlan, slugify, imageInfo, kitOf, weeklyVolume, focusOf, dayLink
 } from './lib.mjs'
-import { normalizeIndex, cleanEntry } from '../../api/coach/core/routine-library.js'
-import { LIB_BY_ID } from '../../api/coach/core/library.js'
+import { normalizeIndex, cleanEntry } from '../../api/domain/routine-library.js'
+import { LIB_BY_ID } from '../../api/domain/library.js'
 import * as F from '../../website/routines/filter.mjs'
 import { createApp, moderationText, keyboard, envTag, Limiter, routineFromRequest, planFromRequest } from './service/server.mjs'
 
@@ -383,7 +383,7 @@ const real = (over, names) => built.list.filter(r => F.matches(r, st(over), F.ha
 const expect = fn => built.list.filter(fn).map(r => r.s).sort()
 
 // The app reads an entry's equipment off its exercises when an index leaves it out
-// (api/coach/core/routine-library.js equipmentOf). For every routine here that must be what the
+// (api/domain/routine-library.js equipmentOf). For every routine here that must be what the
 // site writes, accessories included.
 test('library: the app reads the same equipment off the exercises as the site writes', () => {
   for (const { equipment, ...rest } of built.index.routines) assert.deepEqual(cleanEntry(rest).equipment, equipment, rest.id)

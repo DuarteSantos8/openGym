@@ -4,13 +4,13 @@
 # (.github/workflows/mirror.yml), and this pipeline keeps it building and tested.
 #
 # What it does, in order:
-#   test        — frontend, MCP and api (Coach) suites on every branch, MR and tag, each with a
+#   test        — frontend, MCP and api suites on every branch, MR and tag, each with a
 #                 JUnit report (failures show up in the MR widget) and coverage; the frontend
 #                 job also measures the bundle and compares it with main's.
 #                 On a v* tag: release:preflight checks tag, package versions and CHANGELOG
 #                 before anything expensive starts.
 #   build       — the two container images → registry.gitlab.com/duartesantos8/opengym/{api,web},
-#                 and a run of both api targets that proves what each one does and does not carry
+#                 and a run of the api image that proves what it does and does not carry
 #   verify      — the images that were just pushed, started together through docker-compose.yml
 #                 and asked to serve; plus a Trivy scan and an SBOM per image
 #   deploy      — the browser-only demo → GitLab Pages
@@ -202,7 +202,7 @@ test:mcp:
   script:
     # log_workout's end-to-end test drives the real api/server.js: the api's dependencies too
     # (as test:api installs them), or that test fails here rather than skipping.
-    - (cd api && npm ci --cache ../mcp/.npm --prefer-offline --omit=optional)
+    - (cd api && npm ci --cache ../mcp/.npm --prefer-offline)
     - cd mcp
     - npm ci --cache .npm --prefer-offline --ignore-scripts
     - npx vitest run
@@ -236,24 +236,22 @@ test:api:
       - api/.npm
   script:
     - cd api
-    - npm ci --cache .npm --prefer-offline --omit=optional
-    # The Coach tests run on node:test and drive the in-repo fixture provider plus a local mock
-    # of the Chat Completions shape, so the whole job works without an AI account or the network.
+    - npm ci --cache .npm --prefer-offline
     # Same suite `npm test` runs, plus the JUnit file and node's own coverage table.
     - node --experimental-test-coverage --test
         --test-reporter=spec --test-reporter-destination=stdout
         --test-reporter=junit --test-reporter-destination=junit.xml
         test/*.test.js
     - cd ..
-    # The api's copy of the exercise catalogue and the prompt module are generated and committed.
-    # A dataset or prompt change that forgets to regenerate them would otherwise only surface as
-    # "the Coach can't find that exercise" — or a prompt edit that never reached the model.
-    - node scripts/build-coach-assets.mjs --check
+    # Generated domain assets are current: the api's copy of the exercise catalogue and the plan
+    # generator's pool are generated and committed. A dataset change that forgets to regenerate
+    # them would otherwise only surface as "that exercise is not in the library" on the server.
+    - node scripts/build-domain-assets.mjs --check
     # website/api.html is generated from api/openapi.yaml and committed. Same reason: a spec
     # change that forgets to regenerate it publishes a reference for the previous version.
     - npm ci
     - node scripts/build-api-docs.mjs --check
-    # api/coach/core is imported by the server under bare node AND by the phone under Vite.
+    # api/domain is imported by the server under bare node AND by the web app under Vite.
     # vitest forgives what node does not (?raw, import.meta.glob); this runs outside vitest.
     - node api/scripts/check-core-loadable.mjs
   coverage: '/all files\s*\|\s*(\d+\.?\d*)/'
@@ -375,43 +373,30 @@ build:images:
       when: manual
       allow_failure: true
 
-# Builds *and runs* both api targets. Building alone would not have caught the api image
-# shipping without coach/ — that image built perfectly and exited on boot. So each target has to
+# Builds *and runs* the api image. Building alone would not have caught an image shipping without
+# a folder server.js imports — that image built perfectly and exited on boot. So the image has to
 # answer for itself: the untargeted build (which is what build:images publishes, since it names
-# no --target) boots, serves, carries no AI runtime and still constructs the HTTPS providers;
-# the coach one additionally resolves the Agent SDK's per-platform runtime (musl on this base),
-# which is the one thing that cannot be checked from the source tree. amd64 only, never pushed.
+# no --target) boots, serves and carries no AI runtime. amd64 only, never pushed.
 build:api-check:
   extends: .docker
   stage: build
   needs: ["test:api"]
   script:
     - docker build --pull --target default -t opengym-api:default ./api
-    - docker build --pull --target coach   -t opengym-api:coach   ./api
     # No --target, exactly like build:images. What it ships is whatever Dockerfile stage happens
     # to be last, and that untargeted artifact is the image every self-hoster pulls as :latest.
     - docker build --pull -t opengym-api:published ./api
-    # --- the published image has no AI runtime, and does not need one for the HTTPS providers
+    # --- the published image has no AI runtime
     - |
       set -eu
       docker run --rm opengym-api:published node -e \
-        'import("@anthropic-ai/claude-agent-sdk").then(()=>{console.error("AI runtime present in the published image -- the last Dockerfile stage is no longer the runtime-free one");process.exit(1)},()=>process.exit(0))'
+        'import("@anthropic-ai/claude-agent-sdk").then(()=>{console.error("AI runtime present in the published image");process.exit(1)},()=>process.exit(0))'
       ! docker run --rm opengym-api:published codex --version 2>/dev/null
       ! docker run --rm opengym-api:published bwrap --version 2>/dev/null
       # npm is stripped from the published image (see api/Dockerfile) — its bundled tree was
       # the only source of scanner findings, and nothing at runtime needs it.
       ! docker run --rm opengym-api:published npm --version 2>/dev/null
       ! docker run --rm opengym-api:published test -d /usr/local/lib/node_modules/npm
-      docker run --rm opengym-api:published node --input-type=module -e '
-        const { adapterFor } = await import("./coach/adapters/index.js");
-        for (const id of ["anthropic", "openai", "gemini", "compatible"]) {
-          const a = adapterFor(id);
-          if (!a || a.spawns !== false || typeof a.invoke !== "function") { console.error(id + " is not a usable HTTPS adapter in the published image"); process.exit(1); }
-        }
-        const r = await adapterFor("anthropic").check({}, {});
-        if (!r.ok || !r.needsKey) { console.error("anthropic.check() without a key should report a ready runtime that needs a key: " + JSON.stringify(r)); process.exit(1); }
-        console.log("HTTPS providers constructible on the published image");
-      '
     # --- the default image boots and serves
     - |
       set -eu
@@ -426,28 +411,11 @@ build:api-check:
         'import("@anthropic-ai/claude-agent-sdk").then(()=>{console.error("AI runtime present in the default image");process.exit(1)},()=>process.exit(0))'
       docker rm -f api-default
       docker network rm api-net
-    # --- the coach image carries a runnable Agent SDK, Codex and its sandbox
-    - |
-      set -eu
-      docker run --rm opengym-api:coach node --input-type=module -e '
-        const { adapterFor } = await import("./coach/adapters/index.js");
-        const r = await adapterFor("claude").check();
-        if (!r.ok) { console.error(r.error); process.exit(1); }
-        console.log(r.version);
-      '
-      docker run --rm opengym-api:coach codex --version
-      docker run --rm opengym-api:coach bwrap --version
-      # Owned by the user jobs drop to, and 0700 — a credential cache readable by anything else
-      # in the container would undo the point of dropping privileges at all.
-      test "$(docker run --rm opengym-api:coach stat -c '%U %a' /coach-auth)" = "coach 700"
-    # --- neither Codex nor its sandbox is in the default image; the privilege drop can be performed
+    # --- neither Codex nor its sandbox is in the default image
     - |
       set -eu
       ! docker run --rm opengym-api:default codex --version 2>/dev/null
       ! docker run --rm opengym-api:default bwrap --version 2>/dev/null
-      # canDropPrivileges() fails closed for the runtime-backed providers, so a missing `coach`
-      # user disables every one of their jobs — including the fixture. Cheaper to assert here.
-      docker run --rm opengym-api:default id coach
   rules:
     - !reference [.rules, not_on_schedule]
     - *release_tag
@@ -461,17 +429,17 @@ build:api-check:
       when: manual
       allow_failure: true
 
-# The web image is built from the repository root, and the frontend imports the Coach core from
-# api/coach/core — a path the Dockerfile has to copy by hand. Nothing in test:frontend or the
-# Pages build goes through that Dockerfile, so an MR could pass everything and still ship an
-# image that does not build (v1.2.15 did). Built here, never pushed.
+# The web image is built from the repository root, and the frontend imports the domain code from
+# api/domain — a path the Dockerfile has to copy by hand.
+# Nothing in test:frontend or the Pages build goes through that Dockerfile, so an MR could pass
+# everything and still ship an image that does not build (v1.2.15 did). Built here, never pushed.
 build:web-check:
   extends: .docker
   stage: build
   needs: ["test:frontend"]
   script:
     - docker build --pull -f web/Dockerfile -t opengym-web:check .
-    # It serves the app shell, and the shell is this build (the Coach setup is in the bundle).
+    # It serves the app shell, and the shell is this build (it names a bundle that nginx serves).
     # The master is uid 101, on port 80 — not the base image's EXPOSE 8080.
     - |
       set -eu
@@ -480,7 +448,7 @@ build:web-check:
       [ "$(docker exec web-check id -u)" = 101 ]
       docker exec web-check grep -q '^Uid:[[:space:]]*101[[:space:]]' /proc/1/status
       docker exec web-check wget -qO- http://127.0.0.1/ | grep -q '<div id="root">'
-      docker exec web-check sh -c 'grep -l "coach" /usr/share/nginx/html/assets/index-*.js >/dev/null'
+      docker exec web-check sh -c 'f=$(wget -qO- http://127.0.0.1/ | grep -o "assets/index-[A-Za-z0-9_-]*\.js" | sed -n 1p); test -n "$f" && test -s "/usr/share/nginx/html/$f"'
       docker rm -f web-check
   rules:
     - !reference [.rules, not_on_schedule]
@@ -491,7 +459,7 @@ build:web-check:
         paths:
           - "frontend/**/*"
           - "web/**/*"
-          - "api/coach/core/**/*"
+          - "api/domain/**/*"
           - ".gitlab-ci.yml"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
@@ -643,7 +611,7 @@ pages:
       changes:
         paths:
           - "frontend/**/*"
-          - "api/coach/core/**/*"
+          - "api/domain/**/*"
           - ".gitlab-ci.yml"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual

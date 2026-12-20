@@ -11,7 +11,6 @@ Pick the part that matches what you're doing. If you just have a question, try t
 | [Modules](MODULES.md) | You want a leaner app (just training, or training and body), or wonder what switching a module off hides and keeps |
 | [On a phone](MOBILE.md) | You want openGym on an Android phone, iPhone or iPad, or wonder what the former phone apps did that the web does differently |
 | [Importing data](DATA_IMPORTS.md) | You're coming from FitNotes, Strong, Hevy or Apple Health, or sharing a plan with someone |
-| [AI coach](AI_COACH.md) | Your instance has the coach switched on and you want to know what it sees and can change |
 | [Integrations](INTEGRATIONS.md) | You want Strava, a calendar feed, an upload address for FitoTrack, or a webhook to Home Assistant, n8n or ntfy |
 | [Backup to WebDAV](WEBDAV_BACKUP.md) | You want a daily copy in your own Nextcloud or WebDAV folder, and to restore it on a new device |
 | [Calendar feed](CALENDAR.md) | Your planned sessions (and finished workouts) should show up in Apple, Google or Outlook calendar |
@@ -27,10 +26,9 @@ to install.
 | [HTTPS at home](SELF_HOSTING_HTTPS.md) | You want valid certificates on your LAN without exposing the server to the internet |
 | [On a Mac](SELF_HOSTING_MAC.md) | You want to run it on a Mac at home, with Colima instead of Docker Desktop and Tailscale for HTTPS |
 | [Kubernetes](SELF_HOSTING_KUBERNETES.md) | You run a cluster instead of Docker Compose |
-| [AI coach](AI_COACH.md) | You're deciding whether to turn the coach on, and with which provider |
 | [MCP server](../mcp/README.md) | You want Claude Desktop, Cursor or another AI client to read your training history |
 | [MCP over HTTPS](MCP_REMOTE.md) | Claude, ChatGPT or another assistant should use openGym's tools at `/mcp` (sign in with openGym, or a token) |
-| [Routines library index](ROUTINES_LIBRARY.md) | You want to publish routines the AI Coach can suggest and import |
+| [Routines library index](ROUTINES_LIBRARY.md) | You want to publish routines the app can find and import |
 | [API tokens](API_TOKENS.md) | A program (an assistant, a planner, a script) should see or change only some of your data |
 | [Integrations](INTEGRATIONS.md) | You're turning on webhooks (`INTEGRATIONS`), or letting them reach your home network |
 | [Trainers](TRAINERS.md) | You're turning on gyms, gym leads and trainers (`TRAINERS`), or want admins to see training data again (`ADMIN_DATA_VIEW`) |

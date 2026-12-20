@@ -1,15 +1,10 @@
 /* Machines per gym (#923): an equipment profile may list the machine kinds it has. With the app
- * filtering by it, the Coach is offered no machine exercise of another kind, is told which kinds
- * there are, and the validator sends a plan that names one back for repair. No list, no change. */
+ * filtering by it, no machine exercise of another kind is offered, and the validator sends a plan
+ * that names one back for repair. No list, no change. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tempData, sampleState } from './helpers.mjs';
-
-tempData();
-const payload = await import('../coach/core/payload.js');
-const { validatePlan } = await import('../coach/core/validate.js');
-const { gymMachines, machineAllows, LIBRARY, swapSlice } = await import('../coach/core/library.js');
-const { handleFor } = await import('../coach/handle.js');
+import { validatePlan } from '../domain/validate.js';
+import { gymMachines, machineAllows, LIBRARY, librarySlice, swapSlice } from '../domain/library.js';
 
 const byName = n => LIBRARY.find(e => e.n === n);
 const LEG_EXT = byName('lever leg extension').id;
@@ -41,22 +36,16 @@ test('the active gym\'s list, only while the app filters by it', () => {
 
 test('the library slice and the swap slice leave other machines out', () => {
   const kit = ['leverage machine', 'sled machine', 'dumbbell'];
-  const plain = payload.librarySlice(gymState(null), kit, { max: 400 });
+  const plain = librarySlice(gymState(null), kit, { max: 400 });
   assert.ok(plain.some(e => mkOf(e.id) && mkOf(e.id) !== 'leg-press'), 'the plain slice has other machines');
-  const narrowed = payload.librarySlice(gymState(['leg-press']), kit, { max: 400 });
+  const narrowed = librarySlice(gymState(['leg-press']), kit, { max: 400 });
   assert.ok(!narrowed.some(e => mkOf(e.id) && mkOf(e.id) !== 'leg-press'));
   assert.ok(narrowed.some(e => mkOf(e.id) === 'leg-press'));
   const swap = swapSlice(gymState(['leg-press']), kit, LEG_PRESS);
   assert.ok(!swap.some(e => mkOf(e.id) && mkOf(e.id) !== 'leg-press'));
 });
 
-test('the payload names the kinds, and a plan with a missing machine goes back for repair', () => {
-  const S = { ...sampleState(), ...gymState(['leg-press']) };
-  S.coach = { ...(S.coach || {}), profile: { goal: 'muscle', daysPerWeek: 3, equipment: [] } };
-  const p = payload.build(S, { handle: handleFor('u1'), kind: 'create' });
-  assert.deepEqual(p.machines, ['leg-press']);
-  const plain = payload.build({ ...S, ...gymState(null) }, { handle: handleFor('u1'), kind: 'create' });
-  assert.equal(plain.machines, undefined);
+test('a plan with a missing machine goes back for repair', () => {
   const plan = { routines: [{ name: 'Legs', ex: [{ id: LEG_EXT, sets: 3, reps: 12 }] }] };
   const r = validatePlan(plan, { equipment: [], offered: new Set(), machines: ['leg-press'] });
   assert.equal(r.ok, false);

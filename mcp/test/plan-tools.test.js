@@ -8,9 +8,9 @@ import { draftPlan } from '../src/plan-tools.js'
 import { toolAllowed, ALL_TOOLS } from '../src/server.js'
 import { createRoutineTool } from '../src/routine-tools.js'
 import { createRoutine } from '../../frontend/src/lib/routine-write.js'
-import { validatePlan } from '../../api/coach/core/validate.js'
-import { kitFits } from '../../api/coach/core/plan-kit.js'
-import { POOL } from '../../api/coach/core/plan-pool-data.js'
+import { validatePlan } from '../../api/domain/validate.js'
+import { kitFits } from '../../api/domain/plan-kit.js'
+import { POOL } from '../../api/domain/plan-pool-data.js'
 import { draftInputFor, planOptsFor } from '../../frontend/src/lib/planner.js'
 import { EXIDX } from '../../frontend/src/lib/exercises.js'
 
@@ -23,7 +23,7 @@ const homeOnly = { equipFilterOn: true, activeEquipId: 'p1', equipProfiles: [{ i
 afterAll(() => _seedStateForTests(null))
 
 describe('draft_plan', () => {
-  test('drafts the Coach shape, which validatePlan accepts', () => {
+  test('drafts the plan bundle shape, which validatePlan accepts', () => {
     const out = draft({})
     const res = validatePlan(out.plan)
     expect(res.ok, JSON.stringify(res.errors)).toBe(true)

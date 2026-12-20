@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
-import { TOKEN_CATEGORIES, TOKEN_DAYS } from '../lib/api-tokens.js'
-import { categoryLabel, levelLabel } from '../lib/sharing-api.js'
-import { ICON, TINT } from './ApiTokens.jsx'
+import { TOKEN_CATEGORIES, TOKEN_DAYS, completeScopes, knownCategories } from '../lib/api-tokens.js'
+import { ScopePicker } from './ApiTokens.jsx'
 import { keepConnect } from '../lib/connect-resume.js'
 import { useStore } from '../store/useStore.js'
 import { signInAgain } from '../components/ServerSync.jsx'
@@ -15,7 +14,12 @@ import { Section, SelectRow, Button } from '../components/ui.jsx'
    ChatGPT or another assistant sent the browser here. It says who is asking and where the answer
    goes, lets the person pick what it may see and change, and only then makes the token.
    The server describes a request only to a session (401 otherwise). A guest, or a profile whose
-   session ended, is offered the sign-in, not told the request expired: it has not. */
+   session ended, is offered the sign-in, not told the request expired: it has not.
+   There is a row for every category the server lists, Settings included, and only those come back
+   in the answer: what the assistant asked for is shown, never passed on unseen. */
+// What an assistant that asked for nothing in particular gets offered: enough to read the training
+// and plan it. Anything else is Off until the person picks it.
+const OFFERED = { workouts: 'view', plans: 'apply', bodyweight: 'view' }
 export default function Connect() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -35,9 +39,10 @@ export default function Connect() {
     setGone(false); setNeedsSignIn(false)
     api('/api/oauth/request?id=' + encodeURIComponent(id || '')).then(r => {
       setReq(r)
-      // What the assistant asked for, else enough to read the training and plan it.
-      const asked = r.scopes && Object.values(r.scopes).some(v => v !== 'off')
-      setScopes(asked ? r.scopes : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off' })
+      // What the assistant asked for, among the rows shown, else enough to read the training and plan it.
+      const shown = knownCategories(r.categories) || TOKEN_CATEGORIES
+      const asked = completeScopes(r.scopes, shown)
+      setScopes(Object.values(asked).some(v => v !== 'off') ? asked : completeScopes(OFFERED, shown))
     }).catch(e => { if (e?.status === 401) setNeedsSignIn(true); else setGone(true) })
   }, [id, signedIn, ask])
   // A profile whose session ended signs in again without ever being signed out: `signedIn` stays
@@ -54,11 +59,12 @@ export default function Connect() {
     nav('/settings/account')
   }
 
+  const cats = knownCategories(req?.categories) || TOKEN_CATEGORIES
   const answer = async yes => {
-    if (yes && TOKEN_CATEGORIES.every(c => scopes[c.id] === 'off')) { setProblem(t('Pick at least one thing it may see.')); return }
+    if (yes && cats.every(c => scopes[c.id] === 'off')) { setProblem(t('Pick at least one thing it may see.')); return }
     setBusy(true); setProblem(null)
     try {
-      const r = await api(yes ? '/api/oauth/approve' : '/api/oauth/deny', { method: 'POST', body: JSON.stringify(yes ? { id, scopes, days } : { id }) })
+      const r = await api(yes ? '/api/oauth/approve' : '/api/oauth/deny', { method: 'POST', body: JSON.stringify(yes ? { id, scopes: completeScopes(scopes, cats), days } : { id }) })
       window.location.assign(r.redirect)
     } catch (e) { setProblem(e?.message || t('Something went wrong')); setBusy(false) }
   }
@@ -85,13 +91,7 @@ export default function Connect() {
       <p className="intg-lead">{t('After you say yes, it goes back to {0}. Only say yes if you just started this there.', req.redirectHost)}</p>
       {req.loopback && <p className="intg-problem" role="note">{t('This goes back to a program on this computer, not to a website. Only allow it if you started it there yourself just now.')}</p>}
     </div>
-    <Section title={t('It can')} footer={t('See reads. Change directly also writes, over the exact version it read.')}>
-      {TOKEN_CATEGORIES.map(c => {
-        const opts = c.max === 'apply' ? ['off', 'view', 'apply'] : ['off', 'view']
-        return <SelectRow key={c.id} icon={ICON[c.id]} iconTint={TINT[c.id]} title={categoryLabel(c.id)} value={scopes[c.id]}
-          options={opts.map(lv => ({ value: lv, label: levelLabel(lv) }))} onChange={v => { setScopes(s => ({ ...s, [c.id]: v })); setProblem(null) }} />
-      })}
-    </Section>
+    <ScopePicker scopes={scopes} categories={cats} onChange={next => { setScopes(next); setProblem(null) }} />
     <Section footer={t('It shows up under Settings → API tokens, where you can revoke it any time.')}>
       <SelectRow icon="clock" iconTint="var(--grey)" title={t('Ends')} value={days}
         options={TOKEN_DAYS.map(d => ({ value: d, label: d === 365 ? t('After a year') : d ? t('After {0} days', d) : t('When you revoke it') }))} onChange={setDays} />

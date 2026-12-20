@@ -9,9 +9,9 @@ import { todayISO } from '../lib/format.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
-  const state = { S: null, nav: null, coach: false }
+  const state = { S: null, nav: null }
   state.snapshot = () => ({
-    S: state.S, user: null, config: {}, coachLocal: { mode: 'off' },
+    S: state.S, user: null, config: {},
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
   })
   return state
@@ -23,7 +23,6 @@ vi.mock('../store/useStore.js', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...args) => mocks.nav(...args) }))
 vi.mock('../components/StartSheets.jsx', () => ({ startOrPreview: vi.fn() }))
-vi.mock('../lib/coach.js', () => ({ coachAvailable: () => mocks.coach }))
 vi.mock('../lib/demo.js', () => ({ DEMO: false }))
 vi.mock('../sheets.jsx', () => ({
   dayAssignSheet: vi.fn(), starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), menuSheet: vi.fn(), exerciseDetailSheet: vi.fn(),
@@ -55,7 +54,6 @@ beforeEach(() => {
   localStorage.removeItem('gym_plan_view')
   document.body.innerHTML = ''
   mocks.nav = vi.fn()
-  mocks.coach = false
   useUI.setState({ planMoreOpen: false, planAdvancedOpen: false })
 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })

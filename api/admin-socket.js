@@ -9,9 +9,8 @@
  *
  * Who may ask: whoever can open the socket. It is a Unix socket in a directory only this process's
  * user can enter (0700, checked: ours, not a symlink, nobody else's bits), the socket itself 0600.
- * In the Docker image that is root, which is who `docker compose exec api` runs as; the Coach's
- * jobs run as their own unprivileged user and cannot reach it, any more than they can read /data.
- * Being able to reach it is being able to read db.json anyway. Nothing listens on the network.
+ * In the Docker image that is root, which is who `docker compose exec api` runs as. Being able to
+ * reach it is being able to read db.json anyway. Nothing listens on the network.
  *
  * The path is derived from the data directory, so two instances on one machine do not meet, and
  * recover.js finds it from the same environment the server has (DATA_DIR, or ADMIN_SOCKET_DIR).

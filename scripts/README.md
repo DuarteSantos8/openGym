@@ -8,8 +8,7 @@ want. Run them from the repository root with Node 22 unless noted.
 | Script | What it does |
 |---|---|
 | `build-api-docs.mjs` | `website/api.html` from `api/openapi.yaml`. `--check` fails when it is stale |
-| `build-coach-assets.mjs` | `api/coach/core/library-data.js` and `prompts.js`, the Coach's copy of the catalogue and its prompts. `--check` in CI |
-| `build-coach-library.mjs` | Old name of the one above, only forwards to it |
+| `build-domain-assets.mjs` | `api/domain/library-data.js` and `plan-pool-data.js`, the api's copy of the catalogue and the plan generator's pool. `--check` in CI |
 | `catalogue/validate.mjs` | Checks every entry in `catalogue/` (fields, words, ids) |
 | `catalogue/build.mjs` | Builds the app's exercise files from `catalogue/`. `--check` fails when they are out of date |
 | `catalogue/check-media.mjs` | Fails on any media file over 180 px (the licence) or in a format the app can't show |

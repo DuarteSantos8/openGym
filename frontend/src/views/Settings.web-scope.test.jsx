@@ -15,7 +15,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { S: null, user: null, sync: null, config: null, push: true, sheets: [], navs: [], toast: null }
   state.snapshot = () => ({
-    S: state.S, user: state.user, coachLocal: null, sync: state.sync, config: state.config,
+    S: state.S, user: state.user, sync: state.sync, config: state.config,
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
     replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), setUnit: vi.fn(),
     resetEverything: vi.fn(), resetDemo: vi.fn(), importBackup: vi.fn(), importConflict: vi.fn(),
@@ -75,7 +75,7 @@ afterEach(() => {
 
 const mount = (page = null) => act(() => root.render(<Settings page={page} />))
 const titles = () => [...host.querySelectorAll('.lrow .lrow-t')].map(e => e.textContent)
-const nativeRootRows = ['Watches', 'AI Coach']
+const nativeRootRows = ['Watches']
 const nativeAboutAndroidRows = ['Check for updates', 'Network log']
 const nativeAboutIosRows = ['Rate openGym on the App Store']
 const nativeWorkoutRows = ['Screen orientation', 'Ask “Still training?”', 'Time to answer']
@@ -84,7 +84,7 @@ const nativeDataRows = ['Auto-backup on changes', 'Backup folder']
 
 // The pages that exist only inside the Capacitor shells (settings-pages.js pageVisible):
 // every screen whose whole job is a native bridge, with nothing a browser could run.
-const NATIVE_ONLY_PAGES = ['watches', 'watch', 'wear', 'garmin', 'apple-health', 'health-connect', 'gym', 'gym-find', 'gym-edit', 'network', 'coach']
+const NATIVE_ONLY_PAGES = ['watches', 'watch', 'wear', 'garmin', 'apple-health', 'health-connect', 'gym', 'gym-find', 'gym-edit', 'network']
 
 describe('the web-only release scope', () => {
   it('has none of the native-only settings pages', () => {
@@ -133,7 +133,7 @@ describe('the web-only release scope', () => {
   it('has no phone health-store cards on Integrations (ADR 0016)', () => {
     // lib/integrations.js cardState: Apple Health and Health Connect read and write went with the
     // shells, so their cards are gone rather than shown with nothing to tap.
-    const web = { user: mocks.user, demo: false, admin: false, health: null, server: null, offered: [], coach: false, coachMode: null, webdav: null, tokens: false, calendar: null, nutrition: null }
+    const web = { user: mocks.user, demo: false, admin: false, health: null, server: null, offered: [], webdav: null, tokens: false, calendar: null, nutrition: null }
     expect(cardState('apple-health', web)).toBe(null)
     expect(cardState('health-connect', web)).toBe(null)
   })

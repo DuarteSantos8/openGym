@@ -1,7 +1,7 @@
 # Community routines
 
 The plans on [opengym.ch/routines](https://opengym.ch/routines/), one file each. The site, the
-app's routines index (`index.json`, read by the AI Coach) and the "Copy to openGym" links are all
+app's routines index (`index.json`, read by the app) and the "Copy to openGym" links are all
 built from these files, so a routine merged here is live after the next site deploy.
 
 Most routines arrive through the [submit page](https://opengym.ch/routines/submit/): a person
@@ -12,7 +12,7 @@ also open a pull request with a file yourself.
 
 | Folder | What's in it |
 |---|---|
-| `starter/` | The plans built into the app. Words only; the days come from `api/coach/core/starter-plans.js` (`"builtin": "<key>"`). Not in `index.json`, every app has them already |
+| `starter/` | The plans built into the app. Words only; the days come from `api/domain/starter-plans.js` (`"builtin": "<key>"`). Not in `index.json`, every app has them already |
 | `opengym/` | Classic programme shapes, written by us in our own words |
 | `community/` | Everyone else's. A cover photo sits next to its routine as `<name>.webp` |
 

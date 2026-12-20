@@ -1144,10 +1144,6 @@ export const useStore = create((set, get) => {
     // between would open in local mode on the signed-out account's data, since that boot takes
     // the file whenever storage holds nothing.
     const wiped = null
-    // The phone Coach's waiting proposal (lib/coach-device.js) is a plan made from the signed-out
-    // account's log: the next person must not be offered it. How the Coach runs (and its key,
-    // the device owner's choice) stays. After the state file, which must not wait for it.
-    const coachGone = null
     // The account's photos and videos go with its copy (a shared device keeps nothing of it),
     // except the ones the guest or a stash still refers to — whatever was pending is in a stash by now
     // (signOut refuses otherwise) and comes back with it. A file picked from here on is kept.
@@ -1547,8 +1543,6 @@ export const useStore = create((set, get) => {
     // A one-time device-link code this page was opened with (?link=, #95), until it is redeemed.
     // Never persisted: the code is good for minutes and belongs to this one visit.
     linkCode: null,
-    // How the Coach runs on this device: always the server's on the web, so null.
-    coachLocal: null,
 
     // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
     // touched carries the time of it, for a conflict to keep the version edited last.
@@ -1904,17 +1898,16 @@ export const useStore = create((set, get) => {
 
     // Public config from /api/config (invite_only, allow_guest). null until the first successful
     // fetch — the login screen and boot both read it, so it is fetched once and cached here
-    // rather than by each screen that happens to need it. `config.coach` is present only when the
-    // owner has both enabled the Coach and connected a provider — every Coach entry point in the
-    // app hangs off it via coachAvailable(), so an unconfigured instance renders exactly what it
-    // always did, and a configured one is the only place any of it appears.
+    // rather than by each screen that happens to need it. The blocks a session gets (integrations,
+    // the library, API tokens, trainers) come only with `signed_in: true`; an older server may
+    // still send an AI Coach block, which nothing here reads.
     config: null,
     async loadConfig(opts) {
       if (get().config) return get().config
       return get().refreshConfig(opts)
     },
-    // Always asks. The cached copy is right for one boot, but an admin can switch the Coach on
-    // while a paired phone sits on the setup screen — that screen wants today's answer.
+    // Always asks. The cached copy is right for one boot, but an admin can change what the server
+    // offers while a paired phone sits on a setup screen; that screen wants today's answer.
     // Two callers that ask at once get one request: signing in re-asks (setUser) and the pairing
     // flow awaits a refresh of its own immediately after, and there is one answer to have.
     async refreshConfig(opts) {
@@ -2009,14 +2002,15 @@ export const useStore = create((set, get) => {
         // now. Another tab of this browser takes only a copy saved under the new owner, and went
         // blank until this one happened to save something (takeSaved).
         if (!adopt && !other && owner !== u.id) persist(get().S, false, false)
-        // The server answers /api/config with a `coach` key only to a session — the block, or
-        // null on an instance that has no Coach. So a copy with no key at all is one fetched
-        // before this sign-in (boot's, or the login screen asking for invite_only), and every
-        // Coach entry point would stay hidden until the next reload. Ask again, unawaited:
-        // nothing on this path waits for the answer. A copy that has the key was made for a
-        // session and is already the right answer, Coach or no Coach.
-        if (get().config && !('coach' in get().config)) get().refreshConfig()
-        else if (configFetch) configFetch.then(c => { if (c && !('coach' in c)) get().refreshConfig() })   // Ironvane: one in flight (boot's re-ask) left before this sign-in
+        // The server answers /api/config with `signed_in: true` only to a session, and only then
+        // with the session's blocks (integrations, the library, API tokens, trainers). So a copy
+        // without it is one fetched before this sign-in (boot's, or the login screen asking for
+        // invite_only), and those blocks would stay missing until the next reload. Ask again,
+        // unawaited: nothing on this path waits for the answer. A copy that says `signed_in: true`
+        // was made for a session and is already the right answer. (A server older than the flag
+        // gets one extra ask per sign-in, never a loop: refreshConfig does not come back here.)
+        if (get().config && get().config.signed_in !== true) get().refreshConfig()
+        else if (configFetch) configFetch.then(c => { if (c && c.signed_in !== true) get().refreshConfig() })   // Ironvane: one in flight (boot's re-ask) left before this sign-in
       } else { rejoined = false; adoptHold = false; localStorage.removeItem('gym_user') }
       set({ user: u })
       nutritionUserChanged(nutritionAccess === 'denied' ? null : u?.id, serverBase(), nutritionAccess === 'cached')

@@ -50,7 +50,7 @@ describe('library links', () => {
     }
   })
 
-  it('also reads the library this instance points the Coach at', () => {
+  it('also reads a library at another index address', () => {
     const at = 'https://lib.example.org/gym/routines/index.json'
     expect(libraryBase(at)).toBe('https://lib.example.org/gym/routines/')
     expect(libraryLinkFromUrl('https://lib.example.org/gym/routines/hotel-hiit/', at)).toMatchObject({

@@ -788,7 +788,7 @@ describe('estimate_1rm', () => {
 
   test('a heavy warm-up is never a PR — the table matches the app, which excludes warm-ups', () => {
     // The app scans with bestSetOf(), which skips warm-ups (onerm.js). prTable used to gate on
-    // s.done alone, so a ramp row heavier than the work set became a record the coach reported
+    // s.done alone, so a ramp row heavier than the work set became a record the assistant reported
     // and the athlete never saw — for the same exercise, from the same state.
     S.workouts = [{
       id: 'w-ramp', d: '2026-07-26', name: 'Legs', start: 1000, end: 1000 + 30 * 60000,
@@ -1016,7 +1016,7 @@ describe('shared: no-state fallback', () => {
 // The gap this tool exists to close: a routine stores sets/reps/weight, but those are the
 // LAST fallback the session builder consults. These tests pin the precedence — progression
 // beats the confirmed working weight, which beats the routine's own number — because getting
-// it backwards is how a coach ends up telling someone to squat a weight the app never shows.
+// it backwards is how an assistant ends up telling someone to squat a weight the app never shows.
 describe('preview_session', () => {
   const WD = new Date(FAKE_TODAY_ISO + 'T12:00:00').getDay()
 

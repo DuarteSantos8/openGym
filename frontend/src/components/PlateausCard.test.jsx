@@ -2,12 +2,10 @@
 // The plateau view on Stats (O13): every lift stuck for three sessions or more.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useUI } from '../store/useUI.js'
 
-const gate = vi.hoisted(() => ({ ok: false }))
-vi.mock('../lib/use-coach-gate.js', () => ({ useCoachGate: () => ({ known: true, ok: gate.ok }) }))
 const { PlateausCard } = await import('./PlateausCard.jsx')
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -17,17 +15,13 @@ const stuck = (id, w) => [1, 4, 7].map(n => session(`2026-11-0${n}`, id, w))
 const S = (workouts, ex = [{ id: BENCH, sets: 3, reps: 5, weight: 100, prog: 'linear' }]) => ({ unit: 'kg', routines: [{ id: 'r1', name: 'Push', ex }], workouts })
 
 let root, container
-function Coach() { return <div data-coach>{useLocation().state?.coachStarter}</div> }
 function mount(state) {
   container = document.createElement('div')
   document.body.appendChild(container)
   root = createRoot(container)
-  act(() => root.render(<MemoryRouter><Routes>
-    <Route path="/" element={<PlateausCard S={state} />} />
-    <Route path="/coach" element={<Coach />} />
-  </Routes></MemoryRouter>))
+  act(() => root.render(<MemoryRouter><PlateausCard S={state} /></MemoryRouter>))
 }
-beforeEach(() => { gate.ok = false; useUI.setState({ sheets: [] }) })
+beforeEach(() => { useUI.setState({ sheets: [] }) })
 afterEach(() => { act(() => root.unmount()); container.remove() })
 
 describe('PlateausCard', () => {
@@ -50,14 +44,11 @@ describe('PlateausCard', () => {
     expect(container.querySelector('[data-plateau]').textContent).toContain('3 missed sessions · Push')
   })
 
-  it('offers the Coach only when it is available, with a question about that lift', () => {
+  it('has one way in per lift, its history, and no AI Coach button', () => {
     mount(S(stuck(BENCH, 100)))
-    expect(container.querySelector('[data-plateau-coach]')).toBeNull()
-    act(() => root.unmount()); container.remove()
-    gate.ok = true
-    mount(S(stuck(BENCH, 100)))
-    act(() => container.querySelector('[data-plateau-coach]').click())
-    expect(container.querySelector('[data-coach]').textContent).toMatch(/^My .+ has stalled\. What should I change\?$/)
+    const row = container.querySelector('[data-plateau]')
+    expect(row.querySelectorAll('button')).toHaveLength(1)
+    expect(row.querySelector('[data-plateau-coach]')).toBeNull()
   })
 })
 

@@ -1,4 +1,4 @@
-/* The api image carries only the files named on api/Dockerfile's COPY line (plus coach/). A
+/* The api image carries only the files named on api/Dockerfile's COPY line (plus the folders it copies whole). A
    root-level module that server.js imports and that line forgets is invisible to every test run
    from the source tree and shows up only when the published image boots — as
    ERR_MODULE_NOT_FOUND, on every instance that pulled it (oidc/ did that once). So the COPY lines are checked here, for
@@ -12,8 +12,8 @@ import { fileURLToPath } from 'node:url';
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(API, f), 'utf8');
 
-// Every `./name.js` a file imports, statically or dynamically — root-level only; coach/ is
-// copied as a whole directory.
+// Every `./name.js` a file imports, statically or dynamically — root-level only; the folders
+// (domain/, integrations/ and the rest) are copied as whole directories.
 const rootImports = src => [...src.matchAll(/(?:from\s+|import\s*\(\s*)['"]\.\/([^'"/]+\.js)['"]/g)].map(m => m[1]);
 
 test('every root-level module server.js needs is on the Dockerfile COPY line', () => {
@@ -34,7 +34,7 @@ test('every root-level module server.js needs is on the Dockerfile COPY line', (
   for (const f of copied) assert.ok(fs.existsSync(path.join(API, f)), `${f} is copied but does not exist`);
 });
 
-test('the integrations directory is copied whole, like coach/', () => {
+test('the integrations directory is copied whole, like domain/', () => {
   const lines = read('Dockerfile').split('\n');
   assert.ok(lines.some(l => /^COPY\s+integrations\s+\.\/integrations\s*$/.test(l)), 'COPY integrations ./integrations in api/Dockerfile');
   assert.match(read('server.js'), /from '\.\/integrations\/index\.js'/);
@@ -61,7 +61,7 @@ test('every local module and folder server.js reaches, at any depth, is copied i
       if (/\.m?js$/.test(rel)) queue.push(rel);
     }
   }
-  assert.ok(seen.has('oidc/config.js') && seen.has('coach/jobs.js'), 'the walk reaches into the folders');
+  assert.ok(seen.has('oidc/config.js') && seen.has('domain/library.js'), 'the walk reaches into the folders');
   assert.deepEqual(outside, [], 'the image only holds api/, so nothing may import from outside it');
   const missing = [...seen].filter(f => {
     const top = f.split('/')[0];

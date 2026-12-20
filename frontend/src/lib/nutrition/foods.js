@@ -17,7 +17,7 @@
 import { visibleOptionalEntries, highestStamp } from '../sync-merge.js'
 import { sourceSnapshot as copySourceSnapshot, sourceFingerprint } from './food-source.js'
 import { ALL_NUTRIENTS, entryId, roundAmount, rescaledNutrients, servingAmount, createEntry } from './entry.js'
-import { canonicalSupported } from '../../../../api/coach/core/nutrition-read.js'
+import { canonicalSupported } from '../../../../api/domain/nutrition-read.js'
 
 export const FOODS_KEY = 'nutritionFoods'
 const key = FOODS_KEY

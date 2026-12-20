@@ -28,6 +28,7 @@ const STATE = uid => ({
   routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }] }], week: { 1: ['r1'] },
   bodyweight: [{ d: '2026-11-01', w: 80 }], measurements: [{ d: '2026-11-01', waist: 80 }],
   dayPhotos: { ['a'.repeat(64)]: { d: '2026-11-01', m: { hash: 'a'.repeat(64), mime: 'image/jpeg' } } },
+  // `coach`: a leftover from the removed AI Coach (its conversation). No token may ever read it.
   coach: { chat: [{ role: 'user', text: 'private' }] }, customEx: []
 });
 

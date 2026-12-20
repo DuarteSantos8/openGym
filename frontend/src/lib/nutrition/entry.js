@@ -1,6 +1,6 @@
 import { sourceSnapshot as copySourceSnapshot, sourceFingerprint } from './food-source.js'
-import { ALL_NUTRIENTS, MEALS, roundAmount, validDay, canonicalSupported } from '../../../../api/coach/core/nutrition-read.js'
-export { NUTRIENTS, OPTIONAL_NUTRIENTS, ALL_NUTRIENTS, MEALS, roundAmount, validDay } from '../../../../api/coach/core/nutrition-read.js'
+import { ALL_NUTRIENTS, MEALS, roundAmount, validDay, canonicalSupported } from '../../../../api/domain/nutrition-read.js'
+export { NUTRIENTS, OPTIONAL_NUTRIENTS, ALL_NUTRIENTS, MEALS, roundAmount, validDay } from '../../../../api/domain/nutrition-read.js'
 export function entryId() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   // Plain HTTP LAN origins expose secure entropy, but not the randomUUID convenience API.

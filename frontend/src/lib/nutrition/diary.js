@@ -1,7 +1,7 @@
 import { visibleOptionalEntries, highestStamp } from '../sync-merge.js'
 import { NUTRIENTS, ALL_NUTRIENTS, MEALS, createEntry, entryAmount, normalizeEntry, editEntry, roundAmount, validDay } from './entry.js'
-import { readNutritionDays, nutritionTotals, optionalNutritionTotals } from '../../../../api/coach/core/nutrition-read.js'
-export { mealOf } from '../../../../api/coach/core/nutrition-read.js'
+import { readNutritionDays, nutritionTotals, optionalNutritionTotals } from '../../../../api/domain/nutrition-read.js'
+export { mealOf } from '../../../../api/domain/nutrition-read.js'
 import { isoOf, startOfWeek, weekKey, weekStartOf } from '../format.js'
 const key = 'nutritionEntries'
 export function addEntry(S, entry) {

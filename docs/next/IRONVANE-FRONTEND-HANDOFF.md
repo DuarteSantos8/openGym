@@ -22,6 +22,13 @@ Windows contract of `recover.js`, and the Settings routes in the manifest. Secti
 (merge commit `bae13fe3b`), the last two merged on 2026-12-16. `main` is at `bae13fe3b` and nothing is
 deployed. The totals in section 3 are the manifest's, not a dated run's; the results of the runs on
 `main` are in the [readiness record](../acceptance/RELEASE-READINESS-2026-12-15.md).
+> **Update 2026-12-14.** The AI Coach was removed ([ADR 0018](adr/0018-remove-ai-coach.md)). Every
+> Coach screen, route, state, gate and `coach` capability below describes the app as it was on
+> 2026-12-13 and is retired: the server no longer has `/api/coach/*` or `/api/admin/coach/*`, and
+> `GET /api/config` has no `coach` block. App help, which sat beside the Coach, stays as local
+> matching. Assistants connect through the MCP server with scoped tokens. The capability list in
+> [ironvane-capabilities.json](../acceptance/ironvane-capabilities.json) is current; the rest of
+> this file is left as written.
 
 ---
 

@@ -66,13 +66,10 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
   expect((await readTour()).offered).toBe(offered)
   await expect(tourOffer).toHaveCount(0)
 
-  // Turn AI Coach off explicitly in Settings -> Modules (and confirm no AI coach prompt is active)
+  // Settings -> Modules has no AI Coach switch: the app has no AI Coach
   await page.evaluate(() => { location.hash = '#/settings/modules' })
-  const coachSwitch = page.getByRole('switch', { name: 'AI Coach' })
-  await expect(coachSwitch).toBeChecked()
-  await coachSwitch.click()
-  await expect(coachSwitch).not.toBeChecked()
-  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1') || '{}').modules?.coach)).toBe(false)
+  await expect(page.getByRole('switch', { name: 'Integrations' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'AI Coach' })).toHaveCount(0)
 
   // Replay the tour from Settings -> About & updates and complete every stop
   await page.evaluate(() => { location.hash = '#/settings/about' })
@@ -107,7 +104,7 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
   expect((await readTour()).done).toBeGreaterThan(0)
   expect(await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-    return { active: s.active, workouts: (s.workouts || []).length }
+    return { active: s.active ?? null, workouts: (s.workouts || []).length }
   })).toEqual({ active: null, workouts: 0 })
 
   // 3. Pick a starter plan (5x5)

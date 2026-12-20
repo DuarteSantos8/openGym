@@ -13,7 +13,7 @@ describe('navigation context', () => {
     ['/checkin', 'home'], ['/nutrition', 'home'], ['/assistants', 'settings'],
     ['/connect/one', 'settings'], ['/trainer/m/one', 'settings'],
     ['/plan', 'plan'], ['/plan/r/one', 'plan'], ['/plan/programmes', 'plan'],
-    ['/plan/prog/one', 'plan'], ['/start', 'plan'], ['/coach/intake', 'plan'],
+    ['/plan/prog/one', 'plan'], ['/start', 'plan'],
     ['/library', 'library'], ['/muscles', 'library'], ['/learn', 'library'],
     ['/community', 'library'], ['/addons', 'library'],
     ['/stats', 'stats'], ['/history', 'stats'], ['/journal', 'stats'],
@@ -47,10 +47,10 @@ describe('feature directory availability', () => {
   })
 
   it('honors hidden modules without changing the profile', () => {
-    const S = { modules: { body: false, nutrition: false, checkin: false, coach: false, community: false, integrations: false }, workouts: [{ id: 'kept' }] }
+    const S = { modules: { body: false, nutrition: false, checkin: false, community: false, integrations: false }, workouts: [{ id: 'kept' }] }
     const before = JSON.stringify(S)
-    const found = routes({ S, user: { id: 'one' }, config: { coach: { enabled: true }, shared: { types: [] }, mcp: true } })
-    for (const path of ['/stats?section=body', '/measurements', '/progress-photos', '/nutrition', '/checkin', '/coach', '/community', '/assistants']) expect(found).not.toContain(path)
+    const found = routes({ S, user: { id: 'one' }, config: { shared: { types: [] }, mcp: true } })
+    for (const path of ['/stats?section=body', '/measurements', '/progress-photos', '/nutrition', '/checkin', '/community', '/assistants']) expect(found).not.toContain(path)
     expect(JSON.stringify(S)).toBe(before)
   })
 
@@ -63,17 +63,22 @@ describe('feature directory availability', () => {
   })
 
   it('requires an authenticated session and actual server capabilities', () => {
-    const config = { coach: { enabled: true }, shared: { types: ['routine'] }, mcp: true, trainers: { on: true, roles: { trainer: true } } }
+    const config = { shared: { types: ['routine'] }, mcp: true, trainers: { on: true, roles: { trainer: true } } }
     for (const user of [null, { guest: true }]) {
       const found = routes({ S: {}, user, config })
-      for (const path of ['/coach', '/community', '/assistants', '/trainer', '/admin']) expect(found).not.toContain(path)
+      for (const path of ['/community', '/assistants', '/trainer', '/admin']) expect(found).not.toContain(path)
     }
     const user = { id: 'member' }
     const offered = routes({ S: {}, user, config })
-    for (const path of ['/coach', '/community', '/assistants', '/trainer']) expect(offered).toContain(path)
+    for (const path of ['/community', '/assistants', '/trainer']) expect(offered).toContain(path)
     expect(offered).not.toContain('/admin')
     const absent = routes({ S: {}, user, config: {} })
-    for (const path of ['/coach', '/community', '/assistants', '/trainer']) expect(absent).not.toContain(path)
+    for (const path of ['/community', '/assistants', '/trainer']) expect(absent).not.toContain(path)
+  })
+
+  it('offers no AI Coach, whatever an older server config or profile still says', () => {
+    const found = routes({ S: { modules: { coach: true } }, user: { id: 'member' }, config: { coach: { enabled: true } } })
+    expect(found.some(path => path.startsWith('/coach'))).toBe(false)
   })
 
   it('respects trainer and admin roles separately', () => {
@@ -107,7 +112,7 @@ describe('feature directory availability', () => {
     const keys = []
     navigationDestinations({
       S: { workouts: [{ id: 'one' }], modules: { nutrition: true } }, user: { id: 'admin', admin: true },
-      config: { coach: { enabled: true }, shared: { types: [] }, mcp: true, trainers: { on: true, roles: { trainer: true } } },
+      config: { shared: { types: [] }, mcp: true, trainers: { on: true, roles: { trainer: true } } },
     }, key => { keys.push(key); return key })
     expect(keys.filter(key => !Object.hasOwn(de, key))).toEqual([])
   })

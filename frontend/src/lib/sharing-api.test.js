@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { levelsFor, summarize, logLine, sharingError, consentWords, TRAINER_CONSENT, sharingOn } from './sharing-api.js'
+import { levelsFor, summarize, logLine, sharingError, consentWords, TRAINER_CONSENT, sharingOn, categoryLabel } from './sharing-api.js'
 import { CONSENT_TEXTS } from '../../../api/consent.js'
 
 describe('sharing helpers', () => {
@@ -24,6 +24,10 @@ describe('sharing helpers', () => {
     expect(logLine({ ev: 'grant.end', actor: { kind: 'trainer', name: 'Marco' } })).toBe('Marco ended the connection')
     expect(logLine({ ev: 'access', actor: { kind: 'trainer', name: 'Marco' }, cat: 'workouts' })).toBe('Marco looked at Workouts')
     expect(logLine({ ev: 'data.admin-view' })).toBe('An admin opened your training data')
+  })
+  it('names the Settings category a token can hold, also in the line of what it changed', () => {
+    expect(categoryLabel('settings')).toBe('Settings')
+    expect(logLine({ ev: 'token.write', actor: { kind: 'token', name: 'Claude' }, cat: 'settings' })).toBe('The token Claude changed Settings')
   })
   it('words the refusals', () => {
     expect(sharingError({ data: { code: 'code-invalid' } })).toMatch(/wrong, used up or expired/)

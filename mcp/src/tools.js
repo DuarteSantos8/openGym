@@ -109,7 +109,7 @@ const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + se
 // work for the limb that finished it. The exercise then had a 1RM and no line in the PR table at once.
 // An assistance machine is left out the same way (issue #232): the load is the help you were given.
 // Warm-ups are skipped for the same reason bestSetOf() skips them (onerm.js): a heavy ramp row is not a
-// record. Without this the coach's PR and the athlete's PR silently disagree for the same exercise.
+// record. Without this the assistant's PR and the athlete's PR silently disagree for the same exercise.
 function prTable(S, formula) {
   const byId = new Map()
   for (const w of (S.workouts || [])) {
@@ -707,7 +707,7 @@ export const previewSession = {
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
       exercises,
-      // Surfaced separately so a coach reading this cannot miss it: these are the exercises
+      // Surfaced separately so an assistant reading this cannot miss it: these are the exercises
       // where what the routine stores and what the athlete will see are two different numbers.
       overridden_count: differing.length,
       overridden: differing.map(e => ({

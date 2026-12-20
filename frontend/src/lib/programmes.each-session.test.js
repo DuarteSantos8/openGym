@@ -1,5 +1,5 @@
 // B10: a programme whose weeks move on by EACH scheduled routine (advance: 'sessions_each').
-// The rule itself lives in api/coach/core/programme-progress.js, which the Coach runs too; this
+// The rule itself lives in api/domain/programme-progress.js, which the Coach runs too; this
 // pins how the app reads it, and that the legacy 'sessions' mode is untouched.
 import { describe, it, expect } from 'vitest'
 import {

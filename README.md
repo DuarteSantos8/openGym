@@ -116,15 +116,11 @@ if you want to try it before installing anything.
 **Only what you use**
 
 - [Modules](docs/MODULES.md): switch whole parts of the app on and off in Settings → Modules, from
-  "Just training" to "Everything". Body, Health, Motivation, the Coach, seasonal themes and more
+  "Just training" to "Everything". Body, Health, Motivation, seasonal themes and more
   each disappear completely while they're off, and nothing is deleted.
 
 **Optional extras, off by default**
 
-- An [AI coach](docs/AI_COACH.md) that drafts a week of routines and later suggests changes based on
-  what you logged, and answers questions about your training. You approve every change. It runs
-  on your server, with the provider its admin picks (Anthropic, OpenAI, Gemini or any
-  OpenAI-compatible endpoint, Ollama included).
 - An [MCP server](mcp/README.md) so an assistant like Claude Desktop can answer questions about your
   training history, and log a workout you describe to it. Local; not part of the Docker build.
 - [Integrations](docs/INTEGRATIONS.md) in one place: imports (an Apple Health export included),
@@ -186,9 +182,6 @@ Traefik and nginx, and there are separate guides for
 | `INTEGRATIONS` | Server integrations to offer, comma-separated: `webhook` ([integrations](docs/INTEGRATIONS.md)) | *(none)* |
 | `INTEGRATIONS_ALLOW_LAN` | `1`: webhooks may reach your home network (Home Assistant), http included; never loopback | *(off)* |
 | `VAPID_SUBJECT` | Contact URL sent with push notifications | your `ORIGIN` |
-| `API_TARGET` | API image to build: `default`, or `coach` with the Claude Agent SDK and Codex CLI | `default` |
-| `COACH_DISABLED` | `1` forces the AI coach off instance-wide | *(unset)* |
-| `COACH_EFFORT` | Effort level for the Claude (Anthropic) Coach provider: `low`, `medium`, `high`, `xhigh` or `max` | the model's default |
 
 Push-notification keys are generated on first run into `./data/vapid.json`. `DATA_DIR` is pinned to
 `/data` inside the container and mapped to `./data` on the host; change the volume, not the
@@ -207,14 +200,13 @@ web does instead, is in [docs/MOBILE.md](docs/MOBILE.md).
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.png">
-  <img src="docs/diagrams/architecture.png" alt="Architecture: the phone talks HTTPS to nginx (web), which serves the app and proxies /api to the Node api; the api stores JSON in ./data. The exercise media ship inside the web image; the AI coach and MCP server are optional." width="520">
+  <img src="docs/diagrams/architecture.png" alt="Architecture: the phone talks HTTPS to nginx (web), which serves the app and proxies /api to the Node api; the api stores JSON in ./data. The exercise media ship inside the web image; the MCP server is optional." width="520">
 </picture>
 </p>
 
 - **`frontend/`** is React 19 and Vite (React Router, Zustand), built to static files inside Docker.
-- **`api/`** is plain `node:http` with three dependencies: `@simplewebauthn/server` for passkeys,
-  `web-push` for notifications and `undici` for the AI coach's provider calls. Everything is
-  stored as JSON under `./data`.
+- **`api/`** is plain `node:http` with two dependencies: `@simplewebauthn/server` for passkeys and
+  `web-push` for notifications. Everything is stored as JSON under `./data`.
 - **`web/`** builds the frontend and serves it with nginx, proxying `/api` so the whole app sits on
   one origin, which passkeys require.
 
@@ -269,7 +261,6 @@ The [documentation index](docs/README.md) sorts every guide by who it's for. The
 | Set up my own instance | [Self-hosting](docs/SELF_HOSTING.md) |
 | Use it on a phone | [On a phone](docs/MOBILE.md) |
 | Bring my history from another app | [Importing data](docs/DATA_IMPORTS.md) |
-| Turn on the AI coach | [AI coach](docs/AI_COACH.md) |
 | Contribute code | [Contributing](CONTRIBUTING.md) |
 | Report a security problem | [Security](SECURITY.md) |
 
@@ -328,9 +319,8 @@ What that does and doesn't mean:
 - **Tests hold the logic in place.** The training logic is covered by unit tests, and pull requests
   run the frontend, API and MCP suites in CI. That is the guard against plausible-looking code
   that is wrong, whoever or whatever wrote it.
-- **The app itself doesn't need an LLM.** Nothing in a default install calls an AI service. The AI
-  coach and the MCP server are opt-in, and the coach only talks to the provider you configure, with
-  your own key.
+- **The app itself doesn't need an LLM.** Nothing in a default install calls an AI service. The MCP
+  server is opt-in, and an assistant only reaches what a token you created allows.
 
 Community pull requests are written by their authors, with whatever tools they like, and reviewed
 the same way.
@@ -338,7 +328,7 @@ the same way.
 ## Sponsors
 
 **[ElfHosted](https://store.elfhosted.com/product/opengym/?utm_source=opengym&utm_medium=github&utm_campaign=opengym-sponsor)** sponsors openGym. If you'd rather not run a server, ElfHosted
-runs your own private openGym for you, and your data stays yours. There's no Docker or HTTPS to set up, the AI coach is included with no API key needed, and updates and daily backups are handled for you. Try it with a $1, 7-day trial.
+runs your own private openGym for you, and your data stays yours. There's no Docker or HTTPS to set up, and updates and daily backups are handled for you. Try it with a $1, 7-day trial.
 
 Sponsoring keeps the lights on. It buys no say in what openGym does: nothing is held back for
 sponsors, and nothing ever will be.

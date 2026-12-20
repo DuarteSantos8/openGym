@@ -12,7 +12,7 @@ vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => true }))
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
 import { NUTRITION_KEY, TOKEN_KEY, link, loadLink, onNutritionChange, refresh, unlink } from '../lib/sister-nutrition.js'
-import { secureGet, secureSet } from '../lib/coach-secrets.js'
+import { secureGet, secureSet } from '../lib/device-secrets.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 beforeEach(() => { localStorage.clear(); useStore.getState().setUser(null); useStore.setState({ S: { ...clone(DEF), _ts: 1 }, user: null, ready: true }) })

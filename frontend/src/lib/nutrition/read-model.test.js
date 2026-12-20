@@ -2,7 +2,6 @@ import { expect, test } from 'vitest'
 import { createEntry } from './entry.js'
 import { dailyTotals, mealTotals, optionalTotals, weekTotals } from './diary.js'
 import { dayRows, dayTotalsFor, nutrientsOf, removeFood, restoreFood } from '../nutrition-diary.js'
-import { nutritionOf } from '../../../../api/coach/core/context.js'
 
 const now = new Date('2026-11-18T12:00:00Z')
 const day = '2026-11-18'
@@ -23,7 +22,6 @@ test('all nutrition surfaces count both diaries at the same precision without ch
   })
   expect(dayTotalsFor(S, day)).toEqual({ kcal: 102.75, proteinG: 1.148, carbohydrateG: 2.161, fatG: 0.5,
     entries: 3, missing: { kcal: 0, proteinG: 0, carbohydrateG: 1, fatG: 1 } })
-  expect(nutritionOf(S, +now)).toEqual([{ d: day, kcal: 102.75, proteinG: 1.148, carbohydrateG: 2.161, fatG: 0.5, entries: 3, unknown: 2 }])
   expect(dayRows(S, day)).toHaveLength(3)
   expect(nutrientsOf(dayRows(S, day)[0]).kcal).toBe(100.125)
   expect(mealTotals(S, day, 'breakfast').energyKcal).toEqual({ value: 102.625, unknown: 0 })
@@ -64,7 +62,6 @@ test('unreadable canonical rows and legacy rows without labels of nutrients stay
   const card = dayTotalsFor(S, day)
   expect(card).toEqual({ kcal: 100, proteinG: 10, carbohydrateG: 20, fatG: 2, entries: 4,
     missing: { kcal: 3, proteinG: 3, carbohydrateG: 3, fatG: 3 } })
-  expect(nutritionOf(S, +now)).toEqual([{ d: day, kcal: 100, proteinG: 10, carbohydrateG: 20, fatG: 2, entries: 4, unknown: 3 }])
   expect(dayRows(S, day)).toHaveLength(4)
   expect(S).toEqual(before)
 })
@@ -76,9 +73,7 @@ test('canonical tombstones and legacy stamped removals change the same totals, a
   expect(values(dailyTotals(S, day)).energyKcal).toBe(50)
   removeFood(S, 'old', 20)
   expect(dayTotalsFor(S, day).kcal).toBe(20)
-  expect(nutritionOf(S, +now)[0].kcal).toBe(20)
   restoreFood(S, 'old', old, 30)
   expect(dayTotalsFor(S, day).kcal).toBe(50)
-  expect(nutritionOf(S, +now)[0].kcal).toBe(50)
   expect(S.nutritionEntries).toEqual([a, b])
 })

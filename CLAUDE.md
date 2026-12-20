@@ -20,14 +20,15 @@ media are licensed separately (NOTICE.md).
 ```
 frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
 api/        Backend: server.js (plain node:http) plus small testable modules beside it.
-            coach/ is the optional AI coach; parts of coach/core/ are imported by the app too.
+            domain/ is runtime-neutral domain code (streak walk, starter plans, plan generator and
+            validator, exercise library) that the app and the MCP server import too.
             openapi.yaml documents every route.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
 catalogue/  The exercise database: exercises/<id>.json, i18n/, licensed 180 px media/.
 mcp/        Optional MCP server: stdio (src/index.js, reads DATA_DIR or the api) and Streamable
             HTTP (src/http.js, the opt-in `mcp` container behind /mcp, scoped tokens only).
-            Write tools (log_workout, routines) save through the api. docs/MCP_REMOTE.md.
+            Write tools (log_workout, routines, settings, modules) save through the api. docs/MCP_REMOTE.md.
 scripts/    Build, CI and release helpers (scripts/README.md).
 website/    opengym.ch, plain HTML/CSS/JS, deployed separately.
 helm/, kubernetes/, contrib/nix/   Other ways to deploy.
@@ -54,7 +55,7 @@ cd mcp && npm test
 # Checks CI runs besides the suites (run `npm ci` in the repo root once, for js-yaml)
 cd frontend && node scripts/check-locales.mjs && node scripts/check-source-strings.mjs --strict
 node scripts/catalogue/build.mjs --check
-node scripts/build-coach-assets.mjs --check
+node scripts/build-domain-assets.mjs --check
 node scripts/build-api-docs.mjs --check
 
 # Builds
@@ -85,7 +86,6 @@ Pull requests are gated by `.github/workflows/test.yml`. A release is the Docker
   - `recovery.js` / `recovery-view.js`: the fatigue and muscle-recovery model.
   - `warmup-ramp.js` (+ `warmup-snap.js`): automatic warm-ups by load, a slot's own warm-up rows,
     rounded to the active gym (plates.js dropGrid); history.js rerampWarmups keeps them aimed.
-  - `coach-adapt.js`: applies the Coach's changes to the workout in progress (the `adapt` job).
   - `workout-model.js`, `supersetFlow.js`: the in-session workout state machine.
   - `sync-merge.js`: the field-by-field merge behind the 409 retry (see "Sync" below).
   - `exercises.js` / `exercises-data.js`: the exercise library (5,632 catalogue exercises plus
@@ -138,31 +138,34 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
 together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity test), `lib/glyphs.js` and
-`api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
+`api/domain/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
 `api/queue.js` (mirrored test cases only, nothing compares the code), `lib/equipment.js` eqAvailable
-and `api/coach/core/plan-kit.js` kitFits (parity test `lib/plan-kit-parity.test.js`), `lib/equipment.js`
-profileEquipment's accessory migration and `api/coach/core/library.js` gymAccessories (parity test
-`lib/coach-accessories-parity.test.js`), `lib/equipment.js` accessoriesOf and `scripts/routines/lib.mjs`
+and `api/domain/plan-kit.js` kitFits (parity test `lib/plan-kit-parity.test.js`), `lib/equipment.js`
+profileEquipment's accessory migration and `api/domain/library.js` gymAccessories (parity test
+`lib/accessories-parity.test.js`), `lib/equipment.js` accessoriesOf and `scripts/routines/lib.mjs`
 kitOf's accessories (the routines submit service ships that file alone; parity test in
-`scripts/routines/routines.test.mjs`), `lib/workout-model.js` isMissedAttempt and
-`api/coach/core/payload.js` isMissedSet (parity test `api/test/payload-parity.test.js`), `lib/workout-model.js` blockOf and
-`isRecoveryBlockEntry` and their copies in `api/coach/core/payload.js` (parity test `api/test/routine-blocks.test.js`), `lib/progression.js` POLICIES and sumTargetOf and their copies in
-`api/coach/core/validate.js` and `payload.js` (parity test `lib/policies-parity.test.js`), `lib/progression.js`
-STAGE_SCHEMES and its copy in `api/coach/core/validate.js` (parity test in `api/test/validate.test.js`), `lib/programmes.js`
-programmeStatus (the running week, by the calendar or by sessions) and `api/coach/core/programme-week.js` programmeWeek
+`scripts/routines/routines.test.mjs`), `lib/progression.js` POLICIES and its copy in
+`api/domain/validate.js` (parity test `lib/policies-parity.test.js`), `lib/progression.js`
+STAGE_SCHEMES and its copy in `api/domain/validate.js` (parity test in `api/test/validate.test.js`), `lib/programmes.js`
+programmeStatus (the running week, by the calendar or by sessions) and `api/domain/programme-week.js` programmeWeek
 (parity test `lib/programme-week-parity.test.js`), `lib/stats-exclude.js` isStatsExcluded and its copy in
-`api/coach/core/context.js` (parity test `api/test/stats-exclude.test.js`). The other way round, the
-app imports parts of `api/coach/core/` directly (the streak walk, the starter plans, the plan
-validator).
+`api/domain/stats-exclude.js` (parity test `api/test/stats-exclude.test.js`), the built-in measurement keys and labels, custom units and vital ranges (`lib/measurements.js`, `lib/vitals.js`) and the activity level ids (`lib/body-derived.js`) with their copies in `api/measurements-schema.js` (parity test `api/test/measurements-keys-schema.test.js`). The routine glyphs' parity test is `lib/glyphs-parity.test.js`. The other way round,
+the app imports `api/domain/` directly (the streak walk, the starter plans, the plan generator, the
+plan validator, the exercise library), and so does the MCP server (`draft_plan`).
 
 ### MCP server (`mcp/src`)
 
-Stdio MCP bridge (`@modelcontextprotocol/sdk`) that reads one user's data straight from
-`DATA_DIR`. `state.js` loads and derives the data, `tools.js` defines the read tools (zod schemas),
-`labels.js` maps keys to readable labels, `index.js` wires it together. The one write tool,
-`log_workout` (`write-tools.js`), never writes the file: it builds the workout with
-`frontend/src/lib/log-workout.js` and saves it through the api with a scoped API token
-(`api-client.js`), the way a device syncs. See `mcp/README.md`.
+MCP bridge (`@modelcontextprotocol/sdk`) over stdio (`index.js`: the data folder, or the api with a
+token) and Streamable HTTP (`http.js`: scoped tokens only, `/api/token/me` asked on every request).
+`state.js` loads and derives the data, `tools.js` defines the read tools (zod schemas), `labels.js`
+maps keys to readable labels, `server.js` registers the tools and resources a token's scopes allow
+(`TOOL_NEEDS`). The write tools never write the file: they build the change with the frontend's
+pure helpers (`log-workout.js`, `routine-write.js`, …) and save it through the api with a scoped
+token (`api-client.js`, which labels each write with `X-OpenGym-Tool`), the way a device syncs.
+`settings-tools.js` reads and changes settings (each value checked against `api/settings-schema.js`,
+which the api checks again), switches feature add-ons (`frontend/src/lib/modules.js`) and says what
+the connection may do (`get_access`); a token's activity log is the app's, never a tool's. Tokens
+have six categories, `settings` included (`api/tokens.js`, docs/API_TOKENS.md). See `mcp/README.md`.
 
 ### Passkeys and self-hosting constraints
 

@@ -11,10 +11,12 @@
 //     which had a switch of its own before (S.checkIn): until Modules decides, that one does.
 //   - Off hides the module's surfaces (cards, Stats parts, Settings pages and rows, search hits,
 //     notifications, widget fields) and pauses what it would send (health sync, the watch, the
-//     webhooks, scheduled Coach reviews). It never deletes anything: switched back on, it is all
-//     there, and the paused syncs catch up.
-//   - The Coach and the MCP server read the data whatever the modules say: hiding is about the
-//     screen, the data is the same (docs/MODULES.md).
+//     webhooks). It never deletes anything: switched back on, it is all there, and the paused
+//     syncs catch up.
+//   - The MCP server reads the data whatever the modules say: hiding is about the screen, the
+//     data is the same (docs/MODULES.md).
+//   - A module this app no longer has (the AI Coach, removed) may still sit in S.modules from an
+//     older profile: nothing reads it, and it syncs like any other key.
 //   - S.modules syncs per key (lib/sync-merge.js PER_KEY and api/sync-stamps.js), so switching
 //     Body off on the phone and Seasonal off on the laptop keeps both.
 //
@@ -43,8 +45,6 @@ export const MODULES = [
     desc: 'Daily check-in and recovery tips.' },
   { id: 'motivation', group: 'extras', icon: 'flame', tint: 'var(--orange)', title: 'Motivation',
     desc: 'Streaks, challenges, badges, recaps and your year in openGym.' },
-  { id: 'coach', group: 'extras', icon: 'sparkles', tint: 'var(--green)', title: 'AI Coach',
-    desc: 'Reviews your training and suggests changes. You still say yes or no.' },
   { id: 'integrations', group: 'extras', icon: 'webhook', tint: 'var(--indigo)', title: 'Integrations',
     desc: 'Webhooks for Home Assistant and friends, and the MCP server.' },
   { id: 'community', group: 'extras', icon: 'globe', tint: 'var(--blue)', title: 'Community',
@@ -66,7 +66,7 @@ const TRAINING = ['effort', 'plates', 'bodyfocus']
 export const PRESETS = [
   { id: 'training', title: 'Just training', desc: 'Log, plan, progress. Nothing else on the screen.', on: TRAINING },
   { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos and the daily check-in.', on: [...TRAINING, 'strength', 'body', 'health'] },
-  { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, themes, the lot.', on: MODULE_IDS },
+  { id: 'all', title: 'Everything', desc: 'Streaks, themes, the lot.', on: MODULE_IDS },
 ]
 export const PRESET = Object.fromEntries(PRESETS.map(p => [p.id, p]))
 

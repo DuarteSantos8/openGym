@@ -20,7 +20,7 @@ This guide takes you from "just cloned it" to "using it from my phone over the i
 HTTPS on a LAN without a public domain has [its own guide](SELF_HOSTING_HTTPS.md), and so do
 [a Mac at home with Tailscale](SELF_HOSTING_MAC.md) and [Kubernetes](SELF_HOSTING_KUBERNETES.md). Short answers to common questions are in the [FAQ](FAQ.md).
 
-> **Rather not run a server?** [ElfHosted](https://store.elfhosted.com/product/opengym/?utm_source=opengym&utm_medium=docs&utm_campaign=opengym-sponsor) runs your own private openGym for you, and your data stays yours. There's no Docker or HTTPS to set up, the AI coach is included with no API key needed, and updates and daily backups are handled for you. Try it with a $1, 7-day trial.
+> **Rather not run a server?** [ElfHosted](https://store.elfhosted.com/product/opengym/?utm_source=opengym&utm_medium=docs&utm_campaign=opengym-sponsor) runs your own private openGym for you, and your data stays yours. There's no Docker or HTTPS to set up, and updates and daily backups are handled for you. Try it with a $1, 7-day trial.
 > ElfHosted sponsors openGym. Everything below is for running it yourself, which stays free and fully supported.
 
 ## 1. Run it locally (5 minutes)
@@ -193,8 +193,7 @@ first profile, so switching it on now does nothing. Do this instead:
 3. `docker compose up -d`. Not `docker compose restart`: that keeps the old environment.
 4. Reload the app. **Settings → Account → Admin dashboard** is there now.
 
-The [AI Coach](AI_COACH.md#turning-it-on), invite codes and recovery codes all live in that
-dashboard, so this is step one for each of them.
+Invite codes and recovery codes both live in that dashboard, so this is step one for each of them.
 
 ### Default language
 
@@ -217,8 +216,7 @@ stays in English and the language picker says so.
 
 Until someone picks a language, it is worked out on each device and not saved with the profile:
 without `DEFAULT_LANG`, the same profile can show in German on one phone and in English on a
-laptop, and the Coach answers in whichever the app is showing. A scheduled review, which no app
-asks for, is written in `DEFAULT_LANG` when it is set.
+laptop.
 
 ### The activity log
 
@@ -320,7 +318,7 @@ to anyone; it is only a second name that points at the account, and the password
   so switching between the two does not get around the pause.
 - Only the owner (in Settings) and admins (the user list and the user's page in the admin
   dashboard) ever see the address. It is not written to the activity log (entries show it masked,
-  `a…@e…`) or the container log, is not part of what the Coach, the MCP server or plan sharing
+  `a…@e…`) or the container log, is not part of what the MCP server or plan sharing
   see, and is not in `/api/me`. It is stored in `db.json` as `email` on the user, lower-cased.
 - With `PASSWORD_LOGIN` off, the row and the field are hidden and the address is not used; it
   stays in `db.json` for when the flag comes back.
@@ -614,8 +612,8 @@ The web container sends a Content-Security-Policy that lets scripts run only fro
 (plus the app's one inline script, by its hash), so a script that found its way into a page does
 not run. The only frame it allows is YouTube's privacy-enhanced player (`www.youtube-nocookie.com`),
 for an exercise's video link once someone taps play; leave that in a policy of your own if you want
-those videos to play in the app. Requests the app makes itself stay open: the Coach on a device talks to whatever provider
-you chose, a LAN Ollama included. If your reverse proxy injects a script of its own (analytics,
+those videos to play in the app. Requests the app makes itself stay open: `connect-src` accepts any https or http address.
+It was opened for the provider calls of the AI Coach and has not been narrowed since the Coach was removed. If your reverse proxy injects a script of its own (analytics,
 say), it gets blocked; give the `web` service a policy that allows it in `environment:`, or
 `CONTENT_SECURITY_POLICY=frame-ancestors 'none'` for the old, minimal header. The default is in
 `web/Dockerfile`.
@@ -699,11 +697,10 @@ Serve from [§3](#3-expose-it-over-https-on-your-own-domain). Then `ORIGIN` and 
 hostname, and the LAN address stops being a way in.
 
 **Permissions.** The `api` container runs as root and writes everything under `data/`; its
-`secret`, `db.json` and `coach.json` end up root-owned with mode 600. A share mounted over NFS
+`secret` and `db.json` end up root-owned with mode 600. A share mounted over NFS
 with root squash, or a TrueNAS dataset whose ACL maps root away, refuses those writes, and the
 API log says `EACCES` or `EPERM`. Give the dataset to root, or run `api` with `user: "568:568"`
-(TrueNAS's `apps` user, say) and make `data/` that user's first. Coach providers with an API key
-work either way; only the in-container CLI runtimes (`API_TARGET=coach`) need root. Your backup
+(TrueNAS's `apps` user, say) and make `data/` that user's first. Your backup
 job reads `data/` as root, or as that user.
 
 ### Serving openGym under a subpath
@@ -757,7 +754,7 @@ location /gym/ {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
     client_max_body_size 112m;           # photos and videos of custom exercises
-    proxy_read_timeout 300s;            # a Coach request can take minutes
+    proxy_read_timeout 300s;            # five minutes, as the bundled nginx does
 }
 ```
 
@@ -816,7 +813,7 @@ phone only** on (or for a server from before v1.4.4, whose `/api/config` does no
 `media.sets`) never reaches the server at all.
 The file is uploaded to this server and stored under
 `./data/uploads/<profile id>/`, named by its SHA-256. Only its owner can download it again — no
-admin route, no Coach, no MCP tool (it is told how many sets were filmed, nothing more), no
+admin route, no MCP tool (it is told how many sets were filmed, nothing more), no
 PDF or shared plan reads it, and a share card only shows a workout photo you picked for it
 yourself, drawn on your device. It is on by default, with these limits, all
 set in `.env`:
@@ -893,23 +890,22 @@ placeholder until one of its owner's devices — each keeps its own copy — upl
 you move openGym to another server, copy the whole `data/`, `uploads/` and `shared/` included; each person can
 also carry their own through Settings → Data & backup → *Export with photos & videos* and import it there.
 
-If you enabled the AI Coach with the Codex provider, note what this archive deliberately does
-**not** contain: `./coach-auth`, where that provider keeps its refreshable sign-in. It is a
-sibling of `./data` rather than a folder inside it precisely so that a live credential does not
-end up in every backup you are told to make — an archive like this gets copied to laptops and
-cloud drives, and a refresh token keeps working wherever it lands. Nothing in `./coach-auth`
-needs backing up: if you lose it, sign the provider in again.
+**Left over from the AI Coach.** The AI Coach was removed from openGym
+([ADR 0018](next/adr/0018-remove-ai-coach.md)). A server that ran it earlier may still hold
+`./data/coach.json` (its settings and the provider API key, encrypted with `./data/secret`),
+`./data/coach/` (one job record per profile), `./data/coach-auth-<profile id>.json` (a profile's own
+provider credential) and `./coach-auth`, a sibling of `./data` where the Codex provider kept its
+refreshable sign-in. Nothing reads any of them now, and they held credentials for an outside service,
+so you can delete `./data/coach.json`, `./data/coach/`, the `coach-auth-*.json` files and
+`./coach-auth`. The first three were in the archive above; `./coach-auth` never was. Deleting a profile
+still removes that profile's two files. A profile's own state file may carry an unused `coach`
+entry (the Coach's chat and settings): nothing reads it, and it goes when the profile is deleted.
 
 Files waiting at an upload address (`data/inbox/`, with `ACTIVITY_UPLOADS=on`) are in the
 archive as well; they are deleted once a device has imported them, so the folder is usually empty.
 
 Webhooks (`data/integrations/`) are in the archive too, their URLs and signing secrets encrypted
-with `data/secret` like the Coach's keys: restore both together, or every webhook has to be added
-again.
-
-API keys for the HTTPS providers (Anthropic, OpenAI, Gemini, a compatible endpoint) are the
-other way round: they are in `./data/coach.json`, encrypted with `./data/secret`, so they *are*
-in this archive — and unreadable without the secret next to them, like everything else in it.
+with `data/secret`: restore both together, or every webhook has to be added again.
 
 ## 7. Notifications
 
@@ -1311,7 +1307,7 @@ docker compose exec api node recover.js --id <profile id>
 
 It prints a one-time code to use as above. The command asks the running server for the code over
 a local Unix socket that only the server's own user can open (in the image: root, which is who
-`docker compose exec` runs as; the AI Coach's sandboxed jobs cannot reach it). It never edits
+`docker compose exec` runs as). It never edits
 `db.json` itself, because the server keeps its data in memory and would overwrite such a change
 on its next save. So the server has to be running: `docker compose up -d` first. On Kubernetes:
 `kubectl exec deploy/<deployment> -c api -- node recover.js "Their name"`. Outside Docker, run
@@ -1343,7 +1339,7 @@ password, with `PASSWORD_LOGIN=1`) before it is needed, or run the server in Doc
 | No "Reminders" page in Settings | Requires a signed-in profile and HTTPS (or `localhost`) — guest mode and plain HTTP over LAN can't subscribe. |
 | Day reminder fires at the wrong time | Toggle it off and on in Settings → Reminders so it re-detects your browser's timezone (also happens automatically on every app load — see section 7). |
 | Notifications switch is off although I turned it on | The server no longer holds the subscription (rebuilt `data/db.json`, regenerated `vapid.json`); the app re-registers on the next start, or switch it on again. On iOS, push only works from the Home Screen icon. |
-| No Admin dashboard in Settings, so no AI Coach either | Nobody is admin yet. Put your **Settings → Account → Account ID** in `ADMIN_UIDS`, `docker compose up -d`, reload. See [§4](#4-multiple-users). |
+| No Admin dashboard in Settings | Nobody is admin yet. Put your **Settings → Account → Account ID** in `ADMIN_UIDS`, `docker compose up -d`, reload. See [§4](#4-multiple-users). |
 | Under a subpath: the page loads but no profile can be created, or you sign up and are "not signed in" | `BASE_PATH` doesn't match what the proxy does, or `proxy_cookie_path` rewrote the session cookie. See [nginx under /gym](#nginx-under-gym-both-ways). |
 | Want to reset a stuck login | Delete the cookie in your browser; sessions are just signed cookies. |
 | The app says "Your server no longer accepts this browser" | The server answered 401. Usual causes: "sign out everywhere" was used, the account was disabled, or `data/secret` was lost or replaced when the stack was moved (every session dies with it). Nothing on the device is lost: sign in again, and what the device kept is merged into the account. |

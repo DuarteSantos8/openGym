@@ -45,6 +45,7 @@ const DOC = name => ({
   week: { 1: ['r1'] },
   workouts: [{ id: 'w-old', d: '2026-10-13', start: 1760371200000, end: 1760374800000, routineIds: ['r1'], routineId: 'r1', name: name + ' day', prs: [], entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }], topW: 100, target: null }] }],
   exWeights: {}, customEx: [], bodyweight: [{ d: '2026-10-13', w: 80, t: 1000 }],
+  // `coach`: a leftover from the removed AI Coach (its conversation). No token may ever read or write it.
   coach: { chat: [{ text: 'private' }] }, _rev: 5, _wid: 'w-seed', _ts: 1000,
 })
 
@@ -173,7 +174,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     const { token } = await makeToken(A, { workouts: 'view' })
     const client = await connect(token)
     const names = (await client.listTools()).tools.map(t => t.name).sort()
-    expect(names).toEqual(['estimate_1rm', 'get_recovery', 'get_training_summary', 'get_workout', 'list_gear', 'list_workouts', 'muscle_balance', 'search_exercises'])
+    expect(names).toEqual(['estimate_1rm', 'get_access', 'get_recovery', 'get_training_summary', 'get_workout', 'list_gear', 'list_workouts', 'muscle_balance', 'search_exercises'])
     const w = await call(client, 'list_workouts')
     expect(JSON.stringify(w)).toContain('Ana day')
     expect(JSON.stringify(w)).not.toContain('Bo day')
@@ -190,7 +191,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       const plans = await call(client, 'list_routines')
       expect(plans.routines.map(r => r.name)).toEqual(['Ana push'])
       const names = (await client.listTools()).tools.map(t => t.name).sort()
-      expect(names).toEqual(['draft_plan', 'get_programme', 'get_routine', 'get_week_plan', 'list_routines', 'preview_session', 'search_exercises'])
+      expect(names).toEqual(['draft_plan', 'get_access', 'get_programme', 'get_routine', 'get_week_plan', 'list_routines', 'preview_session', 'search_exercises'])
 
       const workoutsBefore = [stored(A).workouts, stored(B).workouts]
       const denied = await client.callTool({
@@ -293,7 +294,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     const { token } = await makeToken(A, { bodyweight: 'apply' })
     const client = await connect(token)
     try {
-      expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['get_bodyweight', 'log_bodyweight', 'set_weight_goal'])
+      expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['get_access', 'get_bodyweight', 'log_bodyweight', 'set_weight_goal'])
       const before = stored(A)
       // The profile says no time zone: without the user's date nothing is saved, and the answer asks for it.
       expect(await call(client, 'log_bodyweight', { weight: 81.4 })).toMatchObject({ saved: false, problems: [{ field: 'date' }] })
@@ -320,12 +321,73 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       expect(await call(client, 'set_weight_goal', { clear: true })).toMatchObject({ saved: true, goal: null, previous_goal: 78 })
       S = stored(A)
       expect(S.targetW).toBeNull()
-      // What the token does not hold is as it was: the plan, the history, the Coach's chat.
+      // What the token does not hold is as it was: the plan, the history, the leftover `coach` chat.
       expect(S.routines).toEqual(before.routines)
       expect(S.workouts).toEqual(before.workouts)
       expect(S.coach.chat[0].text).toBe('private')
       expect((await call(client, 'get_bodyweight')).latest).toMatchObject({ date: '2026-10-21', weight: 79.5 })
     } finally { await client.close() }
+  })
+
+  test('measurements at apply: a check-in, merged on the same day, read back, labelled in the activity log, and nothing else', async () => {
+    // Profile B: A is near the ten tokens a profile may hold by this point of the file.
+    const { token, id } = await makeToken(B, { measurements: 'apply' })
+    const client = await connect(token)
+    try {
+      expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['get_access', 'get_measurements', 'log_measurement'])
+      const before = stored(B)
+      const made = await call(client, 'log_measurement', { date: '2026-10-20', values: [{ field: 'waist', value: 32, unit: 'in' }, { field: 'bodyFat', value: 18.25 }] })
+      expect(made).toMatchObject({ saved: true, merged: false, check_in: { date: '2026-10-20', readings: [{ field: 'waist', value: 81.3, unit: 'cm' }, { field: 'bodyFat', value: 18.3, unit: '%' }] } })
+      const merged = await call(client, 'log_measurement', { date: '2026-10-20', values: [{ field: 'neck', value: 38 }], note: 'after the holidays' })
+      expect(merged).toMatchObject({ saved: true, merged: true, updated: ['Neck'], kept: ['Waist', 'Body fat'] })
+      const S = stored(B)
+      expect(S.measurements.filter(e => e.d === '2026-10-20')).toHaveLength(1)
+      expect(S.measurements[0]).toMatchObject({ d: '2026-10-20', waist: 81.3, bodyFat: 18.3, neck: 38, note: 'after the holidays' })
+      // A unit of another type is refused here, before anything is sent.
+      expect(await call(client, 'log_measurement', { date: '2026-10-21', values: [{ field: 'waist', value: 80, unit: 'kg' }] })).toMatchObject({ saved: false, problems: [{ field: 'waist' }] })
+      const read = await call(client, 'get_measurements')
+      expect(read.check_ins[0]).toMatchObject({ date: '2026-10-20', note: 'after the holidays' })
+      expect(read.check_ins[0].readings.map(r => r.field)).toEqual(['neck', 'waist', 'bodyFat'])
+      // What the token does not hold is as it was.
+      expect(S.workouts).toEqual(before.workouts)
+      expect(S.bodyweight).toEqual(before.bodyweight)
+      expect(S.coach.chat[0].text).toBe('private')
+      // The app's activity log names the tool and the category of each write.
+      const log = await (await fetch(apiBase + '/api/tokens/activity?id=' + id, { headers: { Cookie: cookie(B) } })).json()
+      const writes = log.entries.filter(e => e.ev === 'write')
+      expect(writes.map(e => e.tool)).toEqual(['log_measurement', 'log_measurement'])
+      expect(writes.every(e => JSON.stringify(e.categories) === '["measurements"]' && JSON.stringify(e.keys) === '["measurements"]')).toBe(true)
+    } finally { await client.close() }
+  })
+
+  test('measurements only, on a kg profile that measures in inches: a number without a unit is inches, and reads back so', async () => {
+    const setLengthUnit = async measureUnit => {
+      const S = stored(B)
+      const put = await fetch(apiBase + '/api/data', { method: 'PUT', headers: { Cookie: cookie(B), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { ...S, measureUnit }, baseRev: S._rev }) })
+      expect(put.status).toBe(200)
+      expect(stored(B).measureUnit).toBe(measureUnit)
+    }
+    const { token } = await makeToken(B, { measurements: 'apply' })
+    const client = await connect(token)
+    try {
+      await setLengthUnit('in')
+      expect(stored(B).unit).toBe('kg')
+      const made = await call(client, 'log_measurement', { date: '2026-10-22', values: [{ field: 'waist', value: 32 }] })
+      expect(made).toMatchObject({ saved: true, length_unit: 'in', given: [{ field: 'waist', value: 32, unit: 'in' }] })
+      expect(stored(B).measurements.find(e => e.d === '2026-10-22').waist).toBe(81.3)
+      const read = await call(client, 'get_measurements', { from: '2026-10-22', to: '2026-10-22' })
+      expect(read).toMatchObject({ length_unit: 'in', check_ins: [{ date: '2026-10-22', readings: [{ field: 'waist', value: 32, unit: 'in' }] }] })
+      // Reading it is not being able to change it.
+      const doc = await (await fetch(apiBase + '/api/token/data', { headers: { Authorization: 'Bearer ' + token } })).json()
+      expect(doc.state.measureUnit).toBe('in')
+      expect(doc.state).not.toHaveProperty('restSec')
+      const refused = await fetch(apiBase + '/api/token/data', { method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { ...doc.state, measureUnit: 'cm' }, baseRev: doc.rev }) })
+      expect(refused.status).toBe(403)
+      expect(stored(B).measureUnit).toBe('in')
+    } finally {
+      await setLengthUnit(null)
+      await client.close()
+    }
   })
 
   test('plans at apply: a progression rule and a programme over the plan', async () => {
@@ -490,4 +552,70 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       fs.rmSync(dir, { recursive: true, force: true })
     }
   }, 30000)
+
+  test('settings at apply: get, change (labelled in the activity log), switch a module, read the resources', async () => {
+    const { token, id } = await makeToken(B, { settings: 'apply' })
+    const client = await connect(token)
+    try {
+      const names = (await client.listTools()).tools.map(t => t.name)
+      expect(names).toEqual(expect.arrayContaining(['get_settings', 'update_settings', 'list_modules', 'set_module', 'get_access']))
+      expect(names).not.toContain('list_workouts')
+      const got = await call(client, 'get_settings')
+      expect(got.settings.restSec.value).toBe(120)
+      expect(got.settings.unit).toMatchObject({ value: 'kg', writable: false })
+      const dry = await call(client, 'update_settings', { changes: { restSec: 150 }, dry_run: true })
+      expect(dry).toMatchObject({ dry_run: true, would_save: { changes: [{ key: 'restSec', before: 120, after: 150 }] } })
+      expect(stored(B).restSec).toBe(120)
+      const saved = await call(client, 'update_settings', { changes: { restSec: 150, theme: 'light' }, expected_revision: got.revision })
+      expect(saved).toMatchObject({ saved: true, changes: [{ key: 'restSec', before: 120, after: 150 }, { key: 'theme', after: 'light' }] })
+      expect(stored(B)).toMatchObject({ restSec: 150, theme: 'light', unit: 'kg' })
+      const bad = await call(client, 'update_settings', { changes: { restSec: 99999 } })
+      expect(bad).toMatchObject({ saved: false, problems: [{ field: 'restSec' }] })
+      const mod = await call(client, 'set_module', { module: 'seasonal', on: false })
+      expect(mod).toMatchObject({ saved: true, module: 'seasonal', after: false })
+      expect(stored(B).modules).toMatchObject({ seasonal: false })
+      expect((await client.listResources()).resources.map(r => r.uri)).toContain('opengym://settings/current')
+      const cur = JSON.parse((await client.readResource({ uri: 'opengym://settings/current' })).contents[0].text)
+      expect(cur.settings.theme.value).toBe('light')
+      const access = await call(client, 'get_access')
+      expect(access).toMatchObject({ kind: 'scoped token', token_name: 'test', scopes: { settings: 'apply' } })
+      // The app's activity log names the tool that made each write.
+      const log = await (await fetch(apiBase + '/api/tokens/activity?id=' + id, { headers: { Cookie: cookie(B) } })).json()
+      expect(log.entries.filter(e => e.ev === 'write').map(e => e.tool)).toEqual(['set_module', 'update_settings'])
+      expect(log.entries.find(e => e.tool === 'update_settings').keys).toEqual(['restSec', 'theme'])
+    } finally { await client.close() }
+  })
+
+  test('settings at view only: no change tools, and a token without settings sees neither tools nor resources', async () => {
+    const view = await connect((await makeToken(B, { settings: 'view' })).token)
+    try {
+      const names = (await view.listTools()).tools.map(t => t.name)
+      expect(names).toEqual(expect.arrayContaining(['get_settings', 'list_modules']))
+      expect(names).not.toContain('update_settings')
+      expect(names).not.toContain('set_module')
+    } finally { await view.close() }
+    const plans = await connect((await makeToken(B, { plans: 'view' })).token)
+    try {
+      const names = (await plans.listTools()).tools.map(t => t.name)
+      expect(names).toContain('get_access')
+      expect(names).not.toContain('get_settings')
+      expect((await plans.listResources()).resources.map(r => r.uri)).toEqual(['opengym://access'])
+    } finally { await plans.close() }
+  })
+
+  test('revoked mid-session: the next tool call in the same session is refused (401), over HTTP and through the api client', async () => {
+    const { token, id } = await makeToken(B, { settings: 'apply', workouts: 'view' })
+    const client = await connect(token)
+    expect((await call(client, 'get_settings')).settings).toBeTruthy()
+    // The stdio server reads through the same remote profile (remote.js): a revision check before every call.
+    const { createRemoteProfile } = await import('../src/remote.js')
+    const remote = createRemoteProfile({ base: apiBase, token })
+    await remote.refresh()
+    const rv = await fetch(apiBase + '/api/tokens/revoke', { method: 'POST', headers: { Cookie: cookie(B), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+    expect((await rv.json()).revoked).toBe(1)
+    const after = await client.callTool({ name: 'get_settings', arguments: {} }).then(r => ({ isError: r.isError, text: r.content?.[0]?.text }), e => ({ thrown: String(e?.message || e) }))
+    expect(after.thrown || after.text).toMatch(/did not accept this token|401|EAUTH/i)
+    await expect(remote.refresh()).rejects.toMatchObject({ code: 'EAUTH' })
+    await client.close().catch(() => {})
+  })
 })

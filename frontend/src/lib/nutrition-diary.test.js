@@ -89,7 +89,7 @@ describe('the food diary card shows both diaries of a day', () => {
     expect(totals.missing).toEqual({ kcal: 0, proteinG: 0, carbohydrateG: 1, fatG: 1 })
   })
   it('a legacy breakfast and a canonical snack on one day add up together', () => {
-    // The same fixture the Coach's nutrition context is checked with (api/test/coach-nutrition-context.test.js).
+    // A day with both entry shapes.
     const S = state()
     addFood(S, { d: '2026-11-13', meal: 'breakfast', name: 'Legacy oats', amount: 100, basis: 'g',
       per100: { kcal: 150, proteinG: 5, carbohydrateG: 20, fatG: 2 } }, { now: 3, id: ids() })
@@ -132,7 +132,7 @@ describe('the food diary card shows both diaries of a day', () => {
     expect(dayTotalsFor(S, '2026-11-13')).toEqual(dayTotals([]))
   })
   it('a canonical entry without an amount says the amount is unknown, not zero grams', () => {
-    // The Coach files a serving it does not weigh without an amount (lib/coach-meal.js).
+    // An older app's AI Coach filed a serving it did not weigh without an amount.
     const S = state()
     S.nutritionEntries = [entry({ amount: undefined })]
     const rows = dayRows(S, '2026-11-13')

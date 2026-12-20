@@ -88,7 +88,7 @@ describe('food diary', () => {
   })
 
   it('shows an unknown amount as unknown, not as zero grams', async () => {
-    // The Coach files a serving it does not weigh without an amount (lib/coach-meal.js).
+    // An older app's AI Coach filed a serving it did not weigh without an amount (source 'coach').
     mocks.S = { workouts: [], unit: 'kg', nutritionEntries: [{
       id: '11111111-1111-4111-8111-111111111111', schemaVersion: 1, createdAt: '2026-11-13T09:00:00Z',
       createdBy: 'manual', source: 'coach', day: '2026-11-13', timeZone: 'UTC', meal: 'lunch',

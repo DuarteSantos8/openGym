@@ -6,8 +6,7 @@
       "frontend/src/App.jsx",
       "frontend/src/lib/modules.js",
       "api/openapi.yaml",
-      "mcp/src/server.js",
-      "api/coach/core/ask-actions.js"
+      "mcp/src/server.js"
     ]
   },
   "registries": {
@@ -18,9 +17,6 @@
       "/app-help",
       "/assistants",
       "/checkin",
-      "/coach",
-      "/coach/intake",
-      "/coach/proposal",
       "/community",
       "/connect/:id",
       "/history",
@@ -61,11 +57,6 @@
       {
         "id": "checkin",
         "group": "training",
-        "optIn": false
-      },
-      {
-        "id": "coach",
-        "group": "extras",
         "optIn": false
       },
       {
@@ -120,7 +111,7 @@
       }
     ],
     "apiOperations": {
-      "count": 171,
+      "count": 150,
       "list": [
         {
           "op": "DELETE /api/account/email",
@@ -201,13 +192,6 @@
           ]
         },
         {
-          "op": "GET /api/admin/coach",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
           "op": "GET /api/admin/gyms",
           "tags": [
             "admin"
@@ -253,30 +237,6 @@
           "op": "GET /api/calendar/{token}.ics",
           "tags": [
             "tokens"
-          ]
-        },
-        {
-          "op": "GET /api/coach/account",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "GET /api/coach/cohort",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "GET /api/coach/disclosure",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "GET /api/coach/status",
-          "tags": [
-            "coach"
           ]
         },
         {
@@ -484,6 +444,12 @@
           ]
         },
         {
+          "op": "GET /api/tokens/activity",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
           "op": "GET /api/trainer",
           "tags": [
             "trainers"
@@ -565,62 +531,6 @@
           "op": "POST /api/admin/audit/clear",
           "tags": [
             "admin"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/chatgpt/finish",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/chatgpt/start",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/config",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/connect",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/disconnect",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/discover",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/models",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/test",
-          "tags": [
-            "admin",
-            "coach"
           ]
         },
         {
@@ -725,60 +635,6 @@
           "op": "POST /api/calendar/revoke",
           "tags": [
             "tokens"
-          ]
-        },
-        {
-          "op": "POST /api/coach/adapt",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/ask",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/cohort/share",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/debrief",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/forget",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/help",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/pending/resolve",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/plan",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/review",
-          "tags": [
-            "coach"
           ]
         },
         {
@@ -1198,9 +1054,21 @@
         "write": false
       },
       {
+        "name": "get_access",
+        "scopes": [],
+        "write": false
+      },
+      {
         "name": "get_bodyweight",
         "scopes": [
           "bodyweight"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_measurements",
+        "scopes": [
+          "measurements"
         ],
         "write": false
       },
@@ -1222,6 +1090,13 @@
         "name": "get_routine",
         "scopes": [
           "plans"
+        ],
+        "write": false
+      },
+      {
+        "name": "get_settings",
+        "scopes": [
+          "settings"
         ],
         "write": false
       },
@@ -1254,6 +1129,13 @@
         "write": false
       },
       {
+        "name": "list_modules",
+        "scopes": [
+          "settings"
+        ],
+        "write": false
+      },
+      {
         "name": "list_routines",
         "scopes": [
           "plans"
@@ -1271,6 +1153,13 @@
         "name": "log_bodyweight",
         "scopes": [
           "bodyweight"
+        ],
+        "write": true
+      },
+      {
+        "name": "log_measurement",
+        "scopes": [
+          "measurements"
         ],
         "write": true
       },
@@ -1304,6 +1193,13 @@
         "write": false
       },
       {
+        "name": "set_module",
+        "scopes": [
+          "settings"
+        ],
+        "write": true
+      },
+      {
         "name": "set_progression",
         "scopes": [
           "plans"
@@ -1323,20 +1219,14 @@
           "plans"
         ],
         "write": true
+      },
+      {
+        "name": "update_settings",
+        "scopes": [
+          "settings"
+        ],
+        "write": true
       }
-    ],
-    "coachActions": [
-      "routine",
-      "schedule",
-      "swap",
-      "target",
-      "workout",
-      "start",
-      "note",
-      "exercise",
-      "show",
-      "import",
-      "meal"
     ]
   },
   "capabilities": [
@@ -1396,7 +1286,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.1. Profiles, invites, audit log, password resets, Coach setup and community library in views/Admin.jsx. ADMIN_DATA_VIEW gates the training-data drill-down only. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases included.",
+      "notes": "CAPABILITIES 2.1. Profiles, invites, audit log, password resets and community library in views/Admin.jsx. ADMIN_DATA_VIEW gates the training-data drill-down only. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all three listed test files pass, the api-server cases included.",
       "resolvedModules": [],
       "resolvedApi": [
         {
@@ -2555,373 +2445,6 @@
       "resolvedApi": []
     },
     {
-      "id": "coach.ask",
-      "title": "Coach chat questions and actions",
-      "group": "coach",
-      "routes": [
-        "/coach",
-        "/coach/proposal"
-      ],
-      "modules": [
-        "coach"
-      ],
-      "edition": "all",
-      "serverFlags": [
-        "COACH_DISABLED"
-      ],
-      "api": [
-        "POST /api/coach/ask"
-      ],
-      "mcpTools": [],
-      "dataOwner": "state:coach",
-      "tests": [
-        "api/test/coach-ask.test.js",
-        "api/test/ask-actions.test.js",
-        "api/test/coach-evals.test.js",
-        "frontend/src/components/CoachActions.test.jsx",
-        "frontend/src/components/CoachActions.close.test.jsx"
-      ],
-      "status": "BLOCKED_EXTERNAL",
-      "gate": "Needs a provider account and key wired by the server owner.",
-      "notes": "CAPABILITIES 2.12. Answers may carry routine, schedule, swap, target, workout, start, note, exercise, show, import and meal actions (a closed list, ACTION_TYPES in api/coach/core/ask-actions.js); each becomes a preview the person confirms. The meal action is consent-gated: it exists only for a profile that shared the food diary (see coach.meal-draft). New: the Coach reads the canonical S.nutritionEntries with consent, and note apply is idempotent (a whole-line match is not doubled). Nothing happens until yes: leaving a preview any other way (Cancel, the sheet closed, the question left unanswered) changes no state, in memory or on the device, and starts nothing, for the workout, start, note and meal cards; a library plan opens the plan preview, and Cancel there leaves the routines and the week as they were (CoachActions.close.test.jsx, run without a provider on 2026-12-15, Windows, Node 24.23.0).",
-      "resolvedModules": [
-        {
-          "id": "coach",
-          "group": "extras",
-          "optIn": false
-        }
-      ],
-      "resolvedApi": [
-        {
-          "op": "POST /api/coach/ask",
-          "tags": [
-            "coach"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "coach.consent",
-      "title": "Coach consent, budgets and off switch",
-      "group": "coach",
-      "routes": [],
-      "modules": [
-        "coach"
-      ],
-      "edition": "all",
-      "serverFlags": [
-        "COACH_DISABLED"
-      ],
-      "api": [],
-      "mcpTools": [],
-      "dataOwner": "state:coach",
-      "tests": [
-        "frontend/src/lib/coach.test.js",
-        "frontend/src/lib/coach-consent.test.js",
-        "api/test/coach-limits.test.js"
-      ],
-      "status": "VERIFIED_LOCAL",
-      "gate": "",
-      "notes": "CAPABILITIES 2.12. Consent before anything leaves, per provider and host, with daily caps per profile and instance. Provider consent is device-local; COACH_DISABLED turns the Coach off everywhere.",
-      "resolvedModules": [
-        {
-          "id": "coach",
-          "group": "extras",
-          "optIn": false
-        }
-      ],
-      "resolvedApi": []
-    },
-    {
-      "id": "coach.help",
-      "title": "App help",
-      "group": "coach",
-      "routes": [
-        "/app-help"
-      ],
-      "modules": [],
-      "edition": "all",
-      "serverFlags": [],
-      "api": [
-        "POST /api/coach/help"
-      ],
-      "mcpTools": [],
-      "dataOwner": "state:coach",
-      "tests": [
-        "api/test/coach-help.test.js",
-        "frontend/src/lib/app-help.test.js"
-      ],
-      "status": "VERIFIED_LOCAL",
-      "gate": "",
-      "notes": "CAPABILITIES 2.12 and ADR 0015. Local matching over settings rows, Learn guides and tour stops always works; Ask Coach to pick a result is an opt-in provider call.",
-      "resolvedModules": [],
-      "resolvedApi": [
-        {
-          "op": "POST /api/coach/help",
-          "tags": [
-            "coach"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "coach.meal-draft",
-      "title": "Coach meal draft",
-      "group": "coach",
-      "routes": [],
-      "modules": [
-        "coach"
-      ],
-      "edition": "all",
-      "serverFlags": [
-        "COACH_DISABLED"
-      ],
-      "api": [],
-      "mcpTools": [],
-      "dataOwner": "state:nutritionEntries",
-      "tests": [
-        "api/test/coach-meal.test.js",
-        "frontend/src/lib/coach-meal.test.js",
-        "frontend/src/components/CoachActions.test.jsx",
-        "frontend/src/components/CoachActions.close.test.jsx"
-      ],
-      "status": "VERIFIED_LOCAL",
-      "gate": "A real provider is BLOCKED_EXTERNAL: the Coach needs a provider account and key wired by the server owner (see coach.ask). VERIFIED_LOCAL covers the local mock and fixture path only.",
-      "notes": "New since CAPABILITIES.md. The Coach may propose a meal for the food diary as the ask action 'meal': a day, a meal and one to eight foods, each with a label, an amount in g, ml or serving, and the nutrients the Coach estimated. The day must be today or up to 7 days back, never a day still to come. The action exists only for a profile that shared the food diary under 'What the Coach sees'; a refused meal is dropped and the answer around it stands. The card says the numbers are estimates; confirming writes one canonical diary entry per food (source 'coach', no source snapshot), and nothing is written until the person confirms. At the confirm the app checks again that the nutrition module is on and the diary is still shared with the Coach; if either was turned off in between, nothing is written. The entry ids derive from the card, which is named by the id of the chat message it sits in and its place there, so confirming twice writes the same rows once, and two cards with the same food are two cards. The toast reports what was actually written: 'Added' when rows were written, 'Already in your diary.' when they were all there already, and 'Could not log this food' when nothing could be filed. Model numbers are estimates; real provider not exercised. Verified in the final integrated run at 74ab93c83 (api coach-meal tests and frontend coach-meal/CoachActions tests pass, after the review fixes). Leaving the meal preview any way but yes (Cancel, the sheet closed, the question left unanswered) writes nothing, to memory or to the device (CoachActions.close.test.jsx, 2026-12-15, Windows, Node 24.23.0).",
-      "resolvedModules": [
-        {
-          "id": "coach",
-          "group": "extras",
-          "optIn": false
-        }
-      ],
-      "resolvedApi": []
-    },
-    {
-      "id": "coach.plan",
-      "title": "Coach plans, reviews, debriefs and adapts",
-      "group": "coach",
-      "routes": [
-        "/coach/intake"
-      ],
-      "modules": [
-        "coach"
-      ],
-      "edition": "all",
-      "serverFlags": [
-        "COACH_DISABLED"
-      ],
-      "api": [
-        "POST /api/coach/plan",
-        "POST /api/coach/review",
-        "POST /api/coach/debrief",
-        "POST /api/coach/adapt",
-        "POST /api/coach/pending/resolve",
-        "GET /api/coach/status",
-        "GET /api/coach/disclosure",
-        "GET /api/coach/cohort",
-        "POST /api/coach/cohort/share",
-        "GET /api/coach/account",
-        "POST /api/coach/forget"
-      ],
-      "mcpTools": [],
-      "dataOwner": "state:coach",
-      "tests": [
-        "api/test/jobs.test.js",
-        "api/test/coach-draft.test.js",
-        "api/test/review-window.test.js",
-        "api/test/payload.test.js",
-        "frontend/src/views/CoachChat.preview-close.test.jsx"
-      ],
-      "status": "BLOCKED_EXTERNAL",
-      "gate": "Needs a provider account and key wired by the server owner.",
-      "notes": "CAPABILITIES 2.12. Intake, create, review, debrief and adapt jobs over an allowlisted payload of at most 12 weeks or 60 sessions. Answers are schema-checked and the plan validator is shared with the app. Not checked with real providers in hosted QA. A plan or a review the Coach proposes is a preview in the chat: paging through it, flipping its schedule switch, ticking suggestions and leaving it unanswered change nothing, Discard and Dismiss ask first, and only yes writes anything, which is the decline record (CoachChat.preview-close.test.jsx, run without a provider on 2026-12-15, Windows, Node 24.23.0; applying a plan is the control).",
-      "resolvedModules": [
-        {
-          "id": "coach",
-          "group": "extras",
-          "optIn": false
-        }
-      ],
-      "resolvedApi": [
-        {
-          "op": "POST /api/coach/plan",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/review",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/debrief",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/adapt",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/pending/resolve",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "GET /api/coach/status",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "GET /api/coach/disclosure",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "GET /api/coach/cohort",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/cohort/share",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "GET /api/coach/account",
-          "tags": [
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/coach/forget",
-          "tags": [
-            "coach"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "coach.providers",
-      "title": "Coach providers and admin wiring",
-      "group": "coach",
-      "routes": [
-        "/admin"
-      ],
-      "modules": [
-        "coach"
-      ],
-      "edition": "all",
-      "serverFlags": [
-        "COACH_DISABLED"
-      ],
-      "api": [
-        "GET /api/admin/coach",
-        "POST /api/admin/coach/config",
-        "POST /api/admin/coach/test",
-        "POST /api/admin/coach/chatgpt/start",
-        "POST /api/admin/coach/chatgpt/finish",
-        "POST /api/admin/coach/discover",
-        "POST /api/admin/coach/models",
-        "POST /api/admin/coach/connect",
-        "POST /api/admin/coach/disconnect"
-      ],
-      "mcpTools": [],
-      "dataOwner": "server:db.json",
-      "tests": [
-        "api/test/adapters.test.js",
-        "api/test/local-discovery.test.js",
-        "api/test/provider-contract.test.js",
-        "api/test/chatgpt-plan.test.js"
-      ],
-      "status": "BLOCKED_EXTERNAL",
-      "gate": "Needs a provider account and key, or a model server on the home network.",
-      "notes": "CAPABILITIES 2.12. Anthropic, OpenAI, Gemini, MiniMax, OpenRouter, any OpenAI-compatible endpoint, Agent SDK and Codex in the coach image, and local discovery on the home network. Keys are sealed with a key from DATA_DIR/secret.",
-      "resolvedModules": [
-        {
-          "id": "coach",
-          "group": "extras",
-          "optIn": false
-        }
-      ],
-      "resolvedApi": [
-        {
-          "op": "GET /api/admin/coach",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/config",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/test",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/chatgpt/start",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/chatgpt/finish",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/discover",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/models",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/connect",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        },
-        {
-          "op": "POST /api/admin/coach/disconnect",
-          "tags": [
-            "admin",
-            "coach"
-          ]
-        }
-      ]
-    },
-    {
       "id": "data.backup",
       "title": "Backup, CSV round trip and WebDAV",
       "group": "data",
@@ -3222,6 +2745,7 @@
         "GET /api/token/me",
         "GET /api/token/data/rev",
         "POST /api/tokens/revoke",
+        "GET /api/tokens/activity",
         "GET /api/calendar",
         "POST /api/calendar",
         "POST /api/calendar/revoke",
@@ -3233,11 +2757,14 @@
         "api/test/tokens.test.js",
         "api/test/server-tokens.test.js",
         "api/test/calendar.test.js",
-        "api/test/server-calendar.test.js"
+        "api/test/server-calendar.test.js",
+        "api/test/settings-schema.test.js",
+        "api/test/token-activity.test.js",
+        "api/test/server-token-settings.test.js"
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all four listed test files pass, the api-server cases included.",
+      "notes": "CAPABILITIES 2.14. Scoped ogt_ tokens for workouts, plans, body weight, measurements and notes, with per-minute reads and per-hour writes. The MCP server and the calendar feed both authenticate through them. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all four listed test files pass, the api-server cases included. Since 2026-12-14 a sixth category, settings (view and apply, each written setting checked against api/settings-schema.js, else a 400 bad-setting), and a per-profile token activity log read only with a session (GET /api/tokens/activity).",
       "resolvedModules": [],
       "resolvedApi": [
         {
@@ -3278,6 +2805,12 @@
         },
         {
           "op": "POST /api/tokens/revoke",
+          "tags": [
+            "tokens"
+          ]
+        },
+        {
+          "op": "GET /api/tokens/activity",
           "tags": [
             "tokens"
           ]
@@ -3408,6 +2941,28 @@
       ]
     },
     {
+      "id": "learning.app-help",
+      "title": "App help",
+      "group": "learning",
+      "routes": [
+        "/app-help"
+      ],
+      "modules": [],
+      "edition": "all",
+      "serverFlags": [],
+      "api": [],
+      "mcpTools": [],
+      "dataOwner": "external-snapshot",
+      "tests": [
+        "frontend/src/lib/app-help.test.js"
+      ],
+      "status": "VERIFIED_LOCAL",
+      "gate": "",
+      "notes": "CAPABILITIES 2.12 and ADR 0015. Local matching over settings rows, Learn guides and tour stops, entirely on the device: nothing is sent anywhere.",
+      "resolvedModules": [],
+      "resolvedApi": []
+    },
+    {
       "id": "learning.learn",
       "title": "Learn sessions, ladders and glossary",
       "group": "learning",
@@ -3446,7 +3001,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.18. Fourteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the Coach and MCP read the same data.",
+      "notes": "CAPABILITIES 2.18. Thirteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the MCP server reads the same data.",
       "resolvedModules": [],
       "resolvedApi": []
     },
@@ -3506,7 +3061,14 @@
         "log_bodyweight",
         "set_weight_goal",
         "set_progression",
-        "create_programme"
+        "create_programme",
+        "get_settings",
+        "update_settings",
+        "list_modules",
+        "set_module",
+        "get_access",
+        "get_measurements",
+        "log_measurement"
       ],
       "dataOwner": "server:db.json",
       "tests": [
@@ -3514,11 +3076,13 @@
         "mcp/test/write-tools.test.js",
         "mcp/test/assistant-tools.test.js",
         "mcp/test/plan-tools.test.js",
-        "mcp/test/http.e2e.test.js"
+        "mcp/test/http.e2e.test.js",
+        "mcp/test/settings-tools.test.js",
+        "mcp/test/measurement-tools.test.js"
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.13. Server version 0.4.0 with 23 tools: 15 read, 8 write. A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included.",
+      "notes": "CAPABILITIES 2.13. Server version 0.5.1 with 30 tools: 19 read, 11 write (0.5.0 added get_settings, update_settings, list_modules, set_module and get_access, and four JSON resources gated like them; 0.5.1 added get_measurements and log_measurement, whose writes the api checks against api/measurements-schema.js). A scoped token sees only the tools its scopes allow; the api checks every read and write again. Writes go through the api; the server never writes the data file. It reads DATA_DIR, including the profile state files. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, write-tools and http.e2e (local listeners) included.",
       "resolvedModules": [],
       "resolvedApi": []
     },
@@ -3637,7 +3201,6 @@
         "frontend/src/components/nutrition/EntrySheet.reused.test.jsx",
         "frontend/src/lib/nutrition/read-model.test.js",
         "frontend/src/views/Nutrition.legacy.test.jsx",
-        "api/test/coach-nutrition-context.test.js",
         "frontend/src/lib/nutrition/foods.test.js",
         "frontend/src/lib/nutrition/foods.cache.test.js",
         "frontend/src/components/nutrition/SavedFoods.test.jsx",
@@ -3649,7 +3212,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag (an entry made from a reused food carries it when that food had it or the person changed a nutrient), optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows; existing rows can still be removed and restored with Undo. Since the 2026-12-14 audit remediation, Home, Nutrition, Add-ons and the Coach use one shared canonical/legacy reader. Canonical and valid legacy records count independently, including matching names or IDs; there is no migration or deduplication. Unsupported canonical records remain read-only and contribute unknown nutrient counts without exposing their numeric fields. Missing legacy nutrients remain unknown; malformed legacy records are rejected consistently. Daily, meal and week totals retain three-decimal precision, and legacy-only days count as logged. The new Nutrition legacy Undo checks account ownership and the persisted deletion stamp. Favourites and recipes live in one optional synced collection beside the diary, S.nutritionFoods (kind favorite or recipe; lib/nutrition/foods.js), and show as the Favourites and Recipes cards on /nutrition. A favourite is a portion of a food without a day or meal, saved from a diary row or a lookup result, one record per content, removed with Undo. A recipe holds ingredient snapshots (taken from favourites, past diary foods or typed by hand), never a reference, so it cannot contain itself; it has a number of servings and an optional cooked total in g or mL. Logging up to 100 servings shows a preview and, on confirm, writes an ordinary canonical diary entry with source recipe; nothing logged points back to the recipe, so editing or deleting it never changes a meal already logged. A nutrient an ingredient does not know stays unknown and is never counted as zero, and grams are never converted to millilitres (a recipe that mixes them logs no amount until a cooked total is entered). Saved foods are the person's own library: they never reach the Coach payload (api/test/coach-nutrition-context.test.js). Sync keeps the deletion maps of collections it does not know, so a server one release behind no longer loses a removal (listed under sync.data), and a recipe's servings, ingredients and cooked total settle as one group on both sides. The code is on main (PR 286, 290 and 291) and the runs are in docs/acceptance/RELEASE-READINESS-2026-12-15.md.",
+      "notes": "CAPABILITIES 2.7. Portions with per-meal and week totals, copy entry, editedFromSource flag (an entry made from a reused food carries it when that food had it or the person changed a nutrient), optional fiberG, sugarsG and sodiumMg. S.nutritionEntries is canonical. Legacy S.foodLog takes no new rows (no component writes one; a source-text test in nutrition-diary.test.js keeps it that way); existing rows can still be removed and restored with Undo. The food diary card (Add-ons) totals a day as every visible canonical entry plus every visible legacy S.foodLog row: no code path ever wrote the same food into both diaries, so there are no twins to drop, and a day kept in both diaries counts both. The Nutrition screen reads the canonical diary only. A canonical entry this app cannot read adds nothing to a day's totals. There are no favourites or recipes yet.",
       "resolvedModules": [
         {
           "id": "nutrition",
@@ -3868,7 +3431,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.3. Four starter plans and four away plans, a rule-based generator from goal, days, minutes, equipment and experience, and the routine library the Coach can suggest and import. MCP exposes the same generator as draft_plan.",
+      "notes": "CAPABILITIES 2.3. Four starter plans and four away plans, a rule-based generator from goal, days, minutes, equipment and experience, and the routines library that can be searched and imported. MCP exposes the same generator as draft_plan.",
       "resolvedModules": [],
       "resolvedApi": []
     },
@@ -4026,7 +3589,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.3. Thirteen rules plus off per routine or per exercise, next-four-session previews, RPE ceiling and RPE target weights. The Coach prompt does not yet describe ladder and distance.",
+      "notes": "CAPABILITIES 2.3. Thirteen rules plus off per routine or per exercise, next-four-session previews, RPE ceiling and RPE target weights.",
       "resolvedModules": [],
       "resolvedApi": []
     },
@@ -4169,7 +3732,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.20. Passkeys bound to RP_ID, signed sessions, throttled sign-ins, private-address guards, one permission check, scoped-token budgets, named CORS origins, nginx CSP, sealed secrets, allowlisted Coach payloads, EXIF stripping, audit log, no telemetry. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, server-cors and server-csrf-bearer (api server) included.",
+      "notes": "CAPABILITIES 2.20. Passkeys bound to RP_ID, signed sessions, throttled sign-ins, private-address guards, one permission check, scoped-token budgets, named CORS origins, nginx CSP, sealed secrets, EXIF stripping, audit log, no telemetry. Verified in the integrated run of 2026-12-13 (Windows, Node 24.23.0): all five listed test files pass, server-cors and server-csrf-bearer (api server) included.",
       "resolvedModules": [],
       "resolvedApi": []
     },

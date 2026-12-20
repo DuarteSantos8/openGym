@@ -298,7 +298,7 @@ export const getTrainingSummaryTool = {
     const rotation = Array.isArray(sched.sequence) || scheduleModeOf(S) === 'rotation'
     const days = rotation ? 0 : Object.values(sched.days || {}).filter(v => [].concat(v ?? []).some(x => x != null && x !== '')).length
     const planned = days || null
-    // The streak excuses a week with a sick, travel or injury note (api/coach/core/streak.js). Those
+    // The streak excuses a week with a sick, travel or injury note (api/domain/streak.js). Those
     // notes are their own grant: without them the walk cannot see an excused week and may count shorter.
     const notesSeen = S.dayNotes && typeof S.dayNotes === 'object' && Object.keys(S.dayNotes).length > 0
     const last = (S.workouts || []).map(w => w.d).filter(Boolean).sort().at(-1) || null

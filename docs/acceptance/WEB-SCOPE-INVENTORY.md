@@ -86,7 +86,7 @@ source stays; nothing here removes it. Line numbers are against `iv/w1` (base `c
 - Print (`lib/print-doc.js`), share (`sheets.jsx`), scan (`lib/scan.js`: WebView camera when no
   ML Kit), buzz (`lib/rest-alert.js` `buzzAsAlarm` off Android): one entry point, two branches.
 - Duplicated-by-design pairs (`lib/sync-merge.js`/`api/sync-stamps.js`, `lib/nudge.js`/`api/nudge.js`,
-  `lib/queue.js`/`api/queue.js`, `lib/glyphs.js`/`api/coach/core/glyphs.js`) are web infrastructure
+  `lib/queue.js`/`api/queue.js`, `lib/glyphs.js`/`api/domain/glyphs.js`) are web infrastructure
   used by every client; change both sides together.
 
 ## 5. Obsolete release workflows for the web gate

@@ -6,7 +6,6 @@ import {
   repeatProgramme, programmeSlot, programmeChip, advanceOf, sessionsPerWeek, repeatableWeek, repeatWeek,
   setProgrammeAdvance, importedProgramme, bundleProgramme,
 } from './programmes.js'
-import { applyChangeSet, markStale } from './coach.js'
 import { mergeStates, stampEdits } from './sync-merge.js'
 import { stampPut } from '../../../api/sync-stamps.js'
 
@@ -321,19 +320,5 @@ describe('in the sync', () => {
     const old = structuredClone(cur)
     delete old.programmes
     expect(stampPut(structuredClone(cur), old, { overRead: true, stamped: false, now: T + 100 }).programmes.P.advance).toBe('sessions')
-  })
-})
-
-// The Coach writes and revises a programme's weeks (lib/coach.js, api/coach/core/validate.js);
-// how its weeks move on stays the lifter's choice, like starting it.
-describe('a programme the Coach revises', () => {
-  it('keeps moving on by sessions, and a running one stays where it was', () => {
-    const s = { ...running(), coach: { consent: { agreedAt: 1, version: 2 }, log: [], snapshots: [] } }
-    did(s, '2026-10-19', 'A')
-    const review = { id: 'r1', kind: 'review', summary: 's', changes: [{ id: 'c0', why: 'w', type: 'programme', target: { programmeId: 'P' }, before: { name: 'Block', weeks: 3 }, after: { name: 'Block', weeks: [{ t: { [BENCH]: { pct: 72.5 } } }, {}, { deload: true }] } }] }
-    applyChangeSet(s, markStale(review, s), ['c0'])
-    expect(s.programmes.P.advance).toBe('sessions')
-    expect(s.programmes.P.weeks[0]).toEqual({ t: { [BENCH]: { pct: 72.5 } } })
-    expect(programmeStatus(s, '2026-10-21')).toMatchObject({ week: 1, sessions: { done: 1, of: 2 } })
   })
 })

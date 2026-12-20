@@ -113,7 +113,7 @@ describe('back from a root tab', () => {
       expect(decideBack({ pathname, canGoBack: true, exitArmed: true })).toBe('exit')
     })
 
-  it.each(['/plan/r/one', '/settings', '/settings/workout', '/history', '/workout', '/coach'])(
+  it.each(['/plan/r/one', '/settings', '/settings/workout', '/history', '/workout'])(
     'still goes back from the child or workout page %s', pathname => {
       expect(decideBack({ pathname, canGoBack: true, exitArmed: false })).toBe('history')
     })

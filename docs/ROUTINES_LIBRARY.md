@@ -1,15 +1,12 @@
 # Routines library index
 
-The AI Coach can suggest and import routines from a library (`api/coach/core/routine-library.js`).
+The app can search and import routines from a library (`api/domain/routine-library.js`).
 The built-in starter plans are always in it. More come from an **index**: one JSON file at an
-https address, by default `https://opengym.ch/routines/index.json`, set per instance on the admin
-card (AI Coach → Advanced → Routines library, `off` for none).
+https address, `https://opengym.ch/routines/index.json`, which is the address the app reads.
 
 The app fetches the index, never the server, caches it for a day, and carries on without it when it
-is missing or broken. When someone asks the Coach a question, the few entries that match go along
-with it (title, goal, level, split, days, equipment and the exercise ids per session), and the Coach
-may offer one as an "Add to my plan" card. Importing adds the routines next to the person's own,
-the weekly schedule only if they tick it.
+is missing or broken. Importing adds the routines next to the person's own, the weekly schedule
+only if they tick it.
 
 ## Format, version 1
 

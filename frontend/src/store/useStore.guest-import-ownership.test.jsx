@@ -322,7 +322,7 @@ describe('guest training after import — owner contract 2026-11-27', () => {
         signedIn = false
         return {}
       }
-      if (path === '/api/config') return { allow_guest: true, signed_in: signedIn, oidc: {}, coach: null }
+      if (path === '/api/config') return { allow_guest: true, signed_in: signedIn, oidc: {} }
       if (path === '/api/me' && signedIn) return { user }
       if (path === '/api/data') return { state: clone(DEF), rev: 1 }
       return {}
@@ -381,7 +381,7 @@ describe('guest training after import — owner contract 2026-11-27', () => {
     try { signIn(user.id, user.name) } finally { deny.mockRestore() }
     if (firstTabMarker) sessionStorage.setItem(key, firstTabMarker)
     api.mockImplementation(async path => {
-      if (path === '/api/config') return { signed_in: true, allow_guest: true, coach: null }
+      if (path === '/api/config') return { signed_in: true, allow_guest: true }
       if (path === '/api/me') return { user: { id: 'acct-b', name: 'B' } }
       return { state: null, rev: 0 }
     })
@@ -404,7 +404,7 @@ describe('guest training after import — owner contract 2026-11-27', () => {
     sessionStorage.removeItem(key)
     let signedIn = true
     api.mockImplementation(async path => {
-      if (path === '/api/config') return { signed_in: signedIn, allow_guest: true, coach: null }
+      if (path === '/api/config') return { signed_in: signedIn, allow_guest: true }
       if (path === '/api/logout') { signedIn = false; return {} }
       if (path === '/api/me') {
         if (signedIn) {
@@ -441,7 +441,7 @@ describe('guest training after import — owner contract 2026-11-27', () => {
     window.history.replaceState(null, '', '/?oidc=signed-in')
     const user = { id: 'new', name: 'New' }
     api.mockImplementation(async path => {
-      if (path === '/api/config') return { signed_in: true, allow_guest: true, coach: null }
+      if (path === '/api/config') return { signed_in: true, allow_guest: true }
       if (path === '/api/me') return { user }
       return { state: null, rev: 0 }
     })

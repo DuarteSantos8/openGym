@@ -220,19 +220,16 @@ test('an upload without Content-Length works, and is cut off at the cap while it
 
   const big = M.jpeg(1024 * 1024);
   ({ req, response } = rawPut(h, M.sha(big)));
-  let answered = false;
-  response.then(() => { answered = true; }, () => { answered = true; });
-  let sent = 0;
-  while (!answered && sent < big.length) {
-    req.write(big.subarray(sent, sent + 16384));
-    sent += 16384;
-    await sleep(2);
-  }
-  r = await response;
-  req.destroy();
+  // Send just past the cap and leave the stream open. No race between the
+  // client's write loop and the server getting CPU on a busy runner.
+  req.setTimeout(10000, () => req.destroy(new Error('no rejection while the upload was open')));
+  try {
+    for (let sent = 0; sent < 128 * 1024; sent += 16384) req.write(big.subarray(sent, sent + 16384));
+    r = await response;
+    assert.equal(req.writableEnded, false, 'rejected before the end of the request');
+  } finally { req.destroy(); }
   assert.equal(r.status, 413, 'the client gets the answer, not a reset');
   assert.equal(r.body.code, 'media-too-large');
-  assert.ok(sent < big.length, `the answer came while the upload was still going (${sent} bytes sent)`);
   assert.deepEqual(h.files(U1), [`${M.sha(small)}.jpg`]);
   assert.deepEqual(h.tmp(U1), []);
 });

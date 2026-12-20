@@ -15,7 +15,7 @@ The app reads the same log from three angles, and the exclusion treats them diff
 | **Training intelligence** | What workload, recovery, muscle coverage and future training does this imply? | **Kept.** |
 
 An exercise left out of statistics therefore does not disappear from the person's history, and does
-not disappear from what the Coach and a trainer can see. It stops counting as a record or as
+not disappear from what a trainer or an assistant over MCP can see. It stops counting as a record or as
 eligible statistics.
 
 ## 2. Performance statistics — what the switch removes
@@ -28,7 +28,6 @@ Every reader below was checked on 2026-12-11 and is pinned by a test.
 | The records a saved workout carries | `frontend/src/lib/stats-exclude.js` (`statsPrs`) |
 | Every counted total and chart | `statsS` through `lib/counted-log.js`, and the readers that take it: `report.js`, `recap.js`, `wrapped.js`, `month-story.js`, `plateaus.js`, `strength-level.js`, `period-goals.js`, `challenges.js`, `anniversaries.js`, `fav-lifts.js`, `muscle-targets.js` |
 | The Stats, Structural balance and Tools screens | `views/Stats.jsx`, `views/StructuralBalance.jsx`, `views/Tools.jsx`, `components/AnatomyViewer.jsx` |
-| What the Coach is shown as a record | `api/coach/core/context.js` (`recordsOf`), `api/coach/core/payload.js` (`prCount`) |
 | What a trainer sees as a record, a key lift or a weekly volume | `api/trainers/projections.js` (`prsOf`, `stats`, key lifts) |
 | Webhook records | `api/integrations/events.js` (`recordsOf`) |
 | MCP records and counted totals | `mcp/src/tools.js` (`statsPrs`, `prTable(statsS(S))`, muscle balance over `statsS(S)`), `mcp/src/assistant-tools.js` (`sets_done`) |
@@ -40,11 +39,6 @@ These keep the excluded exercise's sets, deliberately, and each is pinned by a t
 | Surface | Where |
 |---|---|
 | History, the workout's own page and the exercise's own history (its rep records and its hold, carry and cardio records, each labelled "Left out of statistics") | `views/History.jsx`, `sheets.jsx` |
-| The log the Coach reads to judge progression | `api/coach/core/payload.js` (session entries, the review window) |
-| The Coach's muscle-load summary | `api/coach/core/context.js` (`muscleLoad`) |
-| The Coach's stall picture and body-part coverage | `api/coach/core/payload.js` (`aggregates`) |
-| The Coach's baseline for a newly created plan | `api/coach/core/payload.js` (`history.workingWeights`) |
-| The on-device Coach insight card | `frontend/src/lib/coach-insights.js` (`insightsFor`) |
 | A trainer's per-session volume and set count, and the session's entries | `api/trainers/projections.js` (`cleanWorkout`) |
 | Recovery and fatigue | `frontend/src/lib/stats-exclude.js` header, `mcp/src/assistant-tools.js` |
 
@@ -63,7 +57,7 @@ The exclusion is one of several rules that decide what a reader counts. They com
 ## 5. What the screen promises
 
 - **The switch's subtitle** reads: "Its sets stay in History and still move your weights. Records,
-  rankings and statistics skip them; coaching and trainers still see the work." That is the whole
+  rankings and statistics skip them; trainers still see the work." That is the whole
   contract in one sentence, and it is translated in all 25 locale packs.
 - **The label on the exercise's own records** reads "Left out of statistics", beside the records
   themselves.
@@ -74,7 +68,7 @@ The exclusion is one of several rules that decide what a reader counts. They com
 ## 6. What must not change without a decision
 
 - No surface in section 2 may start seeing an excluded exercise.
-- No surface in section 3 may start hiding one: that would change what the Coach and trainers see,
+- No surface in section 3 may start hiding one: that would change what trainers and assistants see,
   and it is a product decision, not an implementation detail.
 - `excludedTotals` must keep returning both `sets` and `setsAll`, and each line must use the count
   of the surface it sits on.
