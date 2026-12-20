@@ -5,6 +5,13 @@ import { helpMatches } from './app-help.js'
 
 const ctx = { offline: true, mod: () => false }
 describe('local app help', () => {
+  it('sends weight questions to Progress while the body module is enabled', () => {
+    const enabled = { ...ctx, mod: id => id === 'body' }
+    expect(helpMatches('Body weight', enabled)[0]).toMatchObject({
+      route: '/stats?section=body', steps: ['Progress', 'Body weight'], state: { section: 'body' },
+    })
+    expect(helpMatches('Body weight', ctx).some(hit => hit.route.includes('section=body'))).toBe(false)
+  })
   it('finds the actual Rest timer row from a natural question', () => {
     expect(helpMatches('Where can I change how long my rest countdown lasts?', ctx)[0])
       .toMatchObject({ title: 'Rest timer', route: '/settings/workout', state: { find: 'Rest timer' } })

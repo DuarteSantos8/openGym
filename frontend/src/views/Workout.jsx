@@ -22,6 +22,7 @@ import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioC
 import { unlock } from '../lib/sound.js'
 import { cue } from '../lib/feedback.js'
 import { pinState } from '../lib/queue.js'
+import { tourRunning } from '../lib/tour.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { api, beacon } from '../lib/api.js'
@@ -1017,8 +1018,19 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // The set's colour tag: its shape in its colour, beside the number; said with the number.
   const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
+  // Keep the same focusable checkbox as the next set changes. The promoted
+  // control adds the visible command to its usual set and exercise name.
+  const tick = (s, i) => {
+    const promote = i === currentSet && !timed
+    return <button type="button" role="checkbox" data-tour="tick" aria-checked={!!s.done}
+      aria-label={promote ? doneSay(s, i) + ', ' + t('Complete set') : doneSay(s, i)}
+      className={'chk' + (s.done ? ' on' : promote ? ' iv-set-action' : '')} onClick={() => onToggle(i)}>
+      <Icon name="check" />
+      {promote && <span>{t('Complete set')}</span>}
+    </button>
+  }
   const plainRow = (s, i) => (
-    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
+    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : !showLast ? ' iv-log-row' : '')}>
       <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
@@ -1034,7 +1046,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           set off itself. The checkbox stays for anyone who timed it on their own watch. */}
       {timed && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
-      <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
+      {tick(s, i)}
     </div>
   )
   // Swipe on sets (v1.3.11, Settings → Workout): a set row swiped toward the start of the line is
@@ -1066,7 +1078,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {!dense && !thumb && <Media ex={ex} notes={entry.target?.notes} key={entry.id} compact={compact} minimizable sayAs={exSay} />}
     <div className="row between exhd" style={{ marginBottom: 8 }}>
       {thumb && <WorkoutThumb ex={ex} dense={dense} sayAs={exSay} onExpand={dense ? () => exerciseDetailSheet(ex) : () => update(s => { s.gifSize = 'full' })} />}
-      <div style={{ flex: 1, minWidth: 0, fontSize: (compact || dense) ? 'var(--fs-body)' : 'var(--fs-title3)', fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.2 }} className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</div>
+      <div style={{ flex: 1, minWidth: 0, fontSize: (compact || dense) ? 'var(--fs-title3)' : 'clamp(1.375rem, 4.5vw, 1.7rem)', fontWeight: 650, letterSpacing: '-.02em', lineHeight: 1.2 }} className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</div>
       <div className="row" style={{ gap: 2, flex: 'none' }}>
         {entry.note && <button className="iconbtn" aria-label={inEx(t('Note'))} title={t('Note')} style={{ color: 'var(--acc-ink)' }}
           onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="note" /></button>}
@@ -1561,6 +1573,7 @@ function ActiveWorkout() {
       if (!refs.size) setRefs.current.delete(entry)
     }
   }
+  const lastSetUndo = useRef(null)
   const progressHighWater = useRef(A.entries.map(e => e.sets.filter(s => s.done).length))
   // The marks are index-keyed, and removing an exercise shifts every index above it down
   // (removeActiveExercise splices). Re-baseline whenever the list length changes, otherwise a
@@ -2478,6 +2491,10 @@ function ActiveWorkout() {
       }
     }, true)
     if (editing) return
+    // The next tick invalidates this set's Undo, including when it opens
+    // the completion dialog. Never clear another feature's newer notice.
+    if (lastSetUndo.current != null && useUI.getState().toastAction?.id === lastSetUndo.current) useUI.getState().dismissToast()
+    lastSetUndo.current = null
     if (record) setRecord(null)
     if (checked && !quiet) cheerRecord(idx, i)
     if (workoutDone) workoutCompleteSheet()
@@ -2538,21 +2555,22 @@ function ActiveWorkout() {
         return
       }
 
-      // In Focus, supersets and folding lists the row may disappear on the tap.
-      // Undo restores just that tap, including its timestamp and navigation mark.
-      // Ignore stale actions after a watch edit, another tick, or a session change.
-      // The rest this tap earns starts later in this same tick: remember its id when
-      // startRest returns so Undo never cancels a newer replacement rest. Capture
-      // synchronously (not queueMicrotask): vitest/act can run Undo before a microtask fires.
-      let rememberEarnedRest = null
-      if (before && !freshWorkoutDone && (onFocusProgress || freshUnit?.length > 1 || (collapseOn && freshUnitDone))) {
+      // startRest sets a fresh ID synchronously. Save it before an immediate Undo
+      // or a different timer started for this exact row in the same turn.
+      let earnedRestId
+      const startEarnedRest = (seconds, options) => {
+        const previous = useUI.getState().timer?.id
+        startRest(seconds, idx, { forSet: i, ...options })
+        const current = useUI.getState().timer?.id
+        if (current !== previous) earnedRestId = current
+      }
+
+      // A direct, manual reps check can be reversed, including its timestamp,
+      // rest and navigation effects. A watch edit or another tick invalidates Undo.
+      // The guided practice is discarded. A floating Undo would cover its Next button.
+      if (before && !freshWorkoutDone && !tourRunning()) {
         const signature = a => JSON.stringify(a.entries.map(e => [e.id, e.sets.length, e.sets.map(row => row.done)]))
         const logged = fresh.entries[idx].sets[i]
-        let earnedRestId = null
-        rememberEarnedRest = () => {
-          const rest = useUI.getState().timer
-          if (rest?.forIdx === idx && rest.forSet === i) earnedRestId = rest.id
-        }
         const action = () => {
           const now = useStore.getState().S.active
           if (!now || now.id !== fresh.id || now.editingWorkoutId || signature(now) !== signature(fresh) ||
@@ -2572,7 +2590,7 @@ function ActiveWorkout() {
               if (before.topW === undefined) delete e.topW
               else e.topW = before.topW
             }
-            s.active.cur = idx
+            if (onFocusProgress || freshUnit?.length > 1 || (collapseOn && freshUnitDone)) s.active.cur = idx
             // A tick can automatically resume a paused session. Undo only that resume,
             // keeping subsequent manual changes to the clock.
             const clock = ['start', 'pausedAt', 'pausedMs', 'pauses']
@@ -2587,6 +2605,7 @@ function ActiveWorkout() {
         const number = setNumberAt(fresh.entries[idx].sets, i)
         const name = isWarmupRow(logged) ? t('Warm-up {0}', number) : t('Set {0}', number)
         useUI.getState().toast(name + ' · ' + t('Completed'), { action: t('Undo'), onAction: action })
+        lastSetUndo.current = useUI.getState().toastAction?.id
       }
 
       // With finished exercises folding away in the list, the one you just finished does too: the
@@ -2608,7 +2627,7 @@ function ActiveWorkout() {
         : sideOf(rows[i]) === 'R' && sideOf(rows[i - 1]) === 'L' ? rows[i - 1] : null
       if (m === 'time' && partner && !partner.done) {
         const pause = sideRestFor(fresh.entries[idx].target, { timed: true, restAfter, switchSec: SWITCH_SIDES_SEC })
-        if (pause > 0) { startRest(pause, idx, { kind: 'switch', forSet: i }); rememberEarnedRest?.(); return }
+        if (pause > 0) { startEarnedRest(pause, { kind: 'switch' }); return }
         // "No timer" between sides: straight on to the other side, the set's rest still to come.
         if (fresh.entries[idx].target?.sideRestOff === true) { stopRest(); return }
       }
@@ -2619,10 +2638,7 @@ function ActiveWorkout() {
       // stopRest() first so a rest that belongs after this set replaces the one that was running.
       if (freshUnitDone) stopRest()
       if (!freshUnit || freshUnit.length <= 1) {
-        if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) {
-          startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
-          rememberEarnedRest?.()
-        }
+        if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startEarnedRest(restAfter, { rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
         onFocusProgress?.({ unitDone: freshUnitDone })
         return
       }
@@ -2630,10 +2646,10 @@ function ActiveWorkout() {
       const step = supersetFlowStep(fresh.entries, freshUnit, idx)
       if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
       if (step.unitDone) {
-        if (nextUnit?.length) { startRest(restAfter, idx, { forSet: i, rest: 'exercise' }); rememberEarnedRest?.() }
+        if (nextUnit?.length) startEarnedRest(restAfter, { rest: 'exercise' })
       } else {
         if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
-        if (step.roundDone) { startRest(restAfter, idx, { forSet: i, rest: 'superset' }); rememberEarnedRest?.() }
+        if (step.roundDone) startEarnedRest(restAfter, { rest: 'superset' })
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
     }
@@ -2733,8 +2749,11 @@ function ActiveWorkout() {
   // than it and scrolls sideways anyway, so it costs no height; the header bar has no width to
   // spare on a phone (a second line under the name). With the chips off it sits in the header.
   const sessionMap = wc.muscleMap ? <SessionMapButton entries={A.entries} body={S.body} /> : null
+  const pauseLabel = paused ? t('Resume workout') : t('Pause workout')
+  const pauseControl = canPause(A) && <button type="button" className="iv-workout-pause" aria-label={pauseLabel}
+    title={pauseLabel} onClick={togglePause}><Icon name={paused ? 'play' : 'pause'} />{paused ? t('Resume') : t('Pause')}</button>
   const chipRow = wc.exerciseChips && A.entries.length > 0
-    ? <div className="wchips-row"><WorkoutChips entries={A.entries} cur={listMode ? visibleExercise : cur} onPick={pickChip} />{sessionMap}</div>
+    ? <div className="wchips-row"><WorkoutChips entries={A.entries} cur={listMode ? visibleExercise : cur} onPick={pickChip} />{listMode && pauseControl}{sessionMap}</div>
     : null
 
   // Hardware keys (issue #133, lib/workout-keys.js): Space or Enter ticks the next set, ← and →
@@ -2853,6 +2872,26 @@ function ActiveWorkout() {
     }
   }, [])
 
+  // The list can wrap to unfinished work above the marker. Cards and Focus
+  // follow the pager, including the profile's skip-completed preference.
+  const upNext = (() => {
+    if (unitIdx < 0 || (listMode && editing)) return null
+    const nx = listMode ? nextUnfinishedUnit(A.entries, units, cur)
+      : units[stepUnitIndex(A.entries, units, unitIdx, 1, skipDone)]
+    if (!nx) return null
+    // Work sets as the workout counts them: a left/right set is two (lib/history.js setUnits).
+    const n = nx.reduce((a, j) => a + (A.entries[j]?.sets || []).filter(x => !isWarmupRow(x)).reduce((m, x) => m + setUnits(x), 0), 0)
+    return <button type="button" className="upnext" onClick={() => {
+      if (!listMode) return navigateUnit(1)
+      focusUnit(nx[0])
+      showCurrent()
+    }}>
+      <span className="upnext-m"><span className="upnext-k">{t('Up next')}</span>
+        <span className="upnext-t">{nx.map(j => exerciseNameText(exOr(A.entries[j].id))).join(' + ')} · {tn('{0} set', '{0} sets', n)}</span></span>
+      <Icon name="chevronRight" className="upnext-c" />
+    </button>
+  })()
+
   return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
     {record && <TrainingRecord record={record} onClear={setRecord} focus={focusMode} />}
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
@@ -2880,10 +2919,10 @@ function ActiveWorkout() {
     {/* The volume so far rides at the end of the progress bar (#774): one line that never wraps,
         so a growing number cannot reflow the header the way a third item in the line above did
         on a 320 px phone. */}
-    {weighable
-      ? <div className="wprog-row">{progressBar}
-        <span className="wvol" data-session-volume>{fmtVol(vol, S.unit)}</span></div>
-      : progressBar}
+    <div className="wprog-row">{progressBar}
+      {weighable && <span className="wvol" data-session-volume>{fmtVol(vol, S.unit)}</span>}
+      {(!listMode || !chipRow) && pauseControl}
+    </div>
     {/* In the list the chips ride in the pinned header, so any exercise is one tap away from
         anywhere in a long stack. */}
     {listMode && chipRow}
@@ -2963,6 +3002,7 @@ function ActiveWorkout() {
                 {...blockProps(u[0])} />
             )}
             </div>
+            {isCur && upNext}
           </section></Fragment>
         })}
       </div>
@@ -3029,21 +3069,7 @@ function ActiveWorkout() {
     </EmptyState>}
 
     <div style={{ height: 12 }} />
-    {/* Up next (redesign step 3): what the next page holds, one tap to it. */}
-    {!listMode && unitIdx >= 0 && (() => {
-      // Where Next goes, so the card names what a tap opens: with "Skip completed exercises" on,
-      // a finished exercise next in line is passed over here too (lib/supersetFlow.js).
-      const to = stepUnitIndex(A.entries, units, unitIdx, 1, skipDone)
-      if (to < 0 || to === unitIdx) return null
-      const nx = units[to]
-      // Work sets as the workout counts them: a left/right set is two (lib/history.js setUnits).
-      const n = nx.reduce((a, j) => a + (A.entries[j]?.sets || []).filter(x => !isWarmupRow(x)).reduce((m, x) => m + setUnits(x), 0), 0)
-      return <button type="button" className="upnext" onClick={() => navigateUnit(1)}>
-        <span className="upnext-m"><span className="upnext-k">{t('Up next')}</span>
-          <span className="upnext-t">{nx.map(j => exerciseNameText(exOr(A.entries[j].id))).join(' + ')} · {tn('{0} set', '{0} sets', n)}</span></span>
-        <Icon name="chevronRight" className="upnext-c" />
-      </button>
-    })()}
+    {!listMode && upNext}
     {/* One exercise has nowhere to step to: two greyed-out buttons only read as broken. */}
     {!listMode && units.length > 1 && <div className="row">
       <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>

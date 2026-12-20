@@ -1,7 +1,5 @@
 // @vitest-environment happy-dom
-// Issue #632 companion: the Home weight card draws the same bodyweight entries and must place
-// them by their own date too — the change stamp `t` (fresh for a whole imported history) is not
-// the day they were weighed.
+// Stats.weight-window covers placement of these historical readings on Progress.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -25,7 +23,6 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
 
-const noonOf = d => new Date(d + 'T12:00:00').getTime()
 const mountWith = bodyweight => {
   useStore.setState(s => ({
     S: { ...s.S, routines: [], workouts: [], bodyweight, dayPlan: {}, week: {}, active: null, showWeightCard: true },
@@ -35,7 +32,7 @@ const mountWith = bodyweight => {
 }
 
 describe('Home body-weight card points', () => {
-  it('places imported weigh-ins on their own days, not on the import moment', () => {
+  it('leaves imported weight history off Home', () => {
     const stamp = Date.now()   // what the store's stampChange leaves on a fresh import
     const imported = [
       { d: '2021-01-05', w: 90, t: stamp },
@@ -43,9 +40,8 @@ describe('Home body-weight card points', () => {
       { d: '2022-12-01', w: 76.3, t: stamp },
     ]
     mountWith(imported)
-    const chart = mocks.charts.find(c => c.h === 130)   // the weight card's chart
-    expect(chart.points.map(p => p.t)).toEqual(imported.map(b => noonOf(b.d)))
-    expect(chart.points.map(p => p.y)).toEqual([90, 89, 76.3])
-    expect(chart.points.map(p => p.d)).toEqual(imported.map(b => b.d))
+    expect(mocks.charts.some(chart => chart.h === 130)).toBe(false)
+    expect(host.textContent).not.toContain('All weigh-ins')
+    expect(host.textContent).not.toContain('Body weight')
   })
 })

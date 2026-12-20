@@ -144,7 +144,7 @@ test('Learn marks a rung reached after saving a workout through the UI', async (
   await openRoute(page, '/workout')
   await click(page.getByText('Ladder practice', { exact: true }))
   await expect(page.getByText('Practice press', { exact: true }).first()).toBeVisible()
-  const set = page.getByRole('checkbox', { name: 'Set 1 done, Practice press', exact: true })
+  const set = page.getByRole('checkbox', { name: /^Set 1 done, Practice press(?:, Complete set)?$/ })
   await expect(set).not.toBeChecked()
   await set.click()
   await expect(set).toBeChecked()

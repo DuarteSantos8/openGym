@@ -121,6 +121,37 @@ describe('Add-on lab is opt-in and read-only', () => {
 })
 
 describe('Add-on lab navigation and labelling', () => {
+  it('includes the NutriTrace shortcut only alongside the configured card', async () => {
+    mocks.config = { integrations: { providers: ['nutritrace'] } }
+    await mount()
+    const link = host.querySelector('button[aria-controls="nt-title"]')
+    act(() => link.click())
+    expect(document.activeElement).toBe(host.querySelector('#nt-title'))
+    expect(mocks.calls).toEqual(['/api/integrations'])
+  })
+  it('moves focus to the requested tool without starting it or clearing an in-progress lookup', async () => {
+    mocks.config = { addons: { nutrition: true } }
+    await mount()
+    const input = host.querySelector('input[name=barcode]')
+    type(input, '3017620')
+    const jumps = [...host.querySelectorAll('.iv-addons-jump button')]
+    expect(jumps.map(el => el.getAttribute('aria-controls'))).toEqual([
+      'addon-move-title', 'addon-anatomy-title', 'addon-trends-title', 'addon-activity-title',
+      'diary-title', 'addon-food-title',
+    ])
+    for (const button of jumps) {
+      const heading = document.getElementById(button.getAttribute('aria-controls'))
+      expect(button.textContent).toBe(heading.textContent)
+      act(() => button.click())
+      expect(document.activeElement).toBe(heading)
+    }
+    expect(host.querySelector('input[name=barcode]')).toBe(input)
+    expect(input.value).toBe('3017620')
+    expect(host.querySelector('.addon-advanced').open).toBe(false)
+    expect(mocks.calls).toEqual([])
+    expect(mocks.navs).toEqual([])
+  })
+
   it('opens exercises for the muscle chosen from the accessible map list', async () => {
     await mount()
     const quads = [...host.querySelectorAll('.addon-muscles button')].find(b => b.textContent.startsWith('Quads'))
@@ -251,6 +282,7 @@ describe('after sign-out', () => {
     await mount()
     expect(host.querySelector('button[data-lookup]').disabled).toBe(true)
     expect(host.querySelector('section[aria-labelledby=nt-title]')).toBe(null)
+    expect(host.querySelector('button[aria-controls="nt-title"]')).toBeNull()
     expect(mocks.calls).toEqual([])
   })
 })

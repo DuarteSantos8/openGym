@@ -44,6 +44,9 @@ Follow-up to #312 on `fix/stripe-webhook-deadline` — retries recheck lease exp
 
 Webhooks now wait briefly for the account billing lock and read the current subscription after acquiring it. A persistent conflict still returns HTTP 503 for automatic retry. On isolated staging, both delayed-payment outcomes passed with 11 first-attempt deliveries and no manual resends. The two test sessions enabled ACH individually. Keep the default payment settings unchanged. Only the staging `stripe-webhook` function was updated.
 
+### 2026-12-18 · Overview and Add-ons
+
+The combined frontend brings the five Overview groups and Home changes forward onto the load, video and muscle tools. Progress → Video · Rep Buddy opens the same review screen as Explore → More ways to train → Rep Buddy. The shortcut also appears in Search.
 ### 2026-12-18 · IronVane muscle dashboard visual update
 
 Implemented on `next/premium-muscle-dashboard`. Open `#/stats?focus=weekly-muscle`. Chart rows select and clear muscles, recovery details precede the ETA list, and the Progress viewer uses camera-relative studio lighting. Exercise selection and extension views keep their existing lighting. No changes to saved data or recovery calculations. Verify touch rotation and contrast on physical phones before release.
@@ -59,6 +62,16 @@ Implemented on `next/ironvane-load-and-rep-tools`. Exercise detail → Est. 1RM 
 ### 2026-12-17 · IronVane Progress muscle dashboard
 
 Implemented on `next/muscle-insights`. Progress → More → Muscles shares one optional 3D scene across Sets, Fatigue and Strength. The 2D map and muscle selector work without WebGL. The comparison and recovery calculations are unchanged. Open `#/stats?focus=weekly-muscle` to review. Check physical phones before release.
+
+### 2026-12-16 (UTC) · Home, Progress and the feature overview
+
+Home keeps gym check-in first and the body map directly after the four shortcuts when those modules are enabled. The seasonal invitation and weight card have left Home. Seasonal themes still offers the Advent calendar in season. Progress now owns weight logging, goals, trends and history, including the first weigh-in. Older profiles retain their saved preferences and records.
+
+The grid beside Search opens Overview. Its five groups use the same available destinations as Search. The tour, Help, search results and desktop shortcuts lead to the new weight location. Settings, Tools, Progress and Add-ons use illustrated option groups. Keep the six extra images in the station asset check. Browser verification used local fixtures, with separate December, first-entry and repeat-navigation checks. Physical screen readers and hosted acceptance remain open.
+
+### 2026-12-16 (UTC) · Universal interactive experience
+
+The [frontend review](UNIVERSAL-EXPERIENCE.md) covers Home shortcuts, the five existing navigation destinations, direct exercise and plan search, larger set controls, accessible feedback, local rendering and rollback. The ten synthetic touch paths took 20 taps before and 14 after. Continue with older-adult usability sessions, physical screen readers and hardware checks before drawing field conclusions. The draft changes neither hosting nor account data.
 
 ### 2026-12-16 (UTC) · Assistant sign-in shortcuts
 

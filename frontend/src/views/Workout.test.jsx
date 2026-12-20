@@ -617,7 +617,7 @@ describe('set ticks for screen readers', () => {
   it('names each tick by its set, not just "checkbox"', async () => {
     await mount([exercise('named-ticks', [false, false])])
     const labels = [...container.querySelectorAll('[role="checkbox"]')].map(c => c.getAttribute('aria-label'))
-    expect(labels).toEqual(['Set 1 done', 'Set 2 done'])
+    expect(labels).toEqual(['Set 1 done, Complete set', 'Set 2 done'])
   })
 })
 
@@ -3516,7 +3516,7 @@ describe('set-row column header', () => {
     const names = namesIn(card)
     expect(repeated(names)).toEqual([])
     expect(names).toEqual(expect.arrayContaining([
-      'button|Warm-up 1', 'input|Warm-up 1: Reps', 'checkbox|Warm-up 1: Done',
+      'button|Warm-up 1', 'input|Warm-up 1: Reps', 'checkbox|Warm-up 1: Done, Complete set',
       'button|Set 1', 'button|Set 1: Reps: Decrease', 'input|Set 1: Reps', 'button|Set 1: Reps: Increase', 'checkbox|Set 1 done',
       'button|Set 2: RIR', 'button|Set 3: RIR', 'checkbox|Set 3 done',
     ]))

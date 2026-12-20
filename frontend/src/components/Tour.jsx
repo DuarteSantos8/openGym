@@ -86,11 +86,10 @@ const COPY = {
   'c-done': () => [t('That’s the lot'), t('Search finds your exercises like any other, and they go into routines and workouts the same way.')],
 
   'e-intro': () => [t('Edit your data'), t('We swapped in a practice copy with a pretend workout and weigh-in. Poke at anything, nothing here sticks.')],
-  'e-go-home': () => [t('Weigh-ins first'), t('They’re on Today. Tap it.')],
+  'e-go-stats': () => [t('Weigh-ins first'), t('They live under Progress. Tap it.')],
   'e-weighins': () => [t('Every weigh-in'), t('Tap All weigh-ins.')],
   'e-weighin': () => [t('Fix a weigh-in'), t('The bin deletes one, and Undo pops up right after. Wrong number? Log that day again and the new one wins.')],
-  'e-go-stats': () => [t('Now your workouts'), t('They live under Progress. Tap it.')],
-  'e-history': () => [t('History'), t('Every workout you’ve logged. Tap the clock.')],
+  'e-history': () => [t('Now your workouts'), t('All workouts')],
   'e-past': () => [t('Forgot one?'), t('Log a past workout with its own date and time. It counts like any other.')],
   'e-row': () => [t('Open a workout'), t('Here’s the pretend one. Tap it.')],
   'e-edit': () => [t('Edit a workout'), t('Reopens it: sets, weights, reps, exercises. Nothing changes until you tap Save.')],

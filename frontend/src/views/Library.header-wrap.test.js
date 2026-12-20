@@ -8,9 +8,10 @@ import { describe, expect, it } from 'vitest'
 describe('the Library layout rules', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/views/Library.css'), 'utf8')
   it('lifts the Add action above a running rest timer, phone and desktop, auto row included', () => {
-    expect(css).toMatch(/body\.resting \.iv-lib-primary\{bottom:calc\(88px \+ 5\.5rem \+ var\(--sab\)\)\}/)
-    expect(css).toMatch(/body\.resting:has\(#timer\.auto\) \.iv-lib-primary\{bottom:calc\(142px/)
-    expect(css).toMatch(/@media \(min-width:1000px\)\{[^@]*body\.resting \.iv-lib-primary\{bottom:calc\(112px/)
+    const adaptive = readFileSync(resolve(process.cwd(), 'src/adaptive.css'), 'utf8')
+    expect(css).toContain('body.resting .iv-lib-primary{bottom:calc(var(--tabbar-height) + var(--rest-bar-height) + 12px)}')
+    expect(css).not.toContain(':has(#timer.auto)')
+    expect(adaptive).toMatch(/@media \(min-width:1000px\)[\s\S]*body\.resting \.iv-library \.iv-lib-primary\{\s*bottom:calc\(40px \+ var\(--sab\) \+ var\(--rest-bar-height\)\)/)
   })
   it('keeps the phone thumbnail size to list rows, so Cards keep their full-width pictures', () => {
     expect(css).toMatch(/\.iv-library \.list:not\(\.ex-grid\) \.iv-lib-row \.thumb\{width:56px;height:56px\}/)

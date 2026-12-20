@@ -33,8 +33,8 @@ const session = (ago, w) => {
 let root, host
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
 
-function mount(workouts) {
-  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts }
+function mount(workouts, bodyweight = []) {
+  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight, routines: [], exWeights: {}, workouts }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -47,9 +47,9 @@ const press = (scope, label) => act(() => [...scope.querySelectorAll('.seg butto
 
 describe('Stats: exercise progress date range', () => {
   it('offers 1W on exercise and body charts without changing either default', () => {
-    mount([session(60, 70), session(5, 75), session(3, 80)])
+    const sessions = [session(60, 70), session(5, 75), session(3, 80)]
+    mount(sessions, sessions.map(w => ({ d: w.d, w: 80 })))
     const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
-    mocks.S.bodyweight = [session(60, 70), session(5, 75), session(3, 80)].map(w => ({ d: w.d, w: 80 }))
     press(exCard(), '1W')
     // Est. 1RM is the default chart since the redesign: 75 × 5 → 87.5, 80 × 5 → 93.3.
     expect(exChart().points.map(p => p.y)).toEqual([87.5, 93.3])
@@ -100,7 +100,7 @@ describe('Stats: exercise progress date range', () => {
   })
 
   it('leaves the body weight range alone', () => {
-    mount([session(400, 100), session(200, 90), session(5, 80)])
+    mount([session(400, 100), session(200, 90), session(5, 80)], [{ d: session(5, 80).d, w: 80 }])
     const bwCard = [...host.querySelectorAll('.card')].find(c => c.querySelector('h2')?.textContent === 'Body weight')
     press(exCard(), '1M')
     expect([...bwCard.querySelectorAll('.seg button.on')].map(b => b.textContent)).toEqual(['3M'])

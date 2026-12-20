@@ -220,12 +220,13 @@ test('Progress shortcuts are focusable and open the existing Records and recap d
   await enterAsGuest(page, [workout(1, EX.squat, 6)])
   await openRoute(page, '/stats')
   const shortcuts = page.getByRole('navigation', { name: 'Records & history' })
-  const records = shortcuts.getByRole('button', { name: 'Records', exact: true })
+  const records = page.locator('.iv-stats-primary').getByRole('button', { name: 'Records', exact: true })
   await expect(shortcuts).toBeInViewport()
   await expect(page.locator('details.iv-stats-more')).not.toHaveAttribute('open', '')
   async function checkChipTargets(row) {
-    await expect(row.getByRole('button')).toHaveCount(8)
-    const bounds = await row.getByRole('button').evaluateAll(chips => chips.map(chip => {
+    const actions = row.getByRole('button').or(page.locator('.iv-stats-primary [data-station="trophy"]'))
+    await expect(actions).toHaveCount(8)
+    const bounds = await actions.evaluateAll(chips => chips.map(chip => {
       const { x, right, height, width } = chip.getBoundingClientRect()
       return { x, right, height, width }
     }))
