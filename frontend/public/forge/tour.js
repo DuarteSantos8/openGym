@@ -83,7 +83,12 @@ function reset() {
   dispose()
   if (reduce.matches || motionDisabled() || navigator.connection?.saveData ||
       !('inert' in HTMLElement.prototype) || !signs.length || getComputedStyle(signs[0]).position!=='fixed' ||
-      !matchMedia('(min-height:340px)').matches) return
+      !matchMedia('(min-height:340px)').matches) {
+    // The flight is not coming back: the scene it remembered is not waiting for a flight any
+    // more, and a flight that comes later must not pull the reader back to it.
+    restore=null
+    return
+  }
   const film=document.createElement('video')
   const events=new AbortController()
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal})
@@ -101,8 +106,14 @@ function reset() {
   // The scroll the flight asked for. A scroll that is not this one is the reader's.
   let driven=0
   // The play attempt this flight is on. A rejection from an older attempt must not take the
-  // flight down: the reader is watching the newer one.
+  // flight down: the reader is watching the newer one. The counter moves only for an attempt
+  // that starts a playback.
   let attempt=0
+  // The claim the flight is on: every press that asks for a playback claims the flight, and
+  // the last claim is the live one. A seek handler belongs to the claim that registered it: a
+  // press the reader has paused, or a claim that is not the last one, must not start a
+  // playback.
+  let claim=0
   // The media clock, and the moment it last moved. The clock has to move while the flight
   // plays: a request that stays pending stops it, and the flight would wait for it for ever.
   const stall=3000
@@ -110,12 +121,26 @@ function reset() {
   // A seek that is still in flight, and the moment it started. A seek that never lands is the
   // same request that never comes, and the flight would ask for frames for ever.
   let seeking=false, seekSince=0
+  // The flight is waiting for the media to settle on the place the reader left it at, and the
+  // moment the wait started. The wait is not stall time: the clock is not expected to move
+  // while a seek is in flight, and a slow seek is not a media that stopped.
+  let settling=false, settleSince=0
   // The media is not going anywhere: the flight does not ask it for a frame any more.
   let broken=false
   const range=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight)
   const duration=()=>film.duration-1/48
   const update=()=>{if(id==null) id=requestAnimationFrame(tick)}
+  // The reader's pause: the flight stops, and the claim it was on is over. A seek handler
+  // that is still armed must not start a playback.
   function pause(){
+    claim++
+    playing=false
+    film.pause()
+    button.textContent='Play tour'
+  }
+  // The flight's own stop: the media is not going anywhere. The claim is not over: the
+  // reader's press still starts the flight, and a seek that lands late still starts it.
+  function stop(){
     playing=false
     film.pause()
     button.textContent='Play tour'
@@ -131,10 +156,25 @@ function reset() {
     if(playing){
       // The reader scrolled the page and the flight did not: the gesture takes the scroll over.
       if(stolen()){pause();return}
-      // The media clock has to move: a request that stays pending stops it, and the flight
-      // would wait for it for ever, with the page under it and the reader over it.
-      if(film.currentTime!==clock){ clock=film.currentTime; since=now }
-      else if(now-since>stall){ pause(); status('The video stalled. The tour stopped.'); return }
+      if(settling){
+        // The flight is waiting for the media to settle: the clock is not expected to move
+        // while a seek is in flight, and the wait is not stall time. A seek that takes longer
+        // than the timeout is a request that never comes: the media is not going anywhere, and
+        // the flight stops with a word about it. The claim is not over: the reader's press
+        // still starts the flight, and a seek that lands late still starts it.
+        if(now-settleSince>stall){
+          broken=true
+          settling=false
+          stop()
+          status('The video stalled. The tour stopped.')
+          return
+        }
+      }else{
+        // The media clock has to move: a request that stays pending stops it, and the flight
+        // would wait for it for ever, with the page under it and the reader over it.
+        if(film.currentTime!==clock){ clock=film.currentTime; since=now }
+        else if(now-since>stall){ stop(); status('The video stalled. The tour stopped.'); return }
+      }
       // The 48 fps media carries the speed ramp. Native playback never changes rate.
       velocity=0
       position=9.8*clamp(film.currentTime/duration())
@@ -179,6 +219,12 @@ function reset() {
     playing=true
     driven=scrollY
     button.textContent='Pause'
+    // The claim this press makes: the flight follows the last claim, and a seek handler
+    // belongs to the claim that registered it.
+    const mine=++claim
+    // A new attempt starts from a clean state: the media that was not going anywhere is not
+    // the media of this attempt, and the flight asks it for frames again.
+    broken=false
     // The media is settled on the place the reader left the flight at before the playback
     // takes over. A seek that is still in flight would land during the playback and replace
     // the position, and the flight would follow the stale time: the camera would snap back to
@@ -186,8 +232,18 @@ function reset() {
     const time=position*duration()/9.8
     let begun=false
     const begin=()=>{
-      if(begun || !playing) return
+      // The handler belongs to the claim that registered it, and to no other: a press the
+      // reader has paused, or a claim that is not the last one, cannot start a playback.
+      if(begun || mine!==claim) return
       begun=true
+      settling=false
+      // The playback starts, so the media is going somewhere: the flight asks it for frames
+      // again.
+      broken=false
+      // The flight's own stop does not end the claim: the reader's press still starts the
+      // flight, and a seek that lands late still starts it.
+      playing=true
+      button.textContent='Pause'
       status('')
       // The stall clock starts with the attempt: the time the reader spent paused does not
       // count toward the timeout, so a pause of any length does not make the first tick of
@@ -196,10 +252,17 @@ function reset() {
       since=performance.now()
       // The attempt this flight is on. A rejection from an older attempt must not take the
       // flight down: the reader is watching the newer one.
-      const mine=++attempt
-      film.play().catch(()=>{if(!events.signal.aborted && mine===attempt && playing) dispose()})
+      const live=++attempt
+      film.play().catch(()=>{if(!events.signal.aborted && live===attempt && playing) dispose()})
     }
-    if(film.seeking || Math.abs(film.currentTime-time)>.018){ film.currentTime=time; on(film,'seeked',begin) }
+    if(film.seeking || Math.abs(film.currentTime-time)>.018){
+      // The media is not settled where the reader left the flight: the playback waits for the
+      // seek to land. The wait is not stall time, and the clock does not run while it lasts.
+      settling=true
+      settleSince=performance.now()
+      film.currentTime=time
+      on(film,'seeked',begin)
+    }
     else begin()
     update()
   }
@@ -385,7 +448,10 @@ function reset() {
     // The scene is gone with the flight: only a flight that is running has a scene.
     scene=null
   }
-  on(film,'error',dispose)
+  // The media failed: the flight is gone for good, and the scene it was remembering is not
+  // waiting for a flight any more. A flight that comes later must not pull the reader back
+  // to it.
+  on(film,'error',()=>{ restore=null; dispose() })
   film.muted=film.playsInline=true
   film.preload='auto'
   film.setAttribute('aria-hidden','true')

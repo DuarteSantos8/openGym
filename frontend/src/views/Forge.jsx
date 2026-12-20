@@ -41,6 +41,24 @@ function Film({ base, frame }) {
     // is on its way: a request that stays pending stops it, and the station would never arrive.
     const stall = 3000
     let clock = -1, since = 0
+    // The time the reader spent with the tab in the background. A tab the reader left is not
+    // a media that stopped, so that time does not count toward the stall timeout.
+    let away = 0
+    const visibility = () => {
+      if (document.hidden) { away = performance.now(); return }
+      if (!away) return
+      // The stall clock starts again when the reader comes back: the time they spent away is
+      // not the media's fault.
+      since += performance.now() - away
+      away = 0
+    }
+    document.addEventListener('visibilitychange', visibility)
+    // The stall clock does not run while the tab is in the background.
+    const ticking = () => {
+      if (!document.hidden) return true
+      since = performance.now()
+      return false
+    }
     const move = () => {
       if (!Number.isFinite(el.duration)) return
       const target = filmPosition(frame) * Math.max(0, el.duration - .045)
@@ -51,6 +69,23 @@ function Film({ base, frame }) {
       // trips and when the browser refuses inline playback.
       const scrub = () => {
         if (disposed) return
+        // The seek has to land: a request that stays pending leaves the station on the frame
+        // it came from, and the reader waits for ever. The watchdog is the one the forward
+        // path has: the media clock has to move.
+        clock = el.currentTime
+        since = performance.now()
+        // The watchdog has a loop of its own: the tween can be over while the last seek is
+        // still pending, and the station would wait over the still frame for ever.
+        const watchSeek = () => {
+          if (disposed) return
+          // The seek landed: the media is where it was asked to go, and the station is there.
+          if (Math.abs(el.currentTime - target) < .018) return
+          if (!ticking()) { id = requestAnimationFrame(watchSeek); return }
+          if (el.currentTime !== clock) { clock = el.currentTime; since = performance.now() }
+          else if (performance.now() - since > stall) { fail(true); return }
+          id = requestAnimationFrame(watchSeek)
+        }
+        id = requestAnimationFrame(watchSeek)
         flight = gsap.to(camera, {
           time: target,
           duration: Math.min(3.4, .32 + distance * .74),
@@ -58,7 +93,9 @@ function Film({ base, frame }) {
           onUpdate() {
             if (!el.seeking && Math.abs(el.currentTime - camera.time) > .016) el.currentTime = camera.time
           },
-          onComplete() { el.currentTime = target },
+          // The last write only counts when the media is taking it: a media that is stuck in
+          // a pending seek does not move because the script says so.
+          onComplete() { if (!el.seeking) el.currentTime = target },
         })
       }
       if (target < camera.time) return scrub()
@@ -72,6 +109,7 @@ function Film({ base, frame }) {
         // The media clock has to move: a request that stays pending stops it, and the watcher
         // would keep asking for frames against a video that is not going anywhere. The still
         // frame is the answer then, the same one a media error gets.
+        if (!ticking()) { id = requestAnimationFrame(watch); return }
         if (el.currentTime !== clock) { clock = el.currentTime; since = performance.now() }
         else if (performance.now() - since > stall) { fail(true); return }
         id = requestAnimationFrame(watch)
@@ -98,6 +136,7 @@ function Film({ base, frame }) {
       el.pause()
       flight?.kill()
       el.removeEventListener('loadedmetadata', move)
+      document.removeEventListener('visibilitychange', visibility)
     }
   }, [frame, failed])
   return failed ? null : <video aria-hidden="true" muted playsInline preload="auto"

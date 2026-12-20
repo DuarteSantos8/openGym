@@ -100,4 +100,39 @@ describe('the film of the Forge', () => {
     expect(host.querySelector('video')).toBe(null)
     expect(host.querySelector('img')).toBeTruthy()
   })
+
+  it('a reverse seek that never lands does not keep the page waiting', async () => {
+    mount()
+    const video = film()
+    // The film is ahead of the frame of the station, so the station has to move it back. The
+    // seek never lands: the request is pending, and the tween would write the time for ever
+    // without the media ever getting there.
+    video.currentTime = 5
+    Object.defineProperty(video, 'seeking', { value: true, configurable: true })
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The seek path has the same watchdog as the forward one: the still frame is the answer
+    // when the seek never lands, the same one a media error gets.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+    expect(host.querySelector('video')).toBe(null)
+    expect(host.querySelector('img')).toBeTruthy()
+  })
+
+  it('a tab that was in the background is not told the media stalled', async () => {
+    mount()
+    const video = film()
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The reader leaves the tab: the media is in the background and the clock does not move.
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+    // The reader comes back to the tab they left.
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 200)) })
+    // The time they spent away is not the media's fault: the film is still there.
+    expect(host.querySelector('video')).toBe(video)
+    expect(host.querySelector('img')).toBeTruthy()
+  })
 })
