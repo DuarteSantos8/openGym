@@ -693,6 +693,34 @@ describe('vitals (v1.4.5)', () => {
     expect(hs.vitalsKept(file())).toBe(false)
     expect(S.vitals).toBeUndefined()
   })
+  // The removal's cutoff is taken with the profile, before anything is waited for: B signed in while
+  // a read still ran leaves A's removal the cutoff of A's log, a day stamped ahead of the clock too.
+  it('a removal chosen while a read runs keeps the cutoff of its own profile\'s log', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    let owner = 'https://gym.example|A'
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    S = { ...S, vitals: { ...S.vitals, '2026-10-14': { steps: 700, _ts: NOW + 10 * 60e3 } } }
+    let release
+    h.vGate = new Promise(r => { release = r })
+    const read = hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3 })
+    await vi.waitFor(() => expect(reads('readVitals').length).toBeGreaterThan(1))
+    const off = hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: () => new Promise(() => {}), now: NOW + 60e3 })
+    owner = 'https://gym.example|B'
+    S = { unit: 'kg', workouts: [], bodyweight: [] }
+    release()
+    await read
+    h.vGate = null
+    await vi.waitFor(() => expect(file().vClear).toHaveLength(1))
+    expect(file().vClear[0].owner).toBe('https://gym.example|A')
+    expect(file().vClear[0].at).toBeGreaterThan(NOW + 10 * 60e3)
+    expect(S.vitals).toBeUndefined()
+    void off
+  })
   // Each profile's removal still owed is kept on its own: B's, made and done, leaves A's in place,
   // and A's is put in when A is back.
   it('one profile\'s removal never takes the place of another\'s still owed', async () => {

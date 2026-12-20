@@ -446,8 +446,10 @@ export async function disableRead(kind) {
  */
 export async function setKeepVitals(on, { clear = false, getState = null, apply = null, saveNow = null, now = Date.now() } = {}) {
   // The profile the choice was made in, taken before anything is waited for: another one signed in
-  // meanwhile is not given this one's choice, nor its copy.
+  // meanwhile is not given this one's choice, nor its copy. So is the latest stamp its log holds,
+  // which a removal's cutoff has to pass even when another profile has signed in by the time it is.
   const owner = profileKey()
+  const topThen = owner !== null ? highestStamp(getState?.()) : 0
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
   const keep = !!on && !!h.readVitals && owner !== null
@@ -463,7 +465,7 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   // give it, sync-merge.ts stampChange, which keeps a marker's own stamp), kept with the choice until
   // the log holds it on disk. Another profile's removal still owed stays beside it.
   const removal = !keep && clear && fn && owner !== null
-    ? { at: Math.max(Number(now) || 0, highestStamp(S) + 1), owner } : null
+    ? { at: Math.max(Number(now) || 0, topThen + 1, highestStamp(S) + 1), owner } : null
   const out = { ...h, keepVitals: keep, vOwner: keep ? owner : null, vSent: null, ...(removal ? { vClear: [...clearsOf(h.vClear).filter(c => c.owner !== owner), removal] } : {}) }
   await saveChoice(out)
   told(out)
