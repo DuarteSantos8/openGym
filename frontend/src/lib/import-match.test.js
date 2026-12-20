@@ -39,6 +39,25 @@ const MAPS = {
   'Floor Press (Dumbbell)': '3668',
   Clamshell: '2461',
   'Single Leg Romanian Deadlift (Dumbbell)': '1757',
+  'Assisted Pull-Up': '0017',
+  'Pull Up (Assisted)': '0017',
+  'Assisted Parallel Close Grip Pull-Up': '0015',
+  'Assisted Parallel Pull-Up': '0015',
+  'Assisted Parallel Pull Up': '0015',
+  // Shorter titles that resolved to 0015/0017 before "(kneeling)" made their names a word longer.
+  'Assisted Pull': '0017',
+  'Assisted Close Pull-Up': '0015',
+  'Assisted Grip Pull Up': '0015',
+  'Parallel Close Pull-Up': '0015',
+  'Parallel Grip Pull Up': '0015',
+  'Assisted Parallel Close Grip': '0015',
+  'Assisted Parallel Close Pull': '0015',
+  'Assisted Parallel Grip Pull': '0015',
+  'Assisted Close Grip Pull': '0015',
+  'Parallel Close Grip Pull': '0015',
+  'Assisted Parallel Close Up': '0015',
+  'Assisted Parallel Grip Up': '0015',
+  'Parallel Close Grip Up': '0015',
 }
 
 describe('foreign exercise names resolve to the catalogue', () => {

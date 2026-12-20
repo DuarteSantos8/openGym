@@ -329,6 +329,16 @@ const ALIAS_EX = {
   'dumbbell palm in bent-over row': '0293', 'dumbbell seated side lateral raise': '0396', 'dumbbell side lateral raise': '0334',
   'dumbbell shoulder shrug': '0406', 'dumbbell step ups': '0431', 'elliptical training': '2141',
   'leverage machine iso row': '0571', 'machine iso lateral high row': '0581',
+  // 0015 and 0017 gained "(kneeling)" in their names: one more word put these shorter titles past
+  // the word-bag's two-extra-words limit, so each is pinned to the id it resolved to before.
+  'assisted pull up': '0017', 'assisted pull-up': '0017', 'assisted pull': '0017',
+  'assisted parallel pull up': '0015', 'assisted parallel pull-up': '0015',
+  'assisted close pull up': '0015', 'assisted grip pull up': '0015',
+  'parallel close pull up': '0015', 'parallel grip pull up': '0015',
+  'assisted parallel close grip': '0015', 'assisted parallel close pull': '0015',
+  'assisted parallel grip pull': '0015', 'assisted close grip pull': '0015',
+  'parallel close grip pull': '0015', 'assisted parallel close up': '0015',
+  'assisted parallel grip up': '0015', 'parallel close grip up': '0015',
   'machine assisted pull up': '0017', 'machine assisted pull-up': '0017', 'machine assisted dip': '0009',
   'machine hip abduction': '0597', 'thigh abductor': '0597', 'machine hip adduction': '0598', 'thigh adductor': '0598',
   'machine leg curl': '0586', 'machine leg curl (prone)': '0586', 'prone leg curl': '0586', 'prone leg curls': '0586',

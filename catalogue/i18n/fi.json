@@ -53879,12 +53879,12 @@
     ]
   },
   "0015": {
-    "name": "Avustettu leuanveto kapealla neutraalilla otteella",
-    "description": "Laitteessa avustettu leuanveto kapealla neutraalilla otteella. Kehittää leveitä selkälihaksia ja hauiksia kevennetyllä kehonpainolla.",
+    "name": "Avustettu leuanveto kapealla neutraalilla otteella polvillaan",
+    "description": "Polvillaan laitteessa tehtävä avustettu leuanveto kapealla neutraalilla otteella. Kehittää leveitä selkälihaksia ja hauiksia kevennetyllä kehonpainolla.",
     "instructions": [
       "Säädä laitteen vastus ja korkeus sopivaksi.",
       "Tartu yhdensuuntaisiin kahvoihin kapealla otteella kämmenet vastakkain.",
-      "Roiku kahvoista kädet täysin suorina ja jalat irti lattiasta.",
+      "Aseta polvet pehmusteelle ja roiku kahvoista kädet täysin suorina.",
       "Jännitä selkälihakset ja vedä itseäsi ylös kohti kahvoja pitäen kyynärpäät lähellä vartaloa.",
       "Jatka vetämistä, kunnes leukasi on kahvojen yläpuolella.",
       "Pysäytä liike hetkeksi yläasennossa ja laskeudu sitten hitaasti takaisin aloitusasentoon.",
@@ -53903,12 +53903,12 @@
     ]
   },
   "0017": {
-    "name": "Avustettu leuanveto",
-    "description": "Avustettu leuanveto laitteessa, joka keventää osan kehonpainostasi ja auttaa kehittymään kohti tavallisia leuanvetoja.",
+    "name": "Avustettu leuanveto polvillaan",
+    "description": "Polvillaan tehtävä avustettu leuanveto laitteessa, joka keventää osan kehonpainostasi ja auttaa kehittymään kohti tavallisia leuanvetoja.",
     "instructions": [
       "Säädä laitteen vastus ja korkeus sopivaksi.",
       "Tartu kahvoihin myötäotteella hieman hartioita leveämmältä.",
-      "Roiku kädet täysin suorina ja jalat irti lattiasta.",
+      "Aseta polvet pehmusteelle ja roiku kädet täysin suorina.",
       "Jännitä selkälihakset ja vedä itseäsi ylös kohti kahvoja pitäen kyynärpäät lähellä vartaloa.",
       "Jatka vetämistä, kunnes leukasi on kahvojen yläpuolella.",
       "Pysäytä liike hetkeksi yläasennossa ja laskeudu sitten hitaasti takaisin aloitusasentoon.",
