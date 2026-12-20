@@ -145,7 +145,7 @@ export default {
   "Soft words, steady breathing.": "Мягкие слова, ровное дыхание.",
   "Loud, strict, secretly proud of you.": "Громко, строго, а втайне гордится вами.",
   "Hype man": "Заводила",
-  "ALL CAPS ENERGY.": "ЭНЕРГИЯ КАПСОМ.",
+  "ALL CAPS ENERGY.": "ЭНЕРГИЯ ЧЕРЕЗ КРАЙ.",
   "Deadpan": "Невозмутимый",
   "Dry as a rice cake.": "Сухо, как хлебец.",
   "Your own lines": "Свои фразы",
