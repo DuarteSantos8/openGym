@@ -118,4 +118,29 @@ describe('every reader follows it', () => {
       expect(workoutText(w, { unit: 'kg', nameOf: () => '', warmups })).toContain('1,500 kg')
     }
   })
+
+  it('reads only a real number or a numeric string as a saved volume', () => {
+    const S = profile(true)
+    const vol = v => sessionVolume({ id: 'x', d: '2026-01-01', entries: [], vol: v, prs: [] }, S)
+    expect(vol(0)).toBe(0)
+    expect(vol(-1)).toBe(0)
+    expect(vol(0.0001)).toBe(0.0001)
+    expect(vol('')).toBe(0)
+    expect(vol(' 5 ')).toBe(5)
+    expect(vol('1,500')).toBe(0)
+    expect(vol(null)).toBe(0)
+    expect(vol(undefined)).toBe(0)
+  })
+
+  it('an unmarked row shows its saved volume on the cards and in the text too', () => {
+    const row = extra => ({ id: 'old', d: '2026-01-01', name: 'Imported', entries: [], vol: 1500, prs: [], ...extra })
+    const vol = m => m.stats.find(s => s.label === 'Volume').value
+    for (const w of [row({ volumeOnly: false }), row({})]) {
+      for (const warmups of [false, true]) {
+        expect(vol(workoutCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+        expect(vol(shareCardModel(w, { unit: 'kg', nameOf: () => '', warmups }))).toBe('1,500 kg')
+        expect(workoutText(w, { unit: 'kg', nameOf: () => '', warmups })).toContain('1,500 kg')
+      }
+    }
+  })
 })
