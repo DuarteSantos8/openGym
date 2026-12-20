@@ -93,6 +93,29 @@ describe('Focus workout view', () => {
     }
   })
 
+  it('undo in a past workout leaves an existing rest for the same row alone', () => {
+    twoSets()
+    act(() => useStore.getState().update(s => { s.active.backfill = true }))
+    act(() => useUI.getState().startRest(45, 0, { forSet: 0 }))
+    const original = useUI.getState().timer.id
+    complete()
+    act(() => useUI.getState().toastAction.run())
+    expect(useStore.getState().S.active.entries[0].sets[0].done).toBe(false)
+    expect(useUI.getState().timer?.id).toBe(original)
+  })
+
+  it('undo keeps a newer rest started for the same row in the same turn', async () => {
+    twoSets()
+    complete()
+    const undo = useUI.getState().toastAction.run
+    act(() => useUI.getState().startRest(45, 0, { forSet: 0 }))
+    const replacement = useUI.getState().timer.id
+    await Promise.resolve()
+    act(() => undo())
+    expect(useStore.getState().S.active.entries[0].sets[0].done).toBe(false)
+    expect(useUI.getState().timer?.id).toBe(replacement)
+  })
+
   it('undo cannot revert a set changed since the tap or interrupt a newer timer', () => {
     twoSets()
     complete()

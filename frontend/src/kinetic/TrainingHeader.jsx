@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { t } from '../lib/i18n.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import Icon from '../components/Icon.jsx'
-import weight from './weight.webp'
+import { ObjectArt } from './Station.jsx'
 
 // A single render of First Rep's procedural buildWeight, with no live canvas on Home.
 export default function TrainingHeader({ name, date, history, done, planned, trouble }) {
@@ -18,7 +18,7 @@ export default function TrainingHeader({ name, date, history, done, planned, tro
         <Icon name="chevronRight" />
       </button>}
     </div>
-    <img src={weight} className="iv-weight" width="900" height="580" alt="" draggable="false" />
+    <ObjectArt name="dumbbell" hero className="iv-weight" />
     <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')}
       aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}>
       <Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}

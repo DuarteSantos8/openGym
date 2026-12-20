@@ -1,0 +1,246 @@
+/* Each object has a fixed stage, independent of the image download. */
+body.iv-kinetic{--motion-enter:290ms;--fs-body:1.125rem;--iv-target:48px;--iv-primary:56px}
+.iv-kinetic :is(.iv-tile,.iv-recent button,.iv-home button,.iv-library button,.iv-you button,.plan-views button):focus-visible{
+  outline:3px solid var(--acc-ink);outline-offset:3px;z-index:2
+}
+.iv-stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.iv-kinetic :is(#app,#modal-root) .iv-stations .iv-tile{
+  display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:start;
+  gap:5px;position:relative;isolation:isolate;min-height:var(--iv-primary);height:auto;
+  min-width:0;max-width:100%;padding:10px 14px 14px;
+  border-radius:var(--r-card);border:1px solid var(--iv-edge);text-align:start;
+  background:var(--surface-2);
+  background:radial-gradient(ellipse 80% 90% at 55% 0%,color-mix(in srgb,var(--tone,var(--acc)) 10%,transparent),transparent),
+    linear-gradient(148deg,var(--surface-2),var(--surface));
+  box-shadow:inset 0 1px 0 var(--iv-sheen),var(--iv-shadow);color:var(--label);
+  white-space:normal;text-transform:none;line-height:1.18;letter-spacing:normal;overflow-wrap:anywhere
+}
+.iv-tile[data-station=calendar],.iv-tile[data-station=mat]{--tone:#33dac7}
+.iv-tile[data-station=rack],.iv-tile[data-station=journal]{--tone:#8ab5fd}
+.iv-tile[data-station=trophy],.iv-tile[data-station=timer]{--tone:#ffbb42}
+.iv-object{display:grid;place-items:center;position:relative;width:74px;aspect-ratio:6/5;pointer-events:none}
+.iv-object img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
+.iv-object img[hidden]{display:none}
+.iv-object .iv-pose{opacity:0}
+.iv-object .icn{font-size:1.75rem}
+.iv-tile .iv-object{justify-self:center}
+.iv-tile-text{display:grid;gap:4px;min-width:0}
+.iv-tile-text strong{font:700 1.125rem/1.14 var(--font-display);letter-spacing:-.02em}
+.iv-tile-text>span{color:var(--label-2);font-size:.9rem;line-height:1.25;font-weight:500}
+.iv-tile .iv-tile-mark{position:absolute;inset-inline-end:8px;inset-block-start:10px;font-size:1rem;color:var(--acc-ink)}
+.iv-kinetic #app .iv-stations .iv-tile[aria-pressed=true]{border-color:var(--acc-ink);background:var(--acc-soft)}
+.iv-kinetic #app .iv-stations .iv-tile:disabled{opacity:.54;cursor:default}
+.iv-kinetic #app .iv-stations .iv-tile:active:not(:disabled){border-color:var(--acc-ink)}
+
+/* Home. The scheduled action and header share an edge, then hand off to four short paths. */
+.iv-kinetic #app .narrow.iv-home>.iv-hero{
+  min-height:134px;padding:14px 16px;border-radius:var(--r-card) var(--r-card) 0 0;
+  margin-bottom:0;background:radial-gradient(ellipse 58% 110% at 82% 15%,#485538 0%,transparent 83%),#111610
+}
+.iv-kinetic #app .narrow .iv-hero .iv-weight{aspect-ratio:8/5;max-height:96%;width:min(49%,274px);bottom:1%;inset-inline-end:3%}
+.iv-kinetic #app .narrow .iv-hero .iconbtn{min-height:48px;min-width:48px}
+.iv-kinetic .iv-hero .iv-headline{max-width:52%}
+.iv-kinetic .iv-hero .iv-week-link{min-height:48px;font-size:.94rem}
+.iv-kinetic .iv-hero .iv-date{font-size:.875rem;letter-spacing:.02em}
+.iv-kinetic #app .iv-home>.iv-home-training{
+  border-radius:0 0 var(--r-card) var(--r-card);margin:0 0 14px;
+  padding:12px 14px 16px;overflow:visible;border-top:0
+}
+.iv-kinetic .iv-home .today-row{flex-wrap:wrap;gap:10px;min-height:68px}
+.iv-kinetic .iv-home .today-row>.row:first-child{flex:1 1 148px}
+.iv-kinetic .iv-home .today-row .ttl{font-size:clamp(1.28rem,2vw,1.6rem)}
+.iv-kinetic .iv-home .today-row .lbl2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.iv-session-time{margin-top:5px;color:var(--label-2);font-size:.94rem;line-height:1.35}
+.iv-kinetic #app .iv-home .today-row :is(.tag.acc,[data-active-session]),
+.iv-kinetic #app .iv-home [data-quick-log]{
+  min-height:var(--iv-primary);min-width:var(--iv-primary);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:1.16rem;letter-spacing:-.01em;font-weight:700;white-space:normal;text-transform:none;
+  border-radius:var(--r);padding:10px 18px;text-align:center;line-height:1.18
+}
+.iv-kinetic #app .iv-home [data-quick-log]{display:flex;width:100%}
+.iv-kinetic #app .iv-home-actions .btn{min-height:var(--iv-target);font-size:1rem}
+.iv-kinetic .iv-home-stations{margin-bottom:14px}
+.iv-kinetic #app .iv-home-stations .iv-tile{align-content:start;grid-template-rows:auto auto;gap:8px}
+.iv-home-stations .iv-object{width:clamp(88px,25vw,145px);max-width:95%}
+.iv-kinetic .iv-week-block{padding:12px}
+.iv-kinetic .iv-week-block .iconbtn{min-height:48px;min-width:48px}
+.iv-kinetic .iv-week-block .wday{min-height:56px}
+.iv-recent{margin:0 0 18px;padding-inline:4px}
+.iv-recent>div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.iv-recent>div+div{border-top:1px solid var(--sep-op);padding-top:8px}
+.iv-recent h2{font:700 1.18rem/1.25 var(--font-display);margin:0}
+.iv-kinetic #app .iv-home>.checkin-card{grid-column:1/-1;padding-block:10px}
+.iv-home>.checkin-card .card-head-main{min-height:48px}
+.iv-recent button{min-height:var(--iv-target);display:flex;align-items:center;gap:4px;text-align:start;
+  color:var(--acc-ink);font-size:1rem;overflow-wrap:anywhere;max-width:100%;white-space:normal}
+.iv-recent button>span{display:grid;gap:3px;color:var(--label);min-width:0}
+.iv-recent button>span>span{font-size:.95rem;color:var(--label-2)}
+.iv-recent button.btn{font-weight:650;padding-inline:12px}
+
+/* Reuse existing segmented, account and filter semantics. */
+.iv-kinetic .iv-plan .plan-views button{min-height:66px;font-size:1.125rem;overflow-wrap:anywhere;flex-wrap:wrap}
+.iv-kinetic .iv-plan .plan-views button.on{box-shadow:inset 0 -3px var(--acc-ink);border-radius:8px}
+.iv-kinetic .iv-plan .plan-views .iv-object{width:60px}
+.iv-you .sp-acct>.iv-object{display:none;width:64px;flex-shrink:0}
+.iv-you .sp-acct .av-none{display:none}
+.iv-you .sp-acct .av-none+.iv-object{display:grid}
+.iv-kinetic .iv-browse,.iv-kinetic .iv-preferences,.iv-kinetic .iv-stats-primary{margin-block:8px 14px}
+.iv-kinetic .iv-browse:empty{display:none}
+.iv-kinetic .iv-preferences{grid-template-columns:repeat(3,minmax(0,1fr))}
+.iv-kinetic #app .iv-preferences .iv-tile,.iv-kinetic #app .iv-browse .iv-tile{
+  justify-items:center;text-align:center;font-size:1rem;padding:6px;align-content:start;gap:3px
+}
+.iv-kinetic #app .iv-browse .iv-tile{align-items:center;align-content:center;grid-template-columns:auto minmax(0,1fr);text-align:start;justify-items:start}
+.iv-browse .iv-object{width:clamp(46px,13vw,72px)}
+.iv-browse .iv-tile strong,.iv-preferences .iv-tile strong{font-size:1rem}
+.iv-browse .iv-tile-text::first-letter,.iv-browse strong::first-letter{text-transform:uppercase}
+.iv-preferences .iv-object{width:min(76%,82px)}
+.iv-browse .iv-tile .iv-tile-mark{inset-block-start:1px;inset-inline-end:1px}
+.iv-kinetic .iv-stats-primary .iv-object{width:min(80%,102px)}
+.iv-kinetic #app .iv-stats-primary .iv-tile{justify-items:center;align-items:center;text-align:center}
+.iv-kinetic .iv-stats .stats-shortcuts .btn,.iv-kinetic .iv-you .iv-settings-jumps button,
+.iv-kinetic .iv-library .iv-lib-shortcuts button,.iv-kinetic .iv-library .search input{min-height:48px}
+
+.iv-kinetic #app .iv-recent button.btn{width:auto}
+.iv-kinetic .iv-home-stations .iv-tile-text{align-content:start}
+.iv-kinetic .iv-home .iv-week-block .week{margin-block:6px}
+.iv-kinetic .iv-you .sp-acct .lrow-s{font-size:.9625rem}
+.iv-kinetic .iv-plan .plan-views .seg-sel{background:var(--surface-3)}
+.iv-kinetic .iv-browse .iv-tile-text{width:100%}
+.iv-kinetic #app .iv-browse .iv-tile{gap:6px;padding:8px 6px}
+.iv-kinetic #app .iv-stations .iv-tile strong{hyphens:auto}
+.iv-kinetic #app .iv-browse .iv-tile strong{font-size:1.04rem}
+.iv-kinetic .iv-library .lib-hdr>.sub.lib-count{white-space:normal;overflow-wrap:anywhere}
+.iv-kinetic .iv-library .iv-lib-shortcuts button{font-size:1rem;min-width:48px;white-space:nowrap;line-height:1.25}
+@media(min-width:540px){
+  .iv-kinetic .iv-browse{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .iv-kinetic #app .iv-browse .iv-tile{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;align-content:start}
+  .iv-kinetic #app .iv-home .iv-hero{min-height:182px;padding-inline:24px}
+  .iv-kinetic #app .iv-home .iv-hero .iv-weight{width:min(47%,310px);inset-inline-end:5%}
+  .iv-kinetic #app .iv-home>.iv-home-training{padding:14px 20px 18px}
+  .iv-kinetic #app .iv-stats-primary .iv-tile{grid-template-columns:auto minmax(0,1fr);padding:8px 26px 8px 10px}
+  .iv-kinetic #app .iv-stats-primary .iv-object{width:96px}
+  .iv-kinetic #app .iv-stats-primary strong{font-size:1.25rem}
+  .iv-kinetic #app .iv-stats-primary .iv-tile-mark{inset-block-start:calc(50% - .5rem)}
+  .iv-kinetic #app .iv-preferences strong,.iv-kinetic #app .iv-browse .iv-tile strong{font-size:1.125rem}
+}
+@media(min-width:1240px){
+  .iv-kinetic #app .narrow.iv-home{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+  .iv-kinetic #app .narrow.iv-home>.iv-hero{grid-column:1;align-self:stretch;min-height:192px}
+  .iv-kinetic #app .narrow.iv-home>.iv-home-training{grid-column:1;grid-row:auto;align-self:stretch;margin:-16px 0 0}
+  /* Full-width optional rows precede both columns of the training area. */
+  .iv-home>:is(.checkin-card,.tr-notice)~*{--iv-training-row:2}
+  .iv-home>.checkin-card+.tr-notice~*{--iv-training-row:3}
+  .iv-kinetic #app .iv-home-stations{grid-column:2;grid-row:var(--iv-training-row,1)/span 2;margin:0;align-self:stretch}
+  .iv-kinetic #app .iv-home-stations+.bf-card{grid-column:2;grid-row:calc(var(--iv-training-row,1) + 2)/span 2}
+  .iv-kinetic #app .iv-home-stations .iv-tile{align-content:center;padding:12px 16px}
+  .iv-kinetic .iv-home-stations .iv-object{width:clamp(112px,9.2vw,155px)}
+  .iv-kinetic #app .iv-home .iv-hero .iv-weight{width:min(51%,335px);inset-inline-end:4%;bottom:auto}
+  .iv-kinetic #app .iv-home .iv-hero .iv-headline{max-width:48%}
+  .iv-kinetic #app .iv-home .iv-hero{min-height:207px}
+  .iv-kinetic #app .iv-home>.iv-recent{padding:12px 6px}
+  .iv-kinetic #app .iv-browse .iv-tile{grid-template-columns:auto minmax(0,1fr);text-align:start;gap:12px;padding:10px}
+  .iv-kinetic #app .iv-browse .iv-object{width:85px}
+}
+@media(max-width:539.98px){
+  .iv-kinetic #app .iv-home .iv-hero .iv-weight{max-height:calc(100% - 29px)}
+  .iv-kinetic .iv-home .today-row>.row:first-child{flex-basis:132px}
+  .iv-kinetic #app .iv-home .iv-home-training .today-row .bm-mini-wrap{display:none}
+  .iv-kinetic #app .iv-home-actions .btn{font-size:.965rem}
+  .iv-kinetic #app .iv-home>.iv-hero{padding:12px 14px}
+  .iv-kinetic #app .iv-preferences .iv-tile .iv-tile-mark{display:none}
+  .iv-kinetic .iv-plan .plan-views button{flex-direction:column}
+  .iv-kinetic #app .iv-home-stations .iv-tile{padding:12px 11px 8px;gap:4px}
+  .iv-kinetic #app .iv-home-stations .iv-tile-text{grid-row:1;padding-inline-end:12px}
+  .iv-kinetic #app .iv-home-stations .iv-object{align-self:end;width:min(100%,96px)}
+  .iv-kinetic .iv-home-stations .iv-tile-mark{inset-inline-end:5px;inset-block-start:14px}
+  .iv-kinetic .iv-home,.iv-kinetic .iv-library,.iv-kinetic .iv-you,.iv-kinetic .iv-stats{container-type:inline-size}
+  @container (max-width:16rem){
+    .iv-kinetic #app .iv-home>.iv-hero .iv-headline{max-width:calc(100% - 42px)}
+    .iv-kinetic #app .iv-home>.iv-hero .iv-weight{width:26%;inset-inline-end:0}
+    .iv-kinetic #app .iv-home>.iv-hero .iv-week-link{flex-wrap:wrap}
+    .iv-kinetic #app .iv-stations{grid-template-columns:minmax(0,1fr)}
+    .iv-kinetic #app .iv-stations .iv-tile{grid-template-columns:24% minmax(0,1fr);grid-template-rows:auto;text-align:start;justify-items:start;align-items:center;padding:10px 14px}
+    .iv-kinetic #app .iv-home-stations .iv-tile .iv-tile-text{grid-row:auto;padding-inline-end:0}
+    .iv-kinetic #app .iv-stations .iv-object{width:100%}
+    .iv-kinetic #app .iv-stations .iv-tile-mark{display:none}
+    .iv-kinetic #app .iv-home .today-row>.row:first-child{flex-basis:100%}
+    .iv-kinetic #app .iv-home .today-row>.row:last-child,.iv-kinetic #app .iv-home .today-row .tag.acc{width:100%}
+  }
+}
+@media(max-width:365.98px){
+  .iv-kinetic #app .iv-preferences .iv-tile{grid-template-columns:60px minmax(0,1fr);text-align:start;justify-items:start;align-items:center}
+  .iv-kinetic .iv-preferences{grid-template-columns:minmax(0,1fr)}
+  .iv-kinetic #app .iv-browse .iv-tile{grid-template-columns:minmax(0,1fr);text-align:center}
+  .iv-kinetic #app .iv-home .today-row .lrow-i{display:none}
+}
+@media(max-width:999.98px){
+  body.iv-kinetic nav#tabbar button[data-tour^="tab-"]{min-height:56px;justify-content:center;font-size:max(.8125rem,13px)}
+  body.iv-kinetic nav#tabbar button:is(.start,.start-picker){min-height:56px}
+  body.iv-kinetic nav#tabbar button.start-picker{min-width:48px}
+}
+@media(min-width:366px) and (max-width:539.98px){
+  body.iv-kinetic nav#tabbar{grid-template-columns:repeat(5,minmax(44px,1fr)) minmax(56px,15%) 48px}
+  body.iv-kinetic nav#tabbar button.start:not(.rec){flex-direction:column;gap:0;max-width:78px;font-size:.875rem}
+  body.iv-kinetic nav#tabbar button.start:not(.rec)>span:last-child{position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+}
+@media(min-width:1000px){
+  body.iv-kinetic nav#tabbar button{min-height:48px}
+  body.iv-kinetic nav#tabbar button.start{min-height:56px}
+}
+/* No perpetual animations. Focus, touch and pointer share the same contact and release. */
+@media(prefers-reduced-motion:no-preference){
+  :root:not(.reduce-motion) .iv-tile{transition:transform 195ms var(--iv-press),border-color 175ms,box-shadow 175ms}
+  :root:not(.reduce-motion) .iv-object{transition:transform 340ms var(--iv-press)}
+  :root:not(.reduce-motion) .iv-object img{transition:opacity 185ms ease}
+  :root:not(.reduce-motion) .iv-kinetic :is(#app,#modal-root) .iv-tile:is(:active,:focus-visible):not(:disabled){
+    transform:perspective(900px) translateY(-4px) rotateX(2deg);box-shadow:0 13px 26px -12px #0008;border-color:var(--acc-ink)
+  }
+  :root:not(.reduce-motion) .iv-kinetic :is(#app,#modal-root) .iv-tile:active:not(:disabled){transition-duration:95ms;transform:scale(.97)}
+  :root:not(.reduce-motion) .iv-tile:is(:active,:focus-visible):not(:disabled) .iv-object,
+  :root:not(.reduce-motion) .plan-views button:is(:focus-visible,:active) .iv-object{
+    transform:perspective(480px) translateY(-4px) var(--pose,rotateY(-8deg))
+  }
+  :root:not(.reduce-motion) :is(.iv-tile,.sp-acct):is(:active,:focus-visible):not(:disabled) .iv-object:has(.iv-pose:not([hidden])) img:first-child{opacity:0}
+  :root:not(.reduce-motion) :is(.iv-tile,.sp-acct):is(:active,:focus-visible):not(:disabled) .iv-pose{opacity:1}
+  [data-object=trophy]{--pose:rotate(-9deg)}
+  [data-object=roller]{--pose:translateX(7px) rotate(12deg)}
+  [data-object=gear]{--pose:rotate(34deg)}
+  [data-object=bands]{--pose:scale(1.07,.94)}
+  [data-object=timer]{--pose:translateY(6px) scale(.98)}
+  [data-object=calendar]{--pose:rotateX(-10deg)}
+  [data-object=mat]{--pose:scaleX(1.08)}
+  [data-object=plates]{--pose:translateY(-3px)}
+  :root:not(.reduce-motion) .sp-acct:is(:active,:focus-visible) .iv-object{transform:rotateX(16deg) translateY(3px)}
+  :root:not(.reduce-motion) .iv-home:has([data-tour=today]:is(:focus-visible,:active),[data-quick-log]:is(:focus-visible,:active)) .iv-weight img{animation:iv-raise .38s var(--iv-press)}
+  @media(hover:hover) and (pointer:fine){
+    :root:not(.reduce-motion) .iv-kinetic :is(#app,#modal-root) .iv-tile:hover:not(:disabled,:active){
+      transform:perspective(900px) translateY(-4px) rotateX(2deg);box-shadow:0 13px 26px -12px #0008;border-color:var(--acc-ink)
+    }
+    :root:not(.reduce-motion) .iv-tile:hover:not(:disabled) .iv-object{transform:perspective(480px) translateY(-4px) var(--pose,rotateY(-8deg))}
+    :root:not(.reduce-motion) :is(.iv-tile,.sp-acct):hover:not(:disabled) .iv-object:has(.iv-pose:not([hidden])) img:first-child{opacity:0}
+    :root:not(.reduce-motion) :is(.iv-tile,.sp-acct):hover:not(:disabled) .iv-pose{opacity:1}
+    :root:not(.reduce-motion) .iv-home:has([data-tour=today]:hover,[data-quick-log]:hover) .iv-weight img{animation:iv-raise .38s var(--iv-press)}
+    :root:not(.reduce-motion) .sp-acct:hover .iv-object{transform:rotateX(16deg) translateY(3px)}
+  }
+}
+@keyframes iv-raise{48%{transform:translateY(-10px) rotate(-4deg)}82%{transform:translateY(1px)}}
+@media(forced-colors:active){
+  :is(#app,#modal-root) .iv-stations button.iv-tile{outline:1px solid ButtonText}
+  :is(#app,#modal-root) .iv-stations button.iv-tile[aria-pressed=true]{outline:3px solid Highlight}
+  .iv-tile .iv-object,.plan-views .iv-object{display:none}
+  .iv-kinetic #app .iv-stations .iv-tile{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Labels on light tints and the solid Start action need distinct foregrounds. */
+:root[data-theme="light"] .iv-kinetic #app :is(.iv-home-actions a.btn,.iv-recent .btn,.iv-home .btn[data-start],.iv-settings-jumps .chip){color:var(--label)}
+:root[data-theme="light"] .iv-kinetic #app .iv-plan-today .iv-plan-start .btn{color:var(--on-acc)}
+:root[data-theme="light"] .iv-kinetic #app .iv-plan-today .iv-plan-start .btn>span{color:inherit}
+
+@media(prefers-contrast:more){
+  .iv-kinetic #app .iv-stations .iv-tile{border:2px solid currentColor;background:var(--surface)}
+  .iv-kinetic #app .iv-stations .iv-tile[aria-pressed=true]{outline:3px solid currentColor;outline-offset:-6px}
+  .iv-kinetic .iv-tile-text>span,.iv-kinetic .iv-session-time{color:var(--label)}
+}
+.text-big body.iv-kinetic{--iv-target:56px;--iv-primary:64px}

@@ -26,12 +26,12 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({ exerciseDetailSheet: vi.fn(), addToRoutineSheet: vi.fn(), customExSheet: vi.fn() }))
 
 const mounted = []
-function render() {
+function render(searchRequest) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push(root)
-  act(() => root.render(<Library />))
+  act(() => root.render(<Library searchRequest={searchRequest} />))
   return host
 }
 const names = host => [...host.querySelectorAll('.item .tt')].map(el => el.textContent).slice(1)   // drop "Create your own"
@@ -201,6 +201,16 @@ describe('Library gym filter while searching', () => {
     mocks.S.equipFilterOn = true
   }
 
+  it('keeps a band shortcut visible when this gym excludes bands and lets the user reveal matches', () => {
+    homeOnlyDumbbells()
+    const host = render({ id: 'pick', query: '', equipment: 'resistance band' })
+    expect(host.querySelector('[data-equipment]').dataset.equipment).toBe('resistance band')
+    expect(names(host)).toHaveLength(0)
+    expect(line(host)).toBeTruthy()
+    act(() => line(host).nextSibling.click())
+    expect(names(host).length).toBeGreaterThan(0)
+    expect(mocks.S.equipFilterOn).toBe(true)
+  })
   it('says how many matches the gym hid, and shows them all on a tap', () => {
     homeOnlyDumbbells()
     const host = render()

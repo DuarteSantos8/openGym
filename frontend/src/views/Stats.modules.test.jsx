@@ -37,14 +37,17 @@ function mount(modules, { workouts = [workout(9, 2), workout(6, 1), workout(3, 2
 }
 const parts = () => [...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)
 const kpis = () => [...host.querySelectorAll('.kpis .tile .l')].map(e => e.textContent)
-const chips = () => [...host.querySelectorAll('nav[aria-label="Records & history"] button')].map(e => e.textContent.trim())
+const chips = () => {
+  expect(host.querySelector('.iv-stats-primary [data-station="trophy"]').textContent).toBe('Records')
+  return [...host.querySelectorAll('nav[aria-label="Records & history"] button')].map(e => e.textContent.trim())
+}
 
 describe('Stats follows the modules', () => {
   it('Everything: Body and Effort in the index, the weight tile, and Body and Motivation shortcuts', () => {
     mount(undefined)
     expect(parts()).toEqual(['Overview', 'Body', 'Lifts', 'Effort'])
     expect(kpis()).toContain('Weight 30d')
-    expect(chips().slice(0, 6)).toEqual(['Body measurements', 'Progress photos', 'Records', 'Journal', 'Tools', 'Structural balance'])
+    expect(chips().slice(0, 5)).toEqual(['Body measurements', 'Progress photos', 'Journal', 'Tools', 'Structural balance'])
     expect(chips().some(label => label.startsWith('Your year'))).toBe(true)
     expect(host.querySelector('.kpis.two')).toBeFalsy()
   })
@@ -56,14 +59,14 @@ describe('Stats follows the modules', () => {
     expect(host.querySelector('#stats-body')).toBeFalsy()
     expect(kpis()).not.toContain('Weight 30d')
     expect(host.querySelector('.kpis.two')).toBeTruthy()
-    expect(chips()).toEqual(['Records', 'Journal', 'Tools', 'Structural balance'])
+    expect(chips()).toEqual(['Journal', 'Tools', 'Structural balance'])
   })
 
   it('with no workouts, keeps a first photo reachable only where day photos are supported', () => {
     mount({ body: true, motivation: true }, { workouts: [] })
-    expect(chips()).toEqual(['Body measurements', 'Progress photos', 'Records', 'Journal', 'Tools'])
+    expect(chips()).toEqual(['Body measurements', 'Progress photos', 'Journal', 'Tools'])
     mount({ body: true, motivation: true }, { workouts: [], user: { uid: 'test' }, config: { media: { days: false } } })
-    expect(chips()).toEqual(['Body measurements', 'Records', 'Journal', 'Tools'])
+    expect(chips()).toEqual(['Body measurements', 'Journal', 'Tools'])
     mount({ body: true, motivation: true }, { workouts: [], user: { uid: 'test' }, config: { media: { days: true } } })
     expect(chips()).toContain('Progress photos')
   })

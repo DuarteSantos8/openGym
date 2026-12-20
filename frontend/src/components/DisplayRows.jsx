@@ -54,6 +54,11 @@ export function TextSizeSheet({ value, onChange, close }) {
   </>
 }
 
+export function openTextSize() {
+  useUI.getState().openSheet(close => <TextSizeSheet value={readDisplay().text}
+    onChange={text => applyDisplay({ ...readDisplay(), text }, { save: true })} close={close} />)
+}
+
 export default function DisplayRows() {
   const [d, setD] = useState(readDisplay)
   const set = patch => setD(prev => applyDisplay({ ...prev, ...patch }, { save: true }))

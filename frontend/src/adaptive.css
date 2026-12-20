@@ -54,7 +54,7 @@
   body #timer{left:calc(50% + var(--iv-nav-offset) / 2);bottom:calc(24px + var(--sab))}
   [dir="rtl"] body #timer{left:calc(50% - var(--iv-nav-offset) / 2)}
   body.no-tabbar #timer{left:50%}
-  body.resting .iv-lib-primary,body.resting:has(#timer.auto) .iv-lib-primary{
+  body.resting .iv-library .iv-lib-primary{
     bottom:calc(40px + var(--sab) + var(--rest-bar-height))}
 }
 

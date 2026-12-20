@@ -36,10 +36,12 @@ describe('Stats sections (P5)', () => {
     mount()
     const parts = index().map(b => b.textContent)
     expect(parts.slice(0, 3)).toEqual(['Overview', 'Body', 'Lifts'])
-    // Lifts leads the approved screen; the other indexed parts keep their headings under More.
+    // Body weight and Lifts are available before opening More.
     const headings = [...host.querySelectorAll('.stats-sect-h')].map(h => h.textContent)
     expect(headings).toHaveLength(parts.length - 1)
-    expect(headings).toEqual(expect.arrayContaining(parts.slice(1)))
+    expect(headings).toEqual(expect.arrayContaining(['Body weight', ...parts.slice(2)]))
+    expect(host.querySelector('#stats-body').closest('details')).toBeNull()
+    expect(host.querySelector('[data-tour="stats-history"]')).toBeTruthy()
     expect(!!host.querySelector('#stats-effort')).toBe(parts.includes('Effort'))
     expect(host.querySelector('#stats-overview [data-tour="stats-tiles"]')).toBeTruthy()
     expect(host.querySelector('#stats-lifts [data-tour="stats-records"]')).toBeTruthy()
@@ -50,7 +52,7 @@ describe('Stats sections (P5)', () => {
     mount()
     const into = vi.fn()
     host.querySelector('#stats-lifts').scrollIntoView = into
-    const records = [...host.querySelectorAll('nav[aria-label="Records & history"] button')].find(b => b.textContent === 'Records')
+    const records = host.querySelector('.iv-stats-primary [data-station="trophy"]')
     expect(records).toBeTruthy()
     act(() => records.click())
     expect(into).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' })
@@ -71,6 +73,50 @@ describe('Stats sections (P5)', () => {
     expect(overviewInto).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
     expect(window.location.hash).toBe('#/stats')
   })
+  it('responds to a repeated Body shortcut on the same route', async () => {
+    window.history.replaceState(null, '', '#/stats')
+    mount()
+    const into = vi.fn()
+    host.querySelector('#stats-body').scrollIntoView = into
+    for (const entryKey of ['one', 'two']) {
+      into.mockClear()
+      window.history.replaceState({ usr: { section: 'body' } }, '', '#/stats?section=body')
+      act(() => root.render(<Stats entryKey={entryKey} />))
+      await vi.waitFor(async () => {
+        await act(async () => { await new Promise(resolve => setTimeout(resolve, 25)) })
+        expect(into).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' })
+      })
+      expect(window.location.hash).toBe('#/stats?section=body')
+    }
+  })
+  it('clears only the stale Body request when a reader chooses a different section', () => {
+    window.history.replaceState({ idx: 2, usr: { section: 'body', from: '/home' } }, '', '#/stats?section=body')
+    mount()
+    act(() => index()[2].click())
+    expect(window.location.hash).toBe('#/stats?section=lifts')
+    expect(window.history.state).toEqual({ idx: 2, usr: { from: '/home' } })
+  })
+  it('keeps the chosen section across a remount despite an earlier Body request', async () => {
+    window.history.replaceState({ usr: { section: 'body' } }, '', '#/stats?section=body')
+    mount()
+    act(() => index()[2].click())
+    act(() => root.render(null))
+    act(() => root.render(<Stats entryKey="original-entry" />))
+    expect(index()[2].getAttribute('aria-pressed')).toBe('true')
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)) })
+    expect(window.location.hash).toBe('#/stats?section=lifts')
+  })
+  it('lets keyboard scrolling cancel the delayed shortcut adjustment', async () => {
+    window.history.replaceState(null, '', '#/stats?section=body')
+    mount()
+    const into = vi.fn()
+    host.querySelector('#stats-body').scrollIntoView = into
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' }))
+    await vi.waitFor(() => expect(into).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' }))
+    into.mockClear()
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 500)) })
+    expect(into).not.toHaveBeenCalled()
+  })
   it('opens on the part the address names', () => {
     window.history.replaceState(null, '', '#/stats?section=body')
     mount()
@@ -84,13 +130,13 @@ describe('Stats sections (P5)', () => {
     vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000)
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
       if (this.classList?.contains('stats-index')) return { bottom: 0, top: 0 }
-      const tops = { 'stats-lifts': -500, 'stats-overview': -400, 'stats-body': -300, 'stats-effort': 500 }
+      const tops = { 'stats-body': -500, 'stats-lifts': -400, 'stats-overview': -300, 'stats-effort': 500 }
       const top = tops[this.id] ?? 1000
       return { top, bottom: top + 100 }
     })
     await act(async () => { window.dispatchEvent(new Event('scroll')); await new Promise(r => setTimeout(r, 60)) })
-    expect(index()[1].textContent).toBe('Body')
-    expect(index()[1].getAttribute('aria-pressed')).toBe('true')
+    expect(index()[0].textContent).toBe('Overview')
+    expect(index()[0].getAttribute('aria-pressed')).toBe('true')
   })
 
   it('leaves the highlight alone while a sheet pins the page (it jumped to the last part)', async () => {
@@ -102,6 +148,7 @@ describe('Stats sections (P5)', () => {
     document.body.style.position = ''
     await act(async () => { window.dispatchEvent(new Event('scroll')); await new Promise(r => setTimeout(r, 60)) })
     // unpinned, the spy reads the page again (here every part sits at the top, so the last wins)
-    expect(index().at(-1).getAttribute('aria-pressed')).toBe('true')
+    const last = [...host.querySelectorAll('[data-stats-sect]')].at(-1).dataset.statsSect
+    expect(index().find(b => b.textContent.toLowerCase() === last).getAttribute('aria-pressed')).toBe('true')
   })
 })

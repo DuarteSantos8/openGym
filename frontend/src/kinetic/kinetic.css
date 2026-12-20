@@ -6,6 +6,8 @@
 @import './visual-engine.css';
 @import './utilities.css';
 @import './account.css';
+@import './station.css';
+@import './categories.css';
 
 /* Scoped to the session, including sheet portals. Keep user accents and font scale. */
 body.iv-kinetic{
@@ -99,12 +101,8 @@ body.iv-kinetic{
 }
 @media (min-width:1240px){
   .iv-kinetic #app .narrow.iv-home{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px}
-  .iv-kinetic .iv-home .iv-home-training,.iv-kinetic .iv-home .iv-welcome{padding:22px}
-  .iv-kinetic .iv-home .iv-home-training{grid-row:span 2}
+  .iv-kinetic .iv-home .iv-welcome{padding:22px}
   .iv-kinetic #app .iv-hero .iv-weight{width:min(36%,265px)}
-}
-@media (min-width:2200px){
-  .iv-kinetic #app .narrow.iv-home{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (prefers-reduced-motion:no-preference){
   .iv-kinetic .iv-hero .iv-weight{animation:iv-rack-in .52s var(--iv-press) both}
@@ -126,7 +124,6 @@ body.iv-kinetic{
 .iv-kinetic .iv-stats .iv-stats-month{margin-top:12px}
 @media (min-width:640px){
   .iv-kinetic .iv-stats .iv-stats-month{display:grid;grid-template-columns:1.1fr 1fr;gap:8px 20px;align-items:center}
-  .iv-kinetic .iv-stats-month>.stats-shortcuts{grid-column:1/-1}
   .iv-kinetic .iv-stats-month>.iv-stats-weeks{grid-area:1/2/3/3;margin:0;padding:0;border:none}
   .iv-kinetic .iv-stats-month>h2{align-self:end}
   .iv-kinetic .iv-stats-month>.iv-stats-month-grid{align-self:start}

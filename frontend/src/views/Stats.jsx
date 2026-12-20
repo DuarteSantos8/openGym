@@ -7,6 +7,9 @@ import { countedS, trainingS } from '../lib/counted-log.js'
 import { excludedTotals } from '../lib/stats-exclude.js'
 import { dayPhotosOf, serverTakesDayPhotos } from '../lib/day-photos.js'
 import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
+import { ObjectArt, StationTile } from '../kinetic/Station.jsx'
+import MetricCard from '../components/MetricCard.jsx'
+import './StatsWeight.css'
 import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.js'
 import { fmtNum, fmtDate, fmtVol, fmtDur, fmtClock, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.js'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
@@ -651,11 +654,16 @@ function jumpToStatsSection(section, behavior) {
   document.getElementById('stats-' + section)?.scrollIntoView?.({ block: 'start', behavior })
   try {
     const base = (window.location.hash || '#/stats').split('?')[0]
-    window.history.replaceState(window.history.state, '', base + (section === 'overview' ? '' : '?section=' + section))
+    let state = window.history.state
+    if (section !== 'body' && state?.usr?.section === 'body') {
+      state = { ...state, usr: { ...state.usr } }
+      delete state.usr.section
+    }
+    window.history.replaceState(state, '', base + (section === 'overview' ? '' : '?section=' + section))
   } catch { /* a sandboxed frame: the scroll is what matters */ }
 }
 
-export function StatsIndex({ sections }) {
+export function StatsIndex({ sections, entryKey }) {
   const asked = sectionOfHash()
   const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : 'overview')
   const quietUntil = useRef(0)   // the scroll a tap started is not the reader's: hold the spy
@@ -668,14 +676,28 @@ export function StatsIndex({ sections }) {
     if (!asked || !sections.some(x => x.value === asked)) return
     // Once now, and once more when the cards above have drawn their charts and grown: the first
     // jump alone landed a screen short. Not again if the reader has started scrolling by then.
-    const frame = window.requestAnimationFrame(() => go(asked, false))
     let moved = false
     const mark = () => { moved = true }
+    const jump = () => { if (sectionOfHash() === asked) go(asked, false) }
+    const adjust = () => { if (!moved) jump() }
+    const frame = window.requestAnimationFrame(jump)
+    const byKey = event => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Enter', 'Tab'].includes(event.key)) mark()
+    }
+    window.addEventListener('keydown', byKey)
+    window.addEventListener('pointerdown', mark, { once: true })
     window.addEventListener('touchstart', mark, { passive: true, once: true })
     window.addEventListener('wheel', mark, { passive: true, once: true })
-    const settle = window.setTimeout(() => { if (!moved) go(asked, false) }, 450)
-    return () => { window.cancelAnimationFrame(frame); window.clearTimeout(settle); window.removeEventListener('touchstart', mark); window.removeEventListener('wheel', mark) }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    const done = () => {
+      window.removeEventListener('keydown', byKey)
+      window.removeEventListener('pointerdown', mark)
+      window.removeEventListener('touchstart', mark)
+      window.removeEventListener('wheel', mark)
+    }
+    const settle = window.setTimeout(() => { done(); adjust() }, 450)
+    return () => { window.cancelAnimationFrame(frame); window.clearTimeout(settle); done() }
+  // A shortcut can target Progress again without remounting the route.
+  }, [entryKey]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let raf = 0
     const spy = () => {
@@ -705,7 +727,64 @@ export function StatsIndex({ sections }) {
   </nav>
 }
 
-export default function Stats() {
+// The current reading and goal stay visible even if the selected chart
+// window excludes the last weigh-in. The range changes this card alone.
+function WeightSection({ S, now }) {
+  const [range, setRange] = useState(90)
+  const latest = lastBW(S)
+  const previous = S.bodyweight.at(-2)
+  const delta = latest && previous ? latest.w - previous.w : 0
+  const remaining = latest && S.targetW ? S.targetW - latest.w : null
+  // The smoothed trend under the weigh-ins (N2), its value in each dot's tooltip.
+  const bwShown = S.bodyweight.filter(b => range === 0 || weighInAt(b) > now - range * 86400000)
+  const bwTrend = trendLines(S.bodyweight, bwShown)
+  // Its tooltip also says when a weigh-in looks unusual (N17, lib/weigh-insights.js).
+  const bwOdd = useMemo(() => new Set(unusualReadings(S.bodyweight).map(x => x.d)), [S.bodyweight])
+  const bwNote = d => {
+    const note = [bwTrend.byDay.has(d) ? t('trend {0}', fmtNum(Math.round(bwTrend.byDay.get(d) * 10) / 10)) : '', bwOdd.has(d) ? t('Unusual') : ''].filter(Boolean).join(' · ')
+    return note ? { note } : {}
+  }
+  const bwPts = bwShown.map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ...bwNote(b.d) }))
+
+  return <section className="stats-sect stats-weight" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
+    <div className="card">
+      <div className="stats-weight-info">
+        <div className="stats-weight-head">
+          <ObjectArt name="scale" />
+          <h2 className="stats-sect-h" id="stats-h-body">{t('Body weight')}</h2>
+        </div>
+        {latest ? <div className="stats-weight-reading">
+          <MetricCard hideLabel label={t('Body weight')} value={fmtNum(latest.w)} unit={S.unit} delta={delta}
+            deltaText={delta ? (delta > 0 ? '+' : '\u2212') + fmtNum(Math.abs(delta)) : undefined}
+            deltaColor={delta ? bwDeltaColor(delta, latest.w, true) : undefined} />
+          <time className="muted small" dateTime={latest.d}>{fmtDate(latest.d, true)}</time>
+        </div> : <div className="muted small">{S.weighIn === false
+          ? t('No weigh-ins yet. Log your weight to start the curve.')
+          : t("No weigh-ins yet. Log your weight to start the curve (we also ask before every workout).")}</div>}
+        {S.targetW > 0 && <div className="stats-weight-goal">
+          {t('Goal {0} {1}', fmtNum(S.targetW), S.unit)}
+          {remaining != null && <> · {Math.abs(remaining) < 0.05 ? t('reached!')
+            : t(remaining > 0 ? '{0} to gain' : '{0} to lose', fmtNum(Math.abs(remaining)) + ' ' + S.unit)}</>}
+        </div>}
+        <div className="stats-weight-actions">
+          <Button variant="primary" icon="plus" aria-haspopup="dialog" onClick={() => bwSheet()}>{t('Log')}</Button>
+          <Button icon="target" aria-haspopup="dialog" onClick={() => goalSheet()}>{t('Goal')}</Button>
+          <Button variant="ghost" trailingIcon="chevronRight" aria-haspopup="dialog" data-tour="stats-weighins"
+            onClick={() => weighInsSheet()}>{t('All weigh-ins')}</Button>
+        </div>
+      </div>
+      {latest && <div className="stats-weight-chart">
+        <Segmented className="seg-range" of={t('Body weight')} value={range} onChange={setRange} options={rangeOptions()} />
+        <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} trend={bwTrend.segs} /></div>
+        <WeightRate S={S} />
+        <WeighInsights S={S} onOpen={weighInsSheet} />
+      </div>}
+      <SeasonDeco spot="stats-web" />
+    </div>
+  </section>
+}
+
+export default function Stats({ entryKey }) {
   const nav = useNavigate()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js), and
   // so are the ones left out of statistics (R10, lib/stats-exclude.js), except from fatigue.
@@ -714,14 +793,13 @@ export default function Stats() {
   const training = trainingS(raw)
   const photoUser = useStore(s => s.user)
   const photoConfig = useStore(s => s.config)
-  const [range, setRange] = useState(90)
   // Plan's "Weekly muscle volume" row lands here (/stats?focus=weekly-volume): the Muscles card
   // opens on Planned and scrolls into view. The router is a HashRouter, so the query sits in the
   // hash; the scroll waits a frame for the page's own scroll-to-top on navigation to happen first.
   const [planFocus] = useState(() => /[?&]focus=weekly-volume\b/.test(typeof window === 'undefined' ? '' : window.location.hash || ''))
   // Home's logged-week summary and Plan's planned-volume row share a card, not a mode.
   const [muscleFocus] = useState(() => /[?&]focus=weekly-muscle\b/.test(typeof window === 'undefined' ? '' : window.location.hash || ''))
-  const [sectionFocus] = useState(() => /[?&]section=(?:overview|body|effort)\b/.test(typeof window === 'undefined' ? '' : window.location.hash || ''))
+  const [sectionFocus] = useState(() => /[?&]section=(?:overview|effort)\b/.test(typeof window === 'undefined' ? '' : window.location.hash || ''))
   // Keep advanced analytics open across the lazy-shell remount that can follow a sheet. Deep
   // links into a folded section force it open so their target is visible and scrollable.
   const moreOpen = useUI(s => !!s.statsMoreOpen) || planFocus || muscleFocus || sectionFocus
@@ -748,16 +826,6 @@ export default function Stats() {
   const on = id => isOn(S, id)
   const effortOn = on('effort'), bodyOn = on('body'), motivationOn = on('motivation')
 
-  // The smoothed trend under the weigh-ins (N2), its value in each dot's tooltip.
-  const bwShown = S.bodyweight.filter(b => range === 0 || weighInAt(b) > now - range * 86400000)
-  const bwTrend = trendLines(S.bodyweight, bwShown)
-  // Its tooltip also says when a weigh-in looks unusual (N17, lib/weigh-insights.js).
-  const bwOdd = useMemo(() => new Set(unusualReadings(S.bodyweight).map(x => x.d)), [S.bodyweight])
-  const bwNote = d => {
-    const note = [bwTrend.byDay.has(d) ? t('trend {0}', fmtNum(Math.round(bwTrend.byDay.get(d) * 10) / 10)) : '', bwOdd.has(d) ? t('Unusual') : ''].filter(Boolean).join(' · ')
-    return note ? { note } : {}
-  }
-  const bwPts = bwShown.map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ...bwNote(b.d) }))
   const bw30 = S.bodyweight.filter(b => weighInAt(b) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
@@ -1079,10 +1147,25 @@ export default function Stats() {
     {/* Every workout, one tap from the top of the page. It used to float above the tab bar,
         where it sat over the chart and the session list (and, on a desktop with the sidebar,
         over the middle of the page). */}
-    <div className="iv-stats-primary"><Button variant="primary" icon="history"
-      aria-label={t('All') + ' ' + t('Workouts')} onClick={() => nav('/history')}>
-      {t('All')} {t('Workouts')}
-    </Button></div>
+    <div className="iv-stats-primary iv-stations">
+      <StationTile data-tour="stats-history" className="btn primary" name="journal" label={t('All') + ' ' + t('Workouts')}
+        aria-label={t('All') + ' ' + t('Workouts')} onClick={() => nav('/history')} />
+      <StationTile name="trophy" label={t('Records')} onClick={() => jumpToStatsSection('lifts', 'auto')} />
+    </div>
+
+    {bodyOn && <WeightSection S={S} now={now} />}
+
+    <nav className="stats-shortcuts iv-stations iv-options" aria-label={t('Records & history')}>
+      {bodyOn && <StationTile name="profile" data-tour="stats-measure" label={t('Body measurements')} onClick={() => nav('/measurements')} />}
+      {showPhotos && <StationTile name="camera" label={t('Progress photos')} onClick={() => nav('/progress-photos')} />}
+      <StationTile name="notebook" label={t('Journal')} onClick={() => nav('/journal')} />
+      <StationTile name="tools" label={t('Tools')} onClick={() => nav('/tools')} />
+      {workouts.length > 0 && <StationTile name="dumbbell" label={t('Structural balance')} onClick={() => nav('/structural-balance')} />}
+      {storyMonth && <StationTile name="calendar" onClick={() => openMonthStory(storyMonth)}
+        label={t('Your month') + ' · ' + (storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth))} />}
+      {wrapped.map(y => <StationTile key={y} name="trophy" onClick={() => openWrapped(y)}
+        label={t('Your year') + ' · ' + (y === thisYear ? t('So far') : y)} />)}
+    </nav>
 
     <section className="iv-stats-month" aria-labelledby="iv-stats-month-heading">
       <h2 id="iv-stats-month-heading">{t('This month')}</h2>
@@ -1098,21 +1181,6 @@ export default function Stats() {
           </svg>
         </div>
       </div>
-      <nav className="stats-shortcuts" aria-label={t('Records & history')}>
-        {bodyOn && <Button data-tour="stats-measure" onClick={() => nav('/measurements')}>{t('Body measurements')}</Button>}
-        {showPhotos && <Button onClick={() => nav('/progress-photos')}>{t('Progress photos')}</Button>}
-        <Button onClick={() => jumpToStatsSection('lifts', 'auto')}>{t('Records')}</Button>
-        <Button onClick={() => nav('/journal')}>{t('Journal')}</Button>
-        <Button onClick={() => nav('/tools')}>{t('Tools')}</Button>
-        {workouts.length > 0 && <Button onClick={() => nav('/structural-balance')}>{t('Structural balance')}</Button>}
-        {/* Open in place like the Home card. WrappedLayer still handles incoming deep links. */}
-        {storyMonth && <Button onClick={() => openMonthStory(storyMonth)}>
-          {t('Your month')} · {storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)}
-        </Button>}
-        {wrapped.map(y => <Button key={y} onClick={() => openWrapped(y)}>
-          {t('Your year')} · {y === thisYear ? t('So far') : y}
-        </Button>)}
-      </nav>
       <WeekChart weeks={weeks} />
     </section>
 
@@ -1215,7 +1283,7 @@ export default function Stats() {
     {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
         that jumps to them and follows the scroll. It is still one page: every card is where a
         scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
-    <StatsIndex sections={sections} />
+    <StatsIndex sections={sections} entryKey={entryKey} />
 
     {(workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} training={training} planFocus={planFocus} />}
     {/* Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in. */}
@@ -1284,31 +1352,6 @@ export default function Stats() {
     </>}
 
     </section>
-
-    {bodyOn && <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
-      <h2 className="stats-sect-h" id="stats-h-body">{t('Body')}</h2>
-    <div className="card">
-      <div className="row between bw-head" style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0 }}>{t('Body weight')}</h2>
-        <div className="row" style={{ gap: 8 }}>
-          <Button size="sm" icon="target" style={S.targetW ? { color: 'var(--gold-ink)' } : undefined} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
-          <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
-        </div>
-      </div>
-      <Segmented className="seg-range" of={t('Body weight')} value={range} onChange={setRange}
-        options={rangeOptions()} />
-      <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} trend={bwTrend.segs} /></div>
-      {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
-      {S.bodyweight.length > 0 && <WeightRate S={S} />}
-      {/* the weekday pattern and the unusual weigh-ins of the last month (N17) */}
-      {S.bodyweight.length > 0 && <WeighInsights S={S} onOpen={weighInsSheet} />}
-      {/* every weigh-in, week by week with its average (Discord 'Weight') */}
-      {S.bodyweight.length > 0 && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 4 }}>
-        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
-      </div>}
-      <SeasonDeco spot="stats-web" />
-    </div>
-    </section>}
 
     {hasEffortSect && <section className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
       <h2 className="stats-sect-h" id="stats-h-effort">{t('Effort')}</h2>

@@ -19,6 +19,8 @@ export function helpMatches(question, ctx, tr = t) {
     const named = name && phrase.includes(name)
     if (count || named) hits.push({ title, steps, route, state, score: (named ? 1000 + name.length : 0) + count * 10 + words.filter(w => name.includes(w)).length })
   }
+  if (ctx.mod?.('body')) add(tr('Body weight'), [tr('Progress'), tr('Body weight')], '/stats?section=body',
+    'weigh in weigh-ins scale weight goal log weight', { section: 'body' })
   // Enumerate visible Settings rows once; complete translated labels can occur anywhere in the question.
   for (const item of searchSettings('', ctx, tr, { includeAll: true })) {
     const route = item.route || '/settings/' + item.page
