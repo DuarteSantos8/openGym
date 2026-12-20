@@ -35,7 +35,7 @@ All other instances remain unchanged. Requests are strictly 8 to 14 decimal barc
 ### Run the checks
 
 ```bash
-cd api && npm ci --omit=optional && node --test test/addons-food.test.js test/server-addon-food.test.js && npm test
+cd api && npm ci && node --test test/addons-food.test.js test/server-addon-food.test.js && npm test
 cd ../frontend && npm ci && npx vitest run src/lib/addon-trends.test.js src/lib/addon-activity.test.js src/views/Addons.test.jsx
 npm test && npm run build
 ```
@@ -87,8 +87,8 @@ Upstream-only jobs (image publishing, Pages, the iOS build, the CLA bot) skip on
 | 6 | FitTrackee | Pending | Needs a FitTrackee instance; the activity preview is the import path's first half. |
 | 7 | 3D anatomy (Three.js, R3F, Drei) | Blocked | The libraries are MIT; a licensed anatomy model is the blocker (BodyParts3D is CC-BY-SA 2.1 JP). |
 | 8 | Node-RED | **Done** | [contrib/node-red](../contrib/node-red/README.md): importable flow that checks openGym's webhook signature over the raw bytes, the time window, replays and size. Tested on a real Node-RED 5.0.9 in CI. |
-| 9 | LangGraph.js | Pending | Only where the existing Coach pipeline shows a gap. |
-| 10 | Ollama | Pending | The Coach already speaks to OpenAI-compatible endpoints; verify against a local Ollama and document. |
+| 9 | LangGraph.js | Out of scope | It would have extended the AI Coach, which was removed ([ADR 0018](next/adr/0018-remove-ai-coach.md)). |
+| 10 | Ollama | Out of scope | It was a provider for the AI Coach, which was removed ([ADR 0018](next/adr/0018-remove-ai-coach.md)). |
 
 ### NutriTrace
 
@@ -150,8 +150,6 @@ has measured calories, with the openGym workout id as `external_id`. No estimate
 | R3F / Drei / Three.js | Optional route with separately licensed anatomy assets | Not connected; clear model rights, performance and accessibility gates |
 | BodyParts3D | Selected anatomy meshes with explicit attribution | Assets deliberately not imported pending license review (CC-BY-SA-2.1 JP) |
 | Node-RED | Separate opt-in automation service fed by openGym's existing signed webhooks | Not connected; verify event signatures, loop protection, secret handling |
-| LangGraph.js | Optional durable multi-step AI coach workflows | Not connected; existing coach is kept until evaluation proves a gap |
-| Ollama | Existing openGym supported OpenAI-compatible provider | No new runtime deployed; operator supplies a suitable local model and verifies results |
 | Sports2D / OpenSim | Specialist video analysis or simulation services | Not connected; separately validated use cases and licensing |
 
 For each integration: install only when it solves a defined problem; keep secrets server-side, use per-user authorization, store provenance, avoid accidental export of personal records, retain backups, and test failure/retry/rollback paths.

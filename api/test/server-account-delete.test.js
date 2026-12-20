@@ -46,13 +46,16 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {
     invites: [{ code: 'CODE1', usedBy: USER, usedAt: new Date().toISOString() }],
   }));
   for (const uid of [USER, ADMIN]) fs.writeFileSync(path.join(dataDir, `state-${uid}.json`), JSON.stringify({ unit: 'kg', workouts: [], _rev: 3 }));
-  // The Coach's record of each: a plan waiting for a yes, and today's count.
+  // What the AI Coach, since removed, kept for each profile in an older version: its record (a
+  // plan waiting for a yes, today's count) and its own sign-in with a provider. Nothing writes
+  // either now, but a data directory that has them still loses them with the account.
   fs.mkdirSync(path.join(dataDir, 'coach'));
   for (const uid of [USER, ADMIN]) {
     fs.writeFileSync(path.join(dataDir, 'coach', `${uid}.json`), JSON.stringify({
       daily: { date: new Date().toISOString().slice(0, 10), n: 1 }, share: true, history: [],
       pending: { id: 'j1', plan: { routines: [{ name: 'Secret plan' }] } },
     }));
+    fs.writeFileSync(path.join(dataDir, `coach-auth-${uid}.json`), JSON.stringify({ provider: 'chatgpt', refresh: 'secret-refresh-token' }));
   }
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -87,8 +90,10 @@ test('removes the account and everything attached to it, and ends the session', 
   assert.deepEqual(db.subs.map(s => s.userId), [ADMIN], 'their push subscriptions are gone');
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${ADMIN}.json`)), true, 'nobody else’s is touched');
-  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${USER}.json`)), false, 'their Coach record is gone');
-  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${ADMIN}.json`)), true);
+  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${USER}.json`)), false, 'their leftover Coach record is gone');
+  assert.equal(fs.existsSync(path.join(h.dataDir, `coach-auth-${USER}.json`)), false, 'and so is their leftover Coach provider sign-in');
+  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${ADMIN}.json`)), true, 'nobody else’s record is touched');
+  assert.equal(fs.existsSync(path.join(h.dataDir, `coach-auth-${ADMIN}.json`)), true, 'nor their sign-in');
   assert.equal(db.invites[0].usedBy, USER, 'the code they joined with stays burned');
 
   const me = await fetch(`${h.api}/api/me`, { headers: as(USER) });

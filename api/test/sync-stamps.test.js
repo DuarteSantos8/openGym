@@ -463,23 +463,26 @@ test('an activity\'s laps are stored whole, from the app and from a writer that 
   }
 });
 
-// #779: an older app keeps `coach` as one value read earlier, so its push dropped every Coach line,
-// log entry and Undo snapshot another device had added since. They are joined with the stored ones.
-test('an unstamped push keeps the Coach lines another device added, and an Undo stays used', () => {
-  const cur = { ...stored(), coach: {
+// The AI Coach is gone, and with it the special merge of its `coach` namespace (chat, log and Undo
+// snapshots joined with the stored ones, #779). A profile saved before that still holds the key;
+// nothing singles it out any more, so it merges like any other top-level key the writer does not own.
+test('a leftover `coach` namespace merges like any other unknown top-level key', () => {
+  const coach = {
     cadence: 'off',
     chat: [{ id: 'c1', at: NOW - 900 }, { id: 'c2', at: NOW - 800 }],
     log: [{ id: 'l1', at: NOW - 800, kind: 'review' }],
-    snapshots: [{ at: NOW - 850, proposalId: 'p1', routines: [] }, { at: NOW - 700, proposalId: 'p2', routines: [] }],
-  } };
-  const next = clone({ ...stored(), coach: {
-    cadence: 'off',
-    chat: [{ id: 'c1', at: NOW - 900 }, { id: 'a1', at: NOW - 100 }],
-    log: [{ id: 'r1', at: NOW - 100, kind: 'revert', proposalId: 'p2' }],
     snapshots: [{ at: NOW - 850, proposalId: 'p1', routines: [] }],
-  } });
-  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
-  assert.deepEqual(next.coach.chat.map(m => m.id), ['c1', 'c2', 'a1']);
-  assert.deepEqual(next.coach.log.map(e => e.id), ['l1', 'r1']);
-  assert.deepEqual(next.coach.snapshots.map(x => x.proposalId), ['p1']);   // p2 was undone
+  };
+  const cur = { ...stored(), coach };
+  // A writer that does not stamp and never knew the key: it is put back whole, like `hints` above.
+  const silent = clone(stored());
+  stampPut(cur, silent, { overRead: true, stamped: false, now: NOW });
+  assert.deepEqual(silent.coach, coach);
+  // A writer that sends its own copy of it: that copy stands as sent, nothing is joined into it.
+  const sent = { chat: [{ id: 'a1', at: NOW - 100 }], log: [{ id: 'r1', at: NOW - 100, kind: 'revert', proposalId: 'p1' }] };
+  for (const stamped of [false, true]) {
+    const next = clone({ ...stored(), coach: sent });
+    stampPut(cur, next, { overRead: true, stamped, now: NOW });
+    assert.deepEqual(next.coach, sent, `stamped: ${stamped}`);
+  }
 });

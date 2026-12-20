@@ -24,6 +24,10 @@ the screens. The frontend team's working contract is
 [IRONVANE-FUNCTIONAL-MATRIX.md](../acceptance/IRONVANE-FUNCTIONAL-MATRIX.md), which is generated
 from [ironvane-capabilities.json](../acceptance/ironvane-capabilities.json).
 
+> **Update 2026-12-14.** The AI Coach was removed ([ADR 0018](adr/0018-remove-ai-coach.md)). The
+> Coach slices, findings, gates and verdicts below are the record of 2026-12-13 and no longer apply
+> to the code. The capability manifest and the matrix were regenerated without it.
+
 **Status as of writing.** Seven slice merges, two review-fix merges and the handoff document are on
 the branch. The fixes for the independent review are merged: `84556e9d2` (Coach) and `74ab93c83`
 (nutrition). The final integrated verification ran at `74ab93c83` (section 7.3). The verdicts in

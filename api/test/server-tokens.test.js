@@ -28,6 +28,7 @@ const STATE = uid => ({
   routines: [{ id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }] }], week: { 1: ['r1'] },
   bodyweight: [{ d: '2026-11-01', w: 80 }], measurements: [{ d: '2026-11-01', waist: 80 }],
   dayPhotos: { ['a'.repeat(64)]: { d: '2026-11-01', m: { hash: 'a'.repeat(64), mime: 'image/jpeg' } } },
+  // `coach`: a leftover from the removed AI Coach (its conversation). No token may ever read it.
   coach: { chat: [{ role: 'user', text: 'private' }] }, customEx: []
 });
 
@@ -103,7 +104,7 @@ test('reads only its categories, writes only its keys, over the exact revision, 
 
   const me = await h.call('GET', '/api/token/me', { headers: bearer(plans) });
   assert.equal(me.body.user.id, 'u_t_1');
-  assert.deepEqual(me.body.token.scopes, { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' });
+  assert.deepEqual(me.body.token.scopes, { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off', settings: 'off' });
 
   const r = await h.call('GET', '/api/token/data', { headers: bearer(ro) });
   assert.equal(r.status, 200);

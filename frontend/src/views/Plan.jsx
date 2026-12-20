@@ -27,9 +27,6 @@ import { workoutControls } from '../lib/workout-controls.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
-import { DEMO } from '../lib/demo.js'
-import { coachAvailable } from '../lib/coach.js'
-import { useAgeBand } from '../lib/use-age-band.js'
 import { queueOf, queueView } from '../lib/queue.js'
 import { deriveSessionName } from '../lib/session-merge.js'
 import { programmeChip } from '../lib/programmes.js'
@@ -38,7 +35,6 @@ import {
   scheduleModeOf, queueRecovery, rotationIds, saveRotation, startNewPass, startPass, stopPass,
   chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
-import { isOn } from '../lib/modules.js'
 import { groupRoutines, folderOpen, setFolderOpen, folderOf } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
@@ -149,10 +145,6 @@ export default function Plan({ entryState }) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const config = useStore(s => s.config)
-  const coachMode = useStore(s => s.coachLocal?.mode)
-  const user = useStore(s => s.user)
-  const ageBand = useAgeBand()
   const fileRef = useRef(null)
   const requested = ['schedule', 'routines'].includes(viewRequest?.view) ? viewRequest.view : null
   const handoff = useRef(viewRequest?.id)
@@ -188,12 +180,6 @@ export default function Plan({ entryState }) {
     }
     try { localStorage.setItem(PLAN_VIEW_KEY, v) } catch { /* private mode: the view just isn't remembered */ }
   }
-
-  /* The Coach's way in from Plan: its own button in the header (a banner over the week was too
-     loud, the last entry of the share menu too hidden). Gated by the same predicate every other
-     Coach surface uses, so an instance without the feature sees exactly the header it would have
-     without it. */
-  const showCoach = isOn(S, 'coach') && coachAvailable(config, user, { demo: DEMO, mobile: false, coachMode, band: ageBand })
 
   // Share, print, import and starter plans: one menu behind the header button, so the
   // two views below are only about the plan itself.
@@ -235,7 +221,6 @@ export default function Plan({ entryState }) {
       ]} />
     <details className="iv-plan-more" open={moreOpen} onToggle={e => useUI.setState({ planMoreOpen: e.currentTarget.open })}>
       <summary>{t('More')}</summary><div className="iv-plan-more-actions">
-        {showCoach && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/coach')}>{t('Coach')}</Button>}
         <Button size="sm" variant="tinted" icon="share" data-tour="plan-menu" onClick={openMenu} aria-label={t('Plan options')}>{t('Plan options')}</Button>
       </div>
     </details>

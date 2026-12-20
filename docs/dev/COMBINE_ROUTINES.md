@@ -10,6 +10,10 @@ decision tickets ENG-10 (reader inventory), ENG-11 (`noProg` semantics), ENG-12 
 surfaces), ENG-14 (data-model invariants), ENG-15 (plan fingerprint / Coach). This document
 is the assembled hand-off; it describes what to build, not a change already made.
 
+> **Update 2026-12-14.** The AI Coach was removed ([ADR 0018](../next/adr/0018-remove-ai-coach.md)).
+> Section 7, the Coach rows of the change lists and the Coach tests below name files that no longer
+> exist (`api/coach/`, `lib/coach.js`). The rest of this spec is unaffected.
+
 ---
 
 ## 1. Model
@@ -377,7 +381,7 @@ keys; only the inner routine list is order-significant. `+` matches the ENG-12 d
 | `api/coach/prompts/common.md` | one plan-reading bullet |
 | `api/coach/prompts/review.md` | `week` change-op clause |
 
-`api/coach/jobs.js:315` (calls the fixed helpers), `api/coach/core/validate.js` (validates
+`api/coach/jobs.js:315` (calls the fixed helpers), `api/domain/validate.js` (validates
 the model's scalar proposed `week`; an array `beforeValue` for a combined day is
 display-only), the `api/coach/routes.js` handlers, and `cadence.js` (reads `cadence.weekly`)
 all need **no change**.

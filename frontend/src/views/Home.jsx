@@ -18,7 +18,6 @@ import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
 import Icon from '../components/Icon.jsx'
-import AskCoach from '../components/AskCoach.jsx'
 import CardHead from '../components/CardHead.jsx'
 import MetricCard from '../components/MetricCard.jsx'
 import QueueRow from '../components/QueueRow.jsx'
@@ -330,9 +329,7 @@ export default function Home() {
     {/* A guest's workouts are only on this device: a backup, now and then (lib/backup-nudge.js). */}
     {!S.active && <BackupNudge S={S} />}
 
-    <AskCoach level={experienceOf(S)} />
     {isOn(S, 'forge') && <Button variant="ghost" data-forge-entry="true" onClick={() => nav('/forge')}>{t('IronVane Forge')}</Button>}
-
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
 
     <RecapHomeCard S={S} />

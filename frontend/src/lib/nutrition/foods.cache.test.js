@@ -2,7 +2,7 @@
 // toggles and lists ask: a toggle per diary row used to check every favourite again.
 import { expect, test, vi } from 'vitest'
 const calls = vi.hoisted(() => ({ n: 0 }))
-vi.mock('../../../../api/coach/core/nutrition-read.js', async orig => {
+vi.mock('../../../../api/domain/nutrition-read.js', async orig => {
   const real = await orig()
   return { ...real, canonicalSupported: e => { calls.n++; return real.canonicalSupported(e) } }
 })

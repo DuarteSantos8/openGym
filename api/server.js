@@ -11,12 +11,6 @@ import {
   generateAuthenticationOptions, verifyAuthenticationResponse
 } from '@simplewebauthn/server';
 import webpush from 'web-push';
-import * as coachConfig from './coach/config.js';
-import * as coachJobs from './coach/jobs.js';
-import { coachRoutes } from './coach/routes.js';
-import { invalidate as invalidateCohort } from './coach/cohort.js';
-import { startCadence } from './coach/cadence.js';
-import { startWarmup } from './coach/warmup.js';
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
 import { verifyError, isMisconfigured, originHint } from './verify-error.js';
@@ -54,7 +48,8 @@ import { OrgError } from './trainers/org-store.js';
 import { nutritionSourceFrom } from './sources/nutrition.js';
 import { createPermissions } from './permissions.js';
 import { createShareLog } from './share-log.js';
-import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
+import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, cleanTokenScopes, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
+import { createTokenActivity, toolName } from './token-activity.js';
 import * as oauth from './oauth.js';
 import { connectorOrigin } from './connector-origin.js';
 import { createBudgets, createCodeGuard } from './budgets.js';
@@ -167,14 +162,13 @@ fs.mkdirSync(DATA, { recursive: true });
  * A blanket `chmod 0700` on DATA looks stronger and is worse: ./data is a host bind mount and
  * this container runs as root, so it lands on the host as root-owned 0700 and anything else
  * the owner runs against their own data directory — a backup script, the MCP server in #19,
- * their own `jq` — gets EACCES on files that are theirs. Locking the four files that actually
- * hold secrets keeps the Coach runtime out of them without taking the directory hostage.
+ * their own `jq` — gets EACCES on files that are theirs. Locking the two files that actually
+ * hold secrets keeps every other local user out of them without taking the directory hostage.
  *
  * Best-effort throughout: a bind-mounted host filesystem may refuse chmod, and that is not a
- * reason to refuse to boot. The privilege drop in adapters/spawn.js is the control that does
- * fail closed. */
+ * reason to refuse to boot. */
 const lock = f => { try { fs.chmodSync(path.join(DATA, f), 0o600); } catch { /* not present yet, or host says no */ } };
-['secret', 'db.json', 'coach.json'].forEach(lock);
+['secret', 'db.json'].forEach(lock);
 
 /* ---------- secret + db ---------- */
 const secretFile = path.join(DATA, 'secret');
@@ -221,8 +215,8 @@ db.subs = db.subs || [];
 db.invites = db.invites || [];
 db.deviceLinks = db.deviceLinks || [];   // unused one-time device links, hashed (device-link.js)
 const isAdmin = user => !!user && (user.admin === true || ADMIN_UIDS.includes(user.id));
-// One owner per instance, any number of admins. Admins run the place day to day (users, invites,
-// the Coach); the owner is the one admin the others cannot act on: only the owner appoints or
+// One owner per instance, any number of admins. Admins run the place day to day (users, invites);
+// the owner is the one admin the others cannot act on: only the owner appoints or
 // removes admins, deletes an admin's account, hands the role on, or clears the activity log.
 // Without this any admin could delete every other admin and then wipe the log of having done it.
 // The owner is whoever carries `owner: true` (the first profile under FIRST_USER_ADMIN, or a
@@ -241,6 +235,9 @@ const isOwner = user => !!user && isAdmin(user) && user.id === ownerId();
 // check every trainer, gym and library route asks (permissions.js).
 const org = createOrgStore({ file: path.join(DATA, 'org.json'), leadMode: TRAINERS_LEAD_ACCESS });
 const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0) });
+// What each API token did (token-activity.js): token-activity/<uid>.json beside the sharing log, always on,
+// 500 lines and 90 days at most, read only by the profile in Settings (GET /api/tokens/activity).
+const tokenActivity = createTokenActivity({ dir: path.join(DATA, 'token-activity') });
 const perms = createPermissions({
   org, userById: id => db.users.find(u => u.id === id) || null, isAdmin, isOwner,
   flags: () => ({ trainers: TRAINERS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on })
@@ -269,6 +266,13 @@ const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/
 // The mailbox the watch relay kept for a profile. The relay is gone (ADR 0016); a file an older
 // version wrote is still deleted with its account.
 const watchFile = uid => path.join(DATA, 'watch-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
+// What the AI Coach, since removed, kept for a profile: its own sign-in with a provider
+// (coach-auth-<uid>.json) and its record of them (coach/<uid>.json). Nothing writes either now; a
+// file an older version wrote is still deleted with its account.
+const legacyCoachFiles = uid => {
+  const safe = uid.replace(/[^a-zA-Z0-9_-]/g, '');
+  return [path.join(DATA, 'coach-auth-' + safe + '.json'), path.join(DATA, 'coach', safe + '.json')];
+};
 // When a profile last fetched its document (GET /api/data). The document's own `_ts` moves only
 // on a push, so a device that only ever read — a second phone, a profile that trains elsewhere
 // and just looks — showed "last sync never" in the admin dashboard (QA 1.3.9). Kept on the user
@@ -409,7 +413,7 @@ async function sendPush(userId, payload, deviceId) {
   };
   await Promise.all(Array.from({ length: Math.min(PUSH_CONCURRENCY, subs.length) }, worker));
   // Pruning dead subscriptions is bookkeeping, not the send. Most callers do not await this
-  // function at all (the rest-timer setTimeout, the Coach proposal hook), so a ./data that cannot
+  // function at all (the rest-timer setTimeout, the reminder ticks), so a ./data that cannot
   // be written right now — disk full, read-only mount, EIO — would turn the throw into an
   // unhandled rejection and take the process down. The row is already gone from db.subs in
   // memory, so only the copy on disk lags: the next saveDb() that succeeds, from any route,
@@ -510,13 +514,6 @@ function youngProfile(user) {
   const S = user ? readStateCached(user.id) : null;
   return !!S && typeof S === 'object' && S.ageBand === 'young';
 }
-// The comparison (coach/cohort.js) keeps its rows for five minutes and leaves out a profile of 13 to
-// 15, so a save that moves a profile's ageBand drops them and the next look reads the files again. A
-// save that leaves it where it was keeps them, which is what the cache is for. Both writers of a
-// state file call this once the file is down.
-function noteAgeBand(cur, next) {
-  if (cur?.ageBand !== next?.ageBand) invalidateCohort();
-}
 function readStateCached(uid) {
   let st;
   try { st = fs.statSync(stateFile(uid)); } catch { stateCache.delete(uid); return null; }
@@ -560,7 +557,6 @@ function writeStateAs(uid, fn, { skipIf = null } = {}) {
   delete next.active;
   atomicWrite(stateFile(uid), JSON.stringify(next));
   stateCache.delete(uid);
-  noteAgeBand(cur, next);
   if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
   try { integrations.onStateWrite(uid, cur, next); } catch (e) { console.error('integrations onStateWrite', e); }
   return result;
@@ -613,7 +609,6 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   // the old revision until some later write happened to land on a different tick. This is the
   // only writer of a state file in the tree, so evicting here is the whole fix.
   stateCache.delete(uid);
-  noteAgeBand(cur, state);
   // Starts (or stops) the grace clock of every stored file this write stopped (or started)
   // referencing. Bookkeeping only: the state is already saved, so nothing here may turn a
   // successful write into an error.
@@ -642,14 +637,14 @@ function nudgeTick(user, S, now) {
   saveDb();
   sendPush(user.id, nudgePush(S.lang, toneOf(S.reminder), routine, now.date));
 }
-// What the tick needs to know before it reads a whole state: the reminder settings and whether
-// the Coach was agreed to, kept per user against the state file's mtime and size. The state cache
-// above holds at most STATE_CACHE_MAX documents, and the tick walks every subscribed user in the
-// same order, so past that many it missed on every lookup and parsed every state every 10 s: a
-// handful of accounts with multi-megabyte states stalled the instance for everyone. A summary is
-// a few bytes, so there is one for every user, and a full read happens only while one of that
-// user's windows is open and something could still be sent.
-const stateSummaries = new Map(); // uid -> { mtimeMs, size, rem, consent, settled }
+// What the tick needs to know before it reads a whole state: the reminder settings, kept per user
+// against the state file's mtime and size. The state cache above holds at most STATE_CACHE_MAX
+// documents, and the tick walks every subscribed user in the same order, so past that many it
+// missed on every lookup and parsed every state every 10 s: a handful of accounts with
+// multi-megabyte states stalled the instance for everyone. A summary is a few bytes, so there is
+// one for every user, and a full read happens only while one of that user's windows is open and
+// something could still be sent.
+const stateSummaries = new Map(); // uid -> { mtimeMs, size, rem, settled, wrapped, chk, chkSettled }
 function stateSummary(uid) {
   let st;
   try { st = fs.statSync(stateFile(uid)); } catch { stateSummaries.delete(uid); return null; }
@@ -660,7 +655,6 @@ function stateSummary(uid) {
   const sum = {
     mtimeMs: st.mtimeMs, size: st.size,
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
-    consent: !!S?.coach?.consent?.agreedAt,
     settled: '',   // a local date the reminder was found to owe nothing on, for this file
     wrapped: wrappedSummary(S),   // the December push (wrapped.js): a flag, a year, a few years
     chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || r?.tz, time: c.time }; })(),
@@ -1285,6 +1279,15 @@ const tokenActor = row => ({ kind: 'token', id: row.id, name: row.name });
 function logToken(uid, ev, row) {
   try { shareLog.append(uid, { ev, actor: { kind: 'self', id: uid, name: '' }, peer: tokenActor(row), msg: Object.entries(row.scopes || {}).filter(([, v]) => v !== 'off').map(([k, v]) => k + ':' + v).join(' ') }); }
   catch (e) { console.error('share log', e.message); }
+  // Every token made or ended, whichever route did it (Settings, the connector sign-in, the
+  // calendar feed, the upload address, sign out everywhere), also goes into its activity log.
+  try { tokenActivity.record(uid, ev === 'token.create' ? { ev: 'create', token: row, scopes: row.scopes } : { ev: 'revoke', token: row }); }
+  catch (e) { console.error('token activity', e.message); }
+}
+// The label an MCP server sends with a write (X-OpenGym-Tool), for the activity log only.
+const toolOf = req => toolName(req.headers['x-opengym-tool']);
+function noteTokenActivity(t, entry) {
+  try { tokenActivity.record(t.user.id, { token: t.row, ...entry }); } catch (e) { console.error('token activity', e.message); }
 }
 // A look is noted once a day per token and category: the log folds them per day anyway, and a
 // client reads before every tool call.
@@ -1400,8 +1403,8 @@ const nameTaken = (name, exceptId) => {
    looked up as an address first, then as a name, so a profile name that happens to contain an
    "@" still signs in. Wrong passwords count against the account the identifier resolves to, so
    switching between name and address does not reset the pause. The full address is never
-   written to the audit log or the console (maskEmail), is not part of /api/me, the Coach, the
-   MCP bridge or anything shared, and only its owner (GET /api/account/password) and an admin
+   written to the audit log or the console (maskEmail), is not part of /api/me, the MCP
+   bridge or anything shared, and only its owner (GET /api/account/password) and an admin
    (the user list) ever see it. */
 const emailHolder = e => db.users.find(u => hasPassword(u) && u.email === e) || null;
 const emailTaken = (e, exceptId) => db.users.some(u => u.id !== exceptId && (u.email === e || (holdsName(u) && nameKey(u.name) === e)));
@@ -1573,8 +1576,9 @@ async function removeEmail(req, res, user, body) {
 }
 
 // Everything of an account, gone for good: the user record, their passkeys, push subscriptions,
-// device links and live presence, and outside db.json their training history, any Coach
-// credential and their photos and videos. The admin's delete and the account's own both end here.
+// device links and live presence, and outside db.json their training history, anything an older
+// version's AI Coach kept of them, and their photos and videos. The admin's delete and the
+// account's own both end here.
 function removeAccount(u) {
   db.users = db.users.filter(x => x.id !== u.id);
   db.creds = (db.creds || []).filter(c => c.userId !== u.id);
@@ -1583,12 +1587,12 @@ function removeAccount(u) {
   if (db.watchLinks) db.watchLinks = db.watchLinks.filter(l => !(l && l.userId === u.id));
   revokeTokens(db, u.id);
   presence.delete(u.id);
-  // The training history and any Coach credential of theirs, both outside db.json.
+  // The training history, outside db.json, and the files an older version's Coach may have left.
   try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
   try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch */ }
-  try { coachConfig.clearProfileAuth(u.id); } catch { /* nothing stored */ }
-  // The Coach's own record of them: plans waiting for a yes, the job history, the cohort switch.
-  try { coachJobs.removeUser(u.id); } catch (e) { console.error('coach: could not remove the record of', u.id, e.message); }
+  for (const file of legacyCoachFiles(u.id)) {
+    try { fs.unlinkSync(file); } catch { /* none: the usual case, since nothing writes them now */ }
+  }
   // Their photos and videos — the one place a profile's folder under uploads/ is removed.
   try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, e.message); }
   // Activity files sent to their upload address and not collected yet.
@@ -1601,6 +1605,8 @@ function removeAccount(u) {
     shareLog.remove(u.id);
     shareLog.anonymize(members, u.id);
   } catch (e) { console.error('org: could not remove', u.id, e.message); }
+  // What their API tokens did: the log goes with the account (their tokens went above).
+  try { tokenActivity.remove(u.id); } catch (e) { console.error('token activity: could not remove', u.id, e.message); }
   // What they shared with the server stops being shared; copies others took stay theirs.
   try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
   saveDb();
@@ -2571,25 +2577,12 @@ const routes = {
     json(res, result.status, result.body);
   },
 
-  // Public config the login screen needs before anyone is signed in. `coach` is absent unless
-  // the instance has both switched the Coach on and successfully connected a provider — the
-  // single flag every piece of Coach UI hangs off, so an unconfigured instance is byte-for-byte
-  // the app it was before the feature existed.
+  // Public config the login screen needs before anyone is signed in. What only a session may
+  // learn (the community library, integrations, trainers and so on) is added below when there is
+  // one, so an instance reads the same to a stranger as it always did. The two flags first are what
+  // the login screen and the pre-login boot read (invite code field, "continue without account"),
+  // so those stay public.
   'GET /api/config': async (req, res) => {
-    // The Coach block names the provider this instance is wired to — the same fact
-    // /api/coach/disclosure refuses to hand out without a session, and for the same reason: on an
-    // invite-only instance, which model this box talks to is nobody's business who has not been
-    // let in. The two flags above it are what the login screen and the pre-login boot read
-    // (invite code field, "continue without account"), so those stay public.
-    //
-    // Every Coach consumer on the client side already requires a signed-in user before it looks
-    // at this block (lib/coach.js coachAvailable), so nothing that could render loses anything.
-    //
-    // A signed-in caller always gets the key, even on an instance with no Coach, where it is
-    // null. The client caches this answer for the page load and has to know whether the copy it
-    // holds was made for a session: without the key it cannot tell "no Coach here" from "you
-    // were not signed in when you asked", and would re-ask on every sign-in on every instance
-    // that has no Coach. The key's absence is that answer.
     json(res, 200, {
       invite_only: INVITE_ONLY, allow_guest: ALLOW_GUEST,
       // Whether this request came with a session GET /api/me would accept (the same check). The
@@ -2612,10 +2605,9 @@ const routes = {
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
-      ...(readSession(req) ? { coach: coachConfig.publicConfig() } : {}),
       // The community library: only to a session and only with LIBRARY=on.
       ...(LIBRARY.on && readSession(req) ? { shared: publicLibraryConfig(LIBRARY, currentConsent('library')) } : {}),
-      // Which integrations this server offers (only to a session, like the Coach block). Absent
+      // Which integrations this server offers (only to a session, like the library block). Absent
       // with INTEGRATIONS unset, which is how the app knows to show the server cards as off.
       ...(readSession(req) && integrations.publicConfig() ? { integrations: integrations.publicConfig() } : {}),
       // Setup discovery only: this does not probe OFF or assert that it is reachable.
@@ -2919,6 +2911,17 @@ const routes = {
       }
       json(res, 200, { ok: true, revoked: gone.length, tokens: listTokens(db, user) });
     },
+    // What the profile's tokens did (token-activity.js): writes, refused writes, made and revoked.
+    // A session route like the two above, so no token reads it; `id` keeps one token's lines.
+    'GET /api/tokens/activity': async (req, res) => {
+      const user = readSession(req);
+      if (!user) return json(res, 401, { error: 'not signed in' });
+      const q = new URL(req.url, 'http://x').searchParams;
+      const limit = Number.parseInt(q.get('limit') || '50', 10);
+      const before = (q.get('before') || '').slice(0, 64) || undefined;   // the `next` cursor (`<ts>.<id>`), or a time in ms
+      const id = (q.get('id') || '').slice(0, 40) || undefined;
+      json(res, 200, tokenActivity.list(user.id, { id, limit: Number.isInteger(limit) ? limit : 50, before }));
+    },
 
     // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.js): only with the mcp
     // container on. What it hands out is an ordinary scoped token, made on the consent screen.
@@ -2998,7 +3001,8 @@ const routes = {
     // The token's side. Whose profile, and what it may do.
     'GET /api/token/me': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
-      json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null } });
+      // Every category named, `off` included: a token made before a category existed holds it off.
+      json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: cleanTokenScopes(t.row.scopes), exp: t.row.exp || null } });
     },
     // The part of the document the token may read (tokens.js scopedState), with the revision to
     // write back over.
@@ -3032,7 +3036,14 @@ const routes = {
       let merged;
       try { merged = mergeScoped(cur, body.state, t.row.scopes); }
       catch (e) {
-        if (e instanceof ScopeError) { auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name }); return json(res, e.status, { error: e.message, code: e.code }); }
+        if (e instanceof ScopeError) {
+          auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name });
+          if (e.code === 'scope' || e.code === 'bad-setting' || e.code === 'bad-data') noteTokenActivity(t, { ev: 'refused', code: e.code, key: e.key, tool: toolOf(req) });
+          // A setting the schema refused (settings-schema.js), or data its own schema refused
+          // (measurements-schema.js): which key, and why.
+          if (e.code === 'bad-setting' || e.code === 'bad-data') return json(res, 400, { error: e.code, key: e.key, reason: e.message });
+          return json(res, e.status, { error: e.message, code: e.code });
+        }
         throw e;
       }
       if (!merged.touched.length) return json(res, 200, { ok: true, unchanged: true, rev: curRev, ...(cur._wid ? { wid: cur._wid } : {}) });
@@ -3048,6 +3059,10 @@ const routes = {
         for (const cat of merged.touched) {
           try { shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat }); } catch (e) { console.error('share log', e.message); }
         }
+        // How many records a list key held before and after: cheap, and what a person checks first.
+        const counts = {};
+        for (const k of merged.keys) if (Array.isArray(cur[k]) && Array.isArray(next[k])) counts[k] = { before: cur[k].length, after: next[k].length };
+        noteTokenActivity(t, { ev: 'write', tool: toolOf(req), categories: merged.touched, keys: merged.keys, counts });
       }
       json(res, done.status, done.body);
     },
@@ -3061,7 +3076,7 @@ const routes = {
   ...(oidcApi ? oidcApi.routes : {}),
 
   // `rev` is the server's own count of writes to this profile (also stored inside the document as
-  // `_rev`, so every other reader of the file — reminder tick, admin, Coach, MCP — is unaffected).
+  // `_rev`, so every other reader of the file — reminder tick, admin, MCP — is unaffected).
   // A client pushes it back as `baseRev`, and a write over a document it never saw is refused.
   // `_unstamped` is the server's note of what it stamped for an older app's last push
   // (sync-stamps.js ownRecord), `_prior` what each field held before (notePrior): read back only
@@ -3540,12 +3555,6 @@ const routes = {
     json(res, 200, { ok: true });
   },
 
-  /* ---------- AI Coach ---------- */
-  // Routes live in coach/routes.js and are handed the helpers above rather than importing
-  // them: they are closures over db and SECRET, and passing them in keeps that module free of
-  // a cycle. Every one of them is inert while the feature is unconfigured.
-  ...coachRoutes({ json, readBody, readSession, requireAdmin }),
-
   /* ---------- integrations ---------- */
   // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
   // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
@@ -3572,24 +3581,7 @@ const routes = {
   ...(MEDIA_ON ? mediaRoutes : {})
 };
 
-/* ---------- Coach: boot recovery, notifications, scheduled reviews ---------- */
-// A job that was running when the process died is not coming back; say so rather than leaving
-// a spinner that never resolves.
-coachJobs.recoverOnBoot();
-// A ready proposal is the one Coach event worth a notification. Failures and "nothing to
-// change" stay silent on purpose (FR-38/E4).
-coachJobs.setProposalHook((uid, pending) => {
-  const n = (pending?.changes || []).length;
-  if (!n) return;
-  sendPush(uid, {
-    title: 'Your Coach has been reading',
-    body: n === 1 ? '1 suggestion after this week' : `${n} suggestions after this week`,
-    tag: 'coach-proposal', url: '#/coach'
-  });
-});
 integrations.start();
-startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent });
-startWarmup();
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the
 // sake of one: a video uploaded over a slow uplink. Every other request keeps node's old five
@@ -3818,6 +3810,7 @@ process.once('SIGTERM', () => {
   });
   server.close(async () => {
     await adminClosed;
+    try { tokenActivity.flush(); } catch (e) { console.error('token activity', e.message); }   // folded refusal counts not yet saved
     process.exit(0);
   });
   server.closeIdleConnections();

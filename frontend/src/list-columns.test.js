@@ -78,7 +78,7 @@ const page = cls => ({ classes: [cls] })
 const modal = { id: 'modal-root' }
 
 describe('lists on a computer', () => {
-  it('stay one column on a .narrow page (Home, Workout, Settings, Admin, CheckIn, the coach pages)', () => {
+  it('stay one column on a .narrow page (Home, Workout, Settings, Admin, CheckIn)', () => {
     expect(displayOf(['list'], [app, page('narrow')])).toBe('flex')
     // a list inside a card on the page, not a direct child of it
     expect(displayOf(['list'], [app, page('narrow'), page('card')])).toBe('flex')

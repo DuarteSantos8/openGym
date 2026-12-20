@@ -69,15 +69,16 @@ jobs:
               - 'frontend/playwright.config.*'
               - 'frontend/vite.config.js'
               - 'frontend/package*.json'
-              # The phone build and the Coach import the api's shared core.
-              - 'api/coach/core/**'
-              - 'api/coach/prompts/**'
+              # The web build imports the api's domain code.
+              - 'api/domain/**'
               - 'api/sync-stamps.js'
               - 'api/nudge-copy.js'
               - 'api/server.js'
+              # src/store/settings-schema.test.js checks the token settings schema against DEF.
+              - 'api/settings-schema.js'
               - 'api/test/fixtures/**'
               - 'catalogue/**'
-              - 'scripts/build-coach-*.mjs'
+              - 'scripts/build-domain-assets.mjs'
               - 'web/Dockerfile'
             api:
               - '.github/workflows/test.yml'
@@ -95,7 +96,6 @@ jobs:
               - 'docs/next/CLOUD-SERVER.md'
               - 'docs/superpowers/evidence/EP-05/fixtures/**'
               - 'frontend/vercel.json'
-              - 'frontend/src/views/CoachIntake.jsx'
               - 'helm/**'
               - 'kubernetes/**'
               - 'render.yaml'
@@ -104,10 +104,10 @@ jobs:
               - 'website/api.html'
               - 'scripts/build-api-docs.mjs'
               - 'website/*.html'
-              - 'scripts/build-coach-*.mjs'
+              - 'scripts/build-domain-assets.mjs'
               - 'catalogue/**'
               - 'scripts/catalogue/entries.mjs'
-              # The plan generator's pool (build-coach-assets.mjs) reads the form guides and levels.
+              # The plan generator's pool (build-domain-assets.mjs) reads the form guides and levels.
               - 'frontend/src/content/exercise-guides.js'
               - 'frontend/src/content/exercise-levels.js'
               - 'frontend/src/lib/**'
@@ -132,7 +132,7 @@ jobs:
               - 'mcp/**'
               - 'frontend/src/lib/**'
               # draft_plan runs the plan generator (and planner.js imports it).
-              - 'api/coach/core/**'
+              - 'api/domain/**'
               # The HTTP and log_workout end-to-end tests drive the real api/server.js.
               - 'api/*.js'
             images:
@@ -140,7 +140,7 @@ jobs:
               - 'api/Dockerfile'
               - 'api/package*.json'
               - 'api/*.js'
-              - 'api/coach/**'
+              - 'api/domain/**'
               - 'web/**'
               - 'frontend/package*.json'
               - 'frontend/vite.config.js'
@@ -184,8 +184,8 @@ jobs:
               - 'website/routines/**'
               - 'website/index.html'
               - 'catalogue/exercises/**'
-              - 'api/coach/core/starter-plans.js'
-              - 'api/coach/core/routine-library.js'
+              - 'api/domain/starter-plans.js'
+              - 'api/domain/routine-library.js'
 
   frontend:
     needs: changes
@@ -329,7 +329,7 @@ jobs:
             api/package-lock.json
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: frontend
-      - run: npm ci --omit=optional --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
         working-directory: api
       - name: Web build
         run: npm run build
@@ -370,9 +370,7 @@ jobs:
           cache-dependency-path: |
             api/package-lock.json
             package-lock.json
-      # The Coach tests drive the in-repo fixture provider and a local mock of the Chat
-      # Completions shape: no AI account, no network. The Agent SDK is optional and stays out.
-      - run: npm ci --omit=optional --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
         working-directory: api
       - name: API tests
         working-directory: api
@@ -384,18 +382,19 @@ jobs:
           --test-reporter=lcov --test-reporter-destination=lcov.info
           --test-reporter=junit --test-reporter-destination=junit.xml
           test/*.test.js
-      # The api's copy of the exercise catalogue is generated and committed. A dataset change
-      # that forgets to regenerate it would surface as "the Coach can't find that exercise".
-      - name: Generated Coach assets are current
-        run: node scripts/build-coach-assets.mjs --check
+      # The api's copy of the exercise catalogue and the plan generator's pool are generated and
+      # committed. A dataset change that forgets to regenerate them would surface as "that exercise
+      # is not in the library" on the server.
+      - name: Generated domain assets are current
+        run: node scripts/build-domain-assets.mjs --check
       # website/api.html is generated from api/openapi.yaml and committed. Same reason.
       - run: npm ci --no-audit --no-fund
       - name: Generated API docs are current
         run: node scripts/build-api-docs.mjs --check
-      - name: Coach core loads in plain node
+      - name: Domain code loads in plain node
         run: node api/scripts/check-core-loadable.mjs
-      # docs/acceptance/ironvane-capabilities.json is generated from the route, module, openapi,
-      # MCP and Coach registries and committed; this fails when it is stale or names a route,
+      # docs/acceptance/ironvane-capabilities.json is generated from the route, module, openapi
+      # and MCP registries and committed; this fails when it is stale or names a route,
       # module, operation, tool or test file that no longer exists. The generator loads
       # mcp/src/server.js for its tool list, and main-guard.test.mjs starts the mcp http server:
       # both need the mcp dependencies (same install as the mcp job). Without them the generator
@@ -445,7 +444,7 @@ jobs:
       # log_workout's end-to-end test drives the real api/server.js, so the api's own
       # dependencies are here too (same install as the api job). Without them that test fails
       # under CI rather than skipping, so a green run means it ran.
-      - run: npm ci --no-audit --no-fund --omit=optional
+      - run: npm ci --no-audit --no-fund
         working-directory: api
       - name: MCP tests
         working-directory: mcp
@@ -530,8 +529,8 @@ jobs:
       - name: Routines tests (validator, build, filters, submit service)
         run: node --test scripts/routines/routines.test.mjs
 
-  # Builds *and runs* the api image targets and the web image. Building alone would not have
-  # caught the api image shipping without coach/: that image built perfectly and exited on boot.
+  # Builds *and runs* the api, web and mcp images. Building alone would not have caught an api image
+  # shipping without a folder server.js imports: that image built perfectly and exited on boot.
   images:
     needs: changes
     if: needs.changes.outputs.images == 'true'
@@ -553,16 +552,6 @@ jobs:
           tags: opengym-api:default
           cache-from: type=gha,scope=ci-api
           cache-to: type=gha,mode=max,scope=ci-api
-      - name: api, coach target
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          pull: true
-          context: ./api
-          target: coach
-          load: true
-          tags: opengym-api:coach
-          cache-from: type=gha,scope=ci-api-coach
-          cache-to: type=gha,mode=max,scope=ci-api-coach
       # No target, exactly like docker-publish.yml: what that workflow ships is whatever stage
       # is last, and that untargeted image is what every self-hoster pulls as :latest.
       - name: api, as published
@@ -596,7 +585,7 @@ jobs:
       - name: the image published as :latest has no AI runtime either
         run: |
           docker run --rm opengym-api:published node -e \
-            'import("@anthropic-ai/claude-agent-sdk").then(()=>{console.error("AI runtime present in the published image -- the last Dockerfile stage is no longer the runtime-free one");process.exit(1)},()=>process.exit(0))'
+            'import("@anthropic-ai/claude-agent-sdk").then(()=>{console.error("AI runtime present in the published image");process.exit(1)},()=>process.exit(0))'
           ! docker run --rm opengym-api:published codex --version
           ! docker run --rm opengym-api:published bwrap --version
 
@@ -644,33 +633,10 @@ jobs:
           curl -sS -D - -o /dev/null http://localhost:8080/mcp/health | grep -qi '^x-content-type-options: nosniff'
           docker rm -f web api-default mcp
 
-      - name: the coach image carries a runnable Agent SDK
-        run: |
-          docker run --rm opengym-api:coach node --input-type=module -e '
-            const { adapterFor } = await import("./coach/adapters/index.js");
-            const r = await adapterFor("claude").check();
-            if (!r.ok) { console.error(r.error); process.exit(1); }
-            console.log(r.version);
-          '
-
-      - name: the coach image carries the Codex runtime and its sandbox
-        run: |
-          docker run --rm opengym-api:coach codex --version
-          docker run --rm opengym-api:coach bwrap --version
-          # Owned by the user jobs drop to, and 0700: a credential cache readable by anything
-          # else in the container would undo the point of dropping privileges at all.
-          test "$(docker run --rm opengym-api:coach stat -c '%U %a' /coach-auth)" = "coach 700"
-
       - name: neither Codex nor its sandbox is in the default image
         run: |
           ! docker run --rm opengym-api:default codex --version 2>/dev/null
           ! docker run --rm opengym-api:default bwrap --version 2>/dev/null
-
-      - name: the privilege drop can actually be performed in the image
-        run: |
-          # canDropPrivileges() fails closed, so a missing `coach` user disables every job,
-          # including the fixture provider.
-          docker run --rm opengym-api:default id coach
 
   # contrib/node-red: the importable webhook receiver. Its signature check against openGym's own
   # signer, the flow JSON against verify.js, and the flow on a real Node-RED (pinned in

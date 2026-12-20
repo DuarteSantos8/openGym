@@ -60,12 +60,10 @@ test('cloud signed-in user saves during a network interruption, syncs on reconne
     expect((await initial.json()).state?.workouts ?? [], 'a newly linked profile starts with no workouts').toEqual([])
   }
 
-  // Turn AI Coach off
+  // Settings -> Modules has no AI Coach switch: the app has no AI Coach
   await page.evaluate(() => { location.hash = '#/settings/modules' })
-  const coachSwitch = page.getByRole('switch', { name: 'AI Coach' })
-  await expect(coachSwitch).toBeChecked()
-  await coachSwitch.click()
-  await expect(coachSwitch).not.toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Integrations' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'AI Coach' })).toHaveCount(0)
 
   // 2. Pick starter plan, start workout, log real sets and save
   await page.evaluate(() => { location.hash = '#/home' })

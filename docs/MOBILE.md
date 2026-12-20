@@ -29,7 +29,6 @@ These work on every screen:
 - statistics, body weight, measurements and progress photos;
 - the exercise library and its animations;
 - backups to a file, CSV export and import, and the WebDAV backup;
-- the Coach, where your server has it switched on;
 - webhooks, Strava, the calendar feed, API tokens and MCP.
 
 ## What the phone apps did that the web does differently

@@ -23,9 +23,9 @@
 import { nutritionDays } from './nutrition/diary.js'
 import { MEALS, LEGACY_NUTRIENTS as NUTRIENTS, NUTRIENTS as CANONICAL,
   LEGACY_LIMIT as LIMIT, legacyNumber as num, legacyFoodProblem as foodEntryProblem, readLegacyFood as readFood,
-  nutritionValues, nutritionTotals } from '../../../api/coach/core/nutrition-read.js'
+  nutritionValues, nutritionTotals } from '../../../api/domain/nutrition-read.js'
 export { MEALS, LEGACY_NUTRIENTS as NUTRIENTS, LEGACY_AMOUNT_MAX as AMOUNT_MAX,
-  legacyFoodProblem as foodEntryProblem, readLegacyFood as readFood } from '../../../api/coach/core/nutrition-read.js'
+  legacyFoodProblem as foodEntryProblem, readLegacyFood as readFood } from '../../../api/domain/nutrition-read.js'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '')

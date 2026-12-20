@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+// Settings → "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
+// already pay for, by adding openGym to that app as a connector (lib/assistants.js says why it is
+// this and not a sign-in to the subscription). One screen: the address to paste, three cards with
+// three steps each, a live "Connected via Claude" once the assistant has used its token, and the
+// connected assistants with a way to cut them off. Where no assistant could reach this openGym
+// (a phone on its own, connectors off, an address only the home network knows) it says so plainly
+// and points at what makes it work: a server of your own.
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -11,6 +18,7 @@ import { confirmSheet } from '../sheets.jsx'
 import { DEMO } from '../lib/demo.js'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
+import TokenActivity from '../components/TokenActivity.jsx'
 
 const open = url => window.open(url, '_blank', 'noopener')
 const POLL_MS = 5000
@@ -136,9 +144,13 @@ export default function Assistants() {
       <Section title={t('Connected assistants')} footer={connected.length ? t('Each one sees and changes only what you allowed when it signed in.') : t('None yet. The steps above take about a minute.')}>
         {connected.map(tok => {
           const a = assistantById(tok.connector.assistant)
-          return <Row key={tok.id} icon="chat" iconTint={a?.tint || 'var(--grey)'} title={a?.name || tok.connector.client || tok.name}
-            subtitle={[tokenLine(tok.scopes), tok.used ? t('Used {0}', fmtAgo(tok.used)) : t('Never used')].join(' · ')}
-            value={t('Disconnect')} accessory="none" onClick={() => revoke(tok)} />
+          // Disconnect stays on the row; what the assistant did lately opens right under it.
+          return <Fragment key={tok.id}>
+            <Row icon="chat" iconTint={a?.tint || 'var(--grey)'} title={a?.name || tok.connector.client || tok.name}
+              subtitle={[tokenLine(tok.scopes), tok.used ? t('Used {0}', fmtAgo(tok.used)) : t('Never used')].join(' · ')}
+              value={t('Disconnect')} accessory="none" onClick={() => revoke(tok)} />
+            <TokenActivity id={tok.id} collapsible />
+          </Fragment>
         })}
       </Section>
       <p className="sect-f">{t('How it works and what each app needs:')} <a href={MCP_REMOTE_DOCS} target="_blank" rel="noopener noreferrer">docs/MCP_REMOTE.md</a></p>
@@ -150,7 +162,6 @@ function Unavailable({ user, config, nav }) {
   const why = !user
     ? t('Sign in to openGym to connect a supported assistant.')
     : config == null ? t('Loading…') : t('Connectors are off on this server.')
-  const setup = () => nav('/coach')
   return <>
     <div className="as-none">
       <Icon name="info" />
@@ -162,10 +173,6 @@ function Unavailable({ user, config, nav }) {
         </Button>}
       </div>
     </div>
-    <Section title={t('AI Coach')}>
-      <Row icon="sparkles" iconTint="var(--indigo)" title={t('Sign in with OpenRouter')} subtitle={t('One sign-in for Claude, GPT, Gemini and more')} accessory="chevron" onClick={setup} />
-      <Row icon="key" iconTint="var(--orange)" title={t('Use an API key')} accessory="chevron" onClick={setup} />
-    </Section>
   </>
 }
 

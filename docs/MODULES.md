@@ -24,10 +24,9 @@ cannot be switched off.
 | **Gym check-in** | The check-in card on Home, the check-in screen with your membership codes, NFC stickers. Your cards stay. Before 1.4.4 this had its own switch in Look & Home, which still counts until you set the module. |
 | **Body picker** | Ironvane. The "Tap where you want to get stronger" card on Home: the drawn body, or your own front and back photo, with a chip per area; Show exercises opens Explore muscles on the picked areas (any of them), Build a session the session builder. The photos and the picks are kept in this browser only (IndexedDB `ironvane-body`, localStorage `iv_body_focus`): never sent to the server, synced or put in an export. Reset everything, every sign-out and another account signing in on this browser delete them. The pose model runs on the device once, when a photo is added. Off hides the card; the photos and picks stay for when it is back on. In every preset. |
 | **Body** | The body weight card on Home, the Body part of Stats (weight chart, goal, measurements, progress photos) and its Weight 30d figure, the weigh-in before a workout, the measurements and photos screens, the body weight settings. |
-| **Nutrition diary** | Off by default. A Home tile and a link in Modules → Body and health open the local food diary. Log food per day and meal, reuse earlier foods, edit totals, delete and undo. Unknown nutrients remain unknown. Turning it off hides the route and links without deleting entries. Optional [Open Food Facts barcode lookup](INTEGRATIONS.md#open-food-facts-barcode-previews-food_lookup) is available to signed-in users when the operator enables FOOD_LOOKUP and the Nutrition choice has synced. Lookup previews; Save creates an entry with its original source snapshot. Manual logging remains available offline. No new Coach or MCP diary access is added. |
+| **Nutrition diary** | Off by default. A Home tile and a link in Modules → Body and health open the local food diary. Log food per day and meal, reuse earlier foods, edit totals, delete and undo. Unknown nutrients remain unknown. Turning it off hides the route and links without deleting entries. Optional [Open Food Facts barcode lookup](INTEGRATIONS.md#open-food-facts-barcode-previews-food_lookup) is available to signed-in users when the operator enables FOOD_LOOKUP and the Nutrition choice has synced. Lookup previews; Save creates an entry with its original source snapshot. Manual logging remains available offline. No new MCP diary access is added. |
 | **Health** | The daily check-in (its row in Settings → Workout and its card in Stats) and recovery tips on Home. |
 | **Motivation** | The streak card on Home and in Stats, monthly challenges and the trophy shelf, the week and month recap, Your year (its Home card, its Stats rows and its December notification), Share as image. With it off, Weekly sets on Home gets a small card of its own. |
-| **AI Coach** | The Coach button on Plan, Ask the Coach in a workout, the Coach screens, its Settings row and Integrations card, scheduled reviews. |
 | **Integrations** | The Webhooks and MCP server cards and search hits. Webhooks pause (see below). Imports and the CSV export are core and stay. |
 | **Seasonal themes** | Halloween, Christmas and the advent calendar, their colours and decorations, the Seasonal themes page. |
 | **IronVane Forge** | Off by default. The Forge: a guided tour of the gym on Home, the `#/forge` explorer and its stations, and the link to the public tour page. It keeps nothing in your profile: the station you were on and the motion preference live in this browser only. With it off the Forge route falls back to Home. The public tour page (`/forge/index.html`) is a static page in the build and stays reachable by its address whatever the switch says. |
@@ -61,20 +60,17 @@ A module that is connected to something asks once before it goes off and says wh
 
 - **Integrations**: your webhooks stop sending. They stay set up; events that happen while it's off
   are not sent later.
-- **AI Coach**: scheduled reviews pause, on your server and on a phone with its own key. Your setup
-  and chats stay.
 
 ## Sync
 
 The modules are a setting of your profile and sync between your devices like other settings, one
 module at a time: Body off on the phone and Seasonal themes off on the laptop both hold.
 
-## The Coach and the MCP server
+## The MCP server
 
-Modules are about what the app shows. The data is the same either way, so the AI Coach (when its
-module is on) and the MCP server keep reading everything they read before, body weight included
-when Body is off. That is a deliberate choice: hiding a part of the screen should not change the
-advice you get or what your own assistant can answer.
+Modules are about what the app shows. The data is the same either way, so the MCP server keeps
+reading everything it read before, body weight included when Body is off. That is a deliberate
+choice: hiding a part of the screen should not change what your own assistant can answer.
 
 ## For developers
 
@@ -83,15 +79,15 @@ advice you get or what your own assistant can answer.
   are in `lib/modules-copy.js`, inside `t()` so the string checks see them.
 - `S.modules` is `{ [id]: boolean }` with only the choices made; a missing key is on except for
   modules declared `optIn: true`, which default off. It is a
-  per-key field in `lib/sync-merge.js` and `api/sync-stamps.js` (`PER_KEY`).
+  per-key field in `lib/sync-merge.js` and `api/sync-stamps.js` (`PER_KEY`). A module id the app no
+  longer has (`coach`, the removed AI Coach) can still sit in an older profile's `S.modules`: nothing
+  reads it.
 - Central gates rather than checks in every view where a helper already decides: `effortOf`
   (history.js), `warmupAutoOf` (warmup-ramp.js), `activeSeason` (seasonal.js), `challengesOn`,
-  `recapOn`, Wrapped `notifyOn`, the Coach gate and
-  schedule, `directory()` in lib/integrations.js, and the settings index (`mod` on `PAGES` and
-  `SEARCH` entries in views/settings-pages.js).
-- The server reads `S.modules` for the Wrapped push (`api/wrapped.js`), scheduled Coach
-  reviews (`api/coach/core/due.js`), the webhook hub (`api/integrations/index.js`), and food lookup
-  (`api/server.js` / `api/food-lookup.js`). Food lookup requires the stored choice
+  `recapOn`, Wrapped `notifyOn`, `directory()` in lib/integrations.js, and the settings index
+  (`mod` on `PAGES` and `SEARCH` entries in views/settings-pages.js).
+- The server reads `S.modules` for the Wrapped push (`api/wrapped.js`), the webhook hub
+  (`api/integrations/index.js`), and food lookup (`api/server.js` / `api/food-lookup.js`). Food lookup requires the stored choice
   `modules.nutrition === true`, alongside authentication and the operator's FOOD_LOOKUP switch.
 - A new module: add it to `MODULES` (and to a preset), its words to `modules-copy.js` and every
   locale, its `MODULE_KW` search words, then gate its surfaces with `isOn`.

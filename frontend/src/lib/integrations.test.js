@@ -11,7 +11,7 @@ describe('the directory', () => {
     expect(cardState('health-connect', web)).toBeNull()
     expect(cardState('webhook', web)).toEqual({ status: 'server', action: null })
     expect(cardState('mcp', web)).toEqual({ status: 'server', action: null })
-    expect(ids(web)).not.toContain('coach')   // the server's Coach, not offered here
+    expect(ids(web)).not.toContain('coach')   // the AI Coach is gone; no card for it
     expect(directory(web).map(c => c.id)).toEqual(['training', 'backup', 'automation', 'ai', 'sister'])
   })
 

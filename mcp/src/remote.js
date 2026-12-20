@@ -13,7 +13,7 @@ const err = (code, message) => Object.assign(new Error(message), { code })
 export function createRemoteProfile(cfg, { fetchImpl } = {}) {
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
-  let user = null, scopes = null, state, rev = null, wid = null
+  let user = null, scopes = null, access = null, state, rev = null, wid = null
   return {
     get scoped() { return isScoped(cfg.token) },
     /** Whose profile and what the token may do; asked once, then kept, unless `fresh` (the HTTP
@@ -25,6 +25,9 @@ export function createRemoteProfile(cfg, { fetchImpl } = {}) {
       if (!u || typeof u.id !== 'string') throw err('EAPI', `the openGym server did not say whose token this is (GET ${paths.me})`)
       user = { id: u.id, name: typeof u.name === 'string' ? u.name : '' }
       scopes = r.body?.token?.scopes || null
+      // The token's own name and end, for get_access (a paired session has neither).
+      const tk = r.body?.token
+      access = tk ? { name: typeof tk.name === 'string' ? tk.name : '', exp: typeof tk.exp === 'number' ? tk.exp : null } : null
       return { user, scopes }
     },
     async refresh() {
@@ -40,7 +43,7 @@ export function createRemoteProfile(cfg, { fetchImpl } = {}) {
     },
     /** What withProfile() takes. A copy each time: the tools may shape what they read. */
     snapshot() {
-      return { state: state ? structuredClone(state) : null, user, scopes, api: cfg, invalidate: () => { rev = null } }
+      return { state: state ? structuredClone(state) : null, user, scopes, access, api: cfg, invalidate: () => { rev = null } }
     },
     invalidate() { rev = null },
   }

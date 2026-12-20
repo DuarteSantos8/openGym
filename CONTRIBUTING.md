@@ -8,8 +8,8 @@ to keep it that way: easy to read, easy to self-host.
 ```
 frontend/  React + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
            One web app for every screen; there are no native shells (docs/MOBILE.md).
-api/       Backend: server.js on plain node:http, three dependencies (@simplewebauthn/server,
-           web-push, undici). coach/ is the optional AI coach; openapi.yaml documents every route.
+api/       Backend: server.js on plain node:http, two dependencies (@simplewebauthn/server,
+           web-push). domain/ is the code the app shares with the server; openapi.yaml documents every route.
 web/       Multi-stage Dockerfile (builds the frontend, serves it with nginx) and the nginx template.
 mcp/       Optional read-only MCP server for LLM clients (Claude Desktop, Cursor, ...). Not in the
            Docker build; it only runs when a client spawns it. See mcp/README.md.

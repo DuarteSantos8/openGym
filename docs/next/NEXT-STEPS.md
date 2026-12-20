@@ -267,6 +267,22 @@ Draft review: [PR #286](https://github.com/sorensadrgit-art/openGym/pull/286), m
 above). At that time repository-level GitHub Actions was disabled: both Tests and Windows web
 acceptance dispatches returned HTTP 422 (`Actions has been disabled for this repository.`). That is
 resolved: Actions works again.
+### 2026-12-14: the AI Coach was removed (newest; read first)
+
+The fork removed the AI Coach ([ADR 0018](adr/0018-remove-ai-coach.md)): `api/coach/`, its 22 routes,
+its job runner and prompts, the provider runtimes of the `coach` image target, and the `COACH_*`
+settings. The code that was not AI moved to `api/domain/`. Assistants now connect through the MCP
+server with scoped tokens. Every other mention of the Coach in this file, and in the other dated
+documents in this folder, is the record of what was built and checked while it existed.
+
+The same branch gave the MCP server full, revocable access: a `settings` token category (see,
+change) checked against `api/settings-schema.js`, a Full access choice in Settings > API tokens
+and on the connector consent page, a per-token activity log (`GET /api/tokens/activity`, shown
+as Recent activity), and the tools `get_settings`, `update_settings`, `list_modules`,
+`set_module`, `get_access` plus four resources ([API_TOKENS.md](../API_TOKENS.md),
+[MCP_WINDOWS.md](../MCP_WINDOWS.md)). Open: server-side schema checks for
+paired-session writes, a live test with Claude Desktop and ChatGPT, and the owner's call on
+narrowing the CSP `connect-src` that was opened for the Coach.
 
 ### 2026-12-13: IronVane functional freeze
 

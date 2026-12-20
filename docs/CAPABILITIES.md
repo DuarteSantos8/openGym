@@ -9,6 +9,7 @@ which was written before rounds 1 to 3 of the feature roadmap were built.
 | Written | 2026-12-09 |
 | Updated | 2026-12-15: sections 2.1, 2.7, 2.9, 2.11, 2.22 and 4a for the completion work (favourites and recipes, water in mL or US fl oz, a gear session counted once when at least half of the shorter of a watch activity and a workout lies inside the other, the admin invite tests, recovery on Windows, the Settings screen). The code reached `main` with PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290 (merge commit `9c8c98c9a`) and PR #291 (merge commit `bae13fe3b`), the last two merged on 2026-12-16. `main` is at `bae13fe3b` and nothing is deployed; the results of the runs on it are in the [readiness record](acceptance/RELEASE-READINESS-2026-12-15.md). The test counts in 2.21 and the appendix are from the original run and were not redone |
 | Commit | `6f9895d3c` for the capability map; section 4 and the appendix updated after the two wrap-up rounds on the same branch (PR #244) |
+| Updated | 2026-12-14: the AI Coach was removed ([ADR 0018](next/adr/0018-remove-ai-coach.md)), so sections 2.12, 2.19, 2.20, 3 and 4 no longer list it. The dated fix records in section 4 and the document-drift list in section 6 keep their original wording. |
 | Method | Every capability below was looked up in the code at that commit; the file named is where it lives. Counts come from commands run on that tree (listed in the appendix). Where a doc claims something the code does not show, section 6 says so. |
 | Not looked at | The hosted deployment, real phones, browsers other than Chromium, the exercise media themselves (they are never opened or fed to an AI tool). A headless Chromium check of the round 3 screens against a local API is in [next/evidence/2026-12-09-round3-browser-acceptance.md](next/evidence/2026-12-09-round3-browser-acceptance.md). |
 
@@ -34,7 +35,7 @@ openGym is a gym and body-weight tracker you host yourself. A server is two cont
 (plain Node, `api/server.js`) and `web` (nginx serving the React app and proxying `/api`), plus a
 `./data` folder the owner keeps: every profile is a JSON file in that folder, written
 temp-then-rename (`api/durable.js`). There is no third-party account, no telemetry and no
-third-party runtime call in the default build; optional pieces (the AI Coach, the MCP server,
+third-party runtime call in the default build; optional pieces (the MCP server,
 webhooks, Strava, the food lookup) only talk to the outside when the server's owner switches them
 on. The same web app runs on desktop, Android, iPhone and iPad and installs as a PWA; there are
 no native shells any more ([ADR 0016](next/adr/0016-universal-web-app.md)). Without an account it
@@ -68,7 +69,7 @@ build.
 | Sign out everywhere; sessions last `SESSION_DAYS` | `api/server.js` (signed session cookie, HMAC with `DATA_DIR/secret`) | Built |
 | Delete my account and all its data | `components/DeleteAccount.jsx`, `api/server.js` | Built |
 | Invite-only sign-up with invite codes | `api/server.js` (invites in `db.json`) | Off by default (`INVITE_ONLY`) |
-| Admin dashboard: profiles, invites, activity log, password resets, the Coach's setup, the community library | `views/Admin.jsx`, `views/AdminCoach.jsx`, `views/AdminCommunity.jsx`, `api/server.js` (`/api/admin/*`) | Built; needs `ADMIN_UIDS` or `FIRST_USER_ADMIN` |
+| Admin dashboard: profiles, invites, activity log, password resets, the community library | `views/Admin.jsx`, `views/AdminCommunity.jsx`, `api/server.js` (`/api/admin/*`) | Built; needs `ADMIN_UIDS` or `FIRST_USER_ADMIN` |
 | Activity log of sign-ins and admin actions | `api/server.js` (`AUDIT_*`) | Built (on by default; `AUDIT_IP=off` by default) |
 | Gyms, gym leads and trainers: a trainer sees and plans for members who agreed, sends notices and photos | `api/trainers/` (routes, permissions in `api/permissions.js`), `views/Trainer.jsx`, `views/MyTrainer.jsx`, `components/TrainerMember.jsx`, `docs/TRAINERS.md` | Off by default (`TRAINERS`) |
 | Admins see members' training data again | `views/Admin.jsx` | Off by default (`ADMIN_DATA_VIEW`) |
@@ -108,20 +109,20 @@ build.
 | Edit routines: folders, favourites, colours, archive, copy, drag to reorder | `views/RoutineEdit.jsx`, `lib/routine-folders.js`, `lib/routine-favs.js` | Built |
 | Progression rules per routine or per exercise: 13 rules plus off (linear, Greyskull, double, steady double, triple, undulating, wave, density, skill ladder, total reps, stages, add time, add distance) | `lib/progression.js` (`POLICIES`), `lib/progression-copy.js` (why each number), `components/ProgressionLab.jsx` | Built |
 | Wave (percentage of a training max, 5/3/1 style) (O12) | `lib/progression.js` (`wave`) | Built |
-| GZCLP-style stages (N14), sum of reps (N9), distance steps in metres or yards (N18) | `lib/progression.js` (`stages`, `sum`, `distance`), `lib/distance.js` | Built (the Coach's prompt describes stages; it does not yet describe `ladder` and `distance`) |
+| GZCLP-style stages (N14), sum of reps (N9), distance steps in metres or yards (N18) | `lib/progression.js` (`stages`, `sum`, `distance`), `lib/distance.js` | Built |
 | See the next four sessions a rule would give (N10) | `lib/rule-preview.js` | Built (reps-based work only) |
 | RPE ceiling: a raise is held when the last top set was too hard (O1) | `lib/progression.js` (`rpeCap`), `lib/session-start.js` | Built, off by default (D3) |
 | A weight beside a programme's RPE target ("aim for RPE 8, about 95 kg") (N1) | `lib/onerm.js` (`rpePct`), `lib/programmes.js` (`rpeWeight`) | Built |
-| Programmes: weeks with %1RM or RPE per week, deloads, repeat with a bump; move on by calendar (default) or by sessions done; "Repeat this week" (R7) | `lib/programmes.js`, `views/Programmes.jsx`, `api/coach/core/programme-week.js` (copy, parity test) | Built |
+| Programmes: weeks with %1RM or RPE per week, deloads, repeat with a bump; move on by calendar (default) or by sessions done; "Repeat this week" (R7) | `lib/programmes.js`, `views/Programmes.jsx`, `api/domain/programme-week.js` (copy, parity test) | Built |
 | Planned deload every N weeks | `lib/deload-cycle.js`, `components/DeloadCard.jsx` | Built |
 | Weekly sets per muscle against ranges; optionally hard sets only (O5) | `lib/muscle-targets.js` (`hardSetsOnly`), `lib/weekly-sets.js`, `components/WeeklySets.jsx`, `components/RoutineWeeklySets.jsx` | Built (hard sets off by default, D3) |
 | Routine variants A to D (N21) | `lib/routine-variants.js`, `views/RoutineEdit.jsx`, `components/StartSheets.jsx` | Built (plan files, links and the printout carry variant A only) |
 | Choose which session edits go back into the routine (N8); "3 × 5+" notation for a last set to failure (N7) | `lib/routines.js` (`routineChangesFromEntry`), `lib/history.js` (`setsRepsText`) | Built |
-| Four starter plans and four "away" plans (eight entries in `STARTER_PLANS`); "Find my plan" from goal, days, minutes, equipment and experience (rule-based generator, O7) | `api/coach/core/starter-plans.js` (`STARTER_PLANS`: ppl, upper-lower, full-body, 5x5, home-bw, dumbbells, bands, hotel; `AWAY_PLANS`), `api/coach/core/plan-generator.js`, `lib/planner.js`, `views/Onboarding.jsx` (`/start`) | Built |
+| Four starter plans and four "away" plans (eight entries in `STARTER_PLANS`); "Find my plan" from goal, days, minutes, equipment and experience (rule-based generator, O7) | `api/domain/starter-plans.js` (`STARTER_PLANS`: ppl, upper-lower, full-body, 5x5, home-bw, dumbbells, bands, hotel; `AWAY_PLANS`), `api/domain/plan-generator.js`, `lib/planner.js`, `views/Onboarding.jsx` (`/start`) | Built |
 | "Compose for me": fill an interval or circuit block from a pool (O14) | `components/IntervalComposer.jsx`, `lib/interval-pool.js` | Built |
 | Combine routines in one session; save a logged workout as a routine | `lib/session-merge.js`, `components/RoutineFromWorkout.jsx` | Built |
 | Share a plan as a file, link or QR, with custom exercises carried along (N20); print it as a PDF with pictures | `lib/plan-share.js`, `lib/routine-link.js`, `components/RoutineShare.jsx`, `components/PrintPlanSheet.jsx` | Built |
-| Routine library the Coach can suggest and import; the public routines site | `api/coach/core/routine-library.js`, `lib/routine-library.js`, `routines/`, `scripts/routines/`, `docs/ROUTINES_LIBRARY.md` | Built |
+| Routine library the app can search and import from; the public routines site | `api/domain/routine-library.js`, `lib/routine-library.js`, `routines/`, `scripts/routines/`, `docs/ROUTINES_LIBRARY.md` | Built |
 | Community library on one's own server (shared exercises, photos, sounds, with moderation) | `api/library/`, `views/Community.jsx`, `views/AdminCommunity.jsx` | Off by default (`LIBRARY`) |
 
 ### 2.4 Exercises and catalogue
@@ -156,7 +157,7 @@ build.
 | Anniversaries of the first workout and old records (N6) | `lib/anniversaries.js`, `components/Anniversary.jsx` | Built |
 | A report to print or save | `lib/report.js`, `lib/report-print.js`, `components/ReportSheet.jsx` | Built |
 | Goals per exercise (N3); favourite lifts on Home (N5); goals for a month or a year (R3) | `lib/ex-goals.js`, `lib/fav-lifts.js`, `components/FavLifts.jsx`, `lib/period-goals.js`, `components/PeriodGoals.jsx` | Built |
-| Leave an exercise out of statistics (R10) | `lib/stats-exclude.js` (`S.exStatsOff`), `api/coach/core/context.js` (copy, parity test) | Built (Stats and History still count such a workout differently: owner call, 4b) |
+| Leave an exercise out of statistics (R10) | `lib/stats-exclude.js` (`S.exStatsOff`), `api/domain/stats-exclude.js` (copy, parity test) | Built (Stats and History still count such a workout differently: owner call, 4b) |
 | Lifetime totals, volume per exercise, set trend, time per exercise | `lib/lifetime.js`, `lib/exercise-volume.js`, `lib/set-trend.js`, `lib/exercise-time.js` | Built |
 
 ### 2.6 Body
@@ -215,7 +216,7 @@ the server holds only until a device collects it.
 | Import Strong, FitNotes, Hevy (CSV and API key), GymMane, JEFIT, Fitbod, Liftosaur (with Liftoscript), Liftoff, Flex, Apple Health weight | `lib/import-csv.js`, `lib/import-apps.js`, `lib/import-hevy.js`, `lib/liftoscript-parity.js`, `lib/apple-health.js`, `components/ImportChoices.jsx`, `docs/DATA_IMPORTS.md` | Built (date-only rows carry no made-up time) |
 | Export everything as one JSON backup and restore it | `lib/state-json.js`, `lib/backup-sane.js`, `components/backup-restore.js` | Built |
 | Export workouts and body data as CSV that openGym reads back | `lib/export-csv.js`, `components/CsvExportSheet.jsx` | Built |
-| Daily backup to an own WebDAV or Nextcloud folder, restore on a new device (from the browser, password kept in the browser) | `lib/webdav.js`, `lib/webdav-run.js`, `lib/use-daily-webdav.js`, `components/WebDavBackup.jsx`, `lib/coach-secrets.js`, `docs/WEBDAV_BACKUP.md` | Built |
+| Daily backup to an own WebDAV or Nextcloud folder, restore on a new device (from the browser, password kept in the browser) | `lib/webdav.js`, `lib/webdav-run.js`, `lib/use-daily-webdav.js`, `components/WebDavBackup.jsx`, `lib/device-secrets.js`, `docs/WEBDAV_BACKUP.md` | Built |
 | Server backup: archive the whole `./data` folder | `docs/SELF_HOSTING.md` (section on backups) | Built (a procedure, not code) |
 
 ### 2.11 Sync and offline
@@ -226,28 +227,20 @@ the server holds only until a device collects it.
 | Two devices editing at once: one document per profile with a revision; a 409 returns the server copy, the client merges field by field and retries. Stamped maps (`exGoals`, `vitals`, `periodGoals`, `exStatsOff`, `gear`, `stacks`) merge entry by entry, deletions stay deleted, and the deletion maps of collections a version does not know yet are kept; a saved recipe's servings, ingredients and cooked total settle as one group | `lib/sync-merge.js`, `api/sync-stamps.js` (parity test), `lib/sync-changes.js`, `lib/queue.js` | Built |
 | Media (custom exercise photos and videos) sync owed uploads | `lib/media-sync.js`, `lib/media-owed.js` | Built |
 
-### 2.12 AI Coach
+### 2.12 App help
 
-The Coach proposes; the app computes and the person approves. It needs a server and is off
-until the server's owner connects a provider.
+The AI Coach was removed ([ADR 0018](next/adr/0018-remove-ai-coach.md)). An assistant now reaches
+openGym through the MCP server and a scoped token (section 2.13). Of the old Coach area, App help stayed.
 
 | What a person can do | Where it lives | Status |
 |---|---|---|
-| Build a plan from an intake, review a training block, debrief a workout, ask questions, adapt the workout in progress | `api/coach/jobs.js` (job kinds create, review, debrief, ask, adapt), `api/coach/core/pipeline.js`, `views/CoachChat.jsx`, `views/CoachIntake.jsx`, `components/CoachActions.jsx`, `components/WorkoutCoachSheet.jsx`, `lib/coach-adapt.js` | Owner-gated (needs a provider) |
-| Start from the rule-based generator's draft | `api/coach/core/coach-draft.js`, `plan-coach.js` | Built |
 | Find something in the app ("App help") | `views/AppHelp.jsx`, `lib/app-help.js`, [ADR 0015](next/adr/0015-coach-app-help.md) | Built |
-| Providers: Anthropic, OpenAI, Google Gemini, MiniMax, OpenRouter, any OpenAI-compatible endpoint (Azure, Ollama, LM Studio, llama.cpp, vLLM); in the `coach` image the Claude Agent SDK and the Codex CLI; a ChatGPT plan sign-in (preview) | `api/coach/core/providers.js` (`HTTP_PROVIDERS`), `api/coach/config.js` (`PROVIDERS`), `api/coach/adapters/`, `api/coach/core/adapters/` | Built; not checked with real providers in hosted QA (MiniMax was used on the hosted preview) |
-| Local inference: find a model server on the home network and use it with no key | `api/coach/core/local-discovery.js` (ports 11434, 1234, 8080), [ADR 0007](next/adr/0007-ep14-local-inference.md) | Built; one real-model run on 2026-11-15 (qwen2.5:7b, weak reasoning, `docs/next/devices.md`) |
-| What it reads: an allowlist by category (plan, training, body weight, profile, preferences; records, measurements and health switchable; an opt-in cohort of medians), at most 12 weeks or 60 sessions, never the name, user id, credentials or other profiles | `api/coach/core/payload.js`, `api/coach/core/categories.js`, `api/coach/core/context.js`, `components/CoachSees.jsx` | Built |
-| Consent before anything leaves, per provider and host; daily caps per profile and instance | `lib/coach-consent.js`, `components/CoachConsentSheet.jsx`, `api/consent.js`, `api/budgets.js` | Built |
-| Answers checked against schemas and a plan validator the app shares | `api/coach/core/schemas.js`, `api/coach/core/validate.js` | Built |
-| Turn it off everywhere | `COACH_DISABLED` | Built |
 
 ### 2.13 MCP server
 
 `mcp/src/`: stdio (`index.js`, reads `DATA_DIR` or the api) and Streamable HTTP (`http.js`, the
 opt-in `mcp` container behind `/mcp`, OAuth sign-in or scoped tokens). The server reports version
-`0.4.0` (`mcp/src/server.js`; 0.3.0 had no `draft_plan` or `list_gear`). It offers **23 tools**: 15 read, 8 write. A scoped token sees only
+`0.5.1` (`mcp/src/server.js`; 0.5.0 had no measurement tools, 0.4.0 no settings, modules or access tools). It offers **30 tools**: 19 read, 11 write, and four JSON resources (`opengym://settings/schema`, `opengym://settings/current`, `opengym://modules`, `opengym://access`). A scoped token sees only
 the tools its scopes allow (`TOOL_NEEDS`); the api checks every read and write again
 (`api/tokens.js`). Every write goes through the api the way a device syncs; the MCP server never
 writes the data file.
@@ -264,6 +257,11 @@ writes the data file.
 | `create_routine`, `update_routine`, `delete_routine` (delete is marked destructive) | write | Plans: change | `mcp/src/routine-tools.js` |
 | `set_progression`, `create_programme` | write | Plans: change | `mcp/src/assistant-tools.js` |
 | `log_bodyweight`, `set_weight_goal` | write | Body weight: change | `mcp/src/assistant-tools.js` |
+| `get_measurements` | read | Body measurements: see | `mcp/src/measurement-tools.js` |
+| `log_measurement` (one check-in a day; checked again by `api/measurements-schema.js`) | write | Body measurements: change | `mcp/src/measurement-tools.js` |
+| `get_settings`, `list_modules` | read | Settings: see | `mcp/src/settings-tools.js` |
+| `update_settings`, `set_module` (each value checked against `api/settings-schema.js`) | write | Settings: change | `mcp/src/settings-tools.js` |
+| `get_access` | read | any token | `mcp/src/settings-tools.js` |
 
 The MCP container is off by default (`docker compose --profile mcp`, and `MCP=on` on the api for
 the connector sign-in). See `mcp/README.md` and [MCP_REMOTE.md](MCP_REMOTE.md).
@@ -273,6 +271,7 @@ the connector sign-in). See `mcp/README.md` and [MCP_REMOTE.md](MCP_REMOTE.md).
 | What a person can do | Where it lives | Status |
 |---|---|---|
 | Scoped API tokens (`ogt_`) for workouts, plans, body weight, measurements (see or change) and notes (see), 7 to 365 days or until revoked, at most 10 | `api/tokens.js` (`TOKEN_CATEGORIES`), `views/ApiTokens.jsx`, `docs/API_TOKENS.md` | Built (`API_TOKENS`, on by default) |
+| Settings as a token category (see or change; each changed setting checked against `api/settings-schema.js`, else `400 bad-setting`) and a per-profile token activity log, read with a session only (`GET /api/tokens/activity`) | `api/tokens.js`, `api/settings-schema.js`, `api/token-activity.js`, `docs/API_TOKENS.md` | Built on the server; the Settings screen for both is not built yet |
 | Connect an assistant (Claude, ChatGPT) with OAuth consent | `api/oauth.js`, `views/Connect.jsx`, `views/Assistants.jsx`, `lib/connect-resume.js` | Off by default (`MCP`) |
 | Calendar feed of planned sessions and finished workouts | `api/integrations/calendar.js`, `components/CalendarFeed.jsx`, `docs/CALENDAR.md` | Built (needs a server and `API_TOKENS`) |
 | Signed webhooks to Home Assistant, n8n, ntfy, Node-RED | `api/integrations/providers/webhook.js`, `api/integrations/outbox.js`, `docs/INTEGRATIONS.md` | Off by default (`INTEGRATIONS=webhook`) |
@@ -316,7 +315,7 @@ the connector sign-in). See `mcp/README.md` and [MCP_REMOTE.md](MCP_REMOTE.md).
 
 | Way to run it | Where it lives | Status |
 |---|---|---|
-| Docker Compose: `api` and `web`, optional `mcp` profile, `API_TARGET=coach` for the image with the Agent SDK and Codex | `docker-compose.yml`, `api/Dockerfile`, `web/Dockerfile`, `web/nginx.conf.template` | Built (CI builds and boots all images) |
+| Docker Compose: `api` and `web`, optional `mcp` profile | `docker-compose.yml`, `api/Dockerfile`, `web/Dockerfile`, `web/nginx.conf.template` | Built (CI builds and boots all images) |
 | Helm chart | `helm/` | Built |
 | Plain Kubernetes manifests (kustomize) | `kubernetes/`, `docs/SELF_HOSTING_KUBERNETES.md` | Built |
 | NixOS flake packages and module | `contrib/nix/`, `docs/NIX.md` | Built |
@@ -336,8 +335,7 @@ the connector sign-in). See `mcp/README.md` and [MCP_REMOTE.md](MCP_REMOTE.md).
 | Scoped tokens with per-minute reads and per-hour writes | `api/tokens.js`, `TOKEN_READS_PER_MIN`, `TOKEN_WRITES_PER_HOUR` |
 | CORS names only `ORIGIN`, `ORIGIN_ALIASES` and `MCP_PUBLIC_ORIGIN` | `api/server.js`, `api/origin-aliases.js`, `api/connector-origin.js` |
 | Content Security Policy set by nginx | `web/nginx.conf.template` (`CONTENT_SECURITY_POLICY`) |
-| Provider keys and webhook secrets sealed with a key from `DATA_DIR/secret` | `api/coach/config.js`, `api/integrations/crypto.js` |
-| The Coach sends only allowlisted fields, after consent | `api/coach/core/payload.js`, `lib/coach-consent.js` |
+| Webhook secrets and the calendar feed token sealed with a key from `DATA_DIR/secret` | `api/integrations/crypto.js` |
 | Location stripped from photos on the device | `lib/media-ingest.js` |
 | Audit log with configurable retention and address recording | `api/server.js` (`AUDIT_*`) |
 | No telemetry; every E2E test fails on an external request | `frontend/e2e/`, `AGENTS.md` |
@@ -439,11 +437,6 @@ README's quick-start table.
 | `FOOD_LOOKUP`, `FOOD_LOOKUP_CONTACT`, `OPEN_FOOD_FACTS_USER_AGENT` | off | Barcode and name lookup |
 | `ADDON_NUTRITION` | off | The nutrition add-on routes |
 | `NUTRITION_SOURCE`, `NUTRITION_URL` | none | Link to an openNutrition server |
-| `COACH_DISABLED` | off | Forces the Coach off |
-| `COACH_EFFORT` | the model's default | Effort for the Claude provider |
-| `COACH_CHATGPT_PLAN` | off | ChatGPT plan sign-in (preview) |
-| `COACH_CREDENTIAL_DIR`, `COACH_JOB_TIMEOUT_MS` | `/coach-auth`, 10 min | Runtime Coach settings |
-| `API_TARGET` (build) | `default` | `coach` builds the image with the Agent SDK and Codex |
 | `DEFAULT_LANG` | none | Language for profiles set to automatic |
 | `VAPID_SUBJECT` | `ORIGIN` | Contact sent with push |
 | `ALLOWED_PRIVATE_IPS` | none | Private addresses push may reach |
@@ -618,7 +611,6 @@ users ask; EP15 (rehab) only with a named licensed reviewer.
 | Two signed-in devices: hydration sync, offline workout durability, guest weigh-in adoption (PR #214), push teardown on navigation | Tier A store and sync changes need the owner's phone and desktop journey (`docs/next/START-HERE.md` evidence tiers) | owner, M |
 | `npm run web-acceptance` with WebKit on a local machine | Last full local gate is from 2026-12-05; CI ran on #238's head without it | agent on a machine with browsers, S |
 | `docker compose up` of the actual containers | CI boots the images, but nobody ran the stack locally for rounds 1 to 3 | agent or owner, S |
-| The Coach with a real provider on a real profile after rounds 1 to 3 | Prompts and validators changed (stages, sum, distance, blocks, variants) | owner (provider key), S |
 
 ### 4d. Release and deployment
 
@@ -627,10 +619,10 @@ users ask; EP15 (rehab) only with a named licensed reviewer.
 | Release verdict | `BACKEND_AND_FUNCTIONAL_WEB_BLOCKED` ([RELEASE_BLOCKERS.md](acceptance/RELEASE_BLOCKERS.md)): local web acceptance passed on 2026-12-05; hosted and production acceptance not granted | owner |
 | What is live versus the repo | Per [ROLLBACK.md](deployment/ROLLBACK.md): hosted API runs #201 (`a71f7318f`), the MCP service #203 (`9224fd0db`, 0.3.0), the web app the build of `b9e2f4aaf` (#206, plus #207 which is docs only). NEXT-STEPS puts it as "nothing from #207 on is live": none of rounds 1 to 3, the upload address, gear, or `draft_plan`/`list_gear` | owner approves each deploy; agent can prepare, M |
 | Production differs from the repo | Details are in the server's private ops ledger, not in the repo | owner |
-| Isolated hosted QA | Never run: two accounts, real email and OIDC, sync, backup and restore, scoped MCP, a real-provider Coach, restart | owner provides resources, agent runs, L |
+| Isolated hosted QA | Never run: two accounts, real email and OIDC, sync, backup and restore, scoped MCP, restart | owner provides resources, agent runs, L |
 | Production health, OIDC and MCP routing | Earlier drift recorded; recheck the current configuration | owner, S |
 | Credentials | An old SSH key is still listed on the account; confirm the recorded revocation of the private-runbook credential | owner, S |
-| Before the next update | No `/data` backup was taken before the 2026-12-06 update; the four MCP write tools, a write grant and the Coach were not checked on production | owner, S |
+| Before the next update | No `/data` backup was taken before the 2026-12-06 update; the four MCP write tools and a write grant were not checked on production | owner, S |
 | Railway cutover | Railway is a frozen candidate; traffic moves only by `vercel promote` ([CUTOVER.md](deployment/CUTOVER.md)) | owner, L |
 | Legal text | `website/privacy.html` still describes app stores and live Health Connect / Apple Health; the README CLA paragraph; the Garmin paragraph in `NOTICE.md` (Connect IQ SDK, watch app) | owner decides wording, agent drafts, S |
 | Baseline tag | Not created; point the proposal at current `main` before approving | owner, S |
@@ -657,12 +649,12 @@ users ask; EP15 (rehab) only with a named licensed reviewer.
 | [AGENTS.md](../AGENTS.md), [CLAUDE.md](../CLAUDE.md) | Start here as an agent: rules and the code map |
 | [next/NEXT-STEPS.md](next/NEXT-STEPS.md) | Current state, what is merged, what waits (section 0 wins) |
 | [roadmap/OPENGYM_FEATURE_INTEGRATION_ROADMAP.md](roadmap/OPENGYM_FEATURE_INTEGRATION_ROADMAP.md) | Rounds 1 to 3, the "as built" tables, the decisions |
-| [next/adr/](next/adr/) | Decisions already taken (0001 to 0017) |
+| [next/adr/](next/adr/) | Decisions already taken (0001 to 0018) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the app and server fit together, with diagrams |
 | [SELF_HOSTING.md](SELF_HOSTING.md) | Every switch, HTTPS, backups, updates |
 | [acceptance/RELEASE_BLOCKERS.md](acceptance/RELEASE_BLOCKERS.md), [acceptance/FINAL-PUBLICATION-2026-12-05.md](acceptance/FINAL-PUBLICATION-2026-12-05.md) | Release gates and the last full local run |
 | [deployment/ROLLBACK.md](deployment/ROLLBACK.md), [deployment/CUTOVER.md](deployment/CUTOVER.md) | What is live, every change and its revert |
-| [AI_COACH.md](AI_COACH.md), [../mcp/README.md](../mcp/README.md), [MCP_REMOTE.md](MCP_REMOTE.md), [API_TOKENS.md](API_TOKENS.md), [INTEGRATIONS.md](INTEGRATIONS.md) | The optional server features |
+| [../mcp/README.md](../mcp/README.md), [MCP_REMOTE.md](MCP_REMOTE.md), [API_TOKENS.md](API_TOKENS.md), [INTEGRATIONS.md](INTEGRATIONS.md) | The optional server features |
 | [research/OPENGYM_CURRENT_FEATURE_INVENTORY.md](research/OPENGYM_CURRENT_FEATURE_INVENTORY.md) | The 2026-12-06 snapshot this map replaces |
 
 ---

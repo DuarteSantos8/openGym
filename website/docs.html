@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Docs — openGym</title>
-<meta name="description" content="The complete openGym reference: every feature, installing on Android and iPhone, self-hosting with Docker, every .env setting, the AI Coach, importing from FitNotes/Strong/Hevy, backups, the MCP server, and how it's built.">
+<meta name="description" content="The complete openGym reference: every feature, installing on Android and iPhone, self-hosting with Docker, every .env setting, importing from FitNotes/Strong/Hevy, backups, the MCP server, and how it's built.">
 <meta name="theme-color" content="#000000">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="preconnect" href="https://stats.duarte-santos.ch">
 <meta property="og:title" content="openGym Docs — the complete reference">
-<meta property="og:description" content="The complete openGym reference: every feature, self-hosting with Docker, every setting, the AI Coach, imports, backups, MCP, troubleshooting.">
+<meta property="og:description" content="The complete openGym reference: every feature, self-hosting with Docker, every setting, imports, backups, MCP, troubleshooting.">
 <meta property="og:image" content="https://opengym.ch/img/social.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,7 +32,7 @@
 <!-- Umami web analytics for opengym.ch (self-hosted, cookieless). -->
 <script defer src="https://stats.duarte-santos.ch/script.js" data-website-id="db36019e-50f4-453c-9c56-d0588aefe233"></script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is openGym really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes — free as in cost and as in freedom (AGPL-3.0). No pro tier, no locked features, no ads, and the license keeps every fork open source too."}}, {"@type": "Question", "name": "Is openGym in the App Store and on Google Play?", "acceptedAnswer": {"@type": "Answer", "text": "No. openGym is one web app for every screen: open it in the phone's browser and add it to the home screen."}}, {"@type": "Question", "name": "What's on the openGym roadmap?", "acceptedAnswer": {"@type": "Answer", "text": "The rest of the progression engine and database storage, with dates that are honest guesses. The full plan is in ROADMAP.md."}}, {"@type": "Question", "name": "Was openGym written with AI?", "acceptedAnswer": {"@type": "Answer", "text": "openGym is developed with Claude Code, Anthropic's coding agent; a large share of the code, tests and docs is drafted that way, and every change is reviewed, tested and released by the maintainer. The app itself calls no AI service unless an admin switches on the optional AI coach."}}, {"@type": "Question", "name": "Where does the exercise database come from?", "acceptedAnswer": {"@type": "Answer", "text": "The exercise text lives in openGym's own catalogue in the repository, open to fixes and translations by pull request; the oldest entries came from ExerciseDB under MIT. The pictures and animations are licensed from Gym visual for use in openGym only and ship with it at 180 px. Reusing them anywhere else needs your own licence from gymvisual.com."}}, {"@type": "Question", "name": "What does the AGPL license mean for me?", "acceptedAnswer": {"@type": "Answer", "text": "You can self-host, use, modify and share openGym freely. Only if you run a modified version as a network service must you offer that version's source under the same license. Using or self-hosting it unmodified obliges you to nothing."}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is openGym really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes — free as in cost and as in freedom (AGPL-3.0). No pro tier, no locked features, no ads, and the license keeps every fork open source too."}}, {"@type": "Question", "name": "Is openGym in the App Store and on Google Play?", "acceptedAnswer": {"@type": "Answer", "text": "No. openGym is one web app for every screen: open it in the phone's browser and add it to the home screen."}}, {"@type": "Question", "name": "What's on the openGym roadmap?", "acceptedAnswer": {"@type": "Answer", "text": "The rest of the progression engine and database storage, with dates that are honest guesses. The full plan is in ROADMAP.md."}}, {"@type": "Question", "name": "Was openGym written with AI?", "acceptedAnswer": {"@type": "Answer", "text": "openGym is developed with Claude Code, Anthropic's coding agent; a large share of the code, tests and docs is drafted that way, and every change is reviewed, tested and released by the maintainer. The app itself calls no AI service."}}, {"@type": "Question", "name": "Where does the exercise database come from?", "acceptedAnswer": {"@type": "Answer", "text": "The exercise text lives in openGym's own catalogue in the repository, open to fixes and translations by pull request; the oldest entries came from ExerciseDB under MIT. The pictures and animations are licensed from Gym visual for use in openGym only and ship with it at 180 px. Reusing them anywhere else needs your own licence from gymvisual.com."}}, {"@type": "Question", "name": "What does the AGPL license mean for me?", "acceptedAnswer": {"@type": "Answer", "text": "You can self-host, use, modify and share openGym freely. Only if you run a modified version as a network service must you offer that version's source under the same license. Using or self-hosting it unmodified obliges you to nothing."}}]}
 </script>
 </head>
 <body class="topnav ref-page">
@@ -136,15 +136,6 @@
     </div>
   </div>
   <div class="side-group">
-    <a class="side-link" href="#coach"><b>Let an AI coach write your plan</b></a>
-    <div class="side-subs">
-      <a class="side-sub" href="#coach-how">How it works</a>
-      <a class="side-sub" href="#coach-providers">Providers</a>
-      <a class="side-sub" href="#coach-local">Run it fully local — no cloud, no cost</a>
-      <a class="side-sub" href="#coach-privacy">Privacy and limits</a>
-    </div>
-  </div>
-  <div class="side-group">
     <a class="side-link" href="#mcp"><b>Ask an AI about your training (MCP)</b></a>
   </div>
   <div class="side-group">
@@ -187,7 +178,6 @@
       <a class="side-sub" href="#passkeys-don-t-work-on-plain-http-or-my-laptop-h">Passkeys don't work on plain http, or my laptop has no fingerprint reader.</a>
       <a class="side-sub" href="#can-i-use-a-password-instead-of-a-passkey">Can I use a password instead of a passkey?</a>
       <a class="side-sub" href="#what-is-guest-mode-and-can-i-turn-it-off">What is guest mode, and can I turn it off?</a>
-      <a class="side-sub" href="#the-ai-coach-doesn-t-show-up-on-my-server">The AI Coach doesn't show up on my server.</a>
       <a class="side-sub" href="#how-do-i-serve-it-under-gym-with-nginx">How do I serve it under /gym with nginx?</a>
       <a class="side-sub" href="#can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the former phone app to my server?</a>
       <a class="side-sub" href="#what-s-on-the-roadmap">What's on the roadmap?</a>
@@ -214,7 +204,6 @@
   <div class="ref-toc-group"><a class="ref-toc-a" href="#selfhost">Self-host with Docker</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#sh-passkey">The passkey rule (read this before opening a port)</a><a class="ref-toc-a ref-toc-sub" href="#sh-https">HTTPS on your own domain</a><a class="ref-toc-a ref-toc-sub" href="#sh-notify">Notifications</a><a class="ref-toc-a ref-toc-sub" href="#sh-sync">Sync between devices</a><a class="ref-toc-a ref-toc-sub" href="#sh-stack">Fitting it into an existing stack</a><a class="ref-toc-a ref-toc-sub" href="#sh-nas">On a NAS (Synology, QNAP, Unraid, TrueNAS)</a><a class="ref-toc-a ref-toc-sub" href="#sh-update">Updating</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#env">Every setting</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#admin">Multiple users, admin &amp; the activity log</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#admin-signin">Signing in: passkeys, more devices, passwords</a><a class="ref-toc-a ref-toc-sub" href="#admin-log">The activity log</a></div></div>
-  <div class="ref-toc-group"><a class="ref-toc-a" href="#coach">Let an AI coach write your plan</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#coach-how">How it works</a><a class="ref-toc-a ref-toc-sub" href="#coach-providers">Providers</a><a class="ref-toc-a ref-toc-sub" href="#coach-local">Run it fully local — no cloud, no cost</a><a class="ref-toc-a ref-toc-sub" href="#coach-privacy">Privacy and limits</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#mcp">Ask an AI about your training (MCP)</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#import">Import your training history</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#imp-hevy">Hevy, directly over the API</a><a class="ref-toc-a ref-toc-sub" href="#imp-csv">Rolling your own CSV</a><a class="ref-toc-a ref-toc-sub" href="#imp-plans">Importing plans</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#backup">Backups &amp; your data</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#per-user">Per user</a><a class="ref-toc-a ref-toc-sub" href="#per-instance-self-hosted">Per instance (self-hosted)</a></div></div>
@@ -222,7 +211,7 @@
   <div class="ref-toc-group"><a class="ref-toc-a" href="#build">Build it yourself</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#troubleshoot">Troubleshooting</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#tr-passkey">Passkeys fail even though the config looks right</a><a class="ref-toc-a ref-toc-sub" href="#tr-rest">Everything else</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#privacy">Privacy — the complete list</a></div>
-  <div class="ref-toc-group"><a class="ref-toc-a" href="#faq">FAQ</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#is-it-really-free">Is it really free?</a><a class="ref-toc-a ref-toc-sub" href="#is-it-in-the-app-store-and-on-google-play">Is it in the App Store and on Google Play?</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-use-it-on-my-iphone">How do I use it on my iPhone?</a><a class="ref-toc-a ref-toc-sub" href="#passkeys-don-t-work-on-plain-http-or-my-laptop-h">Passkeys don't work on plain http, or my laptop has no fingerprint reader.</a><a class="ref-toc-a ref-toc-sub" href="#can-i-use-a-password-instead-of-a-passkey">Can I use a password instead of a passkey?</a><a class="ref-toc-a ref-toc-sub" href="#what-is-guest-mode-and-can-i-turn-it-off">What is guest mode, and can I turn it off?</a><a class="ref-toc-a ref-toc-sub" href="#the-ai-coach-doesn-t-show-up-on-my-server">The AI Coach doesn't show up on my server.</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-serve-it-under-gym-with-nginx">How do I serve it under /gym with nginx?</a><a class="ref-toc-a ref-toc-sub" href="#can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the former phone app to my server?</a><a class="ref-toc-a ref-toc-sub" href="#what-s-on-the-roadmap">What's on the roadmap?</a><a class="ref-toc-a ref-toc-sub" href="#was-opengym-written-with-ai">Was openGym written with AI?</a><a class="ref-toc-a ref-toc-sub" href="#where-does-the-exercise-database-come-from">Where does the exercise database come from?</a><a class="ref-toc-a ref-toc-sub" href="#what-does-the-agpl-mean-for-me">What does the AGPL mean for me?</a></div></div>
+  <div class="ref-toc-group"><a class="ref-toc-a" href="#faq">FAQ</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#is-it-really-free">Is it really free?</a><a class="ref-toc-a ref-toc-sub" href="#is-it-in-the-app-store-and-on-google-play">Is it in the App Store and on Google Play?</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-use-it-on-my-iphone">How do I use it on my iPhone?</a><a class="ref-toc-a ref-toc-sub" href="#passkeys-don-t-work-on-plain-http-or-my-laptop-h">Passkeys don't work on plain http, or my laptop has no fingerprint reader.</a><a class="ref-toc-a ref-toc-sub" href="#can-i-use-a-password-instead-of-a-passkey">Can I use a password instead of a passkey?</a><a class="ref-toc-a ref-toc-sub" href="#what-is-guest-mode-and-can-i-turn-it-off">What is guest mode, and can I turn it off?</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-serve-it-under-gym-with-nginx">How do I serve it under /gym with nginx?</a><a class="ref-toc-a ref-toc-sub" href="#can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the former phone app to my server?</a><a class="ref-toc-a ref-toc-sub" href="#what-s-on-the-roadmap">What's on the roadmap?</a><a class="ref-toc-a ref-toc-sub" href="#was-opengym-written-with-ai">Was openGym written with AI?</a><a class="ref-toc-a ref-toc-sub" href="#where-does-the-exercise-database-come-from">Where does the exercise database come from?</a><a class="ref-toc-a ref-toc-sub" href="#what-does-the-agpl-mean-for-me">What does the AGPL mean for me?</a></div></div>
 </nav>
 <article class="ref-doc prose">
   <h1>Docs</h1>
@@ -236,7 +225,6 @@
     <a href="#iphone">iPhone</a>
     <a href="#selfhost">Self-hosting</a>
     <a href="#mcp">Ask an AI</a>
-    <a href="#coach">AI Coach</a>
     <a href="#import">Import your history</a>
     <a href="#backup">Backups</a>
     <a href="#build">Build it yourself</a>
@@ -485,7 +473,7 @@
   <div class="note"><b>Rather not run a server?</b>
      <a href="https://store.elfhosted.com/product/opengym/?utm_source=opengym&amp;utm_medium=website&amp;utm_campaign=opengym-sponsor" rel="noopener sponsored">ElfHosted</a>
      runs your own private openGym for you, and your data stays yours. There's no Docker or HTTPS
-     to set up, the AI coach is included with no API key needed, and updates and daily backups are
+     to set up, and updates and daily backups are
      handled for you. Try it with a $1, 7-day trial. ElfHosted sponsors openGym. Running it yourself
      stays free and fully supported, and the rest of this section shows how.</div>
   <p>The self-hosted flavor is two small containers (web + API) and a folder of your data.
@@ -667,9 +655,7 @@ docker compose up -d</code></pre>
     <tr><td><code>MEDIA_UPLOADS</code></td><td>Set <code>0</code> to turn off photo and video uploads (custom-exercise pictures, workout photos); the link field stays. Default: on.</td></tr>
     <tr><td><code>MEDIA_QUOTA_MB</code></td><td>Upload space per profile in MB; <code>0</code> for no cap. Default <code>200</code>. Lower it on an instance with open signup.</td></tr>
     <tr><td><code>MEDIA_MIN_FREE_MB</code></td><td>Uploads are refused while the disk under <code>./data</code> has less free space than this. Default <code>512</code>. Size limits per file type are in <a href="https://github.com/DuarteSantos8/openGym/blob/main/docs/SELF_HOSTING.md#photos-and-videos-of-custom-exercises" rel="noopener">SELF_HOSTING.md</a>.</td></tr>
-    <tr><td><code>API_TARGET</code></td><td>Which API image to build: <code>default</code>, or <code>coach</code> to add the Claude Agent SDK and Codex CLI runtimes. API-key providers work on <code>default</code>.</td></tr>
     <tr><td><code>VAPID_SUBJECT</code></td><td>Contact URL sent with push notifications. Default: your <code>ORIGIN</code>.</td></tr>
-    <tr><td><code>COACH_DISABLED</code></td><td>Set <code>1</code> to switch the <a href="#coach">AI Coach</a> off harder than any toggle. <code>COACH_JOB_TIMEOUT_MS</code> raises the job budget for slow local models.</td></tr>
   </table>
   <p>Two things that look like settings but aren't: <code>DATA_DIR</code> is pinned to
      <code>/data</code> by <code>docker-compose.yml</code> and mapped to <code>./data</code> —
@@ -690,8 +676,7 @@ ALLOW_GUEST=0              # remove "Continue without account"</code></pre>
      applies to the very first profile, so copy your id from <b>Settings → Account → Account
      ID</b> into <code>ADMIN_UIDS</code>, run <code>docker compose up -d</code> (a plain
      <code>restart</code> keeps the old <code>.env</code>) and reload the app. You'll get an
-     <b>Admin dashboard</b> link in Settings → Account (it's also where the <a href="#coach">AI
-     Coach</a> is switched on): who's
+     <b>Admin dashboard</b> link in Settings → Account: who's
      training right now, each user's workout history and body weight, disabling an account
      (signed out and locked out everywhere until re-enabled), and — with invite-only on —
      generating and revoking invite codes. Admin access rides on your passkey and is enforced
@@ -723,114 +708,25 @@ ALLOW_GUEST=0              # remove "Continue without account"</code></pre>
      never appear — nothing they do touches the server. Clearing the log records the clear
      itself, and event ids keep counting, so a gap is always visible.</p>
 
-  <h2 id="coach">Let an AI coach write your plan</h2>
-  <p>Separate from the read-only bridge above, openGym has an optional <b>AI Coach</b>. Answer a
-     few questions — goal, days a week, session length, equipment, anything to work around — and
-     it designs a week of routines. Later it reviews what you actually logged and proposes
-     changes; you can also ask it to look at <b>one workout</b> (a debrief: a score, what went
-     well, what to watch, what to do next time) or to <b>improve a single routine</b> and leave
-     the rest alone. If the admin allows it and at least three people opt in, it can show
-     anonymous medians so you can see how you sit against the others on your instance.</p>
-
-  <h3 id="coach-how">How it works</h3>
-  <p>The Coach is a chat. The first visit is a short intake, one question per screen; after
-     that, every request works the same way:</p>
-  <ol>
-    <li>The server builds a JSON payload from a <b>by-name allowlist</b>: your plan, the sets
-        you logged in the review window, weigh-ins, your intake answers, and a few preferences —
-        under a pseudonym. Your name, e-mail, passkeys and everyone else's data are not in it,
-        by construction: fields are copied in one by one, nothing is passed through.</li>
-    <li>That payload goes to the provider <b>you</b> configured — there is no openGym service in
-        the middle.</li>
-    <li>The answer is parsed and <b>validated against a closed list of change types</b> (add,
-        remove or swap an exercise, sets, reps, schedule, progression policy…). An answer that
-        names an exercise that doesn't exist, invents a change type, or breaks a rule is
-        refused — it gets exactly one repair round, then the job fails rather than guessing.</li>
-    <li>What survives is shown to you as a card, <b>one checkbox per change</b>, each with the
-        evidence behind it. Nothing touches your plan until you accept it, every proposal stays
-        in the chat history whether you said yes or no, and the last accepted change-set can be
-        undone in one tap.</li>
-  </ol>
-
-  <h3 id="coach-providers">Providers</h3>
-  <p>It is <b>off by default</b>. An admin turns it on in <b>Settings → Account → Admin dashboard</b>,
-     on the <b>AI Coach</b> card, and picks who answers. No admin dashboard in your Settings?
-     Then nobody is admin yet, and that comes first: <a href="#admin">make yourself admin</a>.
-     There's no <code>.env</code> switch for the Coach itself.</p>
-  <table class="cfg">
-    <tr><td><b>Anthropic, OpenAI, Google&nbsp;Gemini</b></td><td>Paste an API key from the provider's console. Plain HTTPS from the api process — runs on the default image.</td></tr>
-    <tr><td><b>OpenAI-compatible endpoint</b></td><td>Any server that speaks the Chat Completions API: <b>Ollama</b>, <b>LM Studio</b>, <b>vLLM</b>, <b>OpenRouter</b>, a gateway of your own. A key only if the endpoint wants one. Also the default image.</td></tr>
-    <tr><td><b>Claude Agent SDK / Codex CLI</b></td><td>Run a real AI runtime inside the container — the one case that needs the bigger build: <code>API_TARGET=coach docker compose up -d --build api</code></td></tr>
-  </table>
-
-  <h3 id="coach-local">Run it fully local — no cloud, no cost</h3>
-  <p>A model on your own hardware is just the compatible endpoint with no key. The usual way is
-     an Ollama container next to openGym:</p>
-  <pre><code># docker-compose.yml — add next to the openGym services (same file = same network)
-  ollama:
-    image: ollama/ollama
-    restart: unless-stopped
-    volumes:
-      - ./data/ollama:/root/.ollama
-    environment:
-      - OLLAMA_KEEP_ALIVE=-1     # keep the model (and its prompt cache) loaded
-      - OLLAMA_NUM_PARALLEL=1
-    mem_limit: 4g</code></pre>
-  <pre><code>docker exec -it &lt;ollama container&gt; ollama pull qwen2.5:3b</code></pre>
-  <p>Then on the <b>AI Coach</b> card (<b>Settings → Account → Admin dashboard</b>): provider <b>OpenAI-compatible endpoint</b> →
-     Base URL <code>http://ollama:11434</code> → <b>List models</b> → pick the model →
-     <b>Test the Coach</b>. That's the whole setup.</p>
-  <p><b>Any model you can pull, you can use.</b> <code>ollama pull</code> whatever you like and
-     it appears under <i>List models</i> — the admin is free to run anything the box can hold,
-     and each provider remembers its own model choice, so switching around never loses one.
-     Honest sizing, from measuring exactly this on a small box:</p>
-  <ul>
-    <li>A <b>~3B model at Q4</b> (like <code>qwen2.5:3b</code>) fits a 4–6&nbsp;GB container and
-        answers a review in <b>one to a few minutes</b> once its cache is warm — a modern 4-core
-        CPU sits at the fast end, an old low-power box at the slow one.</li>
-    <li>A <b>4B model needs ~6&nbsp;GB+</b> for its container. Squeezed into less, it doesn't
-        fail — it thrashes, generating at ~1 token/second. Smaller and comfortable beats bigger
-        and swapping.</li>
-    <li>The <b>first request after a restart is slow once</b>: the model loads and reads the
-        Coach's rules. The api pre-warms that cache at boot and every half hour, so in practice
-        people hit the warm path.</li>
-    <li>On a genuinely slow box, raise the job budget with <code>COACH_JOB_TIMEOUT_MS</code>
-        in <code>.env</code>.</li>
-  </ul>
-  <p>A GPU machine elsewhere on your LAN works the same way: run Ollama or LM Studio there and
-     point the Base URL at it, e.g. <code>http://192.168.1.50:11434</code>.</p>
-
-  <h3 id="coach-privacy">Privacy and limits</h3>
-  <p>Before anyone uses it, a consent screen lists exactly which categories of data leave the
-     server — generated from the same module that builds the payloads, so it cannot drift from
-     what actually happens. The admin can cap runs per person and per instance per day, and
-     <code>COACH_DISABLED=1</code> in the environment switches the feature off harder than any
-     toggle. The Coach is not a doctor or a physiotherapist — if something hurts, ask a
-     professional. Full details, including exactly what is sent and how credentials are stored:
-     <a href="https://github.com/DuarteSantos8/openGym/blob/main/docs/AI_COACH.md" rel="noopener">docs/AI_COACH.md</a>.</p>
-
   <h2 id="mcp">Ask an AI about your training (MCP)</h2>
-  <p>openGym ships an optional <b>MCP server</b>: a small read-only bridge that lets a client
-     like Claude Desktop, Cursor or Cline answer questions from your actual log — <i>"what
-     did I bench last week?"</i>, <i>"which muscle have I not trained this month?"</i>. It
-     runs on your machine, is spawned by the client over stdio, reads the same
-     <code>./data</code> files the API writes, and its numbers come from the <b>same pure
-     functions the Stats screen uses</b> — so the answers match the app exactly.</p>
-  <p>Eight tools in v1:</p>
+  <p>openGym ships an optional <b>MCP server</b>: a bridge that lets an assistant like Claude,
+     ChatGPT, Gemini, Cursor or Cline work with your actual training: answer <i>"what did I bench
+     last week?"</i>, build or change routines, log a session you describe, file a weigh-in, and
+     change your settings. Its numbers come from the <b>same pure functions the Stats screen
+     uses</b>, so the answers match the app exactly.</p>
+  <p>It runs on your machine over stdio (spawned by the client), or as an opt-in container over
+     HTTPS for hosted assistants. Every change goes through your own openGym server with a
+     <b>scoped API token</b>: you tick what the assistant may see and what it may change, category
+     by category (workouts, plans, body weight, measurements, notes, settings), and each setting it
+     changes is checked against openGym's settings schema first.</p>
   <table class="cfg">
-    <tr><td><code>list_routines</code></td><td>What routines are saved? (names + exercise counts)</td></tr>
-    <tr><td><code>get_routine</code></td><td>What does one routine prescribe, set by set?</td></tr>
-    <tr><td><code>get_week_plan</code></td><td>This week's plan, including any date override.</td></tr>
-    <tr><td><code>list_workouts</code></td><td>Recent sessions — dates, sets done/planned, volume, duration, PRs.</td></tr>
-    <tr><td><code>get_workout</code></td><td>Full set-by-set breakdown of one session, by id or date.</td></tr>
-    <tr><td><code>get_bodyweight</code></td><td>Weigh-ins, the goal line, deltas vs goal.</td></tr>
-    <tr><td><code>estimate_1rm</code></td><td>Best 1RM for an exercise + trend, or a PR table across all.</td></tr>
-    <tr><td><code>muscle_balance</code></td><td>Muscles trained this week/month/all-time, ranked — and the neglected ones.</td></tr>
+    <tr><td>Read</td><td>Routines, the week plan, programmes, workouts, 1RMs, muscle balance, recovery, body weight, gear, your settings and feature add-ons.</td></tr>
+    <tr><td>Write</td><td>Log a workout or a weigh-in, create or edit routines, progression rules and programmes, change settings, switch feature add-ons. Each write can be previewed first.</td></tr>
+    <tr><td>Never</td><td>Your sign-in, tokens, sharing, integrations, photos, videos, nutrition or the workout in progress.</td></tr>
   </table>
-  <p>It is <b>not part of the Docker build</b> — if you don't use an AI assistant, it simply
-     isn't there. No new auth (the filesystem is the boundary), no telemetry, no network; the
-     LLM never sees passkeys or session secrets. Setup is <code>cd mcp &amp;&amp; npm
-     install</code> plus a few lines of client config:
+  <p>Every write a token makes is listed in <b>Settings → API tokens</b>, with the tool that made
+     it, and you can revoke a token at any time: its very next request is refused. No telemetry;
+     the assistant never sees passkeys or session secrets. Setup and the full tool list:
      <a href="https://github.com/DuarteSantos8/openGym/blob/main/mcp/README.md" rel="noopener">mcp/README.md</a>.</p>
 
   <h2 id="import">Import your training history</h2>
@@ -923,8 +819,8 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
      Anthropic's coding agent: a large share of the code, tests and documentation is drafted in
      Claude Code sessions. What goes in, every review and every release is the maintainer's call,
      and each release is tested on a staging instance and on real phones first. The app itself
-     needs no AI service &mdash; the <a href="#coach">AI coach</a> and the <a href="#mcp">MCP server</a>
-     are opt-in. <a href="https://github.com/DuarteSantos8/openGym#how-opengym-is-built" rel="noopener">More on this in the README</a>.</p>
+     needs no AI service &mdash; the <a href="#mcp">MCP server</a>
+     is opt-in. <a href="https://github.com/DuarteSantos8/openGym#how-opengym-is-built" rel="noopener">More on this in the README</a>.</p>
   <p>The exercise catalogue lives in the repository as one JSON file per exercise
      (<a href="https://github.com/DuarteSantos8/openGym/blob/main/catalogue/README.md" rel="noopener">catalogue/</a>),
      with its translations next to it, and anyone can fix or translate an entry with a pull
@@ -987,19 +883,15 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
   <h2 id="privacy">Privacy — the complete list</h2>
   <ul>
     <li><b>The app collects nothing.</b> No telemetry, no analytics, no crash reporting, no
-        accounts on anyone else's server. It goes online only for what you set up (your server,
-        the coach). The full policy: <a href="privacy.html">Privacy</a>. In the browser, a
+        accounts on anyone else's server. It goes online only for what you set up (your server). The full policy: <a href="privacy.html">Privacy</a>. In the browser, a
         self-hosted instance talks only to your own server.</li>
     <li><b>Passkey private keys never leave your device</b> — the server stores only public
         keys.</li>
     <li><b>The optional activity log</b> (self-hosted, admin feature) records sign-in events
         but no IP addresses, user-agents or failed-attempt passkey ids unless the operator
         opts in — <a href="#admin-log">details above</a>.</li>
-    <li><b>The AI Coach is opt-in twice over</b> — an admin has to enable it, and a consent
-        screen lists exactly which data categories leave the server before anyone uses it.
-        Off, nothing is ever sent anywhere — <a href="#coach-privacy">details above</a>.</li>
-    <li><b>The MCP server</b> is read-only, local, and never puts your data on the
-        network.</li>
+    <li><b>The MCP server</b> reads and changes only what you allow with a scoped token, talks
+        only to your own server, and every change it makes is listed for you in Settings.</li>
     <li><b>This website</b> uses self-hosted, cookieless <a href="https://umami.is" rel="noopener">Umami</a>
         page-view counting — no cookies, no cross-site tracking, and it never sees anything
         from inside the app or the demo.</li>
@@ -1043,13 +935,6 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
      instance meant for a known set of people, <code>ALLOW_GUEST=0</code> removes the button;
      <code>INVITE_ONLY=1</code> decides who may create a profile. Stuck as a guest because sign-in
      never works? The <code>api</code> container isn't reachable (<a href="#sh-nas">NAS notes</a>).</p>
-  <h3 id="the-ai-coach-doesn-t-show-up-on-my-server">The AI Coach doesn't show up on my server.</h3>
-  <p>Nothing in <code>.env</code> switches it on; an admin does, in the app. If Settings →
-     Account has no <b>Admin dashboard</b>, nobody is admin yet: copy <b>Settings → Account →
-     Account ID</b> into <code>ADMIN_UIDS</code>, <code>docker compose up -d</code>, reload.
-     Then <b>Admin dashboard → AI Coach → Set up the Coach</b>, connect a provider, test it, and
-     the Coach appears in the menu at the top right of <b>Plan</b>.
-     <a href="#coach-providers">More on providers</a>.</p>
   <h3 id="how-do-i-serve-it-under-gym-with-nginx">How do I serve it under /gym with nginx?</h3>
   <p>Either nginx passes <code>/gym/</code> through and <code>.env</code> has
      <code>BASE_PATH=/gym</code>, or nginx strips it and <code>BASE_PATH</code> stays empty;
@@ -1068,8 +953,8 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
      ideas and pull requests welcome.</p>
   <h3 id="was-opengym-written-with-ai">Was openGym written with AI?</h3>
   <p>It's developed with Claude Code, and a large share of the code is drafted that way &mdash;
-     reviewed, tested and released by the maintainer. The app itself calls no AI service unless
-     you switch the coach on. See <a href="#arch">How it's built</a>.</p>
+     reviewed, tested and released by the maintainer. The app itself calls no AI service.
+     See <a href="#arch">How it's built</a>.</p>
   <h3 id="where-does-the-exercise-database-come-from">Where does the exercise database come from?</h3>
   <p>The text is openGym's own: one JSON file per exercise in
      <a href="https://github.com/DuarteSantos8/openGym/blob/main/catalogue/README.md" rel="noopener">catalogue/</a>,

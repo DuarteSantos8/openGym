@@ -6,19 +6,19 @@
 # The local and CI gates enforce the same bundle budget and translated-source coverage.
 #
 # What is in, per area:
-#   api:      the api test suite + the Coach core plain-Node import check
+#   api:      the api test suite + the domain code plain-Node import check
 #   mcp:      the MCP test suite + check:node-loadable (the bare-node import check)
 #   frontend: the unit/component suite (vitest, including Safari 15.5 bundle syntax), the
 #             fatigue probe, the web build, and the bundle budget and season-clock checks
 #   strings:  locale packs in sync + every source string present in all packs
 #   data:     catalogue validation, generated files current, the 180 px media licence checks,
-#             the coach assets and the API docs current
+#             the domain assets and the API docs current
 #   audit:    npm registry advisories for frontend, api and mcp, using the weekly CI policy
 #   browsers: self-hosted and Cloud Playwright projects on Chromium AND WebKit (both required),
 #             including phone-sized iPhone WebKit and Pixel Chromium emulation.
 #
 # Prerequisites, the way CI installs them (see test.yml): `npm ci` in frontend, mcp and root,
-# `npm ci --omit=optional` in api, and the Playwright browsers
+# `npm ci` in api, and the Playwright browsers
 # (`npx playwright install --with-deps chromium webkit` in frontend). The dependency audit
 # also needs npm registry access. Leave E2E_BASE_URL unset to use CI's local server/project matrix.
 set -euo pipefail
@@ -35,7 +35,7 @@ need node_modules/js-yaml
 # --- api ---------------------------------------------------------------
 step "api tests"
 (cd api && npm test)
-step "coach core loads in plain node"
+step "domain code loads in plain node"
 node api/scripts/check-core-loadable.mjs
 
 # --- mcp ---------------------------------------------------------------
@@ -64,7 +64,7 @@ step "locale packs in sync"
 step "source strings present in every locale"
 (cd frontend && node scripts/check-source-strings.mjs --strict)
 
-# --- catalogue, coach assets, api docs ----------------------------------
+# --- catalogue, domain assets, api docs ---------------------------------
 step "catalogue valid"
 node scripts/catalogue/validate.mjs
 step "generated catalogue files current"
@@ -75,8 +75,8 @@ step "community library blocks every catalogue file (licence, by checksum)"
 node scripts/catalogue/media-hashes.mjs --check
 step "catalogue tests (photo matcher, demo tables, web media staging)"
 node --test scripts/catalogue/everkinetic-pictures.test.mjs scripts/catalogue/exercise-demos.test.mjs scripts/catalogue/stage-media.test.mjs
-step "generated coach assets current"
-node scripts/build-coach-assets.mjs --check
+step "generated domain assets current"
+node scripts/build-domain-assets.mjs --check
 step "generated api docs current"
 node scripts/build-api-docs.mjs --check
 

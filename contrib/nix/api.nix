@@ -26,7 +26,7 @@ buildNpmPackage rec {
     runHook preInstall
     mkdir -p $out/lib/opengym-api
     cp -r node_modules $out/lib/opengym-api/
-    cp -r coach $out/lib/opengym-api/
+    cp -r domain $out/lib/opengym-api/
     # Every top-level module server.js imports: server.js, password.js, passkeys-store.js,
     # rate-limit.js, media.js, device-link.js, push-messages.js, verify-error.js. Copy the
     # glob rather than an explicit list — a hand-kept list silently ships an incomplete tree

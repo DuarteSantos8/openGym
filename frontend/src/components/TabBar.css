@@ -21,7 +21,7 @@
 }
 
 @media (min-width:1000px){
-  /* :has keeps intentional no-navigation screens (workout, onboarding, permissions and Coach)
+  /* :has keeps intentional no-navigation screens (workout, onboarding and permissions)
      full width. Logical padding moves the content to the correct side in RTL as well. */
   body:has(#tabbar){padding-inline-start:var(--iv-sidebar-width)}
 

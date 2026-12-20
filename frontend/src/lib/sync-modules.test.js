@@ -17,7 +17,7 @@ describe('modules sync per module', () => {
     for (const out of [mergeStates(phone, laptop), mergeStates(laptop, phone)]) {
       expect(isOn(out, 'body')).toBe(false)
       expect(isOn(out, 'seasonal')).toBe(false)
-      expect(isOn(out, 'coach')).toBe(true)
+      expect(isOn(out, 'motivation')).toBe(true)
     }
   })
 
@@ -25,19 +25,19 @@ describe('modules sync per module', () => {
     const base = { _ts: 100, unit: 'kg', workouts: [], routines: [], modules: { body: false }, edited: { 'modules.body': 100 } }
     const a = clone(base); a.modules = { body: true }; a._ts = 150
     stampEdits(base, a, 400)
-    const b = clone(base); b.modules = { body: false, coach: false }; b._ts = 500
+    const b = clone(base); b.modules = { body: false, motivation: false }; b._ts = 500
     stampEdits(base, b, 300)
     const out = mergeStates(a, b)
     expect(out.modules.body).toBe(true)
-    expect(out.modules.coach).toBe(false)
+    expect(out.modules.motivation).toBe(false)
   })
 
   it('the API stamps each module on its own', () => {
-    const before = { _ts: 10, modules: { body: true, coach: true }, edited: { 'modules.body': 10, 'modules.coach': 10 } }
+    const before = { _ts: 10, modules: { body: true, motivation: true }, edited: { 'modules.body': 10, 'modules.motivation': 10 } }
     const after = structuredClone(before)
     after.modules.body = false
     stampPut(before, after, { overRead: true, now: 100 })
     expect(after.edited['modules.body']).toBe(100)
-    expect(after.edited['modules.coach']).toBe(10)
+    expect(after.edited['modules.motivation']).toBe(10)
   })
 })

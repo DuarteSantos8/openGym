@@ -27,8 +27,8 @@ const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const signedIn = (S, extra = {}) => useStore.setState({ S, user: USER, ready: true, sync: { ...fresh }, ...extra })
 
-// config goes back to null as well: a boot test leaves a pre-sign-in copy behind (no `coach`
-// key), and setUser re-asks /api/config for such a copy (#249), which would take the next test's
+// config goes back to null as well: a boot test leaves a pre-sign-in copy behind (no
+// `signed_in: true`), and setUser re-asks /api/config for such a copy (#249), which would take the next test's
 // queued answer meant for its pull.
 beforeEach(() => {
   localStorage.clear()
@@ -211,7 +211,7 @@ describe('the web boot', () => {
     })
 
     it('signed in: /api/me is asked as always', async () => {
-      await bootWith({ allow_guest: true, signed_in: true, coach: null }, () => ({ user: USER }))
+      await bootWith({ allow_guest: true, signed_in: true }, () => ({ user: USER }))
       expect(paths().slice(0, 2)).toEqual(['GET /api/config', 'GET /api/me'])
       expect(useStore.getState().user).toEqual(USER)
     })

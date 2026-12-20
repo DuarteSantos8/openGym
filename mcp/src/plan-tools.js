@@ -1,7 +1,7 @@
-/* draft_plan: the rule-based plan generator (api/coach/core/plan-generator.js, roadmap O7) as a
+/* draft_plan: the rule-based plan generator (api/domain/plan-generator.js, roadmap O7) as a
    read tool. It takes the "Find my plan" quiz's own fields, reads the profile's muscle targets
-   and, for a gym, its active equipment profile, and answers with a draft: the Coach's plan shape,
-   plain notes on what the week covers and what it leaves short, and the create_routine arguments
+   and, for a gym, its active equipment profile, and answers with a draft: the plan bundle the app
+   imports, plain notes on what the week covers and what it leaves short, and the create_routine arguments
    that save it. It saves nothing. Design: docs/superpowers/specs/2026-12-08-plan-generator-design.md
    §5.10; plan: docs/superpowers/plans/2026-12-08-plan-generator-mcp.md. */
 import { z } from 'zod'
@@ -10,9 +10,9 @@ import { muscleName } from './labels.js'
 import { draftInputFor, planOptsFor } from '../../frontend/src/lib/planner.js'
 import { WEEKDAYS } from '../../frontend/src/lib/routine-write.js'
 import { exOr } from '../../frontend/src/lib/exercises.js'
-import { generatePlan } from '../../api/coach/core/plan-generator.js'
-import { toCoachPlan, NAMES } from '../../api/coach/core/plan-coach.js'
-import { POOL } from '../../api/coach/core/plan-pool-data.js'
+import { generatePlan } from '../../api/domain/plan-generator.js'
+import { toCoachPlan, NAMES } from '../../api/domain/plan-names.js'
+import { POOL } from '../../api/domain/plan-pool-data.js'
 
 const MINUTES = [20, 30, 45, 60]
 const DAYS_RANGE = 'days must be 2 to 5'

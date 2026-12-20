@@ -3,7 +3,7 @@
 // a first-time lifter otherwise leaves the app to look up.
 //
 // WHICH EXERCISES
-//   Every exercise a starter plan uses (api/coach/core/starter-plans.js), so every plan that
+//   Every exercise a starter plan uses (api/domain/starter-plans.js), so every plan that
 //   Find my plan can hand out is covered from its first session. lib/exercise-guide.test.js
 //   fails when a starter plan gains an exercise without a guide.
 //

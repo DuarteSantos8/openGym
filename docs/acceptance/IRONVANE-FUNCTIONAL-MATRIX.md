@@ -6,24 +6,11 @@ test files that are its evidence, and the gate or owner action that keeps it fro
 [ironvane-capabilities.json](ironvane-capabilities.json). This file is a readable view of it.
 Where they disagree, the JSON wins and this file must be regenerated.
 
-**Snapshot.** The tables below reflect the manifest on 2026-12-15,
-`docs/acceptance/ironvane-capabilities.json`. They list 78 capabilities: 66 `VERIFIED_LOCAL`,
-0 `IMPLEMENTED_UNVERIFIED`, 6 `PARTIAL`, 4 `BLOCKED_EXTERNAL`, 1 `DISABLED_BY_POLICY` and
-1 `NOT_APPLICABLE`. The previous snapshot (2026-12-14, after the integrated verification run, with
-the original grouping of 2026-12-13) listed 77: 60, 2, 9, 4, 1 and 1 in that order.
-
-**Updated 2026-12-15.** The completion work changed the manifest after that run. `settings.pages`
-was added, because the routes `/settings` and `/settings/:page` had no capability.
-`account.invites`, `account.recovery`, `activity.gear`, `nutrition.diary` and
-`nutrition.hydration` became `VERIFIED_LOCAL`. Tests were added to `activity.imports`,
-`body.photos`, `coach.ask`, `coach.meal-draft`, `coach.plan`, `data.backup`,
-`data.imports`, `nutrition.import`, `planning.share`, `stats.motivation` and `workout.pose`
-without changing the status of any of them. `account.recovery` rests on Windows runs of 2026-12-15
-and on the Linux api job of GitHub Actions run 49653467260 (commit `87621398f`, Node 26.13.1). The
-code reached `main` with PR #286 (merged 2026-12-15 at 21:45:55Z, merge commit `821425d6e`), PR #290
-(merge commit `9c8c98c9a`) and PR #291 (merge commit `bae13fe3b`), the last two merged on 2026-12-16.
-`main` is at `bae13fe3b` and nothing is deployed. The results of the runs on it are in the
-[readiness record](RELEASE-READINESS-2026-12-15.md).
+**Snapshot.** The tables below were generated on 2026-12-14 from the current manifest,
+`docs/acceptance/ironvane-capabilities.json`, after the AI Coach was removed (ADR 0018). The
+statuses are those of the integrated verification run of 2026-12-13, for the capabilities that
+remain. They list 72 capabilities: 58 `VERIFIED_LOCAL`, 2 `IMPLEMENTED_UNVERIFIED`, 9 `PARTIAL`, 1 `BLOCKED_EXTERNAL`,
+1 `DISABLED_BY_POLICY` and 1 `NOT_APPLICABLE`.
 
 **How the rows are built.** One row per group and status. "Capability ids" lists every
 capability in that group with that status. "Evidence" is the union of their `tests` fields.
@@ -43,14 +30,14 @@ how a redesign must show each status.
 
 ## Summary
 
-Generated from 78 capabilities.
+Generated from 72 capabilities.
 
 | Status | Count |
 |---|---|
-| VERIFIED_LOCAL | 66 |
-| IMPLEMENTED_UNVERIFIED | 0 |
-| PARTIAL | 6 |
-| BLOCKED_EXTERNAL | 4 |
+| VERIFIED_LOCAL | 58 |
+| IMPLEMENTED_UNVERIFIED | 2 |
+| PARTIAL | 9 |
+| BLOCKED_EXTERNAL | 1 |
 | DISABLED_BY_POLICY | 1 |
 | NOT_APPLICABLE | 1 |
 
@@ -84,13 +71,6 @@ Generated from 78 capabilities.
 |---|---|---|---|---|
 | body | `body.focus`, `body.measurements`, `body.photos`, `body.weight` | VERIFIED_LOCAL | `frontend/src/lib/body-focus.test.js`<br>`frontend/src/lib/measurements.test.js`<br>`frontend/src/lib/day-photos.test.js`<br>`frontend/src/lib/share-image.test.js`<br>`frontend/src/lib/bodyweight.test.js`<br>`frontend/src/lib/weigh-ins.test.js` | None |
 
-### coach (6)
-
-| Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
-|---|---|---|---|---|
-| coach | `coach.consent`, `coach.help`, `coach.meal-draft` | VERIFIED_LOCAL | `frontend/src/lib/coach.test.js`<br>`frontend/src/lib/coach-consent.test.js`<br>`api/test/coach-limits.test.js`<br>`api/test/coach-help.test.js`<br>`frontend/src/lib/app-help.test.js`<br>`api/test/coach-meal.test.js`<br>`frontend/src/lib/coach-meal.test.js`<br>`frontend/src/components/CoachActions.test.jsx`<br>`frontend/src/components/CoachActions.close.test.jsx` | `coach.meal-draft`: A real provider is BLOCKED_EXTERNAL: the Coach needs a provider account and key wired by the server owner (see coach.ask). VERIFIED_LOCAL covers the local mock and fixture path only. |
-| coach | `coach.ask`, `coach.plan`, `coach.providers` | BLOCKED_EXTERNAL | `api/test/coach-ask.test.js`<br>`api/test/ask-actions.test.js`<br>`api/test/coach-evals.test.js`<br>`frontend/src/components/CoachActions.test.jsx`<br>`frontend/src/components/CoachActions.close.test.jsx`<br>`api/test/jobs.test.js`<br>`api/test/coach-draft.test.js`<br>`api/test/review-window.test.js`<br>`api/test/payload.test.js`<br>`frontend/src/views/CoachChat.preview-close.test.jsx`<br>`api/test/adapters.test.js`<br>`api/test/local-discovery.test.js`<br>`api/test/provider-contract.test.js`<br>`api/test/chatgpt-plan.test.js` | `coach.ask`: Needs a provider account and key wired by the server owner.<br>`coach.plan`: Needs a provider account and key wired by the server owner.<br>`coach.providers`: Needs a provider account and key, or a model server on the home network. |
-
 ### data (2)
 
 | Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
@@ -116,11 +96,11 @@ Generated from 78 capabilities.
 |---|---|---|---|---|
 | integrations | `integrations.assistants`, `integrations.tokens`, `integrations.webhooks` | VERIFIED_LOCAL | `api/test/oauth.test.js`<br>`api/test/server-oauth.test.js`<br>`frontend/src/lib/connect-resume.test.js`<br>`api/test/tokens.test.js`<br>`api/test/server-tokens.test.js`<br>`api/test/calendar.test.js`<br>`api/test/server-calendar.test.js`<br>`api/test/strava.test.js`<br>`api/test/server-strava.test.js`<br>`frontend/src/lib/integrations.test.js` | `integrations.webhooks`: Strava needs the owner client id and secret. |
 
-### learning (3)
+### learning (4)
 
 | Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
 |---|---|---|---|---|
-| learning | `learning.modules`, `learning.onboarding` | VERIFIED_LOCAL | `frontend/src/lib/modules.test.js`<br>`frontend/src/lib/tour.test.js`<br>`frontend/src/lib/experience.test.js`<br>`frontend/src/lib/wins.test.js` | None |
+| learning | `learning.app-help`, `learning.modules`, `learning.onboarding` | VERIFIED_LOCAL | `frontend/src/lib/app-help.test.js`<br>`frontend/src/lib/modules.test.js`<br>`frontend/src/lib/tour.test.js`<br>`frontend/src/lib/experience.test.js`<br>`frontend/src/lib/wins.test.js` | None |
 | learning | `learning.learn` | PARTIAL | `frontend/src/lib/ladders.test.js`<br>`frontend/src/lib/learn-sessions.test.js` | Learn content waits for named review (ADR 0012). |
 
 ### mcp (1)
@@ -139,7 +119,7 @@ Generated from 78 capabilities.
 
 | Group | Capability ids | Status | Evidence (test files) | Gate or owner action |
 |---|---|---|---|---|
-| nutrition | `nutrition.diary`, `nutrition.hydration`, `nutrition.import`, `nutrition.lookup`, `nutrition.sister`, `nutrition.targets` | VERIFIED_LOCAL | `frontend/src/lib/nutrition/diary.test.js`<br>`frontend/src/lib/nutrition/entry.test.js`<br>`frontend/src/views/Nutrition.test.jsx`<br>`frontend/src/views/Nutrition.meal-totals.test.jsx`<br>`frontend/src/lib/nutrition-diary.test.js`<br>`frontend/src/components/FoodDiary.test.jsx`<br>`frontend/src/components/nutrition/EntrySheet.reused.test.jsx`<br>`frontend/src/lib/nutrition/read-model.test.js`<br>`frontend/src/views/Nutrition.legacy.test.jsx`<br>`api/test/coach-nutrition-context.test.js`<br>`frontend/src/lib/nutrition/foods.test.js`<br>`frontend/src/lib/nutrition/foods.cache.test.js`<br>`frontend/src/components/nutrition/SavedFoods.test.jsx`<br>`frontend/src/store/useStore.nutrition-foods.test.jsx`<br>`frontend/src/lib/contracts-fixtures.test.js`<br>`frontend/src/lib/nutrition/hydration.test.js`<br>`frontend/src/lib/nutrition/hydration.unit.test.js`<br>`frontend/src/components/nutrition/HydrationCard.test.jsx`<br>`frontend/src/components/nutrition/HydrationCard.unit.test.jsx`<br>`frontend/src/store/useStore.hydration.test.jsx`<br>`frontend/src/store/useStore.water-unit.test.jsx`<br>`frontend/src/lib/nutrition/ont-import.test.js`<br>`frontend/src/components/nutrition/OntImport.cancel.test.jsx`<br>`frontend/src/components/ImportReconcile.test.jsx`<br>`frontend/src/lib/nutrition/food-source.test.js`<br>`frontend/src/components/nutrition/FoodLookup.test.jsx`<br>`frontend/src/views/Addons.test.jsx`<br>`api/test/food-lookup.test.js`<br>`api/test/server-addon-food.test.js`<br>`frontend/src/components/NutriTraceCard.test.jsx`<br>`frontend/src/lib/nutrition/provider-entry.test.js`<br>`api/test/nutritrace.test.js`<br>`frontend/src/lib/nutrition/targets.test.js` | `nutrition.hydration`: The owner phone and desktop check is still owed.<br>`nutrition.sister`: Not checked end to end against a real openNutrition or NutriTrace server. |
+| nutrition | `nutrition.diary`, `nutrition.hydration`, `nutrition.import`, `nutrition.lookup`, `nutrition.sister`, `nutrition.targets` | VERIFIED_LOCAL | `frontend/src/lib/nutrition/diary.test.js`<br>`frontend/src/lib/nutrition/entry.test.js`<br>`frontend/src/views/Nutrition.test.jsx`<br>`frontend/src/views/Nutrition.meal-totals.test.jsx`<br>`frontend/src/lib/nutrition-diary.test.js`<br>`frontend/src/components/FoodDiary.test.jsx`<br>`frontend/src/components/nutrition/EntrySheet.reused.test.jsx`<br>`frontend/src/lib/nutrition/read-model.test.js`<br>`frontend/src/views/Nutrition.legacy.test.jsx`<br>`frontend/src/lib/nutrition/foods.test.js`<br>`frontend/src/lib/nutrition/foods.cache.test.js`<br>`frontend/src/components/nutrition/SavedFoods.test.jsx`<br>`frontend/src/store/useStore.nutrition-foods.test.jsx`<br>`frontend/src/lib/contracts-fixtures.test.js`<br>`frontend/src/lib/nutrition/hydration.test.js`<br>`frontend/src/lib/nutrition/hydration.unit.test.js`<br>`frontend/src/components/nutrition/HydrationCard.test.jsx`<br>`frontend/src/components/nutrition/HydrationCard.unit.test.jsx`<br>`frontend/src/store/useStore.hydration.test.jsx`<br>`frontend/src/store/useStore.water-unit.test.jsx`<br>`frontend/src/lib/nutrition/ont-import.test.js`<br>`frontend/src/components/nutrition/OntImport.cancel.test.jsx`<br>`frontend/src/components/ImportReconcile.test.jsx`<br>`frontend/src/lib/nutrition/food-source.test.js`<br>`frontend/src/components/nutrition/FoodLookup.test.jsx`<br>`frontend/src/views/Addons.test.jsx`<br>`api/test/food-lookup.test.js`<br>`api/test/server-addon-food.test.js`<br>`frontend/src/components/NutriTraceCard.test.jsx`<br>`frontend/src/lib/nutrition/provider-entry.test.js`<br>`api/test/nutritrace.test.js`<br>`frontend/src/lib/nutrition/targets.test.js` | `nutrition.hydration`: The owner phone and desktop check is still owed.<br>`nutrition.sister`: Not checked end to end against a real openNutrition or NutriTrace server. |
 
 ### planning (6)
 

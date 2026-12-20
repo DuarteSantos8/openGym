@@ -24,6 +24,7 @@ beforeEach(() => { useUI.setState({ sheets: [], toastMsg: '', timer: null, work:
 afterEach(() => {
   for (const [root, el] of roots) { act(() => root.unmount()); el.remove() }
   roots = []
+  useUI.getState().stopRest()
 })
 function render(node) {
   const el = document.createElement('div')

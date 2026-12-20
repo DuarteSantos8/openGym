@@ -253,8 +253,8 @@ describe('app navigator', () => {
     field.remove()
   })
 
-  it('does not interfere with a workout, Coach, tour, composition or repeated key', async () => {
-    for (const pathname of ['/workout', '/coach', '/coach/intake']) {
+  it('does not interfere with a workout, tour, composition or repeated key', async () => {
+    for (const pathname of ['/workout']) {
       mocks.location = { ...mocks.location, pathname }
       await render()
       expect((await key()).defaultPrevented).toBe(false)
@@ -271,7 +271,7 @@ describe('app navigator', () => {
   })
 
   it('can measure the blocked-route trigger without opening a sheet or exposing a shortcut', async () => {
-    mocks.location = { pathname: '/coach', search: '', key: 'coach' }
+    mocks.location = { pathname: '/workout', search: '', key: 'workout' }
     await render(true, true)
     expect(trigger()).toBeTruthy()
     expect(trigger().tabIndex).toBe(-1)

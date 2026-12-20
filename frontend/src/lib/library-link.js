@@ -4,14 +4,14 @@
 // plan file, `<library>/plans/<slug>.opengym-plan.json` (scripts/routines/build.mjs), reads it
 // with the same parsePlan as Plan > Import a plan file, and shows the usual import sheet.
 //
-// The library is opengym.ch's, or the one this instance points the Coach at (coach.routinesUrl,
-// lib/routine-library.js indexUrl): a link into either one is read, anything else is not ours.
+// The library is opengym.ch's (lib/routine-library.js indexUrl): a link into it is read,
+// anything else is not ours.
 //
 // Pages of the library that are not a routine (the list, the submit form, the files under it)
 // are never claimed by the iPhone, and on Android they can still arrive (an intent filter has no
 // "except"): those go back to the browser as .../index.html, which no filter claims, so the
 // phone cannot bounce the link straight back into the app.
-import { DEFAULT_INDEX_URL } from '../../../api/coach/core/routine-library-url.js'
+import { DEFAULT_INDEX_URL } from '../../../api/domain/routine-library-url.js'
 import { parsePlan } from './plan-share.js'
 import { cleanFrom } from './routine-link.js'
 

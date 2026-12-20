@@ -1,12 +1,12 @@
 // The gate for the plan generator (design §8), over the form-guided pool Find my plan uses: over every answer it serves, is its
-// plan deterministic, valid for the Coach, and does it leave fewer sets short of the muscles'
+// plan deterministic, a valid plan bundle (the shape the MCP draft hands out), and does it leave fewer sets short of the muscles'
 // floors than today's starter plan? The report snapshot shows how many answers per equipment
 // bucket the generator would serve and by how much it closes the gap.
 import { describe, it, expect } from 'vitest'
 import { everyAnswer, starterPlanFor, GUIDED_POOL, inputFor, servedBy, shortfallOf, todayLines } from './planner.js'
-import { generatePlan } from '../../../api/coach/core/plan-generator.js'
-import { toCoachPlan } from '../../../api/coach/core/plan-coach.js'
-import { validatePlan } from '../../../api/coach/core/validate.js'
+import { generatePlan } from '../../../api/domain/plan-generator.js'
+import { toCoachPlan } from '../../../api/domain/plan-names.js'
+import { validatePlan } from '../../../api/domain/validate.js'
 import { EXIDX } from './exercises.js'
 
 const answers = everyAnswer().flatMap(a => [a, { ...a, limits: ['knees'] }]).filter(a => inputFor(a))
@@ -20,14 +20,14 @@ describe('plan generator gate', () => {
     expect(inputFor({ goal: 'muscle', days: 5, minutes: 45, equipment: 'gym', experience: 'never', limits: [] }).days).toBe(3)
   })
 
-  it('is deterministic, valid for the Coach, and reported per bucket', () => {
+  it('is deterministic, a valid plan bundle, and reported per bucket', () => {
     const report = {}
     answers.forEach((a, i) => {
       const input = inputFor(a)
       const gen = generatePlan(input, GUIDED_POOL)
       if (i % 25 === 0) expect(generatePlan(inputFor(a), GUIDED_POOL)).toEqual(gen)
-      const coach = validatePlan(toCoachPlan(gen, { name: 'Plan', summary: 'Generated.' }))
-      expect(coach.ok, JSON.stringify(coach.errors)).toBe(true)
+      const bundle = validatePlan(toCoachPlan(gen, { name: 'Plan', summary: 'Generated.' }))
+      expect(bundle.ok, JSON.stringify(bundle.errors)).toBe(true)
       const today = todayLines(starterPlanFor(a))
       const r = (report[a.equipment] ??= { answers: 0, served: 0, shortfallToday: 0, shortfallGenerated: 0 })
       r.answers++

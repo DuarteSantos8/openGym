@@ -1,6 +1,6 @@
 import { describe, expect, test, it } from 'vitest'
 import { activeProfile, exAvailable, eqAvailable, profileEquipment, newProfile, ACC_V, ALL_EQUIPMENT, ACCESSORIES, accessoriesOf } from './equipment.js'
-import { benchNeedOf } from '../../../api/coach/core/library.js'
+import { benchNeedOf } from '../../../api/domain/library.js'
 import { EXIDX } from './exercises.js'
 
 // QA 1.3.11: an imported custom exercise is stored with eq "custom", which no profile can tick, so
@@ -241,7 +241,7 @@ describe('dip bars', () => {
   })
 
   // "Between benches" is two benches: the plural was missed, so these reached bench-less profiles.
-  test('moves done between benches need a bench, in the app and the Coach', () => {
+  test('moves done between benches need a bench, in the app and the server library', () => {
     for (const id of ['0813', '3401', '3904', '3916', '2431']) {
       expect(accessoriesOf(EXIDX[id]), id).toContain('bench')
       expect(benchNeedOf(id), id).toBe('flat')

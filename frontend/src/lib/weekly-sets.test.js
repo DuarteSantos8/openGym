@@ -90,13 +90,12 @@ describe('routine builder weekly sets', () => {
     expect(plannedSetTarget(state, 'rear-delts')).toEqual({ range: [2, 7], source: 'personal' })
   })
 
-  it('falls back to saved Coach intake only when the plan quiz goal is absent', () => {
+  it('reads the goal from the plan quiz only; a leftover AI Coach intake goal is not a goal', () => {
     const state = { coach: { profile: { goal: 'muscle' } } }
-    expect(plannedSetTarget(state, 'chest')).toEqual({ range: [10, 20], source: 'default' })
-    expect(plannedSetTarget({ ...state, quiz: { goal: 'strength' } }, 'chest')).toBeNull()
+    expect(plannedSetTarget(state, 'chest')).toBeNull()
+    expect(plannedSetTarget({ ...state, quiz: { goal: 'muscle' } }, 'chest')).toEqual({ range: [10, 20], source: 'default' })
     expect(plannedSetTarget({ ...state, muscleTargets: { chest: [4, 6] } }, 'chest'))
       .toEqual({ range: [4, 6], source: 'personal' })
-    expect(plannedSetTarget({ coach: { profile: { goal: 'endurance' } } }, 'chest')).toBeNull()
   })
 
   it('uses draft defaults only with the saved muscle-growth goal, even after an invalid personal range', () => {

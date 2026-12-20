@@ -1,5 +1,5 @@
 // Accessibility (EP16): WCAG 2.1 A/AA on the main screens, live workout controls, food forms,
-// settings and Coach proposals. All identities and entries below are synthetic local fixtures.
+// settings. All identities and entries below are synthetic local fixtures.
 // Serious/critical violations fail; licensed catalogue media never reaches these pages.
 import AxeBuilder from '@axe-core/playwright'
 import { expect, click, enterAsGuest, openRoute, seedOnNextLoad, workout, EX } from './fixtures.mjs'
@@ -163,66 +163,4 @@ test('axe: mixed nutrition diary and food-edit form', async ({ page }) => {
   await expectAccessible(page)
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(dialog).toHaveCount(0)
-})
-
-test('axe: Coach proposal announces the selected routine and ordered schedule', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 844 })
-  const names = ['Upper body strength and controlled pushing practice',
-    'DeliberatelyLongUnbrokenPullingRoutineNameForSmallScreens']
-  const state = {
-    _ts: Date.now(), ageBand: 'adult', lang: 'en', langAuto: false, unit: 'kg', theme: 'dark', gifSize: 'off',
-    seasonal: { halloween: 'off', christmas: 'off' },
-    routines: [{ id: 'existing', name: 'Existing routine', ex: [{ id: '0662', sets: 2, reps: 8 }] }],
-    week: { 1: ['existing'] },
-    coach: { consent: { agreedAt: new Date().toISOString(), version: 3 },
-      profile: { goal: 'muscle', daysPerWeek: 3, equipment: ['dumbbell'] }, chat: [], log: [] },
-  }
-  const pending = { id: 'a11y-plan', kind: 'create', bundle: { name: 'QA two routines',
-    summary: 'Two routines together on Tuesday.', week: { 2: ['push', 'pull'] },
-    routines: [
-      { id: 'push', name: names[0], emoji: 'figureStrength', ex: [{ id: '0662', sets: 2, reps: 8 }] },
-      { id: 'pull', name: names[1], emoji: 'figureStrength', ex: [{ id: '1772', sets: 2, reps: 8 }] },
-    ] } }
-  // Presentation contract only: the real app reads its usual config/session/status shape, all
-  // fulfilled on this page. No provider, account creation or hosted write is involved.
-  await page.route('**/api/**', route => {
-    const path = new URL(route.request().url()).pathname
-    const json = path === '/api/config' ? { signed_in: true, allow_guest: true, coach: { enabled: true } }
-      : path === '/api/me' ? { user: { id: 'a11y-coach', name: 'QA Coach' } }
-      : path === '/api/data' ? { state, rev: 1 }
-      : path === '/api/data/rev' ? { rev: 1 }
-      : path === '/api/coach/status' ? { job: null, pending, cap: null }
-      : {}
-    return route.fulfill({ json })
-  })
-  await page.goto('/#/coach')
-  const choices = page.getByRole('group', { name: 'Routines', exact: true })
-  const push = choices.getByRole('button', { name: names[0], exact: true })
-  const pull = choices.getByRole('button', { name: names[1], exact: true })
-  await expect(push).toHaveAttribute('aria-pressed', 'true')
-  await expect(pull).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByRole('switch', { name: 'Use this weekly schedule', exact: true })).toBeChecked()
-  const scheduled = page.locator('.coach-schedule-day[data-weekday="2"]')
-  await expect(scheduled.locator('ol li')).toHaveText(names)
-  await expectAccessible(page)
-  await pull.focus()
-  await pull.press('Enter')
-  await expect(pull).toHaveAttribute('aria-pressed', 'true')
-  await expect(push).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('.pcard-rt-h b')).toHaveText(names[1])
-  const detailId = await pull.getAttribute('aria-controls')
-  await expect(page.getByRole('region', { name: names[1], exact: true })).toHaveAttribute('id', detailId)
-  // The routine choices are an intentional horizontal rail. Its containing card and the
-  // schedule/detail text must remain inside the viewport even with an unbroken name.
-  for (const section of [scheduled, page.locator('.pcard-rt')]) {
-    expect(await section.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
-  }
-  expect((await choices.boundingBox()).width).toBeLessThanOrEqual(320)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1)
-  for (const choice of [push, pull]) expect((await choice.boundingBox()).height).toBeGreaterThanOrEqual(44)
-  await expectAccessible(page)
-  expect(await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('gym_state_v1'))
-    return { routines: s.routines.map(r => r.id), week: s.week }
-  })).toEqual({ routines: ['existing'], week: { 1: ['existing'] } })
 })

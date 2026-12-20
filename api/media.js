@@ -486,7 +486,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
   function ensureDir(p) {
     fs.mkdirSync(p, { recursive: true, mode: 0o700 });
     // mkdir's mode is filtered by the umask and does nothing for a directory that already
-    // existed; the Coach runtime's uid must not be able to list anyone's files.
+    // existed; another local user must not be able to list anyone's files.
     try { fs.chmodSync(p, 0o700); } catch { /* a host filesystem that refuses chmod */ }
   }
 

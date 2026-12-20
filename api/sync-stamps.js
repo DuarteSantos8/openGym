@@ -31,14 +31,11 @@
 //      device changed it loses to that change, one that sends no record of edits at all (it never
 //      read a copy from an updated app) still wins as before, and the older app shows its own
 //      value until it next reads the profile;
-//   2b. for a writer that does not stamp: the Coach's chat, log and Undo snapshots are joined with
-//      the stored ones (mergeCoach), since its whole `coach` is a copy from before the other
-//      device's messages (#779);
 //   3. for every writer: an entry the document holds while a removal on record says it was
 //      deleted after its last edit is kept, and marked as added back. An updated app never sends
-//      such a document, so this is an older app's merge (or its Coach undo, or a backup it
-//      restored) bringing an entry back, and that cannot be told apart from a deliberate re-add:
-//      a deleted entry that comes back is one tap to remove again, a wanted one dropped is lost.
+//      such a document, so this is an older app's merge (or a backup it restored) bringing an
+//      entry back, and that cannot be told apart from a deliberate re-add: a deleted entry that
+//      comes back is one tap to remove again, a wanted one dropped is lost.
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const list = v => (Array.isArray(v) ? v : []);
@@ -208,9 +205,9 @@ export function mergeOptionalCollections(a, b, out, { prefer } = {}) {
  *
  * With `ownClocks` (the store's own changes, stampChange), a row this copy never held keeps the
  * field clocks it was made with, none later than `now`: a row whose id is drawn from what it is
- * (lib/coach-meal.js, the same Coach card confirmed on two devices) is made again by a device
- * that has not seen it yet, and stamped `now` there, its first values undid every edit made to
- * it in between. A field without a clock of its own takes `now`, as before.
+ * (a meal confirmed on two devices) is made again by a device that has not seen it yet, and
+ * stamped `now` there, its first values undid every edit made to it in between. A field without a
+ * clock of its own takes `now`, as before.
  */
 export function stampOptionalCollections(prev, next, now, { ownClocks = false } = {}) {
   for (const key of OPTIONAL_COLLECTIONS) {
@@ -1378,61 +1375,6 @@ export function mergeChallenges(a, b) {
   return cleanChallenges(out) || undefined;
 }
 
-// The Coach's chat, log and Undo snapshots (sync-merge.js mergeCoach): joined with the stored
-// ones rather than replaced, for a writer that does not stamp. It keeps `coach` as one value it read
-// earlier, so its push dropped every line another device had added since (#779). An Undo's log
-// entry names the snapshot it used, which then stays out.
-export const COACH_CAPS = { chat: 40, log: 50, snapshots: 3 };
-const COACH_NAMESPACE_MAX = 256 * 1024;
-export const snapshotKey = x => (isMap(x) ? (x.id != null ? String(x.id) : `${Number(x.at) || 0}|${x.proposalId ?? ''}`) : null);
-const coachKey = { chat: x => (isMap(x) && x.id != null ? String(x.id) : null), log: x => (isMap(x) && x.id != null ? String(x.id) : null), snapshots: snapshotKey };
-function unionInTime(xs, ys, key) {
-  const seen = new Set(), out = [];
-  let i = 0;
-  for (const [from, l] of [[0, list(xs)], [1, list(ys)]]) {
-    let at = 0;
-    for (const x of l) {
-      if (x == null) continue;
-      const k = key(x);
-      if (Number(x?.at) > 0) at = Number(x.at);
-      if (k == null) { if (!from) out.push({ x, at, from, i: i++ }); continue; }
-      if (seen.has(k)) continue;
-      seen.add(k);
-      out.push({ x, at, from, i: i++ });
-    }
-  }
-  out.sort((a, b) => a.at - b.at || a.from - b.from || a.i - b.i);
-  return out.map(e => e.x);
-}
-/** `win`'s Coach namespace with its chat, log and snapshots joined with `other`'s (sync-merge.js mergeCoach). */
-export function mergeCoach(win, other) {
-  if (!isMap(win) || !isMap(other)) return win === undefined ? win : clone(win);
-  const out = clone(win);
-  for (const f of ['chat', 'log', 'snapshots']) {
-    if (!Array.isArray(win[f]) && !Array.isArray(other[f])) continue;
-    out[f] = clone(unionInTime(win[f], other[f], coachKey[f]));
-  }
-  const used = new Set(), byProposal = [];
-  for (const e of list(out.log)) {
-    if (!isMap(e) || e.kind !== 'revert') continue;
-    if (e.snap != null) used.add(String(e.snap));
-    else if (e.proposalId != null) byProposal.push(e);
-  }
-  if (out.snapshots) {
-    out.snapshots = out.snapshots.filter(x => !used.has(snapshotKey(x)) &&
-      !byProposal.some(e => x?.proposalId === e.proposalId && (Number(x?.at) || 0) <= (Number(e.at) || 0)));
-  }
-  for (const [f, max] of Object.entries(COACH_CAPS)) if (Array.isArray(out[f]) && out[f].length > max) out[f] = out[f].slice(-max);
-  let guard = 0;
-  while (JSON.stringify(out).length > COACH_NAMESPACE_MAX && guard++ < 60) {
-    if (list(out.chat).length > 8) out.chat.shift();
-    else if (list(out.snapshots).length > 1) out.snapshots.shift();
-    else if (list(out.log).length > 1) out.log.shift();
-    else break;
-  }
-  return out;
-}
-
 const ORDER_KEY = 'routineOrder';
 /** Whether two lists hold the routines both have in a different order (sync-merge.js orderMoved). */
 export function orderMoved(a, b) {
@@ -1623,7 +1565,6 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
       const rec = ownRecord(next, NaN, prevOwn, prevOwn.fp);
       if (rec) next._unstamped = rec;
     }
-    if (!stamped && isMap(next.coach) && isMap(cur.coach)) next.coach = mergeCoach(next.coach, cur.coach);
     if (isMap(next.challenges) && isMap(cur.challenges)) next.challenges = mergeChallenges(next.challenges, cur.challenges);
     if (before != null && content(next) !== before) report.changed = true;
   }

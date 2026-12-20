@@ -64,18 +64,16 @@ import { lookOf } from './lib/look.js'
 import { oidcArrival, clearOidcArrival, oidcLabel } from './lib/oidc.js'
 import { lazyView as makeLazyView } from './lib/lazy-view.jsx'
 
-// Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
+// Screens most sessions never open (the admin dashboard, photos, measurements, the
 // balance check) are their own chunks rather than part of the code every start parses: ~200 KB
 // of the main bundle. The app preloads them when idle so a view whose chunk has arrived can
 // render in the same frame. A view opened before that uses Suspense without remounting later.
 const views = []
 const lazyView = load => makeLazyView(load, views)
 const Admin = lazyView(() => Promise.all([import('./views/Admin.jsx'), import('./admin.css')]).then(([view]) => view))
-const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
 const Connect = lazyView(() => import('./views/Connect.jsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
 const Nutrition = lazyView(() => import('./views/Nutrition.jsx'))
-const CoachIntake = lazyView(() => import('./views/CoachIntake.jsx'))
 const Assistants = lazyView(() => import('./views/Assistants.jsx'))
 const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'))
 const Tools = lazyView(() => import('./views/Tools.jsx'))
@@ -175,24 +173,6 @@ function Shell() {
   useActivityInbox(ready && inboxOn(serverConfig, user, DEMO))
   // A circuit's clock that was running before a reload carries on from where it is now.
   useEffect(() => { if (!ready) return; wireCircuit(); restoreCircuit() }, [ready])
-  // Back from "Sign in with OpenRouter" on the admin card (lib/openrouter-signin.js): the code in
-  // the address is traded for the key, which becomes the instance's OpenRouter key. Admin only,
-  // English like the rest of the admin card.
-  useEffect(() => {
-    if (!user?.admin) return
-    import('./lib/openrouter-signin.js').then(async m => {
-      if (!m.isWebReturn()) return
-      const { api } = await import('./lib/api.js')
-      const r = await m.finishWebSignIn({
-        save: async key => {
-          await api('/api/admin/coach/connect', { method: 'POST', body: JSON.stringify({ provider: 'openrouter', type: 'apikey', token: key, account: 'OpenRouter sign-in' }) })
-          await api('/api/admin/coach/config', { method: 'POST', body: JSON.stringify({ provider: 'openrouter' }) })
-        }
-      }).catch(e => ({ ok: false, error: e.message }))
-      useUI.getState().toast(r.ok ? 'Signed in with OpenRouter. The Coach uses it now.' : 'OpenRouter sign-in failed: ' + r.error)
-      navigate('/admin', { replace: true })
-    }).catch(() => {})
-  }, [user?.admin])
   const isGuest = useStore(s => s.isGuest())
   // The age band (lib/age-policy.js): the account's while signed in, this device's otherwise.
   const ageDevice = useStore(s => s.ageDevice)
@@ -373,9 +353,8 @@ function Shell() {
     document.body.classList.toggle('no-tabbar', inWorkout)
     return () => document.body.classList.remove('no-tabbar')
   }, [inWorkout])
-  // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const noTabs = inWorkout || loc.pathname === '/coach'
+  const noTabs = inWorkout
 
   const authed = user || isGuest
   // The age question before the app goes on (lib/age-policy.js, components/AgeQuestion.jsx): once
@@ -505,12 +484,6 @@ function Shell() {
       <Route path="/settings" element={<SettingsRoute />} />
       <Route path="/app-help" element={<SettingsRoute appHelp />} />
       <Route path="/settings/:page" element={<SettingsRoute />} />
-      {/* The Coach screens gate themselves on the instance config; the routes exist whenever the
-          AI Coach module is on, so a deep link from a notification lands somewhere sane rather
-          than on the catch-all. With the module off, Home is the sane place. */}
-      {isOn(S, 'coach') && <Route path="/coach" element={<CoachChat starter={l.state?.coachStarter} />} />}
-      {isOn(S, 'coach') && <Route path="/coach/intake" element={<CoachIntake starter={l.state?.coachStarter} />} />}
-      {isOn(S, 'coach') && <Route path="/coach/proposal" element={<Navigate to="/coach" replace />} />}
       {/* Until boot has asked /api/me, the cached user may be from before an admin grant (or there is
           none yet): a reload on /admin waits for the answer instead of bouncing to Home. */}
       <Route path="/admin" element={user?.admin ? <Admin /> : ready ? <Navigate to="/home" replace /> : null} />
@@ -521,7 +494,7 @@ function Shell() {
     </Routes>
   ))
   const showPreview = !!preview && preview !== loc.pathname && authed && !ageAsk && !youngAccount && !ageStopped
-  const hasToolbar = path => authed && !ageGate && !tour && path !== '/coach' &&
+  const hasToolbar = path => authed && !ageGate && !tour &&
     !(path === '/workout' && S.active) && path !== '/start' && !path.startsWith('/connect/')
 
   return (

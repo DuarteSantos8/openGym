@@ -1,5 +1,5 @@
-/* The code the app splits off and loads on demand (the photo and video ingest, the QR reader, the
- * local Coach) was cached only once the page had needed it with a network. The first photo added
+/* The code the app splits off and loads on demand (the photo and video ingest, the QR reader)
+ * was cached only once the page had needed it with a network. The first photo added
  * offline after an update had no ingest to run. The build now lists those chunks into sw.js and
  * the install fetches them, best effort, leaving the big language packs to load as they always did. */
 import { readFileSync } from 'node:fs'

@@ -24,7 +24,7 @@ async function start(t, { enabled = '1', mode = 'ok' } = {}) {
   const child = spawn(process.execPath, ['--import', './test/food-lookup-transport.mjs', 'server.js'], {
     cwd: new URL('../', import.meta.url), stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, RP_ID: 'localhost', ORIGIN: 'http://localhost:8080',
-      FOOD_LOOKUP: enabled, FOOD_LOOKUP_CONTACT: '', FOOD_TEST_REPLY: mode, INTEGRATIONS: '', COACH: '',
+      FOOD_LOOKUP: enabled, FOOD_LOOKUP_CONTACT: '', FOOD_TEST_REPLY: mode, INTEGRATIONS: '',
       AUDIT_LOG: '0' }
   });
   let log = '';
