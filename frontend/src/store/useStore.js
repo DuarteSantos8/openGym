@@ -929,7 +929,13 @@ export const useStore = create((set, get) => {
     // An older app's owed copy over the revision it read: the server stamps what that app changed
     // against the copy it holds, exactly as it would for that app (api/sync-stamps.js).
     const legacy = readLegacy()
-    const body = { state: S, stamped: !(legacy && legacy.owner === get().user?.id) }
+    // The daily vitals go only to a server that says it keeps them as their own category (health-sync's
+    // rule): one that does not reads them as a setting every token with any read can read. A copy that
+    // holds them anyway (a backup restored with no account, then signed in or paired) keeps them here.
+    // A server that keeps them stores the days a write lacks as they were (api/sync-stamps.js stampPut).
+    let sent = S
+    if (S.vitals !== undefined && !get().config?.vitals) { sent = { ...S }; delete sent.vitals }
+    const body = { state: sent, stamped: !(legacy && legacy.owner === get().user?.id) }
     if (asReplace != null) { body.baseRev = asReplace.rev; if (asReplace.wid) body.baseWid = asReplace.wid }
     else if (!force && base) { body.baseRev = base.rev; if (base.wid) body.baseWid = base.wid }
     try {

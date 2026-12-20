@@ -201,4 +201,20 @@ describe('a backup with daily vitals in it', () => {
     useStore.getState().importBackup({ ...clone(BACKUP), vitals: clone(VITALS) })
     expect(useStore.getState().S.vitals['2026-09-19']).toMatchObject({ steps: 8000 })
   })
+
+  it('kept there, go to a server only once it says it keeps them', async () => {
+    useStore.setState({ S: { ...clone(DEF), _ts: 200 }, user: null, ready: true })
+    useStore.getState().importBackup({ ...clone(BACKUP), vitals: clone(VITALS) })
+    // Then the device signs in, or pairs, with an account on an empty server (the adoption pushes
+    // the copy it holds).
+    useStore.setState({ user: { id: 'u1' }, config: { invite_only: false } })
+    api.mockResolvedValueOnce({ ok: true, rev: 1 })
+    await useStore.getState().pushState()
+    expect(puts().at(-1).state.vitals).toBeUndefined()
+    expect(useStore.getState().S.vitals['2026-09-19']).toMatchObject({ steps: 8000 })   // still here
+    useStore.setState({ config: { invite_only: false, vitals: true } })
+    api.mockResolvedValueOnce({ ok: true, rev: 2 })
+    await useStore.getState().pushState()
+    expect(puts().at(-1).state.vitals['2026-09-19']).toMatchObject({ steps: 8000 })
+  })
 })
