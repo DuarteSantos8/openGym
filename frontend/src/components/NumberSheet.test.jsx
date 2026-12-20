@@ -76,6 +76,19 @@ describe('number sheet', () => {
     expect(useUI.getState().sheets).toHaveLength(0)
   })
 
+  it('keeps a typed number on Done while the wheel still rolls to it', () => {
+    const onChange = open()
+    const input = host.querySelector('input')
+    act(() => {
+      Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, '100')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const scroller = host.querySelector('.dw-scroll')
+    act(() => { scroller.scrollTop = 30 * WHEEL_ITEM; scroller.dispatchEvent(new Event('scroll')) })
+    act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
+    expect(onChange).toHaveBeenLastCalledWith(100)
+  })
+
   it('keeps a typed number between two steps on Done', () => {
     const onChange = open()
     const input = host.querySelector('input')

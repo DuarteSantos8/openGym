@@ -86,6 +86,24 @@ describe('a set row on a touch screen', () => {
     }))
     expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([60, 100, 80])
   })
+
+  it('drops an edit after its row was swapped for another with the count unchanged (a lock-screen warm-up toggle)', () => {
+    pointer(true)
+    mount([entry(SQUAT, [work(100), work(80)])])
+    typeNumber(numberButtons(container)[0], '120', () => useStore.setState(({ S }) => {
+      const next = clone(S)
+      next.active.entries[0].sets.reverse()
+      return { S: next }
+    }))
+    expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([80, 100])
+  })
+
+  it('keeps taking edits from the same sheet after its own', () => {
+    pointer(true)
+    mount([entry(SQUAT, [work(100), work(80)])])
+    typeNumber(numberButtons(container)[2], ['85', '90'])
+    expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([100, 90])
+  })
 })
 
 describe('a set row with a mouse', () => {

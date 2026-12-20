@@ -9,7 +9,8 @@ export const numberButtons = root => [...root.querySelectorAll('.setrow .nval')]
 
 export const shownNumber = button => button.textContent
 
-// `between` runs after the tap and before the typing, for a change made while the sheet is open.
+// `value` may be a list, typed one after another into the same sheet. `between` runs after the tap
+// and before the typing, for a change made while the sheet is open.
 export function typeNumber(button, value, between) {
   act(() => button.click())
   if (between) act(between)
@@ -19,8 +20,8 @@ export function typeNumber(button, value, between) {
   const root = createRoot(host)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   const input = host.querySelector('input')
-  act(() => {
-    Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, String(value))
+  for (const one of [value].flat()) act(() => {
+    Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, String(one))
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
   act(() => root.unmount())

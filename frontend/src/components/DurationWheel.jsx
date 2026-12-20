@@ -34,7 +34,8 @@ const pad2 = n => String(n).padStart(2, '0')
 /**
  * One wheel. `index` is what the parent holds; `onPick(i)` is called when the wheel comes to
  * rest on another row. `nonce` re-syncs the wheel to `index` after a pick the parent clamped.
- * `rowRef.current()` answers the row under the band right now, settled or not.
+ * `rowRef.current()` answers the row under the band right now, settled or not; while the wheel
+ * rolls to a value set from outside (a typed number), the row it is rolling to.
  */
 export function WheelColumn({ count, index, onPick, label, unit, format = String, valueText, disabledAt, step = 10, nonce = 0, rowRef }) {
   const scroller = useRef(null)
@@ -50,7 +51,7 @@ export function WheelColumn({ count, index, onPick, label, unit, format = String
 
   const clampIdx = i => Math.max(0, Math.min(count - 1, i))
   const rowAt = el => clampIdx(Math.round(el.scrollTop / WHEEL_ITEM))
-  if (rowRef) rowRef.current = () => clampIdx(live.current)
+  if (rowRef) rowRef.current = () => clampIdx(programmatic.current ? latest.current.index : live.current)
 
   // The rows near the band lean back like a drum: smaller and fainter the further they are.
   const paint = useCallback(() => {
