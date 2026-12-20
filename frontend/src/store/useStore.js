@@ -636,7 +636,9 @@ export const useStore = create((set, get) => {
   // bound to the profile it was turned on for: the server and the account, as the stashes key them.
   // Its save asks whose copy went to disk (`of`): a removal owed to one profile is done only by a
   // write of that profile's copy, not by one of another signed in while the write waited its turn.
-  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow({ of: true }), () => !!sandbox, profileOf)
+  // Nothing goes to a server that does not say it keeps the vitals as their own category.
+  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow({ of: true }), () => !!sandbox, profileOf,
+    () => !!get().config?.vitals)
 
   // Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
   // restoreFromMirror takes the file back only for that account, and only while the two agree,

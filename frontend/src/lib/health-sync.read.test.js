@@ -794,6 +794,27 @@ describe('vitals (v1.4.5)', () => {
     await hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: async () => ({ ok: true, of: A }), now: at + 1 })
     expect(file().vClear).toBeNull()
   })
+  // A server from before the vitals copy would keep them as a setting every token with any read
+  // reads: the copy is not turned on there, and stops going to one that no longer says it keeps them.
+  it('sends nothing to a server that does not say it keeps the vitals', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    let keeps = false
+    hs.initHealthSync(getState, apply, saved, () => false, () => 'https://gym.example|A', () => keeps)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(hs.vitalsKept(file())).toBe(false)
+    expect(S.vitals).toBeUndefined()
+    keeps = true
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+    keeps = false
+    h.vitals = { steps: [{ d: '2026-10-15', n: 5000 }] }
+    await hs.readHealth(getState, { force: true, now: NOW + 20 * 60e3 })
+    expect(S.vitals['2026-10-15'].steps).toBe(1200)
+  })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
     expect((await hs.enableRead('vitals', getState, { apply })).reason).toBe('denied')

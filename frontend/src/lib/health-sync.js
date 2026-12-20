@@ -103,6 +103,12 @@ async function saveChoice(out) {
 // the store (this file's own tests) the key is '' and the copy is that one profile's.
 let ownerRef = null
 const profileKey = () => (ownerRef ? ownerRef() ?? null : '')
+// Whether the server signed in to keeps the vitals as their own token category (`vitals` in its
+// GET /api/config, initHealthSync's `serverKeeps`). A server from before the copy takes the field
+// too, but as a setting every token with any read reads: nothing is sent there, a first copy
+// included. Used without the store (this file's own tests) it is yes.
+let serverKeepsRef = null
+const serverKeeps = () => (serverKeepsRef ? !!serverKeepsRef() : true)
 const kept = h => !!(h && h.keepVitals && h.vOwner != null && h.vOwner === profileKey())
 // The removals still owed (vClear), one per profile at most: [{ at, owner }]. One profile's removal
 // never takes the place of another's that has not reached that profile's log yet.
@@ -311,7 +317,7 @@ export async function disableHealth({ removeWritten = false } = {}) {
 // Back in the foreground: a change synced from another device while the phone was away, or a
 // permission the user granted again in Health Connect's own settings, is picked up then.
 let started = false
-export function initHealthSync(getState, apply = null, saveNow = null, paused = null, owner = null) {
+export function initHealthSync(getState, apply = null, saveNow = null, paused = null, owner = null, serverKeepsVitals = null) {
   if (!MOBILE || started) return
   started = true
   getStateRef = getState
@@ -319,6 +325,7 @@ export function initHealthSync(getState, apply = null, saveNow = null, paused = 
   saveNowRef = saveNow
   pausedRef = paused
   ownerRef = owner
+  serverKeepsRef = serverKeepsVitals
   import('@capacitor/app').then(({ App }) => {
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return
@@ -457,7 +464,7 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
   const topThen = owner !== null ? highestStamp(getState?.()) : 0
   if (readRunning) await readRunning.catch(() => {})
   const h = await loadHealth()
-  const keep = !!on && !!h.readVitals && owner !== null
+  const keep = !!on && !!h.readVitals && owner !== null && serverKeeps()
   const S = profileKey() === owner ? getState?.() : null
   const fn = apply || applyRef
   const opts = { now, today: isoOf(new Date(now)) }
@@ -632,7 +639,8 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
   // is written: an unchanged read never goes back over another phone's day or over a removal. The
   // switch is taken from the latest copy, which a turn-off made while this pass ran has already set.
   // Bound to the profile signed in now (kept): checked after the wait, right before the change goes in.
-  if (h.readVitals && vitalsReadable(await healthCaps()) && kept(cached || h)) {
+  // Never to a server that does not say it keeps them (serverKeeps).
+  if (h.readVitals && vitalsReadable(await healthCaps()) && kept(cached || h) && serverKeeps()) {
     const opts = { now, today: isoOf(new Date(now)), sent: h.vSent }
     let sent = null
     const put = apply(probe => { const r = vitalsForServer(probe.vitals, h.vitals, opts); sent = r.sent; return !!r.map },

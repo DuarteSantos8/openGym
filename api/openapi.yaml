@@ -320,6 +320,12 @@ paths:
                       True when `PUT /api/data` takes a gzipped body (`Content-Encoding: gzip`).
                       Sent to a signed-in caller only. Since v1.4.6; absent on an older server,
                       where the app sends the body plain.
+                  vitals:
+                    type: boolean
+                    description: >-
+                      True when this server keeps a phone's daily vitals (`vitals` in the document)
+                      under their own token category, Daily vitals. Sent to a signed-in caller
+                      only. Absent on an older server, where the phone sends none.
                   coach:
                     description: >-
                       Present for a signed-in caller and absent otherwise; `null` when this

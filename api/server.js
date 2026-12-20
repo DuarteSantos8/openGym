@@ -2621,7 +2621,10 @@ const routes = {
       // signed-in profile only, which is who can make one, so a stranger's answer stays as it was.
       // PUT /api/data takes a gzipped body (readBody, #1489). For a session only, which is who
       // pushes; an older server leaves it out and the app sends the body plain, as it always did.
-      ...(readSession(req) ? { gzip_body: true } : {}),
+      // `vitals`: this server keeps a phone's daily vitals as their own token category (Daily
+      // vitals, view only). An older server leaves it out, and the phone sends none there: it would
+      // keep them as a setting any token reads.
+      ...(readSession(req) ? { gzip_body: true, vitals: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),

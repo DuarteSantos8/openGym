@@ -12,7 +12,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
   const state = { S: null, MOBILE: true, android: true, status: { status: 'available', granted: false }, health: { on: false, written: {}, error: null } }
   state.snapshot = () => ({
-    S: state.S, user: state.user, update: state.update,
+    S: state.S, user: state.user, update: state.update, config: state.config,
     replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
   })
@@ -87,6 +87,7 @@ beforeEach(() => {
   mocks.health = { on: false, written: {}, error: null }
   mocks.readGrant = true
   mocks.user = null
+  mocks.config = { vitals: true }
   for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate', 'setKeepVitals', 'update']) mocks[k].mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -307,6 +308,20 @@ describe('Settings — daily vitals on the server', () => {
     mocks.health = { on: false, written: {}, error: null, readVitals: false }
     await mount()
     expect(keepRow()).toBeUndefined()
+  })
+
+  // A server from before the copy would keep the vitals as a setting any token reads.
+  it('is not offered by a server that does not say it keeps them, and once on can still be turned off', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.config = { gzip_body: true }
+    mocks.health = { on: false, written: {}, error: null, readVitals: true }
+    await mount()
+    expect(keepRow()).toBeUndefined()
+    act(() => root.unmount())
+    root = createRoot(host)
+    mocks.health = { on: false, written: {}, error: null, readVitals: true, keepVitals: true }
+    await mount()
+    expect(keepSwitch()).toBeTruthy()
   })
 
   it('starts off on a profile with a server, and turns on without asking', async () => {

@@ -2236,6 +2236,9 @@ function HealthConnectCard({ S, toast, android, page = false }) {
   const [zones, setZones] = useState(() => readWatchPrefs().show.zones)
   // The vitals' server copy is offered only to a profile that has a server (not local-only, not the demo).
   const onServer = useStore(s => !!s.user) && !DEMO
+  // The server says it keeps the vitals as their own token category (GET /api/config `vitals`);
+  // an older one would keep them as a setting any token reads.
+  const serverVitals = useStore(s => !!s.config?.vitals)
   // Days an earlier copy left on the server (lib/vitals.js, S.vitals): the read's line must not
   // then say they were never sent.
   const vitalsOnServer = serverVitalsDays(S?.vitals).length > 0
@@ -2366,8 +2369,9 @@ function HealthConnectCard({ S, toast, android, page = false }) {
           : toggleRead('vitals')(false))} />
       </Row>}
       {/* Off by default, and only with the read on and a server to keep them: the per-day summary in
-          the profile, for the person's own API tokens and MCP (the Daily vitals category). */}
-      {vitalsReadable(caps) && h.readVitals && onServer && <Row icon="cloud" iconTint="var(--indigo)" title={t('Keep my daily vitals on my server')}
+          the profile, for the person's own API tokens and MCP (the Daily vitals category). Not
+          offered by a server that does not say it keeps them; once on, always there to turn off. */}
+      {vitalsReadable(caps) && h.readVitals && onServer && (serverVitals || !!h.keepVitals) && <Row icon="cloud" iconTint="var(--indigo)" title={t('Keep my daily vitals on my server')}
         subtitle={t('So your own tools, like an API token or MCP, can read them. Off: no new days are sent, and the ones already on your server stay until you remove them.')}>
         <Switch aria-label={t('Keep my daily vitals on my server')} checked={vitalsKept(h)} disabled={busy} onChange={v => (v ? keepVitals(true)() : askKeepOff())} />
       </Row>}
