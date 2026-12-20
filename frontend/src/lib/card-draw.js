@@ -13,6 +13,20 @@ export const STYLE_IDS = ['dark', 'light']
 export const SITE = 'opengym.ch'
 
 /**
+ * The address a card names in its footer: the server the app was opened from, so a card shared
+ * from a self-hosted openGym says where it came from (#2087). `opengym.ch` stands in where there
+ * is no address worth printing: localhost, a bare IP, a name with no dot or a .local one, and the
+ * phone apps, whose page runs at localhost whatever server they sync with. A leading www. goes.
+ */
+export function siteFor(hostname, mobile = false) {
+  const h = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  if (mobile || !h || !h.includes('.') || h.includes(':')) return SITE
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h) || /(^|\.)localhost$/.test(h) || h.endsWith('.local')) return SITE
+  return h.replace(/^www\./, '')
+}
+const here = () => siteFor(globalThis.location?.hostname, import.meta.env?.VITE_MOBILE === '1')
+
+/**
  * The colours of a card, the app's own (index.css) in a fixed light or dark look, whatever the
  * app shows right now. `acc` is the accent, as a hex or rgb colour; on light paper a bright accent
  * is too faint to read as text, so text in the accent (`accText`) is the accent darkened there.
@@ -112,7 +126,7 @@ export function brandNeedsBadge(bg) {
 // `badge`: the lockup on its dark badge whatever the paper, for a card that has no paper of its
 // own: a photo behind it, or a see-through PNG laid over one later (TestFlight 11-08: the logo
 // on a photo read as see-through). The badge is solid BRAND.ink, never a tint.
-export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: forceBadge = false }) {
+export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: forceBadge = false, site = here() }) {
   // Proportions of assets/logo/opengym-logo-dark.svg: the mark 1.07× the type, a gap of 0.2×.
   const markH = size * 1.07
   const gap = size * 0.2
@@ -139,11 +153,22 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
   tx += ctx.measureText('open').width
   ctx.fillStyle = BRAND.green
   ctx.fillText('Gym', tx, y)
+  const lockEnd = tx + ctx.measureText('Gym').width + (badge ? size * 0.5 : 0)
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
-  ctx.font = `600 ${Math.round(size * 0.72)}px ${family}`
+  // A long self-hosted address gets smaller rather than running into the logo: down to half the
+  // size, then it is cut short with an ellipsis at the front, where the subdomain is.
+  let siteSize = Math.round(size * 0.72)
+  ctx.font = `600 ${siteSize}px ${family}`
+  const room = x + width - lockEnd - size * 0.6
+  let label = site
+  if (room > 0 && ctx.measureText(label).width > room) {
+    siteSize = Math.max(Math.round(size * 0.36), Math.floor(siteSize * room / ctx.measureText(label).width))
+    ctx.font = `600 ${siteSize}px ${family}`
+    while (label.length > 4 && ctx.measureText(label).width > room) label = '…' + label.slice(2)
+  }
   ctx.fillStyle = colors.label2
   ctx.textAlign = 'right'
-  ctx.fillText(SITE, x + width, y)
+  ctx.fillText(label, x + width, y)
   ctx.textAlign = 'left'
 }
 
