@@ -28,13 +28,19 @@ import { MUSCLES } from '../../frontend/src/lib/muscles.ts'
 
 const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
+/** Stands in for the write id of a document stored before write ids (writePlan). */
+const docDigest = doc => 'h:' + crypto.createHash('sha256').update(JSON.stringify(doc)).digest('base64url')
 
 /**
  * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back over the
  * revision it read (PUT with baseRev), building again on a conflict. log_bodyweight writes this way too.
  * `exact`: a revision the write must land on, no retry. `exactWid`: with `exact`, the write id that
  * revision had when it was read (a restore can bring a revision number back for other data; the write
- * id is random per write). → the tool's answer.
+ * id is random per write). A document stored before write ids has none, so a dry run answers a digest
+ * of the document it read in its place (`h:` and the SHA-256), and `exactWid` binds to that: a backup
+ * from before write ids, restored at the same revision with other data, is refused instead of written
+ * over. The PUT can only quote a real write id, so the digest is checked on the read the write is built
+ * from. → the tool's answer.
  */
 export async function writePlan({ change, exact = null, exactWid = null, dryRun = false, env, fetchImpl, view }) {
   const cfg = apiConfig(env)
@@ -57,14 +63,15 @@ export async function writePlan({ change, exact = null, exactWid = null, dryRun 
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again')
     const rev = got.body.rev ?? 0
     const wid = typeof got.body.wid === 'string' ? got.body.wid : typeof doc._wid === 'string' ? doc._wid : null
-    if (exact != null && (rev !== exact || (exactWid != null && wid !== exactWid))) {
+    const seen = wid ?? docDigest(doc)
+    if (exact != null && (rev !== exact || (exactWid != null && seen !== exactWid))) {
       return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.` }
     }
     const S = structuredClone(doc)
     const out = change(S)
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
-    if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev, ...(wid ? { write_id: wid } : {}) }
+    if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev, write_id: seen }
     const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev, ...(wid ? { baseWid: wid } : {}) } })
     if (put.status !== 409) {
       invalidate()

@@ -210,6 +210,24 @@ describe('log_measurements (#1426)', () => {
     expect(s.puts[0]).toMatchObject({ baseRev: 7, baseWid: 'w-seen' })
   })
 
+  test('expected_write_id on a profile stored before write ids: bound to the data the dry run read', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [] })
+    const call = { days: [{ date: '2026-12-10', values: { bodyFat: 19 } }] }
+    const dry = await logMeasurements.handler({ ...call, dry_run: true }, { env, fetchImpl })
+    expect(dry.write_id).toMatch(/^h:[A-Za-z0-9_-]{43}$/)
+    expect(dry.write_id.length).toBeLessThanOrEqual(64)
+    const seen = structuredClone(s.doc)
+    s.doc.measurements = [{ d: '2026-12-01', t: 1, waist: 80 }]   // a backup restored at the same revision
+    const other = await logMeasurements.handler({ ...call, expected_revision: 7, expected_write_id: dry.write_id }, { env, fetchImpl })
+    expect(other).toMatchObject({ saved: false, conflict: true, revision: 7 })
+    expect(s.puts).toHaveLength(0)
+    s.doc = seen
+    const ok = await logMeasurements.handler({ ...call, expected_revision: 7, expected_write_id: dry.write_id }, { env, fetchImpl })
+    expect(ok).toMatchObject({ saved: true })
+    expect(s.puts[0].baseRev).toBe(7)
+    expect('baseWid' in s.puts[0]).toBe(false)
+  })
+
   test('offered to a token with Measurements at Change directly, not at See', () => {
     expect(toolAllowed('log_measurements', { measurements: 'apply' })).toBe(true)
     expect(toolAllowed('log_measurements', { measurements: 'view' })).toBe(false)
