@@ -351,8 +351,23 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return SetLine.next(e, e.sets[si], workoutUnit: w.unit)
     }
 
+    /// The set a running hold logs, where it is now (SessionCore.holdPlace, as endHold finds it), and the
+    /// weight it logs with: the set page's while that set is on it, else the row's, which endHold loads back.
+    private var heldSet: (entry: Entry, set: Int, weight: Double)? {
+        guard holdEndsAt != nil, let w = workout,
+              let own = holdFor.flatMap({ SessionCore.holdPlace(state, entry: $0.entry, set: $0.set, sid: $0.sid) }),
+              w.entries.indices.contains(own.entry), w.entries[own.entry].sets.indices.contains(own.set) else { return nil }
+        let e = w.entries[own.entry]
+        if own.entry == entryIndex && own.set == setIndex { return (e, own.set, weight) }
+        return (e, own.set, e.sets[own.set].activeNumbers.w ?? 0)
+    }
+
+    /// The exercise of the hold running now (the phone may have moved the set page on meanwhile).
+    var holdEntry: Entry? { heldSet?.entry ?? entry }
+
     /// The load of the hold running now ("24 kg"), from the numbers it will log; nil for a hold without weight.
     var holdLoad: String? {
+        if let h = heldSet { return h.entry.isTimed ? SetLine.load(h.weight, unit: h.entry.weightUnit(unit)) : nil }
         guard let e = entry, e.isTimed else { return nil }
         return SetLine.load(weight, unit: e.weightUnit(unit))
     }
@@ -555,14 +570,18 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             if let end = restEndsAt, end > Date(), restPausedAt == nil {
                 return WidgetState(mode: "rest", title: entry?.name ?? w.name, detail: "", restEndsAt: end, done: p.done, total: p.total)
             }
-            if let e = entry, let si = setIndex {
+            // A hold running: its own set, which the phone may have moved the set page away from.
+            let held = heldSet
+            if let e = held?.entry ?? entry, let si = held?.set ?? setIndex {
                 let s = e.sets[si]
                 let (weight, reps) = s.activeNumbers
                 let added = weight ?? 0
-                // A hold running logs the set page's weight (the crown may have moved it), not the row's:
-                // the complication says that one. Both are published, so onChange(of: widgetState) sees it change.
-                let holdW = holdEndsAt != nil ? self.weight : weight
-                let numbers: String = e.isTimed ? (SetLine.hold(sec: s.sec ?? 0, w: holdW, unit: e.weightUnit(w.unit)) ?? "0 s")
+                // A hold says what it logs: its weight (heldSet), and the seconds it runs for, rounded as endHold
+                // rounds them (the crown may have moved both). Published, so onChange(of: widgetState) sees them.
+                let holdSec = held != nil ? holdEndsAt.map { $0.timeIntervalSince(holdStartedAt ?? $0).rounded() } : nil
+                let time = holdSec ?? s.sec ?? 0
+                let numbers: String = e.isTimed ? ["\(formatNumber(time > 0 ? time : 0)) s", SetLine.load(held?.weight ?? weight, unit: e.weightUnit(w.unit))]
+                        .compactMap { $0 }.joined(separator: " · ")
                     : e.isCardio ? ""
                     : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
                     : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"

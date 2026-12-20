@@ -387,7 +387,7 @@ struct HoldView: View {
     var body: some View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
-                Text(verbatim: store.entry?.name ?? "")
+                Text(verbatim: store.holdEntry?.name ?? "")
                     .font(.system(.footnote, design: .rounded).weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)

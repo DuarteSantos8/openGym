@@ -137,6 +137,8 @@ object WearStore {
     private var holdJob: Job? = null
     /** The set the running hold (or its 3-2-1) logs: if the phone logged it first, that is over (HoldSet). */
     private var holdFor: HoldSet? = null
+    /** The weight the running hold logs (taken when it started, endHold's heldW); null with no hold. */
+    val holdW: Double? get() = if (_hold.value != null) holdFor?.w else null
     private var countJob: Job? = null
     private var idleJob: Job? = null
     private var refreshJob: Job? = null

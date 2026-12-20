@@ -1205,10 +1205,10 @@ fun HoldView(start: Long, end: Long) {
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
         // What the hands carry (a farmer's walk, a weighted plank or dead hang): "Hold · 24 kg", the load in
-        // white, so the weight to pick up is there while the time runs. A bodyweight hold: "Hold".
-        val draft by WearStore.draft.collectAsState()
+        // white, so the weight to pick up is there while the time runs. A bodyweight hold: "Hold". The weight
+        // taken when the hold started, which it logs: a new target from the phone meanwhile is the next set's.
         val st by WearStore.state.collectAsState()
-        val load = e?.let { holdLoad(it, draft.w, st.workout?.unit ?: st.unit) }
+        val load = e?.let { holdLoad(it, WearStore.holdW, st.workout?.unit ?: st.unit) }
         val holdWord = stringResource(R.string.hold)
         if (load == null) Quiet(holdWord, 12.sp, Modifier.padding(top = 3.dp))
         else Text(buildAnnotatedString {
