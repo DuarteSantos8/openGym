@@ -26,7 +26,11 @@ describe('countedWorkouts', () => {
   it('leaves a volume it cannot read as a number alone', () => {
     for (const vol of ['1,500', '', null]) {
       const ws = [{ d: '2026-10-01', entries: [bench, curl], vol }]
-      expect(countedWorkouts(ws)[0].vol).toBe(vol)
+      const out = countedWorkouts(ws)
+      // The unreadable volume is left alone, and the exercise kept out is still left out: the
+      // guard is about the volume alone, not a way to keep a counted entry.
+      expect(out[0].vol).toBe(vol)
+      expect(out[0].entries.map(e => e.id)).toEqual(['0025'])
     }
   })
   it('drops a workout kept out as a whole, or with every exercise kept out', () => {
