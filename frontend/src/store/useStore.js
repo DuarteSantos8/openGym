@@ -1451,7 +1451,13 @@ export const useStore = create((set, get) => {
       }
       markOwed(false)
       if (push) { if (rev != null) writeSync(rev, 0); forceNext = true; await get().pushState() }
-      else { if (rev != null) writeSync(rev, 0); confirmed(get().S) }
+      else {
+        if (rev != null) writeSync(rev, 0)
+        // Settings made before signing in, with no entries (the first-run unit choices): the empty
+        // profile takes them now. Calling them synced first would show "synced" with nothing sent.
+        if (localChanged(get().S)) await get().pushState()
+        else confirmed(get().S)
+      }
       if (gone()) return STALE
       await applyStash()
       return { adopted: false, added: false }
