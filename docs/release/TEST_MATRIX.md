@@ -172,6 +172,16 @@ over files that stayed. New frontend tests: `incomplete-delete.test.js` (5),
 `Admin.delete-incomplete.test.jsx` (3, red first), and one each in `DeleteAccount.test.jsx`,
 `useStore.account-delete.test.jsx` and `Account.test.jsx`.
 
+Those words are in every language. The first push of the frontend commit failed the CI
+gate "Every source string is translated" (`node scripts/check-source-strings.mjs --strict`):
+the heading and the two sentences of `incomplete-delete.js` were in no locale pack, and
+the twelve phrases the sentence lists reached `t()` at run time, where no gate can see
+them. `incomplete-delete.test.js` now loads every pack and pins all fifteen (red first:
+25 failing cases), and all 25 packs carry them, `pt-BR` as overrides over `pt`.
+`check-locales.mjs` reports 25 locales, 6,014 keys each, in sync. The translations were
+written by Factory and have not been read by a native speaker. The administrator's
+drill-down stays English, as the rest of `views/Admin.jsx` is.
+
 The contract follows the code: `api/openapi.yaml` documents `complete` and `left` for the
 hosted delete, `docs/api/endpoints.json` and `docs/api/FRONTEND-INTEGRATION-CONTRACT.md`
 were recomputed (221 references), and `website/api.html` was regenerated. Line references
@@ -183,7 +193,7 @@ Windows Node 24.23.0, all exit 0:
 | Suite | Command | Result |
 |---|---|---|
 | API | `api`: `npm test` | 1,296 passed in 139 files, zero failed, zero skipped |
-| Frontend | `frontend`: `npx --no-install vitest run --maxWorkers=8` | 12,008 passed in 1,044 files |
+| Frontend | `frontend`: `npx --no-install vitest run --maxWorkers=8` | 12,034 passed in 1,044 files |
 | MCP | `mcp`: `npm test -- --maxWorkers=8` | 277 passed in 17 files; `npm run check:node-loadable` passed |
 | Build and budget | `frontend`: `npm run build`, `node scripts/check-bundle-budget.mjs dist` | built; first load 5 files, script 824.0 kB, styles 56.2 kB (gzipped) |
 | Safari syntax | `frontend`: `npx --no-install vitest run scripts/check-bundle-syntax.test.mjs --maxWorkers=8` | 8 passed |
@@ -196,12 +206,25 @@ Windows Node 24.23.0, all exit 0:
 The API row was rerun on the integrated head. The other rows were run on the tree just
 before `3f8f15360` was merged into the branch, whose `frontend/`, `mcp/`, root,
 `cloudflare/` and `supabase/` files are identical to this head's: the integration
-touched three API source files, three API test files and the two release records.
+touched three API source files, three API test files and the two release records. The
+frontend row, the build and budget, the Safari syntax row and the two locale gates were
+rerun after the translation commit, which changes only `incomplete-delete.js`, its test
+and the 25 packs.
 
-The frontend total moves 11,997 → 12,008 in 1,042 → 1,044 files against the `main` run
-50617580475: two new files and three tests added to existing ones. The diff was also read
-for personal paths, addresses and key shapes; the only matches are `example.com` test
-fixtures and a public hostname that was already in this file.
+Independent review. Warp (read-only, MiniMax 3) read the four commits `3f8f15360`,
+`1125b6791`, `c58ab76bf` and `538ef014a` against `main` `439301272` and confirmed all
+seven claims it was asked to check: every `removeAccount` step is wrapped and every
+helper throws, the prune path, the Windows directory-mode behaviour and its test, the
+three notices and the word table, the contract and generated files, the records and
+their line references, and that nothing in `3f8f15360` was lost. It found no P0 or P1.
+It ran no tests, built nothing and touched no PR, so its confirmation is static reading
+only.
+
+The frontend total moves 11,997 → 12,034 in 1,042 → 1,044 files against the `main` run
+50617580475: two new files, three tests added to existing ones, and the 26 cases that
+pin the fifteen strings in every pack. The diff was also read for personal paths,
+addresses and key shapes; the only matches are `example.com` test fixtures and a public
+hostname that was already in this file.
 
 Not rerun for this follow-up: the guest browser journeys, the offline Supabase suite
 (72), and every hosted, device and provider check. No hosted verification is claimed here.
