@@ -6220,6 +6220,7 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
   "kg": "kg",
+  "{0}s": "{0} s",
   "lb": "lb",
   "t": "t",
   "k": "k",
