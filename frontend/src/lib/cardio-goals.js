@@ -122,7 +122,7 @@ export function cardioWeekTotals(S, { weeks = 8, today = todayISO() } = {}) {
       const durMin = workoutDuration(w) / 60000
       if (durMin > 0) {
         add(by, 'any', durMin, 0, 0)
-        if (kinds.size === 1) {
+        if (counted === 1) {
           const [only] = kinds
           if (only) add(by, only, durMin, 0, 0)
         }

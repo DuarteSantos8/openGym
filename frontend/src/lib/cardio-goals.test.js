@@ -145,6 +145,14 @@ describe('the sums per week', () => {
     expect(nowTwo.by.row).toEqual({ min: 0, km: 5, n: 1 })
     expect(nowTwo.by.run).toEqual({ min: 0, km: 3, n: 1 })
 
+    const twoSameKind = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 35 * 60000, entries: [{ id: '1161', sets: [done({ m: 3000, w: 0 })] }, { id: '1161', sets: [done({ m: 2000, w: 0 })] }] }],
+    }
+    const nowTwoSame = cardioWeekTotals(twoSameKind, { today: '2026-11-06' }).at(-1)
+    expect(nowTwoSame.by.any).toEqual({ min: 35, km: 5, n: 1 })
+    expect(nowTwoSame.by.row).toEqual({ min: 0, km: 5, n: 1 })
+
     const undone = {
       weekStart: 1,
       workouts: [{ d: '2026-11-05', start: t0, end: t0 + 15 * 60000, entries: [{ id: '1161', sets: [{ m: 5000, done: false }] }] }],
