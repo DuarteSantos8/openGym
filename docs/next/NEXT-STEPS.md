@@ -26,6 +26,16 @@ through the module rule and opens the explorer: the page is still a static file 
 the store, so the intent travels through the hash. The module stays off by default, and `/forge`
 on its own still falls through to Home.
 
+### 2026-12-20 · Release records: current assistant access
+
+`docs/release/DATA_INVENTORY.md` and `LEGAL_COMPLIANCE.md` no longer cite the removed built-in AI
+Coach (`api/coach/core/payload.js` is gone). They now describe scoped API tokens and the MCP
+connector: the categories a person ticks, the settings and measurement tools, the token activity
+log (writes, refused writes, create and revoke; not reads) and the leftover Coach files that
+account deletion still removes. `BASELINE_REPORT.md` keeps the baseline command as it was run and
+notes that the script is now `scripts/build-domain-assets.mjs`. Counsel and owner approval are still
+required; nothing here is legal advice.
+
 ### 2026-12-19 · IronVane gap closure
 
 See the [release report](../release/FINAL_RELEASE_REPORT.md) and [verification matrix](../release/TEST_MATRIX.md). Local fixes cover legacy workout volume on unit changes, fractional progression, estimated max fallback, desktop Progress, crawler behavior, audited development locks and concurrent test previews. Use the locked toolchain. No schema, provider or billing changes. Hosted isolation, restore, physical devices, rights, legal and publication gates remain open. The overlapping Overview and Coach/MCP branches were merged on 2026-12-20; the release report carries the refreshed status. A summary row (no entries, a saved volume, `volumeOnly`) keeps its number through unit switches, backups, server conflict snapshots and cards; older clients still show it as 0, so ship the frontend before importing legacy backups.
