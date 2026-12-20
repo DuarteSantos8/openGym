@@ -471,10 +471,10 @@ test('vitals is a stamped map: its days carry their own stamps and are never a s
   assert.equal(highestStamp(cur), NOW - 200);
   const next = clone(cur);
   delete next.edited; delete next._rev;
-  next.vitals = { '2026-10-01': { _ts: NOW - 100 } };      // cleared on the phone
+  next.vitals = { '2026-10-01': { steps: 9500, _ts: NOW - 100 } };      // a later count from the phone
   stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
   assert.equal(next.edited?.vitals, undefined);
-  assert.deepEqual(next.vitals, { '2026-10-01': { _ts: NOW - 100 } });
+  assert.deepEqual(next.vitals, { '2026-10-01': { steps: 9500, _ts: NOW - 100 } });
 });
 
 // The stored copy holds the vitals' own two rules (sync-merge.js settleVitals) whoever writes it: an
@@ -573,4 +573,26 @@ test('a writer that does not stamp keeps the vitals days stored since it read th
   assert.deepEqual(next.vitals, cur.vitals);
   assert.equal(next.restSec, 120);
   assert.equal(report.changed, true);
+});
+
+// Two copies of a day with the same day stamp can hold different versions of one number: another
+// phone's merge kept its own newer sleep and the older app's newer steps, both under the steps' stamp.
+// The older app's stale map gives way number by number, never the stored newer sleep.
+test('a writer that does not stamp keeps a stored vitals number newer than its own on a day stamp tie', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { '2026-12-14': { sleepMin: 420, steps: 1500, _f: { sleepMin: NOW - 30, steps: NOW - 10 }, _ts: NOW - 10 } };
+  const next = clone(cur);
+  delete next._rev;
+  next.vitals = { '2026-12-14': { sleepMin: 400, steps: 1500, _f: { sleepMin: NOW - 80, steps: NOW - 10 }, _ts: NOW - 10 } };
+  const report = {};
+  stampPut(cur, next, { overRead: true, stamped: false, now, report });
+  assert.deepEqual(next.vitals, cur.vitals);
+  assert.equal(report.changed, true);
+  // A number of its own newer than the stored one is kept beside the stored newer one.
+  const mixed = clone(cur);
+  delete mixed._rev;
+  mixed.vitals = { '2026-12-14': { sleepMin: 400, steps: 1600, _f: { sleepMin: NOW - 80, steps: NOW - 5 }, _ts: NOW - 5 } };
+  stampPut(cur, mixed, { overRead: true, stamped: false, now });
+  assert.deepEqual(mixed.vitals['2026-12-14'], { sleepMin: 420, steps: 1600, _f: { sleepMin: NOW - 30, steps: NOW - 5 }, _ts: NOW - 5 });
 });

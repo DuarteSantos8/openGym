@@ -106,6 +106,33 @@ export function vitalsAfter(v, clearAt) {
   out._ts = Math.max(0, ...VITALS_FIELDS.filter(k => k in out).map(k => vitalsFieldStamp(v, k)));
   return out;
 }
+// A number of a day as two copies compare it on a stamp tie: hrv with its kind.
+const vitalsValue = (v, k) => JSON.stringify(k === 'hrv' ? [v[k], v.hrvKind ?? null] : v[k]);
+/** Two copies of one vitals day, number by number (sync-merge.js mergeVitalsDay, the same rule). */
+export function mergeVitalsDay(a, b) {
+  if (!isMap(a) || !isMap(b)) return isMap(a) ? a : b;
+  const out = { ...(stampOf(b) > stampOf(a) ? b : a) };
+  const f = {};
+  for (const k of VITALS_FIELDS) {
+    const ta = k in a ? vitalsFieldStamp(a, k) : -1, tb = k in b ? vitalsFieldStamp(b, k) : -1;
+    if (ta < 0 && tb < 0) { delete out[k]; continue; }
+    const src = ta > tb || (ta === tb && vitalsValue(a, k) >= vitalsValue(b, k)) ? a : b;
+    out[k] = src[k];
+    f[k] = Math.max(ta, tb);
+    if (k === 'hrv') { if (src.hrvKind != null) out.hrvKind = src.hrvKind; else delete out.hrvKind; }
+  }
+  out._f = f;
+  out._ts = Math.max(stampOf(a), stampOf(b));
+  return out;
+}
+// Whether stored day `held` has a number that day `sent` lacks or holds older (or, on a stamp tie,
+// one mergeVitalsDay would take from `held`): then the write gets the two merged.
+const vitalsDayBehind = (sent, held) => !isMap(sent) || VITALS_FIELDS.some(k => {
+  if (!(k in held)) return false;
+  if (!(k in sent)) return true;
+  const th = vitalsFieldStamp(held, k), ts = vitalsFieldStamp(sent, k);
+  return th > ts || (th === ts && vitalsValue(held, k) > vitalsValue(sent, k));
+});
 export function settleVitals(map, today) {
   if (!isMap(map)) return {};
   if (!ISO_DAY.test(String(today))) return map;
@@ -671,13 +698,17 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
   }
   keepHeld(next, t);
   // A writer that does not stamp never writes a vitals day (only the app does, stamped): what it
-  // sends is the map as it last read it, which a merge after a 409 may have kept whole. A day stored
-  // newer than the one it sends, or one it lacks, stays as stored.
+  // sends is the map as it last read it, which a merge after a 409 may have kept whole. A day it
+  // lacks stays as stored, and one it sends gains every number stored newer than its own, number by
+  // number (mergeVitalsDay): two copies of a day with the same day stamp can still hold different
+  // versions of one number.
   if (!stamped && cur && !reset && isMap(cur.vitals)) {
     const sentDays = isMap(next.vitals) ? next.vitals : {};
     let joined = null;
     for (const [d, v] of Object.entries(cur.vitals)) {
-      if (ISO_DAY.test(d) && isMap(v) && stampOf(v) > stampOf(sentDays[d])) (joined ||= { ...sentDays })[d] = v;
+      if (!ISO_DAY.test(d) || !isMap(v) || !vitalsDayBehind(sentDays[d], v)) continue;
+      // The stored day as it is when the one sent holds nothing newer of its own.
+      (joined ||= { ...sentDays })[d] = isMap(sentDays[d]) && vitalsDayBehind(v, sentDays[d]) ? mergeVitalsDay(sentDays[d], v) : v;
     }
     if (joined) next.vitals = joined;
   }

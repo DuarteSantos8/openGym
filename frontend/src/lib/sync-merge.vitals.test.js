@@ -2,7 +2,7 @@
 // a laptop edits something else, and a phone that clears them is not undone by a stale copy.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { stampChange, mergeStates, settleVitals, mergeVitalsDay, STAMPED_MAPS } from './sync-merge.ts'
-import { STAMPED_MAPS as API_STAMPED_MAPS, VITALS_FIELDS as API_VITALS_FIELDS, settleVitals as apiSettleVitals, stampPut } from '../../../api/sync-stamps.js'
+import { STAMPED_MAPS as API_STAMPED_MAPS, VITALS_FIELDS as API_VITALS_FIELDS, settleVitals as apiSettleVitals, mergeVitalsDay as apiMergeVitalsDay, stampPut } from '../../../api/sync-stamps.js'
 import { VITALS_FIELDS } from './sync-merge.ts'
 import { vitalsForServer, vitalsCleared, serverVitalsDays } from './vitals.js'
 
@@ -93,6 +93,15 @@ describe('S.vitals in the sync', () => {
     // The numbers stamped up to the marker go, hrvKind with its hrv; the day keeps the later ones.
     expect(settleVitals(clone(maps[6]), '2026-12-15')).toEqual({ '2026-12-01': { steps: 1500, _f: { steps: 8 }, _ts: 8 }, _clear: { _ts: 5 } })
     expect(settleVitals(maps[7], '2026-12-15')).toBe(maps[7])
+  })
+  it('mergeVitalsDay is the same on both sides', () => {
+    const days = [
+      null, { steps: 1, _ts: 5 }, { steps: 2, _ts: 5 },
+      { sleepMin: 420, steps: 1500, _f: { sleepMin: 30, steps: 40 }, _ts: 40 },
+      { sleepMin: 400, steps: 1500, _f: { sleepMin: 20, steps: 40 }, _ts: 40 },
+      { hrv: 40, hrvKind: 'sdnn', _f: { hrv: 9 }, _ts: 9 }, { hrv: 40, hrvKind: 'rmssd', _f: { hrv: 9 }, _ts: 9 },
+    ]
+    for (const a of days) for (const b of days) expect(apiMergeVitalsDay(clone(a), clone(b))).toEqual(mergeVitalsDay(clone(a), clone(b)))
   })
 
   // Two phones read the same day: A tracks the sleep, B counts the steps. Each puts in only what
