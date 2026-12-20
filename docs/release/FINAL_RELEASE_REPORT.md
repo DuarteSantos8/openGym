@@ -6,7 +6,7 @@ Main had working local training and prior CI, but a unit switch could erase cach
 
 ## B. Before and after
 
-[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,470 passing; API 1,714 → 1,715; MCP 231 before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
+[Baseline](BASELINE_REPORT.md) and [final tests](TEST_MATRIX.md). Frontend 12,452 → 12,473 passing; API 1,714 → 1,715; MCP 231 before and after. [Score](RELEASE_SCORECARD.md): 38.75 → 63.25/100, +24.5 points, including increased test coverage. [Mobile lab](PERFORMANCE_REPORT.md): performance 56 → 62, SEO 91 → 100, LCP 9.33 → 7.29 s, still misses target. Development audits dropped from two advisories in each affected package to zero.
 
 ## C. Feature completion
 
@@ -31,7 +31,7 @@ Main had working local training and prior CI, but a unit switch could erase cach
 
 The independent review reproduced two P1 issues with the first conversion fix: History and Finish expected an array, and restore discarded rows without one. [The follow-up](https://github.com/sorensadrgit-art/openGym/commit/dde3be937) preserves summary volume while keeping those contracts. The reviewer independently confirmed both synthetic scenarios and rechecked the stronger layout assertions and billing freeze. This does not certify older clients or a production restore.
 
-Automated reviewers on PR #319 then found four more defects, all fixed test-first: a float-residue miss in the 0.05-grid check, unit switches that zeroed emptied rows still carrying a saved volume, a server snapshot conversion that dropped summary volume, and cards that showed 0 for summaries with warm-ups counted (IV18–IV21), plus History totals for unmarked summary rows, a stale total when the statistics exclusion emptied a workout whose volume was saved as text, and a parallel-build test flake (IV22, IV23). Older clients still read summary rows as zero (IV14).
+Automated reviewers on PR #319 then found four more defects, all fixed test-first: a float-residue miss in the 0.05-grid check, unit switches that zeroed emptied rows still carrying a saved volume, a server snapshot conversion that dropped summary volume, and cards that showed 0 for summaries with warm-ups counted (IV18–IV21), plus History totals for unmarked summary rows, a stale total when the statistics exclusion emptied a workout whose volume was saved as text, a parallel-build test flake (IV22, IV23), and the same text shape left on a partly filtered workout in the counted log (IV24, no screen showed it). Older clients still read summary rows as zero (IV14).
 
 ## F. Visual evidence
 
