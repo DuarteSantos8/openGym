@@ -230,14 +230,10 @@ export function ownRowsFromSession(rows, floor = 0, assisted = false, grid = 2.5
     if (assisted) {
       if (!(w > work)) return null
       // Several shares can round to the same stack setting. Keep the one the user chose.
-      if (row.wp >= OWN_PCT_MIN && row.wp <= OWN_PCT_MAX && assistedRungWeight(row, work, grid) === w) return cleanOwnRow({ wp: row.wp, r })
-      const wp = Math.ceil(200 - (w / work) * 100 - 1e-9)
-      // Zero means bodyweight, which cannot represent assistance.
-      if (wp > OWN_PCT_MAX) return null
-      if (wp < OWN_PCT_MIN) {
-        return assistedRungWeight({ wp: OWN_PCT_MIN }, work, grid) === w
-          ? cleanOwnRow({ wp: OWN_PCT_MIN, r }) : null
-      }
+      if (Number.isInteger(row.wp) && row.wp >= OWN_PCT_MIN && row.wp <= OWN_PCT_MAX && assistedRungWeight(row, work, grid) === w) return cleanOwnRow({ wp: row.wp, r })
+      // Zero means bodyweight. Even the nearest valid share may miss a fine step or a plate load.
+      const wp = Math.max(OWN_PCT_MIN, Math.ceil(200 - (w / work) * 100 - 1e-9))
+      if (wp > OWN_PCT_MAX || assistedRungWeight({ wp }, work, grid) !== w) return null
       return cleanOwnRow({ wp, r })
     }
     if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })

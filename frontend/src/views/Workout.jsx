@@ -58,7 +58,7 @@ import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progressio
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { rpeAs } from '../lib/programmes.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
-import { routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownWarmupsChange, keepOwnWarmups, replaceSlotExercise } from '../lib/routines.ts'
+import { warmupSaveContext, routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownWarmupsChange, keepOwnWarmups, replaceSlotExercise } from '../lib/routines.ts'
 import { ownRowsLine } from '../lib/warmup-ramp.js'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 // Opened in the same tick as the menu closes, like every other sheet from that menu: a sheet that
@@ -1836,10 +1836,15 @@ function ActiveWorkout() {
   // exercise's ⋯ menu, there only while the routine's slot says something else than the session
   // did. Sets, reps and weight are not part of it (routineChangesFromEntry).
   const restWord = v => (Number(v) > 0 ? fmtRest(v) : Number(v) < 0 ? t('No timer') : t('Default ({0})', fmtRest(S.restSec)))
+  const warnWarmups = () => useUI.getState().toast(t('Could not save') + ' · ' + t('Warm-ups'))
   const routineUpdateFor = idx => {
     const entry = A.entries[idx]
     const routine = !editing && entry?.rid ? S.routines.find(r => r.id === entry.rid) : null
-    const found = routine ? routineChangesFromEntry(routine, A.entries, idx, barFloor(S, entry.id), warmupGrid(S, entry)) : null
+    if (!routine) return null
+    const { entries, floor, grid } = warmupSaveContext(S, idx)
+    let invalid = false
+    const found = routineChangesFromEntry(routine, entries, idx, floor, grid, () => { invalid = true })
+    if (invalid && !found) return { sub: t('Warm-ups'), run: warnWarmups }
     if (!found) return null
     const activeId = A.id
     const entryId = entry.id
@@ -1855,13 +1860,16 @@ function ActiveWorkout() {
         confirmText: t('Update routine'),
         onConfirm: () => {
           let applied = null
+          let skippedWarmups = false
           update(s => {
             // The sheet can outlive the workout, or the exercise at this index: fail closed.
             const target = s.routines.find(r => r.id === routine.id)
             if (!target || s.active?.id !== activeId || s.active.entries?.[idx]?.id !== entryId) return
-            applied = updateRoutineFromEntry(target, s.active.entries, idx, barFloor(s, entryId), warmupGrid(s, s.active.entries[idx]))
+            const current = warmupSaveContext(s, idx)
+            applied = updateRoutineFromEntry(target, current.entries, idx, current.floor, current.grid, () => { skippedWarmups = true })
           })
-          if (applied) useUI.getState().toast(t('Routine updated'))
+          if (skippedWarmups) warnWarmups()
+          else if (applied) useUI.getState().toast(t('Routine updated'))
         },
       }),
     }
@@ -1876,10 +1884,11 @@ function ActiveWorkout() {
     const at = routineSlotIndex(routine, A.entries, idx)
     if (at < 0) return null
     let invalid = false
-    const rows = ownWarmupsChange(routine.ex[at], entry, barFloor(S, entry.id), {
-      force: true, grid: warmupGrid(S, entry), onInvalid: () => { invalid = true },
+    const { entries, floor, grid } = warmupSaveContext(S, idx)
+    const rows = ownWarmupsChange(routine.ex[at], entries[idx], floor, {
+      force: true, grid, onInvalid: () => { invalid = true },
     })
-    if (invalid) return () => useUI.getState().toast(t('Could not save') + ' · ' + t('Warm-ups') + ' (5–95%)')
+    if (invalid) return warnWarmups
     if (!rows) return null
     const activeId = A.id, entryId = entry.id
     return () => {
