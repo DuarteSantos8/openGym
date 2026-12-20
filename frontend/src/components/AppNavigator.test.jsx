@@ -114,6 +114,20 @@ describe('app navigator', () => {
     expect(mocks.nav).toHaveBeenCalledWith(route, { state: { section: 'body' } })
   })
 
+  it('answers a natural weight question from app help when no destination matches', async () => {
+    await act(async () => useStore.setState(s => ({ S: { ...s.S, modules: { body: true } } })))
+    await open()
+    await search('log my weight')
+    await vi.waitFor(() => expect(dialog().querySelector('[role="status"]').textContent).not.toBe('Searching…'))
+    // No destination carries every word of the question, so the help entry that names the
+    // Progress section is the only answer: the search must keep it.
+    const help = dialog().querySelector('[aria-label="App help"]')
+    expect(help).toBeTruthy()
+    expect(help.textContent).toContain('Body weight')
+    await act(async () => byRoute('/stats?section=body').click())
+    expect(mocks.nav).toHaveBeenCalledWith('/stats?section=body', { state: { section: 'body' } })
+  })
+
   it('does not take focus back from a result selected before the first search frame', async () => {
     const frames = []
     vi.stubGlobal('requestAnimationFrame', callback => frames.push(callback))

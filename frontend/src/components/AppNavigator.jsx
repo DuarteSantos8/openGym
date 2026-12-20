@@ -101,7 +101,12 @@ function NavigatorSheet({ close, onNavigate, overview }) {
     matches.unshift(direct)
   }
   const help = words.length && matchHelp
-    ? matchHelp(query, { S, user, config, sync }).filter(hit => /^\/settings(?:\/|$)/.test(hit.route) || /^\/learn(?:\?|$)/.test(hit.route))
+    ? matchHelp(query, { S, user, config, sync })
+      .filter(hit => /^\/settings(?:\/|$)/.test(hit.route) || /^\/learn(?:\?|$)/.test(hit.route)
+        // A destination's deeper page answers a question the tile does not: "log my weight"
+        // names no destination, and the help entry is the only way to the body-weight section.
+        // The tile still wins when the search matched it, so the answer is never shown twice.
+        || destinations.some(item => item.route === hit.route && item.route.includes('?')))
       .filter(hit => !matches.some(item => item.route === hit.route && item.title === hit.title))
     : []
   const groups = [...new Set(matches.map(item => item.group))]
