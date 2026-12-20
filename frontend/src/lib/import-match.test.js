@@ -42,6 +42,8 @@ const MAPS = {
   'Assisted Pull-Up': '0017',
   'Pull Up (Assisted)': '0017',
   'Assisted Parallel Close Grip Pull-Up': '0015',
+  'Assisted Parallel Pull-Up': '0015',
+  'Assisted Parallel Pull Up': '0015',
 }
 
 describe('foreign exercise names resolve to the catalogue', () => {

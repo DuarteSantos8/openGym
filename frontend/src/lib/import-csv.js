@@ -330,6 +330,7 @@ const ALIAS_EX = {
   'dumbbell shoulder shrug': '0406', 'dumbbell step ups': '0431', 'elliptical training': '2141',
   'leverage machine iso row': '0571', 'machine iso lateral high row': '0581',
   'assisted pull up': '0017', 'assisted pull-up': '0017',
+  'assisted parallel pull up': '0015', 'assisted parallel pull-up': '0015',
   'machine assisted pull up': '0017', 'machine assisted pull-up': '0017', 'machine assisted dip': '0009',
   'machine hip abduction': '0597', 'thigh abductor': '0597', 'machine hip adduction': '0598', 'thigh adductor': '0598',
   'machine leg curl': '0586', 'machine leg curl (prone)': '0586', 'prone leg curl': '0586', 'prone leg curls': '0586',
