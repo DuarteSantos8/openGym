@@ -94,11 +94,42 @@ describe('the film of the Forge', () => {
     station('Strength')
     act(() => video.dispatchEvent(new Event('loadedmetadata')))
     // The watchdog starts when the playback is asked for, so the stall is caught even though
-    // the play promise never settles. The still frame is the answer then, the same one a
-    // media error gets.
-    await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+    // the play promise never settles. The start has a budget of its own, and the still
+    // frame is the answer when it runs out: the same one a media error gets.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 10000)) })
     expect(host.querySelector('video')).toBe(null)
     expect(host.querySelector('img')).toBeTruthy()
+  })
+
+  it('a start that takes a while is not a media that stopped', async () => {
+    mount()
+    const video = film()
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    // The browser needs a while to begin the playback: the promise settles late, and the
+    // media clock moves from there on.
+    let ticker = null
+    video.play = () => new Promise(resolve => setTimeout(() => {
+      ticker = setInterval(() => { time += .2 }, 100)
+      resolve()
+    }, 4000))
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The start takes longer than the stall timeout, and the media clock does not move: a
+    // start that is only slow is not a media that stopped, and the film must not be taken
+    // away for it.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 3500)) })
+    expect(host.querySelector('video')).toBe(video)
+    // The playback begins, and the film plays on.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1500)) })
+    expect(host.querySelector('video')).toBe(video)
+    expect(time).toBeGreaterThan(0)
+    clearInterval(ticker)
   })
 
   it('a reverse seek that never lands does not keep the page waiting', async () => {

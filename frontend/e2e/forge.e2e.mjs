@@ -427,6 +427,37 @@ test('a flight that is built again comes back to the scene the reader was on',as
   await expect.poll(()=>flightPosition(page)).toBeCloseTo(6.55,2)
 })
 
+test('a flight that is built again comes back to the scene when the clamp lands short',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/forge/index.html')
+  // Without the codec there is no flight to build again.
+  if(!await canFly(page)) return ordinaryPage(page)
+  await expect.poll(()=>page.evaluate(()=>document.body.classList.contains('flight'))).toBe(true)
+  await toScene(page,6.55)
+  await expect.poll(()=>flightPosition(page)).toBeCloseTo(6.55,2)
+  // The flight comes apart and is built again. The page under it is shorter, and the browser
+  // clamps the scroll the reader was on — the clamp can land a long way from the scene and
+  // still be the same scene, which is what this journey is about: the reader comes back to
+  // the scene, not to the scroll the clamp left behind.
+  await page.evaluate(()=>{document.querySelector('video').dataset.mark='before'})
+  await page.evaluate(()=>{
+    // The clamp the browser applies when the page gets shorter.
+    const range=document.documentElement.scrollHeight-innerHeight
+    scrollTo(0,Math.min(range*6.55/9.8,range*.62))
+    window.dispatchEvent(new StorageEvent('storage',{key:null}))
+  })
+  await expect.poll(()=>page.evaluate(()=>{
+    const video=document.querySelector('video')
+    return !!video && !video.dataset.mark
+  })).toBe(true)
+  // The reader is back on the scene, and not on the clamped scroll.
+  await expect.poll(()=>page.evaluate(()=>{
+    const range=document.documentElement.scrollHeight-innerHeight
+    return Math.abs(scrollY-range*6.55/9.8)<6
+  })).toBe(true)
+  await expect.poll(()=>flightPosition(page)).toBeCloseTo(6.55,2)
+})
+
 test('the link to the strength scene puts it in the address',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.goto('/forge/index.html')

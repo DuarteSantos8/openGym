@@ -272,6 +272,69 @@ describe('the cinematic flight', () => {
     expect(play.textContent).toBe('Pause')
   })
 
+  it('a drag that ends without a click does not swallow the next press', () => {
+    fly()
+    const play = document.querySelector('header button')
+    // The press starts on the button and moves: it is a drag, and the browser sends no
+    // click for it.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    // The reader presses the button again, and the browser sends the click for that press.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:2, clientX:100, clientY:100}))
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:2, clientX:100, clientY:100}))
+    play.click()
+    // The activation took effect: the flight is the reader's again.
+    expect(play.textContent).toBe('Pause')
+  })
+
+  it('a drag that ends without a click does not swallow an assistive technology\'s activation', () => {
+    fly()
+    const play = document.querySelector('header button')
+    // The press starts on the button and moves: it is a drag, and the browser sends no
+    // click for it.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    // The assistive technology moves the focus to the button and activates it: the drag
+    // that came before is over, and this activation is the reader's own.
+    play.focus()
+    play.click()
+    expect(play.textContent).toBe('Pause')
+  })
+
+  it('a drag that ends on the button is not an activation', () => {
+    fly()
+    const play = document.querySelector('header button')
+    play.click()
+    expect(play.textContent).toBe('Pause')
+    // The press starts on the button and moves: it is a drag, and the reader is scrolling.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    expect(play.textContent).toBe('Play tour')
+    // The reader lets go of the button on the button, and the browser sends the click
+    // that belongs to that gesture.
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    play.click()
+    // The release is not an activation: the flight the drag paused stays paused.
+    expect(play.textContent).toBe('Play tour')
+  })
+
+  it('the activation after that drag works the first time', () => {
+    fly()
+    const play = document.querySelector('header button')
+    // The drag: the press starts on the button, moves, and ends on the button.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    // The browser sends the click for that release, and it is the drag's own.
+    play.click()
+    expect(play.textContent).toBe('Play tour')
+    // The reader's next activation is their own, and it works the first time.
+    play.click()
+    expect(play.textContent).toBe('Pause')
+  })
+
   it('a scroll the flight did not ask for pauses the playback', () => {
     fly()
     const play = document.querySelector('header button')

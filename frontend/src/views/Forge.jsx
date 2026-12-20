@@ -40,7 +40,15 @@ function Film({ base, frame }) {
     // The media clock, and the moment it last moved. The clock has to move while the station
     // is on its way: a request that stays pending stops it, and the station would never arrive.
     const stall = 3000
+    // The start of the playback has a budget of its own. The media clock is not expected to
+    // move before the playback begins: the browser may need a while to begin, and a start
+    // that takes a while is not a media that stopped. This budget is the wait for a request
+    // that never comes at all.
+    const start = 8000
     let clock = -1, since = 0
+    // Whether the playback has begun. The stall clock runs only then: the time before the
+    // playback begins is the start's own, and it has its own budget.
+    let began = false
     // The time the reader spent with the tab in the background. A tab the reader left is not
     // a media that stopped, so that time does not count toward the stall timeout.
     let away = 0
@@ -108,20 +116,37 @@ function Film({ base, frame }) {
         }
         // The media clock has to move: a request that stays pending stops it, and the watcher
         // would keep asking for frames against a video that is not going anywhere. The still
-        // frame is the answer then, the same one a media error gets.
+        // frame is the answer then, the same one a media error gets. Before the playback
+        // begins the clock is not expected to move at all, and the start has its own budget.
         if (!ticking()) { id = requestAnimationFrame(watch); return }
-        if (el.currentTime !== clock) { clock = el.currentTime; since = performance.now() }
-        else if (performance.now() - since > stall) { fail(true); return }
+        if (el.currentTime !== clock) {
+          // The media clock moved: the playback has begun, whatever the promise says, and the
+          // stall clock runs from here.
+          clock = el.currentTime
+          since = performance.now()
+          began = true
+        } else if (performance.now() - since > (began ? stall : start)) {
+          // The playback never began, or it began and the media stopped: the still frame is
+          // the answer then, the same one a media error gets.
+          fail(true)
+          return
+        }
         id = requestAnimationFrame(watch)
       }
       el.playbackRate = Math.max(1, Math.min(2, distance / 3))
       // The watchdog starts when the playback is asked for, not when the promise settles: a
       // play promise that stays pending never settles, and the station would wait over the
-      // still frame for ever.
+      // still frame for ever. The start has its own budget until then, because the media
+      // clock is not expected to move before the playback begins.
       clock = el.currentTime
       since = performance.now()
       id = requestAnimationFrame(watch)
-      el.play().catch(() => {
+      el.play().then(() => {
+        // The playback began: the browser says so, and the media clock has to move from now
+        // on. A start that took a while is not a media that stopped.
+        began = true
+        since = performance.now()
+      }, () => {
         // The browser refused to play: the scrub is the way back.
         cancelAnimationFrame(id)
         id = null
