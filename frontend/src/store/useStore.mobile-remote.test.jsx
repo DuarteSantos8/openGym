@@ -452,6 +452,41 @@ describe('a change still waiting when the phone pairs with another server', () =
     await sleep(1600)
     expect(ids(home.doc.workouts)).toEqual(['w1', 'w2'])
   })
+
+  it('a push already on its way to the old server is not sent again to the new one', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    let answer
+    h.server = (path, method, init) => (path === '/api/data' && method === 'PUT'
+      ? new Promise(r => { answer = () => r(home.handle(path, method, init)) })
+      : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    home.doc._rev = 6   // another device wrote since: the push meets a 409
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await sleep(1600)
+    expect(answer).toBeTypeOf('function')   // the push is out, its answer not back yet
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const bea = { id: 'u2', name: 'bea' }
+    const other = (path, method, init) => (path === '/api/pair/redeem' ? json(200, { token: 'T2', user: bea }) : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    let open
+    h.gate.set('opengym-remote.json', new Promise(r => { open = r }))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await sleep(20)
+    answer()   // the old server's 409 arrives once the requests already go to the new one
+    await sleep(20)
+    expect(srv.puts).toEqual([])
+    open()
+    h.gate.clear()
+    await pairing
+    expect(ids(srv.doc.workouts)).toEqual(['w1'])
+    expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toContain('w2')   // still kept for him
+  })
 })
 
 // What a server offers is that server's: paired to another one, the phone holds nothing it was told
