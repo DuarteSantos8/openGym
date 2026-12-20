@@ -841,8 +841,8 @@ export const useStore = create((set, get) => {
     // A sign-in still deciding what becomes of this copy: no check of its own. One whose adoption
     // never ran or did not get through (no server, a pairing that failed on the way to it) runs it
     // here, question and all; one already running is left to answer.
-    if (adoptHold) { if (!adopting && adoptOwed()) get().resumeAdoption(); return }
     if (pairing) return
+    if (adoptHold) { if (!adopting && adoptOwed()) get().resumeAdoption(); return }
     if (pulling) return pulling
     const { base } = metaOf()
     if (!base || owes()) return get().pullState()
@@ -2134,6 +2134,7 @@ export const useStore = create((set, get) => {
     // The adoption a sign-in still owes — the app was closed with its question open, or the server
     // could not be reached for it: asked again, with the sign-in's own question.
     async resumeAdoption(ask) {
+      if (pairing) return null   // the requests go to the server being paired already (holdForPairing)
       const m = adoptOwed()
       if (!m) { if (adoptHold && !adopting) releaseAdopt(); return null }
       if (adopting) return adopting

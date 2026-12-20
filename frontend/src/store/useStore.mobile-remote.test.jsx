@@ -44,6 +44,8 @@ vi.mock('@capacitor/local-notifications', () => ({
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
+// The question an adoption resumed later asks (resumeAdoption): "keep this device's data?" — no.
+vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => false }))
 
 const BASE = 'https://gym.example.com'
 const USER = { id: 'u1', name: 'andi', admin: true }
@@ -486,6 +488,43 @@ describe('a change still waiting when the phone pairs with another server', () =
     await pairing
     expect(ids(srv.doc.workouts)).toEqual(['w1'])
     expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toContain('w2')   // still kept for him
+  })
+
+  it('an adoption still owed is not asked of the new server while the pairing file is being written', async () => {
+    pairedPhone()
+    localStorage.setItem('gym_adopt', JSON.stringify({ uid: USER.id, rejoined: true, alwaysAsk: false }))
+    const home = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => {
+      if (path === '/api/data') return Promise.reject(new TypeError('Failed to fetch'))   // the adoption does not get through
+      return home.handle(path, method, init)
+    }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await sleep(20)
+    expect(useStore.getState().sync.held).toBe(true)
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const bea = { id: 'u2', name: 'bea' }
+    const asked = []
+    const other = (path, method, init) => {
+      if (path === '/api/pair/redeem') return json(200, { token: 'T2', user: bea })
+      if (path.startsWith('/api/data')) asked.push(method + ' ' + path)
+      return srv.handle(path, method, init)
+    }
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    let open
+    h.gate.set('opengym-remote.json', new Promise(r => { open = r }))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await sleep(20)
+    window.dispatchEvent(new Event('online'))   // a check now would resume andi's adoption
+    await sleep(20)
+    expect(asked).toEqual([])
+    open()
+    h.gate.clear()
+    await pairing
   })
 })
 
