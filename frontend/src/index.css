@@ -1733,6 +1733,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .pcmp-slider{flex:none;border-radius:16px}
 .pcmp-slider .pp-img{object-fit:cover}
 .pcmp-slider .pp-pill{bottom:12px;font-size:var(--fs-caption)}
+/* The day's weight and body fat (#2015, components/PhotoStats.jsx): a pill low on the full-size
+   photo, and a lighter second line under each date in Compare. */
+.pp-stage{position:relative}
+.pp-stats{bottom:16px;left:50%;transform:translateX(-50%);font-size:var(--fs-footnote);padding:6px 12px;
+  background:rgba(60,60,67,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
+.pp-stats-l{font-weight:500;opacity:.85}
+.pcmp-cell .pp-pill:has(.pp-stats-l){max-width:calc(100% - 16px);white-space:normal;border-radius:10px}
 .pcmp-slider:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .pcmp-foot{flex:none;padding:8px 16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .pcmp-foot .seg{width:min(100%,320px)}

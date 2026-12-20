@@ -38,6 +38,7 @@ import Icon from '../components/Icon.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import PhotoCamera from '../components/PhotoCamera.jsx'
 import PhotoCompare from '../components/PhotoCompare.jsx'
+import { PhotoStatsPill } from '../components/PhotoStats.jsx'
 
 const toast = m => useUI.getState().toast(m)
 
@@ -137,7 +138,7 @@ export function PhotoView({ p, close }) {
       </button>
       <button type="button" className="iconbtn" aria-label={t('Remove')} onClick={() => setAsking(a => !a)}><Icon name="trash" /></button>
     </div>
-    <div className="mviewer-stage"><MediaView m={p.m} cls="exmedia viewer" /></div>
+    <div className="mviewer-stage pp-stage"><MediaView m={p.m} cls="exmedia viewer" /><PhotoStatsPill d={p.d} /></div>
     {asking && <div className="mviewer-ask">
       <div className="mviewer-ask-t">{t('Remove this photo or video?')}</div>
       <div className="mviewer-ask-b">
