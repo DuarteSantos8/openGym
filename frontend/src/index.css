@@ -1737,7 +1737,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    photo, and a lighter second line under each date in Compare. */
 .pp-stage{position:relative}
 .pp-stats{bottom:16px;left:50%;transform:translateX(-50%);font-size:var(--fs-footnote);padding:6px 12px;
-  background:rgba(60,60,67,.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
+  background:rgba(60,60,67,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
 .pp-stats-l{font-weight:500;opacity:.85}
 .pcmp-cell .pp-pill:has(.pp-stats-l){max-width:calc(100% - 16px);white-space:normal;border-radius:10px}
 .pcmp-slider:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
