@@ -4,6 +4,8 @@
 
 ### 2026-12-20 - IronVane Forge preview
 
+The [48 fps flythrough](forge-preview/README.md) carries the prior cinema work onto main with responsive framing and reversible navigation. Verify physical phone playback before release.
+
 Optional [gym tour and explorer](forge-preview/README.md) on the Forge branch. Review device behavior and integration before release. Existing workout entry and release queue remain in place.
 
 ### 2026-12-20 - The IronVane Forge is a module

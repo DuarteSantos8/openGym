@@ -2,6 +2,12 @@
 
 Open the public tour at `/forge/index.html` under the frontend base path. In a guest or signed-in session, choose IronVane Forge on Home or use `#/forge`. The public page is optional and does not replace the normal app entry.
 
+[Mobile walkthrough](Forge-Flow-390.mp4) | [Desktop walkthrough](Forge-Flow-1440.mp4)
+
+Playwright captured Chrome at 390 by 844 and 1440 by 900 with synthetic guest data. These screen recordings run at 25 fps. For the full frame rate, open the tour and select Play tour.
+
+Earlier procedural preview
+
 [Phone walkthrough](IronVane-Forge-Phone.mp4) · [Tour](tour-390.png) · [Narrow phone](Rep-Buddy-320.png) · [Tablet](Strength-768.png) · [Desktop](Gym-floor-1440.png)
 
 ## Scope
@@ -10,7 +16,11 @@ The scene buttons open the existing workout picker, plan, library, Rep Buddy, mu
 
 ## Media
 
-Original procedural gym built for this branch with Three.js geometry, local lighting, a camera moving down the aisle, a rack turn and a rise to the floor overview. Rendered offline through Chromium and encoded with FFmpeg. No template footage, logos, fonts, exercise media or external assets were imported. Two H.264 renditions at 24 fps, 540x960 and 1280x720. Each contains 101 frames. WebP stills supply static station views. The browser seeks the local video with requestAnimationFrame. There is no JavaScript frame cache or runtime 3D requirement. The walkthrough uses a synthetic guest account.
+The camera follows an owner-supplied reference using generated Higgsfield Seedance 2.6 footage. The speed curve is baked into two silent local H.264 streams with FFmpeg motion interpolation. The original upload and credentials are excluded. Confirm usage rights before distribution.
+
+Both streams use 470 frames at 48 fps. The 540 by 960 crop eases left during the turn and returns to center for the rise. The 1280 by 720 version preserves the full aisle. The turn settles at 4.3 seconds. The crane begins around 7.55 seconds and the closing view holds briefly. The hero clears by 1.2 seconds. Overhead signs pass by 1.65 and 3.4 seconds.
+
+The guided flight uses the media clock at normal speed. Manual scrolling uses damped interpolation. Arrow keys step between scenes. The explorer plays forward and uses a GSAP seek for reverse movement. Static WebPs remain available when motion is disabled.
 
 ## Verification and limits
 
