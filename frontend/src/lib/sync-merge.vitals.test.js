@@ -25,6 +25,14 @@ describe('S.vitals in the sync', () => {
     expect(STAMPED_MAPS).toContain('vitals')
     expect(API_STAMPED_MAPS).toEqual(STAMPED_MAPS)
   })
+  // The removal marker's stamp is the cutoff it was chosen at: a change that puts an earlier removal
+  // in again keeps it, so a day another phone wrote after that removal stays.
+  it('a change keeps the removal marker\'s own stamp', () => {
+    const S = edit(base(), s => { s.vitals = { '2026-12-14': { steps: 700, _ts: 6000 } } }, 6000)
+    const again = edit(S, s => { s.vitals = { ...s.vitals, _clear: { _ts: 5000 } } }, 7000)
+    expect(again.vitals._clear).toEqual({ _ts: 5000 })
+    expect(serverVitalsDays(again.vitals).map(x => x.d)).toEqual(['2026-12-14'])
+  })
   for (const order of ['phone newer', 'laptop newer']) {
     it(`keeps the phone's days and the laptop's change (${order})`, () => {
       const S = base()

@@ -1297,6 +1297,9 @@ export function stampChange(prev: SyncDoc | null | undefined, next: SyncDoc | nu
     if (!n) continue
     for (const [k, v] of Object.entries(n)) {
       if (!isMap(v) || v._ts == null) continue
+      // The vitals removal marker's stamp is the cutoff it was chosen at, not an edit time: kept as
+      // written, so a removal put in again later still keeps the days written after it.
+      if (f === 'vitals' && k === VITALS_CLEAR) continue
       // A vitals day keeps the latest of its numbers' stamps as `_ts`, which can be the one it had.
       const moved = f === 'vitals' && isMap(v._f) ? vitalsRestamped(p[k], v, now) : null
       if (moved) { v._f = moved; v._ts = now } else if (stampOf(v) !== stampOf(p[k])) v._ts = now
