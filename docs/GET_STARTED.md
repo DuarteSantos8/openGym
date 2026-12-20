@@ -25,21 +25,31 @@ server at all.
 ```bash
 mkdir opengym && cd opengym
 curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
+```
+
+Before starting, create a file named `.env` next to `compose.yaml` so openGym listens only on
+this computer while you set it up. This matters especially on a VPS or other public host.
+
+```dotenv
+WEB_PORT=127.0.0.1:8080
+```
+
+```bash
 docker compose up -d
 ```
 
 Open <http://localhost:8080> and tap **Create profile**. That's it: the exercise library and its
 animations are inside the images, and there's nothing else to download or configure.
 
-Your data lives in the `data` folder next to `compose.yaml`.
+Your data lives in the `data` folder next to `compose.yaml`. If you already run openGym from a
+clone, keep using that Compose file and data directory.
+
+For the optional [MCP server over HTTPS](MCP_REMOTE.md), use the Compose file from a repository
+clone. The standalone Compose file includes the web and API services.
 
 Planning to go on to path B or C? Treat this profile as a trial. Its passkey belongs to
 `localhost`, so your phone won't be offered it at the new address, and you'd end up with a second
 profile there. Create the profile you'll keep once you're on the final address.
-
-On a VPS or any computer with a public address, create the `.env` file from path B's step 4 with
-just `WEB_PORT=127.0.0.1:8080` before the first `docker compose up -d`, so openGym is never
-reachable from outside while you set up.
 
 Why not on your phone yet? openGym signs you in with passkeys, and browsers only allow passkeys
 on `localhost` or over HTTPS with a real hostname. Paths B and C give you that hostname.
@@ -63,7 +73,7 @@ It's free for personal use.
 
    The first time, it prints a link to enable Serve: open it and approve. `status` then shows
    your address, something like `https://myhost.tail1234.ts.net`.
-4. In the `opengym` folder, create a file named `.env` with that address:
+4. In the `opengym` folder, add the address to your existing `.env`:
 
    ```bash
    RP_ID=myhost.tail1234.ts.net
@@ -108,14 +118,15 @@ to provide HTTPS. Pick whichever is easier for you:
   ```
 
 Already running Traefik, nginx or Nginx Proxy Manager? If it runs on the computer itself, point it
-at `localhost:8080`. If it runs in a Docker container, `localhost` is that container, so point it
-at `web:80` on a shared Docker network, or at the computer's address on port 8080. Then read
+at `127.0.0.1:8080`. If it runs in Docker, put the proxy and the openGym web service on
+a shared Docker network and point the proxy at `web:80`. Then read
 [the notes on proxies](SELF_HOSTING.md#3-expose-it-over-https-on-your-own-domain) for the phone
 app.
 
-Then, in the `opengym` folder, create `.env`:
+Then add your domain to the existing `.env` in the `opengym` folder and keep the loopback binding:
 
-```bash
+```dotenv
+WEB_PORT=127.0.0.1:8080
 RP_ID=gym.example.com
 ORIGIN=https://gym.example.com
 ```

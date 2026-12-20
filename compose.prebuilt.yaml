@@ -3,6 +3,7 @@
 #
 #   mkdir opengym && cd opengym
 #   curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
+#   printf 'WEB_PORT=127.0.0.1:8080\n' > .env
 #   docker compose up -d
 #
 # Then open http://localhost:8080. Your data is in ./data next to this file: back that folder up.
@@ -18,7 +19,7 @@
 # the file before starting: replace the api service's env_file block with `env_file: .env` and
 # create an empty .env. To build from source instead, clone the repository and use its
 # docker-compose.yml.
-name: opengym
+name: opengym-standalone
 services:
   api:
     image: ghcr.io/duartesantos8/opengym-api:latest
