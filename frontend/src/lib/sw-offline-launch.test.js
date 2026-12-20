@@ -118,6 +118,13 @@ function lateAnswer() {
 }
 
 describe('service worker offline cold-launch (issue #274)', () => {
+  it('leaves recovery navigation to the browser so Access can redirect', () => {
+    const { listeners } = loadServiceWorker({ fetchImpl: deadRadio })
+    const e = makeFetchEvent('https://gym.example/?gymRetry=123')
+    listeners.fetch(e)
+    expect(e.response).toBeUndefined()
+  })
+
   it('a navigation the network never answers is answered from the cached shell after 3 s, not before', async () => {
     const { listeners, cache, clock } = loadServiceWorker({ fetchImpl: deadRadio })
     await cache.put('index.html', new Response('cached-shell'))

@@ -16,6 +16,11 @@ export function hideBoot(e) {
   const b = document.getElementById('boot')
   if (!b || b.dataset.leaving) return
   b.dataset.leaving = '1'
+  const url = new URL(location.href)
+  if (url.searchParams.has('gymRetry')) {
+    url.searchParams.delete('gymRetry')
+    history.replaceState(history.state, '', url.href)
+  }
   let wait = 0
   if (!(e instanceof Event)) {
     try {

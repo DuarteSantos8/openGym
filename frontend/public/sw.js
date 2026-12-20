@@ -265,7 +265,7 @@ const NET_WAIT_MS = 3000
 // the content does, so a copy in this build's cache is the file, and a start serves them from
 // here instead of asking the network about each of them again (40-odd round trips before Home).
 const isHashedAsset = p => /\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.(?:js|css)$/.test(p)
-const cacheFirst = e => caches.match(e.request, { ignoreSearch: true }).then(hit => isCodeResponse(hit) ? hit : fetch(e.request).then(res => {
+const cacheFirst = e => caches.match(e.request, { ignoreSearch: true }).catch(() => undefined).then(hit => isCodeResponse(hit) ? hit : fetch(e.request).then(res => {
   // Only a real answer is kept: an auth proxy's login page would otherwise stand in for the chunk
   // for the rest of this build.
   if (isCodeResponse(res)) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}) }
@@ -277,6 +277,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith(API)) return    // never cache auth/data
 
+  // Let the browser follow the login redirect even on a slow connection.
+  if (e.request.mode === 'navigate' && url.searchParams.has('gymRetry')) return
   if (isMediaPath(url.pathname)) {
     e.respondWith(media(e))
     return
