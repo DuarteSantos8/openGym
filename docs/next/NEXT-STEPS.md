@@ -15,14 +15,16 @@ it on. The owner may delete `optIn: true` to have it on for everyone. The public
 runtime flag cannot gate it. The Forge's five new strings are in all 25 packs, pt-BR with explicit
 overrides, so the pt-PT inheritance fingerprint is unchanged.
 
-The three review findings on the pushed head are fixed here. The Forge's Coach station uses the
-same conjunction as Plan (`isOn(S,'coach') && coachAvailable(...)`), so a guest, an instance
-without a Coach and a 13 to 15 profile find no station whose action would send them Home. The
-public tour watches the data saver and not the connection, so a network-quality change no longer
-restarts the video. The tour's "Enter Forge" link lands on the app's `/forge/enable` route,
-which writes the module switch through the module rule and opens the explorer: the page is still
-a static file and cannot reach the store, so the intent travels through the hash. The module
-stays off by default, and `/forge` on its own still falls through to Home.
+The three review findings on the pushed head are fixed here, and the first one changed shape when the
+AI Coach was removed from the app (PR #287, merged into `main`): the Forge has no Coach station
+at all, because `/coach` is not a route any more and a station whose action leads to a route that
+does not exist is a dead end. `lib/forge.js` takes the gym check-in flag and nothing else, so no
+profile finds a Coach station and no argument can bring it back. The public tour watches the data
+saver and not the connection, so a network-quality change no longer restarts the video. The
+tour's "Enter Forge" link lands on the app's `/forge/enable` route, which writes the module switch
+through the module rule and opens the explorer: the page is still a static file and cannot reach
+the store, so the intent travels through the hash. The module stays off by default, and `/forge`
+on its own still falls through to Home.
 
 ### 2026-12-19 · IronVane gap closure
 

@@ -1146,10 +1146,10 @@
     "api": [],
     "mcpTools": [],
     "dataOwner": "state:workouts",
-    "tests": ["frontend/src/lib/forge.test.js", "frontend/src/lib/forge-tour.test.js", "frontend/src/views/Forge.coach.test.jsx", "frontend/src/views/Forge.enable.test.jsx", "frontend/e2e/forge.e2e.mjs"],
+    "tests": ["frontend/src/lib/forge.test.js", "frontend/src/lib/forge-tour.test.js", "frontend/src/views/Forge.enable.test.jsx", "frontend/e2e/forge.e2e.mjs"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "Optional station navigation and local motion preference. Existing module checks gate Coach and gym check-in. Tested with Chromium, Pixel emulation, iPhone WebKit emulation and Firefox."
+    "notes": "Optional station navigation and local motion preference. The existing module check gates the gym check-in; there is no Coach station, the AI Coach is gone from the app. Tested with Chromium, Pixel emulation, iPhone WebKit emulation and Firefox."
   },
   {
     "id": "workout.session",

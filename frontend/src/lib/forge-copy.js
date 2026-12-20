@@ -18,7 +18,6 @@ export const stationCopy = () => ({
   'Rep Buddy': t('Rep Buddy'),
   'Recovery': t('Recovery'),
   'Progress': t('Progress'),
-  'Coach': t('Coach'),
   'Gym floor': t('Gym floor'),
 })
 
@@ -29,7 +28,6 @@ export const linkCopy = () => ({
   '/tools?repbuddy=1': t('Video'),
   '/stats': t('Stats'),
   '/history': t('History'),
-  '/coach': t('Coach'),
   '/muscles': t('Muscles'),
   '/checkin': t('Gym check-in'),
   '/tools': t('Tools'),

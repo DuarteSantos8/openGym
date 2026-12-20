@@ -1,9 +1,10 @@
 import {expect,it} from 'vitest'
 import {stations, filmPosition, allowFilm} from './forge.js'
 it('honors optional modules',()=>{
-  expect(stations(false,false).flatMap(s=>s.links)).not.toContain('/coach')
-  expect(stations(true,true).flatMap(s=>s.links)).toEqual(expect.arrayContaining(['/coach','/checkin']))
-  expect(stations(false,false).flatMap(s=>s.links)).not.toContain('/checkin')
+  expect(stations(true).flatMap(s=>s.links)).toEqual(expect.arrayContaining(['/checkin']))
+  expect(stations(false).flatMap(s=>s.links)).not.toContain('/checkin')
+  // No station points at a route the app does not have: the AI Coach is gone (PR #287).
+  expect(stations(true).flatMap(s=>s.links)).not.toContain('/coach')
 })
 it('keeps the overhead frame and clamps overscroll',()=>{
   expect(filmPosition(-1)).toBe(0)

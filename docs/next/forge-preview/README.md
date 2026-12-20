@@ -6,7 +6,7 @@ Open the public tour at `/forge/index.html` under the frontend base path. In a g
 
 ## Scope
 
-The scene buttons open the existing workout picker, plan, library, Rep Buddy, muscle map, optional gym check-in, stats, history, tools and optional coach. Existing account gates and workout state remain in the app. Motion is disabled during active sessions in Forge. A tab remembers its selected station. The device remembers the motion switch. Browser reduced motion and data saver take precedence. No telemetry or new runtime services.
+The scene buttons open the existing workout picker, plan, library, Rep Buddy, muscle map, optional gym check-in, stats, history and tools. There is no Coach station: the AI Coach is gone from the app, so /coach is not a route and a station pointing at it would be a dead end. Existing account gates and workout state remain in the app. Motion is disabled during active sessions in Forge. A tab remembers its selected station. The device remembers the motion switch. Browser reduced motion and data saver take precedence. No telemetry or new runtime services.
 
 ## Media
 
