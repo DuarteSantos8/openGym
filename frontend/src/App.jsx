@@ -466,11 +466,11 @@ function Shell() {
     ? <AgePage><AgeQuestion onAnswer={ageAnswer} onUnder13={() => useUI.getState().setAgeStop(true)} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
     : youngAccount && l.pathname !== '/settings/account' && !(l.pathname === '/workout' && S.active) ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (
     <Routes location={l}>
-      <Route path="/forge" element={<Suspense fallback={<RouteLoading />}><Forge /></Suspense>} />
       <Route path="/home" element={<Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
           route falls through to the catch-all redirect below. The data stays where it is. */}
       {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
+      {isOn(S, 'forge') && <Route path="/forge" element={<Suspense fallback={<RouteLoading />}><Forge /></Suspense>} />}
       <Route path="/plan" element={<Plan />} />
       <Route path="/plan/r/:id" element={<RoutineEdit />} />
       <Route path="/plan/programmes" element={<Programmes />} />

@@ -4819,5 +4819,10 @@ export const PT_BR_OVERRIDES = {
   "Each site opens in a new tab. Signing in there does not share your training.": "Cada site abre em uma nova aba. Entrar nesses sites não compartilha seus treinos.",
   "Connectors are off on this server.": "Os conectores estão desativados neste servidor.",
   "Sign in to openGym to connect a supported assistant.": "Entre no openGym para conectar um assistente compatível.",
+  "Take a tour": "Fazer um tour",
+  "Gym floor": "Chão da academia",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "Um tour guiado pela academia e pelas ferramentas ao redor.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

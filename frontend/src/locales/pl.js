@@ -6385,4 +6385,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "Każda strona otwiera się w nowej karcie. Logowanie tam nie udostępnia Twoich treningów.",
   "Connectors are off on this server.": "Łączniki na tym serwerze są wyłączone.",
   "Sign in to openGym to connect a supported assistant.": "Zaloguj się do openGym, aby połączyć obsługiwanego asystenta.",
+  "Take a tour": "Weź udział w wycieczce",
+  "Gym floor": "Podłoga siłowni",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "Przewodnik po siłowni i narzędziach wokół niej.",
 }

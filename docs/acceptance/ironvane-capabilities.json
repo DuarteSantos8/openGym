@@ -80,6 +80,11 @@
         "optIn": false
       },
       {
+        "id": "forge",
+        "group": "extras",
+        "optIn": true
+      },
+      {
         "id": "health",
         "group": "body",
         "optIn": false
@@ -3447,7 +3452,7 @@
       ],
       "status": "VERIFIED_LOCAL",
       "gate": "",
-      "notes": "CAPABILITIES 2.18. Fourteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the Coach and MCP read the same data.",
+      "notes": "CAPABILITIES 2.18. Fifteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the Coach and MCP read the same data.",
       "resolvedModules": [],
       "resolvedApi": []
     },
@@ -4499,7 +4504,9 @@
       "routes": [
         "/forge"
       ],
-      "modules": [],
+      "modules": [
+        "forge"
+      ],
       "edition": "all",
       "serverFlags": [],
       "api": [],
@@ -4512,7 +4519,13 @@
       "status": "VERIFIED_LOCAL",
       "gate": "",
       "notes": "Optional station navigation and local motion preference. Existing module checks gate Coach and gym check-in. Tested with Chromium, Pixel emulation, iPhone WebKit emulation and Firefox.",
-      "resolvedModules": [],
+      "resolvedModules": [
+        {
+          "id": "forge",
+          "group": "extras",
+          "optIn": true
+        }
+      ],
       "resolvedApi": []
     },
     {

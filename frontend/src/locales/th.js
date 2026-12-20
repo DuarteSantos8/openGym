@@ -6396,4 +6396,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "แต่ละเว็บไซต์จะเปิดในแท็บใหม่ การลงชื่อเข้าใช้ที่นั่นจะไม่แชร์ข้อมูลการฝึกของคุณ",
   "Connectors are off on this server.": "เซิร์ฟเวอร์นี้ปิดตัวเชื่อมต่อไว้",
   "Sign in to openGym to connect a supported assistant.": "ลงชื่อเข้าใช้ openGym เพื่อเชื่อมต่อผู้ช่วยที่รองรับ",
+  "Take a tour": "เข้าชมทัวร์",
+  "Gym floor": "พื้นยิม",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "ทัวร์พาเยี่ยมยิมและเครื่องมือรอบตัว",
 }

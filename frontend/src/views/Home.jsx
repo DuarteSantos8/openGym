@@ -334,7 +334,7 @@ export default function Home() {
     {!S.active && <BackupNudge S={S} />}
 
     <AskCoach level={experienceOf(S)} />
-    <Button variant="ghost" data-forge-entry="true" onClick={() => nav('/forge')}>IronVane Forge</Button>
+    {isOn(S, 'forge') && <Button variant="ghost" data-forge-entry="true" onClick={() => nav('/forge')}>{t('IronVane Forge')}</Button>}
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
 

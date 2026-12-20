@@ -6351,4 +6351,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "Mỗi trang mở trong một thẻ mới. Đăng nhập tại đó không chia sẻ dữ liệu tập luyện của bạn.",
   "Connectors are off on this server.": "Các trình kết nối đã tắt trên máy chủ này.",
   "Sign in to openGym to connect a supported assistant.": "Đăng nhập vào openGym để kết nối với trợ lý được hỗ trợ.",
+  "Take a tour": "Đi một tour",
+  "Gym floor": "Sàn phòng tập",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "Một tour có hướng dẫn qua phòng tập và các dụng cụ xung quanh.",
 };

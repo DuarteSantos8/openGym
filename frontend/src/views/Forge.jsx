@@ -8,13 +8,12 @@ import { todayISO } from '../lib/format.js'
 import { startPickerSheet } from '../components/StartSheets.jsx'
 import RecoveryHint from '../components/RecoveryHint.jsx'
 import { stations, allowFilm, filmPosition } from '../lib/forge.js'
+import { stationCopy, linkCopy } from '../lib/forge-copy.js'
 import './forge.css'
 
-const labels = {
-  '/plan':'Plan', '/library':'Exercise library', '/tools?repbuddy=1':'Video',
-  '/stats':'Stats', '/history':'History', '/coach':'Coach', '/muscles':'Muscles',
-  '/checkin':'Gym check-in', '/tools':'Tools',
-}
+// The motion preference of this browser, read live: another tab can turn it off (the storage
+// event below) and the browser can turn the data saver on while this page is open.
+const staticMotion = () => { try { return localStorage.getItem('iv_forge_static') === '1' } catch { return false } }
 
 function useQuery(query) {
   const [matches, set] = useState(() => window.matchMedia(query).matches)
@@ -75,16 +74,31 @@ export default function Forge() {
   const station = list.find(x => x.name === name) || list[0]
   const portrait = useQuery('(max-aspect-ratio: 4/5)')
   const reduce = useQuery('(prefers-reduced-motion: reduce)')
-  const [disabled, disable] = useState(() => {
-    try { return localStorage.getItem('iv_forge_static') === '1' } catch { return false }
-  })
+  // The data saver and the motion preference are read live, not once per mount: the browser can
+  // turn the data saver on while this page is open, and the motion switch is written to
+  // localStorage, which another tab can change. A video that must not play is taken out of the
+  // page, so it stops loading and seeking.
+  const [save, setSave] = useState(() => !!navigator.connection?.saveData)
+  const [disabled, disable] = useState(() => staticMotion())
+  useEffect(() => {
+    const c = navigator.connection
+    if (!c?.addEventListener) return
+    const update = () => setSave(!!c.saveData)
+    c.addEventListener('change', update)
+    return () => c.removeEventListener('change', update)
+  }, [])
+  useEffect(() => {
+    const onStorage = e => { if (e.key === null || e.key === 'iv_forge_static') disable(staticMotion()) }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
   const base = import.meta.env.BASE_URL + 'forge/' + (portrait ? 'tall' : 'wide')
-  const save = navigator.connection?.saveData
+  const stationNames = stationCopy(), linkLabels = linkCopy()
   const floor = station.name === 'Gym floor'
   const primary = station.frame && !floor ? station.links[0] : null
   const visit = to => nav(to, to.includes('repbuddy') ? {state:{fromRepBuddyLauncher:true}} : undefined)
   const routine = effectiveRoutines(S, todayISO()).map(r => r.name).join(' / ')
-  return <section className="iv-forge" aria-label="IronVane Forge">
+  return <section className="iv-forge" aria-label={t('IronVane Forge')}>
     <div className="iv-forge-stage" tabIndex={-1} ref={stage}>
       <img alt="" src={base + (station.frame ? '-' + Math.round(station.frame*100) : '') + '.webp'} />
       {allowFilm(S.active, reduce, save, disabled) && <Film key={base} base={base} frame={station.frame} />}
@@ -92,23 +106,24 @@ export default function Forge() {
         <button type="button" onClick={() => nav('/home',{replace:true})}>{t('Home')}</button>
         {!reduce && !save && !S.active && <button type="button" aria-pressed={!disabled}
           onClick={() => {
-            disable(!disabled)
-            try { localStorage.setItem('iv_forge_static', disabled ? '0' : '1') } catch { /* optional */ }
+            const next = !disabled
+            disable(next)
+            try { localStorage.setItem('iv_forge_static', next ? '1' : '0') } catch { /* optional */ }
           }}>{t('Motion')} {disabled ? t('Off') : t('On')}</button>}
       </header>
       {floor && <div className="iv-forge-map">
         {list.filter(item => item.frame > 0 && item.frame < 1).map(item =>
           <button type="button" key={item.name} onClick={() => choose(item)}>
-            <span aria-hidden="true">+</span> {t(item.name)}
+            <span aria-hidden="true">+</span> {stationNames[item.name]}
           </button>)}
       </div>}
       <div className="iv-forge-caption">
         <strong>IRONVANE / FORGE</strong>
-        <h1 aria-live="polite">{t(station.name)}</h1>
+        <h1 aria-live="polite">{stationNames[station.name]}</h1>
         {station.name === 'Overview' && !S.active && routine && <p>{routine}</p>}
         {station.name === 'Progress' && <p>{tn('{0} workout total', '{0} workouts total', S.workouts.length)}</p>}
         {primary ? <button className="iv-forge-start" type="button" data-destination={primary}
-          onClick={() => visit(primary)}>{t(labels[primary])} <span aria-hidden="true">&rarr;</span></button> :
+          onClick={() => visit(primary)}>{linkLabels[primary]} <span aria-hidden="true">&rarr;</span></button> :
         <button className="iv-forge-start" type="button" onClick={() => S.active ? nav('/workout') : startPickerSheet()}>
           {S.active ? (S.active.editingWorkoutId ? t('Edit workout') : t('Resume workout')) : t('Start workout')}
         </button>}
@@ -116,12 +131,12 @@ export default function Forge() {
     </div>
     <nav aria-label={t('Explore')}>
       {list.map(item => <button key={item.name} type="button" aria-pressed={item === station}
-        onClick={() => choose(item)}>{t(item.name)}</button>)}
+        onClick={() => choose(item)}>{stationNames[item.name]}</button>)}
     </nav>
     <div className="iv-forge-links">
       {station.links.filter(to => to !== primary).map(to => <button key={to} data-destination={to} type="button"
         onClick={() => visit(to)}>
-        {t(labels[to])}<span aria-hidden="true"> ↗</span></button>)}
+        {linkLabels[to]}<span aria-hidden="true"> ↗</span></button>)}
     </div>
     {!S.active && <a className="iv-forge-tour" href={import.meta.env.BASE_URL + 'forge/index.html'}>{t('Take a tour')}</a>}
     {station.name === 'Recovery' && isOn(S,'health') && <RecoveryHint S={S} />}

@@ -30,6 +30,7 @@ cannot be switched off.
 | **AI Coach** | The Coach button on Plan, Ask the Coach in a workout, the Coach screens, its Settings row and Integrations card, scheduled reviews. |
 | **Integrations** | The Webhooks and MCP server cards and search hits. Webhooks pause (see below). Imports and the CSV export are core and stay. |
 | **Seasonal themes** | Halloween, Christmas and the advent calendar, their colours and decorations, the Seasonal themes page. |
+| **IronVane Forge** | Off by default. The Forge: a guided tour of the gym on Home, the `#/forge` explorer and its stations, and the link to the public tour page. It keeps nothing in your profile: the station you were on and the motion preference live in this browser only. With it off the Forge route falls back to Home. The public tour page (`/forge/index.html`) is a static page in the build and stays reachable by its address whatever the switch says. |
 
 A module that is off is gone everywhere it shows: Home, Stats and its index, Settings pages and
 rows, the Settings search, tour stops that point at it (they are passed over), notifications it
@@ -41,18 +42,20 @@ The row at the top picks a preset for every module at once:
 
 - **Just training**: Effort, Plates and warm-ups, Body picker. Everything else off.
 - **Training and body**: Just training plus Strength levels, Body and Health.
-- **Everything**: every module on.
+- **Everything**: every module on, the IronVane Forge included.
 - **Custom** is what the row says once you flip a switch away from a preset.
 
 New profiles are asked once, on the first card after setup (the one that offers the tour).
 Choosing Everything explicitly enables every module. Without an explicit choice, new opt-in
-modules such as Nutrition diary stay off; existing modules retain their defaults.
+modules such as Nutrition diary and the IronVane Forge stay off; existing modules retain their
+defaults.
 
 ## Nothing is deleted
 
 Switching a module off only hides it. Your weigh-ins, photos, ratings, videos, challenges and the
 rest are kept, backed up, exported and synced as always. Switch it back on and everything is where
-it was.
+it was. The IronVane Forge keeps nothing in your profile at all: the station you were on and the
+motion preference live in this browser only.
 
 A module that is connected to something asks once before it goes off and says what pauses:
 
@@ -92,6 +95,11 @@ advice you get or what your own assistant can answer.
   `modules.nutrition === true`, alongside authentication and the operator's FOOD_LOOKUP switch.
 - A new module: add it to `MODULES` (and to a preset), its words to `modules-copy.js` and every
   locale, its `MODULE_KW` search words, then gate its surfaces with `isOn`.
+
+The IronVane Forge is the first module with a **public page outside the app**
+(`public/forge/`). A runtime flag cannot gate a file in the build output: the flag governs the
+route, the Home entry and the navigation entry; the static page stays reachable by its address and
+says so.
 
 New optional module entries declare `optIn: true`: `isOn` then returns false until the profile
 explicitly stores `true`. Existing entries and the legacy check-in fallback keep their defaults;

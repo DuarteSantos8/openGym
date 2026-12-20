@@ -65,6 +65,7 @@ export function navigationDestinations({ S = {}, user = null, config = null } = 
   if (isOn(S, 'coach') && coachAvailable(config, member, { demo: DEMO, band: S?.ageBand })) add('coach', '/coach', 'sparkles', 'AI Coach', 'Reviews your training and suggests changes. You still say yes or no.', 'Connections', 'assistant plan review')
   if (isOn(S, 'community') && libraryOn(config, member)) add('community', '/community', 'globe', 'Community', 'Exercises, plans and sounds people on your server shared, and a way to share yours.', 'Connections', 'shared library routines')
   if (isOn(S, 'integrations') && member && config?.mcp) add('assistants', '/assistants', 'chat', 'Use your subscription', 'Integrations', 'Connections', 'claude chatgpt gemini assistant connector mcp')
+  if (isOn(S, 'forge')) add('forge', '/forge', 'map', 'IronVane Forge', 'A guided tour of the gym and the tools around it.', 'Connections', 'forge tour explore stations gym floor map')
   if (member && !DEMO && showsDashboard(config)) add('trainer', '/trainer', 'personCircle', 'Trainer dashboard', 'The people you train, and how they are doing', 'Connections', 'members clients gym')
   add('addons', '/addons', 'grid', 'More ways to train', 'Movement lab', 'Extras', 'anatomy 3d movement lab activity fit gpx tcx progression')
   add('settings', '/settings', 'gear', 'Settings', 'Search settings', 'Settings', 'you profile preferences language units look appearance theme')

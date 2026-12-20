@@ -6350,4 +6350,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "Setiap situs terbuka di tab baru. Masuk di sana tidak membagikan data latihanmu.",
   "Connectors are off on this server.": "Konektor dinonaktifkan di server ini.",
   "Sign in to openGym to connect a supported assistant.": "Masuk ke openGym untuk menghubungkan asisten yang didukung.",
+  "Take a tour": "Ikuti tur",
+  "Gym floor": "Lantai gym",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "Tur berpandu di gym dan alat di sekitarnya.",
 };

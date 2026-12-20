@@ -37,4 +37,10 @@ portrait.addListener(reset)
 window.addEventListener('scroll', update, {passive:true})
 window.addEventListener('resize', update)
 document.addEventListener('visibilitychange', update)
+// The preferences are read live, not once at load: the motion switch is written to localStorage,
+// which another tab can change (the storage event fires in the other tabs, not in this one), and
+// the browser can turn the data saver on while this page is open. reset() takes the video out of
+// the page when motion is off and puts it back when motion comes on.
+window.addEventListener('storage', e => { if (e.key === null || e.key === 'iv_forge_static') reset() })
+navigator.connection?.addEventListener?.('change', reset)
 reset()

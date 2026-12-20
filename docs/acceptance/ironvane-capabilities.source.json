@@ -653,7 +653,7 @@
     "tests": ["frontend/src/lib/modules.test.js"],
     "status": "VERIFIED_LOCAL",
     "gate": "",
-    "notes": "CAPABILITIES 2.18. Fourteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the Coach and MCP read the same data."
+    "notes": "CAPABILITIES 2.18. Fifteen modules with Just training, Training and body and Everything presets. Off hides surfaces and pauses sends; nothing is deleted and the Coach and MCP read the same data."
   },
   {
     "id": "learning.onboarding",
@@ -1220,7 +1220,7 @@
     "title": "Forge gym tour and training explorer",
     "group": "workout",
     "routes": ["/forge"],
-    "modules": [],
+    "modules": ["forge"],
     "edition": "all",
     "serverFlags": [],
     "api": [],

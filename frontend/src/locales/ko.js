@@ -6385,4 +6385,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "각 사이트가 새 탭에서 열립니다. 해당 사이트에 로그인해도 운동 기록은 공유되지 않습니다.",
   "Connectors are off on this server.": "이 서버에서는 커넥터가 꺼져 있습니다.",
   "Sign in to openGym to connect a supported assistant.": "지원되는 어시스턴트를 연결하려면 openGym에 로그인하세요.",
+  "Take a tour": "둘러보기",
+  "Gym floor": "헬스장 바닥",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "헬스장과 그 주변 도구를 안내하는 둘러보기.",
 }

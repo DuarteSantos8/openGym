@@ -6378,4 +6378,9 @@ export default {
   "Each site opens in a new tab. Signing in there does not share your training.": "每個網站都會在新分頁開啟。登入這些網站不會分享你的訓練資料。",
   "Connectors are off on this server.": "此伺服器已停用連接器。",
   "Sign in to openGym to connect a supported assistant.": "登入 openGym 即可連結支援的助理。",
+  "Take a tour": "參加導覽",
+  "Gym floor": "健身房地面",
+  "Rep Buddy": "Rep Buddy",
+  "IronVane Forge": "IronVane Forge",
+  "A guided tour of the gym and the tools around it.": "帶您參觀健身房及周邊工具的導覽。",
 }

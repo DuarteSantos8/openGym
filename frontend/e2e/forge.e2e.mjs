@@ -1,12 +1,15 @@
 import { test, expect, seedOnNextLoad } from './fixtures.mjs'
 import AxeBuilder from '@axe-core/playwright'
 
+// The Forge is a module (lib/modules.js), off by default: the tests that want it ask for it in
+// the seeded state, and one journey proves that with it off there is no entry and no route.
+
 test('Forge navigation stays usable with motion disabled', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'})
   await seedOnNextLoad(page, () => {
     localStorage.setItem('gym_guest','1')
     localStorage.setItem('gym_tour_v1', JSON.stringify({done:1}))
-    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark'}))
+    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark',modules:{forge:true}}))
   })
   await page.goto('/#/home')
   await page.locator('[data-forge-entry]').click()
@@ -17,7 +20,40 @@ test('Forge navigation stays usable with motion disabled', async ({page}) => {
     await page.setViewportSize({width,height})
     await root.getByRole('button',{name:'Rep Buddy'}).click()
     await expect(root.locator('h1')).toHaveText('Rep Buddy')
-    await expect(root.locator('.iv-forge-start')).toHaveAttribute('data-destination','/tools?repbuddy=1')
+    // The action is on screen and inside the stage: the stage clips its overflow, so the
+    // root's scrollWidth cannot see what runs past it. Measure the stage itself.
+    const start = root.locator('.iv-forge-start')
+    await expect(start).toBeVisible()
+    await expect(start).toHaveAttribute('data-destination','/tools?repbuddy=1')
+    const stage = root.locator('.iv-forge-stage')
+    const box = await stage.evaluate(el => {
+      const s = el.getBoundingClientRect()
+      const b = el.querySelector('.iv-forge-start')?.getBoundingClientRect()
+      return {
+        scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
+        left: s.left, right: s.right,
+        btn: b ? { left: b.left, right: b.right, width: b.width, height: b.height } : null,
+        innerWidth: window.innerWidth,
+      }
+    })
+    // Nothing is clipped by the stage …
+    expect(box.scrollWidth, `stage content is clipped at ${width}px`).toBeLessThanOrEqual(box.clientWidth + 1)
+    // … the stage is inside the viewport …
+    expect(box.left).toBeGreaterThanOrEqual(-1)
+    expect(box.right).toBeLessThanOrEqual(box.innerWidth + 1)
+    // … and the action is a real, visible button inside it.
+    expect(box.btn).not.toBeNull()
+    expect(box.btn.width).toBeGreaterThan(0)
+    expect(box.btn.height).toBeGreaterThanOrEqual(44)
+    expect(box.btn.left).toBeGreaterThanOrEqual(box.left - 1)
+    expect(box.btn.right).toBeLessThanOrEqual(box.right + 1)
+    // The station nav is inside the root, at every tested width.
+    for (const b of await root.locator('nav button').all()) {
+      const r = await b.boundingBox()
+      expect(r).not.toBeNull()
+      expect(r.x).toBeGreaterThanOrEqual(-1)
+      expect(r.x + r.width).toBeLessThanOrEqual(width + 1)
+    }
     if (process.env.FORGE_PROOF) await page.screenshot({path:test.info().outputPath('forge-'+width+'.png')})
     expect(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true)
   }
@@ -27,6 +63,19 @@ test('Forge navigation stays usable with motion disabled', async ({page}) => {
   await root.locator('.iv-forge-map').getByRole('button',{name:'Strength'}).click()
   await root.locator('[data-destination="/library"]').click()
   await expect(page).toHaveURL(/#\/library/)
+})
+
+test('the Forge follows its module: off, there is no entry and the route is Home', async ({page}) => {
+  await seedOnNextLoad(page, () => {
+    localStorage.setItem('gym_guest','1')
+    localStorage.setItem('gym_tour_v1', JSON.stringify({done:1}))
+    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark',modules:{forge:false}}))
+  })
+  await page.goto('/#/home')
+  await expect(page.locator('[data-forge-entry]')).toHaveCount(0)
+  await page.goto('/#/forge')
+  await expect(page).toHaveURL(/#\/home/)
+  await expect(page.locator('.iv-forge')).toHaveCount(0)
 })
 
 test('public tour keeps its entry when media fails',async({page})=>{
@@ -57,7 +106,7 @@ test('Forge workout picker and Rep Buddy launch', async({page})=>{
   await seedOnNextLoad(page,()=>{
     localStorage.setItem('gym_guest','1')
     localStorage.setItem('gym_tour_v1',JSON.stringify({done:1}))
-    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark'}))
+    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark',modules:{forge:true}}))
   })
   await page.goto('/#/forge')
   const root=page.locator('.iv-forge')
@@ -75,7 +124,7 @@ test('motion preference persists, rotation keeps selection and no camera opens',
   await seedOnNextLoad(page,()=>{
     localStorage.setItem('gym_guest','1')
     localStorage.setItem('gym_tour_v1',JSON.stringify({done:1}))
-    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark'}))
+    localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark',modules:{forge:true}}))
   })
   await page.addInitScript(()=>{
     window.forgeRequests=0
