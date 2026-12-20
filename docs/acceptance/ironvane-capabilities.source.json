@@ -1216,6 +1216,22 @@
     "notes": "CAPABILITIES 2.2. Rest timer per exercise or per set, docked, up to 15:00, with own sounds, screen flash and Web Push when the phone is locked. The timer itself is ephemeral UI state; only the push subscription persists."
   },
   {
+    "id": "workout.forge",
+    "title": "Forge gym tour and training explorer",
+    "group": "workout",
+    "routes": ["/forge"],
+    "modules": [],
+    "edition": "all",
+    "serverFlags": [],
+    "api": [],
+    "mcpTools": [],
+    "dataOwner": "state:workouts",
+    "tests": ["frontend/src/lib/forge.test.js", "frontend/e2e/forge.e2e.mjs"],
+    "status": "VERIFIED_LOCAL",
+    "gate": "",
+    "notes": "Optional station navigation and local motion preference. Existing module checks gate Coach and gym check-in. Tested with Chromium, Pixel emulation, iPhone WebKit emulation and Firefox."
+  },
+  {
     "id": "workout.session",
     "title": "Today session, sets and layouts",
     "group": "workout",
