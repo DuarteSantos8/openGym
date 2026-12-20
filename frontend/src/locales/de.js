@@ -5133,7 +5133,7 @@ export default {
   "Beats your best e1RM": "Schlägt dein bestes e1RM",
   "Best": "Bestwert",
   "Best e1RM": "Bestes e1RM",
-  "Biggest set": "Größter Satz",
+  "Biggest set": "Höchstes Satzvolumen",
   "Body fat for FFMI (%)": "Körperfett für FFMI (%)",
   "Body weight ({0})": "Körpergewicht ({0})",
   "Calculators, already filled in from your log.": "Rechner, schon ausgefüllt aus deinem Log.",

@@ -92,7 +92,7 @@ import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
-import { formulaOf } from '../lib/onerm.ts'
+import { best1RM, formulaOf } from '../lib/onerm.ts'
 import { cues } from '../lib/spoken-cues.js'
 import { recordBaseline, entryRecords, recordHint, liveRecordsOn, recordHintsOn, recordSoundOn } from '../lib/set-records.js'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.jsx'
@@ -233,6 +233,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // and records all speak that unit. Every change goes through inEntryUnit or the parent's
   // onField (mutEntry), which store it back in the profile's unit.
   const live = useStore(s => s.S)
+  const [estimateId, setEstimateId] = useState(null)
   const S = exView(sessionGymView(live), live.active.entries[entryIdx]?.id)
   const update = useStore(s => s.update)
   const working = useUI(s => s.work)
@@ -370,7 +371,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const trends = setTrendOn(S) ? setTrendsFor(entry, last, { formula: formulaOf(S), unit: S.unit, bands: bandsOf(S) }) : null
   const trendMark = i => {
     const tr = trends?.[i]
-    return tr ? <span className={'settrend ' + (tr.dir > 0 ? 'up' : tr.dir < 0 ? 'down' : 'same')} aria-hidden="true">{trendGlyph(tr)}</span> : null
+    const metric = tr?.by === 'e1rm' ? 'e1RM' : tr?.by === 'w' && tr.dir ? S.unit : ''
+    return tr ? <span style={metric ? { insetInlineEnd: 'auto', left: '50%', transform: 'translateX(-50%)', bottom: -11, whiteSpace: 'nowrap' } : undefined}
+      className={'settrend ' + (tr.dir > 0 ? 'up' : tr.dir < 0 ? 'down' : 'same')} aria-hidden="true">{trendGlyph(tr)}{metric && ' ' + metric}</span> : null
   }
   const trendSay = (i, label) => (trends?.[i] ? label + ', ' + trendLabel(trends[i], S.unit) : label)
   const standingNote = exNoteFor(S, entry.id)
@@ -444,21 +447,24 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       : entry.carried ? t('reps from your last session') : null
     return <span className="small dim planline">{t('Plan: {0}', plan.text)}{note ? ' · ' + note : ''}</span>
   })()
-  // What the rows are held against (#173): the last time in this routine (#216), or the best set
-  // of the exercise ever logged — after a bad day, "last time" puts the bad day on the screen as
-  // the number to beat. Tapping the line switches between the two, and the choice is the
-  // profile's (S.logRef), so every exercise and the next session follow it.
-  const refBest = S.logRef === 'best'
-  const ref = refBest ? bestSetFor(H, entry.id, mode, meaning) : last
+  // Loaded sets have their own header toggle, independent of the profile's row reference.
+  const loaded = mode === 'reps' && !bandsHere && !isAssisted(entry.id) && bestHist > 0
+  const heaviest = loaded || S.logRef === 'best' ? bestSetFor(H, entry.id, mode, meaning) : null
+  const toggleEstimate = loaded && heaviest?.set.w > 0
+  const strongest = toggleEstimate
+    ? best1RM(recordHistory(H, entry.id), entry.id, formulaOf(S), meaning) : null
+  const estimate = estimateId === entry.id ? strongest : null
+  const refBest = toggleEstimate || S.logRef === 'best'
+  const ref = estimate ? { d: estimate.d, set: { w: estimate.w, r: estimate.r } } : refBest ? heaviest : last
   // An exercise logged before only in another mode (reps then, a hold today) has a last time but
   // no best set to hold today's rows against. The line stays and says so: gone, it took the
   // switch back to "Last time" with it, reachable then only from Settings or another card.
   // How long ago reads at a glance (#363): "3 days ago", counted from the session's own day, so a
   // workout logged into the past is not told its last time was "today". The date itself stays
   // in the hover title and in what a screen reader hears.
-  const refLabel = refBest ? t('Best set') : t('Last time')
+  const refLabel = estimate ? 'e1RM' : refBest ? t('Best set') : t('Last time')
   const refAgo = ref ? fmtDaysAgo(ref.d, S.active.d || todayISO()) : ''
-  const refAction = refBest ? t('Show last time instead') : t('Show your best set instead')
+  const refAction = toggleEstimate && !strongest ? '' : toggleEstimate ? (estimate ? t('Show your best set instead') : 'e1RM') : refBest ? t('Show last time instead') : t('Show your best set instead')
   // The sets are always held against last time, row by row, whatever the header shows: the best
   // set is one number for the whole exercise and lives in the header pill. Last time's sets past
   // today's count go on one line under the rows.
@@ -474,11 +480,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const ago = best ? refAgo : lastAgo
     const accessible = src ? name + ' (' + ago + ', ' + fmtDate(src.d, true, true) + '): ' + values.join(', ') : t('Best set: nothing logged this way yet')
     const action = best ? refAction : t('Show your best set instead')
+    if (best && toggleEstimate && !strongest) return <span className="tag nocap" title={accessible}>{t('Best:')} {values[0]}</span>
     return <button type="button" className={best ? 'tag nocap wk-best-set' : 'refline'}
       title={accessible + '. ' + action} aria-label={accessible + '. ' + action}
-      onClick={() => update(s => { s.logRef = best ? 'last' : 'best' })}>
+      onClick={() => best && toggleEstimate ? setEstimateId(estimate ? null : entry.id) : update(s => { s.logRef = best ? 'last' : 'best' })}>
       <Icon name={best ? 'trophy' : 'history'} />
-      {src ? <>{(best || extra) && <span>{extra ? t('More sets last time') + ':' : t('Best:')}{' '}</span>}<span className="wk-ref-values">{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className="wk-ref-value" dir={isoDir(l)}>{l}</bdi></Fragment>)}</span></> : <span className="wk-ref-values">{accessible}</span>}
+      {src ? <>{(best || extra) && <span>{extra ? t('More sets last time') + ':' : estimate ? 'e1RM:' : t('Best:')}{' '}</span>}<span className="wk-ref-values">{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className="wk-ref-value" dir={isoDir(l)}>{l}</bdi></Fragment>)}</span></> : <span className="wk-ref-values">{accessible}</span>}
     </button>
   }
   // Zero added weight must stay editable: a bodyweight set can become weighted

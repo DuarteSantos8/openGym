@@ -599,6 +599,14 @@
   "frontend/src/locales/de.js": [
     {
       "scope": "export_statement:default",
+      "parent": "string",
+      "old": [
+        "be13bdb785cfaa74a2b9be13"
+      ],
+      "text": "Höchstes Satzvolumen"
+    },
+    {
+      "scope": "export_statement:default",
       "parent": "object",
       "old": [],
       "text": "\n  \"Longest hold\": \"Längstes Halten\",\n  ",
@@ -1388,6 +1396,36 @@
   ],
   "frontend/src/views/Workout.jsx": [
     {
+      "scope": "import_statement:'../lib/onerm.ts'",
+      "parent": "named_imports",
+      "old": [],
+      "text": " best1RM, ",
+      "leading": true,
+      "trailing": true,
+      "before": "3aaadda7735da53cd9daba06",
+      "after": "be0f24f919e77a9f579bfc8a"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n  const [estimateId, setEstimateId] = useState(null)\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "9be1a70c8c8cb173c434e5c0",
+      "after": "6c49e622164ff8d9fba20be6"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "7c5dfc6658fa534f071e30a8"
+      ],
+      "text": "\n    const metric = tr?.by === 'e1rm' ? 'e1RM' : tr?.by === 'w' && tr.dir ? S.unit : ''\n    return tr ? <span style={metric ? { insetInlineEnd: 'auto', left: '50%', transform: 'translateX(-50%)', bottom: -11, whiteSpace: 'nowrap' } : undefined}\n      className={'settrend ' + (tr.dir > 0 ? 'up' : tr.dir < 0 ? 'down' : 'same')} aria-hidden=\"true\">{trendGlyph(tr)}{metric && ' ' + metric}</span> : null\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
       "scope": "function_declaration:ExerciseBlock",
       "parent": "statement_block",
       "old": [
@@ -1405,6 +1443,65 @@
         "9ed360f2f752a0dcb06660de"
       ],
       "text": "(mode === 'reps' || mode === 'time') && !editing"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "16c52d3646e7f98280fa3d14",
+        "84247ebd9f85b62fcd31c62c",
+        "537e9e5d6b7bb8cb526bd482",
+        "bb2b11cb78595213702552a2"
+      ],
+      "text": "\n  // Loaded sets have their own header toggle, independent of the profile's row reference.\n  const loaded = mode === 'reps' && !bandsHere && !isAssisted(entry.id) && bestHist > 0\n  const heaviest = loaded || S.logRef === 'best' ? bestSetFor(H, entry.id, mode, meaning) : null\n  const toggleEstimate = loaded && heaviest?.set.w > 0\n  const strongest = toggleEstimate\n    ? best1RM(recordHistory(H, entry.id), entry.id, formulaOf(S), meaning) : null\n  const estimate = estimateId === entry.id ? strongest : null\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "binary_expression",
+      "old": [
+        "d29455da552f05782a1731ff",
+        "e2e6b95d75af17112989b141",
+        "e032efc02faad1665a7ce789"
+      ],
+      "text": "toggleEstimate || S.logRef === 'best'",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "variable_declarator",
+      "old": [
+        "eb2eb971837663f2311d501f"
+      ],
+      "text": "estimate ? { d: estimate.d, set: { w: estimate.w, r: estimate.r } } : refBest ? heaviest : last"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "variable_declarator",
+      "old": [
+        "8971a99368cf77b5d9a9fbd3"
+      ],
+      "text": "estimate ? 'e1RM' : refBest ? t('Best set') : t('Last time')"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "variable_declarator",
+      "old": [
+        "018c6f6fb8e6c3273bf220e5"
+      ],
+      "text": "toggleEstimate && !strongest ? '' : toggleEstimate ? (estimate ? t('Show your best set instead') : 'e1RM') : refBest ? t('Show last time instead') : t('Show your best set instead')"
+    },
+    {
+      "scope": "function_declaration:ExerciseBlock",
+      "parent": "statement_block",
+      "old": [
+        "2c35737138934f456f85a963"
+      ],
+      "text": "\n    if (best && toggleEstimate && !strongest) return <span className=\"tag nocap\" title={accessible}>{t('Best:')} {values[0]}</span>\n    return <button type=\"button\" className={best ? 'tag nocap wk-best-set' : 'refline'}\n      title={accessible + '. ' + action} aria-label={accessible + '. ' + action}\n      onClick={() => best && toggleEstimate ? setEstimateId(estimate ? null : entry.id) : update(s => { s.logRef = best ? 'last' : 'best' })}>\n      <Icon name={best ? 'trophy' : 'history'} />\n      {src ? <>{(best || extra) && <span>{extra ? t('More sets last time') + ':' : estimate ? 'e1RM:' : t('Best:')}{' '}</span>}<span className=\"wk-ref-values\">{values.map((l, i) => <Fragment key={i}>{i ? ', ' : ''}<bdi className=\"wk-ref-value\" dir={isoDir(l)}>{l}</bdi></Fragment>)}</span></> : <span className=\"wk-ref-values\">{accessible}</span>}\n    </button>\n  ",
+      "leading": true,
+      "trailing": true
     },
     {
       "scope": "function_declaration:ActiveWorkout",
@@ -1464,5 +1561,186 @@
   "api/coach/prompts/common.md": {
     "before": "- `records` — estimated one-rep maxes (Epley, from logged work sets) of their most trained lifts: `best` and `bestOn`, the best of the last 4 weeks (`recent`) and of the 8 weeks before (`before`), and `trendPct` between the two. Use it for \"am I getting stronger?\"; one session is not a trend.",
     "after": "- `records` — estimated one-rep maxes (Epley, from logged work sets) of their most trained lifts: `best` and `bestOn`, the best of the last 4 weeks (`recent`) and of the 8 weeks before (`before`), and `trendPct` between the two. Use it for \"am I getting stronger?\"; one session is not a trend. After a break of 26 weeks or more the records start again from the comeback: `phaseSince` is the date of the first session back, and `allTimeBest` (when present) is the best ever logged. Use it to put the comeback in context, not as today's record."
-  }
+  },
+  "frontend/src/views/Workout.test.jsx": [
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "string",
+      "old": [
+        "b8de3ca47e5d44a753c891a2"
+      ],
+      "text": "toggles the heaviest set and the source of the highest e1RM locally"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "e6cd91375ecc2d8cefa6c8be",
+        "7c9f0b501375f2190318e3cc",
+        "6df3aeb261f21d9e93a18b7c",
+        "bbc7d291430c376dae057fcc",
+        "8c65373fe14c13870caf802f",
+        "4df52486e05b9b9b966cb5a8"
+      ],
+      "text": "\n    const workouts = [history[0], session('2026-08-20', 'A', 80, 3), session('2026-08-21', 'A', 75, 12), ...history.slice(1)]\n    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts, logRef: 'last' })\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "6df3aeb261f21d9e93a18b7c"
+      ],
+      "text": "\n    await click(line())\n    expect(line().textContent).toBe('e1RM: 75×12')\n    expect(container.querySelector('.refline').textContent).toBe('55×8')\n    await click(line())\n    expect(line().textContent).toBe('Best: 80×5')\n    ",
+      "leading": true,
+      "trailing": true,
+      "before": "a2fdc29cdf0930004897301e",
+      "after": "fc51ff9cf8177b9cea9f0204"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "70d521eeae142aa022ce1e63",
+        "ec380131923586f672e5d135"
+      ],
+      "text": "\n    expect(container.querySelector('.refline').textContent).toMatch(/^80×5$/)\n    expect(container.textContent).toContain('Best: 80×5')\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "b975180f15618979d7f9024a",
+        "f97cdd003085db0801634d00",
+        "9a354e35757d5f547de9df2f"
+      ],
+      "text": "\n    expect(container.querySelector('.refline').textContent).toBe('55×8')\n    expect(container.querySelector('.refline').getAttribute('title')).toMatch(/3 days ago, .+2026/)\n    expect(container.querySelector('.refline').getAttribute('aria-label')).toMatch(/^Last time \\(3 days ago, .+2026\\): 55×8\\. Show your best set instead$/)\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "30abc166d4b1e3a352df9013",
+        "c078a3365e73fdf87f07cd84"
+      ],
+      "text": "\n    expect(container.querySelector('.refline').textContent).toBe('60×10')\n    expect(container.querySelector('.refline').getAttribute('title')).toContain('yesterday')\n  ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "fc51ff9cf8177b9cea9f0204"
+      ],
+      "text": "expect(mocks.S.logRef).toBe('best')",
+      "before": "8c65373fe14c13870caf802f",
+      "after": "5f48f7436863ae86df353c3a"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "b975180f15618979d7f9024a"
+      ],
+      "text": "expect(container.querySelector('.refline').textContent).toBe('55×8')",
+      "before": "5f48f7436863ae86df353c3a",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "3cfc9a33f5185af39248b703"
+      ],
+      "text": "\n    expect(container.querySelector('.refline').textContent).toMatch(/^60×10$/)\n    expect(line().textContent).toBe('Best: 80×5')\n    ",
+      "leading": true,
+      "trailing": true
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "statement_block",
+      "old": [
+        "a2fdc29cdf0930004897301e"
+      ],
+      "text": "expect(line().textContent).toBe('e1RM: 80×5')",
+      "before": "8c65373fe14c13870caf802f",
+      "after": "2a6611d9a19d6a15220f93e9"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "call_expression",
+      "old": [
+        "cca12cc96468649b2472a416"
+      ],
+      "text": "expect(container.querySelector('.refline').textContent).toBe",
+      "after": "c9cc117ffc8993000d47f407"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "variable_declarator",
+      "old": [
+        "085a7c47318ac4b01147572f"
+      ],
+      "text": "[...container.querySelector('.refline').querySelectorAll('bdi')]"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "member_expression",
+      "old": [
+        "085a7c47318ac4b01147572f"
+      ],
+      "text": "[...container.querySelector('.refline').querySelectorAll('bdi')]"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "call_expression",
+      "old": [
+        "98f7d7226e9c141e0f7a7be2"
+      ],
+      "text": "expect(container.querySelector('.refline').getAttribute('aria-label')).toMatch",
+      "after": "c4309c1cbafec0056a2e46da"
+    },
+    {
+      "scope": "expression_statement:'the reference line: last time or best set'",
+      "parent": "regex",
+      "old": [
+        "2c0d8df0de820924de83c709"
+      ],
+      "text": "^e1RM \\(.+\\): 80×5\\. Show your best set instead$"
+    }
+  ],
+  "frontend/src/views/Workout.set-trend.test.jsx": [
+    {
+      "scope": "expression_statement:'set vs last time in the workout (#907)'",
+      "parent": "array",
+      "old": [
+        "91e25d54d503a2a2245dc65c"
+      ],
+      "text": "'↑ kg'"
+    },
+    {
+      "scope": "expression_statement:'set vs last time in the workout (#907)'",
+      "parent": "arguments",
+      "old": [
+        "91e25d54d503a2a2245dc65c"
+      ],
+      "text": "'↑ e1RM'"
+    },
+    {
+      "scope": "expression_statement:'set vs last time in the workout (#907)'",
+      "parent": "statement_block",
+      "old": [],
+      "text": "\n  it('labels the weight fallback above the Epley rep limit', () => {\n    mount()\n    act(() => useStore.setState(st => {\n      const S = clone(st.S)\n      S.workouts[0].entries[0].sets = [{ w: 14, r: 11, done: true }]\n      S.active.entries[0].sets = [{ w: 12, r: 14, done: true }]\n      return { S }\n    }))\n    expect(container.querySelector('.settrend').textContent).toBe('↓ kg')\n  })\n  ",
+      "leading": true,
+      "trailing": true,
+      "before": "c0e4955a426a4f1c2b2f5fd9",
+      "after": "fdc59b975334f6f94615d238"
+    }
+  ]
 }

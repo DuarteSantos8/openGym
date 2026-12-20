@@ -41,7 +41,7 @@ describe('set vs last time in the workout (#907)', () => {
   it('marks the finished work sets only, with a spoken label', () => {
     mount()
     const nums = [...container.querySelectorAll('.setrow .n')]
-    expect(nums.map(n => n.querySelector('.settrend')?.textContent || '')).toEqual(['', '↑', '↓', ''])
+    expect(nums.map(n => n.querySelector('.settrend')?.textContent || '')).toEqual(['', '↑ kg', '↓', ''])
     expect(nums[1].getAttribute('aria-label')).toBe('Set 1, 2.5 kg more than last time, Barbell Bench Press')
     expect(nums[2].getAttribute('aria-label')).toBe('Set 2, 2 reps fewer than last time, Barbell Bench Press')
   })
@@ -56,8 +56,18 @@ describe('set vs last time in the workout (#907)', () => {
       return { S }
     }))
     const n = container.querySelector('.setrow .n')
-    expect(n.querySelector('.settrend')?.textContent).toBe('↑')
+    expect(n.querySelector('.settrend')?.textContent).toBe('↑ e1RM')
     expect(n.getAttribute('aria-label')).toBe('Set 1, Better estimated 1RM than last time, Barbell Bench Press')
+  })
+  it('labels the weight fallback above the Epley rep limit', () => {
+    mount()
+    act(() => useStore.setState(st => {
+      const S = clone(st.S)
+      S.workouts[0].entries[0].sets = [{ w: 14, r: 11, done: true }]
+      S.active.entries[0].sets = [{ w: 12, r: 14, done: true }]
+      return { S }
+    }))
+    expect(container.querySelector('.settrend').textContent).toBe('↓ kg')
   })
   it('the switch in Settings hides them', () => {
     mount({ setTrend: false })

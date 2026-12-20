@@ -3644,15 +3644,15 @@ describe('the reference line: last time or best set', () => {
   const history = [session('2026-08-10', 'B', 80, 5), session('2026-08-24', 'A', 60, 10), session('2026-08-26', 'A', 55, 8)]
   const line = () => container.querySelector('.refline, .wk-best-set')
 
-  it('reads last time in this routine by default, and the best set once switched', async () => {
-    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history })
-    expect(line().textContent).toMatch(/^55×8$/)
-    await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
-    expect(mocks.S.logRef).toBe('best')
-    await rerender()
-    // the heaviest set of the exercise from any routine, not just this one
+  it('toggles the heaviest set and the source of the highest e1RM locally', async () => {
+    const workouts = [history[0], session('2026-08-20', 'A', 80, 3), session('2026-08-21', 'A', 75, 12), ...history.slice(1)]
+    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts, logRef: 'last' })
     expect(line().textContent).toBe('Best: 80×5')
-    await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await click(line())
+    expect(line().textContent).toBe('e1RM: 75×12')
+    expect(container.querySelector('.refline').textContent).toBe('55×8')
+    await click(line())
+    expect(line().textContent).toBe('Best: 80×5')
     expect(mocks.S.logRef).toBe('last')
   })
 
@@ -3662,21 +3662,21 @@ describe('the reference line: last time or best set', () => {
       recordSince: '2026-08-24',
       exWeights: { 'plain-bench': { w: 80, d: '2026-08-10' } },
     })
-    expect(line().textContent).toMatch(/^80×5$/)
-    expect(container.textContent).toContain('Best: 80 kg')
+    expect(container.querySelector('.refline').textContent).toMatch(/^80×5$/)
+    expect(container.textContent).toContain('Best: 80×5')
   })
 
   // #363: how long ago, counted from the session's own day; the date stays in the title and name.
   it('says how long ago, counted from the day the session is logged on', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history, active: { d: '2026-08-29' } })
-    expect(line().textContent).toBe('55×8')
-    expect(line().getAttribute('title')).toMatch(/3 days ago, .+2026/)
-    expect(line().getAttribute('aria-label')).toMatch(/^Last time \(3 days ago, .+2026\): 55×8\. Show your best set instead$/)
+    expect(container.querySelector('.refline').textContent).toBe('55×8')
+    expect(container.querySelector('.refline').getAttribute('title')).toMatch(/3 days ago, .+2026/)
+    expect(container.querySelector('.refline').getAttribute('aria-label')).toMatch(/^Last time \(3 days ago, .+2026\): 55×8\. Show your best set instead$/)
     await unmount()
     // back-filled into the past: last time is counted from that day, not from today
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history.slice(0, 2), active: { d: '2026-08-25' } })
-    expect(line().textContent).toBe('60×10')
-    expect(line().getAttribute('title')).toContain('yesterday')
+    expect(container.querySelector('.refline').textContent).toBe('60×10')
+    expect(container.querySelector('.refline').getAttribute('title')).toContain('yesterday')
   })
 
   it('shows the best set in the exercise pill and still holds each set against last time', async () => {
@@ -3693,9 +3693,9 @@ describe('the reference line: last time or best set', () => {
     expect(container.textContent).not.toContain('Best: 80 kg')
     await click(line())
     await rerender()
-    expect(mocks.S.logRef).toBe('last')
+    expect(mocks.S.logRef).toBe('best')
     expect(container.querySelectorAll('.refline')).toHaveLength(1)
-    expect(line().textContent).toBe('55×8')
+    expect(container.querySelector('.refline').textContent).toBe('55×8')
   })
 
   it('is not there before the exercise was ever logged', async () => {
@@ -3722,10 +3722,11 @@ describe('the reference line: last time or best set', () => {
     const later = [...history, session('2026-08-28', 'A', 90, 3)]
     const past = { d: '2026-08-25', start: Date.parse('2026-08-25T18:00:00'), backfill: { durationMin: 60, replaceId: null } }
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: later, active: past })
-    expect(line().textContent).toMatch(/^60×10$/)
+    expect(container.querySelector('.refline').textContent).toMatch(/^60×10$/)
+    expect(line().textContent).toBe('Best: 80×5')
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await rerender()
-    expect(line().textContent).toBe('Best: 80×5')
+    expect(line().textContent).toBe('e1RM: 80×5')
   })
 
   // Arabic: a set right after the label took the label's direction and read 8×60, while the
@@ -3736,7 +3737,7 @@ describe('the reference line: last time or best set', () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: two })
     const sets = [...container.querySelectorAll('.refline bdi')]
     expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', '60×8 (RIR 3)'], ['ltr', '60×8 (RIR 2)']])
-    expect(line().textContent).toBe('60×8 (RIR 3)')
+    expect(container.querySelector('.refline').textContent).toBe('60×8 (RIR 3)')
     expect(container.querySelector('.wk-extra-ref').textContent).toBe('More sets last time: 60×8 (RIR 2)')
   })
 
@@ -3753,22 +3754,22 @@ describe('the reference line: last time or best set', () => {
     _setLangState('ar', ar, null, null)
     try {
       await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: sided })
-      const sets = [...line().querySelectorAll('bdi')]
+      const sets = [...container.querySelector('.refline').querySelectorAll('bdi')]
       // the label carries its own isolates now (lib/bidi.js): first-strong around it, each
       // weight×reps a left-to-right run inside it
       expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['auto', `\u2068${ar.L} \u206615×8\u2069 · ${ar.R} \u206615×7\u2069\u2069`]])
     } finally { _setLangState('en', null, null, null) }
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: sided })
-    expect([...line().querySelectorAll('bdi')].map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', 'L 15×8 · R 15×7']])
+    expect([...container.querySelector('.refline').querySelectorAll('bdi')].map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', 'L 15×8 · R 15×7']])
   })
 
   // The text is the reference; the name also says what a tap does, after the text it shows.
   it('names the switch a tap makes', async () => {
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: history })
-    expect(line().getAttribute('aria-label')).toMatch(/^Last time \(.+\): 55×8\. Show your best set instead$/)
+    expect(container.querySelector('.refline').getAttribute('aria-label')).toMatch(/^Last time \(.+\): 55×8\. Show your best set instead$/)
     await act(async () => { line().dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await rerender()
-    expect(line().getAttribute('aria-label')).toMatch(/^Best set \(.+\): 80×5\. Show last time instead$/)
+    expect(line().getAttribute('aria-label')).toMatch(/^e1RM \(.+\): 80×5\. Show your best set instead$/)
   })
 })
 
