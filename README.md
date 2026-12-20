@@ -147,9 +147,9 @@ The full list of what changed release by release is in the [changelog](CHANGELOG
 You need [Docker](https://docs.docker.com/get-docker/). No clone needed:
 
 ```bash
-mkdir opengym && cd opengym
-curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
-docker compose up -d
+mkdir opengym && cd opengym && \
+  curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml && \
+  docker compose up -d
 ```
 
 Open <http://localhost:8080>, tap **Create profile**, and you're in. The exercise animations are

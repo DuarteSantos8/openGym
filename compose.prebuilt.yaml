@@ -1,10 +1,13 @@
 # openGym from the prebuilt images, with nothing else from this repository: no clone, no build.
 # docs/GET_STARTED.md uses it:
 #
-#   mkdir opengym && cd opengym
-#   curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
-#   printf 'WEB_PORT=127.0.0.1:8080\n' > .env
-#   docker compose up -d
+#   mkdir opengym && cd opengym &&
+#     curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml &&
+#     printf 'WEB_PORT=127.0.0.1:8080\n' > .env &&
+#     docker compose up -d
+#
+# Each step runs only if the one before it worked: if an opengym folder is already there, nothing
+# is written over the files in the folder you started from.
 #
 # Then open http://localhost:8080. Your data is in ./data next to this file: back that folder up.
 #

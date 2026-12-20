@@ -23,8 +23,8 @@ server at all.
 ## A. This computer
 
 ```bash
-mkdir opengym && cd opengym
-curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
+mkdir opengym && cd opengym && \
+  curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml
 ```
 
 Before starting, create a file named `.env` next to `compose.yaml` so openGym listens only on
