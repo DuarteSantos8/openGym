@@ -82,6 +82,12 @@ describe('statsWorkouts', () => {
     expect(out[0].vol).toBe(0)
     expect(lifetimeVolume({ unit: 'kg', workouts: out })).toBe(0)
   })
+  it('decrements, never zeroes, a text volume when only part of the workout is left out', () => {
+    const ws = [{ d: '2026-10-01', entries: [bench, test1rm], vol: '640', prs: ['0025', '0032'] }]
+    const out = statsWorkouts(ws, new Set(['0032']))
+    expect(out[0].vol).toBe(500)
+    expect(lifetimeVolume({ unit: 'kg', workouts: out })).toBe(500)
+  })
   it('strips an old record of the exercise from a workout that no longer holds it', () => {
     const ws = [{ d: '2026-10-01', entries: [bench], prs: ['0032'] }]
     expect(statsWorkouts(ws, new Set(['0032']))[0].prs).toEqual([])

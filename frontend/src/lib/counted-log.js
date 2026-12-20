@@ -40,7 +40,10 @@ export function countedWorkouts(workouts, routines = []) {
     if (left.length === entries.length) { out.push(w); continue }
     changed = true
     if (!left.length) continue
-    out.push({ ...w, entries: left, ...(Number.isFinite(w.vol) ? { vol: workoutVolume({ entries: left }) } : {}) })
+    // A volume saved as text (an old backup) is a number too, so it is worked out again like any
+    // other; the same test as stats-exclude.js statsWorkouts and units.js convSession use.
+    const usable = w.vol != null && w.vol !== '' && Number.isFinite(Number(w.vol))
+    out.push({ ...w, entries: left, ...(usable ? { vol: workoutVolume({ entries: left }) } : {}) })
   }
   return changed ? out : workouts
 }
