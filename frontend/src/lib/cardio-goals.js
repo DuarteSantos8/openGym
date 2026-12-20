@@ -15,7 +15,7 @@
 // by its sport. Everything that is cardio counts for "any". Pure, from the profile.
 import { isWarmupRow } from './workout-model.ts'
 import { cardioMinOf } from './challenges.js'
-import { doneUnits, workoutDay } from './history.ts'
+import { doneUnits, workoutDay, workoutDuration } from './history.ts'
 import { isCardio, exerciseOf } from './exercises.ts'
 import { kindOfName } from './cardio-kind.js'
 export { kindOfName }
@@ -69,6 +69,9 @@ export function entryCardio(e) {
   return { min: cardioMinOf(e), km }
 }
 
+const hasDoneWork = e => (Array.isArray(e?.sets) ? e.sets : []).some(s => s && !isWarmupRow(s) && doneUnits(s))
+const isCardioEntry = (e, S) => exOf(S, e?.id)?.bp === 'cardio' || isCardio(e?.id)
+
 /* ---------------------------------------------------------------- the sums ---- */
 
 const blank = () => ({ min: 0, km: 0, n: 0 })
@@ -91,13 +94,33 @@ export function cardioWeekTotals(S, { weeks = 8, today = todayISO() } = {}) {
     const by = day && per.get(weekKey(day, ws))
     if (!by) continue
     const seen = new Set()
+    const kinds = new Set()
+    let hasNonCardio = false, loggedMin = 0, counted = 0
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
+      if (!hasDoneWork(e)) continue
+      const cardioEx = isCardioEntry(e, S)
       const { min, km } = entryCardio(e)
-      if (!(min > 0) && !(km > 0)) continue
-      for (const kind of ['any', kindOfEntry(e, S)]) {
-        if (!kind) continue
-        add(by, kind, min, km, seen.has(kind) ? 0 : 1)
-        seen.add(kind)
+      if (!cardioEx && !(min > 0) && !(km > 0)) { hasNonCardio = true; continue }
+      counted++
+      loggedMin += min
+      const kind = kindOfEntry(e, S)
+      kinds.add(kind)
+      for (const k of ['any', kind]) {
+        if (!k) continue
+        add(by, k, min, km, seen.has(k) ? 0 : 1)
+        seen.add(k)
+      }
+    }
+    // A cardio-only workout logged in distance or reps mode carries no per-set minutes (#2196),
+    // so fall back to the session's elapsed duration without ever counting lifting time.
+    if (counted > 0 && !hasNonCardio && !(loggedMin > 0)) {
+      const durMin = workoutDuration(w) / 60000
+      if (durMin > 0) {
+        add(by, 'any', durMin, 0, 0)
+        if (kinds.size === 1) {
+          const [only] = kinds
+          if (only) add(by, only, durMin, 0, 0)
+        }
       }
     }
   }

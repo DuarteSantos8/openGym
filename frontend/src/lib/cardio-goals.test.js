@@ -110,6 +110,47 @@ describe('the sums per week', () => {
     const w = cardioWeeks(S0(), { today: '2026-11-06' })
     expect(w.at(-1)).toEqual({ week: '2026-11-02', min: 260 })
   })
+  it('counts a cardio-only distance or reps workout using its elapsed duration (#2196)', () => {
+    const t0 = Date.UTC(2026, 10, 5, 10, 0)
+    const rowOnly = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 20 * 60000, entries: [{ id: '1161', sets: [done({ m: 5000, w: 0 })] }] }],
+    }
+    const nowRow = cardioWeekTotals(rowOnly, { today: '2026-11-06' }).at(-1)
+    expect(nowRow.by.any).toEqual({ min: 20, km: 5, n: 1 })
+    expect(nowRow.by.row).toEqual({ min: 20, km: 5, n: 1 })
+
+    const repsOnly = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 15 * 60000, entries: [{ id: '1161', sets: [done({ r: 500 })] }] }],
+    }
+    const nowReps = cardioWeekTotals(repsOnly, { today: '2026-11-06' }).at(-1)
+    expect(nowReps.by.any).toEqual({ min: 15, km: 0, n: 1 })
+    expect(nowReps.by.row).toEqual({ min: 15, km: 0, n: 1 })
+
+    const mixed = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 60 * 60000, entries: [{ id: '0025', sets: [done({ w: 60, r: 5 })] }, { id: '1161', sets: [done({ m: 5000, w: 0 })] }] }],
+    }
+    const nowMixed = cardioWeekTotals(mixed, { today: '2026-11-06' }).at(-1)
+    expect(nowMixed.by.any).toEqual({ min: 0, km: 5, n: 1 })
+    expect(nowMixed.by.row).toEqual({ min: 0, km: 5, n: 1 })
+
+    const twoCardio = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 40 * 60000, entries: [{ id: '1161', sets: [done({ m: 5000, w: 0 })] }, { id: '0685', sets: [done({ m: 3000, w: 0 })] }] }],
+    }
+    const nowTwo = cardioWeekTotals(twoCardio, { today: '2026-11-06' }).at(-1)
+    expect(nowTwo.by.any).toEqual({ min: 40, km: 8, n: 1 })
+    expect(nowTwo.by.row).toEqual({ min: 0, km: 5, n: 1 })
+    expect(nowTwo.by.run).toEqual({ min: 0, km: 3, n: 1 })
+
+    const undone = {
+      weekStart: 1,
+      workouts: [{ d: '2026-11-05', start: t0, end: t0 + 15 * 60000, entries: [{ id: '1161', sets: [{ m: 5000, done: false }] }] }],
+    }
+    expect(cardioWeekTotals(undone, { today: '2026-11-06' }).at(-1).by.any).toBeUndefined()
+  })
 })
 
 describe('the goals, and the number from before 1.4.5', () => {
