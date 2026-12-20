@@ -159,6 +159,32 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     expect(readFile('opengym-state.json').restSec).toBe(70)
   })
 
+  // What a vitals removal owed to one profile waits for (lib/health-sync.js clearVitalsAgain): the
+  // save says whose copy it wrote, the profile signed in when its turn came, not when it was asked.
+  it('saveNow with `of` names the profile whose copy the write was of', async () => {
+    await localPhone()
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(await useStore.getState().saveNow({ of: true })).toEqual({ ok: true, of: null })
+    const { Filesystem } = await import('@capacitor/filesystem')
+    const { writeFile } = Filesystem
+    let release
+    const gate = new Promise(r => { release = r })
+    Filesystem.writeFile = async (...a) => { await gate; return writeFile(...a) }
+    try {
+      const first = useStore.getState().saveNow()
+      const second = useStore.getState().saveNow({ of: true })
+      useStore.setState({ user: { id: 'B' } })
+      release()
+      await first
+      const r = await second
+      expect(r.ok).toBe(true)
+      expect(r.of).toMatch(/\|B$/)
+    } finally {
+      Filesystem.writeFile = writeFile
+    }
+  })
+
   it('going to the background (Capacitor\'s pause) writes a change still waiting', async () => {
     await localPhone()
     const useStore = await freshStore()

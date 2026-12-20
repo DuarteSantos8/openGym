@@ -373,7 +373,12 @@ let getStateRef = null
 // already waiting on the hub when it began is dropped, so no cursor moves and nothing is recorded as
 // sent; the next pass after the tour reads it all.
 let pausedRef = null
-const durable = saveNow => Promise.resolve((saveNow || saveNowRef)?.()).then(ok => ok === true, () => false)
+// The store's save says whose copy it wrote ({ ok, of }, useStore saveNow): with `owner`, only a write
+// of that profile's copy counts. A plain true (a caller's own save) says nothing of whose.
+const durable = (saveNow, owner) => Promise.resolve((saveNow || saveNowRef)?.()).then(r => {
+  if (r === true) return true
+  return !!(r && typeof r === 'object' && r.ok === true && (owner === undefined || r.of === owner))
+}, () => false)
 let readRunning = null
 let lastWeightRead = 0
 let lastBodyRead = 0
@@ -476,7 +481,7 @@ export async function setKeepVitals(on, { clear = false, getState = null, apply 
     if (first.map) fn(s => { const next = vitalsForServer(s.vitals, out.vitals, opts).map; if (next) s.vitals = next })
     // Not on disk: `sent` stays empty, and the next read makes the first copy again. Saved also when
     // no day moved: the log may hold them in memory only, from an earlier copy whose save failed.
-    if (!(await durable(saveNow))) return cached || out
+    if (!(await durable(saveNow, owner))) return cached || out
     // Turned off again meanwhile, or another profile signed in: `sent` stays empty.
     if (!kept(cached)) return cached || out
     const done = await savePass({ ...cached, vSent: first.sent }, ['vSent'])
@@ -499,9 +504,9 @@ async function clearVitalsAgain({ getState = null, apply = null, saveNow = null,
   if (!cur || vitalsClearAgain(cur.vitals, c.at, today)) {
     fn(s => { const next = vitalsClearAgain(s.vitals, c.at, today); if (next) s.vitals = next })
   }
-  if (!(await durable(saveNow))) return cached
-  // The save is of the profile signed in when its turn came: another one by now, and this one's log
-  // may not hold the removal yet, so it stays owed.
+  if (!(await durable(saveNow, c.owner))) return cached
+  // The save is of the profile signed in when its turn came: another one's (the save says), or
+  // another one signed in by now, and this one's log may not hold the removal yet, so it stays owed.
   if (profileKey() !== c.owner) return cached
   const left = clearsOf(cached?.vClear)
   if (!left.some(x => x.at === c.at && x.owner === c.owner)) return cached
@@ -634,7 +639,7 @@ async function readOnce(getState, force, now, applyFn, saveNow) {
       s => { const next = vitalsForServer(s.vitals, h.vitals, opts).map; if (next) s.vitals = next })
     // Recorded only once the log holds it on disk (see setKeepVitals), also when an earlier pass put
     // it in and that save failed: the log already holds it then, and `put` is false.
-    if (sent && !halted() && (JSON.stringify(sent) === JSON.stringify(h.vSent) || await durable(saveNow)) && kept(cached || h)) h.vSent = sent
+    if (sent && !halted() && (JSON.stringify(sent) === JSON.stringify(h.vSent) || await durable(saveNow, h.vOwner)) && kept(cached || h)) h.vSent = sent
   }
 
   // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),

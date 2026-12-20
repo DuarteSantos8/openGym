@@ -439,6 +439,8 @@ export const useStore = create((set, get) => {
   // as it was. Syncing waits meanwhile (a pull landing in the copy would be lost with it).
   let sandbox = null       // { real, owesPush }
   const live = () => (sandbox ? sandbox.real : get().S)
+  // The profile signed in: the server and the account, as the stashes key them (null signed out).
+  const profileOf = () => (get()?.user?.id ? stashKey(serverBase(), get().user.id) : null)
   let seenOwner = (() => { try { return localStorage.getItem('gym_owner') } catch { return null } })()
   // Another tab signed in or out under this one (the gym_owner storage event below): what this
   // tab holds is no copy of the new owner's, so it writes nothing until it has taken that owner's
@@ -632,8 +634,9 @@ export const useStore = create((set, get) => {
   // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does; not
   // while the tour's practice copy stands in (it would go with that copy). The vitals' server copy is
   // bound to the profile it was turned on for: the server and the account, as the stashes key them.
-  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow(), () => !!sandbox,
-    () => (get()?.user?.id ? stashKey(serverBase(), get().user.id) : null))
+  // Its save asks whose copy went to disk (`of`): a removal owed to one profile is done only by a
+  // write of that profile's copy, not by one of another signed in while the write waited its turn.
+  initHealthSync(() => get().S, fn => get().update(fn), () => get().saveNow({ of: true }), () => !!sandbox, profileOf)
 
   // Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
   // restoreFromMirror takes the file back only for that account, and only while the two agree,
@@ -641,21 +644,25 @@ export const useStore = create((set, get) => {
   // taken. One write at a time, each of the copy in the store when its turn comes: a slow write
   // can never land after a later one. Resolves true only when both writes landed: the file is then
   // one restoreFromMirror takes back.
-  const saveMirror = () => (mirrorQ = mirrorQ.then(async () => {
+  // With `of`, it resolves { ok, of }: `of` the profile signed in when the write's turn came, whose
+  // copy it wrote (profileOf, the key the vitals copy is bound to).
+  const saveMirrorOf = () => (mirrorQ = mirrorQ.then(async () => {
     const S = live()
+    const of = profileOf()
     let owner = null
     try { owner = localStorage.getItem('gym_owner') } catch { /* unknown — the file is then nobody's */ }
     const saved = await nativeSave(S)
     const owned = await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
-    return saved === true && owned === true
-  }).catch(() => false))
+    return { ok: saved === true && owned === true, of }
+  }).catch(() => ({ ok: false, of: null })))
+  const saveMirror = () => saveMirrorOf().then(r => r.ok)
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
   // storage eviction) and keep the native reminder schedule in step with the weekly plan.
   // `now` skips the wait and returns the write, for a copy that replaced the last one wholesale.
-  const nativePersist = (now = false) => {
+  const nativePersist = (now = false, of = false) => {
     clearTimeout(saveTm)
     saveTm = null
-    const write = () => { saveTm = null; syncReminder(live()); syncHealth(live()).catch(() => {}); readHealth(live).catch(() => {}); return saveMirror() }
+    const write = () => { saveTm = null; syncReminder(live()); syncHealth(live()).catch(() => {}); readHealth(live).catch(() => {}); return of ? saveMirrorOf() : saveMirror() }
     if (now) return write()
     saveTm = setTimeout(write, 800)
     return null
@@ -1621,9 +1628,10 @@ export const useStore = create((set, get) => {
     // usual wait), localStorage everywhere (persist writes it on every change). What hands a change
     // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
     // queues) waits for this before it lets go of it. Resolves true when the copy is on disk, false
-    // when the phone's file write failed.
-    saveNow() {
-      return MOBILE ? nativePersist(true) : Promise.resolve(true)
+    // when the phone's file write failed; with `of`, { ok, of } naming the profile whose copy it was.
+    saveNow({ of = false } = {}) {
+      if (MOBILE) return nativePersist(true, of)
+      return Promise.resolve(of ? { ok: true, of: profileOf() } : true)
     },
     update(mut, push = true) {
       const prev = get().S

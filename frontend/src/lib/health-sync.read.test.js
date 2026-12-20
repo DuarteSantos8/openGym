@@ -775,6 +775,25 @@ describe('vitals (v1.4.5)', () => {
     await off
     expect(file().vClear).toEqual([{ at, owner: 'https://gym.example|A' }])
   })
+  // The save says whose copy it wrote: one of B's, signed in while it waited its turn, leaves A's
+  // removal owed even when A is signed in again by the time it answers.
+  it('a removal whose save wrote another profile\'s copy stays owed, A signed in again or not', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] })
+    vi.setSystemTime(NOW)
+    const A = 'https://gym.example|A', B = 'https://gym.example|B'
+    let owner = A
+    hs.initHealthSync(getState, apply, saved, () => false, () => owner)
+    h.granted = { heartRate: false, weight: false, vitals: true }
+    h.vitals = { steps: [{ d: '2026-10-15', n: 1200 }] }
+    await hs.enableRead('vitals', getState, { apply })
+    await hs.setKeepVitals(true, { getState, apply, now: NOW })
+    const at = NOW + 60e3
+    await hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: async () => ({ ok: true, of: B }), now: at })
+    expect(owner).toBe(A)
+    expect(file().vClear).toEqual([{ at, owner: A }])
+    await hs.setKeepVitals(false, { clear: true, getState, apply, saveNow: async () => ({ ok: true, of: A }), now: at + 1 })
+    expect(file().vClear).toBeNull()
+  })
   it('turns down when none of the four was allowed', async () => {
     h.granted = { heartRate: false, weight: false, vitals: false }
     expect((await hs.enableRead('vitals', getState, { apply })).reason).toBe('denied')
