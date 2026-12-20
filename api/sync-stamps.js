@@ -697,12 +697,13 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     if (isMap(next.challenges) && isMap(cur.challenges)) next.challenges = mergeChallenges(next.challenges, cur.challenges);
   }
   keepHeld(next, t);
-  // A writer that does not stamp never writes a vitals day (only the app does, stamped): what it
-  // sends is the map as it last read it, which a merge after a 409 may have kept whole. A day it
-  // lacks stays as stored, and one it sends gains every number stored newer than its own, number by
-  // number (mergeVitalsDay): two copies of a day with the same day stamp can still hold different
-  // versions of one number.
-  if (!stamped && cur && !reset && isMap(cur.vitals)) {
+  // Whoever writes: a day the write lacks stays as stored, and one it sends gains every number stored
+  // newer than its own, number by number (mergeVitalsDay; two copies of a day with the same day stamp
+  // can still hold different versions of one number). A phone never takes a day or a number out but
+  // with the removal marker (settled below), so what a write lacks is only what it has not read: a
+  // writer that does not stamp, or an app from before the vitals copy, which stamps its own changes
+  // but sends the field as it last read it, and whose merge after a 409 can keep that map whole.
+  if (cur && !reset && isMap(cur.vitals)) {
     const sentDays = isMap(next.vitals) ? next.vitals : {};
     let joined = null;
     for (const [d, v] of Object.entries(cur.vitals)) {

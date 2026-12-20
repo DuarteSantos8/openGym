@@ -596,3 +596,25 @@ test('a writer that does not stamp keeps a stored vitals number newer than its o
   stampPut(cur, mixed, { overRead: true, stamped: false, now });
   assert.deepEqual(mixed.vitals['2026-12-14'], { sleepMin: 420, steps: 1600, _f: { sleepMin: NOW - 30, steps: NOW - 5 }, _ts: NOW - 5 });
 });
+
+// An app from before the vitals copy stamps its own changes, but keeps the vitals as it last read
+// them: when its copy is the newer one in a merge after a 409, it sends that stale map at the current
+// revision. The days and numbers stored since stay; a newer number of a phone's own still lands.
+test('a writer that stamps keeps the vitals days and numbers stored since it read them', () => {
+  const now = Date.parse('2026-12-15T12:00:00Z');
+  const cur = stored();
+  cur.vitals = { '2026-12-13': { steps: 9000, _ts: NOW - 5 }, '2026-12-14': { sleepMin: 420, steps: 4, _f: { sleepMin: NOW - 30, steps: NOW - 10 }, _ts: NOW - 10 } };
+  const stale = clone(cur);
+  delete stale._rev;
+  stale.restSec = 120;
+  stale.vitals = { '2026-12-14': { sleepMin: 400, steps: 3, _f: { sleepMin: NOW - 80, steps: NOW - 90 }, _ts: NOW - 80 } };
+  stampPut(cur, stale, { overRead: true, stamped: true, now });
+  assert.deepEqual(stale.vitals, cur.vitals);
+  assert.equal(stale.restSec, 120);
+  const newer = clone(cur);
+  delete newer._rev;
+  newer.vitals['2026-12-14'] = { sleepMin: 420, steps: 5000, _f: { sleepMin: NOW - 30, steps: NOW - 2 }, _ts: NOW - 2 };
+  stampPut(cur, newer, { overRead: true, stamped: true, now });
+  assert.deepEqual(newer.vitals['2026-12-14'], { sleepMin: 420, steps: 5000, _f: { sleepMin: NOW - 30, steps: NOW - 2 }, _ts: NOW - 2 });
+  assert.deepEqual(newer.vitals['2026-12-13'], cur.vitals['2026-12-13']);
+});
