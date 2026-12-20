@@ -150,10 +150,12 @@ You need [Docker](https://docs.docker.com/get-docker/) with Compose 2.24 or newe
 ```bash
 mkdir opengym && cd opengym && \
   curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml && \
+  printf 'WEB_PORT=127.0.0.1:8080\n' > .env && \
   docker compose up -d
 ```
 
-Open <http://localhost:8080>, tap **Create profile**, and you're in. The exercise animations are
+Open <http://localhost:8080>, tap **Create profile**, and you're in. The `.env` line keeps openGym
+on this computer only while you try it; [Get started](docs/GET_STARTED.md) covers reaching it from your phone. The exercise animations are
 part of the image, so there's nothing else to download.
 
 **On your phone:** passkeys need HTTPS on a real hostname. [Get started](docs/GET_STARTED.md) has
