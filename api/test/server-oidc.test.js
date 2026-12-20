@@ -157,6 +157,24 @@ test('hosted deletion names what could not be removed, and does not report a cle
   assert.equal(h.db().users.length, 0, 'the account is gone');
 });
 
+test('hosted deletion names what could not be removed instead of reporting a clean one', async t => {
+  const h = await setup(t);
+  await roundTrip(h);
+  const profileId = h.db().users[0].id;
+  // The profile's sharing log is a directory, so it cannot be unlinked.
+  fs.mkdirSync(path.join(h.dataDir, 'share', `${profileId}.json`), { recursive: true });
+  const proof = await roundTrip(h, { query: '?mode=delete' });
+  assert.match(proof.location, /server-delete=ready$/);
+  const deletion = await h.post('/api/oidc/delete-profile', { subject: 'user-1', confirm: 'delete' }, { cookie: cookieNamed(proof.cb, 'gymoidc-delete') });
+  assert.equal(deletion.status, 200);
+  assert.equal(deletion.body.deleted, true);
+  assert.equal(deletion.body.profileId, profileId);
+  assert.equal(deletion.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(deletion.body.left.includes('their sharing log'), JSON.stringify(deletion.body.left));
+  assert.equal(h.db().users.length, 0, 'the profile itself is gone');
+  assert.ok(h.audit().find(r => r.ev === 'auth.account.delete.incomplete'), 'and the audit log says what stayed');
+});
+
 test('a wrong confirm does not consume the deletion proof', async t => {
   const h = await setup(t);
   await roundTrip(h);

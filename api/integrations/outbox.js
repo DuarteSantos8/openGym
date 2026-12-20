@@ -178,11 +178,15 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       st.failed = st.failed.filter(j => !(j.uid === uid && j.conn === conn));
       if (st.jobs.length + st.failed.length !== n) persist();
     },
+    /** Account deleted: nothing of theirs waits to be sent any more. The file has to be saved
+     *  without them, and a save that fails is thrown: it would still hold their deliveries, and
+     *  the account's delete must hear about that rather than pass for a clean one. */
     dropUser(uid) {
       st.jobs = st.jobs.filter(j => j.uid !== uid);
       st.failed = st.failed.filter(j => j.uid !== uid);
       for (const k of Object.keys(st.done)) if (k.includes(':' + uid + ':')) delete st.done[k];
-      persist();
+      prune();
+      atomicWrite(file, JSON.stringify(st), 0o600);
     },
     counts(uid, conn) {
       const mine = j => j.uid === uid && j.conn === conn;

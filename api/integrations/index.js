@@ -309,10 +309,15 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       return n;
     },
 
+    /** Account deleted: the connections with their sealed secrets, and whatever was still waiting
+     *  to be sent. Both are tried and both failures are named: one that will not go must not keep
+     *  the other, and the account's delete has to hear about it rather than be told a clean one. */
     removeUser(uid) {
       if (!store) return;
-      store.removeUser(uid);
-      outbox.dropUser(uid);
+      const failed = [];
+      try { store.removeUser(uid); } catch (e) { failed.push('their connections (' + e.message + ')'); }
+      try { outbox.dropUser(uid); } catch (e) { failed.push('what was waiting to be sent (' + e.message + ')'); }
+      if (failed.length) throw new Error(failed.join('; '));
     },
 
     start(everyMs) { if (active) outbox.start(everyMs); },

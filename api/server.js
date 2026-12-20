@@ -1627,7 +1627,9 @@ function removeAccount(u) {
   attempt('what their API tokens did', () => tokenActivity.remove(u.id));
   // What they shared with the server stops being shared; copies others took stay theirs.
   attempt('their shared items', () => library.removeUser(u.id));
-  saveDb();
+  // The record of the account itself is one of the removals: without it the next start would
+  // still know them, so a write that fails is named like any other thing that stayed.
+  attempt('the account record', () => saveDb());
   return left;
 }
 
@@ -2891,7 +2893,8 @@ const routes = {
     if (!sameIdentity()) return json(res, 403, { error: 'identity not confirmed' });
     if (lastAdmin()) return refuseLastAdmin();
     // What could not be removed with the account is named, so a delete is never reported as a
-    // clean one while records are still on disk. The account itself is gone either way.
+    // clean one while records are still on disk. The account is gone from this running server
+    // either way; a record that could not be written is named like anything else that stayed.
     const left = removeAccount(user);
     audit(req, 'auth.account.delete', { user, msg: proof });
     if (left.length) {

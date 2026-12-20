@@ -316,7 +316,14 @@ export function libraryRoutes(deps) {
     // A file someone else shared too (the same bytes) stays for their item.
     const held = new Set();
     for (const it of store.all()) if (it.owner !== uid && it.status !== 'removed') for (const h of it.media || []) held.add(h);
-    for (const h of theirs) if (!held.has(h)) store.drop(h);
+    // Every file is tried and every one that will not go is named: the account's delete must not
+    // pass for a clean one while bytes they shared are still on disk.
+    const stuck = [];
+    for (const h of theirs) {
+      if (held.has(h)) continue;
+      try { store.drop(h, true); } catch (e) { stuck.push(h.slice(0, 12) + ' (' + e.message + ')'); }
+    }
+    if (stuck.length) throw new Error(`${stuck.length} shared file(s) would not go: ${stuck.join(', ')}`);
   }
   return { routes, removeUser, forClient };
 }

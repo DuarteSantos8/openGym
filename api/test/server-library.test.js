@@ -357,6 +357,24 @@ test('account deletion keeps a file someone else shared too', async t => {
   assert.equal((await h.call('u_ben', 'GET', '/api/shared')).body.items.map(i => i.id).join(), e.body.id);
 });
 
+test('account deletion names a shared file that will not go, and the rest still goes', async t => {
+  const h = await start(t);
+  const sound = M.wav(4410);
+  await h.put('u_dan', sound, 'audio/wav');
+  const s = await h.share('u_dan', { type: 'sound', payload: { name: 'Beep', m: ref(sound, 'audio/wav', 'audio', { width: 1, height: 1 }) } });
+  assert.equal(s.status, 201, JSON.stringify(s.body));
+  // A directory cannot be unlinked, on any platform: the shared file stays.
+  const file = path.join(h.dataDir, 'shared', 'media', M.sha(sound) + '.wav');
+  fs.rmSync(file);
+  fs.mkdirSync(file);
+  const del = await h.call('u_admin', 'POST', '/api/admin/user/delete', { id: 'u_dan' });
+  assert.equal(del.status, 200);
+  assert.equal(del.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(del.body.left.includes('their shared items'), JSON.stringify(del.body.left));
+  assert.equal((await h.call('u_cleo', 'GET', '/api/shared')).body.items.length, 0, 'what they shared is not shared any more');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
 test('budgets: the 21st share in an hour is 429 with Retry-After', async t => {
   const h = await start(t);
   for (let i = 0; i < 20; i++) assert.equal((await h.share('u_eve', { type: 'tip', payload: { exId: '0001', text: 'Tip ' + i } })).status, 201);

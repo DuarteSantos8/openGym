@@ -230,6 +230,20 @@ test('remove: the account goes, its log with it; an odd uid never reaches outsid
   assert.ok(fs.existsSync(path.join(dir, 'evil.json')));
 });
 
+test('remove: a log that will not go is thrown, not swallowed', t => {
+  const dir = tmp(t);
+  const log = createTokenActivity({ dir });
+  log.record('u1', { ev: 'write', token: tok, keys: ['restSec'] });
+  const file = path.join(dir, 'u1.json');
+  // A directory cannot be unlinked, on any platform.
+  fs.rmSync(file);
+  fs.mkdirSync(file);
+  assert.throws(() => log.remove('u1'), e => e.code !== 'ENOENT');
+  assert.equal(fs.existsSync(file), true, 'it is still there, and the delete was told');
+  // One that was never written is not a failure.
+  assert.doesNotThrow(() => log.remove('u2'));
+});
+
 // Codex review on #287: the deferred fold timer called save() with no catch; mkdirSync / atomicWrite
 // throwing there would kill the API process. Catch and keep serving from memory.
 test('a deferred activity-log save that cannot write does not throw out of the timer', async t => {

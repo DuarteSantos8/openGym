@@ -417,3 +417,31 @@ test('deleting a profile takes its connections and its queue with it', () => {
   assert.deepEqual(r.hub.describe('u1').connections, []);
   assert.equal(r.hub._outbox().snapshot().jobs.length, 0);
 });
+
+test('deleting a profile says what stayed when its connections or its queue will not go, and tries both', () => {
+  // The connections file holds the sealed secrets and the queue holds the profile's own data, so
+  // a delete that leaves either on disk must not pass for a clean one.
+  const r = hubRig();
+  r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/x' });
+  r.tick(1000);
+  assert.equal(r.hub.onStateWrite('u1', {}, { workouts: [W('w1', -1000, { end: NOW + 5000 })] }), 1);
+  const dir = path.join(r.dataDir, 'integrations');
+  const conns = path.join(dir, 'u-u1.json'), queue = path.join(dir, 'outbox.json');
+  assert.ok(fs.existsSync(conns) && fs.existsSync(queue));
+
+  // A directory cannot be unlinked, on any platform: the connections stay.
+  fs.rmSync(conns);
+  fs.mkdirSync(conns);
+  assert.throws(() => r.hub.removeUser('u1'), /connections/);
+  assert.equal(r.hub._outbox().snapshot().jobs.length, 0, 'the queue went anyway');
+  assert.equal(JSON.parse(fs.readFileSync(queue, 'utf8')).jobs.length, 0, 'and was saved without them');
+
+  // A directory where the queue's temporary file goes: it cannot be saved without them.
+  const r2 = hubRig();
+  r2.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/x' });
+  r2.tick(1000);
+  assert.equal(r2.hub.onStateWrite('u1', {}, { workouts: [W('w1', -1000, { end: NOW + 5000 })] }), 1);
+  fs.mkdirSync(path.join(r2.dataDir, 'integrations', 'outbox.json.tmp'));
+  assert.throws(() => r2.hub.removeUser('u1'), /waiting to be sent/);
+  assert.equal(fs.existsSync(path.join(r2.dataDir, 'integrations', 'u-u1.json')), false, 'the connections went anyway');
+});

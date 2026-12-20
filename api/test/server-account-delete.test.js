@@ -145,6 +145,35 @@ test('a sharing log that will not go is named in the answer, and the rest still 
   assert.match(h.log, /could not remove/, 'the failure is reported');
 });
 
+test('connections that will not go are named in the answer, and the rest still goes', async t => {
+  const h = await startServer(t, { env: { INTEGRATIONS: 'webhook' } });
+  // The profile's connections file (its sealed secrets) is a directory, so it cannot be unlinked.
+  const conns = path.join(h.dataDir, 'integrations', `u-${USER}.json`);
+  fs.mkdirSync(conns, { recursive: true });
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their integrations'), JSON.stringify(res.body.left));
+  assert.equal(fs.existsSync(conns), true, 'the file that would not go is still there');
+  // The other removals are not held up by it.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+test('a record that cannot be written is named in the answer, not thrown away', async t => {
+  const h = await startServer(t);
+  // A directory where db.json's temporary file goes: the account record cannot be written, and
+  // the next start would still know them.
+  fs.mkdirSync(path.join(h.dataDir, 'db.json.tmp'));
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('the account record'), JSON.stringify(res.body.left));
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
 test('needs the account name typed back', async t => {
   const h = await startServer(t);
   // Checked before the proof: a wrong name costs no password check, even with the right one.

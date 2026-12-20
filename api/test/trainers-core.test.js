@@ -243,9 +243,15 @@ test('share log: the directory the server creates is 0700; one that was already 
   const said2 = [];
   const log2 = createShareLog({ dir: there, warn: m => said2.push(m) });
   log2.append('m', { ev: 'grant.create' });
-  if (process.platform !== 'win32') assert.equal(fs.statSync(there).mode & 0o777, 0o755, 'the mode the operator set is left alone');
-  assert.equal(said2.length, 1, JSON.stringify(said2));
-  assert.match(said2[0], /0700/);
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(there).mode & 0o777, 0o755, 'the mode the operator set is left alone');
+    assert.equal(said2.length, 1, JSON.stringify(said2));
+    assert.match(said2[0], /0700/);
+  } else {
+    // Windows has no POSIX modes: the server says nothing about a promise that platform does not
+    // make (share-log.js ensureDir), so there is nothing to hear here either.
+    assert.deepEqual(said2, [], JSON.stringify(said2));
+  }
   fs.rmSync(root, { recursive: true, force: true });
 });
 
