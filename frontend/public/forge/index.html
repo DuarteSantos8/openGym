@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IronVane Forge | Explore your training</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;background:#111114;font:1.05rem/1.5 system-ui,sans-serif}
+picture,video,img,body:before{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+video{z-index:-2}body:before{content:"";z-index:-1;background:linear-gradient(180deg,#09090bc9,transparent 28%,#09090bb8 65%,#09090bf7)}
+header{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:clamp(14px,4vw,48px);gap:8px;flex-wrap:wrap;background:linear-gradient(#101014ab,transparent)}
+a{color:#151519;background:#ffd099;border-radius:40px;text-decoration:none;padding:13px 20px;font-weight:700;display:inline-block}
+a:focus-visible{outline:3px solid white;outline-offset:5px}
+section{min-height:100vh;min-height:100svh;padding:130px 6vw max(9vh,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:end;align-items:start}
+h1,h2{max-width:13ch;font:900 clamp(2.5rem,7.9vw,8rem)/.96 system-ui;letter-spacing:-.055em;text-transform:uppercase;margin:0;overflow-wrap:anywhere}p{max-width:38ch;font-size:clamp(1rem,1.6vw,1.35rem);text-shadow:0 2px 8px black}strong{letter-spacing:.12em;font-size:.85rem}section a{background:white}
+@media(max-width:380px){header a{font-size:.86rem;padding:12px}strong{letter-spacing:.05em}}
+</style></head><body>
+<picture><source media="(max-aspect-ratio:4/5)" srcset="tall.webp"><img src="wide.webp" alt=""></picture>
+<header><strong>IRONVANE</strong><a href="../#/home">Open IronVane</a></header>
+<main>
+<section><h1>Own your next set.</h1><p>Plan your sessions, record each lift and see how your training changes over time.</p><a href="#strength">Explore the gym ↓</a></section>
+<section id="strength"><h2>Find your lift.</h2><p>Browse exercises and build a routine around your equipment.</p><a href="../#/library">Exercise library</a></section>
+<section><h2>Watch your reps.</h2><p>Open Rep Buddy to review a set. You choose when to use the camera.</p><a href="../#/tools?repbuddy=1">Open Rep Buddy</a></section>
+<section><h2>See the whole week.</h2><p>Review your training history and explore the muscle map.</p><a href="../#/forge">Enter Forge</a></section>
+</main><script src="tour.js"></script></body></html>

@@ -334,8 +334,10 @@ export default function Home() {
     {!S.active && <BackupNudge S={S} />}
 
     <AskCoach level={experienceOf(S)} />
+    <Button variant="ghost" data-forge-entry="true" onClick={() => nav('/forge')}>IronVane Forge</Button>
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
+
     <RecapHomeCard S={S} />
 
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}

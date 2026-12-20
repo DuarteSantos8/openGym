@@ -1,0 +1,13 @@
+export const filmPosition = p => Math.min(1, Math.max(0, p))
+export const allowFilm = (active, reduce, save, disabled) => !(active || reduce || save || disabled)
+export function stations(coach, checkin) {
+  return [
+    { name: 'Overview', frame: 0, links: ['/plan','/history'] },
+    { name: 'Strength', frame: .36, links: ['/library','/plan'] },
+    { name: 'Rep Buddy', frame: .5, links: ['/tools?repbuddy=1','/tools'] },
+    { name: 'Recovery', frame: .66, links: checkin ? ['/muscles','/checkin'] : ['/muscles'] },
+    { name: 'Progress', frame: .84, links: ['/stats','/history'] },
+    ...(coach ? [{ name: 'Coach', frame: .92, links: ['/coach'] }] : []),
+    { name: 'Gym floor', frame: 1, links: ['/library','/tools','/stats'] },
+  ]
+}
