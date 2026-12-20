@@ -1822,18 +1822,21 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 .setrow .stp.w{flex:1.4;min-width:0}
 .setrow .stp.r{flex:1;min-width:0}
-/* The − and + outrank the number in every set row: they are what a thumb aims at mid-set. Each
-   keeps at least `--btn-floor` (36 px), and the number gives up width first, down to 16 px, clipped
-   rather than pushing a button under the finger's size. With room to spare the number takes the
-   widest value it shows at its font, "227.5" kg or "100" reps (`--num`, incl. the field's 4 px
-   padding and 2 px against font rounding), and the buttons share the rest up to 56 px each; past that the number has it. Tight layouts further
-   down (L/R rows with an effort column in a superset card, timed holds on a phone) lower the floor. */
+/* The number outranks the buttons in every set row, not only the ones with an effort column
+   that #235 covered: a 320 px phone left 0–6 px for the reps number and showed 102.5 as "102",
+   and the cardio row's 10.5 km/h read "10" at 368 px (QA C2, C21, C24). The field reserves the
+   widest value it shows at its font — "227.5" kg, "100" reps or "10.5" km/h (`--num`, incl.
+   the field's 4 px padding and 2 px against font rounding) — and the two buttons give up width
+   first, down to an 18 px floor, before anything is clipped. The cell itself is never narrower
+   than number + two floors, so the row's flex hands a starving cell width from the others
+   instead of clipping its buttons. Where the row has room, the − and + take it, up to 56 px
+   each: they are what a thumb aims at mid-set. */
 .setrow .stp button{width:32px;height:44px}
 /* Only the weight/reps buttons: `.effcell-stp` is a `.stp` too, and its value is a `<button>`,
    so a rule on `.setrow .stp button` would outrank `.effcell-stp .val` and stop the value from
    filling the cell (it bunched left with dead space next to it at desktop widths). They are 56 px
    each where there is room and the first to give way where there is not (the big shrink factor),
-   down to the floor; only then does the number narrow. Past 56 px the number has it all. */
+   down to the floor. Past 56 px the number has it all. */
 .setrow .stp.w button:not(.val),.setrow .stp.r button:not(.val){flex:0 1000 56px;width:auto;min-width:var(--btn-floor);
   background:var(--surface-3);background:color-mix(in srgb,var(--label) 7%,transparent)}
 .setrow .stp.w button:not(.val):active,.setrow .stp.r button:not(.val):active{background:var(--label-4);background:color-mix(in srgb,var(--label) 16%,transparent)}
@@ -1860,11 +1863,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setrow .stp .num{font-size:min(var(--fs-body), calc(17px * 1.12))}
 .setrow .stp.w,.sethead .w-sp{--num:calc(48px * var(--num-k))}
 .setrow .stp.r,.sethead .r-sp{--num:calc(39px * var(--num-k))}
-.setrow .stp.w,.setrow .stp.r,.sethead .w-sp,.sethead .r-sp{--btn-floor:36px;min-width:calc(2*var(--btn-floor) + 16px)}
+.setrow .stp.w,.setrow .stp.r,.sethead .w-sp,.sethead .r-sp{--btn-floor:18px;min-width:calc(var(--num) + 2*var(--btn-floor))}
 /* no buttons (Workout controls → steppers off): the number alone is the floor. The header
    carries the same `plain` so its columns freeze where the cells do. */
 .setrow .stp.plain,.sethead.plain .w-sp,.sethead.plain .r-sp{--btn-floor:0px}
-.setrow .stp.w .val,.setrow .stp.r .val{min-width:0;overflow:hidden}
+.setrow .stp.w .val,.setrow .stp.r .val{min-width:var(--num)}
 /* A timed hold logs the seconds in the first column and the load in the second, so the two
    columns swap roles: the load carries "227.5" and needs the wider reserve and the bigger share,
    the seconds column "120". Without the swap the load input was 35 px for a 41.7 px "102.5" at
@@ -1924,7 +1927,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{flex:1.1}
 .setrow.eff3 .effcell,.sethead.eff3 .eff-sp{flex:.7 1 0}
 .setrow.eff3 .stp.w button,.setrow.eff3 .stp.r button{width:26px}
-.setrow.eff3 .stp .num{font-size:min(.875rem, calc(14px * 1.12))}
+.setrow.eff3 .stp :is(.num,.nval){font-size:min(.875rem, calc(14px * 1.12))}
 /* the same reserved widths as a plain row's, at the smaller font */
 .setrow.eff3 .stp.w,.sethead.eff3 .w-sp{--num:calc(41px * var(--num-k))}
 .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{--num:calc(30px * var(--num-k))}
@@ -2044,7 +2047,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow-side .setrow.side .sidetag{width:20px}
   /* its number grows with the text only up to Large, like every set row's (--num-k above): at
      Largest a rem-sized "12.5" outgrew its fixed 41 px and read "12.!" (QA 1.4.5, 360 px) */
-  .setrow-side .setrow.side .stp .num{font-size:min(.875rem, calc(14px * var(--num-k)))}
+  .setrow-side .setrow.side .stp :is(.num,.nval){font-size:min(.875rem, calc(14px * var(--num-k)))}
   .setrow-side .setrow.side .stp.w,.sethead.per-side .w-sp{--num:calc(41px * var(--num-k))}
   .setrow-side .setrow.side .stp.r,.sethead.per-side .r-sp{--num:calc(30px * var(--num-k))}
   .setrow-side .side-rows .setrow.side .stp.w button,.setrow-side .side-rows .setrow.side .stp.r button{width:18px}
@@ -2100,13 +2103,13 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
      where the number alone is the floor. */
   .setrow-side .setrow.side.eff3 .stp.w:not(.plain),.setrow-side .setrow.side.eff3 .stp.r:not(.plain),.sethead.per-side.eff3:not(.plain) .w-sp,.sethead.per-side.eff3:not(.plain) .r-sp{--btn-floor:16px}
   /* 13 px at most: the row has no room to grow with the text here (QA 1.4.5, Largest read "12.!") */
-  .setrow-side .setrow.side.eff3 .stp .num{font-size:min(var(--fs-footnote), 13px)}
+  .setrow-side .setrow.side.eff3 .stp :is(.num,.nval){font-size:min(var(--fs-footnote), 13px)}
   .setrow-side .setrow.side.eff3 .stp.w,.sethead.per-side.eff3 .w-sp{--num:38px}
   .setrow-side .setrow.side.eff3 .stp.r,.sethead.per-side.eff3 .r-sp{--num:28px}
   /* A weighted timed hold has one control more than a straight row (the play button before the
      tick) and was 15 px over at 320 px with the full-size floors: seconds ("120") and the load
      ("102.5") at the 14 px size and 16 px button floors, as an effort row does. */
-  .setrow.timed .stp .num{font-size:.875rem}
+  .setrow.timed .stp :is(.num,.nval){font-size:.875rem}
   .setrow.timed .stp.w,.sethead.timed .w-sp{--num:30px}
   .setrow.timed .stp.r,.sethead.timed .r-sp{--num:41px}
   .setrow.timed .stp.w:not(.plain),.setrow.timed .stp.r:not(.plain),.sethead.timed:not(.plain) .w-sp,.sethead.timed:not(.plain) .r-sp{--btn-floor:16px}

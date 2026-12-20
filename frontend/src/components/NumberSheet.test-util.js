@@ -9,8 +9,10 @@ export const numberButtons = root => [...root.querySelectorAll('.setrow .nval')]
 
 export const shownNumber = button => button.textContent
 
-export function typeNumber(button, value) {
+// `between` runs after the tap and before the typing, for a change made while the sheet is open.
+export function typeNumber(button, value, between) {
   act(() => button.click())
+  if (between) act(between)
   const sheet = useUI.getState().sheets.at(-1)
   const host = document.createElement('div')
   document.body.appendChild(host)

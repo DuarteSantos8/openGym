@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useUI } from '../store/useUI.js'
 import { numberSheet } from './NumberSheet.jsx'
+import { WHEEL_ITEM } from './DurationWheel.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -55,6 +56,35 @@ describe('number sheet', () => {
     })
     expect(onChange).toHaveBeenLastCalledWith(61)
     expect(host.querySelector('[role="spinbutton"]').getAttribute('aria-valuetext')).toBe('61')
+  })
+
+  it('labels each step with every place it has', () => {
+    open({ value: 50, next: by(1.25) })
+    const steps = [...host.querySelectorAll('.dw-it')].map(n => n.textContent)
+    expect(steps).toContain('51.25')
+    act(() => host.querySelector('[role="spinbutton"]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })))
+    expect(host.querySelector('[role="spinbutton"]').getAttribute('aria-valuetext')).toBe('51.25')
+  })
+
+  it('takes the step the wheel was let go on when Done comes before it settles', () => {
+    const onChange = open()
+    const scroller = host.querySelector('.dw-scroll')
+    act(() => { scroller.scrollTop = 22 * WHEEL_ITEM; scroller.dispatchEvent(new Event('scroll')) })
+    expect(onChange).not.toHaveBeenCalled()
+    act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
+    expect(onChange).toHaveBeenLastCalledWith(55)
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('keeps a typed number between two steps on Done', () => {
+    const onChange = open()
+    const input = host.querySelector('input')
+    act(() => {
+      Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, '51')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
+    expect(onChange).toHaveBeenLastCalledWith(51)
   })
 
   it('closes on Done, keeping what was set', () => {

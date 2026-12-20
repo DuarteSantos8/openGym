@@ -69,6 +69,23 @@ describe('a set row on a touch screen', () => {
     expect(S.active.entries[0].sets.map(s => s.w)).toEqual([102.0583, 102.0583, 102.0583])
     expect(S.active.entries[0].sets.map(s => shownWeight(S, BENCH, s.w))).toEqual([225, 225, 225])
   })
+
+  it('says the number with its label', () => {
+    pointer(true)
+    mount([entry(SQUAT, [work(100)])])
+    expect(numberButtons(container)[0].getAttribute('aria-label')).toMatch(/: 100$/)
+  })
+
+  it('drops an edit from a sheet whose rows moved while it was open (an Undo put a set back above)', () => {
+    pointer(true)
+    mount([entry(SQUAT, [work(100), work(80)])])
+    typeNumber(numberButtons(container)[0], '120', () => useStore.setState(({ S }) => {
+      const next = clone(S)
+      next.active.entries[0].sets.unshift(work(60))
+      return { S: next }
+    }))
+    expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([60, 100, 80])
+  })
 })
 
 describe('a set row with a mouse', () => {
