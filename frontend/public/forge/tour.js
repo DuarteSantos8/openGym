@@ -74,21 +74,30 @@ function reset() {
   // browser clamps the scroll the reader was on, so the place on the timeline is remembered
   // before the flight comes apart.
   const was=scene
+  // The flight that is built again comes back to the scene the reader was on: the page under
+  // it is a new one, and a turn of the phone changes the geometry as well, so the scroll it
+  // was on does not mean the same place in either. A restore that is already waiting is kept
+  // as it is: a turn of the phone can ask for two rebuilds, and the second one must not lose
+  // the scene the first one remembered.
+  restore=restore??was
   dispose()
   if (reduce.matches || motionDisabled() || navigator.connection?.saveData ||
       !('inert' in HTMLElement.prototype) || !signs.length || getComputedStyle(signs[0]).position!=='fixed' ||
-      !matchMedia('(min-height:340px)').matches) { restore=null; return }
-  // The flight that is built again comes back to the scene the reader was on: the page under
-  // it is a new one, and a turn of the phone changes the geometry as well, so the scroll it
-  // was on does not mean the same place in either.
-  restore=was
+      !matchMedia('(min-height:340px)').matches) return
   const film=document.createElement('video')
   const events=new AbortController()
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal})
   let velocity=0, id, last, drawn=-1, position=0, playing=false, ready=false
-  // The press on the button: where it started, and whether it moved. A press that stays is the
-  // button's activation; a press that moves is a drag, and the reader is scrolling.
+  // The press on the button: where it started, which pointer it belongs to, and whether it
+  // moved. A press that stays is the button's activation; a press that moves is a drag, and
+  // the reader is scrolling.
   let press=null, dragged=false
+  // The button's own activation by the keyboard: the browser sends the click, and it is the
+  // reader's, and not the tail of a drag.
+  let keyed=false
+  // The click the browser sends after the mouse is released. A drag is not a click, and the
+  // mouseup that ends the drag is cancelled, so a reader's scroll does not press the button.
+  let cancelClick=false
   // The scroll the flight asked for. A scroll that is not this one is the reader's.
   let driven=0
   // The play attempt this flight is on. A rejection from an older attempt must not take the
@@ -157,8 +166,14 @@ function reset() {
     if (position!==drawn) { compose(position); drawn=position; scene=nearest(position) }
   }
   button.onclick=()=>{
-    // A drag that ended on the button is not a click: the reader was scrolling.
-    if(dragged){dragged=false;return}
+    // A drag that ended on the button is not a click: the reader was scrolling. The click the
+    // keyboard or an assistive technology sends is the reader's own, and not the tail of that
+    // drag.
+    const wasDrag=dragged
+    dragged=false
+    const wasKey=keyed
+    keyed=false
+    if(wasDrag && !wasKey) return
     if(playing){pause();return}
     if(position>9.7) { film.currentTime=0; position=0 }
     playing=true
@@ -174,6 +189,11 @@ function reset() {
       if(begun || !playing) return
       begun=true
       status('')
+      // The stall clock starts with the attempt: the time the reader spent paused does not
+      // count toward the timeout, so a pause of any length does not make the first tick of
+      // the new playback report a stall.
+      clock=film.currentTime
+      since=performance.now()
       // The attempt this flight is on. A rejection from an older attempt must not take the
       // flight down: the reader is watching the newer one.
       const mine=++attempt
@@ -193,9 +213,14 @@ function reset() {
     // was on does not mean the same place in the new page, and a turn of the phone changes the
     // geometry as well.
     if(restore!==null){
-      position=restore
-      scrollTo(0,range()*restore/9.8)
+      const was=restore
       restore=null
+      // A rebuild that left the reader in the same place does not move them: the scroll still
+      // means the same scene, and the flight is already there.
+      if(nearest(position)!==was){
+        position=was
+        scrollTo(0,range()*was/9.8)
+      }
     }
     // A hash that names a scene asks for that scene. The browser's fragment jump used the
     // section's document position, which the cinematic layout does not have, so the scroll is
@@ -248,13 +273,34 @@ function reset() {
   }
   for(const type of ['wheel','touchstart','keydown','pointerdown']) on(window,type,interrupt)
   // The press on the button is watched while it lasts. It is the button's activation while it
-  // stays where it was, and a drag when it moves.
-  const point=e=>{const t=e.touches?.[0]||e.changedTouches?.[0]||e; return [t.clientX||0,t.clientY||0]}
+  // stays where it was, and a drag when it moves. The press belongs to the pointer that
+  // started it: another finger must not turn it into a drag, and must not end it.
+  // The identity an event carries: the pointer that carries it, or the touches that changed.
+  // A touch event carries no pointer id, so the two families are kept apart by their own
+  // name, and a touch is never taken for a pointer.
+  const who = e => e.touches||e.changedTouches
+    ? [...(e.changedTouches||[])].map(t=>'touch:'+t.identifier)
+    : ['pointer:'+e.pointerId]
+  // The point of the press: the touch that started it, and not the first one on the screen.
+  const point = (e,id) => {
+    if (e.touches||e.changedTouches) {
+      const t=[...(e.touches||[]),...(e.changedTouches||[])].find(t=>'touch:'+t.identifier===id)
+      return t ? [t.clientX||0,t.clientY||0] : [0,0]
+    }
+    return [e.clientX||0,e.clientY||0]
+  }
   const start = e => {
     if(e.target!==button) return
-    const [x,y]=point(e)
-    press={x,y}
+    const id=who(e)[0]
+    // The press belongs to the pointer that started it. Another finger is the reader's other
+    // hand: it does not take this press's place, and it does not end it either. The same
+    // pointer again is a new press, and it replaces the one that was lost.
+    if(press && !press.ids.has(id)) return
+    const [x,y]=point(e,id)
+    press={x,y,ids:new Set([id]),drag:false}
     dragged=false
+    keyed=false
+    cancelClick=false
   }
   on(window,'pointerdown',start)
   on(window,'touchstart',start)
@@ -262,18 +308,50 @@ function reset() {
   // page. The browser takes the gesture over for the scroll and stops the pointer stream, so
   // the takeover is a drag as well.
   const move = e => {
-    if(!press) return
-    const [x,y]=point(e)
+    if(!press || press.drag) return
+    // The move belongs to this press only when it is the pointer that started it: another
+    // finger on the screen is not a drag of this press.
+    const id=who(e).find(id=>press.ids.has(id))
+    if(id===undefined) return
+    const [x,y]=point(e,id)
     if(Math.abs(x-press.x)<=drag && Math.abs(y-press.y)<=drag) return
+    press.drag=true
     dragged=true
-    press=null
+    cancelClick=true
     pause()
   }
   on(window,'pointermove',move)
   on(window,'touchmove',move)
-  on(window,'pointercancel',()=>{if(!press)return; press=null; dragged=true; pause()})
-  on(window,'pointerup',()=>{press=null})
-  on(window,'touchend',()=>{press=null})
+  // The press is over: the pointer is up, the gesture was cancelled, or the touch ended. The
+  // flag does not outlive the gesture: the reader's next activation is their own.
+  const end = e => {
+    if(!press) return
+    // The end belongs to this press only when it is the pointer that started it: another
+    // finger's release does not end this press.
+    if(!who(e).some(id=>press.ids.has(id))) return
+    press=null
+    dragged=false
+  }
+  on(window,'pointerup',end)
+  on(window,'touchend',end)
+  // The browser takes the gesture over for the scroll and stops the pointer stream: the
+  // takeover is a drag as well, and the flight lets go of the page.
+  const cancel = e => {
+    if(!press) return
+    if(!who(e).some(id=>press.ids.has(id))) return
+    press=null
+    dragged=false
+    pause()
+  }
+  on(window,'pointercancel',cancel)
+  on(window,'touchcancel',cancel)
+  // The browser sends a click when the mouse is released, and a drag is not a click: the
+  // mouseup that ends the drag is cancelled, and the reader's scroll does not press the
+  // button.
+  on(window,'mouseup',e=>{ if(!cancelClick) return; cancelClick=false; e.preventDefault() })
+  // The button's own activation by the keyboard: the browser sends the click, and it is the
+  // reader's, and not the tail of a drag.
+  on(button,'keydown',e=>{ if(activationKeys.includes(e.key)) keyed=true })
   on(window,'scroll',()=>{
     // The flight drives the page while it plays, so its own scroll is expected. A scroll that
     // is not the one it asked for is the reader's, and the flight lets go of the page.
@@ -288,6 +366,9 @@ function reset() {
     pause()
     button.remove()
     document.body.classList.remove('flight')
+    // The place the flight published goes with it: the flight that is built again publishes
+    // its own, and a position from a flight that is gone means nothing.
+    document.body.style.removeProperty('--travel')
     for(const el of [...sections,...signs]){el.inert=false; el.removeAttribute('style')}
     // The children go too: compose writes styles on the paragraphs and the links, and leaving
     // them behind kept the calls to action invisible on the ordinary page.

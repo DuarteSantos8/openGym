@@ -84,4 +84,20 @@ describe('the film of the Forge', () => {
     expect(host.querySelector('video')).toBe(null)
     expect(host.querySelector('img')).toBeTruthy()
   })
+
+  it('a play promise that never settles does not keep the page waiting', async () => {
+    mount()
+    const video = film()
+    // The browser accepts the playback and then never settles the promise: the request is
+    // still pending, and no media error is coming.
+    video.play = () => new Promise(() => {})
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The watchdog starts when the playback is asked for, so the stall is caught even though
+    // the play promise never settles. The still frame is the answer then, the same one a
+    // media error gets.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+    expect(host.querySelector('video')).toBe(null)
+    expect(host.querySelector('img')).toBeTruthy()
+  })
 })

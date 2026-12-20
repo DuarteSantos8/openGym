@@ -44,6 +44,12 @@ window.matchMedia = query => {
 const turnPhone = () => {
   for (const fn of queries.get('(max-aspect-ratio:4/5)') || []) fn({ matches: true })
 }
+// A turn of the phone that changes the height of the viewport as well: the height query goes
+// out with the orientation one, and the flight is asked to come apart twice.
+const turnPhoneAndResize = () => {
+  turnPhone()
+  for (const fn of queries.get('(min-height:340px)') || []) fn({ matches: false })
+}
 
 beforeAll(async () => {
   document.body.innerHTML = page
@@ -69,6 +75,9 @@ const connectionChange = patch => {
 }
 
 const sections = () => [...document.querySelectorAll('section')]
+// A finger on the screen. The identifier says which finger it is, and the coordinates are
+// where it is.
+const finger = (id,x,y,target) => new Touch({identifier:id, target, clientX:x, clientY:y})
 // The flight starts when the media is ready. The stand-in page has no real media, so the event
 // is dispatched by hand: the script only listens for it.
 const engage = () => {
@@ -204,6 +213,63 @@ describe('the cinematic flight', () => {
     // The drag is not a click either: the button does not take the playback back.
     play.click()
     expect(play.textContent).toBe('Play tour')
+  })
+
+  it('another pointer does not turn the press into a drag', () => {
+    fly()
+    const play = document.querySelector('header button')
+    play.click()
+    expect(play.textContent).toBe('Pause')
+    // The press starts on the button with the first pointer.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
+    expect(play.textContent).toBe('Pause')
+    // A second pointer lands on the button and moves: it is another finger, and it is not a
+    // drag of the press that started on the button.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:2, clientX:300, clientY:300}))
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:2, clientX:300, clientY:400}))
+    expect(play.textContent).toBe('Pause')
+    // Its release does not end the press that is not its own either.
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:2}))
+    // The first pointer moves: the press is still watched, and the movement is the drag.
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    expect(play.textContent).toBe('Play tour')
+  })
+
+  it('another finger does not turn the press into a drag', () => {
+    fly()
+    const play = document.querySelector('header button')
+    play.click()
+    expect(play.textContent).toBe('Pause')
+    // One finger is already on the screen, and the press starts on the button with another.
+    const other=finger(0,300,300,play)
+    const own=finger(1,100,100,play)
+    play.dispatchEvent(new TouchEvent('touchstart', {bubbles:true, touches:[other,own], changedTouches:[own]}))
+    expect(play.textContent).toBe('Pause')
+    // The other finger moves: it is the reader's other hand, and it is not a drag of the
+    // press that started on the button.
+    const moved=finger(0,300,400,play)
+    play.dispatchEvent(new TouchEvent('touchmove', {bubbles:true, touches:[moved,own], changedTouches:[moved]}))
+    expect(play.textContent).toBe('Pause')
+    // And the finger that started the press is the one that drags it.
+    const dragged=finger(1,100,200,play)
+    play.dispatchEvent(new TouchEvent('touchmove', {bubbles:true, touches:[moved,dragged], changedTouches:[dragged]}))
+    expect(play.textContent).toBe('Play tour')
+  })
+
+  it('a drag that ends without a click does not swallow the next activation', () => {
+    fly()
+    const play = document.querySelector('header button')
+    // The press starts on the button and moves: it is a drag, and the flight lets go of the
+    // page.
+    play.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true, pointerId:1, clientX:100, clientY:100}))
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    // The reader lets go of the button away from it, and the browser sends no click.
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, pointerId:1, clientX:100, clientY:200}))
+    // The reader activates the button with the keyboard, and the browser sends the click.
+    play.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}))
+    play.click()
+    // The activation took effect: the flight is the reader's again.
+    expect(play.textContent).toBe('Pause')
   })
 
   it('a scroll the flight did not ask for pauses the playback', () => {
@@ -368,5 +434,69 @@ describe('a flight that is built again', () => {
     engage()
     expect(scrollY).toBeCloseTo(6.55 / 9.8, 5)
     location.hash = ''
+  })
+
+  it('does not move a reader that the rebuild left where they were', async () => {
+    fly()
+    // The reader is between two scenes, on the strength one.
+    await settle(5.2)
+    expect(position()).toBeCloseTo(5.2, 3)
+    const where=scrollY
+    // The flight is built again, and the page under it is the same page: the scroll the
+    // reader was on still means the same place, and the rebuild does not move them.
+    window.dispatchEvent(new StorageEvent('storage', { key: null, newValue: null }))
+    engage()
+    expect(scrollY).toBeCloseTo(where, 5)
+    await vi.waitFor(() => expect(position()).toBeCloseTo(5.2, 3), { timeout: 4000, interval: 20 })
+  })
+
+  it('comes back to the scene after a turn of the phone that asks for two rebuilds', async () => {
+    fly()
+    await settle(4.65)
+    expect(position()).toBeCloseTo(4.65, 3)
+    // The phone turns: the viewport swaps and its height goes with it, so the orientation
+    // query and the height query go out, and the flight is asked to come apart twice.
+    const width = innerWidth, height = innerHeight
+    innerWidth = height
+    innerHeight = width
+    scrollTo(0, 0)
+    turnPhoneAndResize()
+    // The flight is new: the film is put back and the media is announced ready.
+    engage()
+    // The same scene: the second rebuild must not lose the scene the first one remembered.
+    expect(scrollY).toBeCloseTo(4.65 / 9.8, 5)
+    await vi.waitFor(() => expect(position()).toBeCloseTo(4.65, 3), { timeout: 4000, interval: 20 })
+    innerWidth = width
+    innerHeight = height
+  })
+
+  it('does not report a stall when the reader resumes after a long pause', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    // The media never advances: the request that would bring the frames stays pending, and
+    // the clock stands where it started.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    video.play = () => Promise.resolve()
+    document.querySelector('header button').click()
+    expect(document.querySelector('header button').textContent).toBe('Pause')
+    // The flight ticks, so the media clock has been read at least once.
+    await new Promise(resolve => setTimeout(resolve, 200))
+    // The reader pauses and waits longer than the stall timeout.
+    document.querySelector('header button').click()
+    expect(document.querySelector('header button').textContent).toBe('Play tour')
+    await new Promise(resolve => setTimeout(resolve, 3400))
+    // The reader resumes. The time they spent paused must not count toward the stall
+    // timeout, so the flight plays on instead of reporting a stall.
+    document.querySelector('header button').click()
+    expect(document.querySelector('header button').textContent).toBe('Pause')
+    // The flight keeps playing: no stall is reported for the time the reader was paused.
+    await new Promise(resolve => setTimeout(resolve, 500))
+    expect(document.querySelector('.flight-status')).toBeFalsy()
+    expect(document.querySelector('header button').textContent).toBe('Pause')
   })
 })

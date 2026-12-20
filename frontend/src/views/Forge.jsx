@@ -77,7 +77,18 @@ function Film({ base, frame }) {
         id = requestAnimationFrame(watch)
       }
       el.playbackRate = Math.max(1, Math.min(2, distance / 3))
-      el.play().then(watch, scrub)
+      // The watchdog starts when the playback is asked for, not when the promise settles: a
+      // play promise that stays pending never settles, and the station would wait over the
+      // still frame for ever.
+      clock = el.currentTime
+      since = performance.now()
+      id = requestAnimationFrame(watch)
+      el.play().catch(() => {
+        // The browser refused to play: the scrub is the way back.
+        cancelAnimationFrame(id)
+        id = null
+        scrub()
+      })
     }
     if (el.readyState) move()
     else el.addEventListener('loadedmetadata', move)
