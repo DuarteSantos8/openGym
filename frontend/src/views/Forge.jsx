@@ -8,6 +8,7 @@ import { todayISO } from '../lib/format.js'
 import { startPickerSheet } from '../components/StartSheets.jsx'
 import RecoveryHint from '../components/RecoveryHint.jsx'
 import { stations, allowFilm, filmPosition } from '../lib/forge.js'
+import { gsap } from 'gsap'
 import { stationCopy, linkCopy } from '../lib/forge-copy.js'
 import './forge.css'
 
@@ -33,23 +34,45 @@ function Film({ base, frame }) {
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    let id, last, start
+    let flight, id, disposed = false
     const move = () => {
       if (!Number.isFinite(el.duration)) return
       const target = filmPosition(frame) * Math.max(0, el.duration - .045)
-      start = el.currentTime
-      const tick = now => {
-        if (!last) last = now
-        const p = Math.min(1, (now - last) / 650)
-        if (!el.seeking || p === 1) el.currentTime = start + (target - start) * p * p * (3 - 2*p)
-        if (p < 1) id = requestAnimationFrame(tick)
+      const camera = { time: el.currentTime }
+      const distance = Math.abs(camera.time - target)
+      if (distance < .018) return
+      // Reverse playback isn't portable. Seek the short GOP stream for reverse
+      // trips and when the browser refuses inline playback.
+      const scrub = () => {
+        if (disposed) return
+        flight = gsap.to(camera, {
+          time: target,
+          duration: Math.min(3.4, .32 + distance * .74),
+          ease: 'sine.inOut',
+          onUpdate() {
+            if (!el.seeking && Math.abs(el.currentTime - camera.time) > .016) el.currentTime = camera.time
+          },
+          onComplete() { el.currentTime = target },
+        })
       }
-      id = requestAnimationFrame(tick)
+      if (target < camera.time) return scrub()
+      const watch = () => {
+        if (disposed) return
+        if (el.currentTime >= target - .012 || el.ended) {
+          el.pause()
+          el.currentTime = target
+        } else id = requestAnimationFrame(watch)
+      }
+      el.playbackRate = Math.max(1, Math.min(2, distance / 3))
+      el.play().then(watch, scrub)
     }
     if (el.readyState) move()
     else el.addEventListener('loadedmetadata', move)
     return () => {
+      disposed = true
       cancelAnimationFrame(id)
+      el.pause()
+      flight?.kill()
       el.removeEventListener('loadedmetadata', move)
     }
   }, [frame])
@@ -98,13 +121,26 @@ export default function Forge() {
   const base = import.meta.env.BASE_URL + 'forge/' + (portrait ? 'tall' : 'wide')
   const stationNames = stationCopy(), linkLabels = linkCopy()
   const floor = station.name === 'Gym floor'
+  const motion = allowFilm(S.active, reduce, save, disabled)
+  useEffect(() => {
+    if (!motion) return
+    const ctx = gsap.context(() => {
+      gsap.from('.iv-forge-caption > *', {
+        y: 18, opacity: 0, stagger: .055, duration: .47, ease: 'power3.out', clearProps: 'transform,opacity',
+      })
+      if (floor) gsap.from('.iv-forge-map button', {
+        scale: .85, opacity: 0, stagger: .05, duration: .35, delay: .16, clearProps: 'transform,opacity',
+      })
+    }, stage)
+    return () => ctx.revert()
+  }, [motion, station.name, floor])
   const primary = station.frame && !floor ? station.links[0] : null
   const visit = to => nav(to, to.includes('repbuddy') ? {state:{fromRepBuddyLauncher:true}} : undefined)
   const routine = effectiveRoutines(S, todayISO()).map(r => r.name).join(' / ')
   return <section className="iv-forge" aria-label={t('IronVane Forge')}>
     <div className="iv-forge-stage" tabIndex={-1} ref={stage}>
       <img alt="" src={base + (station.frame ? '-' + Math.round(station.frame*100) : '') + '.webp'} />
-      {allowFilm(S.active, reduce, save, disabled) && <Film key={base} base={base} frame={station.frame} />}
+      {motion && <Film key={base} base={base} frame={station.frame} />}
       <header>
         <button type="button" onClick={() => nav('/home',{replace:true})}>{t('Home')}</button>
         {!reduce && !save && !S.active && <button type="button" aria-pressed={!disabled}
