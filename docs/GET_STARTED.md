@@ -33,6 +33,14 @@ animations are inside the images, and there's nothing else to download or config
 
 Your data lives in the `data` folder next to `compose.yaml`.
 
+Planning to go on to path B or C? Treat this profile as a trial. Its passkey belongs to
+`localhost`, so your phone won't be offered it at the new address, and you'd end up with a second
+profile there. Create the profile you'll keep once you're on the final address.
+
+On a VPS or any computer with a public address, create the `.env` file from path B's step 4 with
+just `WEB_PORT=127.0.0.1:8080` before the first `docker compose up -d`, so openGym is never
+reachable from outside while you set up.
+
 Why not on your phone yet? openGym signs you in with passkeys, and browsers only allow passkeys
 on `localhost` or over HTTPS with a real hostname. Paths B and C give you that hostname.
 
@@ -60,7 +68,12 @@ It's free for personal use.
    ```bash
    RP_ID=myhost.tail1234.ts.net
    ORIGIN=https://myhost.tail1234.ts.net
+   WEB_PORT=127.0.0.1:8080
    ```
+
+   The last line keeps openGym on the computer's own loopback address, so Tailscale is the only
+   way in. Without it, port 8080 stays open to your network, and to the internet on a VPS that
+   allows it.
 
 5. Restart openGym so it picks that up:
 
@@ -94,7 +107,9 @@ to provide HTTPS. Pick whichever is easier for you:
   }
   ```
 
-Already running Traefik, nginx or Nginx Proxy Manager? Point it at `localhost:8080`, and read
+Already running Traefik, nginx or Nginx Proxy Manager? If it runs on the computer itself, point it
+at `localhost:8080`. If it runs in a Docker container, `localhost` is that container, so point it
+at `web:80` on a shared Docker network, or at the computer's address on port 8080. Then read
 [the notes on proxies](SELF_HOSTING.md#3-expose-it-over-https-on-your-own-domain) for the phone
 app.
 

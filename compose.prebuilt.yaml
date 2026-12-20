@@ -13,9 +13,10 @@
 #   RP_ID=gym.example.com
 #   ORIGIN=https://gym.example.com
 #
-# Every other setting is in docs/SELF_HOSTING.md and the repository's .env.example. The .env
-# being optional needs Docker Compose 2.24 or newer (`docker compose version`); on an older one,
-# create an empty .env first. To build from source instead, clone the repository and use its
+# Every other setting is in docs/SELF_HOSTING.md and the repository's .env.example. The optional
+# .env below needs Docker Compose 2.24 or newer (`docker compose version`). An older one rejects
+# the file before starting: replace the api service's env_file block with `env_file: .env` and
+# create an empty .env. To build from source instead, clone the repository and use its
 # docker-compose.yml.
 name: opengym
 services:
@@ -39,7 +40,18 @@ services:
         condition: service_started
     ports:
       - "${WEB_PORT:-8080}:${NGINX_PORT:-80}"
+    # nginx reads these at start-up, and only what is listed here reaches it from .env. The
+    # defaults are the image's own, so leaving them unset changes nothing. Each one is explained
+    # in the repository's docker-compose.yml and docs/SELF_HOSTING.md.
     environment:
       - NGINX_PORT=${NGINX_PORT:-80}
+      - BACKEND=${BACKEND:-api}
       - PORT=${PORT:-3000}
+      - RESOLVER=${RESOLVER:-127.0.0.11}
+      # Cloudflare users set CF_CONNECTING_IP='$http_cf_connecting_ip' in .env, single quotes included.
+      - CF_CONNECTING_IP=${CF_CONNECTING_IP:-}
+      # A reverse proxy on the same host: its address, with WEB_PORT=127.0.0.1:8080.
+      - REAL_IP_FROM=${REAL_IP_FROM:-}
       - BASE_PATH=${BASE_PATH:-}
+      # The largest photo or video upload nginx passes on; keep it above MEDIA_VIDEO_MAX_MB.
+      - MEDIA_UPLOAD_MAX=${MEDIA_UPLOAD_MAX:-112m}
