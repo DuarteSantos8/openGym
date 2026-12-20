@@ -52,12 +52,17 @@ function Film({ base, frame }) {
     // The time the reader spent with the tab in the background. A tab the reader left is not
     // a media that stopped, so that time does not count toward the stall timeout.
     let away = 0
+    // The moment the last frame ran. The frames are far apart when the tab is in the
+    // background: the frame loop is throttled there, and the event that says so can be missed
+    // before the first frame after the return. The gap in the frames themselves is the
+    // evidence.
+    let last = 0
     const visibility = () => {
       if (document.hidden) { away = performance.now(); return }
       if (!away) return
       // The stall clock starts again when the reader comes back: the time they spent away is
       // not the media's fault.
-      since += performance.now() - away
+      since = performance.now()
       away = 0
     }
     document.addEventListener('visibilitychange', visibility)
@@ -66,6 +71,21 @@ function Film({ base, frame }) {
       if (!document.hidden) return true
       since = performance.now()
       return false
+    }
+    // The frame that is running now, and the gap since the one before it.
+    const frames = () => {
+      const now = performance.now()
+      const gap = last ? now - last : 0
+      last = now
+      // The reader is back and the event that says so has not been delivered yet: the tab
+      // was in the background, and the time they spent away is not the media's fault. The
+      // stall clock starts again.
+      if (away && !document.hidden) { since = now; away = 0; return now }
+      // The frames are far apart: the frame loop was not running, and the tab was in the
+      // background. The event can be missed entirely, so the gap in the frames is what tells.
+      // The gap is not stall time.
+      if (gap > stall) since = now
+      return now
     }
     const move = () => {
       if (!Number.isFinite(el.duration)) return
@@ -86,8 +106,17 @@ function Film({ base, frame }) {
         // still pending, and the station would wait over the still frame for ever.
         const watchSeek = () => {
           if (disposed) return
+          // The gap since the last frame is not stall time: the tab may have been in the
+          // background.
+          frames()
           // The seek landed: the media is where it was asked to go, and the station is there.
-          if (Math.abs(el.currentTime - target) < .018) return
+          // The media has to have finished seeking as well: a currentTime that equals the
+          // target while the seek is still in flight means the request was made, not that it
+          // was honoured, and the frame under the station is still the one it came from.
+          if (!el.seeking && Math.abs(el.currentTime - target) < .018) return
+          // The seek is still pending, so the watchdog keeps running: a seek that never
+          // lands is the media that is not going anywhere, and the station falls back to the
+          // still frame.
           if (!ticking()) { id = requestAnimationFrame(watchSeek); return }
           if (el.currentTime !== clock) { clock = el.currentTime; since = performance.now() }
           else if (performance.now() - since > stall) { fail(true); return }
@@ -114,6 +143,9 @@ function Film({ base, frame }) {
           el.currentTime = target
           return
         }
+        // The gap since the last frame is not stall time: the tab may have been in the
+        // background.
+        frames()
         // The media clock has to move: a request that stays pending stops it, and the watcher
         // would keep asking for frames against a video that is not going anywhere. The still
         // frame is the answer then, the same one a media error gets. Before the playback

@@ -149,6 +149,26 @@ describe('the film of the Forge', () => {
     expect(host.querySelector('img')).toBeTruthy()
   })
 
+  it('a reverse seek that reports the target but never lands falls back to the still frame', async () => {
+    mount()
+    const video = film()
+    // The film is ahead of the frame of the station, so the station has to move it back. The
+    // seek never lands: the request is pending, and the media is stuck while it decodes.
+    video.currentTime = 5
+    Object.defineProperty(video, 'seeking', { value: true, configurable: true })
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The media reports the position it was asked for: the request was made, not that it was
+    // honoured, and the frame under the station is still the one it came from.
+    video.currentTime = .36 * (10 - .045)
+    // The watchdog keeps running while the seek is pending: a seek that never lands is the
+    // media that is not going anywhere, and the still frame is the answer then, the same one
+    // a media error gets.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+    expect(host.querySelector('video')).toBe(null)
+    expect(host.querySelector('img')).toBeTruthy()
+  })
+
   it('a tab that was in the background is not told the media stalled', async () => {
     mount()
     const video = film()
@@ -165,5 +185,41 @@ describe('the film of the Forge', () => {
     // The time they spent away is not the media's fault: the film is still there.
     expect(host.querySelector('video')).toBe(video)
     expect(host.querySelector('img')).toBeTruthy()
+  })
+
+  it('a tab that comes back without the event is not told the media stalled', async () => {
+    mount()
+    const video = film()
+    station('Strength')
+    // The frames the film asks for are held: the tab is in the background, and the browser
+    // does not run them there.
+    const frames = []
+    const realRaf = globalThis.requestAnimationFrame
+    const realCancel = globalThis.cancelAnimationFrame
+    globalThis.requestAnimationFrame = cb => { frames.push(cb); return frames.length }
+    globalThis.cancelAnimationFrame = () => {}
+    try {
+      act(() => video.dispatchEvent(new Event('loadedmetadata')))
+      // The playback is asked for, and the promise settles: the stall clock runs from here.
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+      // The frame that is waiting runs: the flight is on its way.
+      act(() => { for (const cb of frames.splice(0)) cb(performance.now()) })
+      // The reader leaves the tab: the frames stop, and the visibility change is not
+      // delivered to the page.
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+      // The reader comes back to the tab they left.
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+      // The frame that comes after the return: it is far away from the one before it.
+      act(() => { for (const cb of frames.splice(0)) cb(performance.now()) })
+      // The time they spent away is not the media's fault, and the frame loop knows it was
+      // not running: the film is still there.
+      expect(host.querySelector('video')).toBe(video)
+      expect(host.querySelector('img')).toBeTruthy()
+    } finally {
+      globalThis.requestAnimationFrame = realRaf
+      globalThis.cancelAnimationFrame = realCancel
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    }
   })
 })

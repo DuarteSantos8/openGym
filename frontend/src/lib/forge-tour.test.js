@@ -497,6 +497,70 @@ describe('a flight that is built again', () => {
     expect(document.querySelector('header button').textContent).toBe('Pause')
   })
 
+  it('a seek that lands after the flight stopped still follows the media', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    await settle(4.65)
+    // The media is not settled where the reader left the flight: the press waits for the seek
+    // to land before the playback starts.
+    time = 1
+    let ticker = null
+    const started = []
+    video.play = () => {
+      started.push(time)
+      ticker = setInterval(() => { time += .2 }, 100)
+      return Promise.resolve()
+    }
+    try {
+      document.querySelector('header button').click()
+      expect(started).toEqual([])
+      // The settle takes longer than the stall timeout: the flight stops with a word about
+      // it, and the frame loop stops with it.
+      await new Promise(resolve => setTimeout(resolve, 3400))
+      expect(document.querySelector('.flight-status')).toBeTruthy()
+      // The seek lands late, and the reader's press still starts the flight.
+      video.dispatchEvent(new Event('seeked'))
+      expect(started.length).toBe(1)
+      // And the flight follows the media: the page, the scene and the stall check live in the
+      // animation frame, and a playback that starts has to be followed.
+      await vi.waitFor(() => expect(position()).toBeGreaterThan(4.65),
+        { timeout: 4000, interval: 20 })
+    } finally {
+      clearInterval(ticker)
+    }
+  })
+
+  it('a flight that stopped on its own does not start again after the reader scrolls', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    await settle(4.65)
+    // The media is not settled where the reader left the flight: the press waits for the seek
+    // to land before the playback starts.
+    video.currentTime = 1
+    const started = []
+    video.play = () => { started.push(video.currentTime); return Promise.resolve() }
+    document.querySelector('header button').click()
+    expect(started).toEqual([])
+    // The settle takes longer than the stall timeout: the flight stops with a word about it.
+    await new Promise(resolve => setTimeout(resolve, 3400))
+    expect(document.querySelector('.flight-status')).toBeTruthy()
+    // The reader scrolls on: the flight has let go of the page.
+    scrollTo(0, 50)
+    window.dispatchEvent(new Event('scroll'))
+    // The seek lands now. The reader has moved on, and the flight must not start again under
+    // them: the reader's own scroll ends the claim.
+    video.dispatchEvent(new Event('seeked'))
+    expect(started).toEqual([])
+    expect(document.querySelector('header button').textContent).toBe('Play tour')
+  })
+
   it('a flight that stalled comes back when the reader presses play', async () => {
     const video = fly()
     Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
@@ -621,6 +685,31 @@ describe('a flight that is built again', () => {
     // The same scene, and not the scroll the shorter page left behind.
     expect(scrollY).toBeCloseTo(4.65 / 9.8, 5)
     await vi.waitFor(() => expect(position()).toBeCloseTo(4.65, 3), { timeout: 4000, interval: 20 })
+  })
+
+  it('keeps the scene when the viewport is too short for the flight', async () => {
+    fly()
+    // The reader is on the strength scene.
+    await settle(4.65)
+    expect(position()).toBeCloseTo(4.65, 3)
+    // The viewport is too short for the flight: the flight cannot run right now, but it can.
+    const real = window.matchMedia
+    window.matchMedia = query => query === '(min-height:340px)'
+      ? { media: query, get matches() { return false }, addListener() {}, removeListener() {} }
+      : real(query)
+    for (const fn of queries.get('(min-height:340px)') || []) fn({ matches: false })
+    window.matchMedia = real
+    // The flight is gone, and the page under it is shorter: the browser clamps the scroll the
+    // reader was on.
+    expect(document.querySelector('video')).toBeNull()
+    scrollTo(0, 0)
+    // The viewport is tall enough again: the flight is built again, and the media is
+    // announced ready.
+    for (const fn of queries.get('(min-height:340px)') || []) fn({ matches: true })
+    engage()
+    // The reader comes back to the place they were on, and not to the clamped scroll: the
+    // place survives a viewport that is too short, because the height can come back.
+    expect(scrollY).toBeCloseTo(4.65 / 9.8, 5)
   })
 
   it('a rebuild that takes the flight away for good leaves no stale restore behind', async () => {

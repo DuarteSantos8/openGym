@@ -91,15 +91,20 @@ function reset() {
   const owns=restore===null
   if(owns) restore=was
   dispose()
+  // The flight is not coming back: the motion is off, the data saver is on, or the browser has
+  // no inert. These are preferences or a missing capability, and the place is not waiting for
+  // a flight any more: it is cleared.
   if (reduce.matches || motionDisabled() || navigator.connection?.saveData ||
-      !('inert' in HTMLElement.prototype) || !signs.length || getComputedStyle(signs[0]).position!=='fixed' ||
-      !matchMedia('(min-height:340px)').matches) {
-    // The flight is not coming back: the place it remembered is not waiting for a flight any
-    // more, and a flight that comes later must not pull the reader back to it. A restore that
-    // belongs to a rebuild that is still running is not this one's to clear.
+      !('inert' in HTMLElement.prototype)) {
+    // A restore that belongs to a rebuild that is still running is not this one's to clear.
     if(owns){ restore=null; place=null }
     return
   }
+  // The flight cannot run right now, but it can: the viewport is too short, or the page is not
+  // in the cinematic layout yet. The place the reader was on survives: the height can come
+  // back and rebuild the flight, and the reader is then entitled to the place they were on.
+  if (!signs.length || getComputedStyle(signs[0]).position!=='fixed' ||
+      !matchMedia('(min-height:340px)').matches) return
   const film=document.createElement('video')
   const events=new AbortController()
   const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:events.signal})
@@ -152,16 +157,21 @@ function reset() {
     film.pause()
     button.textContent='Play tour'
   }
+  // The flight stopped on its own, and the claim it was on is still live. The reader's own
+  // input ends that claim: the reader who has moved on is not asking for the flight to start
+  // again.
+  let stopped=false
   // The flight's own stop: the media is not going anywhere. The claim is not over: the
   // reader's press still starts the flight, and a seek that lands late still starts it.
   function stop(){
     playing=false
+    stopped=true
     film.pause()
     button.textContent='Play tour'
   }
-  // The flight drives the page while it plays: a scroll that is not the one it asked for is the
-  // reader's, and the flight lets go of the page.
-  const stolen=()=>playing && Math.abs(scrollY-driven)>2
+  // A scroll that is not the one the flight asked for is the reader's: the flight drives the
+  // page while it plays, and a reader's scroll takes the page over.
+  const stolen=()=>Math.abs(scrollY-driven)>2
   function tick(now){
     id=null
     if (!ready || document.hidden) return
@@ -232,6 +242,7 @@ function reset() {
     if(playing){pause();return}
     if(position>9.7) { film.currentTime=0; position=0 }
     playing=true
+    stopped=false
     driven=scrollY
     button.textContent='Pause'
     // The claim this press makes: the flight follows the last claim, and a seek handler
@@ -258,8 +269,13 @@ function reset() {
       // The flight's own stop does not end the claim: the reader's press still starts the
       // flight, and a seek that lands late still starts it.
       playing=true
+      stopped=false
       button.textContent='Pause'
       status('')
+      // The playback starts, so the flight has to follow it: the page, the scene, the stall
+      // check and the end stop all live in the animation frame, and a frame that is not
+      // asked for is a flight that does not move.
+      update()
       // The stall clock starts with the attempt: the time the reader spent paused does not
       // count toward the timeout, so a pause of any length does not make the first tick of
       // the new playback report a stall.
@@ -344,14 +360,19 @@ function reset() {
   // activates the button, so it must not pause the playback it is about to toggle. The
   // exception is for the activation, not for the whole gesture that starts on the button.
   const interrupt = e => {
-    if(!playing) return
-    if(e.target===button){
-      // The press may turn out to be an activation. It is not one yet: a press that moves is
-      // a drag, and the drag is caught below.
-      if(e.type==='pointerdown' || e.type==='touchstart') return
-      if(e.type==='keydown' && activationKeys.includes(e.key)) return
+    // The press on the button may turn out to be an activation. It is not one yet: a press
+    // that moves is a drag, and the drag is caught below. It does not end the claim either:
+    // the reader's press still starts the flight.
+    if(e.target===button && (e.type==='pointerdown' || e.type==='touchstart')) return
+    if(playing){
+      if(e.target===button && e.type==='keydown' && activationKeys.includes(e.key)) return
+      pause()
+      return
     }
-    pause()
+    // The flight stopped on its own and the claim it was on is still live: the reader's own
+    // input ends the claim, exactly as it ends it during a normal playback. The reader who
+    // keeps scrolling is not asking for the flight to start again.
+    if(stopped){ claim++; stopped=false }
   }
   for(const type of ['wheel','touchstart','keydown','pointerdown']) on(window,type,interrupt)
   // The press on the button is watched while it lasts. It is the button's activation while it
@@ -448,7 +469,15 @@ function reset() {
   on(window,'scroll',()=>{
     // The flight drives the page while it plays, so its own scroll is expected. A scroll that
     // is not the one it asked for is the reader's, and the flight lets go of the page.
-    if(stolen()){pause();return}
+    if(playing){
+      if(stolen()){pause();return}
+    } else if(stopped && stolen()){
+      // The flight stopped on its own and the claim it was on is still live: the reader's
+      // scroll ends the claim. The reader who has moved on is not asking for the flight to
+      // start again.
+      claim++
+      stopped=false
+    }
     if(!playing) update()
   })
   on(document,'visibilitychange',()=>{pause();update()})
