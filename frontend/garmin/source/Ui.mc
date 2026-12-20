@@ -649,7 +649,7 @@ module Ui {
     //! with "..." at the end. Returns [font, lines].
     function title(dc, s, fonts, y, maxLines) {
         // the same name in the same place is set the same way: once, not on every draw
-        var key = s + "|" + y + "|" + maxLines + "|" + inset;
+        var key = s.length() + ":" + s + "|" + y + "|" + maxLines + "|" + inset;
         for (var f = 0; f < fonts.size(); f += 1) {
             key += "|" + fonts[f];
         }
