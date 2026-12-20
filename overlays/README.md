@@ -28,6 +28,11 @@ it against the pinned fork base:
 node overlays/capture.mjs pwa frontend/public/sw.js frontend/src/lib/sw.test.js
 ```
 
+When capturing changes to the inline boot script, capture `frontend/index.html`
+in the PWA layer. The stack derives the matching `web/Dockerfile` script-src
+hash from the original and patched HTML. A missing or ambiguous match stops
+the replay. Run `node --test overlays/boot-csp.test.mjs` to check the policy.
+
 Use `worker`, `pwa`, or `training` for the corresponding layer. Capture diffs the
 base's file against the current one, so a file that matches the base drops out of
 the layer. When the fork base is moved to a newer sync merge, the layers and

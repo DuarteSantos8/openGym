@@ -1,3 +1,4 @@
+import { updateBootCsp } from './boot-csp.mjs'
 import { readFileSync } from 'node:fs'
 import { applyStructural } from './structural.mjs'
 
@@ -14,6 +15,11 @@ export function overlayEdits(readSource) {
         throw new Error(`${layer}: ${error.message}`)
       }
     }
+  }
+  const shell = 'frontend/index.html'
+  if (updates.has(shell)) {
+    const path = 'web/Dockerfile'
+    updates.set(path, updateBootCsp(updates.get(path) ?? readSource(path), readSource(shell), updates.get(shell)))
   }
   return updates
 }
