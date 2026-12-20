@@ -872,8 +872,12 @@ class SessionView extends WatchUi.View {
         if (left < 0) { left = 0; }
         var top = topY(dc);
         var y = top + Ui.status(dc, top, null) + gap;
-        var e = Core.entryAt(s, s["pos"]);
-        var si = Core.setIndex(s, s["pos"]);
+        // The set the hold is for, where it is now (Core.holdAt, as logHold finds it): a set the phone
+        // added before it must not lend this screen its name or its weight. Else the set up now.
+        var at = Actions.held4();
+        var pos = at != null ? at[0] : s["pos"];
+        var e = Core.entryAt(s, pos);
+        var si = at != null ? at[1] : Core.setIndex(s, pos);
         var name = e == null ? "" : Core.strOf(e["name"]);
         var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY], y, 1);
         y += Ui.drawLines(dc, y, tl[0], tl[1], Graphics.COLOR_WHITE);

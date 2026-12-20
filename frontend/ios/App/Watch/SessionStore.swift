@@ -559,7 +559,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 let s = e.sets[si]
                 let (weight, reps) = s.activeNumbers
                 let added = weight ?? 0
-                let numbers: String = e.isTimed ? (SetLine.hold(sec: s.sec ?? 0, w: weight, unit: e.weightUnit(w.unit)) ?? "0 s")
+                // A hold running logs the set page's weight (the crown may have moved it), not the row's:
+                // the complication says that one. Both are published, so onChange(of: widgetState) sees it change.
+                let holdW = holdEndsAt != nil ? self.weight : weight
+                let numbers: String = e.isTimed ? (SetLine.hold(sec: s.sec ?? 0, w: holdW, unit: e.weightUnit(w.unit)) ?? "0 s")
                     : e.isCardio ? ""
                     : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
                     : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"
