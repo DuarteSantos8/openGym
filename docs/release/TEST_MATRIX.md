@@ -99,6 +99,42 @@ The records above describe the revision through `215517a64`. Three later merges 
 
 Windows web acceptance passed on the same commit (run 50617580510), and the Pages, Docker and GitLab mirror workflows were skipped. Files with Coach in their path fell from 153 to 19, 44 of them test files, and `api/coach` no longer exists. The gap-closure test files are still on `main`. No local suite was rerun for the records-only change that added this section. The `Tests` run for `439301272` (run 50623146550, the #325 merge) also succeeded, but it executed no suite: #325 changed five documentation files, so every test job was skipped and the run produced no artifact. The code on `main` is the code run 50617580475 tested.
 
+## Shared-data guarantees follow-up
+
+The release records describe guarantees the code was not keeping. Six of the seven
+findings on the documentation refresh were about that: a scoped token received more
+than its categories said, a read that was never written down, an account deleted
+while its records stayed, entries past their age still readable, a directory mode
+the server did not enforce, and a mistyped setting that turned "keep a year" into
+"keep everything". The seventh was that this change carried no record of its own.
+
+The code now keeps what the records promise, and the records say what the code
+does. All of the following exited 0:
+
+- API `npm test`: 1,287 passed in 139 files, zero failed and zero skipped. The
+  new cases are in `api/test/tokens.test.js` (the display settings ride along
+  with any readable category, and only with one), `api/test/server-tokens.test.js`
+  (a read that the sharing log could not take is tried again, not skipped for the
+  day), `api/test/server-account-delete.test.js` (every removal is attempted and
+  the caller is told what is left) and `api/test/trainers-core.test.js` (the age
+  is applied on a read, the directory mode is reported when it is not the one the
+  server would create, and a mistyped `SHARE_LOG_DAYS` falls back to 365 days).
+  Each of them fails against the head the change was written for.
+- API `node --check server.js && node --check tokens.js && node --check
+  share-log.js`: clean.
+- Root `node --test scripts/build-capabilities.test.mjs scripts/main-guard.test.mjs`:
+  15 passed.
+- `node scripts/build-api-docs.mjs --check`: `website/api.html` in sync, 157
+  endpoints and 40 schemas.
+
+The inventory's line references were recomputed with the code they point at, and
+the API reference's own checks (`api/test/endpoint-inventory.test.js` and
+`api/test/endpoint-callers.test.js`) pass against them.
+
+Not run for this change, because no frontend, MCP, Worker or Supabase code
+changed: the frontend unit suite, the browser journeys, the MCP suite and the
+hosted checks. No hosted verification is claimed here.
+
 ## Final package sweep
 
 Final code through [184ea14ab](https://github.com/sorensadrgit-art/openGym/commit/184ea14ab) on Windows Node 24.23.0, with process-local Git `sh`. Documentation-only follow-up excluded. All of the following exited 0:

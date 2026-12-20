@@ -105,6 +105,46 @@ test('removes the account and everything attached to it, and ends the session', 
   assert.equal(h.stackFrames(), 0, `no stack traces:\n${h.log}`);
 });
 
+test('a removal that fails does not stop the others, and the caller is told what is left', async t => {
+  const h = await startServer(t);
+  // The roles file is a directory, so the grants cannot be written and the store throws.
+  const org = path.join(h.dataDir, 'org.json');
+  fs.rmSync(org, { recursive: true, force: true });
+  fs.mkdirSync(org);
+  // The member has a sharing log of their own.
+  fs.mkdirSync(path.join(h.dataDir, 'share'), { recursive: true });
+  const share = path.join(h.dataDir, 'share', `${USER}.json`);
+  fs.writeFileSync(share, JSON.stringify({ v: 1, log: [{ id: 'l_1', at: Date.now(), ev: 'access' }], inbox: [], undo: [] }));
+
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.ok, true, 'the account itself is gone');
+  assert.equal(res.body.complete, false, 'but the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their grants, consents and roles'), JSON.stringify(res.body.left));
+  // The sharing log went anyway: one failure does not skip the others.
+  assert.equal(fs.existsSync(share), false, 'their sharing log is gone');
+  // And the rest of the clean-up ran too.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${USER}.json`)), false, 'their Coach record is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+test('a sharing log that will not go is named in the answer, and the rest still goes', async t => {
+  const h = await startServer(t);
+  // The log’s own path is a directory, so it cannot be unlinked.
+  fs.mkdirSync(path.join(h.dataDir, 'share', `${USER}.json`), { recursive: true });
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their sharing log'), JSON.stringify(res.body.left));
+  // The other removals are not held up by it.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${USER}.json`)), false, 'their Coach record is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
 test('needs the account name typed back', async t => {
   const h = await startServer(t);
   // Checked before the proof: a wrong name costs no password check, even with the right one.

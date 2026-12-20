@@ -698,7 +698,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">The account and everything of theirs is gone.<span class="r-sig"><a href="#schema-Ok">Ok</a> &middot; sets <code>Set-Cookie</code></span></span>
+    <span class="p-desc">The account and everything of theirs is gone. When a removal could not be finished (a file on the host that will not go), the answer says so: <code>complete</code> is false and <code>left</code> names what is still there. Every removal is attempted, and the one that failed is reported in the server's log.<span class="r-sig">object &middot; sets <code>Set-Cookie</code></span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
@@ -6148,7 +6148,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">The account and everything of theirs is gone.<span class="r-sig">{ ok: always true, id: string }</span></span>
+    <span class="p-desc">The account and everything of theirs is gone. When a removal could not be finished (a file on the host that will not go), the answer says so: <code>complete</code> is false and <code>left</code> names what is still there. Every removal is attempted, and the one that failed is reported in the server's log.<span class="r-sig">{ ok: always true, id: string, complete: boolean, left: string[] }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>

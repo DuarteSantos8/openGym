@@ -9,7 +9,7 @@ import path from 'node:path';
 import { cleanScopes, leadScopes, sharesNothing, TRAINER_DEFAULTS, CATEGORY_IDS } from '../trainers/scopes.js';
 import { currentConsent, consentCurrent, consentRecord, CONSENT_KINDS } from '../consent.js';
 import { createOrgStore, makeCode, normalizeCode, OrgError } from '../trainers/org-store.js';
-import { createShareLog } from '../share-log.js';
+import { createShareLog, shareLogDays, SHARE_LOG_DAYS_DEFAULT } from '../share-log.js';
 import { parseRoleMap, rolesFromGroups } from '../role-claims.js';
 import { cleanOrigin, originFor } from '../origin.js';
 import { createBudgets, BUDGETS } from '../budgets.js';
@@ -204,6 +204,62 @@ test('share log: append only, looks folded per day, newest first, retention, ano
   assert.equal(fs.existsSync(path.join(dir, 'm.json')), false);
   assert.equal(log.all('m').length, 0);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('share log: what is past its age is gone on a read too, not only on a write', () => {
+  const dir = tmp();
+  let t = Date.parse('2026-11-05T10:00:00Z');
+  const log = createShareLog({ dir, now: () => t, keepDays: 30 });
+  log.append('m', { ev: 'grant.create', actor: { kind: 'self', id: 'm', name: 'Lea' } });
+  log.addUndo('m', { what: 'a plan of Marco’s' });
+  // Forty days later, with nothing written since: both are past their age.
+  t += 40 * 86400000;
+  assert.deepEqual(log.list('m').log, [], 'the reader does not get an entry past its age');
+  assert.deepEqual(log.all('m'), [], 'the export does not get it either');
+  assert.deepEqual(log.undos('m'), [], 'the undo material goes as well');
+  // And they are gone from the disk, not only hidden from the reader.
+  const onDisk = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8'));
+  assert.deepEqual(onDisk.log, [], 'the file lost the entry too');
+  assert.deepEqual(onDisk.undo, [], 'and the undo material');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('share log: the directory the server creates is 0700; one that was already there keeps its mode and is said out loud', t => {
+  const checkPrivate = privateFileCheck(t);
+  const root = tmp();
+  // The directory the server makes: 0700, so only the person running the server reads the logs.
+  const made = path.join(root, 'share');
+  const said = [];
+  const log = createShareLog({ dir: made, warn: m => said.push(m) });
+  log.append('m', { ev: 'grant.create' });
+  if (process.platform !== 'win32') assert.equal(fs.statSync(made).mode & 0o777, 0o700, 'the server creates it 0700');
+  assert.deepEqual(said, [], 'nothing to say about a directory it made itself');
+  checkPrivate(path.join(made, 'm.json'));
+  // A directory that was already there keeps the mode the operator gave it (a backup of their own
+  // may need it), but the server says so, because the promise of 0700 is for the one it creates.
+  const there = path.join(root, 'there');
+  fs.mkdirSync(there);
+  fs.chmodSync(there, 0o755);
+  const said2 = [];
+  const log2 = createShareLog({ dir: there, warn: m => said2.push(m) });
+  log2.append('m', { ev: 'grant.create' });
+  if (process.platform !== 'win32') assert.equal(fs.statSync(there).mode & 0o777, 0o755, 'the mode the operator set is left alone');
+  assert.equal(said2.length, 1, JSON.stringify(said2));
+  assert.match(said2[0], /0700/);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('share log: how long it is kept, and a setting that is not a whole number of days', () => {
+  assert.equal(shareLogDays(undefined), SHARE_LOG_DAYS_DEFAULT, 'the default is a year');
+  assert.equal(shareLogDays(''), SHARE_LOG_DAYS_DEFAULT, 'and an empty setting says nothing');
+  assert.equal(shareLogDays('30'), 30, 'a number of days is taken');
+  assert.equal(shareLogDays('0'), 0, '0 is a deliberate choice: keep it all');
+  const said = [];
+  assert.equal(shareLogDays('abc', m => said.push(m)), SHARE_LOG_DAYS_DEFAULT, 'a mistyped setting falls back to the default');
+  assert.equal(shareLogDays('-1', m => said.push(m)), SHARE_LOG_DAYS_DEFAULT, 'and so does a negative one');
+  assert.equal(shareLogDays('30.5', m => said.push(m)), SHARE_LOG_DAYS_DEFAULT, 'and a fraction of a day');
+  assert.equal(said.length, 3, JSON.stringify(said));
+  assert.match(said[0], new RegExp(String(SHARE_LOG_DAYS_DEFAULT)));
 });
 
 test('origin: one shape for trainer and library copies, cleaned', () => {
