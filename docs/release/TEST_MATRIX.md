@@ -33,8 +33,8 @@ These are selected projects and files, not the exhaustive Playwright matrix. No 
 
 ## Defensive and public checks
 
-- Reference: [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). Review of specific controls, not certification. Cross-profile reads: `api/permissions.js:34-102`, `api/server.js:2998-3033` and `mcp/test/http.e2e.test.js` bind authorized operations to profile and scope. Check local avatar, passkey and session boundaries with `api/test/server-{avatar,passkeys,config-session}.test.js`. Retest issued grants and delegated access in isolated staging.
-- Untrusted requests: `api/server.js:1003-1027,3617-3665`, `web/nginx.conf.template:44-48,90-91` enforce size boundaries (5 MiB API, 1 MiB MCP at nginx); configured origin policy with public discovery exceptions. `api/test/server-cors.test.js`, `api/test/rate-limit.test.js`. Worker forwards credentials, preserves stricter response headers and defaults missing proxy caching to no-store. Actual upstream configuration not verified.
+- Reference: [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/). Review of specific controls, not certification. Cross-profile reads: `api/permissions.js:34-168`, `api/server.js:1313-1331,3038-3049` and `mcp/test/http.e2e.test.js` bind authorized operations to profile and scope. Check local avatar, passkey and session boundaries with `api/test/server-{avatar,passkeys,config-session}.test.js`. Retest issued grants and delegated access in isolated staging.
+- Untrusted requests: `api/server.js:155,994-1022,3651-3653,3690-3694`, `web/nginx.conf.template:44-48,90-91` enforce size boundaries (5 MiB API, 1 MiB MCP at nginx); configured origin policy with public discovery exceptions. `api/test/server-cors.test.js`, `api/test/rate-limit.test.js`. Worker forwards credentials, preserves stricter response headers and defaults missing proxy caching to no-store. Actual upstream configuration not verified.
 - Secret hygiene: tracked-file API scanner plus filename-only Git pattern checks for provider keys, private-key markers and token shapes. A narrower `git log -G` of HEAD ancestry matched only `api/test/no-secrets.test.js` (the scanner fixture). Not an entropy scan of all refs, provider dashboards or logs. Historical metadata remains an owner issue.
 - Read-only HTTPS GET on `ironvane.sorensadr.com` and `ironvane-staging.sorensadr.workers.dev` for `/`, `/robots.txt`, `/api/health`, `/mcp/health`: all eight 200, trusted TLS 1.3. Both reported writable API, MCP 0.3.0 production vs 0.4.0 staging, no-store health, CSP and DENY framing on HTML. HSTS 86400 with subdomains observed on staging, absent on sampled production responses; compare actual version and edge rules. Both robots responses included managed content signals. No noindex header on staging root at observation. Neither hostname demonstrates candidate deployment.
 
@@ -138,6 +138,73 @@ the API reference's own checks (`api/test/endpoint-inventory.test.js` and
 Not run for this change, because no frontend, MCP, Worker or Supabase code
 changed: the frontend unit suite, the browser journeys, the MCP suite and the
 hosted checks. No hosted verification is claimed here.
+
+## Incomplete-deletion follow-up
+
+Two writers fixed the same review findings on this branch. `3f8f15360` fixed four:
+the hosted provider's delete (`POST /api/oidc/delete-profile`) answered a clean
+deletion although `removeAccount` returned what it could not remove; a sharing-log
+read failed when the pruned file could not be written; a connection file that would
+not go was a quiet skip; and the directory mode was announced as broken on Windows,
+which has no POSIX modes. The commits after it keep those fixes as written and add
+what they left open. Auditing the rest of `removeAccount` for the same class found
+four more swallowers: the token activity log, the integrations delivery queue, the
+shared library's files, and the account record itself (`saveDb`). The directory-mode
+test still expected, on Windows, a warning the server no longer gives. And the app
+still said goodbye either way.
+
+Every fix added here was written test-first, and the recorded failure before each is
+named:
+
+- `api/test/integrations.test.js` — "deleting a profile says what stayed when its connections or its queue will not go, and tries both": "Missing expected exception", then 22 passed with the case for the connection file itself beside it.
+- `api/test/token-activity.test.js` — "remove: a log that will not go is thrown, not swallowed": then 14 passed.
+- `api/test/server-library.test.js` — "account deletion names a shared file that will not go, and the rest still goes": then 11 passed.
+- `api/test/server-account-delete.test.js` — "connections that will not go are named in the answer, and the rest still goes", and "a record that cannot be written is named in the answer, not thrown away": the second got 500, then 200 with `complete: false`; 17 passed.
+- `api/test/server-oidc.test.js` — "hosted deletion names what could not be removed instead of reporting a clean one": `complete` was undefined, then 38 passed with the other case beside it. This one also pins the audit event.
+- `api/test/trainers-core.test.js` — the directory-mode test's second half expected one warning on every platform: `0 !== 1` on this Windows host, then 15 passed with the expectation following the platform (one warning on POSIX, silence on Windows).
+
+The app says so instead of a clean goodbye. `frontend/src/lib/incomplete-delete.js` turns
+the server's names into a sentence; the self-delete sheet (`DeleteAccount.jsx`) and the
+hosted account view (`views/cloud/Account.jsx`) show it in a `role="alert"` block and wait
+for the person to close it; the administrator's drill-down (`views/Admin.jsx`) does the
+same for `POST /api/admin/user/delete`, which used to toast "Account deleted" and close
+over files that stayed. New frontend tests: `incomplete-delete.test.js` (5),
+`Admin.delete-incomplete.test.jsx` (3, red first), and one each in `DeleteAccount.test.jsx`,
+`useStore.account-delete.test.jsx` and `Account.test.jsx`.
+
+The contract follows the code: `api/openapi.yaml` documents `complete` and `left` for the
+hosted delete, `docs/api/endpoints.json` and `docs/api/FRONTEND-INTEGRATION-CONTRACT.md`
+were recomputed (221 references), and `website/api.html` was regenerated. Line references
+in this matrix and in [DATA_INVENTORY](DATA_INVENTORY.md) were re-pinned to the files as
+they are now, because several had drifted from the code they named.
+
+Windows Node 24.23.0, all exit 0:
+
+| Suite | Command | Result |
+|---|---|---|
+| API | `api`: `npm test` | 1,296 passed in 139 files, zero failed, zero skipped |
+| Frontend | `frontend`: `npx --no-install vitest run --maxWorkers=8` | 12,008 passed in 1,044 files |
+| MCP | `mcp`: `npm test -- --maxWorkers=8` | 277 passed in 17 files; `npm run check:node-loadable` passed |
+| Build and budget | `frontend`: `npm run build`, `node scripts/check-bundle-budget.mjs dist` | built; first load 5 files, script 824.0 kB, styles 56.2 kB (gzipped) |
+| Safari syntax | `frontend`: `npx --no-install vitest run scripts/check-bundle-syntax.test.mjs --maxWorkers=8` | 8 passed |
+| Worker | `node --test cloudflare/ironvane-preview/worker.test.mjs cloudflare/worker.test.mjs` | 25 passed |
+| Root checks | `node --test scripts/main-guard.test.mjs scripts/build-capabilities.test.mjs` | 16 passed |
+| Generated records | `node scripts/build-capabilities.mjs --check`, `node scripts/build-api-docs.mjs --check` | both in sync (157 endpoints, 40 schemas) |
+| Secret hygiene | `api`: `node --test test/no-secrets.test.js` | 2 passed |
+| Cloud browser | `frontend`: `npx --no-install playwright test --project=cloud-chromium --project=cloud-iphone-webkit` (`E2E_TEXT_ONLY=1`, `E2E_PORT_OFFSET=21000`) | 32 passed, no failures or skips |
+
+The API row was rerun on the integrated head. The other rows were run on the tree just
+before `3f8f15360` was merged into the branch, whose `frontend/`, `mcp/`, root,
+`cloudflare/` and `supabase/` files are identical to this head's: the integration
+touched three API source files, three API test files and the two release records.
+
+The frontend total moves 11,997 → 12,008 in 1,042 → 1,044 files against the `main` run
+50617580475: two new files and three tests added to existing ones. The diff was also read
+for personal paths, addresses and key shapes; the only matches are `example.com` test
+fixtures and a public hostname that was already in this file.
+
+Not rerun for this follow-up: the guest browser journeys, the offline Supabase suite
+(72), and every hosted, device and provider check. No hosted verification is claimed here.
 
 ## Final package sweep
 
