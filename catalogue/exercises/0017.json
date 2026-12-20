@@ -1,6 +1,6 @@
 {
   "id": "0017",
-  "name": "assisted pull-up",
+  "name": "assisted pull-up (kneeling)",
   "bodyPart": "back",
   "equipment": "leverage machine",
   "machineKind": "assisted-pullup",
@@ -10,11 +10,11 @@
     "forearms"
   ],
   "category": "strength",
-  "description": "A pull-up on an assisted machine that takes some of your weight, so you can build up to full pull-ups.",
+  "description": "A kneeling pull-up on an assisted machine that takes some of your weight, so you can build up to full pull-ups.",
   "instructions": [
     "Adjust the machine to your desired weight and height settings.",
     "Grasp the handles with an overhand grip, slightly wider than shoulder-width apart.",
-    "Hang with your arms fully extended and your feet off the ground.",
+    "Place your knees on the pad and hang with your arms fully extended.",
     "Engage your back muscles and pull your body up towards the handles, keeping your elbows close to your body.",
     "Continue pulling until your chin is above the handles.",
     "Pause for a moment at the top, then slowly lower your body back down to the starting position.",

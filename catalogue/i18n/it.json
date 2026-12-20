@@ -53879,17 +53879,17 @@
     "description": "Una torsione da seduto con palla medica, da un lato all’altro, che allena obliqui e addominali mantenendo il busto inclinato all’indietro."
   },
   "0015": {
-    "name": "trazioni parallele a presa stretta assistite",
+    "name": "trazioni parallele a presa stretta assistite (in ginocchio)",
     "instructions": [
       "Regola la macchina in base al peso e all'altezza desiderati.",
       "Posiziona le mani sulle barre parallele con una presa salda, i palmi rivolti l'uno verso l'altro.",
-      "Appenditi alle sbarre con le braccia completamente distese e i piedi sollevati da terra.",
+      "Appoggia le ginocchia sul cuscinetto e appenditi alle sbarre con le braccia completamente distese.",
       "Coinvolgi i muscoli della schiena e solleva il corpo verso le sbarre, mantenendo i gomiti vicini al corpo.",
       "Continua a tirare finché il mento non è sopra le sbarre.",
       "Fai una pausa per un momento in alto, quindi abbassa lentamente il corpo fino alla posizione di partenza.",
       "Ripeti per il numero di ripetizioni desiderato."
     ],
-    "description": "Una trazione assistita alla macchina su sbarra parallela con presa stretta e neutra. Sviluppa dorsali e bicipiti usando meno peso corporeo."
+    "description": "Una trazione assistita alla macchina eseguita in ginocchio su sbarra parallela con presa stretta e neutra. Sviluppa dorsali e bicipiti usando meno peso corporeo."
   },
   "0016": {
     "name": "hamstring prono assistito",
@@ -53903,17 +53903,17 @@
     "description": "Da sdraiato a pancia in giù, piega le gambe verso i glutei contro una resistenza assistita. Allena i muscoli posteriori della coscia."
   },
   "0017": {
-    "name": "trazioni assistite",
+    "name": "trazioni assistite (in ginocchio)",
     "instructions": [
       "Regola la macchina in base alle impostazioni di peso e altezza desiderate.",
       "Afferra le maniglie con una presa prona, leggermente più larga della larghezza delle spalle.",
-      "Appenditi con le braccia completamente distese e i piedi sollevati da terra.",
+      "Appoggia le ginocchia sul cuscinetto e appenditi con le braccia completamente distese.",
       "Coinvolgi i muscoli della schiena e solleva il corpo verso le maniglie, mantenendo i gomiti vicini al corpo.",
       "Continua a tirare finché il mento non è sopra le maniglie.",
       "Fai una pausa per un momento in alto, quindi abbassa lentamente il corpo fino alla posizione di partenza.",
       "Ripeti per il numero di ripetizioni desiderato."
     ],
-    "description": "Una trazione alla macchina assistita, che sostiene parte del peso corporeo per aiutarti a prepararti alle trazioni complete."
+    "description": "Una trazione in ginocchio alla macchina assistita, che sostiene parte del peso corporeo per aiutarti a prepararti alle trazioni complete."
   },
   "0018": {
     "name": "estensioni tricipiti in piedi assistite (con asciugamano)",

@@ -39,6 +39,9 @@ const MAPS = {
   'Floor Press (Dumbbell)': '3668',
   Clamshell: '2461',
   'Single Leg Romanian Deadlift (Dumbbell)': '1757',
+  'Assisted Pull-Up': '0017',
+  'Pull Up (Assisted)': '0017',
+  'Assisted Parallel Close Grip Pull-Up': '0015',
 }
 
 describe('foreign exercise names resolve to the catalogue', () => {

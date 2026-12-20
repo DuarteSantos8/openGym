@@ -18818,11 +18818,11 @@
     ]
   },
   "0015": {
-    "name": "segített szűk fogású párhuzamos húzódzkodás",
+    "name": "segített szűk fogású párhuzamos húzódzkodás (térdelve)",
     "instructions": [
       "Állítsd be a gépen a kívánt súlyt és magasságot.",
       "Tedd a kezeidet a párhuzamos korlátokra szűk fogással, a tenyered egymással szemben nézzen.",
-      "Lógj a rudakon úgy, hogy a karjaid teljesen nyújtva legyenek, a lábaid pedig ne érjék a talajt.",
+      "Térdelj a párnára, és lógj a rudakon teljesen nyújtott karral.",
       "Feszítsd meg a hátizmaidat, és húzd fel magad a rudak felé, közben tartsd a könyöködet közel a törzsedhez.",
       "Húzd magad, amíg az állad a rudak fölé nem kerül.",
       "Tarts egy rövid szünetet a mozdulat tetején, majd lassan engedd vissza a tested a kiindulási helyzetbe.",
@@ -18840,11 +18840,11 @@
     ]
   },
   "0017": {
-    "name": "segített húzódzkodás",
+    "name": "segített húzódzkodás (térdelve)",
     "instructions": [
       "Állítsd be a gépen a kívánt súlyt és magasságot.",
       "Fogd meg a fogantyúkat felülmarkolással, kicsivel vállszélességnél szélesebben.",
-      "Lógj úgy, hogy a karjaid teljesen nyújtva legyenek, a lábaid pedig ne érjék a talajt.",
+      "Térdelj a párnára, és lógj teljesen nyújtott karral.",
       "Feszítsd meg a hátizmaidat, és húzd fel magad a fogantyúk felé, közben tartsd a könyöködet közel a törzsedhez.",
       "Húzd magad, amíg az állad a fogantyúk fölé nem kerül.",
       "Tarts egy rövid szünetet a mozdulat tetején, majd lassan engedd vissza a tested a kiindulási helyzetbe.",
