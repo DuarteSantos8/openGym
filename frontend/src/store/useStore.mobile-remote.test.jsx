@@ -594,6 +594,32 @@ describe('the server\'s config, when the phone pairs with another server', () =>
     expect(useStore.getState().sync.server).toBe(OTHER)
     expect(useStore.getState().config?.vitals).toBeFalsy()
   })
+
+  it('is not an older answer of the same server that came back after a newer one', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    let hold = null
+    h.server = (path, method, init) => (path === '/api/config' ? (hold || json(200, { invite_only: false, vitals: true })) : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    let answer
+    hold = new Promise(r => { answer = r })
+    const asked = useStore.getState().refreshConfig()   // this one's answer is slow to come back
+    hold = null
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => (path === '/api/config' ? json(200, { invite_only: false, vitals: true }) : home.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? srv.handle(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    await useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))
+    expect(useStore.getState().config?.vitals).toBe(true)
+    answer(json(200, { invite_only: false }))   // the first answer, from before the server turned vitals on
+    await asked
+    expect(useStore.getState().config?.vitals).toBe(true)
+  })
 })
 
 describe('remote-mode boot and the durable file mirror', () => {

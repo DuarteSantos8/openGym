@@ -414,6 +414,7 @@ export const useStore = create((set, get) => {
   let pushAgain = false    // a push asked for while one was in flight — run once more after it
   let pulling = null       // the GET in flight, so two resume signals make one request
   let configFetch = null   // the /api/config in flight, so two callers make one request
+  let configAsk = 0        // which /api/config request is the latest: only its answer is taken
   let pushPending = false  // a change made before boot's pull — pushed once boot is through
   let forceNext = false    // the next push replaces the server copy outright (reset)
   // A backup import's replace: pushed against the revision the import's check read (importRead),
@@ -1871,14 +1872,17 @@ export const useStore = create((set, get) => {
     async refreshConfig() {
       if (configFetch) return configFetch
       const base = pairedBase
+      // A later request (the same server asked again after the phone paired elsewhere and back)
+      // has the newer answer: an older one that comes back after it is dropped.
+      const ask = ++configAsk
       configFetch = (async () => {
         try {
           const c = await api('/api/config')
-          if (pairedBase !== base) return null   // asked of a server the phone has since left
+          if (pairedBase !== base || ask !== configAsk) return null   // a server since left, or asked again since
           rememberDefaultLang(c); set({ config: c }); return c
         }
         catch { return null }
-        finally { if (pairedBase === base) configFetch = null }
+        finally { if (pairedBase === base && ask === configAsk) configFetch = null }
       })()
       return configFetch
     },
