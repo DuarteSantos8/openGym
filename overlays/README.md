@@ -33,6 +33,12 @@ in the PWA layer. The stack derives the matching `web/Dockerfile` script-src
 hash from the original and patched HTML. A missing or ambiguous match stops
 the replay. Run `node --test overlays/boot-csp.test.mjs` to check the policy.
 
+Capture the Coach records rule with
+`node overlays/capture.mjs training api/coach/prompts/common.md`.
+Replay checks the single records bullet and preserves surrounding Markdown.
+Review upstream changes to that bullet before recapturing it. Run
+`node --test overlays/coach-prompt.test.mjs` to verify the rule.
+
 Use `worker`, `pwa`, or `training` for the corresponding layer. Capture diffs the
 base's file against the current one, so a file that matches the base drops out of
 the layer. When the fork base is moved to a newer sync merge, the layers and

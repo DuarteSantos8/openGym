@@ -1460,5 +1460,9 @@
       "before": "59b852ec18c2452ee9d6eb9c",
       "after": "5067ba0012e92b2a9935bef6"
     }
-  ]
+  ],
+  "api/coach/prompts/common.md": {
+    "before": "- `records` — estimated one-rep maxes (Epley, from logged work sets) of their most trained lifts: `best` and `bestOn`, the best of the last 4 weeks (`recent`) and of the 8 weeks before (`before`), and `trendPct` between the two. Use it for \"am I getting stronger?\"; one session is not a trend.",
+    "after": "- `records` — estimated one-rep maxes (Epley, from logged work sets) of their most trained lifts: `best` and `bestOn`, the best of the last 4 weeks (`recent`) and of the 8 weeks before (`before`), and `trendPct` between the two. Use it for \"am I getting stronger?\"; one session is not a trend. After a break of 26 weeks or more the records start again from the comeback: `phaseSince` is the date of the first session back, and `allTimeBest` (when present) is the best ever logged. Use it to put the comeback in context, not as today's record."
+  }
 }

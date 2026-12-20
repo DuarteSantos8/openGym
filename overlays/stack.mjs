@@ -1,3 +1,4 @@
+import { coachPrompt, applyCoachPrompt } from './coach-prompt.mjs'
 import { updateBootCsp } from './boot-csp.mjs'
 import { readFileSync } from 'node:fs'
 import { applyStructural } from './structural.mjs'
@@ -10,7 +11,8 @@ export function overlayEdits(readSource) {
   for (const layer of layers) {
     for (const [path, edits] of Object.entries(readLayer(layer))) {
       try {
-        updates.set(path, applyStructural(path, updates.get(path) ?? readSource(path), edits))
+        const source = updates.get(path) ?? readSource(path)
+        updates.set(path, path === coachPrompt ? applyCoachPrompt(source, edits) : applyStructural(path, source, edits))
       } catch (error) {
         throw new Error(`${layer}: ${error.message}`)
       }

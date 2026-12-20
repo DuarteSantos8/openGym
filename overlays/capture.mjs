@@ -1,3 +1,4 @@
+import { coachPrompt, captureCoachPrompt } from './coach-prompt.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -9,6 +10,7 @@ const rootDir = fileURLToPath(new URL('..', import.meta.url))
 const forkBase = readFileSync(new URL('./fork-base', import.meta.url), 'utf8').trim()
 
 function capture(path, before, after) {
+  if (path === coachPrompt) return captureCoachPrompt(before, after)
   const root = syntax(path, before)
   const next = syntax(path, after)
   const edits = []
