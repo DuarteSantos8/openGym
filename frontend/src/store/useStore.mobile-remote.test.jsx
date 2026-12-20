@@ -17,7 +17,8 @@ import { syncFingerprint } from '../lib/sync-changes.js'
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.js: MOBILE = import.meta.env.VITE_MOBILE === '1'
   // `refuse`: file names whose writes fail, like a full disk.
-  return { files: new Map(), server: null, calls: [], refuse: new Set() }
+  // `gate`: file names whose writes wait for the promise there, like a slow disk.
+  return { files: new Map(), server: null, calls: [], refuse: new Set(), gate: new Map() }
 })
 
 vi.mock('@capacitor/filesystem', () => ({
@@ -30,6 +31,7 @@ vi.mock('@capacitor/filesystem', () => ({
       return { data: h.files.get(k) }
     },
     writeFile: async ({ path, directory, data }) => {
+      if (h.gate.has(path)) await h.gate.get(path)
       if (h.refuse.has(path)) throw new Error('No space left on device')
       h.files.set(directory + '/' + path, data)
       return { uri: 'file://' + path }
@@ -148,7 +150,7 @@ async function freshStore() {
   return useStore
 }
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.refuse.clear() })
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.refuse.clear(); h.gate.clear() })
 afterEach(async () => {
   window.dispatchEvent(new Event('pagehide'))
   await sleep(20)
@@ -404,6 +406,51 @@ describe('another account paired on a phone that still owes the first', () => {
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
     expect(ids(home.doc.workouts)).toEqual(['w1', 'w2'])
     expect(readFile('opengym-stash.json')).toEqual({})
+  })
+})
+
+// Pairing switches the address and the token the requests carry before the account changes over
+// (lib/remote.js writes the pairing file in between): nothing of the account signed in so far may
+// go to the new server in that window, under the new server's token.
+describe('a change still waiting when the phone pairs with another server', () => {
+  it('does not reach the new server while the pairing file is being written', async () => {
+    pairedPhone()
+    serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })   // in the push debounce
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const bea = { id: 'u2', name: 'bea' }
+    const other = (path, method, init) => (path === '/api/pair/redeem' ? json(200, { token: 'T2', user: bea }) : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    let open
+    h.gate.set('opengym-remote.json', new Promise(r => { open = r }))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false))
+    await sleep(20)
+    window.dispatchEvent(new Event('pagehide'))   // the app sent to the background: the waiting push is flushed
+    await sleep(20)
+    expect(srv.puts).toEqual([])
+    open()
+    h.gate.clear()
+    await pairing
+    expect(ids(srv.doc.workouts)).toEqual(['w1'])                        // nothing of andi's went to bea's server
+    expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toEqual(['w1', 'w2'])   // kept aside for him
+  })
+
+  it('a pairing that fails lets the waiting change go to the server it belongs to', async () => {
+    pairedPhone()
+    const home = serverWith(SERVER_STATE)
+    h.server = (path, method, init) => (path === '/api/pair/redeem' ? json(400, { error: 'code expired' }) : home.handle(path, method, init))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await expect(useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))).rejects.toThrow()
+    await sleep(1600)
+    expect(ids(home.doc.workouts)).toEqual(['w1', 'w2'])
   })
 })
 

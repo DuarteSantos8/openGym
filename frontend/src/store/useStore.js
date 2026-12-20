@@ -426,6 +426,10 @@ export const useStore = create((set, get) => {
   let backupTm = null      // phone: the auto-backup after workout media changed, on its debounce
   let adoptHold = false    // a sign-in's adoption has not decided yet: no pull, no push (ADOPT_KEY)
   let adopting = null      // the adoptProfile in flight
+  // A phone pairing: from the moment lib/remote.js points the requests at the new server (its
+  // address, its token) until setUser has put the hold on, what this copy holds still belongs to
+  // the account signed in so far. Nothing is pulled or pushed in between (afterConnect).
+  let pairing = false
   let rejoined = false     // the account signing in is the one this copy already belongs to (setUser)
   let pairedBase = null    // mobile build: the address of the paired server, while there is one
   let fpOf = null          // the copy the stored fingerprint was last taken of (confirmed)
@@ -468,6 +472,12 @@ export const useStore = create((set, get) => {
   const setHold = on => { adoptHold = on; if (get()?.sync) setSync({ held: on }) }
   // The question is answered: sync as usual from here.
   const releaseAdopt = () => { setHold(false); writeAdopt(null) }
+  // The pairing itself (lib/remote.js connect): held while it runs; a pairing that fails lets go,
+  // one that succeeds stays held until afterConnect's setUser takes over.
+  const holdForPairing = async pair => {
+    pairing = true
+    try { return await pair() } catch (e) { pairing = false; throw e }
+  }
   const readStoredSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null } catch { return null } }
   const storedOwed = () => { try { return localStorage.getItem(DIRTY_KEY) === '1' } catch { return false } }
 
@@ -829,6 +839,7 @@ export const useStore = create((set, get) => {
     // never ran or did not get through (no server, a pairing that failed on the way to it) runs it
     // here, question and all; one already running is left to answer.
     if (adoptHold) { if (!adopting && adoptOwed()) get().resumeAdoption(); return }
+    if (pairing) return
     if (pulling) return pulling
     const { base } = metaOf()
     if (!base || owes()) return get().pullState()
@@ -1948,7 +1959,7 @@ export const useStore = create((set, get) => {
       if (sandbox) { sandbox.owesPush = true; return }
       clearTimeout(pushTm)
       pushTm = null
-      if (adoptHold) return   // the sign-in has not decided what this copy is yet (adoptProfile)
+      if (adoptHold || pairing) return   // the sign-in has not decided what this copy is yet (adoptProfile)
       const tok = currentSession()   // before `pushing`: one for an account left behind is not waited on
       if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
       pushing = doPush(tok).finally(() => {
@@ -1964,7 +1975,7 @@ export const useStore = create((set, get) => {
     // in the debounce goes first — the server's answer is then the one that already includes it,
     // and the push itself is what catches a conflict.
     async pullState() {
-      if (adoptHold) return   // as pushState: adoptProfile reads the server itself
+      if (adoptHold || pairing) return   // as pushState: adoptProfile reads the server itself
       if (sandbox) return
       const tok = currentSession()
       if (pulling) return pulling
@@ -2170,19 +2181,20 @@ export const useStore = create((set, get) => {
     // switches this device over to that account, same as signing in on the web does — the same
     // account pairing again merges what the phone kept (adoptProfile).
     async connectToServer(url, code, ask) {
-      const user = await connect(url, code)   // throws on a bad URL/expired code — caller shows it
+      const user = await holdForPairing(() => connect(url, code))   // throws on a bad URL/expired code — caller shows it
       await get().afterConnect(user, url, ask)
     },
     // Signed in with the server's identity provider from the phone (lib/oidc-app.js): from there on
     // exactly what a pairing does.
     async connectWithProvider(url, label, ask) {
-      const user = await connectWithProvider(url, label)
+      const user = await holdForPairing(() => connectWithProvider(url, label))
       await get().afterConnect(user, url, ask)
     },
     async afterConnect(user, url, ask) {
       // The account first, the address after: a copy another account still owed is kept aside
       // for it under the server it belongs to, not the one being paired.
       get().setUser(user, { adopt: true })
+      pairing = false   // the adoption's hold is on from here
       if (keeping) { await keeping; keeping = null }
       setPairedBase(normalizeServerUrl(url))
       setSync({ server: pairedBase })
