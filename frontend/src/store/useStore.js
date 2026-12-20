@@ -357,6 +357,8 @@ export function freshState() {
   // The first workout asks once how it should look, one exercise per page or the whole list
   // (components/LayoutPick.jsx). DEF has no mark: a profile from before never gets asked.
   s.layoutAsk = true
+  // Only profiles started from nothing get the unit setup, never old saved profiles.
+  s.unitsAsk = true
   // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
   s.accent = NEW_ACCENT
   return s
@@ -389,6 +391,37 @@ function loadState() {
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
 const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
+
+// Where the first-run unit question stands (views/UnitSetup.jsx):
+//   'none'  not asked: an old profile, one with entries or settings, or one already answered.
+//           Also a signed-in one whose server can't be reached yet: it is used on the defaults
+//           and asked once the server answers, if the account is still empty then.
+//   'wait'  a signed-in profile not yet read from its own server: nothing to ask yet, and the
+//           first-run steps after it (the tour, a tapped NFC tag, a routine link) wait too.
+//   'ask'   a fresh profile, confirmed to be the account's own.
+// Logged activities count as entries here too: hasData leaves them out, but a run logged while the
+// server was out of reach means the profile is in use.
+const freshForUnits = S => S.unitsAsk === true && !hasData(S) && !S.active &&
+  !Object.keys(S.activities || {}).length &&
+  !S.unitSet && S.measureUnit == null && S.speedUnit == null
+export function unitSetupStep({ S, user, ready, sync }) {
+  if (DEMO || !ready || !freshForUnits(S)) return 'none'
+  if (!user || (!sync.held && sync.lastSynced > 0 && sync.status === 'ok')) return 'ask'
+  // Never read from it and it can't be reached: go on without the question for now.
+  if (!sync.held && !(sync.lastSynced > 0) && ['offline', 'error', 'auth'].includes(sync.status)) return 'none'
+  return 'wait'
+}
+export const needsUnitSetup = st => unitSetupStep(st) === 'ask'
+
+export function unitSetupReading({ S, user, ready, sync }) {
+  if (DEMO || !user || !freshForUnits(S)) return false
+  // Boot owns the first read even when the cached sync status is 'ok'. During sign-in the
+  // clean adoption hold is 'held'. A new account's first pull (registering) reports neither: its
+  // status stays 'ok' with nothing synced yet, so the read in flight counts too (sync.reading). A
+  // failed read clears it and changes the status, so the routes can open.
+  return !ready || (unitSetupStep({ S, user, ready, sync }) === 'wait' &&
+    (sync.status === 'pending' || sync.status === 'held' || !!sync.reading))
+}
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -515,6 +548,12 @@ export const useStore = create((set, get) => {
   // the debounce or in flight, a change made while boot was pulling, or a copy changed since the
   // revision it descends from.
   const localChanged = (S = get().S) => { const { base } = metaOf(S); return !!base && (S._ts || 0) > (base.ts || 0) }
+  // A copy with no entries whose units were chosen on it (the first-run question, or Settings):
+  // worth sending to an empty profile, which would otherwise be confirmed as synced with nothing
+  // sent. Only the choice counts, not any stamp: a copy restarted for another account carries a
+  // stamp too, and none of the account before it goes into a new one. A failed push marks it owed
+  // (doPush), so it stays unsynced until it lands.
+  const settingsToSend = S => !hasData(S) && !!S.unitSet
   // A sign-in whose question is still open (adoptHold, e.g. its GET failed) holds a copy that has
   // reached no server yet: with any data in it, it is owed, so a sign-out asks and keeps it aside
   // instead of wiping the guest's history and what was logged during the hold.
@@ -1157,7 +1196,7 @@ export const useStore = create((set, get) => {
     // the signed-out person ate: on a shared device it must not show on the next account's Home,
     // report or month story. Their token goes too; linking again is one code.
     unlinkNutrition().catch(() => {})
-    setSync({ offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })
+    setSync({ offline: false, auth: false, lastError: null, pending: false, reading: false, lastSynced: 0 })
     // On a phone the file is wiped with it, now rather than after the usual wait: a start in
     // between would open in local mode on the signed-out account's data, since that boot takes
     // the file whenever storage holds nothing.
@@ -1222,14 +1261,15 @@ export const useStore = create((set, get) => {
   const keepForPrevious = (uid, wasHeld = false) => {
     syncFromSaved()
     const S = get().S
-    if (!hasData(S) && !S.active && !pendingRefCount(S)) return
+    const owesUnitSetup = S.unitsAsk === false && !!S.unitSet && owesOwn()
+    if (!hasData(S) && !S.active && !pendingRefCount(S) && !owesUnitSetup) return
     // Still signed in (an account switch on a live session): its server has the copy, so only
     // what it owes and a running workout are kept, as before.
     // A copy still held for that account's sign-in question (an adoption another sign-in cut
     // short) is kept too, marked like stashOwed marks one, to be asked about again.
     const live = get().user?.id === uid
     const held = live && wasHeld && hasData(S)
-    if (live && !held && !(owesOwn() && hasData(S)) && !pendingRefCount(S) && !S.active) return
+    if (live && !held && !(owesOwn() && hasData(S)) && !pendingRefCount(S) && !S.active && !owesUnitSetup) return
     const server = serverBase()
     const key = stashKey(server, uid)
     let all = {}
@@ -1420,7 +1460,13 @@ export const useStore = create((set, get) => {
       }
       markOwed(false)
       if (push) { if (rev != null) writeSync(rev, 0); forceNext = true; await get().pushState() }
-      else { if (rev != null) writeSync(rev, 0); confirmed(get().S) }
+      else {
+        if (rev != null) writeSync(rev, 0)
+        // Settings made before signing in, with no entries (the first-run unit choices): the empty
+        // profile takes them now. Calling them synced first would show "synced" with nothing sent.
+        if (settingsToSend(get().S)) await get().pushState()
+        else confirmed(get().S)
+      }
       if (gone()) return STALE
       await applyStash()
       return { adopted: false, added: false }
@@ -1556,7 +1602,7 @@ export const useStore = create((set, get) => {
   const user0 = (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })()
   adoptHold = !!user0 && readAdopt()?.uid === user0.id
   syncSession = { uid: user0?.id ?? null, server: serverBase() }
-  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
+  const sync0 = { offline: false, pending: storedOwed(), reading: false, auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
   sync0.status = statusOf(sync0, user0)
 
   return {
@@ -1664,6 +1710,23 @@ export const useStore = create((set, get) => {
       let removed = false
       get().update(S => { removed = deleteEditedWorkout(S) })
       return removed
+    },
+    // The screen stays up through a sync error once shown (App.jsx), so a choice made then
+    // still lands; only a profile that is no longer fresh refuses it.
+    finishUnitSetup({ unit, measureUnit, speedUnit }) {
+      const st = get()
+      if (DEMO || !st.ready || !freshForUnits(st.S) || st.sync?.held) return
+      const prev = get().S
+      const S = clone(convertStateUnit(prev, unit))
+      const now = Math.max(Date.now(), highestStamp(prev) + 1)
+      S.unitSet = { at: now, convert: true }
+      S.measureUnit = measureUnit
+      S.speedUnit = speedUnit
+      S.unitsAsk = false
+      S._ts = stampChange(prev, S, now)
+      persist(S, true)
+      // Account switching cancels the push timer. Retain the completed setup until it syncs.
+      if (st.user && get().S !== prev) markOwed(true)
     },
     // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.js); off,
     // only the label changes. Either way the choice is stamped (`unitSet`), so a merge with a
@@ -1881,7 +1944,7 @@ export const useStore = create((set, get) => {
           localStorage.setItem('gym_owner', u.id)
           seenOwner = u.id
           persist(restartedState(get().S), false)
-          setSync({ pending: false, lastSynced: 0, lastError: null })
+          setSync({ pending: false, reading: false, lastSynced: 0, lastError: null })
           stopTimers(true)
         }
         // The mark, with the names of what this copy holds now (`pre`) — what the question is
@@ -1944,6 +2007,8 @@ export const useStore = create((set, get) => {
       if (sandbox) return
       const tok = currentSession()
       if (pulling) return pulling
+      // A read is on its way: the first-run unit question waits for it (unitSetupReading).
+      setSync({ reading: true })
       pulling = (async () => {
         try {
           if (pushTm) { clearTimeout(pushTm); pushTm = null; await get().pushState() }
@@ -1964,7 +2029,8 @@ export const useStore = create((set, get) => {
             dropSync()
             const restored = restoredStateFor(S, state, dirty)
             if (restored) { persist(restored, false, false); confirmed(get().S) }
-            else if (hasData(S)) await get().pushState()
+            // Nothing there yet: settings-only changes go too (settingsToSend).
+            else if (hasData(S) || (!state && settingsToSend(S))) await get().pushState()
             return
           }
           // No base yet — first pull on this device, or a client that just learned about
@@ -1974,7 +2040,7 @@ export const useStore = create((set, get) => {
             if (dirty && state) { mergeInto(S, state, rev); pushPending = false; await get().pushState(); return }
             const restored = restoredStateFor(S, state, false)
             if (restored) { adopt(restored, rev); confirmed(get().S) }
-            else if (hasData(S)) { writeSync(rev, 0, state?._wid); await get().pushState() }
+            else if (hasData(S) || (!state && settingsToSend(S))) { writeSync(rev, 0, state?._wid); await get().pushState() }
             else { writeSync(rev, state?._ts || 0, state?._wid); confirmed(get().S) }
             return
           }
@@ -1996,7 +2062,7 @@ export const useStore = create((set, get) => {
           pushPending = false
           await get().pushState()
         } catch (e) { if (isCurrent(tok)) failed(e) /* keep local; the poll retries */ }
-        finally { if (tok === syncSession) pulling = null }
+        finally { if (tok === syncSession) { pulling = null; setSync({ reading: false }) } }
       })()
       return pulling
     },
