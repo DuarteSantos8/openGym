@@ -475,9 +475,11 @@ export const useStore = create((set, get) => {
   // The pairing itself (lib/remote.js connect): held while it runs; a pairing that fails lets go,
   // one that succeeds stays held until afterConnect's setUser takes over. A request already out
   // for the account signed in so far (a push meeting a 409, a gzip refused, an adoption) is let
-  // go first: its retry would go to the new server. What it was sending is still owed.
+  // go first: its retry would go to the new server. What it was sending is still owed, and marked
+  // so here: once let go, the push no longer counts as owed (owesOwn) and its failure is not told.
   const holdForPairing = async pair => {
     pairing = true
+    if (pushing) markOwed(true)
     openSession()
     try { return await pair() } catch (e) { pairing = false; throw e }
   }

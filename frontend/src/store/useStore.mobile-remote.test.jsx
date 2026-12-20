@@ -490,6 +490,51 @@ describe('a change still waiting when the phone pairs with another server', () =
     expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toContain('w2')   // still kept for him
   })
 
+  // A server from before revisions: the copy has no revision to count its changes from, so only the
+  // push itself said the change was still on its way.
+  const pairWhilePushing = async ({ redeem }) => {
+    pairedPhone()
+    localStorage.removeItem('gym_sync')
+    const doc = clone(SERVER_STATE)
+    delete doc._rev
+    const home = serverWith(doc)
+    let answer
+    h.server = (path, method, init) => {
+      if (path === '/api/data' && method === 'PUT') return new Promise(r => { answer = r })
+      if (path === '/api/data' && method === 'GET') return json(200, { state: clone(home.doc) })
+      return home.handle(path, method, init)
+    }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(s => { s.workouts.push(workout('w2', '2026-09-15')) })
+    await sleep(1600)
+    expect(answer).toBeTypeOf('function')   // the push is out, its answer not back yet
+
+    const OTHER = 'https://other.example.com'
+    const srv = serverWith(SERVER_STATE)
+    const other = (path, method, init) => (path === '/api/pair/redeem' ? redeem() : srv.handle(path, method, init))
+    const prevFetch = globalThis.fetch
+    globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) =>
+      (String(url).startsWith(OTHER) ? other(String(url).slice(OTHER.length), (init.method || 'GET').toUpperCase(), init) : prevFetch(url, init)))
+    const pairing = useStore.getState().connectToServer('other.example.com', 'ABCD2345', vi.fn(async () => false)).catch(e => e)
+    await sleep(20)
+    answer(Promise.reject(new TypeError('Failed to fetch')))   // the old push does not get through
+    await pairing
+    await sleep(20)
+    return useStore
+  }
+
+  it('a change whose push was still out when another account paired is kept aside for its own', async () => {
+    await pairWhilePushing({ redeem: () => json(200, { token: 'T2', user: { id: 'u2', name: 'bea' } }) })
+    expect(ids(readFile('opengym-stash.json')?.[BASE + '|u1']?.state.workouts)).toContain('w2')
+  })
+
+  it('a change whose push was still out when a pairing failed is still owed to its own server', async () => {
+    const useStore = await pairWhilePushing({ redeem: () => json(400, { error: 'invalid code' }) })
+    expect(useStore.getState().sync.server).toBe(BASE)
+    expect(localStorage.getItem('gym_dirty')).toBe('1')
+  })
+
   it('an adoption still owed is not asked of the new server while the pairing file is being written', async () => {
     pairedPhone()
     localStorage.setItem('gym_adopt', JSON.stringify({ uid: USER.id, rejoined: true, alwaysAsk: false }))
