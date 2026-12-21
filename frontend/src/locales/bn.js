@@ -4133,7 +4133,7 @@ export default {
   "Let me pick": "আমি বেছে নেব",
   "No exercises in it yet. You can add them once it runs.": "এখনো কোনো ব্যায়াম নেই। শুরু হলে যোগ করতে পারবেন।",
   "One workout, one after the other.": "একটা ওয়ার্কআউট, একটার পর একটা।",
-  "Pick sets as you go": "চলতে চলতে সেট বেছে নিন",
+  "Pick sets as you go": "সেট ঠিক করুন ওয়ার্কআউটের সময়",
   "Preview before starting": "শুরুর আগে দেখে নিন",
   "Rest day, but no one’s stopping you.": "বিশ্রামের দিন, তবে কেউ আটকাচ্ছে না।",
   "See the exercises and weights first, then tap Start.": "আগে ব্যায়াম আর ওজন দেখুন, তারপর Start চাপুন।",
