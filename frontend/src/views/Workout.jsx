@@ -2070,10 +2070,18 @@ function ActiveWorkout() {
   // header ⋯ offers the way out too, instead of only behind Finish. Once a set is ticked it goes,
   // and Discard is the Finish sheet's again (#751).
   const nothingLogged = !editing && setsDoneActive(A) === 0
-  const discardEmpty = () => confirmSheet({
-    title: t('Discard workout?'), confirmText: t('Discard'), danger: true,
-    onConfirm: discardNow,
-  })
+  // Read again at the tap: a timed set can finish while the question is open, and then there is
+  // something to lose. The same session, still empty, or nothing happens.
+  const discardEmpty = () => {
+    const id = A.id
+    confirmSheet({
+      title: t('Discard workout?'), confirmText: t('Discard'), danger: true,
+      onConfirm: () => {
+        const now = useStore.getState().S.active
+        if (now && now.id === id && !now.editingWorkoutId && setsDoneActive(now) === 0) discardNow()
+      },
+    })
+  }
   // Which gym this session is at (#808): small in the header, one tap to switch, only with two gyms
   // or more. A saved workout being edited shows where it was done and does not switch. Switching
   // mid-session asks first, then moves the sets not done yet onto that gym's plates and dumbbells.

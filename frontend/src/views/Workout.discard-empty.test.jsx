@@ -121,6 +121,16 @@ describe('discard a workout started by accident', () => {
     expect(active()).toBeNull()
   })
 
+  it('a set finished while the question was open: Discard keeps the session', () => {
+    renderWorkout([entry(BENCH, 'main', 100), entry(ROW, 'main', 60)])
+    const item = discardItem()
+    act(() => item.click())
+    const confirm = renderTopSheet()
+    act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: s.S.active.entries.map((e, i) => (i ? e : { ...e, sets: [{ ...e.sets[0], done: true }] })) } } })))
+    act(() => confirm.querySelector('button.btn.danger').click())
+    expect(active()).not.toBeNull()
+  })
+
   it('a set ticked: not in the ⋯ any more', () => {
     renderWorkout([entry(BENCH, 'main', 100, { sets: [{ w: 100, r: 5, done: true }] }), entry(ROW, 'main', 60)])
     expect(discardItem()).toBeUndefined()
