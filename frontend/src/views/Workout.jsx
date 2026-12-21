@@ -2066,6 +2066,14 @@ function ActiveWorkout() {
     title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
     onConfirm: discardNow,
   })
+  // A session started by accident (#2070): while nothing is logged there is nothing to lose, so the
+  // header ⋯ offers the way out too, instead of only behind Finish. Once a set is ticked it goes,
+  // and Discard is the Finish sheet's again (#751).
+  const nothingLogged = !editing && setsDoneActive(A) === 0
+  const discardEmpty = () => confirmSheet({
+    title: t('Discard workout?'), confirmText: t('Discard'), danger: true,
+    onConfirm: discardNow,
+  })
   // Which gym this session is at (#808): small in the header, one tap to switch, only with two gyms
   // or more. A saved workout being edited shows where it was done and does not switch. Switching
   // mid-session asks first, then moves the sets not done yet onto that gym's plates and dumbbells.
@@ -2093,8 +2101,8 @@ function ActiveWorkout() {
   // The header ⋯, in groups: the settings you change at the gym first (their own sheet, the same
   // values as Settings), then what you do to this workout most: add an exercise, write the
   // session note, switch the layout. Adding a whole routine, renaming and keeping the session out
-  // of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws the
-  // session away: that is the Finish sheet's (#751).
+  // of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws away
+  // logged sets: that is the Finish sheet's (#751). A session with none can be discarded here (#2070).
   // Layout here stays this session's own (s.active.workoutView); the settings sheet's Layout is
   // the saved one.
   // Pause (#976, lib/workout-pause.js): the workout clock stops, and so do the rest, a hold and its
@@ -2131,7 +2139,10 @@ function ActiveWorkout() {
         gymSwitchable && { icon: 'house', label: t('Gym'), sub: gymNow ? gymLabel(gymNow) : t('Pick a gym'), onClick: openGymMenu },
         noProgSwitchable && { icon: 'chartLineSlash', label: t('Don’t count for progression'), sub: t('Every exercise in this workout'), on: sessionNoProg(A), onClick: toggleSessionNoProg },
       ] }] },
-    ],
+      nothingLogged && { items: [
+        { icon: 'trash', danger: true, label: t('Discard workout'), sub: t('Nothing logged yet'), onClick: discardEmpty },
+      ] },
+    ].filter(Boolean),
   })
   // An exercise's own rest, from its ⋯ menu: the default, no timer, or a time of its own, as on
   // its settings sheet. Like everything edited on the exercise from inside the session it is this
