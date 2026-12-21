@@ -389,7 +389,8 @@ name your DNS knows.
   length cap.
 - `data/integrations/outbox.json`: deliveries waiting or failed, and the ids of the last 45 days'
   deliveries so nothing is sent twice. Written before anything is sent, so a restart neither loses
-  nor duplicates a delivery.
+  nor duplicates a delivery. A file whose `done` or `failed` has the wrong shape keeps the
+  deliveries that can be read, and the next save writes them back.
 - `data/integrations/outbox.json.fence`: the profiles whose deletion was refused because the queue
   could not be read; their deliveries are held until the deletion is retried.
 - All three are in the documented backup archive. Without `data/secret` the encrypted parts cannot be
@@ -403,8 +404,9 @@ name your DNS knows.
 - If the queue cannot be read when a profile is deleted, the deletion is reported incomplete and
   that profile's deliveries are held back, not sent, until the deletion is retried and succeeds.
   The hold is kept in `data/integrations/outbox.json.fence`, so it survives a restart and a queue
-  restored from a backup. A delivery that was already on its way to the receiver when the profile
-  was deleted cannot be recalled.
+  restored from a backup. If that file cannot be written, the answer says so and the next save of
+  the queue writes it. A delivery that was already on its way to the receiver when the profile was
+  deleted cannot be recalled.
 
 ### The API
 

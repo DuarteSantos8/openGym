@@ -82,17 +82,22 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   }
   try {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (!d || typeof d !== 'object' || Array.isArray(d)
-      || (d.jobs !== undefined && !Array.isArray(d.jobs))
-      || (d.done !== undefined && (!d.done || typeof d.done !== 'object' || Array.isArray(d.done)))
-      || (d.failed !== undefined && !Array.isArray(d.failed))) {
-      throw new Error('malformed outbox');
-    }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('malformed outbox');
+    // Read every part on its own: a wrong `done` or `failed` must not cost the readable jobs,
+    // which the next save would otherwise write away for good.
+    const wrong = [];
+    if (d.jobs !== undefined && !Array.isArray(d.jobs)) wrong.push('jobs');
+    if (d.done !== undefined && (!d.done || typeof d.done !== 'object' || Array.isArray(d.done))) wrong.push('done');
+    if (d.failed !== undefined && !Array.isArray(d.failed)) wrong.push('failed');
     st.jobs = Array.isArray(d.jobs) ? d.jobs.filter(j => j && okKey(j.key)).slice(0, MAX_JOBS) : [];
-    st.done = d.done ?? {};
+    st.done = d.done && typeof d.done === 'object' && !Array.isArray(d.done) ? d.done : {};
     st.failed = Array.isArray(d.failed) ? d.failed.filter(j => j && okKey(j.key)).slice(-FAILED_MAX) : [];
-    if ((Array.isArray(d.jobs) && st.jobs.length !== d.jobs.length)
-      || (Array.isArray(d.failed) && st.failed.length !== d.failed.length)) {
+    const dropped = (Array.isArray(d.jobs) && st.jobs.length !== d.jobs.length)
+      || (Array.isArray(d.failed) && st.failed.length !== d.failed.length);
+    if (wrong.length) {
+      loadError = new Error('malformed outbox: ' + wrong.join(', '));
+      console.error('integrations: outbox has a wrong shape in ' + wrong.join(', '));
+    } else if (dropped) {
       loadError = new Error('outbox could not be loaded completely');
       console.error('integrations: outbox had unreadable entries');
     }
@@ -117,15 +122,17 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   }
   // Removed jobs stop running immediately, but a failed write still needs another save.
   const pendingDrops = new Set();
+  let fenceDirty = false;
   function saveFence() {
-    try { atomicWrite(fenceFile, JSON.stringify([...refusedDrops]), 0o600); }
-    catch (e) { console.error('integrations: could not save the outbox deletion fence', e.message); }
+    try { atomicWrite(fenceFile, JSON.stringify([...refusedDrops]), 0o600); fenceDirty = false; }
+    catch (e) { fenceDirty = true; console.error('integrations: could not save the outbox deletion fence', e.message); }
   }
   function save() {
     prune();
     atomicWrite(file, JSON.stringify(st), 0o600);
     pendingDrops.clear();
     loadError = null; // The only place a load failure is retired: the file it could not be read from is now replaced.
+    if (fenceDirty) saveFence(); // A hold that could not be written yet gets its next chance here.
   }
   function persist() {
     try { save(); }
@@ -230,7 +237,8 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       // incomplete. That account's deliveries are held instead, until a retry can remove them.
       if (loadError) {
         if (fresh) saveFence();
-        throw new Error('outbox unreadable: ' + loadError.message);
+        throw new Error('outbox unreadable: ' + loadError.message
+          + (fenceDirty ? '; the delivery hold could not be saved' : ''));
       }
       const jobs = st.jobs.filter(j => j.uid !== uid);
       const failed = st.failed.filter(j => j.uid !== uid);

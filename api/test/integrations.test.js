@@ -657,3 +657,44 @@ test('the delivery hold survives a restart, even when the queue file is replaced
   assert.deepEqual(sent, [], 'the hold is read back from disk');
   assert.deepEqual(fenceOf(file), ['u1']);
 });
+
+test('a wrong shape in one part of the queue file does not cost the readable jobs', t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  const mine = dueJob('webhook:u1:c1:workout.finished:w1');
+  fs.writeFileSync(file, JSON.stringify({ jobs: [mine], done: [], failed: {} }));
+  const ob = createOutbox({ file, deliver: async () => ({ ok: true }) });
+  assert.throws(() => ob.dropUser('u1'), /outbox unreadable/, 'the wrong shape is still a load failure');
+  assert.deepEqual(ob.snapshot().jobs.map(j => j.key), [mine.key], 'the readable job is kept');
+
+  // The next unrelated save must not write the readable job away.
+  ob.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(saved.jobs.map(j => j.uid), ['u1', 'u4'], 'the readable job survived the save');
+});
+
+test('a delivery hold that could not be written is reported, held in memory, and retried on the next save', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({
+    jobs: [dueJob('webhook:u1:c1:workout.finished:w1'), { ...job('webhook:u1:c1:workout.finished:w2'), key: '' }],
+    done: {}, failed: [],
+  }));
+  // A directory where the fence file belongs: the hold cannot be made durable.
+  fs.mkdirSync(file + '.fence');
+  const sent = [];
+  const ob = createOutbox({ file, deliver: async j => { sent.push(j.key); return { ok: true }; } });
+  assert.throws(() => ob.dropUser('u1'), /the delivery hold could not be saved/);
+  await ob.run();
+  assert.deepEqual(sent, [], 'the account is still held in this process');
+
+  // The obstruction goes: the next save of the queue writes the hold.
+  fs.rmSync(file + '.fence', { recursive: true, force: true });
+  ob.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  assert.deepEqual(fenceOf(file), ['u1'], 'the hold is written by the next save');
+  const restarted = createOutbox({ file, deliver: async j => { sent.push(j.key); return { ok: true }; } });
+  await restarted.run();
+  assert.deepEqual(sent, ['webhook:u4:c4:workout.finished:other'], 'a restart still holds the refused account');
+});
