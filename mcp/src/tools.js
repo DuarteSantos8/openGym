@@ -38,7 +38,8 @@ import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurement
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
-import { countedS, countedPrs } from '../../frontend/src/lib/counted-log.js'
+import { countedWorkouts, countedPrs } from '../../frontend/src/lib/counted-log.js'
+import { hasCompletedWork } from '../../frontend/src/lib/workout-model.ts'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -135,6 +136,10 @@ function rangeOf(best, formula) {
   if (!range) return { low: best.est, high: best.est }
   return { low: Math.min(range.low, best.est), high: Math.max(range.high, best.est) }
 }
+
+// The log records are read from (#2138): every entry kept out of progression left out, a deload
+// routine's too. Stats still counts a deload as training (counted-log.js countedS); a record it is not.
+const recordsView = S => ({ ...S, workouts: countedWorkouts(S.workouts) })
 
 function prTable(S, formula) {
   const byId = new Map()
@@ -665,21 +670,21 @@ export const estimate1rm = {
         const ex = exerciseOf(exercise_id, S)
         // Records read the log Stats reads (counted-log.js, #2138): a session kept out of
         // progression sets none, here as in the app.
-        const C = countedS(S)
+        const C = recordsView(S)
         const best = best1RM(C, exercise_id, f)
         const series = e1rmSeries(C, exercise_id, f)
         // A null best has two very different causes: never trained, or trained only above the
         // rep cap. Without saying which, an exercise logged for years at 15 reps reads as "no
         // records for calf raise" — a confident statement about the opposite of the truth.
         const trainedAtAll = (S.workouts || []).some(w =>
-          (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(s => s.done)))
+          (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(hasCompletedWork)))
         // exOr's miss is a placeholder named "Unknown exercise", not null. A typo'd or made-up id
         // therefore came back as "No completed sets logged for this exercise" — a statement about
         // the athlete's training, when the truth is that no such exercise exists. A deleted custom
         // is unknown to the catalogue too, but it has logged sets, so it keeps the real answer.
         const unknown = !!ex.missing && !trainedAtAll
         const countedAtAll = (C.workouts || []).some(w =>
-          (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(s => s.done)))
+          (w.entries || []).some(e => e.id === exercise_id && (e.sets || []).some(hasCompletedWork)))
         // w/r (not weight/reps) matches pr_table and entry-view — every set in the API surface uses the same couple.
         return {
           exercise: { id: exercise_id, name: ex.n, body_part: ex.bp || null, ...(unknown ? { unknown: true } : {}) },
@@ -700,7 +705,7 @@ export const estimate1rm = {
       return {
         formula: f,
         formula_note: t('estimate_note', { formula: f, cap: REP_CAP }),
-        pr_table: prTable(countedS(S), f)
+        pr_table: prTable(recordsView(S), f)
       }
     })
   }
