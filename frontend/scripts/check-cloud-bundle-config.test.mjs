@@ -39,6 +39,10 @@ describe('the Cloud build’s public configuration', () => {
   it('emits the public project config, never the server-only key canaries', () => {
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(0)
+      // Cloud ships the same dependency notice as the default build; check the actual bytes.
+      expect(readFileSync(join(out, 'pulsoicon-core-license.txt')).equals(
+        readFileSync(join(frontend, 'node_modules/pulsoicon-core/LICENSE')),
+      )).toBe(true)
       const js = readdirSync(out, { recursive: true }).filter(file => file.endsWith('.js'))
         .map(file => readFileSync(join(out, file), 'utf8')).join('\n')
       expect(js.includes(publishable)).toBe(true)
