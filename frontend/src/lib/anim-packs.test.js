@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 /* The animation packs on this device (lib/anim-packs.js): the per-device choice, the bridge to
    the native AnimationPacks plugin and the download a choice or a figure starts. The plugin is a
    stand-in shaped like Capacitor's: a Proxy whose `then` is a native call that never answers (#42). */
-const mocks = vi.hoisted(() => ({ MOBILE: true, available: true, ready: new Set(), calls: [], listeners: {}, downloadFails: null, base: false, info: {}, testflight: false }))
+const mocks = vi.hoisted(() => ({ MOBILE: true, available: true, ready: new Set(), calls: [], listeners: {}, downloadFails: null, downloadHook: null, base: false, info: {}, testflight: false }))
 vi.mock('./mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('@capacitor/core', () => {
   const impl = {
@@ -15,6 +15,7 @@ vi.mock('@capacitor/core', () => {
     localPath: async ({ packId }) => ({ path: '/var/packs/' + packId }),
     download: async ({ packId, wifiOnly, probe }) => {
       mocks.calls.push(['download', packId, wifiOnly, probe])
+      if (mocks.downloadHook) await mocks.downloadHook(packId)
       mocks.listeners.progress?.({ packId, fraction: 0.5 })
       if (mocks.downloadFails) throw Object.assign(new Error(mocks.downloadFails), { code: mocks.downloadFails })
       mocks.ready.add(packId)
@@ -37,7 +38,7 @@ import * as packs from './anim-packs.js'
 const phone = { shortSide: 390 }
 beforeEach(() => {
   localStorage.clear()
-  mocks.MOBILE = true; mocks.available = true; mocks.ready = new Set(); mocks.calls = []; mocks.listeners = {}; mocks.downloadFails = null; mocks.base = false; mocks.info = {}; mocks.testflight = false; mocks.offered = null
+  mocks.MOBILE = true; mocks.available = true; mocks.ready = new Set(); mocks.calls = []; mocks.listeners = {}; mocks.downloadFails = null; mocks.downloadHook = null; mocks.base = false; mocks.info = {}; mocks.testflight = false; mocks.offered = null
   packs._resetAnimPacks()
 })
 
@@ -81,19 +82,66 @@ describe('the native side', () => {
 })
 
 describe('downloads', () => {
-  it('auto on a phone fetches the 360 pack of the figure shown, over Wi-Fi only, with a probe the pack holds', async () => {
+  it('auto on a phone waits for consent, then fetches the 360 pack over Wi-Fi only with a probe the pack holds', async () => {
     await packs.refresh()
+    expect(packs.ensureWanted('female', phone)).toBeNull()
+    expect(mocks.calls).toEqual([])
+    packs.writePrefs({ offer: 'accepted' })
     expect(await packs.ensureWanted('female', phone)).toBe('ready')
     expect(mocks.calls).toEqual([['download', 'anim-360-female', true, '2476']])
     expect(packs.getState().packs['anim-360-female']).toMatchObject({ state: 'ready', progress: 1 })
   })
-  it('switching figure fetches the other figure’s pack of the same quality; one already there is left alone', async () => {
+  it('switching figure fetches the other figure’s pack and removes the old one once ready', async () => {
     mocks.ready.add('anim-720-male')
     packs.writePrefs({ choice: 720 })
     await packs.refresh()
     expect(packs.ensureWanted('male', phone)).toBeNull()
     await packs.ensureWanted('female', phone)
-    expect(mocks.calls).toEqual([['download', 'anim-720-female', true, '2476']])
+    expect(mocks.calls).toEqual([
+      ['download', 'anim-720-female', true, '2476'],
+      ['remove', 'anim-720-male'],
+    ])
+    expect(packs.getState().packs['anim-720-male'].state).toBe('none')
+    expect(packs.getState().packs['anim-720-female'].state).toBe('ready')
+  })
+  it('switching to still only or built in removes downloaded packs', async () => {
+    for (const choice of ['still', 'builtin']) {
+      mocks.calls = []
+      mocks.ready.clear()
+      mocks.ready.add('anim-360-male')
+      packs.writePrefs({ choice: 'auto' })
+      await packs.refresh()
+      packs.writePrefs({ choice })
+      expect(packs.ensureWanted('male', phone)).toBeNull()
+      await new Promise(r => setTimeout(r, 0))
+      expect(mocks.calls).toEqual([['remove', 'anim-360-male']])
+      expect(packs.installedBases()).toEqual({})
+    }
+  })
+  it('a failed or needs-wifi download keeps the previously installed pack', async () => {
+    mocks.ready.add('anim-360-male')
+    packs.writePrefs({ choice: 720 })
+    await packs.refresh()
+    for (const reason of ['needs-wifi', 'boom']) {
+      mocks.downloadFails = reason
+      expect(await packs.download('anim-720-male')).toBe(reason === 'needs-wifi' ? 'needs-wifi' : 'failed')
+      expect(mocks.calls.filter(c => c[0] === 'remove')).toEqual([])
+      expect(packs.getState().packs['anim-360-male'].state).toBe('ready')
+    }
+  })
+  it('a stale download finishing after a newer pack keeps the newer pack and removes itself', async () => {
+    let releaseStale
+    mocks.downloadHook = packId => packId === 'anim-720-male' ? new Promise(r => { releaseStale = r }) : null
+    await packs.refresh()
+    packs.writePrefs({ choice: 720, offer: 'accepted' })
+    const stale = packs.ensureWanted('male', phone)
+    packs.writePrefs({ choice: 360 })
+    expect(await packs.ensureWanted('male', phone)).toBe('ready')
+    releaseStale()
+    expect(await stale).toBe('cancelled')
+    expect(packs.getState().packs['anim-360-male'].state).toBe('ready')
+    expect(packs.getState().packs['anim-720-male'].state).toBe('none')
+    expect(mocks.calls.filter(c => c[0] === 'remove')).toEqual([['remove', 'anim-720-male']])
   })
   it('still only and built in download nothing', async () => {
     await packs.refresh()
@@ -211,16 +259,17 @@ describe('the one-time offer (Google Play)', () => {
     packs.writePrefs({ offer: null, choice: 'still' })
     expect(packs.offerFor('male', wifi, phone)).toBeNull()
   })
-  it('never on a build without packs (sideload, F-Droid) or one that names none (iOS)', async () => {
+  it('never on a build without packs (sideload, F-Droid), and asks on iOS too', async () => {
     mocks.available = false
-    packs._resetAnimPacks()
-    await packs.refresh()
-    expect(packs.offerFor('male', wifi, phone)).toBeNull()
-    mocks.available = true; mocks.offered = null
     packs._resetAnimPacks()
     await packs.refresh()
     expect(packs.needsConsent()).toBe(false)
     expect(packs.offerFor('male', wifi, phone)).toBeNull()
+    mocks.available = true; mocks.offered = null
+    packs._resetAnimPacks()
+    await packs.refresh()
+    expect(packs.needsConsent()).toBe(true)
+    expect(packs.offerFor('male', wifi, phone)).toBe('anim-360-male')
   })
   it('keeps a phone that already has a pack in step without asking', async () => {
     mocks.ready.add('anim-240-male')

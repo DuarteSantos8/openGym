@@ -11,7 +11,7 @@ import { gifSrc, figureOf } from '../lib/exercises.ts'
 import { fmtMB } from '../lib/media-limits.js'
 import { BUILTIN_PX, packId, parsePackId, wantedQuality, clipSources } from '../lib/anim-quality.js'
 import { subscribe, getState, installedBases, deviceInfo, refresh, ensureWanted, writePrefs, download, remove, downloadBytes, diagnose, offeredQualities, targetPack, ALL_PACKS, offerFor, networkInfo } from '../lib/anim-packs.js'
-import { Section, Row, Switch, Button } from './ui.jsx'
+import { Section, Row, Switch, Button, Segmented } from './ui.jsx'
 import { useUI } from '../store/useUI.js'
 import { tourState } from '../lib/tour.js'
 
@@ -38,9 +38,10 @@ export function useAnimPacksBoot() {
 }
 
 /**
- * Google Play: the one-time offer of sharper animations (anim-packs.js offerFor), once the app is
- * set up and no workout is running, on Wi-Fi with room to spare. Asked once: Later is an answer
- * too, and Settings → Workout → Animation quality is where to change it afterwards.
+ * Store apps (Google Play and App Store): the one-time offer of sharper animations (anim-packs.js
+ * offerFor), once the app is set up and no workout is running, on Wi-Fi with room to spare. Asked
+ * once: Later is an answer too, and Settings → Workout → Animation quality is where to change it
+ * afterwards.
  */
 export function useAnimOffer(ready) {
   const figure = useStore(s => figureOf(s.S))
@@ -50,7 +51,8 @@ export function useAnimOffer(ready) {
     let alive = true
     const t0 = setTimeout(async () => {
       try {
-        if ((await getChannel()) !== 'play') return
+        const ch = await getChannel()
+        if (ch !== 'play' && ch !== 'appstore') return
         const s = getState().checked ? getState() : await refresh()
         if (!s.available || !alive) return
         const id = offerFor(figure, await networkInfo())
@@ -61,34 +63,65 @@ export function useAnimOffer(ready) {
         asked.current = true
         // Asked is asked: a sheet swiped away counts as Later, Download overwrites it.
         writePrefs({ offer: 'later' })
-        useUI.getState().openSheet(close => <AnimOfferSheet id={id} close={close} />)
+        useUI.getState().openSheet(close => <AnimOfferSheet id={id} channel={ch} close={close} />)
       } catch { /* no offer then; Settings has it */ }
     }, 4000)
     return () => { alive = false; clearTimeout(t0) }
   }, [ready, figure])
 }
 
-export function AnimOfferSheet({ id, close }) {
+export function AnimOfferSheet({ id, channel = 'play', close }) {
+  const storeFigure = useStore(s => figureOf(s.S))
+  const update = useStore(s => s.update)
+  const [fig, setFigState] = useState(() => parsePackId(id)?.figure || storeFigure)
+  const setFig = f => { setFigState(f); update(s => { s.exFigure = f }) }
   const px = parsePackId(id)?.px
-  const bytes = downloadBytes(id)
-  const yes = () => { writePrefs({ offer: 'accepted' }); download(id); close() }
+  const activeId = px ? packId(px, fig) : id
+  const bytes = downloadBytes(activeId)
+  const appStore = channel === 'appstore'
+  const yes = () => { writePrefs({ offer: 'accepted' }); download(activeId); close() }
   const later = () => { writePrefs({ offer: 'later' }); close() }
   return <>
-    <h3>{t('Sharper animations?')}</h3>
-    <p className="small" style={{ marginTop: 0 }}>{t('Your exercises can move at {0} px instead of {1} px, crisp on this screen.', px, BUILTIN_PX)}</p>
-    <p className="small muted">{bytes
-      ? t('A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.', sizeText(bytes))
-      : t('A one-time download from Google Play, over Wi-Fi. It stays on this phone.')}</p>
-    <Button variant="primary" icon="download" onClick={yes}>{t('Download')}</Button>
+    <h3>{t('Crisper exercise demos')}</h3>
+    <p className="small anim-offer-lead">{t('See every movement clearly while you train. Pick your preferred figure for a one-time Wi-Fi download.')}</p>
+    <div className="anim-compare">
+      <div className="anim-compare-col">
+        <span className="anim-compare-tag">{t('Built-in')}</span>
+        <strong className="anim-compare-px">{t('{0} px', BUILTIN_PX)}</strong>
+        <span className="anim-compare-meta">{t('0 MB extra')}</span>
+      </div>
+      <div className="anim-compare-col hi">
+        <span className="anim-compare-tag">{t('Sharper')}</span>
+        <strong className="anim-compare-px">{t('{0} px', px)}</strong>
+        <span className="anim-compare-meta">{bytes ? '~' + sizeText(bytes) : (appStore ? t('App Store') : t('Google Play'))}</span>
+      </div>
+    </div>
+    <div className="anim-figure-row">
+      <span className="anim-figure-lbl">{t('Figure')}</span>
+      <Segmented
+        className="seg-inline"
+        options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
+        value={fig}
+        onChange={setFig}
+      />
+    </div>
+    <p className="small muted anim-offer-meta">{bytes
+      ? (appStore
+          ? t('~{0} · App Store · Wi-Fi only', sizeText(bytes))
+          : t('~{0} · Google Play · Wi-Fi only', sizeText(bytes)))
+      : (appStore
+          ? t('App Store · Wi-Fi only')
+          : t('Google Play · Wi-Fi only'))}</p>
+    <Button variant="primary" icon="download" onClick={yes}>{bytes ? t('Download sharper demos (~{0})', sizeText(bytes)) : t('Download sharper demos')}</Button>
     <div style={{ height: 8 }} />
-    <Button onClick={later}>{t('Later')}</Button>
-    <p className="small dim" style={{ marginBottom: 0 }}>{t('Changed your mind? Settings has it, any time.')}</p>
+    <Button onClick={later}>{t('Keep built-in demos')}</Button>
+    <p className="small dim anim-offer-foot">{t('Change figure, quality, or free up space anytime in Settings.')}</p>
   </>
 }
 
-// "Auto (360 px)", "Still only", "Built in (180 px)", "720 px".
+// "Auto (360 px)", "Still images only", "Built in (180 px)", "720 px".
 export function choiceLabel(choice, packs = getState(), figure = 'male') {
-  if (choice === 'still') return t('Still only')
+  if (choice === 'still') return t('Still images only')
   if (choice === 'builtin' || !packs.available) return t('Built in ({0} px)', BUILTIN_PX)
   if (choice === 'auto') {
     // A build that names its packs (Android) may not have the size Auto wants: the one it gets.
@@ -146,9 +179,14 @@ function PackDetails({ figure }) {
 export function AnimationQualitySheet({ close }) {
   const packs = useAnimPacks()
   const figure = useStore(s => figureOf(s.S))
+  const update = useStore(s => s.update)
   const { choice, wifiOnly } = packs.prefs
-  // A pick here is a yes to downloading on a Play build too (anim-packs.js needsConsent).
+  // A pick here is a yes to downloading on a store build too (anim-packs.js needsConsent).
   const pick = c => { writePrefs({ choice: c, offer: 'accepted' }); ensureWanted(figure) }
+  const removePack = id => {
+    if (targetPack(choice, figure, deviceInfo(), packs) === id) writePrefs({ choice: 'builtin' })
+    return remove(id)
+  }
   const retry = id => () => download(id)
   const qualities = packs.available ? offeredQualities(figure, packs) : []
   const ready = Object.entries(packs.packs).filter(([, p]) => p.state === 'ready')
@@ -159,16 +197,40 @@ export function AnimationQualitySheet({ close }) {
   // lib/anim-quality.js). "Not on this device yet" read there as a wait for nothing (#863).
   const [channel, setChannel] = useState(null)
   useEffect(() => { getChannel().then(setChannel, () => {}) }, [])
+  const ios = platformNow() === 'ios'
   return <>
     <h3 onClick={tapTitle}>{t('Animation quality')}</h3>
-    <Section footer={packs.available
-      ? t('Sharper animations download once per figure. Until they’re here you see the built-in ones, so nothing ever goes blank.')
-      : channel === 'sideload'
-        ? t('Sharper animations come only through the app stores. This APK keeps the ones built into it.')
-        : t('Sharper animations aren’t available on this device yet. The built-in ones work everywhere.')}>
-      {packs.available && <Row title={choiceLabel('auto', packs, figure)} subtitle={t('A good size for this screen.')} accessory={choice === 'auto' ? 'check' : 'none'} onClick={() => pick('auto')} />}
-      <Row title={t('Still only')} subtitle={t('No animation, just the picture. Easy on battery.')} accessory={choice === 'still' ? 'check' : 'none'} onClick={() => pick('still')} />
-      <Row title={choiceLabel('builtin', packs, figure)} accessory={choice === 'builtin' || (!packs.available && choice !== 'still') ? 'check' : 'none'} onClick={() => pick('builtin')} />
+    <div className="card anim-setup">
+      <Segmented
+        options={[{ value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
+        value={figure}
+        onChange={v => update(s => { s.exFigure = v })}
+      />
+      {ready.length > 0 && <>
+        <div className="anim-setup-sep" />
+        {ready.map(([id, p]) => {
+          const [, px, fig] = /^anim-(\d+)-(male|female)$/.exec(id) || []
+          return <div key={id} className="anim-setup-pack">
+            <div className="anim-setup-info">
+              <span className="anim-setup-title">{t('{0} px', px) + ' · ' + (fig === 'female' ? t('Female') : t('Male'))}</span>
+              <span className="small muted anim-setup-size">{p.bytes > 0 ? sizeText(p.bytes) : '…'}</span>
+            </div>
+            <Button size="sm" variant="danger" onClick={() => removePack(id)}>{t('Remove')}</Button>
+          </div>
+        })}
+        <p className="small dim anim-setup-note">{t('Switching quality or figure automatically removes unused packs.')}</p>
+      </>}
+    </div>
+    <Section title={t('Recommended')} footer={!packs.available
+      ? (channel === 'sideload'
+          ? t('Sharper animations come only through the app stores. This APK keeps the ones built into it.')
+          : t('Sharper animations aren’t available on this device yet. The built-in ones work everywhere.'))
+      : undefined}>
+      {packs.available && <Row title={choiceLabel('auto', packs, figure)} subtitle={ios ? t('Best fit for this iPhone') : t('Best fit for this phone')} accessory={choice === 'auto' ? 'check' : 'none'} onClick={() => pick('auto')} />}
+      <Row title={choiceLabel('builtin', packs, figure)} subtitle={ios ? t('Already on your iPhone') : t('Already on your phone')} accessory={choice === 'builtin' || (!packs.available && choice !== 'still') ? 'check' : 'none'} onClick={() => pick('builtin')} />
+      <Row title={t('Still images only')} subtitle={t('No motion. Saves battery and space.')} accessory={choice === 'still' ? 'check' : 'none'} onClick={() => pick('still')} />
+    </Section>
+    {packs.available && qualities.length > 0 && <Section title={t('All sizes')}>
       {qualities.map(px => {
         const id = packId(px, figure)
         const p = packs.packs[id]
@@ -176,25 +238,16 @@ export function AnimationQualitySheet({ close }) {
         return <Row key={px} title={t('{0} px', px)} subtitle={packLine(p, id)} accessory={choice === px ? 'check' : 'none'}
           onClick={failed && choice === px ? retry(id) : () => pick(px)} />
       })}
-    </Section>
-    {/* iOS pauses every animated image when Settings › Accessibility › Motion › Auto-Play Animated
-        Images is off, in apps too, and the app cannot tell. Discord 11-09: that was the whole bug. */}
-    {platformNow() === 'ios' && choice !== 'still' &&
-      <p className="small dim ios-anim-hint">{t('Animations standing still? iOS can pause them: in Settings, under Accessibility › Motion, turn on Auto-Play Animated Images.')}</p>}
+    </Section>}
     {packs.available && <Section>
       <Row icon="cloud" iconTint="var(--blue)" title={t('Download over Wi-Fi only')}>
         <Switch checked={wifiOnly} onChange={v => writePrefs({ wifiOnly: v })} />
       </Row>
     </Section>}
-    {ready.length > 0 && <Section title={t('On this device')}>
-      {ready.map(([id, p]) => {
-        const [, px, fig] = /^anim-(\d+)-(male|female)$/.exec(id) || []
-        return <Row key={id} title={t('{0} px', px) + ' · ' + (fig === 'female' ? t('Female') : t('Male'))}
-          subtitle={p.bytes > 0 ? sizeText(p.bytes) : '…'}>
-          <Button size="sm" variant="danger" onClick={() => remove(id)}>{t('Delete')}</Button>
-        </Row>
-      })}
-    </Section>}
+    {/* iOS pauses every animated image when Settings › Accessibility › Motion › Auto-Play Animated
+        Images is off, in apps too, and the app cannot tell. Discord 11-09: that was the whole bug. */}
+    {ios && choice !== 'still' &&
+      <p className="small dim ios-anim-hint">{t('Animations standing still? iOS can pause them: in Settings, under Accessibility › Motion, turn on Auto-Play Animated Images.')}</p>}
     {packs.available && (packs.testflight || details) && <PackDetails figure={figure} />}
     <Button variant="ghost" className="dim" onClick={close}>{t('Done')}</Button>
   </>

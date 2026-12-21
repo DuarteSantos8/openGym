@@ -36,6 +36,7 @@ public class AnimationPacksPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "download", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "network", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "localPath", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "info", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "diagnose", returnType: CAPPluginReturnPromise),
@@ -246,6 +247,21 @@ public class AnimationPacksPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         #endif
         call.resolve()
+    }
+
+    /// Whether now is a good time to offer a download (lib/anim-packs.js offerFor):
+    /// an unmetered network (Wi-Fi/cable) and available storage on this device in bytes.
+    @objc func network(_ call: CAPPluginCall) {
+        Task {
+            let unmetered = await AnimationPacksPlugin.onWifi()
+            var ret: [String: Any] = ["unmetered": unmetered]
+            let home = URL(fileURLWithPath: NSHomeDirectory())
+            if let vals = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey, .volumeAvailableCapacityKey]),
+               let free = vals.volumeAvailableCapacityForImportantUsage ?? vals.volumeAvailableCapacity.map({ Int64($0) }) {
+                ret["freeBytes"] = free
+            }
+            call.resolve(ret)
+        }
     }
 
     /// Whether the pack's probe file can be read through Background Assets: the test that the

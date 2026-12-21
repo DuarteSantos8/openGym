@@ -146,10 +146,19 @@ export async function refresh() {
   return state
 }
 
+async function pruneUnused(keepId) {
+  const stale = Object.entries(state.packs)
+    .filter(([id, p]) => id !== keepId && p.state === 'ready')
+    .map(([id]) => id)
+  for (const id of stale) await remove(id)
+}
+
 let progressHooked = false
+let desiredPack = null
 const downloads = new Map()
 /** Downloads a pack; resolves to 'ready' or the code it stopped with. One at a time per pack. */
 export function download(id) {
+  desiredPack = id
   if (downloads.has(id)) return downloads.get(id)
   const run = (async () => {
     const p = await packsPlugin()
@@ -165,7 +174,15 @@ export function download(id) {
     try {
       await p.Packs.download({ packId: id, wifiOnly: state.prefs.wifiOnly, probe: probeFor(id) })
       await readPack(p, id)
-      return state.packs[id]?.state === 'ready' ? 'ready' : 'failed'
+      if (state.packs[id]?.state === 'ready') {
+        if (desiredPack !== id) {
+          await remove(id)
+          return 'cancelled'
+        }
+        await pruneUnused(id)
+        return 'ready'
+      }
+      return 'failed'
     } catch (e) {
       const code = ['needs-wifi', 'unavailable', 'cancelled'].includes(e?.code) ? e.code : 'failed'
       setPack(id, { state: code === 'needs-wifi' ? 'needs-wifi' : code === 'cancelled' ? 'none' : 'failed' })
@@ -186,31 +203,42 @@ export async function remove(id) {
 
 /**
  * Starts the download the current choice and figure want, when the pack is not there yet and
- * not on its way. Called when the choice or the figure changes and at start. Never touches the
- * profile: the figure is only read.
+ * not on its way, and removes superseded packs. Called when the choice or the figure changes and
+ * at start. Never touches the profile: the figure is only read.
  */
 export function ensureWanted(figure, device = deviceInfo()) {
   if (!state.available) return null
-  // Google Play asks first (offerFor): hundreds of MB nobody agreed to are not a nice surprise.
-  // A pack already here (downloaded before the offer existed) counts as a yes.
-  if (needsConsent(state) && state.prefs.offer !== 'accepted' && !Object.values(state.packs).some(p => p.state === 'ready')) return null
   const id = targetPack(state.prefs.choice, figure, device)
-  if (!id) return null
+  if (!id) {
+    desiredPack = null
+    pruneUnused(null)
+    return null
+  }
+  // Store builds (App Store and Google Play) ask first (offerFor): hundreds of MB nobody agreed to
+  // are not a nice surprise. A pack already here (downloaded before the offer existed) counts as a yes.
+  if (needsConsent(state) && state.prefs.offer !== 'accepted' && !Object.values(state.packs).some(p => p.state === 'ready')) return null
   const st = state.packs[id]?.state
-  if (st === 'ready' || st === 'downloading') return null
+  if (st === 'ready') {
+    desiredPack = id
+    pruneUnused(id)
+    return null
+  }
+  if (st === 'downloading') {
+    desiredPack = id
+    return null
+  }
   return download(id)
 }
 
-/* ---------------------------------------------------------------- the offer (Google Play) */
+/* ---------------------------------------------------------------- the offer (store apps) */
 //
-// iOS has the system fetch Apple-hosted packs as it sees fit, so it downloads what the choice
-// wants on its own, as it always did. A Google Play build names its packs (`offered`) and asks
-// once instead: at the first start on Wi-Fi with room to spare, a sheet offers the quality Auto
-// picks for this screen, with its size, and Later. Settings → Workout → Animation quality is
-// always there afterwards. The sideloaded and F-Droid APKs have no packs, so never ask.
+// Both store builds (App Store and Google Play) ask once instead of downloading hundreds of MB
+// silently: at the first start on Wi-Fi with room to spare, a sheet offers the quality Auto picks
+// for this screen, with its size, and Later. Settings → Workout → Animation quality is always
+// there afterwards. The sideloaded and F-Droid APKs have no packs, so never ask.
 
 /** Whether downloads on this build wait for a yes. */
-export const needsConsent = (s = state) => !!(s.available && s.offered)
+export const needsConsent = (s = state) => !!s.available
 
 // Spare room the pack must leave on the phone, on top of itself.
 export const SPARE_BYTES = 1024 * MB
@@ -272,6 +300,6 @@ function defaultLoadImage(src) {
 }
 
 export function _resetAnimPacks(next = {}) {
-  pluginP = null; progressHooked = false; downloads.clear()
+  pluginP = null; progressHooked = false; desiredPack = null; downloads.clear()
   state = { available: false, testflight: false, offered: null, checked: false, packs: {}, prefs: readPrefs(), ...next }
 }
