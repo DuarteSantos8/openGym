@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### Workout set-save feedback
+
+A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
+
 ### 2026-12-20 - IronVane Forge preview
 
 Optional [gym tour and explorer](forge-preview/README.md) on the Forge branch. Review device behavior and integration before release. Existing workout entry and release queue remain in place.

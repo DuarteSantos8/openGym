@@ -759,10 +759,11 @@ export const useStore = create((set, get) => {
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
-      if (!get().ready) { pushPending = true; return }
+      if (!get().ready) { pushPending = true; return saved }
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
     }
+    return saved
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
   const finishBoot = (extra = {}) => {
@@ -1558,7 +1559,7 @@ export const useStore = create((set, get) => {
       if (!requireLock) return run()
       throw new Error('workout-lock-unavailable')
     },
-    update(mut, push = true, { checkSyncLimit = false, at = null, guard = null } = {}) {
+    update(mut, push = true, { checkSyncLimit = false, at = null, guard = null, reportDeviceSave = false } = {}) {
       let canPersist
       if (guard) {
         // Conditional actions (such as Undo) must check the same-owner copy already saved by
@@ -1600,7 +1601,8 @@ export const useStore = create((set, get) => {
         if (!sandbox && !handedOver && savedIsMine()) syncFromSaved()
         return
       }
-      persist(S, push, true, checkSyncLimit)
+      const saved = persist(S, push, true, checkSyncLimit)
+      if (reportDeviceSave) return saved === true
     },
     // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:
     // the store's own sync takes it to the server, and a conflict on the way is settled by
