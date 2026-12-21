@@ -293,4 +293,39 @@ describe('the film of the Forge', () => {
     expect(host.querySelector('video')).toBe(video)
     expect(host.querySelector('img')).toBeTruthy()
   })
+
+  it('a reverse seek that lands short of the target before the tween ends keeps the watchdog', async () => {
+    mount()
+    const video = film()
+    const target = filmPosition(.36) * (10 - .045)
+    // The media: the clock the reader sees, and the seek that is in flight. A write to the
+    // clock is a request, and the request is not the position until it lands.
+    let time = 5
+    let seeking = false
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => {
+        // The tween's last write asks for the final destination, and that seek never
+        // lands: the media is stuck while it decodes.
+        if (value === target) seeking = true
+      },
+      configurable: true,
+    })
+    Object.defineProperty(video, 'seeking', { get: () => seeking, configurable: true })
+    // The film is ahead of the frame of the station, so the station has to move it back.
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The tween is running: it is not over, and its own last write has not been made.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 200)) })
+    // An intermediate seek lands within the tolerance of the target, while the tween is
+    // still running.
+    time = target - .017
+    // The tween finishes, and its last write asks for the final destination: that seek
+    // never lands.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 5000)) })
+    // The final seek never lands, and the watchdog was still watching: the still frame is
+    // the answer then, the same one a media error gets.
+    expect(host.querySelector('video')).toBe(null)
+    expect(host.querySelector('img')).toBeTruthy()
+  })
 })

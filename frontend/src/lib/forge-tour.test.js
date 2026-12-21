@@ -1023,3 +1023,191 @@ describe('the drag and the click that belongs to it', () => {
     expect(play.textContent).toBe('Play tour')
   })
 })
+
+// The stall clock belongs to a playback that has begun. A request for playback is not a
+// playback: the media clock is not expected to move before the media starts, and a start
+// that takes a while is not a media that stopped.
+describe('a playback that takes its time to begin', () => {
+  it('a slow start is not told the media stalled', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    await settle(4.65)
+    // The media is settled where the reader left the flight, so the press starts the
+    // playback at once: there is no seek to wait for.
+    time = 4.65 * (9.8 - 1 / 48) / 9.8
+    // The browser needs a while to begin the playback: the request stays pending, and the
+    // media clock does not move until the media starts.
+    let begun = null
+    video.play = () => new Promise(resolve => { begun = resolve })
+    document.querySelector('header button').click()
+    expect(document.querySelector('header button').textContent).toBe('Pause')
+    // The playback is asked for, and the media takes its time before it begins: the clock
+    // does not move for longer than the stall timeout, because the playback has not begun.
+    await new Promise(resolve => setTimeout(resolve, 3400))
+    // The media is not stalled: the playback was still starting, and the flight says so
+    // with nothing.
+    expect(document.querySelector('.flight-status')).toBeFalsy()
+    expect(document.querySelector('header button').textContent).toBe('Pause')
+    // The playback begins, and the flight follows the media from there.
+    time = 5
+    begun()
+    await vi.waitFor(() => expect(position()).toBeGreaterThan(4.9), { timeout: 4000, interval: 20 })
+  })
+})
+
+// The flight is not the only thing that can ask the media to play. A rejection belongs to
+// the claim that asked for it, and a claim the reader has moved on from is not the flight
+// they are watching.
+describe('a play rejection that belongs to an older claim', () => {
+  it('does not take the flight down while a newer claim is seeking', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    Object.defineProperty(video, 'seeking', { value: false, configurable: true, writable: true })
+    // The media is settled where the reader left the flight, so the press starts the
+    // playback at once: there is no seek to wait for.
+    await settle(4.65)
+    const rejects = []
+    video.play = () => new Promise((_, reject) => { rejects.push(reject) })
+    const button = document.querySelector('header button')
+    button.click()   // the first claim: the playback is asked for and stays pending
+    expect(rejects.length).toBe(1)
+    button.click()   // the reader pauses
+    // The reader scrubs, and the seek that follows is still in flight: the next claim is
+    // live, but its playback has not started yet.
+    Object.defineProperty(video, 'seeking', { value: true, configurable: true, writable: true })
+    button.click()   // and starts again
+    expect(rejects.length).toBe(1)
+    // The older claim is rejected now. The flight the reader is watching must not end:
+    // the rejection belongs to a playback that is not running any more.
+    rejects[0](new Error('AbortError'))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(document.querySelector('video')).toBeTruthy()
+    expect(document.body.classList.contains('flight')).toBe(true)
+  })
+})
+
+// The browser does not always give the flight the scroll it asked for. A page that is
+// shorter than the flight thinks clamps the scroll at its end, and a viewport that changes
+// moves the end with it. The flight is at the scroll it was given.
+describe('a scroll the browser clamps', () => {
+  it('does not stop the flight that drove the scroll', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    Object.defineProperty(video, 'seeking', { value: false, configurable: true, writable: true })
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    await settle(4.65)
+    // The media is settled where the reader left the flight, so the press starts the
+    // playback at once: there is no seek to wait for.
+    time = 4.65 * (9.8 - 1 / 48) / 9.8
+    video.play = () => Promise.resolve()
+    document.querySelector('header button').click()
+    // The page is taller than the flight thinks, and the browser clamps the scroll it is
+    // given: the flight asks for a scroll far down the page and gets a short one.
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 5000, configurable: true })
+    const realScrollTo = globalThis.scrollTo
+    globalThis.scrollTo = (x, y) => realScrollTo(x, Math.min(y, 100))
+    const ticker = setInterval(() => { time += .05 }, 50)
+    try {
+      await vi.waitFor(() => expect(scrollY).toBeCloseTo(100, 0), { timeout: 4000, interval: 20 })
+      // The scroll the browser sends for its own scroll: the flight is at the scroll it was
+      // given, and it does not take that for the reader taking over.
+      window.dispatchEvent(new Event('scroll'))
+      expect(document.querySelector('header button').textContent).toBe('Pause')
+    } finally {
+      clearInterval(ticker)
+      globalThis.scrollTo = realScrollTo
+      delete document.documentElement.scrollHeight
+    }
+  })
+})
+
+// The time the reader spends away is not the media's fault. Every clock the flight keeps
+// waiting on the media has to be given that time back.
+describe('a manual seek that outlives the reader being away', () => {
+  it('a seek still in flight when the frames come back is not told the media stalled', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    let pending = false
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    Object.defineProperty(video, 'seeking', { get: () => pending, configurable: true })
+    await settle(4.65)
+    // The reader scrubs, and the seek that follows is still in flight: the media has not
+    // said that it landed.
+    pending = true
+    time = 1
+    // The flight is at rest, so it asks for no frames of its own: a scroll wakes it, and
+    // the frame that follows sees the seek and arms the manual seek clock.
+    window.dispatchEvent(new Event('scroll'))
+    await new Promise(resolve => setTimeout(resolve, 120))
+    // The frames the flight asks for are held: the tab is in the background, and the
+    // browser does not run them there. The event that says so is not delivered.
+    const frames = []
+    const realRaf = globalThis.requestAnimationFrame
+    const realCancel = globalThis.cancelAnimationFrame
+    globalThis.requestAnimationFrame = cb => { frames.push(cb); return frames.length }
+    globalThis.cancelAnimationFrame = () => {}
+    try {
+      await new Promise(resolve => setTimeout(resolve, 4000))
+      // The reader comes back: the frame that runs now is far away from the one before it.
+      for (const cb of frames.splice(0)) cb(performance.now())
+      await new Promise(resolve => setTimeout(resolve, 60))
+      // The time the reader spent away is not the media's fault: the seek is still in
+      // flight, and the media is not stalled.
+      expect(document.querySelector('.flight-status')).toBeFalsy()
+    } finally {
+      globalThis.requestAnimationFrame = realRaf
+      globalThis.cancelAnimationFrame = realCancel
+    }
+  })
+
+
+
+  it('a seek still in flight when the tab is hidden is not told the media stalled', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    let time = 0
+    let pending = false
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    Object.defineProperty(video, 'seeking', { get: () => pending, configurable: true })
+    await settle(4.65)
+    // The reader scrubs, and the seek that follows is still in flight.
+    pending = true
+    time = 1
+    // The flight is at rest, so it asks for no frames of its own: a scroll wakes it, and
+    // the frame that follows sees the seek and arms the manual seek clock.
+    window.dispatchEvent(new Event('scroll'))
+    await new Promise(resolve => setTimeout(resolve, 120))
+    // The tab goes into the background: the frames still run there, and the event that
+    // says the reader is back is not delivered to the page.
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    await new Promise(resolve => setTimeout(resolve, 4000))
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    await new Promise(resolve => setTimeout(resolve, 120))
+    // The time the reader spent away is not the media's fault: the seek is still in
+    // flight, and the media is not stalled.
+    expect(document.querySelector('.flight-status')).toBeFalsy()
+  })
+})

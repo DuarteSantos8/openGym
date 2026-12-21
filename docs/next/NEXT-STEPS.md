@@ -2,6 +2,41 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-21 - IronVane Forge preview: six review findings on PR #324
+
+The six open findings on the Forge branch are fixed here, and all six are about a flight that
+mistakes a slow or interrupted media for a broken one.
+
+A playback that takes its time to begin is no longer told the media stalled. The stall clock ran
+from the moment `play()` was asked for, but the media clock is not expected to move before the
+browser starts the media, so a slow start after a seek stopped the tour. The start has a budget
+of its own now, and the stall clock runs only once the playback has begun: the browser saying so
+is one way to know, and the media clock moving is the other.
+
+A play rejection that belongs to an older claim no longer takes the flight down. The guard
+counted playback attempts, but a claim whose seek is still in flight has not started one yet, so
+an earlier rejection passed the guard and removed the video and the cinematic layout under the
+reader. The captured claim is checked as well now, and a claim the reader has moved on from
+cannot end the flight they are watching.
+
+The manual seek timeout no longer counts the time the reader spent away. The hidden-tab and
+frame-gap branches restarted the other watchdog clocks but not this one, so a scrub seek that was
+still in flight when the reader came back was marked broken on the first visible frame, and the
+camera froze for good even when that seek later landed. The seek clock starts again with the
+others.
+
+A scroll the browser clamps is no longer taken for the reader's. The flight compares the scroll
+it is at with the scroll it asked for, and those differ whenever the page clamps the scroll or
+the viewport moves under the flight, so the tour paused itself near the end of the page without
+the reader having scrolled at all. The flight now tracks the scroll it was actually given.
+
+The explorer's reverse watchdog stays alive until the tween finishes and its final seek has
+landed. An intermediate seek could land within tolerance of the target while the tween was still
+running, which stopped the watchdog, but the tween's own last write starts another seek, and a
+final seek that never lands left the frozen video over the station's still frame for ever.
+
+Six unit regressions cover them, and each one fails against the head without the fix.
+
 ### 2026-12-20 - IronVane Forge preview
 
 The [48 fps flythrough](forge-preview/README.md) carries the prior cinema work onto main with responsive framing and reversible navigation. Verify physical phone playback before release.

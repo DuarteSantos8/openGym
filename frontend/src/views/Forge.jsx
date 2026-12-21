@@ -114,11 +114,18 @@ function Film({ base, frame }) {
           // The gap since the last frame is not stall time: the tab may have been in the
           // background.
           frames()
-          // The seek landed: the media is where it was asked to go, and the station is there.
-          // The media has to have finished seeking as well: a currentTime that equals the
-          // target while the seek is still in flight means the request was made, not that it
-          // was honoured, and the frame under the station is still the one it came from.
-          if (!el.seeking && Math.abs(el.currentTime - target) < .018) return
+          // The tween is over and its final seek has landed: the media is where it was asked
+          // to go, and the station is there. The media has to have finished seeking as well:
+          // a currentTime that equals the target while the seek is still in flight means the
+          // request was made, not that it was honoured, and the frame under the station is
+          // still the one it came from.
+          //
+          // The tween has to be over first: an intermediate seek can land within the
+          // tolerance while the tween is still running, and the tween's own last write is a
+          // seek that has to land as well. Stopping here would leave that last write
+          // unwatched, and a last write that never lands is the media that is not going
+          // anywhere.
+          if (done && !el.seeking && Math.abs(el.currentTime - target) < .018) return
           // The seek landed short of the target: the tween finished while the media was
           // seeking, so the target was never written. The final destination is kept, and the
           // rest of the distance is asked for now. The watchdog keeps running while the

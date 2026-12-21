@@ -125,8 +125,13 @@ function reset() {
   // A drag may produce a pointer click after release. Only a pointer click or a new press
   // consumes that suppression; keyboard and click-only activation do not depend on it.
   let press=null, dragged=false
-  // The scroll the flight asked for. A scroll that is not this one is the reader's.
+  // The scroll the flight asked for.
   let driven=0
+  // The scroll the flight is at. The browser does not always give the flight the scroll
+  // it asked for: the page clamps the scroll at its ends, and a viewport that changes
+  // under the flight moves the end with it. The flight is at the scroll it was given, and
+  // a scroll that is not that one is the reader's.
+  let at=0
   // The play attempt this flight is on. A rejection from an older attempt must not take the
   // flight down: the reader is watching the newer one. The counter moves only for an attempt
   // that starts a playback.
@@ -140,6 +145,14 @@ function reset() {
   // plays: a request that stays pending stops it, and the flight would wait for it for ever.
   const stall=3000
   let clock=-1, since=0
+  // The start of the playback has a budget of its own. The media clock is not expected to
+  // move before the playback begins: the browser may need a while to begin, and a start
+  // that takes a while is not a media that stopped. This budget is the wait for a request
+  // that never comes at all.
+  const startBudget=8000
+  // Whether the playback has begun. The stall clock runs only then: the time before the
+  // playback begins is the start's own, and it has its own budget.
+  let began=false
   // A seek that is still in flight, and the moment it started. A seek that never lands is the
   // same request that never comes, and the flight would ask for frames for ever.
   let seeking=false, seekSince=0
@@ -174,7 +187,7 @@ function reset() {
   }
   // A scroll that is not the one the flight asked for is the reader's: the flight drives the
   // page while it plays, and a reader's scroll takes the page over.
-  const stolen=()=>Math.abs(scrollY-driven)>2
+  const stolen=()=>Math.abs(scrollY-at)>2
   function tick(now){
     id=null
     if (!ready) return
@@ -187,6 +200,10 @@ function reset() {
       // again.
       since=now
       settleSince=now
+      // The manual seek clock runs from the same place: a seek that is still in flight when
+      // the reader comes back has not failed, and the time they spent away is not counted
+      // against it.
+      seekSince=now
       update()
       return
     }
@@ -196,7 +213,7 @@ function reset() {
     // the evidence, and the time the reader spent away is not the media's fault either: the
     // stall clock starts again.
     const gap=last ? now-last : 0
-    if(gap>stall){ since=now; settleSince=now }
+    if(gap>stall){ since=now; settleSince=now; seekSince=now }
     const dt=last && now-last<80 ? now-last : 16
     last=now
     if(playing){
@@ -217,15 +234,31 @@ function reset() {
         }
       }else{
         // The media clock has to move: a request that stays pending stops it, and the flight
-        // would wait for it for ever, with the page under it and the reader over it.
-        if(film.currentTime!==clock){ clock=film.currentTime; since=now }
-        else if(now-since>stall){ stop(); status('The video stalled. The tour stopped.'); return }
+        // would wait for it for ever, with the page under it and the reader over it. Before
+        // the playback begins the clock is not expected to move at all, and the start has
+        // its own budget.
+        if(film.currentTime!==clock){
+          // The media clock moved: the playback has begun, whatever the promise says, and the
+          // stall clock runs from here.
+          clock=film.currentTime
+          since=now
+          began=true
+        }
+        else if(now-since>(began?stall:startBudget)){
+          // The playback never began, or it began and the media stopped: the flight stops
+          // with a word about it either way.
+          stop(); status('The video stalled. The tour stopped.'); return
+        }
       }
       // The 48 fps media carries the speed ramp. Native playback never changes rate.
       velocity=0
       position=9.8*clamp(film.currentTime/duration())
       driven=range()*position/9.8
       scrollTo(0,driven)
+      // The browser gives the flight the scroll it can: the page clamps the scroll at its
+      // ends, and the end moves with the viewport. The flight is at the scroll it was
+      // given, and a scroll that is not that one is the reader's.
+      at=scrollY
       if(position>=9.8 || film.ended) pause()
       else update()
     }else{
@@ -263,6 +296,7 @@ function reset() {
     playing=true
     stopped=false
     driven=scrollY
+    at=scrollY
     button.textContent='Pause'
     // The claim this press makes: the flight follows the last claim, and a seek handler
     // belongs to the claim that registered it.
@@ -288,6 +322,9 @@ function reset() {
       if(film.seeking || Math.abs(film.currentTime-time)>.018) return
       begun=true
       settling=false
+      // A new playback has not begun yet: the media clock is not expected to move until
+      // the browser starts it, and the start has its own budget.
+      began=false
       // The playback starts, so the media is going somewhere: the flight asks it for frames
       // again.
       broken=false
@@ -309,8 +346,22 @@ function reset() {
       // The attempt this flight is on. A rejection from an older attempt must not take the
       // flight down: the reader is watching the newer one.
       const live=++attempt
-      film.play().catch(()=>{
-        if(events.signal.aborted || live!==attempt || !playing) return
+      film.play().then(()=>{
+        // The playback began: the browser says so. The resolution belongs to the claim
+        // that asked for it: a claim the reader has moved on from is not the flight they
+        // are watching, and its clocks are not the ones the reader is looking at.
+        if(events.signal.aborted || live!==attempt || mine!==claim) return
+        // The media clock has to move from now on, and the start budget does not apply any
+        // more. The stall clock runs from here, but only when the media has not moved yet:
+        // a media that moved and then stopped is stalled, and its clock is the one that
+        // says so.
+        if(!began){ began=true; since=performance.now() }
+      }).catch(()=>{
+        // The rejection belongs to the claim that asked for the playback. A claim the
+        // reader has moved on from is not the flight they are watching: the newer claim
+        // has to be given its chance to play, and the older rejection must not take the
+        // flight down under it.
+        if(events.signal.aborted || live!==attempt || mine!==claim || !playing) return
         // The browser refused to play: the flight is gone for good, and the place it was
         // remembering is not waiting for a flight any more. The ordinary page takes over,
         // and the reader's scroll is theirs now: a flight that comes later must not pull
