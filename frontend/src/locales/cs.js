@@ -1,5 +1,8 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Spustit stopky",
+  "Stop the stopwatch": "Zastavit stopky",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "Zapisovat podle",
   "Sprint": "Sprint",

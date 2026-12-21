@@ -1,5 +1,8 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "הפעלת סטופר",
+  "Stop the stopwatch": "עצירת הסטופר",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "רישום לפי",
   "Sprint": "ספרינט",

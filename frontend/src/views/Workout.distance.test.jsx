@@ -92,4 +92,35 @@ describe('cardio by distance (#887)', () => {
     act(() => time.focus()); type(0, 'soon'); act(() => time.blur())
     expect(time.value).toBe('1:32.4')
   })
+
+  it('a sprint’s stopwatch: ▶ counts up, ■ keeps the time and ticks the sprint done; one at a time', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-21T10:00:00'), toFake: ['Date', 'setInterval', 'clearInterval'] })
+    try {
+      useUI.setState({ sprintClock: null, sheets: [] })
+      mount({ cardioBy: { [BIKE]: 'sprint' } })
+      const go = () => cellAt(0).querySelector('.sprint-go')
+      expect(go().getAttribute('aria-label')).toMatch(/Start the stopwatch/)
+      act(() => go().click())
+      act(() => { vi.advanceTimersByTime(41300) })
+      expect(cellAt(0).querySelector('input').value).toBe('0:41.3')
+      expect(go().getAttribute('aria-pressed')).toBe('true')
+      act(() => go().click())
+      expect(row().min * 60).toBeCloseTo(41.3, 5)
+      expect(row().done).toBe(true)
+      expect(useUI.getState().sprintClock).toBeNull()
+      // a done sprint is retimed by typing, not by its stopwatch
+      expect(go().disabled).toBe(true)
+    } finally {
+      useUI.getState().stopRest?.()
+      vi.useRealTimers()
+    }
+  })
+
+  it('a stopwatch left by a session since ended blocks nothing in the next one', () => {
+    useUI.setState({ sprintClock: { session: 'old', entry: BIKE, i: 0, at: Date.now() - 5000 } })
+    mount({ cardioBy: { [BIKE]: 'sprint' } })
+    expect(cellAt(0).querySelector('.sprint-go').disabled).toBe(false)
+    expect(cellAt(0).querySelector('input').readOnly).toBe(false)
+    useUI.setState({ sprintClock: null })
+  })
 })

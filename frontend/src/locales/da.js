@@ -1,6 +1,9 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Start stopuret",
+  "Stop the stopwatch": "Stop stopuret",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "Log efter",
   "Sprint": "Sprint",

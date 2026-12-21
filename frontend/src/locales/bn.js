@@ -1,5 +1,8 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "স্টপওয়াচ চালু করুন",
+  "Stop the stopwatch": "স্টপওয়াচ থামান",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "লগ করুন",
   "Sprint": "স্প্রিন্ট",

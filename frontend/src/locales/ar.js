@@ -1,5 +1,8 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "شغّل ساعة الإيقاف",
+  "Stop the stopwatch": "أوقف ساعة الإيقاف",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "التسجيل حسب",
   "Sprint": "عدو سريع",

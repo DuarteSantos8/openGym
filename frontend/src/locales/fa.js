@@ -1,5 +1,8 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "شروع کرنومتر",
+  "Stop the stopwatch": "توقف کرنومتر",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "ثبت بر اساس",
   "Sprint": "اسپرینت",

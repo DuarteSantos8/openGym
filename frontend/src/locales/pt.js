@@ -1,5 +1,8 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Iniciar o cronómetro",
+  "Stop the stopwatch": "Parar o cronómetro",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "Registar por",
   "Sprint": "Sprint",

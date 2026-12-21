@@ -1,5 +1,8 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Bắt đầu bấm giờ",
+  "Stop the stopwatch": "Dừng bấm giờ",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "Ghi theo",
   "Sprint": "Nước rút",

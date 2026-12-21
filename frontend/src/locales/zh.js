@@ -1,5 +1,8 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "开始秒表",
+  "Stop the stopwatch": "停止秒表",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "记录方式",
   "Sprint": "冲刺",

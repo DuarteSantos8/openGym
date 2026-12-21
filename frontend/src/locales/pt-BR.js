@@ -4,6 +4,9 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Iniciar o cronômetro",
+  "Stop the stopwatch": "Parar o cronômetro",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "Registrar por",
   "Sprint": "Sprint",

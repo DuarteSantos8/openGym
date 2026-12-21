@@ -1,4 +1,7 @@
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "開始碼錶",
+  "Stop the stopwatch": "停止碼錶",
   // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
   "Log by": "記錄方式",
   "Sprint": "衝刺",

@@ -197,8 +197,10 @@ const SWITCH_SIDES_SEC = 10
 // A sprint's time (lib/sprint.js): "1:32.4" on the row; while typing it is plain seconds ("92.4"),
 // which a phone's number pad can enter (it has no colon), and "1:32.4" is read too. Saved when
 // left or on Enter; what does not read as a time puts the last one back.
-function SprintTimeField({ value, label, onChange }) {
+function SprintTimeField({ value, label, onChange, live = null }) {
   const [draft, setDraft] = useState(null)
+  // The stopwatch running on this row: its time so far, read only until it stops.
+  if (live != null) return <input className="num sprint-time live" readOnly aria-label={label} aria-live="off" value={fmtSprintTime(live) || '0:00'} />
   const commit = () => {
     if (draft == null) return
     const sec = draft.trim() ? parseSprintTime(draft) : null
@@ -251,6 +253,18 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const setFlash = useUI(s => (s.setFlash?.idx === entryIdx ? s.setFlash : null))
   const optsId = useId()
   const entry = S.active.entries[entryIdx]
+  // A sprint's stopwatch (lib/sprint.js): which row of which exercise it runs on and since when.
+  // Kept in the UI store, not the row, so a swipe to another exercise and back finds it running.
+  // One left running by a session since finished or discarded belongs to no one.
+  const sprintClockRaw = useUI(s => s.sprintClock)
+  const sprintClock = sprintClockRaw && sprintClockRaw.session === S.active?.id ? sprintClockRaw : null
+  const clockHere = sprintClock && sprintClock.entry === entry?.id ? sprintClock : null
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!clockHere) return
+    const id = setInterval(() => tick(n => n + 1), 100)
+    return () => clearInterval(id)
+  }, [clockHere?.at]) // eslint-disable-line react-hooks/exhaustive-deps
   // The set whose form video plays under its row (SetVideo.jsx), by index; one at a time.
   const [videoAt, setVideoAt] = useState(null)
   // Rows are keyed by index: one added or removed above would put the player under another set.
@@ -583,11 +597,29 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // workout → Workout controls). The lean default keeps the sets and one "more" button; each
   // switch brings one of the old always-visible button rows back.
   const wc = workoutControls(S)
-  const cell = (s, i, col, cls) => col.clock ? (
-    <div className={'stp ' + cls + ' plain clock'} role="group" aria-label={inSet(s, i, col.hd)}>
-      <span className="val"><SprintTimeField value={sprintSecOf(s)} label={inSet(s, i, col.hd)} onChange={sec => onField(i, 'min', sprintMin(sec))} /></span>
+  // The stopwatch in a sprint's time cell: ▶ starts it, ■ stops it, writes the time and ticks
+  // the sprint done, which starts the rest the way a finished hold does. One runs at a time.
+  const startSprint = i => setUI({ sprintClock: { session: S.active.id, entry: entry.id, i, at: Date.now() } })
+  const stopSprint = i => {
+    const run = useUI.getState().sprintClock
+    if (!run || run.entry !== entry.id || run.i !== i) return
+    setUI({ sprintClock: null })
+    const sec = Math.round((Date.now() - run.at) / 100) / 10
+    if (sec > 0) onField(i, 'min', sprintMin(sec))
+    const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
+    if (fresh && !fresh.done) onToggle(i)
+  }
+  const cell = (s, i, col, cls) => col.clock ? (() => {
+    const running = !!clockHere && clockHere.i === i
+    const live = running ? Math.max(0, (Date.now() - clockHere.at) / 1000) : null
+    return <div className={'stp ' + cls + ' plain clock' + (running ? ' running' : '')} role="group" aria-label={inSet(s, i, col.hd)}>
+      {!editing && <button type="button" className="sprint-go" aria-pressed={running}
+        aria-label={inSet(s, i, running ? t('Stop the stopwatch') : t('Start the stopwatch'))}
+        disabled={!running && (s.done || !!sprintClock)} onClick={() => (running ? stopSprint(i) : startSprint(i))}>
+        <Icon name={running ? 'stop' : 'play'} /></button>}
+      <span className="val"><SprintTimeField value={sprintSecOf(s)} live={live} label={inSet(s, i, col.hd)} onChange={sec => onField(i, 'min', sprintMin(sec))} /></span>
     </div>
-  ) : (
+  })() : (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')))} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>}
       <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}

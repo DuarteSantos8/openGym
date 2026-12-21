@@ -1318,6 +1318,11 @@ body.chips-dragging *{cursor:inherit}
 /* A sprint's time (views/Workout.jsx SprintTimeField, lib/sprint.js): typed, no steppers, as tall as the
    stepped cells beside it. Its split per 500 m sits under the row like a load line. */
 .stp.clock{min-height:44px}
+/* Its stopwatch, inside the cell like a watch's button: ▶ to start, ■ to stop and keep the time. */
+.stp.clock .sprint-go{width:34px;color:var(--acc-ink)}
+.stp.clock .sprint-go:disabled{color:var(--label-3)}
+.stp.clock.running{background:color-mix(in srgb,var(--acc) 18%,var(--surface-2))}
+.stp.clock.running .sprint-go{color:var(--red)}
 .stp .sprint-time{font-variant-numeric:tabular-nums}
 .sprint-split{padding:2px 0 4px 46px;font-variant-numeric:tabular-nums}
 .stp .num{
