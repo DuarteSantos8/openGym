@@ -2,6 +2,15 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-21 · Account deletion and the delivery queue
+
+Two review findings on PR #326 are pinned by regression tests. A queue file that cannot be
+read makes the delete refuse and name the failure instead of reporting a clean one, so a
+profile's queued training payloads are never left on disk behind a delete that said it was
+complete. And a delivery hold is rechecked when each job starts, not only when the pass
+chooses its work: a pass already under way when the deletion is refused no longer sends the
+refused profile's payload after the account is gone, while other profiles keep delivering.
+
 ### 2026-12-20 - IronVane Forge preview
 
 Optional [gym tour and explorer](forge-preview/README.md) on the Forge branch. Review device behavior and integration before release. Existing workout entry and release queue remain in place.

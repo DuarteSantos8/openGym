@@ -638,6 +638,43 @@ test('a delivery already in flight when the drop is refused still lands, and not
     'the record behind it is kept for the retry');
 });
 
+test('a refused account sends nothing while another account keeps delivering behind it', async t => {
+  // The shape the review reproduced: the pass is already under way with another profile's
+  // request at the receiver, and the refused profile's own job waits behind it. The hold has to
+  // be rechecked when that job starts, because the refusal landed after the pass chose it.
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({
+    jobs: [
+      dueJob('webhook:u2:c2:workout.finished:other', { uid: 'u2', conn: 'c2' }),
+      { ...dueJob('webhook:u1:c1:workout.finished:mine'), nextAt: 1 },
+      { ...job('webhook:u1:c1:workout.finished:unreadable'), key: '' },
+    ],
+    done: {}, failed: [],
+  }));
+  const sent = [];
+  const entered = Promise.withResolvers();
+  const answer = Promise.withResolvers();
+  const ob = createOutbox({
+    file, concurrency: 1,
+    deliver: async j => { sent.push(j.key); entered.resolve(); return answer.promise; },
+  });
+
+  const pass = ob.run();
+  await entered.promise;                      // the other profile's request is at the receiver
+  assert.throws(() => ob.dropUser('u1'), /outbox could not be loaded completely/);
+  answer.resolve({ ok: true });
+  await pass;
+
+  assert.deepEqual(sent, ['webhook:u2:c2:workout.finished:other'],
+    'the other profile is delivered; the refused one sends nothing');
+  await ob.run();
+  assert.deepEqual(sent, ['webhook:u2:c2:workout.finished:other'], 'and nothing more later either');
+  assert.ok(ob.snapshot().jobs.some(j => j.key === 'webhook:u1:c1:workout.finished:mine'),
+    'the refused profile keeps its record for the retry');
+});
+
 test('the delivery hold survives a restart, even when the queue file is replaced by a readable one', async t => {
   const dir = tmp();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));

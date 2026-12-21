@@ -27,7 +27,7 @@ let pwHash;
 before(async () => { pwHash ??= await hashPassword(GOOD); });
 const ADMIN = 'u_adm_1', ADMIN2 = 'u_adm_2', USER = 'u_usr_1';
 const as = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' });
-async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {}) {
+async function startServer(t, { users: which = ['admin', 'user'], env = {}, seed = null } = {}) {
   pwHash ??= await hashPassword(GOOD);
   const pw = { h: pwHash, set: new Date().toISOString() };
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-selfdel-'));
@@ -57,6 +57,8 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {
     }));
     fs.writeFileSync(path.join(dataDir, `coach-auth-${uid}.json`), JSON.stringify({ provider: 'chatgpt', refresh: 'secret-refresh-token' }));
   }
+  // Files that have to be on disk before the server reads them at startup.
+  if (seed) seed(dataDir);
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSWORD_LOGIN: '1', AUDIT_LOG: '1', ...env },
@@ -189,6 +191,29 @@ test('connections that will not go are named in the answer, and the rest still g
   assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
   assert.ok(res.body.left.includes('their integrations'), JSON.stringify(res.body.left));
   assert.equal(fs.existsSync(conns), true, 'the file that would not go is still there');
+  // The other removals are not held up by it.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+test('a queue that cannot be read is named in the answer, and the rest still goes', async t => {
+  // The profile's queued deliveries are in a file the server cannot read: it must say so rather
+  // than report a clean delete while their training payloads are still on disk.
+  const truncated = '{"jobs":[{"key":"webhook:u_usr_1:c1:workout.finished:w1","uid":"u_usr_1","payload":{"workouts":[{"id":"w1"';
+  const h = await startServer(t, {
+    env: { INTEGRATIONS: 'webhook' },
+    seed: dir => {
+      fs.mkdirSync(path.join(dir, 'integrations'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'integrations', 'outbox.json'), truncated);
+    },
+  });
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their integrations'), JSON.stringify(res.body.left));
+  // The file that could not be read is left as it was: what is still in it is still to be sent.
+  assert.equal(fs.readFileSync(path.join(h.dataDir, 'integrations', 'outbox.json'), 'utf8'), truncated);
   // The other removals are not held up by it.
   assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
   assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
