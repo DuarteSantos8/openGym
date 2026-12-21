@@ -30,7 +30,7 @@ import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
-import { atomicWrite as durableWrite } from './durable.js';
+import { atomicWrite as durableWrite, durableAccountGone } from './durable.js';
 import { guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
 import { integrationRoutes } from './integrations/routes.js';
@@ -176,7 +176,7 @@ if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(
 const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
 // Integrations (integrations/, docs/INTEGRATIONS.md): off unless INTEGRATIONS names some. Their
 // connections live in DATA_DIR/integrations/, sealed with a key derived from SECRET.
-const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1', accountGone: uid => !db.users.some(x => x.id === uid) });
+const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1', accountGone: uid => durableAccountGone(uid, db, dbFile) });
 const foodLookup = createFoodLookup({
   enabled: /^(1|true|yes|on)$/i.test(process.env.FOOD_LOOKUP || ''),
   contact: process.env.FOOD_LOOKUP_CONTACT || ''

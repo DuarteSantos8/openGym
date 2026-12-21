@@ -209,3 +209,26 @@ test('a replacement refused by an unreadable fence keeps the connection it would
   await assert.rejects(h2.oauthFinish({ state, code: 'good', scope: 'read,activity:write' }, 'u1'), /deletion fence unreadable/);
   assert.equal(h2.describe('u1').connections.length, 1, 'the connection it would have replaced is still there');
 });
+
+test('a replacement whose queue removal cannot be saved keeps the connection it would have replaced', async () => {
+  const dataDir = tmp();
+  const s = strava();
+  const h = createIntegrations({ dataDir, secret: SECRET, env: ENV, fetchFn: s.fetchFn });
+  const { connection } = await connect(h);
+  // A job for that connection is already waiting, and the queue cannot be written: the removal of
+  // the old connection's jobs cannot be made durable, so the replacement must not go ahead.
+  const file = path.join(dataDir, 'integrations', 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({
+    jobs: [{
+      id: 'j1', key: 'strava:u1:' + connection.id + ':workout.finished:w1', uid: 'u1', conn: connection.id,
+      provider: 'strava', ev: 'workout.finished', payload: { synthetic: true }, attempts: 0, createdAt: 0, nextAt: 0,
+    }],
+    done: {}, failed: [],
+  }));
+  const h2 = createIntegrations({ dataDir, secret: SECRET, env: ENV, fetchFn: s.fetchFn });
+  fs.mkdirSync(file + '.tmp');
+  const state = stateOf(h2.oauthStart('u1', 'strava', 'https://gym.example.com/callback'));
+  await assert.rejects(h2.oauthFinish({ state, code: 'good', scope: 'read,activity:write' }, 'u1'), /could not be saved/);
+  assert.deepEqual(h2.describe('u1').connections.map(c => c.id), [connection.id], 'the connection it would have replaced is still there');
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.length, 1, 'the job is still on disk');
+});

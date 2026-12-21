@@ -49,3 +49,23 @@ export function atomicWrite(file, content, mode) {
   replaceTempFile(tmp, file);
   syncDir(path.dirname(file));
 }
+
+/**
+ * Whether an account is really gone, for the outbox finishing a deletion it had to refuse.
+ * Memory is not proof: the server takes the record out of `db.users` first and saves it last, so
+ * while that save is failing the file still holds the profile, and the next start would expect to
+ * deliver what a reap decided on memory alone had already thrown away. The file is asked as well,
+ * and one that cannot be read proves nothing. Kept here, and called with the caller's own `db` and
+ * `dbFile`, so the server's own line numbers stay where its hand-kept references point.
+ */
+export function durableAccountGone(uid, db, dbFile) {
+  if (db.users.some(x => x.id === uid)) return false;
+  try {
+    const onDisk = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    return !(onDisk && Array.isArray(onDisk.users) && onDisk.users.some(x => x && x.id === uid));
+  } catch (e) {
+    if (e.code === 'ENOENT') return true; // No file: nothing on disk holds the account, as at boot.
+    console.error('accountGone: db.json could not be read', e.message);
+    return false;
+  }
+}

@@ -281,10 +281,26 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
         throw new Error('outbox deletion fence unreadable: ' + fenceError.message
           + '; restore a JSON array of the held account ids (or []) at ' + fenceFile + ' and restart');
       }
-      const n = st.jobs.length + st.failed.length;
-      st.jobs = st.jobs.filter(j => !(j.uid === uid && j.conn === conn));
-      st.failed = st.failed.filter(j => !(j.uid === uid && j.conn === conn));
-      if (st.jobs.length + st.failed.length !== n) persist();
+      // Refuse before touching memory, as dropUser does: a removal made on a queue that did not
+      // load in full would be carried to disk by the next unrelated save.
+      if (loadError) {
+        throw new Error('outbox unreadable: ' + loadError.message
+          + '; the connection is kept until the queue can be read');
+      }
+      const jobs = st.jobs.filter(j => !(j.uid === uid && j.conn === conn));
+      const failed = st.failed.filter(j => !(j.uid === uid && j.conn === conn));
+      if (jobs.length === st.jobs.length && failed.length === st.failed.length) return; // Nothing of it here: nothing to save.
+      const before = { jobs: st.jobs, failed: st.failed };
+      st.jobs = jobs;
+      st.failed = failed;
+      try { save(); }
+      catch (e) {
+        // The removal is not on disk. Put the records back, so the next unrelated save cannot
+        // write them away, and let the caller refuse rather than report a clean disconnect.
+        st.jobs = before.jobs;
+        st.failed = before.failed;
+        throw new Error('the queued deliveries of that connection could not be saved: ' + e.message);
+      }
     },
     /** Account deleted: save only when this account had records or its last removal was not saved. */
     dropUser(uid) {

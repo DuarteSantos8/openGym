@@ -418,12 +418,16 @@ name your DNS knows.
 - The profile record is gone either way, so nothing can ask for that deletion again: once the queue
   reads in full, the outbox finishes the removal on its next pass for a profile that no longer
   exists, and lifts the hold when that removal is on disk. A profile that still exists is never
-  touched this way: its records and its hold stay until its deletion is retried.
+  touched this way: its records and its hold stay until its deletion is retried. "No longer exists"
+  means absent from `data/db.json`, not only from memory: a record whose save failed is still on
+  disk, and its queued deliveries stay queued until the record is really gone.
 - While `data/integrations/outbox.json.fence` cannot be read, the outbox sends nothing and removes
   nothing: which profiles are still waiting for a completed deletion is unknown. Restore the file
   (a JSON array of the held profile ids, or `[]`) and restart the API to resume. A disconnect and a
-  replacement sign-in ask the queue first, so a refusal leaves the connection and its sealed secrets
-  in place instead of removing them and failing afterwards.
+  replacement sign-in ask the queue first, and the removal of that connection's deliveries has to
+  reach the disk: a queue that cannot be read or written refuses them, so the connection, its
+  sealed secrets and its queued deliveries all stay in place and the answer is an error rather than
+  a success. No later save of the queue writes those deliveries away, and the retry removes them.
 
 ### The API
 

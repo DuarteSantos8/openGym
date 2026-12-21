@@ -921,3 +921,41 @@ test('a disconnect refused by an unreadable fence keeps the connection and its s
   assert.deepEqual(hub2.describe('u1').connections.map(c => c.id), [connection.id], 'the connection is still there');
   assert.equal(fs.readFileSync(fence, 'utf8'), '{not json', 'the unreadable fence is left as evidence');
 });
+
+test('a connection removal whose save fails is refused, and no unrelated save can finish it', t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  const onDisk = JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] });
+  fs.writeFileSync(file, onDisk);
+  // The queue reads fine; only its write fails.
+  fs.mkdirSync(file + '.tmp');
+  const ob = createOutbox({ file, deliver: async () => ({ ok: true }) });
+
+  assert.throws(() => ob.dropConnection('u1', 'c1'), /could not be saved/);
+  assert.deepEqual(ob.snapshot().jobs.map(j => j.key), ['webhook:u1:c1:workout.finished:w1'], 'the job is still queued in memory');
+  assert.equal(fs.readFileSync(file, 'utf8'), onDisk, 'the queue file is untouched');
+
+  // The obstruction goes: an unrelated save must not carry the refused removal to disk.
+  fs.rmSync(file + '.tmp', { recursive: true, force: true });
+  ob.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u1', 'u4'], 'the refused job survived the unrelated save');
+
+  // The retry removes it, and says so only because it reached the disk.
+  assert.doesNotThrow(() => ob.dropConnection('u1', 'c1'));
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u4']);
+});
+
+test('a disconnect whose queue removal cannot be saved keeps the connection and the job', t => {
+  const r = hubRig();
+  const { connection } = r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/x' });
+  r.hub._outbox().enqueue({
+    id: 'j1', key: 'webhook:u1:' + connection.id + ':workout.finished:w1', uid: 'u1', conn: connection.id,
+    provider: 'webhook', ev: 'workout.finished', payload: { synthetic: true },
+  });
+  const file = path.join(r.dataDir, 'integrations', 'outbox.json');
+  fs.mkdirSync(file + '.tmp');
+  assert.throws(() => r.hub.disconnect('u1', connection.id), /could not be saved/);
+  assert.deepEqual(r.hub.describe('u1').connections.map(c => c.id), [connection.id], 'the connection and its secrets are still there');
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.length, 1, 'the job is still on disk');
+});
