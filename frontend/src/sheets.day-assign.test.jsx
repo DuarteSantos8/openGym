@@ -89,3 +89,36 @@ describe('a day trained separately (#908)', () => {
     expect(useStore.getState().S.weekApart).toEqual({})
   })
 })
+
+// #1973: the routines under their folders, as Plan shows them; the archive folded at the end.
+describe('the weekday picker keeps the folders', () => {
+  const withFolders = () => useStore.setState(s => ({ S: { ...s.S, routines: [
+    { id: 'old', name: 'Old legs', folder: 'Archive', emoji: null, ex: [] },
+    { id: 'push', name: 'Push', emoji: null, ex: [] },
+    { id: 'pull', name: 'Pull', folder: 'Block 2', emoji: null, ex: [] },
+  ] } }))
+  const heads = () => [...host.querySelectorAll('.menu-sec')].map(e => e.textContent.trim())
+
+  it('loose routines first, then each folder under its name, the archive folded until opened', () => {
+    withFolders()
+    dayAssignSheet(1)
+    renderTop()
+    // folded, the archive is its one row, named, with what is in it
+    expect(heads()).toEqual(['Block 2'])
+    expect(row('Pull')).toBeTruthy()
+    expect(row('Old legs')).toBeUndefined()
+    expect(row('Archive').querySelector('.ss').textContent).toBe('Old legs')
+    tap(host.querySelector('.menu-more'))
+    expect(heads()).toEqual(['Block 2', 'Archive'])
+    tap(row('Old legs'))
+    expect(week()[1]).toEqual(['push', 'old'])
+  })
+
+  it('a day that already has an archived routine opens with it showing', () => {
+    withFolders()
+    useStore.setState(s => ({ S: { ...s.S, week: { 3: ['old'] } } }))
+    dayAssignSheet(3)
+    renderTop()
+    expect(row('Old legs').getAttribute('aria-pressed')).toBe('true')
+  })
+})

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { cleanFolder, foldersOf, groupRoutines, isArchive, folderOpen, setFolderOpen } from './routine-folders.js'
+import { cleanFolder, foldersOf, groupRoutines, isArchive, folderOpen, setFolderOpen, pickerGroups } from './routine-folders.js'
 
 const r = (id, folder) => ({ id, name: id, ex: [], ...(folder !== undefined ? { folder } : {}) })
 
@@ -36,5 +36,13 @@ describe('tidyFolder', () => {
     expect(tidyFolder('  a \n  b ')).toBe('a b')
     expect(tidyFolder('x'.repeat(50))).toHaveLength(50)
     expect(cleanFolder('x'.repeat(50))).toHaveLength(FOLDER_MAX)
+  })
+})
+
+describe('pickerGroups (#1973)', () => {
+  it('Plan’s sections, the archive last, empty ones left out', () => {
+    const R = [{ id: 'a', folder: 'Archive' }, { id: 'b' }, { id: 'c', folder: 'Block 2' }, { id: 'd', folder: 'block 2' }]
+    expect(pickerGroups(R).map(g => [g.folder, g.routines.map(r => r.id)])).toEqual([['', ['b']], ['Block 2', ['c', 'd']], ['Archive', ['a']]])
+    expect(pickerGroups([{ id: 'x', folder: 'F' }]).map(g => g.folder)).toEqual(['F'])
   })
 })

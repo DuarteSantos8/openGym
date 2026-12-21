@@ -103,6 +103,7 @@ import { vitalsReadable } from './lib/health-caps.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
+import { pickerGroups, isArchive } from './lib/routine-folders.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd, deviceZone } from './lib/finish-workout.ts'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
@@ -3844,6 +3845,18 @@ export const dayNoteSheet = iso => ui().openSheet(close => <DayNote iso={iso} cl
 function DayAssign({ day, close }) {
   const st = useStore(s => s.S)
   const cur = [].concat(st.week[day] || [])
+  // Under their folders, as Plan shows them (#1973, lib/routine-folders.js pickerGroups). The
+  // archive waits folded at the end, unless a routine in it is on this day already.
+  const groups = pickerGroups(st.routines)
+  const [archiveOpen, setArchiveOpen] = useState(() => groups.some(g => isArchive(g.folder) && g.routines.some(r => cur.includes(r.id))))
+  const routineRow = r => {
+    const on = cur.includes(r.id)
+    return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
+      <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+      <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
+      <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
+    </div>
+  }
   const toggle = id => update(s => {
     const ids = [].concat(s.week[day] || [])
     const next = ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
@@ -3855,15 +3868,20 @@ function DayAssign({ day, close }) {
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Pick one routine, or more to train them together.')}</div>
     <div className="list menu-list">
       <div className="item menu-item" {...tappable(rest)}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest day')}</div></div><span className={'menu-on' + (!cur.length ? ' is-on' : '')}><Icon name="check" /></span></div>
-      {st.routines.map(r => {
-        const on = cur.includes(r.id)
-        return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
-        </div>
-      })}
+      {groups.filter(g => !g.folder).flatMap(g => g.routines.map(routineRow))}
     </div>
+    {groups.filter(g => g.folder).map(g => <div key={'f' + g.folder} className="menu-group grouped" style={{ marginTop: 14 }}>
+      {!(isArchive(g.folder) && !archiveOpen) && <div className="menu-sec">{g.folder}</div>}
+      <div className="list menu-list">
+        {isArchive(g.folder) && !archiveOpen
+          ? <div className="item menu-item menu-more" aria-expanded={false} {...tappable(() => setArchiveOpen(true))}>
+            <span className="lrow-i"><Icon name="more" /></span>
+            <div className="grow"><div className="tt">{g.folder}</div><div className="ss">{g.routines.map(r => r.name).join(', ')}</div></div>
+            <Icon name="chevronDown" className="menu-chev" />
+          </div>
+          : g.routines.map(routineRow)}
+      </div>
+    </div>)}
     {/* Two or more on one day (#908): one combined session, or each its own session with its own
         Start on Home (a run in the morning, the ankle work at night). */}
     {cur.length > 1 && <div style={{ marginTop: 14 }}>
