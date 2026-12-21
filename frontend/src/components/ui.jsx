@@ -145,6 +145,10 @@ export const SearchField = forwardRef(function SearchField({ value, onChange, on
   )
 })
 
+// True inside the page an edge swipe back draws underneath (App.jsx Page). It only shows: the
+// swipe may be cancelled, so nothing there may take over timers or use something up.
+export const PageUnder = createContext(false)
+
 /* ============================ switch ============================ */
 
 // The id of the Row title a control sits in: its name for a screen reader unless it brings its own.

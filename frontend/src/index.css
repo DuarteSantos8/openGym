@@ -3119,6 +3119,27 @@ body.no-tabbar #toast{bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
 
 /* --- back to top (components/ScrollTopButton.jsx) --- */
+/* The Coach (components/CoachButton.tsx): the same height above the tab bar as Back to top, at
+   the other end of the column, and up over the rest bar with it. */
+#coach-fab{
+  position:fixed;inset-inline-start:max(16px,calc(50vw - 264px));bottom:calc(80px + var(--sab));z-index:45;
+  display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:22px;cursor:pointer;
+  background:var(--surface-raised);color:var(--acc-ink);border:var(--hair) solid var(--raised-line);
+  box-shadow:0 8px 22px -8px rgba(0,0,0,.5);font:inherit;font-size:var(--fs-subhead);font-weight:600;
+}
+:root[data-theme="light"] #coach-fab{background:var(--surface)}
+#coach-fab:active{transform:scale(var(--press-scale-sm))}
+#coach-fab:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
+#coach-fab .icn{font-size:1.125rem}
+body.resting #coach-fab{bottom:calc(172px + var(--sab))}
+@media (max-width:999px){
+  body.coach-fab-on #app{padding-bottom:calc(136px + var(--sab))}
+  body.coach-fab-on.resting #app{padding-bottom:calc(228px + var(--sab))}
+  /* Holds that start by themselves give the bar a second row (#timer.auto). */
+  body.resting:has(#timer.auto) #coach-fab{bottom:calc(228px + var(--sab))}
+  body.coach-fab-on.resting:has(#timer.auto) #app{padding-bottom:calc(284px + var(--sab))}
+}
+
 /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while
    it is there. Only transform and opacity move: it pops in with a small overshoot and eases out
    without one. Visibility goes last on the way out, so a hidden button takes no taps or focus.
@@ -3551,6 +3572,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   /* Back to top: at the end of the wide column, level with the floating tab bar and clear of it,
      so the page's own 128px at the bottom already keeps the last row out from under it. */
   #totop,body.resting #totop{inset-inline-end:max(16px,calc(50vw - 540px + var(--pad)));bottom:calc(20px + var(--sab))}
+  #coach-fab,body.resting #coach-fab{inset-inline-start:max(16px,calc(50vw - 540px + var(--pad)));bottom:calc(20px + var(--sab))}
   body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}

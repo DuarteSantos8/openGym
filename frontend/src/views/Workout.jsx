@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
@@ -53,7 +53,7 @@ import LiveHeartRate from '../components/LiveHeartRate.jsx'
 import LinkSign, { showLinkSign } from '../components/LinkSign.jsx'
 import LiveCard from '../components/LiveCard.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button, Check, NumberField } from '../components/ui.jsx'
+import { Button, Check, NumberField, PageUnder } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { rpeAs } from '../lib/programmes.js'
@@ -995,6 +995,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <div className="row" style={{ gap: 2, flex: 'none' }}>
         {entry.note && <button className="iconbtn" aria-label={inEx(t('Note'))} title={t('Note')} style={{ color: 'var(--acc-ink)' }}
           onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="note" /></button>}
+        {/* One tap to the Coach for this exercise; the same door as the ⋯ menu's Ask the Coach. */}
+        {onAskCoach && <Button size="xs" variant="tinted" icon="sparkles" data-coach-exercise aria-label={inEx(t('Ask the Coach'))} title={t('Ask the Coach')} onClick={onAskCoach}>{t('Coach')}</Button>}
         <button className="iconbtn" aria-label={inEx(t('More'))} title={t('More')} onClick={openMore}><Icon name="more" /></button>
       </div>
     </div>
@@ -2354,7 +2356,9 @@ function ActiveWorkout() {
     if (!other || other.done || isWarmupRow(other) || other.side !== (row.side === 'L' ? 'R' : 'L')) return
     startTimed(tm.forIdx, j, undefined, { startedAt })
   }
-  useEffect(() => useUI.getState().bindAuto?.({
+  // Not as the page under a swipe back: only the screen in front starts holds.
+  const under = useContext(PageUnder)
+  useEffect(() => under ? undefined : useUI.getState().bindAuto?.({
     peek: () => {
       const live = useStore.getState().S
       const next = nextAutoHold(live, timedAt)
@@ -2365,7 +2369,7 @@ function ActiveWorkout() {
     otherSide: (tm, startedAt) => otherSideRef.current?.(tm, startedAt),
     forecast: owner => forecastHolds(useStore.getState().S, owner, { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }),
     stop: () => update(s => { if (s.active) s.active.autoHoldsOff = true }),
-  }), [])
+  }), [under])
   // A hold that came back from a reload has no handler yet: this screen gives it its own.
   const holdDoneRef = useRef(holdDone)
   holdDoneRef.current = holdDone

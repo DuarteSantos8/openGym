@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.jsx'
 import { DEF, useStore } from './store/useStore.js'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
+import { useUI } from './store/useUI.js'
+import { CONSENT_VERSION } from './lib/coach.js'
 
 vi.mock('./lib/sound.js', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
 vi.mock('./lib/api.js', async importOriginal => {
@@ -103,5 +105,81 @@ describe('the page underneath an edge swipe back', () => {
     await go('#/settings')
     expect(pages().map(p => p.dataset.path)).toEqual(['/settings'])
     expect(under()).toBeNull()
+  })
+})
+
+// The page underneath only shows: a swipe that is cancelled must leave no trace of it, and one
+// that lands makes it the page, which then does what a page does.
+describe('the Coach around an edge swipe back', () => {
+  const coachUp = async (extra = {}) => {
+    const S = JSON.parse(JSON.stringify(DEF))
+    S.autoHolds = true
+    S.coach = { chat: [], log: [], snapshots: [], profile: { goal: 'muscle' }, consent: { agreedAt: 1, version: CONSENT_VERSION } }
+    Object.assign(S, extra)
+    await act(async () => { useStore.setState({ S, ready: true, user: { id: 'u' }, config: { coach: { enabled: true } } }) })
+  }
+  const swipeAway = () => send({ path: null })
+  const land = async path => {
+    send({ commit: path })
+    await act(async () => { document.querySelector('#app > .page:not(.under) [data-back]').click() })
+  }
+  const later = () => act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  afterEach(() => {
+    vi.useRealTimers()
+    act(() => { useUI.getState().stopCountIn(); useUI.getState().stopWork(); useUI.setState({ coachEntry: null }) })
+    useStore.setState({ user: null, config: null })
+  })
+
+  it('a hold counting in starts only once the workout is in front, not under a cancelled swipe', async () => {
+    await coachUp({ active: {
+      id: 'a1', d: '2026-09-28', start: Date.now(), name: 'Core', bw: null, cur: 0,
+      entries: [{ id: '0464', target: { sets: 2, mode: 'time', sec: 60 }, sets: [{ sec: 60, done: false }, { sec: 60, done: false }] }],
+    } })
+    // counting in on the workout screen, which then goes away
+    const unbind = useUI.getState().bindAuto({ startHold: vi.fn(), focus: vi.fn() })
+    act(() => useUI.getState().startCountIn({ idx: 0, i: 0, id: '0464', plan: 60, label: 'Plank' }))
+    act(() => unbind())
+    act(() => useUI.getState().noteCoachEntry('/workout'))
+    await go('#/coach')
+    await vi.waitFor(() => expect(document.querySelector('#app .chat [data-back="/workout"]')).not.toBeNull())
+    vi.useFakeTimers()
+
+    send({ path: '/workout' })
+    expect(under()?.querySelector('.whdr')).toBeTruthy()
+    await later()
+    expect(useUI.getState().countIn).toMatchObject({ away: true })
+    expect(useUI.getState().work).toBeNull()
+    swipeAway()
+    await later()
+    expect(useUI.getState().countIn).toMatchObject({ away: true })
+    expect(useUI.getState().work).toBeNull()
+
+    send({ path: '/workout' })
+    await land('/workout')
+    expect(under()).toBeNull()
+    expect(useUI.getState().countIn?.away).toBeUndefined()
+    await later()
+    expect(useUI.getState().work).not.toBeNull()
+  })
+
+  it('the unsent question survives a cancelled swipe from the intake, and is there when one lands', async () => {
+    await coachUp()
+    await go('#/coach/intake?edit=1')
+    await vi.waitFor(() => expect(document.querySelector('#app [data-back="/coach"]')).not.toBeNull())
+    act(() => useUI.getState().noteCoachEntry('/plan', 'half a question'))
+
+    send({ path: '/coach' })
+    await vi.waitFor(() => expect(under()?.querySelector('textarea')).toBeTruthy())
+    expect(useUI.getState().coachEntry).toEqual({ from: '/plan', draft: 'half a question' })
+    swipeAway()
+    expect(useUI.getState().coachEntry).toEqual({ from: '/plan', draft: 'half a question' })
+
+    send({ path: '/coach' })
+    await vi.waitFor(() => expect(under()?.querySelector('textarea')).toBeTruthy())
+    const box = under().querySelector('textarea')
+    await land('/coach')
+    expect(document.querySelector('#app > .page textarea')).toBe(box)
+    expect(box.value).toBe('half a question')
+    expect(useUI.getState().coachEntry).toEqual({ from: '/plan', draft: '' })
   })
 })
