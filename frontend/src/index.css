@@ -3182,6 +3182,7 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 .cal-chip{display:block;font-size:9.5px;line-height:1.25;font-weight:600;color:var(--label);padding:1px 3px;border-radius:4px;
   background:color-mix(in srgb,var(--chip,var(--acc)) 26%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}
 .cal-chip.more{background:transparent;color:var(--label-2);font-weight:500;padding:0 3px}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.cal-chip{background:var(--surface-3)}}
 .cal-d.today{box-shadow:inset 0 0 0 1.8px var(--acc)}
 .cal-d i{width:5px;height:5px;border-radius:50%;background:transparent}
 .cal-d i.done{background:var(--acc)}
