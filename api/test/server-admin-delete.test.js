@@ -154,3 +154,36 @@ test('says so plainly when the account is not there, and needs an admin', async 
   assert.equal(asVictim.status, 403, 'an ordinary user cannot delete anyone');
   assert.equal(h.db().users.length, 2);
 });
+
+test('incomplete deletion audit rows are not dropped by the failure-audit window', async t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-del-audit-'));
+  fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
+  const victims = Array.from({ length: 11 }, (_, i) => `u_vic_${i}`);
+  const users = [
+    { id: ADMIN, name: 'Adminna', created: new Date().toISOString(), admin: true },
+    ...victims.map(id => ({ id, name: id, created: new Date().toISOString() })),
+  ];
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds: [], subs: [], invites: [] }));
+  for (const id of victims) fs.mkdirSync(path.join(dataDir, 'share', `${id}.json`), { recursive: true });
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' },
+  });
+  let log = '';
+  child.stdout.on('data', d => log += d);
+  child.stderr.on('data', d => log += d);
+  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  const port = await boundPort(child, () => log);
+  for (const id of victims) {
+    const r = await fetch(`http://127.0.0.1:${port}/api/admin/user/delete`, {
+      method: 'POST',
+      headers: { ...as(ADMIN), Origin: 'http://localhost:8080' },
+      body: JSON.stringify({ id }),
+    });
+    const body = await r.json();
+    assert.equal(r.status, 200);
+    assert.equal(body.complete, false);
+  }
+  const rows = fs.readFileSync(path.join(dataDir, 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(rows.filter(r => r.ev === 'admin.user.delete.incomplete').length, 11);
+});

@@ -2898,7 +2898,7 @@ const routes = {
     const left = removeAccount(user);
     audit(req, 'auth.account.delete', { user, msg: proof });
     if (left.length) {
-      auditFail(req, 'auth.account.delete.incomplete', { ok: false, user, msg: left.map(x => x.what).join(', ') });
+      audit(req, 'auth.account.delete.incomplete', { ok: false, user, msg: left.map(x => x.what).join(', ') });
       json(res, 200, { ok: true, complete: false, left: left.map(x => x.what) }, { 'Set-Cookie': clearCookie });
       return;
     }
@@ -3477,7 +3477,7 @@ const routes = {
     // Logged with the name, because the id is about to mean nothing to anyone reading this back.
     audit(req, 'admin.user.delete', { user: admin, msg: name });
     if (left.length) {
-      auditFail(req, 'admin.user.delete.incomplete', { ok: false, user: admin, msg: left.map(x => x.what).join(', ') });
+      audit(req, 'admin.user.delete.incomplete', { ok: false, user: admin, msg: left.map(x => x.what).join(', ') });
       json(res, 200, { ok: true, id: u.id, complete: false, left: left.map(x => x.what) });
       return;
     }

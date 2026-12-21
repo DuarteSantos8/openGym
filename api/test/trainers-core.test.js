@@ -279,6 +279,51 @@ test('share log: a log that cannot be pruned away is still readable', t => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('share log: anonymize redacts unsaved cached entries and preserves newer cached lines', () => {
+  const root = tmp();
+  const dir = path.join(root, 'share');
+  let now = Date.parse('2026-11-05T10:00:00Z');
+  const log = createShareLog({ dir, now: () => now, keepDays: 30 });
+  const marco = { kind: 'trainer', id: 'tr', name: 'Marco' };
+  const lea = { kind: 'self', id: 'm', name: 'Lea' };
+
+  // Case 1: Marco is on disk, and a failed write left a newer entry only in the cache.
+  // Anonymizing must redact Marco on disk without dropping the newer cached line.
+  log.append('m', { ev: 'comment', actor: marco });
+  const block1 = path.join(dir, 'm.json.tmp');
+  fs.mkdirSync(block1, { recursive: true });
+  assert.throws(() => log.append('m', { ev: 'note', actor: lea, msg: 'unsaved' }));
+  fs.rmSync(block1, { recursive: true, force: true });
+  log.anonymize(['m'], 'tr');
+  const disk1 = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8'));
+  assert.equal(disk1.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+  assert.ok(disk1.log.some(e => e.msg === 'unsaved'), 'newer unsaved cached entry is preserved');
+
+  // Case 2: Marco exists only in cache because a write failed, and writes are still blocked.
+  // Anonymize must throw AND clear Marco from memory so a later write cannot flush Marco to disk.
+  log.append('m2', { ev: 'grant.create', actor: lea });
+  const block2 = path.join(dir, 'm2.json.tmp');
+  fs.mkdirSync(block2, { recursive: true });
+  assert.throws(() => log.append('m2', { ev: 'comment', actor: marco }));
+  assert.throws(() => log.anonymize(['m2'], 'tr'));
+  assert.equal(log.all('m2').filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+  fs.rmSync(block2, { recursive: true, force: true });
+  log.append('m2', { ev: 'note', actor: lea, msg: 'after' });
+  const disk2 = JSON.parse(fs.readFileSync(path.join(dir, 'm2.json'), 'utf8'));
+  assert.equal(disk2.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+
+  // Case 3: Null scan discovers a member whose very first write failed before creating a file.
+  const block3 = path.join(dir, 'm3.json.tmp');
+  fs.mkdirSync(block3, { recursive: true });
+  assert.throws(() => log.append('m3', { ev: 'comment', actor: marco }));
+  fs.rmSync(block3, { recursive: true, force: true });
+  log.anonymize(null, 'tr');
+  const disk3 = JSON.parse(fs.readFileSync(path.join(dir, 'm3.json'), 'utf8'));
+  assert.equal(disk3.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test('share log: how long it is kept, and a setting that is not a whole number of days', () => {
   assert.equal(shareLogDays(undefined), SHARE_LOG_DAYS_DEFAULT, 'the default is a year');
   assert.equal(shareLogDays(''), SHARE_LOG_DAYS_DEFAULT, 'and an empty setting says nothing');

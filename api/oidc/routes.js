@@ -209,7 +209,7 @@ export function oidcRoutes(d) {
       audit(req, 'auth.account.delete', { user, msg: 'provider' });
       if (current) clear['Set-Cookie'].push(...d.clearCookie);
       if (left.length) {
-        auditFail(req, 'auth.account.delete.incomplete', { ok: false, user, msg: left.map(x => x.what).join(', ') });
+        audit(req, 'auth.account.delete.incomplete', { ok: false, user, msg: left.map(x => x.what).join(', ') });
         return json(res, 200, { deleted: true, profileId: user.id, complete: false, left: left.map(x => x.what) }, clear);
       }
       return json(res, 200, { deleted: true, profileId: user.id }, clear);
