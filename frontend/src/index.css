@@ -3495,6 +3495,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lbl2{font-size:var(--fs-footnote);color:var(--label-2);letter-spacing:var(--ls-small)}
 .today-row .ss{font-size:var(--fs-footnote);line-height:1.3;color:var(--label-2);margin-top:2px}
 .checkin-card .ttl{font-weight:500;font-size:var(--fs-body);line-height:1.25;letter-spacing:-.012em;margin-top:1px}
+/* The locker number under Check in (#1096, components/LockerLine.jsx): above the card's open layer
+   (.tap-host), the number big enough to read with a bag in one hand. */
+.locker-line{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:36px}
+.locker-line .locker-i{color:var(--label-2);flex:none}
+.locker-line .locker-in{flex:1;min-width:0;position:relative;z-index:2}
+.locker-line .locker-num{display:flex;align-items:baseline;gap:8px;padding:0;background:none;border:0;color:inherit;cursor:pointer;min-width:0}
+.locker-line .locker-n{font-size:var(--fs-title3);font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.locker-line .locker-clear{margin-inline-start:auto;width:30px;height:30px}
+.locker-line .locker-add{margin-inline-start:-8px}
 .today-row .ttl{
   /* As typed and as translated, never capitalised by CSS: it turned a routine called "Beine und
      Po" into "Beine Und Po (Erledigt)" and "iPhone workout" into "IPhone Workout" (QA 1.4.5). */

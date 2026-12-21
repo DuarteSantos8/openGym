@@ -2,6 +2,11 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Home: your locker number on the check-in card (#1096) ---
+  "Locker number": "Numero dell’armadietto",
+  "Locker": "Armadietto",
+  "Locker {0}": "Armadietto {0}",
+  "Clear locker number": "Cancella il numero dell’armadietto",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---

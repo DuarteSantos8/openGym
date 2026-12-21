@@ -1,4 +1,9 @@
 export default {
+  // --- Home: your locker number on the check-in card (#1096) ---
+  "Locker number": "置物櫃號碼",
+  "Locker": "置物櫃",
+  "Locker {0}": "置物櫃 {0}",
+  "Clear locker number": "清除置物櫃號碼",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

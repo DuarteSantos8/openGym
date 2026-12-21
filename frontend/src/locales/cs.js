@@ -1,5 +1,10 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: your locker number on the check-in card (#1096) ---
+  "Locker number": "Číslo skříňky",
+  "Locker": "Skříňka",
+  "Locker {0}": "Skříňka {0}",
+  "Clear locker number": "Smazat číslo skříňky",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

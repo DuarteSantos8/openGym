@@ -40,6 +40,7 @@ import RecoveryHint from '../components/RecoveryHint.jsx'
 import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { MeasurementsCard } from '../components/MeasurementsCard.jsx'
+import LockerLine from '../components/LockerLine.jsx'
 import { isOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 
@@ -292,11 +293,14 @@ export default function Home() {
       // This month's three challenges and how far you are (lib/challenges.js).
       { id: 'challenges', node: <ChallengesCard S={S} /> },
       // Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
-      // arrival at the gym; folds away per user via the "Gym check-in" switch in Settings.
+      // arrival at the gym, with your locker number under it; folds away per user via the
+      // "Gym check-in" switch in Settings.
       { id: 'checkin', node: on('checkin') && (
         <div className="card tap-host checkin-card">
           <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
             action={<Icon name="chevronRight" className="chev" />} />
+          {/* Your locker number (#1096): typed when the bag goes in, read back on the way out. */}
+          <LockerLine />
         </div>
       ) },
       { id: 'bodyweight', node: on('body') && <div className="card">

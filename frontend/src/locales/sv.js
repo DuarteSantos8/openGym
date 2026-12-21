@@ -1,5 +1,10 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: your locker number on the check-in card (#1096) ---
+  "Locker number": "Skåpnummer",
+  "Locker": "Skåp",
+  "Locker {0}": "Skåp {0}",
+  "Clear locker number": "Rensa skåpnummer",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

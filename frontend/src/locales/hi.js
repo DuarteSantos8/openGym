@@ -1,5 +1,10 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: your locker number on the check-in card (#1096) ---
+  "Locker number": "लॉकर नंबर",
+  "Locker": "लॉकर",
+  "Locker {0}": "लॉकर {0}",
+  "Clear locker number": "लॉकर नंबर हटाएँ",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

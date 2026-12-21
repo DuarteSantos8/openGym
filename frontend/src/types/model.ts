@@ -207,5 +207,7 @@ export interface State {
   warmupEffort?: boolean
   /** Count warm-ups in volume (#719). */
   volumeWarmups?: boolean
+  /** Today's locker on the check-in card (#1096, lib/locker.ts): the number as typed and the day it was set. */
+  locker?: { n: string; d: ISODate } | null
   [key: string]: unknown
 }
