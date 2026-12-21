@@ -1,6 +1,6 @@
 .iv-set-saved {
   position: fixed;
-  inset-block-start: calc(env(safe-area-inset-top, 0px) + 12px);
+  inset-block-start: calc(var(--sat, 0px) + var(--conn, 0px) + 12px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 10000;

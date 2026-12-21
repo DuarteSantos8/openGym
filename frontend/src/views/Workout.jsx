@@ -2491,7 +2491,7 @@ function ActiveWorkout() {
     // A set that does not save clears the check; a tick that would store the same value again is
     // not asked to: that update costs a render for nothing, and a redundant one leaves the card's
     // scroll effect unflushed in tests that drive their renders by hand.
-    const nextSaved = didSave ? ++saveSequence.current : null
+    const nextSaved = didSave ? { seq: ++saveSequence.current, activeId: committed.id, row: committed.entries[idx].sets[i] } : null
     if (nextSaved !== savedSet) setSavedSet(nextSaved)
     // The next tick invalidates this set's Undo, including when it opens
     // the completion dialog. Never clear another feature's newer notice.
@@ -2895,7 +2895,10 @@ function ActiveWorkout() {
   })()
 
   return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
-    {savedSet && <div key={savedSet} className="iv-set-saved" role="status">
+    {/* Do not confirm a row that was undone, removed or replaced while the check was visible.
+        Drafts that touch the active workout copy its rows; hiding on replacement is conservative. */}
+    {savedSet && A.id === savedSet.activeId && A.entries.some(e => e.sets.some(row => row === savedSet.row && row.done)) &&
+      <div key={savedSet.seq} className="iv-set-saved" role="status">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={pulsoCheck.nodes[0][1].d} pathLength="1" />

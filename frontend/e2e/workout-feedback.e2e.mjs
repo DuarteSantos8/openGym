@@ -36,6 +36,21 @@ for (const reduced of [false, true]) {
     const saved = page.locator('.iv-set-saved')
     await expect(saved).toHaveText('Saved')
     await expect(saved.locator('svg')).toBeVisible()
+    // Simulate native bar geometry plus an occupied connection banner. Restore the
+    // root properties in the same browser turn so the rest of the journey is unaffected.
+    const safeTop = await saved.evaluate(el => {
+      const style = document.documentElement.style
+      const props = ['--native-sat', '--conn']
+      const prior = props.map(p => [style.getPropertyValue(p), style.getPropertyPriority(p)])
+      try {
+        style.setProperty(props[0], '44px')
+        style.setProperty(props[1], '26px')
+        return el.getBoundingClientRect().top
+      } finally {
+        props.forEach((p, i) => prior[i][0] ? style.setProperty(p, ...prior[i]) : style.removeProperty(p))
+      }
+    })
+    expect(safeTop).toBeGreaterThanOrEqual(82)
     await expect(saved.locator('path')).toHaveCSS('animation-name', reduced ? 'none' : 'iv-set-check-draw')
     await expect(saved).toHaveCount(0)
     const tick = page.locator('[data-tour="tick"]').first()
