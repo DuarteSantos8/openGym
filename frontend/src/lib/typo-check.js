@@ -1,7 +1,7 @@
 // A likely typo caught at the tick: 300 typed for 30, or 8 for 80. The weight or reps you tick
 // becomes last time's numbers, the progression's next target and possibly a PR, so a slip of one
 // digit is worth one question before it is logged. Pure: the workout screen asks, these decide.
-import { isWarmupRow, isSideSet } from './workout-model.js'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
 
 // A per-side set is two rows of numbers, one per side; a timed row has no weight or reps to slip.
 const rowsOf = s => (isSideSet(s) ? [s.sides?.L, s.sides?.R].filter(Boolean) : [s])

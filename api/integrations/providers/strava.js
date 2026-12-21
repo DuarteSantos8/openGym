@@ -46,6 +46,20 @@ export function sportOf(name) {
 const isCardioSet = s => s && !s.sides && Number(s.minutes) > 0 && !(Number(s.reps) > 0);
 const cardioOf = ex => (ex.sets || []).filter(isCardioSet);
 
+/** Minutes east of UTC for `zone` at `ms`. */
+function offsetMin(zone, ms) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 60000);
+}
+// Without the device's zone (a workout from an older app), the server's: UTC unless TZ is set.
+const SERVER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+/** `ms` as Strava's start_date_local (#1594): the wall clock in `zone`, without an offset. */
+export function localTime(ms, zone = SERVER_ZONE) {
+  return new Date(ms + offsetMin(zone, ms) * 60_000).toISOString().slice(0, 19);
+}
+
 const fmt = n => String(Math.round(n * 100) / 100);
 function setText(s, unit) {
   if (s.sides) return `L ${setText(s.sides.left, unit)} / R ${setText(s.sides.right, unit)}`;
@@ -91,7 +105,7 @@ export function activityFor(w, { strength = false } = {}) {
   return {
     name,
     sport_type: sport,
-    start_date_local: w.startedAt || (w.date ? w.date + 'T12:00:00Z' : new Date().toISOString()),
+    start_date_local: w.startedAt ? localTime(Date.parse(w.startedAt), w.timeZone || SERVER_ZONE) : (w.date ? w.date + 'T12:00:00' : localTime(Date.now())),
     elapsed_time: Math.max(1, Math.round(elapsed)),
     description: lines.join('\n').slice(0, DESC_MAX),
     ...(trainer ? { trainer: 1 } : {}),

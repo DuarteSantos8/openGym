@@ -168,14 +168,51 @@ test('the three hot-path state reads all go through readStateCached', () => {
     const end = src.indexOf("\n  '", at + 1);
     return src.slice(at, end === -1 ? undefined : end);
   };
-  for (const key of ['GET /api/data/rev', 'POST /api/push/test', 'POST /api/push/rest-timer']) {
-    const body = handler(key);
-    assert.match(body, /readStateCached\(user\.id\)/, `${key} should read through the cache`);
-    assert.doesNotMatch(body, /readState\(user\.id\)/, `${key} parses the whole document again`);
+  const rev = handler('GET /api/data/rev');
+  assert.match(rev, /readStateCached\(user\.id\)/);
+
+  const localized = src.match(
+    /function sendLocalizedPush\([^)]*\) \{[\s\S]*?\n\}/
+  )?.[0];
+  assert.ok(localized, 'localized push helper exists');
+  assert.match(localized, /readStateCached\(userId\)/);
+  assert.doesNotMatch(localized, /readState\(userId\)/);
+
+  assert.match(handler('POST /api/push/test'),
+    /sendLocalizedPush\(user\.id,\s*testPush\)/);
+
+  assert.match(handler('POST /api/push/rest-timer'),
+    /scheduleRestTimer\(user\.id,/);
+
+  const timer = src.match(
+    /function scheduleRestTimer\([^)]*\) \{[\s\S]*?\n\}/
+  )?.[0];
+  assert.ok(timer, 'rest timer helper exists');
+  assert.match(timer, /sendLocalizedPush\(userId,/);
+  assert.doesNotMatch(timer, /readState\(userId\)/);
+
+  for (const key of ['GET /api/data/rev',
+    'POST /api/push/test', 'POST /api/push/rest-timer']) {
+    assert.doesNotMatch(handler(key), /readState\(user\.id\)/);
   }
   // GET /api/data hands out the document itself and PUT compares against it — both want the real
   // thing, uncached.
   // (readStateStrict: a file that cannot be read is a 503, not an empty profile.)
   assert.match(handler('GET /api/data'), /readStateStrict\(user\.id\)/);
   assert.match(handler('PUT /api/data'), /readStateStrict\(user\.id\)/);
+});
+
+test('writeStateAs, commitState and removeAccount evict both stateCache and stateSummaries', () => {
+  const src = fs.readFileSync(path.join(API, 'server.js'), 'utf8');
+  const fnBody = sig => {
+    const at = src.indexOf(sig);
+    assert.notEqual(at, -1, `${sig} missing`);
+    const end = src.indexOf('\n}\n', at);
+    return src.slice(at, end === -1 ? undefined : end);
+  };
+  for (const sig of ['function writeStateAs(', 'function commitState(', 'function removeAccount(']) {
+    const body = fnBody(sig);
+    assert.match(body, /stateCache\.delete\(/, `${sig} should evict stateCache`);
+    assert.match(body, /stateSummaries\.delete\(/, `${sig} should evict stateSummaries`);
+  }
 });

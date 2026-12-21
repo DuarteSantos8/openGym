@@ -24,7 +24,7 @@
 // syncs. Packs are downloaded per device, and a phone and an iPad want different sizes; the
 // profile, its workouts and its history are not touched by any of this.
 import { MOBILE } from './mobile.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { PACK_QUALITIES, FIGURES, packId, packDrawingId, readChoice, wantedPack, packQualities, parsePackId, DEFAULT_CHOICE } from './anim-quality.js'
 
 export const PREFS_KEY = 'gym_anim_v1'

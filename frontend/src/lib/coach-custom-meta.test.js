@@ -4,7 +4,7 @@
    tests hold the two copies together. */
 import { describe, it, expect } from 'vitest'
 import { applyCreatedPlan, CONSENT_VERSION } from './coach.js'
-import { MUSCLES, MUSCLE_MODEL } from './muscles.js'
+import { MUSCLES, MUSCLE_MODEL } from './muscles.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
 import { validatePlan, CUSTOM_MUSCLES, customEquipment } from '../../../api/coach/core/validate.js'
 

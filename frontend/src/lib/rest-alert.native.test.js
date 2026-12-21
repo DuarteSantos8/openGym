@@ -464,3 +464,19 @@ describe('spoken cues through the phone', () => {
     expect(swift).toMatch(/AVSpeechSynthesizer/)
   })
 })
+
+// A process started by the countdown or a notification button never got the page's settings:
+// its defaults rang the chime with Sound off (#1709). Both paths read the saved ones first.
+describe('the Android rest end in a process the page never reached', () => {
+  it('reads the saved sound, tone and buzz before ringing from the countdown or a moved end', () => {
+    const java = readFileSync(new URL('../../android/app/src/main/java/ch/duartesantos/opengym/RestAlert.java', import.meta.url), 'utf8')
+    const body = name => java.slice(java.indexOf(`static void ${name}(`), java.indexOf('\n    }\n', java.indexOf(`static void ${name}(`)))
+    for (const name of ['fireFromCountdown', 'updateAlarm']) {
+      const b = body(name)
+      expect(b.indexOf('loadLast(ctx)'), name).toBeGreaterThan(-1)
+      expect(b.indexOf('loadLast(ctx)'), name).toBeLessThan(b.indexOf('putExtra("sound", lastSound)'))
+    }
+    expect(java).toMatch(/private static void loadLast\(Context ctx\) \{\s+if \(haveLast\) return;/)
+    expect(java).toMatch(/lastSound = o\.optBoolean\("sound", lastSound\)/)
+  })
+})

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./health-sync.js', () => ({ loadHealth: async () => ({ on: false }), onHealthChange: () => () => {} }))
 
-import { startWatchSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { startWatchSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { writeWatchPrefs } from './watch-settings.js'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })

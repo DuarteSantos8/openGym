@@ -4,7 +4,7 @@
 // workout's swap sheet shows them first ("Your backups"), and the exercise's ⋯ menu offers each in
 // one tap (#649). Nothing else reads it, and a routine entry without it is exactly what it was.
 
-import { replaceSlotExercise } from './routines.js'
+import { replaceSlotExercise } from './routines.ts'
 
 export const MAX_BACKUPS = 5
 
@@ -29,7 +29,7 @@ export function cleanBackups(list, selfId, known = () => true) {
 // takes the slot's plan, as it always did (backupSlotConfig).
 // What a backup's plan may not hold: who it is, its own backups, and the superset it sits in
 // (that belongs to the slot).
-const NOT_IN_BACKUP_CFG = ['id', 'subs', 'subCfg', 'sg', 'sgName', 'sgRest', 'sgCircuit']
+const NOT_IN_BACKUP_CFG = ['id', 'subs', 'subCfg', 'sg', 'sgName', 'sgRest', 'sgGap', 'sgCircuit']
 
 /** One backup's plan as it may be stored, or null when there is nothing usable. */
 export function cleanBackupConfig(cfg) {
@@ -80,8 +80,12 @@ export function backupSlotConfig(slot, backupId, S, rid, known) {
   // A backup with its own plan (#978) opens at that plan, in the slot's superset; one without
   // takes the slot's, carried as Replace carries it.
   const out = own
-    ? { ...own, id: backupId, ...(old.sg ? { sg: old.sg, ...(old.sgName ? { sgName: old.sgName } : {}), ...(old.sgRest ? { sgRest: old.sgRest } : {}), ...(old.sgCircuit ? { sgCircuit: old.sgCircuit } : {}) } : {}) }
+    ? { ...own, id: backupId, ...(old.sg ? { sg: old.sg, ...(old.sgName ? { sgName: old.sgName } : {}), ...(old.sgRest ? { sgRest: old.sgRest } : {}), ...(old.sgGap ? { sgGap: old.sgGap } : {}), ...(old.sgCircuit ? { sgCircuit: old.sgCircuit } : {}) } : {}) }
     : replaceSlotExercise(old, backupId, S, rid)
+  // A note is a cue for the exercise it was written for (a cable setting, how the reps count), so
+  // a backup without its own plan opens without the slot's: the Pallof press's "30 kg = 15 kg per
+  // cable" on a side plank is wrong. It is not lost: it stays in the plan kept for swapping back.
+  if (!own) delete out.note
   delete out.subs
   delete out.subCfg
   // The exercise handing over keeps its plan as a backup's own, so swapping back restores it,

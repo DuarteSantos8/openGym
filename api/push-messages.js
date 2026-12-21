@@ -42,6 +42,14 @@ const COPY = {
     dayRoutineSuffix: 'gaur',
     dayBody: 'Zure planean dago. Ekin! 💪',
   },
+  fi: {
+    restTitle: 'Tauko ohi 💪',
+    restBody: 'Seuraavan sarjan aika.',
+    testBody: 'Testi-ilmoitus ✅ Tältä ilmoitukset näyttävät.',
+    dayFallbackTitle: 'Treeni suunnitelmassa tänään',
+    dayRoutineSuffix: 'tänään',
+    dayBody: 'Se on suunnitelmassasi. Mennään 💪',
+  },
 };
 
 const copyFor = lang => Object.hasOwn(COPY, lang) ? COPY[lang] : COPY.en;

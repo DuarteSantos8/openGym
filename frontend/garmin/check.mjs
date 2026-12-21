@@ -8,6 +8,7 @@
 //   - a product in manifest.xml that is not a Connect IQ device id (when the SDK is there; the
 //     SDK Manager's device files count too)
 //   - an em dash in the copy
+//   - a raw System.getTimer() compare (it wraps after ~24.8 days; compare differences)
 //   - a function named like a Monkey C keyword (`has`, `instanceof`, …): the parser stops there
 //   - a manifest version that is not the app's (frontend/package.json), as for Zepp OS and Wear OS
 //
@@ -69,6 +70,8 @@ for (const f of readdirSync(srcDir).filter(f => f.endsWith('.mc'))) {
   // statements that look cut off: a line ending in an operator before a closing brace
   src.split('\n').forEach((l, i) => { if (/[^=!<>]=\s*$/.test(l) && !/^\s*\/\//.test(l)) bad(f, `line ${i + 1}: ends in '=': ${l.trim()}`) })
   for (const m of src.matchAll(/\bfunction\s+(\w+)/g)) if (KEYWORDS.has(m[1])) bad(f, `function ${m[1]}: a Monkey C keyword`)
+  // System.getTimer() wraps (signed 32 bit, ~24.8 days): compare differences, never the raw value (#1928)
+  src.split('\n').forEach((l, i) => { if (/(?<!-\s*)System\.getTimer\(\)\s*[<>]|[<>]=?\s*System\.getTimer\(\)/.test(l)) bad(f, `line ${i + 1}: compares System.getTimer() directly: ${l.trim()}`) })
   // twins: what one kind of watch builds, the other needs too (monkey.jungle picks one)
   // (color / mono both ways; a (:small) or (:nofixui) stub needs its real (:big) / (:fixui) one,
   // while a real one only the annotated code calls needs no stub)

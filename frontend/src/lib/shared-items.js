@@ -6,7 +6,7 @@
 //
 // Idea and first version of sharing custom exercises with everyone on a server: davoloko (#441).
 import { t } from './i18n.js'
-import { uid } from './format.js'
+import { uid } from './format.ts'
 import { normalizeMediaRef } from './media-refs.js'
 import { soundsOf, addSound, SOUNDS_MAX } from './user-sounds.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
@@ -183,7 +183,7 @@ export function applyImport(s, res, { exId } = {}) {
       const bundle = parsePlan(p.bundle, s.unit == null ? 'kg' : s.unit)
       const before = new Set((s.routines || []).map(r => r.id))
       const beforeEx = new Set((s.customEx || []).map(c => c.id))
-      mergePlan(s, bundle, { schedule: false })
+      mergePlan(s, bundle, { schedule: false, rename: true })
       for (const r of s.routines || []) if (!before.has(r.id)) r.origin = origin
       for (const c of s.customEx || []) if (!beforeEx.has(c.id)) c.origin = origin
       return t('Got it. The routines are in your plan now.')

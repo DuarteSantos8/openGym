@@ -163,7 +163,8 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                         failed.append(id)
                     }
                 }
-                if self.store.authorizationStatus(for: self.bodyMass) == .sharingAuthorized {
+                let weightsDenied = self.store.authorizationStatus(for: self.bodyMass) != .sharingAuthorized
+                if !weightsDenied {
                     var samples: [(String, HKQuantitySample)] = []
                     for w in weights {
                         if let sample = self.weightSample(w) { samples.append(((w["id"] as? String) ?? "", sample)) } else { skipped.append((w["id"] as? String) ?? "") }
@@ -179,7 +180,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                         }
                     }
                 }
-                call.resolve(["skipped": skipped.filter { !$0.isEmpty }, "failed": failed.filter { !$0.isEmpty }])
+                call.resolve(["skipped": skipped.filter { !$0.isEmpty }, "failed": failed.filter { !$0.isEmpty }, "weightsDenied": weightsDenied])
             } catch {
                 self.fail(call, error)
             }
