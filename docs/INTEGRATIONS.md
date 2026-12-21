@@ -398,6 +398,10 @@ name your DNS knows.
   folder.
 - Deleting a profile deletes its file and its queue. Adding and removing a webhook is in the admin
   activity log (`integration.connect`, `integration.disconnect`).
+- If the queue cannot be read when a profile is deleted, the deletion is reported incomplete and
+  that profile's deliveries are held back, not sent, until the deletion is retried and succeeds.
+  The hold lives in the running server only, so a restart sends them again: retry the deletion
+  rather than rely on the hold.
 
 ### The API
 

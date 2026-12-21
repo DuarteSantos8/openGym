@@ -557,3 +557,36 @@ test('dropping a profile fails when the persisted outbox was truncated, malforme
   const saved5 = JSON.parse(fs.readFileSync(f5, 'utf8'));
   assert.deepEqual(saved5.jobs.map(j => j.uid), ['u1', 'u4'], 'an account whose deletion was refused stays queued');
 });
+
+test('a refused account drop holds that account\'s queued deliveries back until a retry removes them', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  // One readable due job for u1, plus an entry the loader has to drop: the queue loads incompletely.
+  const due = { ...job('webhook:u1:c1:workout.finished:w1'), attempts: 0, createdAt: 0, nextAt: 0 };
+  const onDisk = JSON.stringify({ jobs: [due, { ...job('webhook:u1:c1:workout.finished:w2'), key: '' }], done: {}, failed: [] });
+  fs.writeFileSync(file, onDisk);
+  const sent = [];
+  const ob = createOutbox({ file, deliver: async j => { sent.push(j.key); return { ok: true }; } });
+
+  assert.throws(() => ob.dropUser('u1'), /outbox could not be loaded completely/);
+
+  // The account asked to be deleted and its connection may still be on disk: nothing of it may
+  // reach a receiver while the deletion is only reported incomplete.
+  await ob.run();
+  assert.deepEqual(sent, [], 'nothing is delivered for an account whose deletion was refused');
+  assert.equal(fs.readFileSync(file, 'utf8'), onDisk, 'the refusal left the file alone');
+
+  // An unrelated save retires the load failure; that must not lift the hold.
+  ob.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  await ob.run();
+  assert.deepEqual(sent, ['webhook:u4:c4:workout.finished:other'], 'only the other account is delivered');
+
+  // The retry succeeds: the records go, and the hold is lifted.
+  assert.doesNotThrow(() => ob.dropUser('u1'));
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs, [], 'the refused account\'s queue is gone');
+  ob.enqueue(job('webhook:u1:c1:workout.finished:w3'));
+  await ob.run();
+  assert.deepEqual(sent, ['webhook:u4:c4:workout.finished:other', 'webhook:u1:c1:workout.finished:w3'],
+    'a later job for that account is delivered again');
+});

@@ -105,6 +105,10 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   }
   // Removed jobs stop running immediately, but a failed write still needs another save.
   const pendingDrops = new Set();
+  // Accounts whose deletion was refused while the queue could not be loaded. Their records stay
+  // queued, and none of them may reach a receiver until a retry removes them. Memory only: a save
+  // must not lift it, because that save does not finish the refused deletion.
+  const refusedDrops = new Set();
   function save() {
     prune();
     atomicWrite(file, JSON.stringify(st), 0o600);
@@ -175,7 +179,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     if (running) return;
     running = true;
     try {
-      const due = st.jobs.filter(j => !j.running && j.nextAt <= now()).sort((a, b) => a.nextAt - b.nextAt);
+      const due = st.jobs.filter(j => !j.running && j.nextAt <= now() && !refusedDrops.has(j.uid)).sort((a, b) => a.nextAt - b.nextAt);
       for (let i = 0; i < due.length; i += concurrency) {
         await Promise.all(due.slice(i, i + concurrency).map(runOne));
       }
@@ -206,8 +210,13 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     /** Account deleted: save only when this account had records or its last removal was not saved. */
     dropUser(uid) {
       // Refuse before touching memory: while the queue could not be loaded, a removal made here
-      // would be carried to disk by the next unrelated save and finish a deletion reported incomplete.
-      if (loadError) throw new Error('outbox unreadable: ' + loadError.message);
+      // would be carried to disk by the next unrelated save and finish a deletion reported
+      // incomplete. That account's deliveries are held instead, until a retry can remove them.
+      if (loadError) {
+        refusedDrops.add(uid);
+        throw new Error('outbox unreadable: ' + loadError.message);
+      }
+      refusedDrops.delete(uid);
       const jobs = st.jobs.filter(j => j.uid !== uid);
       const failed = st.failed.filter(j => j.uid !== uid);
       const done = Object.keys(st.done).filter(k => k.includes(':' + uid + ':'));
