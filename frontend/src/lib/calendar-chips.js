@@ -21,7 +21,9 @@ export function chipTint(routineId) {
 }
 
 const routineOf = w => [].concat(w?.routineIds ?? [])[0] ?? w?.routineId ?? null
-const cardioOnly = w => (w?.entries || []).length > 0 && w.entries.every(e => e && modeOf({ ...(e.target || {}), id: e.id }) === 'cardio')
+// Cardio by its mode, or, for an imported entry with no target, by its sets: minutes and no reps.
+const cardioSets = e => Array.isArray(e?.sets) && e.sets.length > 0 && e.sets.every(s => s && Number(s.min) > 0 && !(Number(s.r) > 0))
+const cardioOnly = w => (w?.entries || []).length > 0 && w.entries.every(e => e && (modeOf({ ...(e.target || {}), id: e.id }) === 'cardio' || (!e.target && cardioSets(e))))
 
 /**
  * A day's workouts as chips, in the order done: `{ chips, more, detail }`. `chips` holds at most

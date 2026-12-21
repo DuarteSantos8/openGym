@@ -18,6 +18,9 @@ describe('dayChips (#1713)', () => {
   })
   it('a cardio session says its time, not a volume', () => {
     expect(dayChips([run('r', 1000)], S).detail).toBe('Run · 32 min')
+    // imported: no target, minutes on its sets
+    const imp = { ...run('i', 1000), entries: [{ id: '0025', sets: [{ min: 30, speed: 10, done: true }] }] }
+    expect(dayChips([imp], S).detail).toBe('Run · 32 min')
   })
   it('the same routine is the same colour; a freestyle session the accent', () => {
     expect(chipTint('legs')).toBe(chipTint('legs'))
