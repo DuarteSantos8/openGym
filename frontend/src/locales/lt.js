@@ -1,5 +1,13 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Fiksuoti pagal",
+  "Sprint": "Sprintas",
+  "Distance (m)": "Atstumas (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minutės ir greitis",
+  "Minutes and the distance on the monitor": "Minutės ir ekrano atstumas",
+  "One sprint per set: metres and your time": "Vienas sprintas per seriją: metrai ir tavo laikas",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

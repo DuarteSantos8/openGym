@@ -1,5 +1,13 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Zapisuj według",
+  "Sprint": "Sprint",
+  "Distance (m)": "Dystans (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minuty i prędkość",
+  "Minutes and the distance on the monitor": "Minuty i dystans z wyświetlacza",
+  "One sprint per set: metres and your time": "Jeden sprint na serię: metry i twój czas",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Zrobione przez kogoś ze społeczności, nie przez trenera. Trenuj w granicach swoich możliwości.",
   // --- Home: change today's plan in rotation mode (#1974) ---

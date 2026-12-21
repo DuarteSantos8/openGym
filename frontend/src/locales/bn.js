@@ -1,5 +1,13 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "লগ করুন",
+  "Sprint": "স্প্রিন্ট",
+  "Distance (m)": "দূরত্ব (মি)",
+  "{0} /500 m": "{0} /500 মি",
+  "Minutes and speed": "মিনিট ও গতি",
+  "Minutes and the distance on the monitor": "মিনিট ও মনিটরের দূরত্ব",
+  "One sprint per set: metres and your time": "প্রতি সেটে একটি স্প্রিন্ট: মিটার ও আপনার সময়",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

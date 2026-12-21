@@ -1,5 +1,13 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "记录方式",
+  "Sprint": "冲刺",
+  "Distance (m)": "距离 (米)",
+  "{0} /500 m": "{0} /500 米",
+  "Minutes and speed": "分钟和速度",
+  "Minutes and the distance on the monitor": "分钟和显示屏上的距离",
+  "One sprint per set: metres and your time": "每组一次冲刺:米数和用时",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

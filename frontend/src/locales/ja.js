@@ -1,5 +1,13 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "記録方法",
+  "Sprint": "スプリント",
+  "Distance (m)": "距離 (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "分と速度",
+  "Minutes and the distance on the monitor": "分とモニターの距離",
+  "One sprint per set: metres and your time": "1セットに1スプリント:メートルとタイム",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

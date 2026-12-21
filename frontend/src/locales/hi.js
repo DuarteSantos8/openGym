@@ -1,5 +1,13 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "इसके हिसाब से दर्ज करें",
+  "Sprint": "स्प्रिंट",
+  "Distance (m)": "दूरी (मी)",
+  "{0} /500 m": "{0} /500 मी",
+  "Minutes and speed": "मिनट और गति",
+  "Minutes and the distance on the monitor": "मिनट और मॉनिटर की दूरी",
+  "One sprint per set: metres and your time": "हर सेट एक स्प्रिंट: मीटर और आपका समय",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "इसे कम्युनिटी के किसी व्यक्ति ने बनाया है, किसी कोच ने नहीं। अपनी सीमा में रहकर ट्रेन करें।",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,13 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "บันทึกตาม",
+  "Sprint": "สปรินต์",
+  "Distance (m)": "ระยะทาง (ม.)",
+  "{0} /500 m": "{0} /500 ม.",
+  "Minutes and speed": "นาทีและความเร็ว",
+  "Minutes and the distance on the monitor": "นาทีและระยะทางบนหน้าจอ",
+  "One sprint per set: metres and your time": "หนึ่งสปรินต์ต่อเซต: เมตรและเวลาของคุณ",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

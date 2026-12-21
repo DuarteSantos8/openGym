@@ -1,12 +1,14 @@
 // @vitest-environment happy-dom
-// #887: a cardio exercise logged by distance. The heading switches Speed and Distance, the row
-// takes km (or miles), and the speed is worked out from the distance and the minutes.
+// #887: a cardio exercise logged by distance. The heading opens Log by (speed, distance or
+// sprint), the row takes km (or miles), and the speed is worked out from the distance and the
+// minutes. A sprint takes metres and a time to the tenth, with its split per 500 m under it.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -33,13 +35,24 @@ const type = (n, value) => {
   })
 }
 const row = () => useStore.getState().S.active.entries[0].sets[0]
+// The heading's Log by menu, opened and one of its rows tapped, the way a person picks.
+const pickBy = label => {
+  act(() => container.querySelector('.sethead .hd-swap').click())
+  const sheet = useUI.getState().sheets.at(-1)
+  const host = document.createElement('div'); document.body.appendChild(host)
+  const r = createRoot(host)
+  act(() => r.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  const item = [...host.querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === label)
+  act(() => item.click())
+  act(() => r.unmount()); host.remove()
+}
 
 describe('cardio by distance (#887)', () => {
   it('switches the heading, shows speed × time, and works the speed out from a typed distance', () => {
     mount()
     const swap = () => container.querySelector('.sethead .hd-swap')
     expect(swap().textContent).toBe('Speed (km/h)')
-    act(() => swap().click())
+    pickBy('Distance')
     expect(useStore.getState().S.cardioBy).toEqual({ [BIKE]: 'distance' })
     expect(swap().textContent).toBe('Distance (km)')
     expect(cellAt(1).querySelector('input').value).toBe('4')    // 8 km/h for 30 min
@@ -47,7 +60,7 @@ describe('cardio by distance (#887)', () => {
     expect(row()).toMatchObject({ km: 5, speed: 10 })
     type(0, '25')
     expect(row()).toMatchObject({ min: 25, km: 5, speed: 12 })
-    act(() => swap().click())
+    pickBy('Speed')
     expect(useStore.getState().S.cardioBy).toEqual({})
     expect(cellAt(1).querySelector('input').value).toBe('12')
   })
@@ -56,5 +69,27 @@ describe('cardio by distance (#887)', () => {
     expect(container.querySelector('.sethead .hd-swap').textContent).toBe('Distance (mi)')
     type(1, '3.1')
     expect(row().km).toBeCloseTo(4.989, 3)
+  })
+
+  it('a sprint: metres and a time to the tenth, the speed and the split per 500 m from them', () => {
+    mount()
+    pickBy('Sprint')
+    expect(useStore.getState().S.cardioBy).toEqual({ [BIKE]: 'sprint' })
+    expect(container.querySelector('.sethead .hd-swap').textContent).toBe('Distance (m)')
+    type(1, '250')
+    expect(row().km).toBe(0.25)
+    const time = cellAt(0).querySelector('input')
+    act(() => time.focus())
+    type(0, '41.3')
+    act(() => time.blur())
+    expect(row().min * 60).toBeCloseTo(41.3, 5)
+    expect(row().speed).toBeCloseTo(21.79, 2)
+    expect(time.value).toBe('0:41.3')
+    expect(container.querySelector('.sprint-split').textContent).toBe('1:22.6 /500 m')
+    // m:ss.t reads too; what does not read as a time puts the last one back
+    act(() => time.focus()); type(0, '1:32.4'); act(() => time.blur())
+    expect(time.value).toBe('1:32.4')
+    act(() => time.focus()); type(0, 'soon'); act(() => time.blur())
+    expect(time.value).toBe('1:32.4')
   })
 })
