@@ -3849,9 +3849,12 @@ function DayAssign({ day, close }) {
   // archive waits folded at the end, unless a routine in it is on this day already.
   const groups = pickerGroups(st.routines)
   const [archiveOpen, setArchiveOpen] = useState(() => groups.some(g => isArchive(g.folder) && g.routines.some(r => cur.includes(r.id))))
-  const routineRow = r => {
+  // Opening the archive takes its row away: focus moves to its first routine, not back to the top.
+  const firstArchived = useRef(null)
+  const openArchive = () => { setArchiveOpen(true); requestAnimationFrame(() => firstArchived.current?.focus()) }
+  const routineRow = (r, i, list, ref) => {
     const on = cur.includes(r.id)
-    return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
+    return <div key={r.id} ref={ref} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
       <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
       <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
       <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
@@ -3874,12 +3877,12 @@ function DayAssign({ day, close }) {
       {!(isArchive(g.folder) && !archiveOpen) && <div className="menu-sec">{g.folder}</div>}
       <div className="list menu-list">
         {isArchive(g.folder) && !archiveOpen
-          ? <div className="item menu-item menu-more" aria-expanded={false} {...tappable(() => setArchiveOpen(true))}>
+          ? <div className="item menu-item menu-more" aria-expanded={false} {...tappable(openArchive)}>
             <span className="lrow-i"><Icon name="more" /></span>
             <div className="grow"><div className="tt">{g.folder}</div><div className="ss">{g.routines.map(r => r.name).join(', ')}</div></div>
             <Icon name="chevronDown" className="menu-chev" />
           </div>
-          : g.routines.map(routineRow)}
+          : g.routines.map((r, i) => routineRow(r, i, g.routines, isArchive(g.folder) && i === 0 ? firstArchived : undefined))}
       </div>
     </div>)}
     {/* Two or more on one day (#908): one combined session, or each its own session with its own

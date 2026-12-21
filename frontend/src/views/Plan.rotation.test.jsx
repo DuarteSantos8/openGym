@@ -201,12 +201,19 @@ describe('Plan — the loop', () => {
     mount({ routines: foldered, queue: live({ rotationId: 'r1' }), rotation: saved })
     click(byLabel('Add routine to the rotation'))
     const { sections } = menuSheet.mock.calls[0][0]
-    expect(sections.map(g => (g.more ? 'more:' + g.label : g.title || ''))).toEqual(['', '', 'Block 2', 'more:Archive'])
+    expect(sections.map(g => (g.more ? 'more:' + g.label : g.title || ''))).toEqual(['', '', 'Block 2', 'Archive'])
     const block = sections[2].items
     expect(block.map(i => i.label)).toEqual(['All of Block 2', 'B', 'C'])
     expect(block[0].sub).toBe('B → C')
     act(() => block[0].onClick())
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'b', 'c'])
+  })
+
+  it('a lone archived routine keeps its Archive heading (#1973)', () => {
+    mount({ routines: [{ ...routines[0] }, { ...routines[1], folder: 'Archive' }], queue: live({ rotationId: 'r1' }), rotation: saved })
+    click(byLabel('Add routine to the rotation'))
+    const { sections } = menuSheet.mock.calls[0][0]
+    expect(sections.at(-1)).toMatchObject({ title: 'Archive', items: [{ label: 'B' }] })
   })
 
   it('Edit reveals the handles; moving one reorders without restarting the pass', () => {

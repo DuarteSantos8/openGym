@@ -285,7 +285,8 @@ function Schedule({ S, update, nav, mode }) {
       title: t('Add to the rotation'),
       sections: [
         ...(seq.length ? [{ items: [{ icon: 'moon', label: t('Rest day'), sub: t('A day off before the next one'), onClick: () => setSeq([...seq, REST]) }] }] : []),
-        ...pickerGroups(S.routines).map(g => (isArchive(g.folder) ? { more: [section(g)], label: g.folder } : section(g))),
+        // A fold of one shows its row in place (MenuSheet), so a lone archived routine keeps its heading instead.
+        ...pickerGroups(S.routines).map(g => (isArchive(g.folder) && g.routines.length > 1 ? { more: [section(g)], label: g.folder } : section(g))),
       ],
     })
   }
