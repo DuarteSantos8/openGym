@@ -40,6 +40,10 @@ const isMediaPath = p => p.includes('/exercise-media/') || p.includes('/img/') |
 // offline after an update had no ingest to run. Unstamped (a dev server, a test) it is empty.
 const LAZY = '__LAZY__'
 const lazyAssets = () => { try { const a = JSON.parse(LAZY); return Array.isArray(a) ? a : [] } catch { return [] } }
+// The app chunks loaded behind the small first-rep entry (IV07): required like index.html's own
+// scripts so a partial install never sweeps a working offline copy.
+const BOOT = '__BOOT__'
+const bootAssets = () => { try { const a = JSON.parse(BOOT); return Array.isArray(a) ? a : [] } catch { return [] } }
 
 // What the shell needs to boot without a network: index.html plus every script/style/icon it
 // references. Read from the served index.html so the list follows the build, not a hand-kept
@@ -62,7 +66,7 @@ async function precache() {
   // a blank page. A chunk that will not cache fails the install instead, which keeps the working
   // build and its cache exactly where they are. Images, icons and the manifest stay best-effort —
   // a missing icon is not a broken app.
-  const code = refs.filter(u => /\.(?:js|css)(?:\?|$)/.test(u))
+  const code = [...new Set([...refs.filter(u => /\.(?:js|css)(?:\?|$)/.test(u)), ...bootAssets()])]
   // Fetched by hand rather than with `cache.add`, for the same reason index.html is: `add` takes
   // a REDIRECT for an answer, and an auth proxy in front answers every request with its login
   // page once the session there expires. A 200 of HTML stored under the main bundle's URL is

@@ -54,11 +54,11 @@ test('a delayed boot logout preserves a second tab’s new provider sign-in', as
       await release
       await route.fulfill({ response })
     }, { times: 1 })
-    // This tab is only waiting for the held reply. Keep its boot deadline past the
-    // test budget while the second tab signs in with its normal timers.
+    // This tab is only waiting for the held reply. Keep its boot deadline (5 s) past the
+    // test budget while leaving React's short Suspense timers intact so the lazy App mounts.
     await page.addInitScript(testBudget => {
       const schedule = window.setTimeout.bind(window)
-      window.setTimeout = (fn, ms, ...args) => schedule(fn, ms > 0 ? Math.max(ms, testBudget) : ms, ...args)
+      window.setTimeout = (fn, ms, ...args) => schedule(fn, ms >= 1000 ? Math.max(ms, testBudget) : ms, ...args)
     }, testInfo.timeout)
     await page.reload()
     await held
