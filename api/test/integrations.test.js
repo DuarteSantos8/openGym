@@ -489,3 +489,56 @@ test('dropping a profile removes its failed deliveries and done keys even with n
   assert.deepEqual(remaining.failed.map(j => j.uid), ['u2']);
   assert.deepEqual(remaining.done, { [other]: now });
 });
+
+test('dropping a profile fails when the persisted outbox was truncated, malformed or unreadable at load', t => {
+  // 1. Truncated JSON containing a user's queued payload (exact Codex P2 repro).
+  const r = hubRig();
+  t.after(() => fs.rmSync(r.dataDir, { recursive: true, force: true }));
+  const dir = path.join(r.dataDir, 'integrations');
+  fs.mkdirSync(dir, { recursive: true });
+  const queue = path.join(dir, 'outbox.json');
+  const truncated = '{"jobs":[{"key":"webhook:u1:c1:workout.finished:w1","uid":"u1","payload":{"workouts":[{"id":"w1"';
+  fs.writeFileSync(queue, truncated);
+  const ob = createOutbox({ file: queue, deliver: async () => ({ ok: true }) });
+  assert.throws(() => ob.dropUser('u1'), /outbox unreadable/);
+  assert.equal(fs.readFileSync(queue, 'utf8'), truncated, 'malformed file is not silently treated as clean');
+
+  // Through the hub (which builds the outbox on start), removeUser must report incomplete cleanup.
+  const hubDataDir = tmp();
+  t.after(() => fs.rmSync(hubDataDir, { recursive: true, force: true }));
+  const hubDir = path.join(hubDataDir, 'integrations');
+  fs.mkdirSync(hubDir, { recursive: true });
+  fs.writeFileSync(path.join(hubDir, 'outbox.json'), truncated);
+  const hub2 = createIntegrations({ dataDir: hubDataDir, secret: SECRET, env: { INTEGRATIONS: 'webhook' }, now: () => NOW });
+  assert.throws(() => hub2.removeUser('u1'), /waiting to be sent/);
+
+  // 2. Valid JSON with invalid outbox shape or unreadable entries.
+  for (const bad of ['null', '[]', '{"jobs":"corrupt"}', '{"done":[]}', '{"failed":{}}', '{"jobs":[{"uid":"u1","payload":{"secret":1}}]}']) {
+    const d = tmp();
+    t.after(() => fs.rmSync(d, { recursive: true, force: true }));
+    const f = path.join(d, 'outbox.json');
+    fs.writeFileSync(f, bad);
+    const badOb = createOutbox({ file: f, deliver: async () => ({ ok: true }) });
+    assert.throws(() => badOb.dropUser('u1'), /outbox unreadable/, 'rejected malformed outbox: ' + bad);
+  }
+
+  // 3. Unreadable outbox path (directory instead of file -> EISDIR).
+  const d3 = tmp();
+  t.after(() => fs.rmSync(d3, { recursive: true, force: true }));
+  const dirAsFile = path.join(d3, 'outbox.json');
+  fs.mkdirSync(dirAsFile);
+  const unreadableOb = createOutbox({ file: dirAsFile, deliver: async () => ({ ok: true }) });
+  assert.throws(() => unreadableOb.dropUser('u1'), /outbox unreadable/);
+
+  // 4. Once a valid save atomically replaces the malformed file, loadError clears and dropUser works again.
+  const d4 = tmp();
+  t.after(() => fs.rmSync(d4, { recursive: true, force: true }));
+  const f4 = path.join(d4, 'outbox.json');
+  fs.writeFileSync(f4, truncated);
+  const recovered = createOutbox({ file: f4, deliver: async () => ({ ok: true }) });
+  assert.throws(() => recovered.dropUser('u1'), /outbox unreadable/);
+  recovered.enqueue(job('webhook:u2:c2:workout.finished:other', { uid: 'u2', conn: 'c2' }));
+  assert.doesNotThrow(() => recovered.dropUser('u1'));
+  const saved = JSON.parse(fs.readFileSync(f4, 'utf8'));
+  assert.deepEqual(saved.jobs.map(j => j.uid), ['u2']);
+});

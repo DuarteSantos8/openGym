@@ -65,14 +65,31 @@ const okKey = k => typeof k === 'string' && k.length > 0 && k.length <= 200;
 
 export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () => {}, now = Date.now, random = Math.random, concurrency = 2 }) {
   let st = { jobs: [], done: {}, failed: [] };
+  // Retained until a clean save replaces the file, so account deletion cannot treat an empty
+  // fallback state as proof that an unreadable or malformed outbox holds no records.
+  let loadError = null;
   try {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (d && typeof d === 'object') {
-      st.jobs = Array.isArray(d.jobs) ? d.jobs.filter(j => j && okKey(j.key)).slice(0, MAX_JOBS) : [];
-      st.done = d.done && typeof d.done === 'object' && !Array.isArray(d.done) ? d.done : {};
-      st.failed = Array.isArray(d.failed) ? d.failed.filter(j => j && okKey(j.key)).slice(-FAILED_MAX) : [];
+    if (!d || typeof d !== 'object' || Array.isArray(d)
+      || (d.jobs !== undefined && !Array.isArray(d.jobs))
+      || (d.done !== undefined && (!d.done || typeof d.done !== 'object' || Array.isArray(d.done)))
+      || (d.failed !== undefined && !Array.isArray(d.failed))) {
+      throw new Error('malformed outbox');
     }
-  } catch (e) { if (e.code !== 'ENOENT') console.error('integrations: outbox unreadable, starting empty', e.message); }
+    st.jobs = Array.isArray(d.jobs) ? d.jobs.filter(j => j && okKey(j.key)).slice(0, MAX_JOBS) : [];
+    st.done = d.done ? d.done : {};
+    st.failed = Array.isArray(d.failed) ? d.failed.filter(j => j && okKey(j.key)).slice(-FAILED_MAX) : [];
+    if ((Array.isArray(d.jobs) && st.jobs.length !== d.jobs.length)
+      || (Array.isArray(d.failed) && st.failed.length !== d.failed.length)) {
+      loadError = new Error('outbox could not be loaded completely');
+      console.error('integrations: outbox had unreadable entries');
+    }
+  } catch (e) {
+    if (e.code !== 'ENOENT') {
+      loadError = e;
+      console.error('integrations: outbox unreadable, starting empty', e.message);
+    }
+  }
   // A job that was being sent when the process stopped is due again: at-least-once, and the
   // receiver gets the same delivery id to tell (docs/INTEGRATIONS.md).
   for (const j of st.jobs) delete j.running;
@@ -92,6 +109,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     prune();
     atomicWrite(file, JSON.stringify(st), 0o600);
     pendingDrops.clear();
+    loadError = null;
   }
   function persist() {
     try { save(); }
@@ -196,6 +214,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
         for (const k of done) delete st.done[k];
         pendingDrops.add(uid);
       }
+      if (loadError) throw new Error('outbox unreadable: ' + loadError.message);
       if (pendingDrops.has(uid)) save();
     },
     counts(uid, conn) {
