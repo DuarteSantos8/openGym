@@ -361,10 +361,14 @@ keys; only the inner routine list is order-significant. `+` matches the ENG-12 d
 - `api/coach/prompts/common.md`, plan-reading notes — add: *"`plan.week` maps a weekday to
   the list of routine ids trained that day — usually one; a combined day lists several, in
   training order."*
-- `api/coach/prompts/review.md`, the `week` change-op row — add: a proposed `week` change
-  names **exactly one** routine (or `"rest"` / `null`) and **replaces** the day; the Coach
-  can move a day's routine but cannot build a combined day. On a combined day, `before` is
-  the list, `after` is a single id.
+- `api/coach/prompts/review.md`, the `week` change-op row — a `week` change **replaces**
+  what is planned on a day, or on several days at once. With `target.weekday` it replaces
+  that one day: `after` is a routine id, an array of routine ids in training order (a
+  combined day), `"rest"`, or `null`. With no `target.weekday` it replaces every day
+  named in `after`, a map of weekday (`"0"`–`"6"`) to that same value — so swapping two
+  days is one change and listing all seven lays out the whole week. A day's value is
+  always a list; `before` is the current value for the same days. Two `week` changes
+  may not name the same weekday.
 
 **`api/` change list:**
 
@@ -377,10 +381,14 @@ keys; only the inner routine list is order-significant. `+` matches the ENG-12 d
 | `api/coach/prompts/common.md` | one plan-reading bullet |
 | `api/coach/prompts/review.md` | `week` change-op clause |
 
-`api/coach/jobs.js:315` (calls the fixed helpers), `api/coach/core/validate.js` (validates
-the model's scalar proposed `week`; an array `beforeValue` for a combined day is
-display-only), the `api/coach/routes.js` handlers, and `cadence.js` (reads `cadence.weekly`)
-all need **no change**.
+`api/coach/jobs.js:315` (calls the fixed helpers), the `api/coach/routes.js` handlers,
+and `cadence.js` (reads `cadence.weekly`) all need **no change**. `api/coach/core/validate.js`
+validates a `week` `after` as a routine-id list (single day), a `"0"`–`"6"` map (several
+days), or the legacy scalar / `"rest"` / `null`, normalises `before` to the same shape,
+treats a day list equal to the current plan as no change, and rejects two `week` changes
+that name the same weekday. It also rejects a review whose `summary` names a routine on a
+day the changes do not leave it on (the Coach once described a whole-week reshuffle while
+encoding only one day).
 
 **Frontend `lib/coach.js` change list:**
 
@@ -389,13 +397,14 @@ all need **no change**.
 | `canonicalPlan` / `hashPlan` | mirror the two server changes above |
 | `currentValue` `case 'week'` (`:143`) | `return [].concat(S.week?.[wd] ?? [])` (empty array = rest) |
 | `markStale` (`:168`) | `week` branch: stale when `norm(cur).join('+') !== norm(before).join('+')` |
-| `CHANGE_APPLY.week` (`:506-509`) | `else s.week[d] = [c.after]` — single-routine op, slot stays an array; collapses a combined day to one routine (same limitation as `DayOverride`, §8) |
+| `CHANGE_APPLY.week` (`:506-509`) | a day's value becomes a routine-id list: `[]`/`null`/`"rest"` deletes the key, a bare id becomes `[id]`, an array is kept in training order; with no `target.weekday` every day in the `after` map is replaced the same way |
 | `changeValues.fmt` (`:610-618`) | handle `c.type === 'week'` **before** the generic `Array.isArray` branch — render an array as `" + "`-joined routine names, `null` / empty as *Rest* |
 
 `markStale`'s `planMoved` check needs nothing (the stable canonical form means an untouched
 legacy plan hashes the same after the upgrade). Revert needs nothing — `snapshotPlan` /
-`revertLast` deep-clone the whole `{ routines, week }`. The `week` change op stays **strictly
-scalar**.
+`revertLast` deep-clone the whole `{ routines, week }`. The `week` change op accepts a
+routine-id array or a weekday map, so one change can build a combined day, swap two days
+or lay out the whole week.
 
 ---
 
@@ -477,7 +486,8 @@ Ruled beyond this effort's destination — each returns only as its own later ef
 - **Consolidating the other workout-footer actions into the ⋮ menu** — adjacent cleanup, not
   required here.
 - **Coach reasoning about or proposing composite days** — read-context array-tolerance only;
-  a `week` proposal stays single-routine.
+  a `week` proposal names routine-id lists, but a combined day is not composed for the
+  lifter beyond what the review encodes.
 - **Past-workout logging / backfill going multi-routine** — `LogPastWorkout` stays
   single-routine.
 
@@ -559,8 +569,9 @@ helper in `lib/` with a unit test beside it**. New/changed helpers and their cov
     stability).
 25. `canonicalPlan` / `cleanPlan`: a `[]` day is omitted; order preserved
     (`['r2','r3']` ≠ `['r3','r2']`).
-26. `CHANGE_APPLY.week`: `after:'r3'` onto `['r1','r2']` → `['r3']`; `after:null` deletes the
-    key.
+26. `CHANGE_APPLY.week`: `after:'r3'` onto `['r1','r2']` → `['r3']`;
+    `after:['r2','r3']` → `['r2','r3']`; `after:null` / `[]` deletes the key; with no
+    `target.weekday`, `after:{1:['r2'],2:['r1']}` swaps two days.
 27. `markStale`: `before:['r1','r2']`, live `['r1','r2']` → not stale; live
     `['r1','r2','r4']` → stale.
 28. `changeValues`: `before:['r1','r2']` renders as `"Rehab + Core"`, not `"2"`.

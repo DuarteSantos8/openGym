@@ -3,7 +3,7 @@ import {
   canonicalPlan, planHash, hashPlan, markStale, applicable, currentValue, ROUTINE_NAME_SEEN,
   pushSnapshot, revertLast, canRevert, appendLog, applyChangeSet, applyCreatedPlan,
   recordDismissal, validateProposal, coachAvailable, hasConsent,
-  recordDebrief, decisionBody, logEntry, lightBundle, changeValues, defaultTrainingDays,
+  recordDebrief, decisionBody, logEntry, lightBundle, changeValues, changeTitle, defaultTrainingDays,
   CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION
 } from './coach.js'
 import { registerCustom } from './exercises.ts'
@@ -163,6 +163,23 @@ describe('staleness', () => {
     expect(markStale(wk(1, 'r1'), state({ week: { 1: ['r1'] } })).changes[0].status).toBe('proposed')
     // the day gained a routine since → stale
     expect(markStale(wk(1, ['r1', 'r2']), state({ week: { 1: ['r1', 'r2', 'r3'] } })).changes[0].status).toBe('stale')
+  })
+
+  it('does not let a "+" inside a routine id make two different day lists compare equal', () => {
+    // ['a+b'] vs ['a', 'b']: joining with '+' would call these equal and miss the change.
+    const S = state({
+      routines: [
+        { id: 'a+b', name: 'Alpha Beta', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] },
+        { id: 'a', name: 'Alpha', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] },
+        { id: 'b', name: 'Beta', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] }
+      ],
+      week: { 1: ['a', 'b'] }
+    })
+    const p = proposal([change({ id: 'c1', type: 'week', target: { weekday: 1 }, before: ['a+b'], after: ['a', 'b'] })])
+    expect(markStale(p, S).changes[0].status).toBe('stale')
+    // whole-week form too
+    const p2 = proposal([change({ id: 'c1', type: 'week', target: {}, before: { 1: ['a+b'] }, after: { 1: ['a', 'b'] } })])
+    expect(markStale(p2, S).changes[0].status).toBe('stale')
   })
 
   it('a rename of a routine whose name is longer than the Coach reads is not shown as stale', async () => {
@@ -333,11 +350,50 @@ describe('applying changes', () => {
     expect(cleared.week[1]).toBeUndefined()
   })
 
-  it('collapses a combined day to the single routine the Coach named', () => {
-    const S = state()
-    S.week = { ...S.week, 3: ['r2', 'r1'] }
-    const out = apply(S, proposal([change({ type: 'week', target: { weekday: 3 }, before: ['r2', 'r1'], after: 'r1' })]), ['c1'])
+  it('a single day can be a combined day: an array is kept in training order', () => {
+    const out = apply(state(), proposal([change({ type: 'week', target: { weekday: 3 }, before: 'r2', after: ['r1', 'r2'] })]), ['c1'])
+    expect(out.week[3]).toEqual(['r1', 'r2'])
+    const cleared = apply(state(), proposal([change({ type: 'week', target: { weekday: 3 }, before: 'r2', after: [] })]), ['c1'])
+    expect(cleared.week[3]).toBeUndefined()
+  })
+
+  it('a week change with no weekday swaps two days in one change', () => {
+    // state(): Monday r1, Wednesday r2, Friday r1
+    const out = apply(state(), proposal([change({ type: 'week', target: {}, before: { 1: ['r1'], 3: ['r2'] }, after: { 1: 'r2', 3: 'r1' } })]), ['c1'])
+    expect(out.week[1]).toEqual(['r2'])
     expect(out.week[3]).toEqual(['r1'])
+    expect(out.week[5]).toBe('r1')               // untouched day keeps its stored value
+  })
+
+  it('a whole-week map lays out every named day, rest included', () => {
+    const out = apply(state(), proposal([change({ type: 'week', target: {}, after: { 0: null, 1: ['r1', 'r2'], 3: 'rest', 5: 'r2' } })]), ['c1'])
+    expect(out.week[0]).toBeUndefined()
+    expect(out.week[1]).toEqual(['r1', 'r2'])
+    expect(out.week[3]).toBeUndefined()
+    expect(out.week[5]).toEqual(['r2'])
+  })
+
+  it('a week change only applies to the days the user accepted', () => {
+    const S = state()
+    const p = proposal([change({ id: 'c1', type: 'week', target: {}, before: { 1: ['r1'], 3: ['r2'] }, after: { 1: 'r2', 3: 'r1' } })])
+    const out = apply(S, p, [])
+    expect(out.week[1]).toBe('r1')
+    expect(out.week[3]).toBe('r2')
+  })
+
+  it('markStale compares a whole-week map day by day against the live plan', () => {
+    const wk = (before) => proposal([change({ type: 'week', target: {}, before, after: { 1: 'r2', 3: 'r1' } })])
+    const S = state()          // Monday r1, Wednesday r2
+    expect(markStale(wk({ 1: ['r1'], 3: ['r2'] }), S).changes[0].status).toBe('proposed')
+    // one of the named days moved since the Coach read it → stale
+    expect(markStale(wk({ 1: ['r1'], 3: ['r2'] }), state({ week: { 1: 'r1', 3: ['r2', 'r1'] } })).changes[0].status).toBe('stale')
+    // a day the map does not name is irrelevant
+    expect(markStale(wk({ 1: ['r1'], 3: ['r2'] }), state({ week: { 1: 'r1', 3: 'r2', 5: ['r1', 'r2'] } })).changes[0].status).toBe('proposed')
+  })
+
+  it('currentValue for a whole-week change reads the live plan as a map', () => {
+    const S = state()
+    expect(currentValue(S, change({ type: 'week', target: {}, after: { 1: 'r2', 3: 'r1' } }))).toEqual({ 1: ['r1'], 3: ['r2'] })
   })
 
   it('changeValues renders a combined-day before/after as joined routine names, not a count', () => {
@@ -346,6 +402,17 @@ describe('applying changes', () => {
     expect(changeValues(c, S)).toEqual({ before: 'Full body A + Full body B', after: 'Full body A' })
     expect(changeValues({ type: 'week', target: { weekday: 3 }, before: ['r1', 'r2'], after: 'rest' }, S).after).toBe('Rest')
     expect(changeValues({ type: 'week', target: { weekday: 3 }, before: null, after: 'r2' }, S).before).toBe('Rest')
+  })
+
+  it('changeValues and changeTitle name the days of a whole-week change', () => {
+    const S = state()
+    const c = { type: 'week', target: {}, before: { 1: ['r1'], 3: ['r2'] }, after: { 1: 'r2', 3: ['r1', 'r2'] } }
+    expect(changeValues(c, S)).toEqual({
+      before: 'Monday: Full body A · Wednesday: Full body B',
+      after: 'Monday: Full body B · Wednesday: Full body A + Full body B'
+    })
+    expect(changeTitle(c, S)).toContain('Monday')
+    expect(changeTitle(c, S)).toContain('Wednesday')
   })
 
   it('changeValues never shows raw JSON for superset or cardio changes', () => {

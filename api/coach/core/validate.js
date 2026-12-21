@@ -66,6 +66,17 @@ const MAX_EX_PER_ROUTINE = 20;
 const isStr = v => typeof v === 'string' && v.trim().length > 0;
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+// A `week` change names one day (target.weekday) or, with target.weekday omitted, several days
+// at once as a map keyed by weekday ("0"–"6"). A day's value is a routine id, a list of routine
+// ids in training order (a combined day), "rest", or null; the list is what lets one change swap
+// two days or build a combined day (docs/dev/COMBINE_ROUTINES.md §7).
+const WEEK_DAY_KEYS = ['0', '1', '2', '3', '4', '5', '6'];
+const isDayMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const weekIds = v => (v == null || v === 'rest' ? [] : [].concat(v)).filter(x => typeof x === 'string' && x && x !== 'rest');
+// Routine ids are arbitrary strings (ids restored from a backup may contain '+'), so a day's
+// list is compared as a JSON array rather than joined into a delimiter string: ['a+b'] and
+// ['a', 'b'] must never look equal.
+const weekKey = v => JSON.stringify(weekIds(v));
 const clampStr = (v, n) => String(v == null ? '' : v).slice(0, n);
 // Prose over the limit (a why, a summary, a note): cut at the last sentence (failing that, word) boundary and mark the cut with
 // an ellipsis, so the lifter never reads a coach's text that stops mid-word.
@@ -682,12 +693,61 @@ export function validateReview(data, plan, ctx = {}) {
         break;
       }
       case 'week': {
-        if (!isInt(target.weekday, 0, 6)) { errors.push(`${where}.target.weekday must be 0-6`); return; }
-        // null/'rest' clears the day; anything else has to be a routine that exists.
-        if (c.after != null && c.after !== 'rest' && !routines.has(c.after)) {
-          errors.push(`${where}.after must be a routine id from the plan, "rest", or null`); return;
+        // One day's value: null/"rest" clears it, a routine id schedules that routine, and a
+        // list of routine ids schedules several routines in training order (a combined day).
+        // Every id must be a routine that exists in the plan.
+        const dayValue = v => {
+          if (v == null || v === 'rest') return [];
+          if (isStr(v)) {
+            if (!routines.has(v)) {
+              errors.push(`${where}.after must be a routine id from the plan, "rest", or null`); return null;
+            }
+            return [v];
+          }
+          if (Array.isArray(v)) {
+            if (v.length > MAX_ROUTINES) {
+              errors.push(`${where}.after lists ${v.length} routines — at most ${MAX_ROUTINES} in one day`); return null;
+            }
+            const ids = [];
+            for (const x of v) {
+              if (!isStr(x) || x === 'rest' || !routines.has(x)) {
+                errors.push(`${where}.after must be a routine id from the plan, "rest", or null — got ${JSON.stringify(x)}`); return null;
+              }
+              if (ids.includes(x)) {
+                errors.push(`${where}.after lists routine "${x}" twice — a day names each routine once`); return null;
+              }
+              ids.push(x);
+            }
+            return ids;
+          }
+          errors.push(`${where}.after must be a routine id from the plan, "rest", or null`); return null;
+        };
+        if (target.weekday != null) {
+          if (!isInt(target.weekday, 0, 6)) { errors.push(`${where}.target.weekday must be 0-6`); return; }
+          const ids = dayValue(c.after);
+          if (ids === null) return;
+          out.after = ids;
+          out.before = weekIds(plan?.week?.[target.weekday]);
+          break;
         }
-        out.after = c.after ?? null;
+        // Whole-week form: target.weekday omitted, after is a map of weekday ("0"–"6") to that
+        // day's new value. Only the days it names are replaced; naming all seven replaces the
+        // whole week. This is how one change swaps Monday and Tuesday, or lays out a reorder.
+        if (!isDayMap(c.after)) {
+          errors.push(`${where}.target.weekday must be 0-6, or omit it and give after as a map of weekday ("0"–"6") to a routine id, a list of routine ids, "rest", or null`); return;
+        }
+        const keys = Object.keys(c.after);
+        if (!keys.length) { errors.push(`${where}.after must name at least one weekday ("0"–"6")`); return; }
+        const after = {}, before = {};
+        for (const k of keys) {
+          if (!WEEK_DAY_KEYS.includes(k)) { errors.push(`${where}.after key "${k}" is not a weekday 0-6`); return; }
+          const ids = dayValue(c.after[k]);
+          if (ids === null) return;
+          after[k] = ids;
+          before[k] = weekIds(plan?.week?.[k]);
+        }
+        out.after = after;
+        out.before = before;
         break;
       }
     }
@@ -714,6 +774,17 @@ export function validateReview(data, plan, ctx = {}) {
   // destructive. The user approves a screen, not a change, so the screen has to be coherent.
   const SCALAR = ['sets', 'reps', 'repsMin', 'repsMax', 'sec', 'inc', 'routine-prog', 'exercise-prog', 'rename-routine', 'week'];
   const sameValue = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  // A week change compares per day: before and after are both routine-id lists for one day,
+  // or both maps of weekday to list for the whole-week form.
+  const sameWeek = (ch) => {
+    if (isDayMap(ch.after)) {
+      if (!isDayMap(ch.before)) return false;
+      const keys = Object.keys(ch.after);
+      if (keys.length !== Object.keys(ch.before).length) return false;
+      return keys.every(k => weekKey(ch.after[k]) === weekKey(ch.before[k]));
+    }
+    return weekKey(ch.before) === weekKey(ch.after);
+  };
   const byRoutine = new Map();
   const weekdays = new Set();
   const removedRoutines = new Set();
@@ -725,7 +796,7 @@ export function validateReview(data, plan, ctx = {}) {
   // redundant entry should not cost the whole review, and as padding around something
   // destructive it is exactly what should not reach the screen. If they all go, the answer was
   // "no change" and is reported as such below.
-  const kept = changes.filter(ch => !(SCALAR.includes(ch.type) && sameValue(ch.before, ch.after))
+  const kept = changes.filter(ch => !(SCALAR.includes(ch.type) && (ch.type === 'week' ? sameWeek(ch) : sameValue(ch.before, ch.after)))
     // Auto or none on a slot that already says so restates the plan the same way.
     && !(ch.type === 'warmup' && ch.after.mode !== 'own' && ch.before === ch.after.mode));
 
@@ -756,9 +827,11 @@ export function validateReview(data, plan, ctx = {}) {
     if (ch.type === 'programme' && ++programmeChanges === 2) errors.push('only one programme change per review — write or revise one programme at a time');
     if (ch.type === 'add-exercise') addsPerRoutine.set(rid, (addsPerRoutine.get(rid) || 0) + 1);
     if (ch.type === 'week') {
-      const d = ch.target.weekday;
-      if (weekdays.has(d)) errors.push(`two changes both reschedule weekday ${d} — only one can win`);
-      weekdays.add(d);
+      const days = ch.target.weekday != null ? [ch.target.weekday] : Object.keys(ch.after).map(Number);
+      for (const d of days) {
+        if (weekdays.has(d)) errors.push(`two changes both reschedule weekday ${d} — only one can win`);
+        weekdays.add(d);
+      }
     }
   });
 
@@ -803,6 +876,100 @@ export function validateReview(data, plan, ctx = {}) {
   const routinesAfter = routines.size + addedRoutines - removedRoutines.size;
   if (routinesAfter > MAX_ROUTINES && routinesAfter > routines.size) {
     errors.push(`the plan would end up with more than the ${MAX_ROUTINES} routines allowed`);
+  }
+
+  // A review's summary is prose the lifter reads, and the model has been known to describe a
+  // reorder it then failed to encode: the changes said "Monday -> rest", the summary said
+  // "Monday is now the front-chain leg day". When the summary names a weekday with a routine
+  // that the kept changes do not actually put there, the answer is incoherent — send it back
+  // for the repair round instead of showing a summary that contradicts the screen. Only
+  // checked on reviews: an ask answer is conversation, not a proposal (ask-actions marks it
+  // with ctx.answerProse).
+  if (!ctx.answerProse && isStr(data.summary)) {
+    const DAY_WORDS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const DAY_ZH = { 日: 0, 天: 0, 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6 };
+    const DAY_RE = /(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|(?:周|星期|礼拜)[日天一二三四五六])/gi;
+    const SEP = /^\s*(?:=|＝|:|：|→|->|改为|改成|变为|变成|换成|becomes?|moves?\s+to|is\s+now|now)\s*/i;
+    const STOP = /[。；;，,、\n]|\.\s/;
+    // Phrases that mention a routine without assigning it to the day: "rest instead of X",
+    // "X replaced by Y", "X → Y". Cut the claim at the marker so only what is really put there
+    // is matched; a claim with no marker is matched whole.
+    const NEG_CUT = /\b(?:instead\s+of|rather\s+than|in\s+place\s+of|replac(?:e|es|ed|ing)\b(?!\s+(?:by|with))|no\s+longer|not\b|without\b|dropping\b|removing\b|was\b|previously\b|used\s+to\b)|而不是|不是|替代|取代|替换|不再|取消|去掉|移除|删掉|不练/i;
+    const TRANS = /\b(?:replaced\s+(?:by|with)|changed\s+to|switched\s+to|moved\s+to)\b|换成|改成|改为|变为|变成|→|->/gi;
+    const positiveClaim = claim => {
+      const trans = [...claim.matchAll(TRANS)].pop();
+      if (trans) return claim.slice(trans.index + trans[0].length);
+      const neg = claim.search(NEG_CUT);
+      return neg >= 0 ? claim.slice(0, neg) : claim;
+    };
+    const norm = s => String(s || '').toLowerCase().replace(/[\s+＋、，,·:：()（）\-_/]/g, '');
+    const routineNames = (plan?.routines || []).map(r => ({ id: r.id, name: norm(r.name), raw: r.name })).filter(r => r.name);
+    // Match complete routine names, longest first: with routines "Upper" and "Upper B" a claim
+    // saying "Upper B" must not also count as "Upper". A shorter name whose occurrence falls
+    // inside a longer, already-matched name is skipped; a separate occurrence still matches.
+    const namesIn = claim => {
+      const text = norm(claim);
+      const spans = [];
+      const out = [];
+      for (const r of [...routineNames].sort((a, b) => b.name.length - a.name.length)) {
+        let from = 0;
+        while (r.name) {
+          const at = text.indexOf(r.name, from);
+          if (at < 0) break;
+          const end = at + r.name.length;
+          if (!spans.some(s => at < s.end && end > s.start)) {
+            spans.push({ start: at, end });
+            out.push(r);
+            break;
+          }
+          from = at + 1;
+        }
+      }
+      return out;
+    };
+    const dayOf = w => {
+      const i = DAY_WORDS.indexOf(w.toLowerCase());
+      if (i >= 0) return i;
+      const m = w.match(/^(?:周|星期|礼拜)([日天一二三四五六])$/);
+      return m ? DAY_ZH[m[1]] : -1;
+    };
+    const eff = d => {
+      let v = weekIds(plan?.week?.[d]);
+      for (const ch of kept) {
+        if (ch.type !== 'week') continue;
+        if (ch.target.weekday === d) v = weekIds(ch.after);
+        else if (isDayMap(ch.after) && Object.prototype.hasOwnProperty.call(ch.after, String(d))) v = weekIds(ch.after[String(d)]);
+      }
+      return v;
+    };
+    const summaryText = String(data.summary);
+    const dayMatches = [...summaryText.matchAll(DAY_RE)];
+    for (let i = 0; i < dayMatches.length; i++) {
+      const m = dayMatches[i];
+      const d = dayOf(m[0]);
+      if (d < 0) continue;
+      // A claim ends at the next weekday declaration as well as at punctuation, so "Monday:
+      // Full body B and Wednesday: Full body A." does not read Wednesday's routine as Monday's.
+      const end = i + 1 < dayMatches.length ? dayMatches[i + 1].index : summaryText.length;
+      const rest = summaryText.slice(m.index + m[0].length, end);
+      const sep = rest.match(SEP);
+      if (!sep) continue;
+      const tail = rest.slice(sep[0].length);
+      const stopAt = tail.search(STOP);
+      const claim = (stopAt < 0 ? tail : tail.slice(0, stopAt)).trim();
+      if (!claim) continue;
+      const here = eff(d);
+      const named = namesIn(positiveClaim(claim));
+      if (named.length) {
+        // A day that ends up empty: any routine named there contradicts it. A day that keeps
+        // some routine: only the named routines that are not on it contradict it (the summary
+        // may name a routine that stays while another joins or leaves).
+        const bad = here.length ? named.filter(r => !here.includes(r.id)) : named;
+        if (bad.length) {
+          errors.push(`summary says ${m[0]} is ${bad.map(r => r.raw).join(' / ')}, but the changes leave ${m[0]} as ${here.length ? here.map(id => routines.get(id)?.name || id).join(' + ') : 'rest'} — make the summary describe only the changes that are actually encoded`);
+        }
+      }
+    }
   }
 
   if (errors.length) return fail([...errors, ...dropped]);

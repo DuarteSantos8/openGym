@@ -176,7 +176,17 @@ export function currentValue(S, change) {
     case 'exercise-prog': return e?.prog ?? null
     case 'routine-prog': return r?.prog ?? null
     case 'rename-routine': return r?.name == null ? null : String(r.name).slice(0, ROUTINE_NAME_SEEN)
-    case 'week': return [].concat(S.week?.[change.target?.weekday] ?? [])   // routine-id list; [] = rest
+    case 'week': {
+      // A single day (target.weekday) is a routine-id list, [] = rest. The whole-week form
+      // (target.weekday omitted, after a map of weekday to value) answers the same map of
+      // current routine-id lists, one per day the change names.
+      const wd = change.target?.weekday
+      if (wd == null) {
+        const after = change.after && typeof change.after === 'object' && !Array.isArray(change.after) ? change.after : {}
+        return Object.fromEntries(Object.keys(after).map(d => [d, [].concat(S.week?.[d] ?? [])]))
+      }
+      return [].concat(S.week?.[wd] ?? [])
+    }
     case 'warmup': return e?.warmup ?? null
     default: return undefined            // structural changes have no single scalar to compare
   }
@@ -202,9 +212,15 @@ export function markStale(proposal, S) {
     else if (c.target?.exId && !findEx(r, c.target.exId)) stale = true
     else if (c.type === 'week') {
       // The day's value is a routine-id list; `before` may be a list (a combined day) or a
-      // legacy bare string. Compare by canonical join so order matters but shape does not.
-      const join = v => [].concat(v ?? []).join('+')
-      if (c.before != null && join(currentValue(S, c)) !== join(c.before)) stale = true
+      // legacy bare string. Compare canonical JSON arrays so order matters, shape does not,
+      // and ids containing '+' cannot make ['a+b'] look equal to ['a', 'b'].
+      // The whole-week form compares each day the change names.
+      const join = v => JSON.stringify([].concat(v ?? []).filter(x => x && x !== 'rest'))
+      const cur = currentValue(S, c)
+      if (c.target?.weekday == null) {
+        const before = c.before && typeof c.before === 'object' && !Array.isArray(c.before) ? c.before : null
+        if (before && Object.keys(before).some(d => join(cur[d]) !== join(before[d]))) stale = true
+      } else if (c.before != null && join(cur) !== join(c.before)) stale = true
     }
     else {
       const cur = currentValue(S, c)
@@ -644,12 +660,19 @@ const CHANGE_APPLY = {
     saveProgramme(s, next)
   },
   week: (s, c) => {
-    // A single-routine op: the slot is a list, but the Coach only ever names one routine (or
-    // rest), and it replaces the day. This collapses a combined day to one routine — the same
-    // stated limitation as a DayOverride (see docs/dev/COMBINE_ROUTINES.md §8).
-    const d = c.target.weekday
-    if (c.after == null || c.after === 'rest') delete s.week[d]
-    else s.week[d] = [c.after]
+    // A day's value is a routine-id list in training order: [] clears the day (rest), a bare
+    // id (the old scalar shape) schedules just that routine, and a list schedules several
+    // (a combined day). With target.weekday omitted, after is a map of weekday to that same
+    // value and every day it names is replaced — that is how one change swaps two days or
+    // lays out a whole week (docs/dev/COMBINE_ROUTINES.md §7).
+    const setDay = (d, v) => {
+      const ids = [].concat(v ?? []).filter(x => x && x !== 'rest')
+      if (!ids.length) delete s.week[d]
+      else s.week[d] = ids
+    }
+    if (c.target?.weekday == null) {
+      for (const [d, v] of Object.entries(c.after || {})) setDay(d, v)
+    } else setDay(c.target.weekday, c.after)
   }
 }
 export const CHANGE_TYPES = Object.keys(CHANGE_APPLY)
@@ -758,7 +781,12 @@ export function changeTitle(c, S) {
     case 'add-routine': return t('Add routine “{0}”', c.after?.name)
     case 'remove-routine': return t('Remove a routine')
     case 'rename-routine': return t('Rename routine to “{0}”', c.after)
-    case 'week': return Number.isInteger(c.target?.weekday) ? t('{0}: what’s planned', t(DAYN[c.target.weekday])) : t('Change what’s planned on one day')
+    case 'week': {
+      if (Number.isInteger(c.target?.weekday)) return t('{0}: what’s planned', t(DAYN[c.target.weekday]))
+      // Whole-week form: name the days it reschedules, or say "one day" for the odd map.
+      const days = Object.keys(c.after || {}).map(Number).filter(Number.isInteger).sort((a, b) => a - b)
+      return days.length > 1 ? t('{0}: what’s planned', days.map(d => t(DAYN[d])).join(', ')) : t('Change what’s planned on one day')
+    }
     case 'warmup': return t('{0}: warm-ups', ex)
     case 'programme': return c.target?.programmeId ? t('Revise programme “{0}”', c.after?.name || '') : t('New programme “{0}”', c.after?.name || '')
     default: return c.type
@@ -773,8 +801,13 @@ export function changeValues(c, S) {
     // win before the generic branches). Render as " + "-joined routine names; null / empty /
     // "rest" all read as Rest.
     if (c.type === 'week') {
-      const ids = [].concat(v ?? []).filter(x => x && x !== 'rest')
-      return ids.length ? ids.map(routineName).join(' + ') : t('Rest')
+      const day = ids => ids.length ? ids.map(routineName).join(' + ') : t('Rest')
+      // Whole-week form: the value is a map of weekday to routine-id list.
+      if (c.target?.weekday == null && v && typeof v === 'object' && !Array.isArray(v)) {
+        return Object.keys(v).map(Number).filter(Number.isInteger).sort((a, b) => a - b)
+          .map(d => t(DAYN[d]) + ': ' + day([].concat(v[d] ?? []).filter(x => x && x !== 'rest'))).join(' · ')
+      }
+      return day([].concat(v ?? []).filter(x => x && x !== 'rest'))
     }
     if (v == null) return '–'
     if (c.type === 'cardio') return [v.min != null && `${v.min} min`, v.speed != null && fmtSpeed(v.speed, speedUnitOf(S))].filter(Boolean).join(' @ ') || '–'
