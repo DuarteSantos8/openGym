@@ -1,7 +1,7 @@
 // Tests for mcp/src/state.js — the uid/config resolution and what a read failure looks like.
 // state.js reads OPENGYM_DATA at module load and caches module-globally, so each case stubs the
 // env and imports a fresh copy. Temp dirs only; nothing here touches a real profile.
-import { describe, test, expect, afterEach, afterAll, vi } from 'vitest'
+import { describe, test, expect, beforeAll, afterEach, afterAll, vi } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -38,6 +38,10 @@ async function load(dir, uid = 'alex') {
   return import('../src/state.js')
 }
 
+// The first import transforms everything state.js pulls in from the frontend, the exercise
+// catalogue included (over 1 MB). On a slow CPU that alone can pass the 5 s a test gets, so it
+// is done once here, with room to spare, and not inside whichever test happens to run first.
+beforeAll(async () => { await import('../src/state.js') }, 60_000)
 afterEach(() => { vi.unstubAllEnvs() })
 afterAll(() => { dirs.forEach(d => fs.rmSync(d, { recursive: true, force: true })) })
 
