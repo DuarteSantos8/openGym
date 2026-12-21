@@ -541,4 +541,19 @@ test('dropping a profile fails when the persisted outbox was truncated, malforme
   assert.doesNotThrow(() => recovered.dropUser('u1'));
   const saved = JSON.parse(fs.readFileSync(f4, 'utf8'));
   assert.deepEqual(saved.jobs.map(j => j.uid), ['u2']);
+
+  // 5. A partial load leaves dropUser read-only: the refusal must not leak a removed record into
+  //    the next unrelated save, which would silently finish a deletion reported as incomplete.
+  const d5 = tmp();
+  t.after(() => fs.rmSync(d5, { recursive: true, force: true }));
+  const f5 = path.join(d5, 'outbox.json');
+  fs.writeFileSync(f5, JSON.stringify({
+    jobs: [job('webhook:u1:c1:workout.finished:w1'), { ...job('webhook:u1:c1:workout.finished:w2'), key: '' }],
+    done: {}, failed: [],
+  }));
+  const partial = createOutbox({ file: f5, deliver: async () => ({ ok: true }) });
+  assert.throws(() => partial.dropUser('u1'), /outbox could not be loaded completely/);
+  partial.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  const saved5 = JSON.parse(fs.readFileSync(f5, 'utf8'));
+  assert.deepEqual(saved5.jobs.map(j => j.uid), ['u1', 'u4'], 'an account whose deletion was refused stays queued');
 });

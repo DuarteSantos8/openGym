@@ -77,7 +77,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       throw new Error('malformed outbox');
     }
     st.jobs = Array.isArray(d.jobs) ? d.jobs.filter(j => j && okKey(j.key)).slice(0, MAX_JOBS) : [];
-    st.done = d.done ? d.done : {};
+    st.done = d.done ?? {};
     st.failed = Array.isArray(d.failed) ? d.failed.filter(j => j && okKey(j.key)).slice(-FAILED_MAX) : [];
     if ((Array.isArray(d.jobs) && st.jobs.length !== d.jobs.length)
       || (Array.isArray(d.failed) && st.failed.length !== d.failed.length)) {
@@ -109,7 +109,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     prune();
     atomicWrite(file, JSON.stringify(st), 0o600);
     pendingDrops.clear();
-    loadError = null;
+    loadError = null; // The only place a load failure is retired: the file it could not be read from is now replaced.
   }
   function persist() {
     try { save(); }
@@ -205,6 +205,9 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     },
     /** Account deleted: save only when this account had records or its last removal was not saved. */
     dropUser(uid) {
+      // Refuse before touching memory: while the queue could not be loaded, a removal made here
+      // would be carried to disk by the next unrelated save and finish a deletion reported incomplete.
+      if (loadError) throw new Error('outbox unreadable: ' + loadError.message);
       const jobs = st.jobs.filter(j => j.uid !== uid);
       const failed = st.failed.filter(j => j.uid !== uid);
       const done = Object.keys(st.done).filter(k => k.includes(':' + uid + ':'));
@@ -214,7 +217,6 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
         for (const k of done) delete st.done[k];
         pendingDrops.add(uid);
       }
-      if (loadError) throw new Error('outbox unreadable: ' + loadError.message);
       if (pendingDrops.has(uid)) save();
     },
     counts(uid, conn) {
