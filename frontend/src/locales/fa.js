@@ -1,5 +1,10 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "هدرهای اضافه (اختیاری)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "هر خط یک Name: value، همراه هر درخواست به این نقطه پایانی فرستاده می‌شود. هرگز Authorization یا Content-Type.",
+  "Not a Name: value line: {0}": "خط Name: value نیست: {0}",
+  "Extra headers: {0}": "هدرهای اضافه: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

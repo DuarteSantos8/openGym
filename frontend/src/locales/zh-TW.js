@@ -1,4 +1,9 @@
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "額外標頭（選填）",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "每行一個 Name: value，隨送往此端點的每個請求一起送出。不能用 Authorization 或 Content-Type。",
+  "Not a Name: value line: {0}": "不是 Name: value 格式的行：{0}",
+  "Extra headers: {0}": "額外標頭：{0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

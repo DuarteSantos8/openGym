@@ -1,5 +1,10 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "额外请求头（可选）",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "每行一个 Name: value，随发往此端点的每个请求一起发送。不能用 Authorization 或 Content-Type。",
+  "Not a Name: value line: {0}": "不是 Name: value 格式的行：{0}",
+  "Extra headers: {0}": "额外请求头：{0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

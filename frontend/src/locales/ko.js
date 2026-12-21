@@ -1,5 +1,10 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "추가 헤더(선택)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "한 줄에 하나씩 Name: value 형식으로, 이 엔드포인트로 가는 모든 요청에 함께 보냅니다. Authorization이나 Content-Type은 안 됩니다.",
+  "Not a Name: value line: {0}": "Name: value 줄이 아닙니다: {0}",
+  "Extra headers: {0}": "추가 헤더: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -1,5 +1,10 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Header bổ sung (không bắt buộc)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Mỗi dòng một Name: value, gửi kèm mọi yêu cầu tới endpoint này. Không bao giờ dùng Authorization hay Content-Type.",
+  "Not a Name: value line: {0}": "Không phải dòng Name: value: {0}",
+  "Extra headers: {0}": "Header bổ sung: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---
