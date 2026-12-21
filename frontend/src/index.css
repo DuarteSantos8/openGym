@@ -1323,6 +1323,7 @@ body.chips-dragging *{cursor:inherit}
 .stp.clock .sprint-go:disabled{color:var(--label-3)}
 .stp.clock.running{background:color-mix(in srgb,var(--acc) 18%,var(--surface-2))}
 .stp.clock.running .sprint-go{color:var(--red)}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.stp.clock.running{background:var(--acc-soft)}}
 .stp .sprint-time{font-variant-numeric:tabular-nums}
 .sprint-split{padding:2px 0 4px 46px;font-variant-numeric:tabular-nums}
 .stp .num{
