@@ -57,3 +57,39 @@ describe('Calendar canonical workout days', () => {
     expect(sessions.textContent).toContain('Legacy B')
   })
 })
+
+// #1713: each workout's name on its day, as this device chooses; the dots stay the default.
+describe('Calendar names view', () => {
+  let original
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    original = useStore.getState().S
+    useUI.setState({ sheets: [] })
+    document.body.innerHTML = ''
+    localStorage.clear()
+  })
+  afterEach(() => {
+    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+    useStore.setState({ S: original })
+  })
+
+  it('switches from dots to names, stacks two and counts the rest, and remembers it', () => {
+    const day = todayISO()
+    const at = h => new Date(day + 'T0' + h + ':00:00').getTime()
+    const w = (id, name, h, rid) => ({ id, d: day, start: at(h), end: at(h) + 1800e3, name, routineIds: [rid], entries: [] })
+    useStore.setState({ S: { ...original, workouts: [w('a', 'Legs', 7, 'r1'), w('b', 'Back', 8, 'r2'), w('c', 'Core', 9, 'r3')] } })
+    calendarSheet(day)
+    let host = renderTop()
+    expect(host.querySelector('.cal-chip')).toBeNull()
+    const names = [...host.querySelectorAll('.cal-style button')].find(b => b.textContent === 'Names')
+    act(() => names.click())
+    const cell = host.querySelector('.cal-d.has')
+    expect([...cell.querySelectorAll('.cal-chip')].map(c => c.textContent)).toEqual(['Legs', 'Back', '+1'])
+    expect(cell.getAttribute('title')).toMatch(/^Legs · .*, Back · .*, Core · /)
+    // a new sheet opens on names again
+    act(() => { mounted.splice(0).forEach(root => root.unmount()) })
+    calendarSheet(day)
+    host = renderTop()
+    expect(host.querySelectorAll('.cal-chip')).toHaveLength(3)
+  })
+})

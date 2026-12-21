@@ -1,4 +1,7 @@
 export default {
+  // --- Month calendar: dots or each workout's name (#1713) ---
+  "Dots": "圓點",
+  "Names": "名稱",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---
