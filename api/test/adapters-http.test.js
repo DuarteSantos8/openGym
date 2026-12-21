@@ -138,6 +138,22 @@ test('compatible: the configured base URL, max_tokens, and no Authorization head
   assert.equal(g.calls[0].headers.authorization, 'Bearer compat-1');
 });
 
+// Mistral's reasoning models (mistral-large-latest) stream their thinking as content parts, and
+// the chunk where the thinking ends already carries the start of the answer as a text part.
+test('compatible: a streamed answer whose content comes as parts keeps its text parts, thinking left out', async () => {
+  const chunk = content => `data: ${JSON.stringify({ object: 'chat.completion.chunk', choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`;
+  const sse = chunk('') +
+    chunk([{ type: 'thinking', thinking: [{ type: 'text', text: 'The user wants this JSON.' }] }]) +
+    chunk([{ type: 'thinking', thinking: [] }, { type: 'text', text: ANSWER.slice(0, 16) }]) +
+    chunk(ANSWER.slice(16, 30)) +
+    `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: ANSWER.slice(30) }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`;
+  const f = fakeFetch([ok(sse)]);
+  const r = await compatible.invoke({ cfg: cfgCompat, prompt: 'P', env: {}, model: 'mistral-large-latest', fetch: f });
+  assert.equal(f.calls[0].body.stream, true);
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.text, ANSWER);
+});
+
 test('compatible: a base that already names its API version is used as the full prefix (#437)', async () => {
   const answer = ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] });
   const at = baseUrl => ({ provider: 'compatible', providerOptions: { compatible: { baseUrl } } });

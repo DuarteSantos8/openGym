@@ -117,6 +117,9 @@ export function foldChatStream(events) {
     any = true;
     const d = choice.delta || choice.message || {};
     if (typeof d.content === 'string') content += d.content;
+    // Mistral's reasoning models stream parts: thinking first, then the answer as text parts.
+    // The chunk where the thinking ends can already carry the answer's first characters.
+    else if (Array.isArray(d.content)) content += d.content.map(p => (p && p.type === 'text' && typeof p.text === 'string' ? p.text : '')).join('');
     if (Array.isArray(d.annotations)) annotations.push(...d.annotations);
     if (choice.finish_reason) finish = choice.finish_reason;
   }
