@@ -1,5 +1,7 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Plan: search your routines (#2108) ---
+  "Search routines": "Rutinlerde ara",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Bir koç değil, topluluktan biri hazırladı. Sınırlarını zorlamadan antrenman yap.",
   // --- Home: change today's plan in rotation mode (#1974) ---
