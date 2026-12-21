@@ -444,4 +444,48 @@ test('deleting a profile says what stayed when its connections or its queue will
   fs.mkdirSync(path.join(r2.dataDir, 'integrations', 'outbox.json.tmp'));
   assert.throws(() => r2.hub.removeUser('u1'), /waiting to be sent/);
   assert.equal(fs.existsSync(path.join(r2.dataDir, 'integrations', 'u-u1.json')), false, 'the connections went anyway');
+  assert.equal(r2.hub._outbox().snapshot().jobs.length, 0, 'the removed job cannot run from memory');
+  assert.throws(() => r2.hub.removeUser('u1'), /waiting to be sent/, 'the first write never reached disk');
+  fs.rmdirSync(path.join(r2.dataDir, 'integrations', 'outbox.json.tmp'));
+  r2.hub.removeUser('u1');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(r2.dataDir, 'integrations', 'outbox.json'), 'utf8')).jobs.length, 0);
+});
+
+test('deleting a profile with no outbox records does not rewrite another profile’s queue', t => {
+  const r = hubRig();
+  t.after(() => fs.rmSync(r.dataDir, { recursive: true, force: true }));
+  const file = path.join(r.dataDir, 'integrations', 'outbox.json');
+  r.hub._outbox().enqueue(job('webhook:u2:c2:workout.finished:other', { uid: 'u2', conn: 'c2' }));
+  const before = fs.readFileSync(file, 'utf8');
+  fs.mkdirSync(file + '.tmp');
+  assert.doesNotThrow(() => r.hub.removeUser('u1'));
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+});
+
+test('a deleted job in a later delivery batch is not started', async t => {
+  const sent = [];
+  const { promise, resolve } = Promise.withResolvers();
+  const r = outboxRig(async j => { sent.push(j.key); await promise; return { ok: true }; }, { concurrency: 1 });
+  t.after(() => fs.rmSync(path.dirname(r.file), { recursive: true, force: true }));
+  r.ob.enqueue(job('other', { uid: 'u2' }));
+  r.ob.enqueue(job('deleted'));
+  const running = r.ob.run();
+  try { r.ob.dropUser('u1'); } finally { resolve(); }
+  await running;
+  assert.deepEqual(sent, ['other']);
+});
+
+test('dropping a profile removes its failed deliveries and done keys even with no queued jobs', t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  const mine = 'webhook:u1:c1:workout.finished:mine';
+  const other = 'webhook:u2:c2:workout.finished:other';
+  const now = Date.now();
+  fs.writeFileSync(file, JSON.stringify({ jobs: [], failed: [job(mine), job(other, { uid: 'u2' })], done: { [mine]: now, [other]: now } }));
+  const ob = createOutbox({ file, deliver: async () => assert.fail('nothing should be delivered') });
+  ob.dropUser('u1');
+  const remaining = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(remaining.failed.map(j => j.uid), ['u2']);
+  assert.deepEqual(remaining.done, { [other]: now });
 });

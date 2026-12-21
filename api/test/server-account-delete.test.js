@@ -130,6 +130,40 @@ test('a removal that fails does not stop the others, and the caller is told what
   assert.match(h.log, /could not remove/, 'the failure is reported');
 });
 
+for (const blocked of [false, true]) {
+  test(`role write failure still anonymizes other logs${blocked ? ' after one log cannot be written' : ''}`, async t => {
+    const h = await startServer(t, { users: ['admin', 'admin2', 'user'] });
+    fs.mkdirSync(path.join(h.dataDir, 'org.json.tmp'));
+    const dir = path.join(h.dataDir, 'share');
+    fs.mkdirSync(dir, { recursive: true });
+    const a = path.join(dir, `${ADMIN}.json`);
+    const b = path.join(dir, `${ADMIN2}.json`);
+    const deleted = { kind: 'trainer', id: USER, name: 'Mallory' };
+    const other = { kind: 'trainer', id: ADMIN, name: 'Adminna' };
+    const at = Date.now();
+    const doc = { v: 1, log: [{ id: 'l_1', at, ev: 'access', actor: deleted, peer: other }],
+      inbox: [{ at, status: 'open', from: deleted }], undo: [{ at, by: deleted }] };
+    for (const file of [a, b]) fs.writeFileSync(file, JSON.stringify(doc));
+    if (blocked) fs.mkdirSync(a + '.tmp');
+
+    const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.complete, false);
+    assert.ok(res.body.left.includes('their grants, consents and roles'));
+    assert.equal(res.body.left.includes("their name in other members' logs"), blocked);
+    const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (blocked) assert.deepEqual(read(a), doc, 'the blocked log was not saved');
+    for (const file of blocked ? [b] : [a, b]) {
+      const saved = read(file);
+      const blank = { kind: 'trainer', id: null, name: '' };
+      assert.deepEqual(saved.log[0].actor, blank);
+      assert.deepEqual(saved.log[0].peer, other);
+      assert.deepEqual(saved.inbox[0].from, blank);
+      assert.deepEqual(saved.undo[0].by, blank);
+    }
+  });
+}
+
 test('a sharing log that will not go is named in the answer, and the rest still goes', async t => {
   const h = await startServer(t);
   // The log’s own path is a directory, so it cannot be unlinked.

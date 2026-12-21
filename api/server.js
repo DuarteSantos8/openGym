@@ -1619,7 +1619,7 @@ function removeAccount(u) {
   // Their grants, consents and roles; as a trainer their name leaves members' logs. Each of the
   // three is its own step: a roles file that will not be written must not keep the sharing log
   // on disk, and a log that will not go must not keep the members' logs naming them.
-  let members = [];
+  let members = null; // If role removal fails, discover affected logs from disk instead.
   attempt('their grants, consents and roles', () => { members = org.removeUser(u.id); });
   attempt('their sharing log', () => shareLog.remove(u.id));
   attempt("their name in other members' logs", () => shareLog.anonymize(members, u.id));

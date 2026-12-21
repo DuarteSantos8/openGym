@@ -86,9 +86,15 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     if (keys.length > DONE_MAX) keys = keys.sort((a, b) => st.done[a] - st.done[b]).slice(-DONE_MAX);
     if (keys.length !== Object.keys(st.done).length) st.done = Object.fromEntries(keys.map(k => [k, st.done[k]]));
   }
-  function persist() {
+  // Removed jobs stop running immediately, but a failed write still needs another save.
+  const pendingDrops = new Set();
+  function save() {
     prune();
-    try { atomicWrite(file, JSON.stringify(st), 0o600); }
+    atomicWrite(file, JSON.stringify(st), 0o600);
+    pendingDrops.clear();
+  }
+  function persist() {
+    try { save(); }
     catch (e) { console.error('integrations: could not save the outbox', e.message); }
   }
   const soon = () => {
@@ -114,6 +120,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   }
 
   async function runOne(j) {
+    if (!st.jobs.includes(j)) return; // Can be deleted while an earlier batch is in flight.
     // Rate limits first: no token is a wait, not a failure.
     for (const r of rateOf(j)) {
       const wait = buckets.take(r.key, r);
@@ -178,15 +185,18 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       st.failed = st.failed.filter(j => !(j.uid === uid && j.conn === conn));
       if (st.jobs.length + st.failed.length !== n) persist();
     },
-    /** Account deleted: nothing of theirs waits to be sent any more. The file has to be saved
-     *  without them, and a save that fails is thrown: it would still hold their deliveries, and
-     *  the account's delete must hear about that rather than pass for a clean one. */
+    /** Account deleted: save only when this account had records or its last removal was not saved. */
     dropUser(uid) {
-      st.jobs = st.jobs.filter(j => j.uid !== uid);
-      st.failed = st.failed.filter(j => j.uid !== uid);
-      for (const k of Object.keys(st.done)) if (k.includes(':' + uid + ':')) delete st.done[k];
-      prune();
-      atomicWrite(file, JSON.stringify(st), 0o600);
+      const jobs = st.jobs.filter(j => j.uid !== uid);
+      const failed = st.failed.filter(j => j.uid !== uid);
+      const done = Object.keys(st.done).filter(k => k.includes(':' + uid + ':'));
+      if (jobs.length !== st.jobs.length || failed.length !== st.failed.length || done.length) {
+        st.jobs = jobs;
+        st.failed = failed;
+        for (const k of done) delete st.done[k];
+        pendingDrops.add(uid);
+      }
+      if (pendingDrops.has(uid)) save();
     },
     counts(uid, conn) {
       const mine = j => j.uid === uid && j.conn === conn;

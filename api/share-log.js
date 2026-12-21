@@ -173,18 +173,38 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
       try { fs.unlinkSync(file(uid)); return true; }
       catch (e) { if (e.code === 'ENOENT') return true; throw e; }
     },
-    /** A trainer or lead deleted their account: their name leaves every log it is in (design 10.4.4). */
+    /** A trainer or lead deleted their account: their name leaves the affected logs (design 10.4.4).
+     *  A failed role update cannot supply member IDs, so null means scan the stored logs. */
     anonymize(memberIds, actorId) {
-      for (const uid of memberIds) {
-        const doc = read(uid);
-        let changed = false;
-        for (const e of [...doc.log, ...doc.inbox, ...doc.undo]) {
-          for (const k of ['actor', 'peer', 'from', 'by']) {
-            if (e[k]?.id === actorId && e[k].kind !== 'self') { e[k] = { kind: e[k].kind, id: null, name: '' }; changed = true; }
-          }
-        }
-        if (changed) write(uid, doc);
+      if (memberIds === null) {
+        let names;
+        try { names = fs.readdirSync(dir); }
+        catch (e) { if (e.code === 'ENOENT') return; throw e; }
+        memberIds = names.filter(name => /^[a-zA-Z0-9_-]+\.json$/.test(name)).map(name => name.slice(0, -5));
       }
+      const failures = [];
+      for (const uid of memberIds) {
+        if (uid === actorId) continue;
+        try {
+          // Read the persisted copy. A permissive read or a previously modified cache could
+          // hide an unreadable file or a redaction that was never saved.
+          let raw;
+          try { raw = fs.readFileSync(file(uid), 'utf8'); }
+          catch (e) { if (e.code === 'ENOENT') continue; throw e; }
+          const doc = JSON.parse(raw);
+          if (!Array.isArray(doc?.log)) throw new Error('invalid sharing log');
+          doc.inbox = Array.isArray(doc.inbox) ? doc.inbox : [];
+          doc.undo = Array.isArray(doc.undo) ? doc.undo : [];
+          let changed = false;
+          for (const e of [...doc.log, ...doc.inbox, ...doc.undo]) {
+            for (const k of ['actor', 'peer', 'from', 'by']) {
+              if (e[k]?.id === actorId && e[k].kind !== 'self') { e[k] = { kind: e[k].kind, id: null, name: '' }; changed = true; }
+            }
+          }
+          if (changed) write(uid, doc);
+        } catch (e) { failures.push(e); }
+      }
+      if (failures.length) throw new AggregateError(failures, `could not anonymize ${failures.length} sharing log(s): ${failures[0].message}`);
     }
   };
 }
