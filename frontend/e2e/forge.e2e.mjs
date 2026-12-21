@@ -72,6 +72,7 @@ test('the Forge follows its module: off, there is no entry and the route is Home
     localStorage.setItem('gym_state_v1',JSON.stringify({lang:'en',langAuto:false,theme:'dark',modules:{forge:false}}))
   })
   await page.goto('/#/home')
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   await expect(page.locator('[data-forge-entry]')).toHaveCount(0)
   await page.goto('/#/forge')
   await expect(page).toHaveURL(/#\/home/)

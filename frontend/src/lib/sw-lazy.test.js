@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { lazyAssets, stampSw } from '../../scripts/sw-stamp.mjs'
+import { bootAssets, lazyAssets, stampSw } from '../../scripts/sw-stamp.mjs'
 
 const source = readFileSync(fileURLToPath(new URL('../../public/sw.js', import.meta.url)), 'utf8')
 const shell = '<html><head><script src="./assets/index-new.js"></script></head></html>'
@@ -75,11 +75,14 @@ describe('the worker keeps the on-demand code too', () => {
 
   it('the build stamps the worker with both', () => {
     const vite = readFileSync(fileURLToPath(new URL('../../vite.config.js', import.meta.url)), 'utf8')
-    expect(vite).toMatch(/generateBundle\(_, bundle\) \{ lazy = lazyAssets\(bundle\) \}/)
-    expect(vite).toMatch(/stampSw\(readFileSync\(sw, 'utf8'\), \{ stamp, lazy \}\)/)
-    const sw = stampSw(source, { stamp: 'abc', lazy: ["./assets/it's.js"] })
+    expect(vite).toMatch(/generateBundle\(_, bundle\) \{ lazy = lazyAssets\(bundle\); boot = bootAssets\(bundle\) \}/)
+    expect(vite).toMatch(/stampSw\(readFileSync\(sw, 'utf8'\), \{ stamp, lazy, boot \}\)/)
+    const sw = stampSw(source, { stamp: 'abc', lazy: ["./assets/it's.js"], boot: ['./assets/App-1.js'] })
     expect(sw).toContain("const CACHE = 'opengym-rt-abc'")
     expect(sw).not.toContain('__LAZY__')
+    expect(sw).not.toContain('__BOOT__')
+    expect(sw).toContain('const LAZY = ' + JSON.stringify(JSON.stringify(["./assets/it's.js"])))
+    expect(sw).toContain('const BOOT = ' + JSON.stringify(JSON.stringify(['./assets/App-1.js'])))
   })
 })
 
@@ -111,5 +114,50 @@ describe('the optional Extension Lab libraries stay out of the install', () => {
   it('keeps any chunk where app code shares the bundle with them', () => {
     const list = lazyAssets({ 'assets/mixed-11111111.js': chunk([nm('echarts/core.js'), '/repo/frontend/src/views/Stats.jsx']) })
     expect(list).toEqual(['./assets/mixed-11111111.js'])
+  })
+})
+
+describe('the app boot chunks are required for an offline install', () => {
+  it('collects App, startup, and their static JS and CSS closure', () => {
+    const bundle = {
+      'assets/index-entry.js': { type: 'chunk', facadeModuleId: '/repo/frontend/src/main.jsx', imports: [] },
+      'assets/App-11111111.js': {
+        type: 'chunk',
+        facadeModuleId: '/repo/frontend/src/App.jsx',
+        imports: ['assets/sheets-22222222.js'],
+        viteMetadata: { importedCss: new Set(['assets/App-11111111.css']) },
+      },
+      'assets/sheets-22222222.js': {
+        type: 'chunk',
+        imports: ['assets/shared-33333333.js'],
+        viteMetadata: { importedCss: new Set(['assets/sheets-22222222.css']) },
+      },
+      'assets/shared-33333333.js': { type: 'chunk', imports: [] },
+      'assets/startup-44444444.js': {
+        type: 'chunk',
+        facadeModuleId: '/repo/frontend/src/startup.js',
+        imports: ['assets/daily-55555555.js'],
+      },
+      'assets/daily-55555555.js': { type: 'chunk', imports: [] },
+      'assets/Settings-66666666.js': { type: 'chunk', facadeModuleId: '/repo/frontend/src/views/Settings.jsx', imports: [] },
+    }
+    expect(bootAssets(bundle)).toEqual([
+      './assets/App-11111111.css',
+      './assets/App-11111111.js',
+      './assets/daily-55555555.js',
+      './assets/shared-33333333.js',
+      './assets/sheets-22222222.css',
+      './assets/sheets-22222222.js',
+      './assets/startup-44444444.js',
+    ])
+  })
+
+  it('fails the install if a required boot chunk cannot be fetched', async () => {
+    const sw = stampSw(source, { stamp: 'abc', boot: ['./assets/App-11111111.js'], lazy: ['./assets/App-11111111.js'] })
+    await expect(install(sw, async u => {
+      if (String(u) === 'index.html') return ok(shell)
+      if (String(u).includes('App-')) throw new TypeError('network down')
+      return ok('')
+    })).rejects.toThrow(/precache:.*App-/)
   })
 })

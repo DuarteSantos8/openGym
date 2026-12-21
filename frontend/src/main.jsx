@@ -1,10 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
-import { useStore } from './store/useStore.js'
-import { startMediaSync } from './lib/media-sync.js'
-import { startNativeKeyboard } from './lib/native-keyboard.js'
-import { registerDailyFormSource } from './lib/daily-form.js'
+import Shell from './first-rep/shell.jsx'
 import './assistants.css'
 import './index.css'
 import './adaptive.css'
@@ -24,25 +20,12 @@ guardFocusZoom()
 // Settings → Look & Home → Motion and Text size, before anything draws.
 applyDisplay()
 
-const render = () => createRoot(document.getElementById('root')).render(
-  <StrictMode><App /></StrictMode>
-)
-render()
-
-// The photos and videos of custom exercises, in every build (the phone and the demo included):
-// uploads of what the server lacks, the local clean-up, and the plan's files kept offline.
-startMediaSync(useStore)
-
-// Android 15 does not resize the page for the soft keyboard; the app says how much it covers and
-// this keeps the focused field above it. Idle everywhere else.
-startNativeKeyboard()
-// The daily-form check-in feeds the automatic deload suggestion (lib/deload-cycle.js).
-registerDailyFormSource()
+// The shell paints the first-rep screen for a first-run visitor and loads the app behind it
+// (first-rep/shell.jsx). For anyone else it is the app, exactly as before. What used to start
+// here with the store now starts when the app's chunk arrives (startup.js).
+createRoot(document.getElementById('root')).render(<StrictMode><Shell /></StrictMode>)
 
 // Not in the mobile build: the native shell already serves everything from disk.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {})
-  // The plan's exercise media, kept by the worker for a workout opened without a network (#281).
-  // It only fetches ahead while the page runs as the installed app; a tab keeps what it has shown.
-  import('./lib/media-prefetch.js').then(m => m.startMediaPrefetch(useStore)).catch(() => {})
 }
