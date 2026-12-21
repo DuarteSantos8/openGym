@@ -16,7 +16,7 @@ const FILE = 'opengym-coach.json'
 
 export const COACH_MODES = ['off', 'server', 'byok']
 
-const DEFAULTS = { mode: 'off', provider: null, model: null, baseUrl: null, handle: null, daily: null, pending: null, reviewedAt: null, limits: null, compat: null }
+const DEFAULTS = { mode: 'off', provider: null, model: null, baseUrl: null, headers: null, handle: null, daily: null, pending: null, reviewedAt: null, limits: null, compat: null }
 
 /* The three dials the BYOK setup screen's "Advanced" exposes, with the same ranges the server's
    admin card clamps to (api/coach/config.js). That file is node-only — it reads ./data and
@@ -60,7 +60,8 @@ export async function saveCoachDevice(patch) {
   return next
 }
 /** The part of it a UI may show: never the pending proposal, never the handle. */
-export const coachDeviceSettings = d => d ? { mode: d.mode, provider: d.provider, model: d.model, baseUrl: d.baseUrl, limits: coachLimits(d) } : null
+// `headers`: the endpoint's extra headers (#1292, lib/coach-headers.js), routing aids shown on the setup screen.
+export const coachDeviceSettings = d => d ? { mode: d.mode, provider: d.provider, model: d.model, baseUrl: d.baseUrl, headers: d.headers || null, limits: coachLimits(d) } : null
 
 // Test seam.
 export function _resetCoachDevice() { cache = null }

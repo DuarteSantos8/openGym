@@ -1,5 +1,10 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "অতিরিক্ত হেডার (ঐচ্ছিক)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "প্রতি লাইনে একটি Name: value, এই এন্ডপয়েন্টে প্রতিটি অনুরোধের সাথে পাঠানো হয়। Authorization বা Content-Type কখনো নয়।",
+  "Not a Name: value line: {0}": "Name: value লাইন নয়: {0}",
+  "Extra headers: {0}": "অতিরিক্ত হেডার: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

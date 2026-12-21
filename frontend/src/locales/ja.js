@@ -1,5 +1,10 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "追加ヘッダー（任意）",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "1行に1つ Name: value の形式で、このエンドポイントへのすべてのリクエストに付けて送信します。Authorization と Content-Type は使えません。",
+  "Not a Name: value line: {0}": "Name: value の行ではありません: {0}",
+  "Extra headers: {0}": "追加ヘッダー: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

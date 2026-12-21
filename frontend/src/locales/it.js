@@ -2,6 +2,11 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Header aggiuntivi (facoltativo)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Una riga Name: value per header, inviata con ogni richiesta a questo endpoint. Mai Authorization o Content-Type.",
+  "Not a Name: value line: {0}": "Non è una riga Name: value: {0}",
+  "Extra headers: {0}": "Header aggiuntivi: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---

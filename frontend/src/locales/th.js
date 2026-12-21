@@ -1,5 +1,10 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "เฮดเดอร์เพิ่มเติม (ไม่บังคับ)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "บรรทัดละหนึ่ง Name: value ส่งไปกับทุกคำขอที่ไปยังปลายทางนี้ ห้ามใช้ Authorization หรือ Content-Type",
+  "Not a Name: value line: {0}": "ไม่ใช่บรรทัด Name: value: {0}",
+  "Extra headers: {0}": "เฮดเดอร์เพิ่มเติม: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "สร้างโดยคนในคอมมูนิตี้ ไม่ใช่โค้ช ฝึกให้อยู่ในขีดจำกัดของตัวเอง",
   // --- Home: change today's plan in rotation mode (#1974) ---

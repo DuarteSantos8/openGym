@@ -1,5 +1,10 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Dodatkowe nagłówki (opcjonalnie)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Jedna linia Name: value na nagłówek, wysyłana z każdym żądaniem do tego endpointu. Nigdy Authorization ani Content-Type.",
+  "Not a Name: value line: {0}": "To nie jest linia Name: value: {0}",
+  "Extra headers: {0}": "Dodatkowe nagłówki: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Zrobione przez kogoś ze społeczności, nie przez trenera. Trenuj w granicach swoich możliwości.",
   // --- Home: change today's plan in rotation mode (#1974) ---

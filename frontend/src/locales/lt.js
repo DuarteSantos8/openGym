@@ -1,5 +1,10 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Papildomos antraštės (nebūtina)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Viena Name: value eilutė, siunčiama su kiekviena užklausa į šį galinį tašką. Niekada ne Authorization ar Content-Type.",
+  "Not a Name: value line: {0}": "Ne Name: value eilutė: {0}",
+  "Extra headers: {0}": "Papildomos antraštės: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

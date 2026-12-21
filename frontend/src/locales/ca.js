@@ -1,5 +1,10 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- AI Coach on the phone: extra headers for your own endpoint (#1292) ---
+  "Extra headers (optional)": "Capçaleres addicionals (opcional)",
+  "One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Una línia Name: value per capçalera, enviada amb cada petició a aquest endpoint. Mai Authorization ni Content-Type.",
+  "Not a Name: value line: {0}": "No és una línia Name: value: {0}",
+  "Extra headers: {0}": "Capçaleres addicionals: {0}",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Ho ha fet algú de la comunitat, no un entrenador. Entrena dins dels teus límits.",
   // --- Home: change today's plan in rotation mode (#1974) ---
