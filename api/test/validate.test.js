@@ -409,6 +409,72 @@ test('a review whose summary names a routine on a day the changes do not leave i
   assert.equal(swap.ok, true, (swap.errors || []).join(' | '));
 });
 
+test('week equality compares routine-id arrays exactly — an id containing "+" is not two ids', () => {
+  const plan = {
+    routines: [
+      { id: 'a+b', name: 'Alpha Beta', ex: [{ id: '0001', sets: 3, reps: 10 }] },
+      { id: 'a', name: 'Alpha', ex: [{ id: '0001', sets: 3, reps: 10 }] },
+      { id: 'b', name: 'Beta', ex: [{ id: '0001', sets: 3, reps: 10 }] }
+    ],
+    week: { 1: ['a+b'] }
+  };
+  const r = validateReview({
+    coach_contract: 1, summary: 's',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: ['a', 'b'] })]
+  }, plan);
+  assert.equal(r.ok, true, (r.errors || []).join(' | '));
+  assert.equal(r.nochange, undefined, "['a+b'] → ['a', 'b'] is a real change, not a restatement");
+  assert.deepEqual(r.proposal.changes[0].after, ['a', 'b']);
+});
+
+test('a summary claim ends at the next weekday, so a valid swap is not read as one day holding both', () => {
+  const swap = validateReview({
+    coach_contract: 1, summary: 'Monday: Full body B and Wednesday: Full body A.',
+    changes: [change({ type: 'week', target: {}, after: { 1: 'r2', 3: 'r1' } })]
+  }, PLAN);
+  assert.equal(swap.ok, true, (swap.errors || []).join(' | '));
+});
+
+test('routine names match whole names, not a shorter name inside a longer one', () => {
+  const plan = {
+    routines: [
+      { id: 'u1', name: 'Upper', ex: [{ id: '0001', sets: 3, reps: 10 }] },
+      { id: 'u2', name: 'Upper B', ex: [{ id: '0001', sets: 3, reps: 10 }] }
+    ],
+    week: { 1: ['u1'] }
+  };
+  const ok = validateReview({
+    coach_contract: 1, summary: 'Monday: Upper B.',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: 'u2' })]
+  }, plan);
+  assert.equal(ok.ok, true, (ok.errors || []).join(' | '));
+  // a genuinely wrong claim is still refused
+  const wrong = validateReview({
+    coach_contract: 1, summary: 'Monday: Upper.',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: 'u2' })]
+  }, plan);
+  assert.equal(wrong.ok, false);
+});
+
+test('a routine named as displaced or negated does not count as assigned to the day', () => {
+  const rest = validateReview({
+    coach_contract: 1, summary: 'Monday: rest instead of Full body A.',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: 'rest' })]
+  }, PLAN);
+  assert.equal(rest.ok, true, (rest.errors || []).join(' | '));
+  const moved = validateReview({
+    coach_contract: 1, summary: 'Monday: Full body A → Full body B.',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: 'r2' })]
+  }, PLAN);
+  assert.equal(moved.ok, true, (moved.errors || []).join(' | '));
+  // still catches a plain wrong assignment
+  const wrong = validateReview({
+    coach_contract: 1, summary: 'Monday: Full body B.',
+    changes: [change({ type: 'week', target: { weekday: 1 }, after: 'rest' })]
+  }, PLAN);
+  assert.equal(wrong.ok, false);
+});
+
 test('"nothing to change" is a first-class answer, and so is an empty change list', () => {
   const a = validateReview({ nochange: true, reading: 'Plan is working.' }, PLAN);
   assert.equal(a.nochange, true);

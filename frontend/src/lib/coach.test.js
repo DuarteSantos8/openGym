@@ -165,6 +165,23 @@ describe('staleness', () => {
     expect(markStale(wk(1, ['r1', 'r2']), state({ week: { 1: ['r1', 'r2', 'r3'] } })).changes[0].status).toBe('stale')
   })
 
+  it('does not let a "+" inside a routine id make two different day lists compare equal', () => {
+    // ['a+b'] vs ['a', 'b']: joining with '+' would call these equal and miss the change.
+    const S = state({
+      routines: [
+        { id: 'a+b', name: 'Alpha Beta', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] },
+        { id: 'a', name: 'Alpha', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] },
+        { id: 'b', name: 'Beta', ex: [{ id: '0001', sets: 3, reps: 10, mode: 'reps' }] }
+      ],
+      week: { 1: ['a', 'b'] }
+    })
+    const p = proposal([change({ id: 'c1', type: 'week', target: { weekday: 1 }, before: ['a+b'], after: ['a', 'b'] })])
+    expect(markStale(p, S).changes[0].status).toBe('stale')
+    // whole-week form too
+    const p2 = proposal([change({ id: 'c1', type: 'week', target: {}, before: { 1: ['a+b'] }, after: { 1: ['a', 'b'] } })])
+    expect(markStale(p2, S).changes[0].status).toBe('stale')
+  })
+
   it('a rename of a routine whose name is longer than the Coach reads is not shown as stale', async () => {
     const { validateReview } = await import('../../../api/coach/core/validate.js')
     const S = state()

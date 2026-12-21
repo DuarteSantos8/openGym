@@ -212,9 +212,10 @@ export function markStale(proposal, S) {
     else if (c.target?.exId && !findEx(r, c.target.exId)) stale = true
     else if (c.type === 'week') {
       // The day's value is a routine-id list; `before` may be a list (a combined day) or a
-      // legacy bare string. Compare by canonical join so order matters but shape does not.
+      // legacy bare string. Compare canonical JSON arrays so order matters, shape does not,
+      // and ids containing '+' cannot make ['a+b'] look equal to ['a', 'b'].
       // The whole-week form compares each day the change names.
-      const join = v => [].concat(v ?? []).filter(x => x && x !== 'rest').join('+')
+      const join = v => JSON.stringify([].concat(v ?? []).filter(x => x && x !== 'rest'))
       const cur = currentValue(S, c)
       if (c.target?.weekday == null) {
         const before = c.before && typeof c.before === 'object' && !Array.isArray(c.before) ? c.before : null

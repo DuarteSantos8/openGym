@@ -73,7 +73,10 @@ const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 const WEEK_DAY_KEYS = ['0', '1', '2', '3', '4', '5', '6'];
 const isDayMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const weekIds = v => (v == null || v === 'rest' ? [] : [].concat(v)).filter(x => typeof x === 'string' && x && x !== 'rest');
-const weekNorm = v => weekIds(v).join('+');
+// Routine ids are arbitrary strings (ids restored from a backup may contain '+'), so a day's
+// list is compared as a JSON array rather than joined into a delimiter string: ['a+b'] and
+// ['a', 'b'] must never look equal.
+const weekKey = v => JSON.stringify(weekIds(v));
 const clampStr = (v, n) => String(v == null ? '' : v).slice(0, n);
 // Prose over the limit (a why, a summary, a note): cut at the last sentence (failing that, word) boundary and mark the cut with
 // an ellipsis, so the lifter never reads a coach's text that stops mid-word.
@@ -778,9 +781,9 @@ export function validateReview(data, plan, ctx = {}) {
       if (!isDayMap(ch.before)) return false;
       const keys = Object.keys(ch.after);
       if (keys.length !== Object.keys(ch.before).length) return false;
-      return keys.every(k => weekNorm(ch.after[k]) === weekNorm(ch.before[k]));
+      return keys.every(k => weekKey(ch.after[k]) === weekKey(ch.before[k]));
     }
-    return weekNorm(ch.before) === weekNorm(ch.after);
+    return weekKey(ch.before) === weekKey(ch.after);
   };
   const byRoutine = new Map();
   const weekdays = new Set();
@@ -888,8 +891,42 @@ export function validateReview(data, plan, ctx = {}) {
     const DAY_RE = /(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|(?:周|星期|礼拜)[日天一二三四五六])/gi;
     const SEP = /^\s*(?:=|＝|:|：|→|->|改为|改成|变为|变成|换成|becomes?|moves?\s+to|is\s+now|now)\s*/i;
     const STOP = /[。；;，,、\n]|\.\s/;
+    // Phrases that mention a routine without assigning it to the day: "rest instead of X",
+    // "X replaced by Y", "X → Y". Cut the claim at the marker so only what is really put there
+    // is matched; a claim with no marker is matched whole.
+    const NEG_CUT = /\b(?:instead\s+of|rather\s+than|in\s+place\s+of|replac(?:e|es|ed|ing)\b(?!\s+(?:by|with))|no\s+longer|not\b|without\b|dropping\b|removing\b|was\b|previously\b|used\s+to\b)|而不是|不是|替代|取代|替换|不再|取消|去掉|移除|删掉|不练/i;
+    const TRANS = /\b(?:replaced\s+(?:by|with)|changed\s+to|switched\s+to|moved\s+to)\b|换成|改成|改为|变为|变成|→|->/gi;
+    const positiveClaim = claim => {
+      const trans = [...claim.matchAll(TRANS)].pop();
+      if (trans) return claim.slice(trans.index + trans[0].length);
+      const neg = claim.search(NEG_CUT);
+      return neg >= 0 ? claim.slice(0, neg) : claim;
+    };
     const norm = s => String(s || '').toLowerCase().replace(/[\s+＋、，,·:：()（）\-_/]/g, '');
     const routineNames = (plan?.routines || []).map(r => ({ id: r.id, name: norm(r.name), raw: r.name })).filter(r => r.name);
+    // Match complete routine names, longest first: with routines "Upper" and "Upper B" a claim
+    // saying "Upper B" must not also count as "Upper". A shorter name whose occurrence falls
+    // inside a longer, already-matched name is skipped; a separate occurrence still matches.
+    const namesIn = claim => {
+      const text = norm(claim);
+      const spans = [];
+      const out = [];
+      for (const r of [...routineNames].sort((a, b) => b.name.length - a.name.length)) {
+        let from = 0;
+        while (r.name) {
+          const at = text.indexOf(r.name, from);
+          if (at < 0) break;
+          const end = at + r.name.length;
+          if (!spans.some(s => at < s.end && end > s.start)) {
+            spans.push({ start: at, end });
+            out.push(r);
+            break;
+          }
+          from = at + 1;
+        }
+      }
+      return out;
+    };
     const dayOf = w => {
       const i = DAY_WORDS.indexOf(w.toLowerCase());
       if (i >= 0) return i;
@@ -906,10 +943,15 @@ export function validateReview(data, plan, ctx = {}) {
       return v;
     };
     const summaryText = String(data.summary);
-    for (const m of summaryText.matchAll(DAY_RE)) {
+    const dayMatches = [...summaryText.matchAll(DAY_RE)];
+    for (let i = 0; i < dayMatches.length; i++) {
+      const m = dayMatches[i];
       const d = dayOf(m[0]);
       if (d < 0) continue;
-      const rest = summaryText.slice(m.index + m[0].length);
+      // A claim ends at the next weekday declaration as well as at punctuation, so "Monday:
+      // Full body B and Wednesday: Full body A." does not read Wednesday's routine as Monday's.
+      const end = i + 1 < dayMatches.length ? dayMatches[i + 1].index : summaryText.length;
+      const rest = summaryText.slice(m.index + m[0].length, end);
       const sep = rest.match(SEP);
       if (!sep) continue;
       const tail = rest.slice(sep[0].length);
@@ -917,7 +959,7 @@ export function validateReview(data, plan, ctx = {}) {
       const claim = (stopAt < 0 ? tail : tail.slice(0, stopAt)).trim();
       if (!claim) continue;
       const here = eff(d);
-      const named = routineNames.filter(r => norm(claim).includes(r.name));
+      const named = namesIn(positiveClaim(claim));
       if (named.length) {
         // A day that ends up empty: any routine named there contradicts it. A day that keeps
         // some routine: only the named routines that are not on it contradict it (the summary
