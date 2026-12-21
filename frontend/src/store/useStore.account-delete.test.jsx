@@ -63,6 +63,17 @@ describe('deleteAccount', () => {
     expect(Object.keys(JSON.parse(localStorage.getItem('gym_stash')))).toEqual([ORIGIN() + '|user-2'])
   })
 
+  it('a delete the server could not finish still ends this device, and the caller is told what stayed', async () => {
+    const answer = { ok: true, complete: false, left: ['their sharing log'] }
+    api.mockResolvedValue(answer)
+    await expect(useStore.getState().deleteAccount('One', { current: 'correct horse battery staple' })).resolves.toEqual(answer)
+
+    const st = useStore.getState()
+    expect(st.user).toBeNull()
+    expect(st.S.workouts).toEqual([])
+    expect(Object.keys(JSON.parse(localStorage.getItem('gym_stash')))).toEqual([ORIGIN() + '|user-2'])
+  })
+
   it('refused by the server: throws, and this device is left exactly as it was', async () => {
     api.mockRejectedValue(httpError(409, { error: 'the last admin cannot leave while other profiles remain', code: 'last-admin' }))
     await expect(useStore.getState().deleteAccount('One')).rejects.toMatchObject({ status: 409, data: { code: 'last-admin' } })

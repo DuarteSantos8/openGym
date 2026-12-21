@@ -127,6 +127,23 @@ describe('DeleteAccountSheet', () => {
     expect(mocks.toast).toHaveBeenCalledWith('Your account is gone. Thanks for every rep.')
   })
 
+  it('a delete the server could not finish is said in the sheet, not waved away', async () => {
+    mocks.deleteAccount.mockResolvedValue({ ok: true, complete: false, left: ['their sharing log', 'the account record'] })
+    const { p, host } = sheet()
+    await toProof(host)
+    await act(async () => { button(host, 'Confirm with a passkey').click() })
+    await settle()
+    // No goodbye toast, and the sheet stays until what stayed has been read.
+    expect(mocks.toast).not.toHaveBeenCalled()
+    expect(p.close).not.toHaveBeenCalled()
+    const said = alertText(host)
+    expect(said).toContain('did not finish')
+    expect(said).toContain('your sharing log, your account record could not be removed')
+    await act(async () => { button(host, 'Close').click() })
+    expect(p.close).toHaveBeenCalled()
+    expect(p.done).toHaveBeenCalled()
+  })
+
   it('or the current password, where it counts', async () => {
     const { host } = sheet()
     await toProof(host)

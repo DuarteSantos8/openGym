@@ -3,6 +3,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Din konto er væk",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Din konto er væk, men sletningen blev ikke færdig. Det var ikke muligt at fjerne {0}. Serverens admin er blevet informeret.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Din konto er væk, men sletningen blev ikke færdig. Serverens admin er blevet informeret om, hvad der ikke kunne fjernes.",
+  "your training history": "din træningshistorik",
+  "your watch link": "forbindelsen til dit ur",
+  "a file an older Coach kept of you": "en fil, som en tidligere coach gemte om dig",
+  "your photos and videos": "dine fotos og videoer",
+  "your activity files": "dine aktivitetsfiler",
+  "your connected apps": "dine tilsluttede apps",
+  "your trainer and gym connections": "dine forbindelser til træner og gym",
+  "your sharing log": "din delingslog",
+  "your name in other members’ logs": "dit navn i andre medlemmers logfiler",
+  "your API token activity": "dine API-tokenes aktivitet",
+  "what you shared": "det, du har delt",
+  "your account record": "dine kontooplysninger",
   "Could not add this set. Check the active workout and log manually.": "Sættet kunne ikke tilføjes. Tjek den aktive træning, og registrer det manuelt.",
   "Camera stopped. Check your count before saving.": "Kameraet stoppede. Tjek antallet, før du gemmer.",
   "Starting camera…": "Starter kameraet…",

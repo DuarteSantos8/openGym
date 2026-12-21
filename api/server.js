@@ -30,7 +30,7 @@ import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
-import { atomicWrite as durableWrite } from './durable.js';
+import { atomicWrite as durableWrite, durableAccountGone } from './durable.js';
 import { guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
 import { integrationRoutes } from './integrations/routes.js';
@@ -47,7 +47,7 @@ import { createNotify } from './trainers/notify.js';
 import { OrgError } from './trainers/org-store.js';
 import { nutritionSourceFrom } from './sources/nutrition.js';
 import { createPermissions } from './permissions.js';
-import { createShareLog } from './share-log.js';
+import { createShareLog, shareLogDays } from './share-log.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, cleanTokenScopes, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import { createTokenActivity, toolName } from './token-activity.js';
 import * as oauth from './oauth.js';
@@ -176,7 +176,7 @@ if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(
 const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
 // Integrations (integrations/, docs/INTEGRATIONS.md): off unless INTEGRATIONS names some. Their
 // connections live in DATA_DIR/integrations/, sealed with a key derived from SECRET.
-const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1' });
+const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1', accountGone: uid => durableAccountGone(uid, db, dbFile) });
 const foodLookup = createFoodLookup({
   enabled: /^(1|true|yes|on)$/i.test(process.env.FOOD_LOOKUP || ''),
   contact: process.env.FOOD_LOOKUP_CONTACT || ''
@@ -234,7 +234,10 @@ const isOwner = user => !!user && isAdmin(user) && user.id === ownerId();
 // Studios, roles and grants (org.json), each member's sharing log (share/<uid>.json), and the one
 // check every trainer, gym and library route asks (permissions.js).
 const org = createOrgStore({ file: path.join(DATA, 'org.json'), leadMode: TRAINERS_LEAD_ACCESS });
-const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: Math.max(0, +(process.env.SHARE_LOG_DAYS || 365) || 0) });
+// How long a sharing log is kept: a year unless SHARE_LOG_DAYS says otherwise. A setting that is
+// not a whole number of days is refused and the default stands (share-log.js shareLogDays), so a
+// mistyped value cannot turn "keep a year" into "keep everything".
+const shareLog = createShareLog({ dir: path.join(DATA, 'share'), keepDays: shareLogDays(process.env.SHARE_LOG_DAYS, m => console.error('share log:', m)) });
 // What each API token did (token-activity.js): token-activity/<uid>.json beside the sharing log, always on,
 // 500 lines and 90 days at most, read only by the profile in Settings (GET /api/tokens/activity).
 const tokenActivity = createTokenActivity({ dir: path.join(DATA, 'token-activity') });
@@ -1298,8 +1301,11 @@ function noteTokenRead(t) {
     const k = `${t.row.id}|${cat}|${day}`;
     if (tokenLooks.has(k)) continue;
     if (tokenLooks.size > 20000) tokenLooks.clear();
-    tokenLooks.add(k);
-    try { shareLog.noteAccess(t.user.id, tokenActor(t.row), cat); } catch (e) { console.error('share log', e.message); }
+    // The look is counted only once the log has taken it: a write that failed is tried again on
+    // the next read instead of being skipped for the rest of the day, and the failure is said
+    // out loud rather than swallowed.
+    try { shareLog.noteAccess(t.user.id, tokenActor(t.row), cat); tokenLooks.add(k); }
+    catch (e) { console.error('share log: the look of', t.row.name, 'was not written:', e.message); }
   }
 }
 // The token a request carries, and its profile, or null after answering 401 (or 429). Only the
@@ -1579,7 +1585,18 @@ async function removeEmail(req, res, user, body) {
 // device links and live presence, and outside db.json their training history, anything an older
 // version's AI Coach kept of them, and their photos and videos. The admin's delete and the
 // account's own both end here.
+//
+// Every removal is attempted and every failure is kept: one file that will not go does not stop
+// the others (the sharing log still goes when the roles will not), and the caller is told what is
+// left, so a delete is never reported as a clean one while records are still on disk.
 function removeAccount(u) {
+  const left = [];
+  const attempt = (what, fn) => {
+    try { fn(); }
+    catch (e) { console.error(what + ': could not remove', u.id, e.message); left.push({ what, error: e.message }); }
+  };
+  // A file that is already gone is not a failure; one that will not go is.
+  const attemptFile = (what, file) => attempt(what, () => { try { fs.unlinkSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; } });
   db.users = db.users.filter(x => x.id !== u.id);
   db.creds = (db.creds || []).filter(c => c.userId !== u.id);
   db.subs = (db.subs || []).filter(x => x.userId !== u.id);
@@ -1588,28 +1605,32 @@ function removeAccount(u) {
   revokeTokens(db, u.id);
   presence.delete(u.id);
   // The training history, outside db.json, and the files an older version's Coach may have left.
-  try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
-  try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch */ }
+  attemptFile('their training history', stateFile(u.id));
+  attemptFile('their watch link', watchFile(u.id));
   for (const file of legacyCoachFiles(u.id)) {
-    try { fs.unlinkSync(file); } catch { /* none: the usual case, since nothing writes them now */ }
+    attemptFile('a file an older Coach kept of them', file);
   }
   // Their photos and videos — the one place a profile's folder under uploads/ is removed.
-  try { MEDIA.removeUser(u.id); } catch (e) { console.error('media: could not remove uploads of', u.id, e.message); }
+  attempt('their photos and videos', () => MEDIA.removeUser(u.id));
   // Activity files sent to their upload address and not collected yet.
-  try { inbox.removeUser(u.id); } catch (e) { console.error('inbox: could not remove files of', u.id, e.message); }
+  attempt('their activity files', () => inbox.removeUser(u.id));
   // Their integrations: connections, sealed secrets and anything still waiting to be sent.
-  try { integrations.removeUser(u.id); } catch (e) { console.error('integrations: could not remove', u.id, e.message); }
-  // Their grants, consents, roles and sharing log; as a trainer their name leaves members' logs.
-  try {
-    const members = org.removeUser(u.id);
-    shareLog.remove(u.id);
-    shareLog.anonymize(members, u.id);
-  } catch (e) { console.error('org: could not remove', u.id, e.message); }
+  attempt('their integrations', () => integrations.removeUser(u.id));
+  // Their grants, consents and roles; as a trainer their name leaves members' logs. Each of the
+  // three is its own step: a roles file that will not be written must not keep the sharing log
+  // on disk, and a log that will not go must not keep the members' logs naming them.
+  let members = null; // If role removal fails, discover affected logs from disk instead.
+  attempt('their grants, consents and roles', () => { members = org.removeUser(u.id); });
+  attempt('their sharing log', () => shareLog.remove(u.id));
+  attempt("their name in other members' logs", () => shareLog.anonymize(members, u.id));
   // What their API tokens did: the log goes with the account (their tokens went above).
-  try { tokenActivity.remove(u.id); } catch (e) { console.error('token activity: could not remove', u.id, e.message); }
+  attempt('what their API tokens did', () => tokenActivity.remove(u.id));
   // What they shared with the server stops being shared; copies others took stay theirs.
-  try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
-  saveDb();
+  attempt('their shared items', () => library.removeUser(u.id));
+  // The record of the account itself is one of the removals: without it the next start would
+  // still know them, so a write that fails is named like any other thing that stayed.
+  attempt('the account record', () => saveDb());
+  return left;
 }
 
 const passwordRoutes = {
@@ -2871,8 +2892,16 @@ const routes = {
     if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
     if (!sameIdentity()) return json(res, 403, { error: 'identity not confirmed' });
     if (lastAdmin()) return refuseLastAdmin();
-    removeAccount(user);
+    // What could not be removed with the account is named, so a delete is never reported as a
+    // clean one while records are still on disk. The account is gone from this running server
+    // either way; a record that could not be written is named like anything else that stayed.
+    const left = removeAccount(user);
     audit(req, 'auth.account.delete', { user, msg: proof });
+    if (left.length) {
+      audit(req, 'auth.account.delete.incomplete', { ok: false, user, msg: left.map(x => x.what).join(', ') });
+      json(res, 200, { ok: true, complete: false, left: left.map(x => x.what) }, { 'Set-Cookie': clearCookie });
+      return;
+    }
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
   },
 
@@ -3442,9 +3471,16 @@ const routes = {
     if (isOwner(u)) return json(res, 400, { error: 'the owner cannot be deleted; hand the role to another admin first' });
     if (isAdmin(u) && !isOwner(admin)) { audit(req, 'admin.denied', { ok: false, user: admin, target: u }); return json(res, 403, { error: 'only the owner can delete an admin' }); }
     const name = u.name;
-    removeAccount(u);
+    // What could not be removed with the account is named, so the admin is not told a clean
+    // delete while records are still on disk.
+    const left = removeAccount(u);
     // Logged with the name, because the id is about to mean nothing to anyone reading this back.
     audit(req, 'admin.user.delete', { user: admin, msg: name });
+    if (left.length) {
+      audit(req, 'admin.user.delete.incomplete', { ok: false, user: admin, msg: left.map(x => x.what).join(', ') });
+      json(res, 200, { ok: true, id: u.id, complete: false, left: left.map(x => x.what) });
+      return;
+    }
     json(res, 200, { ok: true, id: u.id });
   },
 

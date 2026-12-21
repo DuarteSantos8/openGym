@@ -154,6 +154,46 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.ok(log.some(e => e.ev === 'access' && e.actor.kind === 'token' && e.cat === 'workouts'));
 });
 
+test('a token’s read is written down even when the first attempt to write the log fails', async t => {
+  const h = await startServer(t);
+  // The sharing directory is a file, so every write to the log fails.
+  const sharePath = path.join(h.dataDir, 'share');
+  fs.writeFileSync(sharePath, 'not a directory');
+  const { body: { token } } = await h.call('POST', '/api/tokens', { headers: page('u_t_1'), body: { scopes: { workouts: 'view' } } });
+  assert.ok(token, 'the token was made');
+  // The read is delivered...
+  const read = await h.call('GET', '/api/token/data', { headers: bearer(token) });
+  assert.equal(read.status, 200);
+  assert.ok(read.body.state.workouts);
+  // ... and the failure to write it down is said out loud, not swallowed.
+  assert.match(h.log, /share log/, 'the failed write is reported');
+  // The directory works again: the look is written down now, not skipped for the rest of the day.
+  fs.unlinkSync(sharePath);
+  fs.mkdirSync(sharePath, { mode: 0o700 });
+  assert.equal((await h.call('GET', '/api/token/data', { headers: bearer(token) })).status, 200);
+  const file = path.join(h.dataDir, 'share', 'u_t_1.json');
+  assert.ok(fs.existsSync(file), 'the log was written');
+  const log = JSON.parse(fs.readFileSync(file, 'utf8')).log;
+  assert.ok(log.some(e => e.ev === 'access' && e.actor.kind === 'token' && e.cat === 'workouts'), 'the look is in the log');
+});
+
+test('a mistyped SHARE_LOG_DAYS is refused and the default stands', async t => {
+  const h = await startServer(t, { SHARE_LOG_DAYS: 'abc' });
+  // The server says that the setting is not a number of days.
+  assert.match(h.log, /SHARE_LOG_DAYS/, 'the refused setting is reported');
+  // A year is kept, not everything: an entry of 400 days ago goes when the log is written.
+  const share = path.join(h.dataDir, 'share');
+  fs.mkdirSync(share, { recursive: true });
+  fs.writeFileSync(path.join(share, 'u_t_1.json'), JSON.stringify({
+    v: 1, log: [{ id: 'l_old', at: Date.now() - 400 * 86400000, ev: 'grant.create' }], inbox: [], undo: [],
+  }));
+  const made = await h.call('POST', '/api/tokens', { headers: page('u_t_1'), body: { scopes: { workouts: 'view' } } });
+  assert.equal(made.status, 200);
+  const log = JSON.parse(fs.readFileSync(path.join(share, 'u_t_1.json'), 'utf8')).log;
+  assert.equal(log.some(e => e.id === 'l_old'), false, 'the entry past its age went');
+  assert.ok(log.some(e => e.ev === 'token.create'), 'and the new one is there');
+});
+
 test('revoke, sign out everywhere, a disabled and a deleted account all end a token', async t => {
   const h = await startServer(t);
   const mk = async uid => (await h.call('POST', '/api/tokens', { headers: page(uid), body: { scopes: { workouts: 'view' } } })).body;

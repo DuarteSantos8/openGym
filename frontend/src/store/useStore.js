@@ -2268,8 +2268,11 @@ export const useStore = create((set, get) => {
     // proof, the last admin) or not answered, nothing here changes and the caller says why.
     async deleteAccount(name, proof = {}) {
       const uid = get().user?.id
-      await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
+      // The server's answer says whether everything went: `complete: false` and `left` name what
+      // stayed. This device ends either way; there is no account left for it to sign in to.
+      const answer = await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
       await get().forgetDeletedAccount(uid)
+      return answer
     },
     // A deletion proof can remove a profile that was never opened on this device.
     async forgetDeletedAccount(uid) {

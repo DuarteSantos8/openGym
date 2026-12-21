@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Akunmu telah dihapus",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Akunmu telah dihapus, tetapi penghapusan tidak selesai. {0} tidak dapat dihapus. Admin server telah diberi tahu.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Akunmu telah dihapus, tetapi penghapusan tidak selesai. Admin server telah diberi tahu tentang apa yang tidak dapat dihapus.",
+  "your training history": "riwayat latihanmu",
+  "your watch link": "tautan jam tanganmu",
+  "a file an older Coach kept of you": "berkas yang disimpan pelatih lama tentangmu",
+  "your photos and videos": "foto dan videomu",
+  "your activity files": "berkas aktivitasmu",
+  "your connected apps": "aplikasi terhubungmu",
+  "your trainer and gym connections": "koneksimu dengan trainer dan gym",
+  "your sharing log": "log berbagimu",
+  "your name in other members’ logs": "namamu di log anggota lain",
+  "your API token activity": "aktivitas token API-mu",
+  "what you shared": "yang kamu bagikan",
+  "your account record": "data akunmu",
   "Could not add this set. Check the active workout and log manually.": "Set ini gagal ditambahkan. Periksa latihan aktif dan catat secara manual.",
   "Camera stopped. Check your count before saving.": "Kamera berhenti. Periksa jumlah repetisi sebelum menyimpan.",
   "Starting camera…": "Memulai kamera…",

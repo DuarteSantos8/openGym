@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Ваш аккаунт удалён",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Ваш аккаунт удалён, но удаление не завершилось. Не удалось удалить {0}. Администратор сервера уведомлён.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Ваш аккаунт удалён, но удаление не завершилось. Администратор сервера уведомлён о том, что не удалось удалить.",
+  "your training history": "ваша история тренировок",
+  "your watch link": "привязка ваших часов",
+  "a file an older Coach kept of you": "файл, который о вас сохранил прежний тренер",
+  "your photos and videos": "ваши фото и видео",
+  "your activity files": "ваши файлы активности",
+  "your connected apps": "ваши подключённые приложения",
+  "your trainer and gym connections": "ваши связи с тренером и залом",
+  "your sharing log": "ваш журнал доступа",
+  "your name in other members’ logs": "ваше имя в журналах других участников",
+  "your API token activity": "активность ваших API-токенов",
+  "what you shared": "то, чем вы поделились",
+  "your account record": "данные вашего аккаунта",
   "Could not add this set. Check the active workout and log manually.": "Не удалось добавить подход. Проверьте текущую тренировку и запишите его вручную.",
   "Camera stopped. Check your count before saving.": "Камера остановлена. Проверьте число повторений перед сохранением.",
   "Starting camera…": "Запуск камеры…",

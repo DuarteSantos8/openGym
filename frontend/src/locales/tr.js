@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Hesabın silindi",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Hesabın silindi, ancak silme işlemi tamamlanmadı. {0} kaldırılamadı. Sunucu yöneticisine bildirildi.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Hesabın silindi, ancak silme işlemi tamamlanmadı. Kaldırılamayanlar sunucu yöneticisine bildirildi.",
+  "your training history": "antrenman geçmişin",
+  "your watch link": "saatinin bağlantısı",
+  "a file an older Coach kept of you": "eski bir koçun senin hakkında sakladığı bir dosya",
+  "your photos and videos": "fotoğrafların ve videoların",
+  "your activity files": "aktivite dosyaların",
+  "your connected apps": "bağlı uygulamaların",
+  "your trainer and gym connections": "antrenörün ve spor salonunla bağlantıların",
+  "your sharing log": "paylaşım kaydın",
+  "your name in other members’ logs": "diğer üyelerin kayıtlarındaki adın",
+  "your API token activity": "API tokenlarının etkinliği",
+  "what you shared": "paylaştıkların",
+  "your account record": "hesap bilgilerin",
   "Could not add this set. Check the active workout and log manually.": "Set eklenemedi. Etkin antrenmanı kontrol edip elle kaydedin.",
   "Camera stopped. Check your count before saving.": "Kamera durdu. Kaydetmeden önce sayıyı kontrol edin.",
   "Starting camera…": "Kamera başlatılıyor…",

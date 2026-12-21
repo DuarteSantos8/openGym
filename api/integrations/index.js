@@ -44,7 +44,7 @@ export function enabledIds(env, known) {
 
 export const OAUTH_STATE_MS = 10 * 60_000;
 
-export function createIntegrations({ dataDir, secret, env = process.env, now = Date.now, transport = null, getJson = null, fetchFn = globalThis.fetch, version = 'dev' }) {
+export function createIntegrations({ dataDir, secret, env = process.env, now = Date.now, transport = null, getJson = null, fetchFn = globalThis.fetch, version = 'dev', accountGone = null }) {
   const allowLan = on(env.INTEGRATIONS_ALLOW_LAN);
   const all = {
     webhook: webhookProvider({ allowLan, transport, version }),
@@ -68,7 +68,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
     const key = deriveKey(secret);
     store = createStore({ dir, key, now });
     outbox = createOutbox({
-      file: path.join(dir, 'outbox.json'), now,
+      file: path.join(dir, 'outbox.json'), now, accountGone,
       deliver: job => {
         const p = providers[job.provider];
         const rec = store.get(job.uid, job.conn);
@@ -193,8 +193,9 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
     disconnect(uid, id) {
       if (!active) off();
       const rec = own(uid, id);
-      store.remove(uid, id);
+      // The queue first: a removal that is refused leaves the connection, and its secrets, in place.
       outbox.dropConnection(uid, id);
+      store.remove(uid, id);
       return { ok: true, provider: rec.provider, label: rec.label };
     },
 
@@ -240,7 +241,12 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       checkAge();
       const made = await p.callback(query || {});
       checkAge();
-      for (const old of store.list(st.u).filter(r => r.provider === p.id)) { store.remove(st.u, old.id); outbox.dropConnection(st.u, old.id); }
+      // The queue first, and all of it in one save before anything is removed: a refusal leaves
+      // every connection it would have replaced, with its secrets and its queued deliveries, in
+      // place.
+      const olds = store.list(st.u).filter(r => r.provider === p.id);
+      outbox.dropConnections(olds.map(old => [st.u, old.id]));
+      for (const old of olds) store.remove(st.u, old.id);
       const id = newId('c');
       const secrets = Object.fromEntries(Object.entries(made.secrets || {}).map(([k, v]) => [k, store.seal(st.u, id, k, v)]));
       const rec = store.add(st.u, { id, provider: p.id, label: made.label, events: made.events, info: made.info, secrets, log: [{ at: now(), ev: 'connected', ok: true }] });
@@ -309,10 +315,15 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       return n;
     },
 
+    /** Account deleted: the connections with their sealed secrets, and whatever was still waiting
+     *  to be sent. Both are tried and both failures are named: one that will not go must not keep
+     *  the other, and the account's delete has to hear about it rather than be told a clean one. */
     removeUser(uid) {
       if (!store) return;
-      store.removeUser(uid);
-      outbox.dropUser(uid);
+      const failed = [];
+      try { store.removeUser(uid); } catch (e) { failed.push('their connections (' + e.message + ')'); }
+      try { outbox.dropUser(uid); } catch (e) { failed.push('what was waiting to be sent (' + e.message + ')'); }
+      if (failed.length) throw new Error(failed.join('; '));
     },
 
     start(everyMs) { if (active) outbox.start(everyMs); },

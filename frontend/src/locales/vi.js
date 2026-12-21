@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Tài khoản của bạn đã được xóa",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Tài khoản của bạn đã được xóa, nhưng việc xóa chưa hoàn tất. Không thể xóa {0}. Quản trị viên máy chủ đã được thông báo.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Tài khoản của bạn đã được xóa, nhưng việc xóa chưa hoàn tất. Quản trị viên máy chủ đã được thông báo về những gì không thể xóa.",
+  "your training history": "lịch sử tập luyện của bạn",
+  "your watch link": "liên kết đồng hồ của bạn",
+  "a file an older Coach kept of you": "một tệp mà huấn luyện viên cũ đã lưu về bạn",
+  "your photos and videos": "ảnh và video của bạn",
+  "your activity files": "tệp hoạt động của bạn",
+  "your connected apps": "ứng dụng đã kết nối của bạn",
+  "your trainer and gym connections": "kết nối của bạn với huấn luyện viên và phòng gym",
+  "your sharing log": "nhật ký chia sẻ của bạn",
+  "your name in other members’ logs": "tên của bạn trong nhật ký của thành viên khác",
+  "your API token activity": "hoạt động của token API của bạn",
+  "what you shared": "những gì bạn đã chia sẻ",
+  "your account record": "dữ liệu tài khoản của bạn",
   "Could not add this set. Check the active workout and log manually.": "Không thể thêm hiệp. Kiểm tra buổi tập hiện tại và ghi thủ công.",
   "Camera stopped. Check your count before saving.": "Camera đã dừng. Kiểm tra số lần lặp trước khi lưu.",
   "Starting camera…": "Đang mở camera…",

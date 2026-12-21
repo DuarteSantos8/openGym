@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "บัญชีของคุณถูกลบแล้ว",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "บัญชีของคุณถูกลบแล้ว แต่การลบยังไม่เสร็จสมบูรณ์ ไม่สามารถลบ {0} ได้ แจ้งผู้ดูแลเซิร์ฟเวอร์แล้ว",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "บัญชีของคุณถูกลบแล้ว แต่การลบยังไม่เสร็จสมบูรณ์ แจ้งผู้ดูแลเซิร์ฟเวอร์แล้วว่าอะไรที่ไม่สามารถลบได้",
+  "your training history": "ประวัติการฝึกของคุณ",
+  "your watch link": "การเชื่อมโยงนาฬิกาของคุณ",
+  "a file an older Coach kept of you": "ไฟล์ที่โค้ชคนก่อนเก็บไว้เกี่ยวกับคุณ",
+  "your photos and videos": "รูปภาพและวิดีโอของคุณ",
+  "your activity files": "ไฟล์กิจกรรมของคุณ",
+  "your connected apps": "แอปที่เชื่อมต่อของคุณ",
+  "your trainer and gym connections": "การเชื่อมต่อของคุณกับเทรนเนอร์และยิม",
+  "your sharing log": "บันทึกการแชร์ของคุณ",
+  "your name in other members’ logs": "ชื่อของคุณในบันทึกของสมาชิกคนอื่น",
+  "your API token activity": "กิจกรรมของโทเค็น API ของคุณ",
+  "what you shared": "สิ่งที่คุณแชร์",
+  "your account record": "ข้อมูลบัญชีของคุณ",
   "Could not add this set. Check the active workout and log manually.": "เพิ่มเซ็ตนี้ไม่ได้ ตรวจสอบการออกกำลังกายที่กำลังดำเนินอยู่แล้วบันทึกด้วยตนเอง",
   "Camera stopped. Check your count before saving.": "กล้องหยุดทำงาน ตรวจสอบจำนวนครั้งก่อนบันทึก",
   "Starting camera…": "กำลังเปิดกล้อง…",

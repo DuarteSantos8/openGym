@@ -5,6 +5,21 @@ import pt from './pt.js'
 import { billingCopy } from '../lib/billing-copy.js'
 
 export const PT_BR_OVERRIDES = {
+  "Your account is gone": "Sua conta não existe mais",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Sua conta não existe mais, mas a exclusão não foi concluída. Não foi possível remover {0}. O administrador do servidor foi avisado.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Sua conta não existe mais, mas a exclusão não foi concluída. O administrador do servidor foi avisado sobre o que não foi possível remover.",
+  "your training history": "seu histórico de treino",
+  "your watch link": "a conexão do seu relógio",
+  "a file an older Coach kept of you": "um arquivo que um treinador antigo guardou sobre você",
+  "your photos and videos": "suas fotos e vídeos",
+  "your activity files": "seus arquivos de atividade",
+  "your connected apps": "seus aplicativos conectados",
+  "your trainer and gym connections": "suas conexões com o treinador e a academia",
+  "your sharing log": "seu registro de compartilhamento",
+  "your name in other members’ logs": "seu nome nos registros de outros membros",
+  "your API token activity": "a atividade dos seus tokens de API",
+  "what you shared": "o que você compartilhou",
+  "your account record": "os dados da sua conta",
   "Could not add this set. Check the active workout and log manually.": "Não foi possível adicionar a série. Confira o treino atual e registre a série manualmente.",
   "Camera stopped. Check your count before saving.": "A câmera parou. Confira a contagem antes de salvar.",
   "Starting camera…": "Iniciando a câmera…",
