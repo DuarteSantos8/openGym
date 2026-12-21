@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush, WRAPPED_HOUR } from '../wrapped.js';
 
+import { notificationLanguage } from '../push-messages.js';
+
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('due on Dec 1 from 18:00 to the end of the day, server time, and never else', () => {
@@ -23,9 +25,9 @@ test('due on Dec 1 from 18:00 to the end of the day, server time, and never else
 test('the summary is a few small facts whatever the state holds', () => {
   const workouts = Array.from({ length: 5000 }, (_, i) => ({ d: `${2000 + (i % 30)}-06-01` }));
   const sum = wrappedSummary({ workouts: [...workouts, { d: 'x'.repeat(1e5) }, null, { d: 7 }], wrapped: { phone: 2026, opened: Array(1e4).fill(1) }, lang: 'x'.repeat(500) });
-  assert.deepEqual(sum, { notify: true, phone: 2026, lang: 'en', years: [2029, 2028, 2027] });
+  assert.deepEqual(sum, { notify: true, phone: 2026, lang: 'en', langAuto: false, years: [2029, 2028, 2027] });
   assert.ok(JSON.stringify(sum).length < 100);
-  assert.deepEqual(wrappedSummary(null), { notify: true, phone: null, lang: 'en', years: [] });
+  assert.deepEqual(wrappedSummary(null), { notify: true, phone: null, lang: 'en', langAuto: false, years: [] });
   // Settings → Modules: Motivation off is the push off too; on or unset keeps it.
   assert.equal(wrappedSummary({ modules: { motivation: false } }).notify, false);
   assert.equal(wrappedSummary({ modules: { motivation: true } }).notify, true);
@@ -64,4 +66,22 @@ test('api/wrapped-copy.js matches the frontend strings (node scripts/build-wrapp
   const { buildWrappedCopy } = await import('../scripts/build-wrapped-copy.mjs');
   assert.equal(fs.readFileSync(path.join(API, 'wrapped-copy.js'), 'utf8'), await buildWrappedCopy(),
     'api/wrapped-copy.js is out of date: run node scripts/build-wrapped-copy.mjs in api/');
+});
+
+test('wrapped summary preserves automatic and manual push languages', () => {
+  const auto = wrappedSummary({ lang: 'en', langAuto: true });
+  const manual = wrappedSummary({ lang: 'es', langAuto: false });
+
+  assert.equal(auto.langAuto, true);
+  assert.equal(manual.langAuto, false);
+  assert.equal(wrappedSummary({ langAuto: 'true' }).langAuto, false);
+
+  assert.equal(notificationLanguage(auto, { locale: 'eu' }), 'eu');
+  assert.equal(notificationLanguage(auto, { locale: 'es' }), 'es');
+  assert.equal(notificationLanguage(manual, { locale: 'eu' }), 'es');
+
+  assert.deepEqual(
+    wrappedPush(notificationLanguage(auto, { locale: 'eu' }), 2026),
+    wrappedPush('eu', 2026)
+  );
 });
