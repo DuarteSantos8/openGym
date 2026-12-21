@@ -398,7 +398,9 @@ name your DNS knows.
   written, nothing is removed. A file that is there but cannot be read, or does not hold a JSON
   array of ids, proves nothing about which deletions are incomplete: every delivery is held and no
   deletion is attempted until an operator restores a valid array (`[]` when none is held) and the
-  API starts again. An unreadable file is never written over.
+  API starts again. An unreadable file is never written over. A hold is lifted only once this file
+  says so: a rewrite that fails leaves the profile held in memory as well, is reported as an
+  incomplete deletion, and is tried again on the next save of the queue.
 - All three are in the documented backup archive. Without `data/secret` the encrypted parts cannot be
   read: replacing `data/secret` signs everyone out **and** turns every webhook to *Needs attention*;
   they have to be added again.
@@ -413,9 +415,15 @@ name your DNS knows.
   survives a restart and a queue restored from a backup. If that file cannot be written, the answer
   says so, nothing is removed, and the next save of the queue writes it. A delivery that was already
   on its way to the receiver when the profile was deleted cannot be recalled.
+- The profile record is gone either way, so nothing can ask for that deletion again: once the queue
+  reads in full, the outbox finishes the removal on its next pass for a profile that no longer
+  exists, and lifts the hold when that removal is on disk. A profile that still exists is never
+  touched this way: its records and its hold stay until its deletion is retried.
 - While `data/integrations/outbox.json.fence` cannot be read, the outbox sends nothing and removes
   nothing: which profiles are still waiting for a completed deletion is unknown. Restore the file
-  (a JSON array of the held profile ids, or `[]`) and restart the API to resume.
+  (a JSON array of the held profile ids, or `[]`) and restart the API to resume. A disconnect and a
+  replacement sign-in ask the queue first, so a refusal leaves the connection and its sealed secrets
+  in place instead of removing them and failing afterwards.
 
 ### The API
 

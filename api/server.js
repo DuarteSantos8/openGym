@@ -176,7 +176,7 @@ if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(
 const SECRET = fs.readFileSync(secretFile, 'utf8').trim();
 // Integrations (integrations/, docs/INTEGRATIONS.md): off unless INTEGRATIONS names some. Their
 // connections live in DATA_DIR/integrations/, sealed with a key derived from SECRET.
-const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1' });
+const integrations = createIntegrations({ dataDir: DATA, secret: SECRET, version: '1', accountGone: uid => !db.users.some(x => x.id === uid) });
 const foodLookup = createFoodLookup({
   enabled: /^(1|true|yes|on)$/i.test(process.env.FOOD_LOOKUP || ''),
   contact: process.env.FOOD_LOOKUP_CONTACT || ''

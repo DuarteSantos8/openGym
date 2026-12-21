@@ -813,3 +813,74 @@ test('no fence file at all is the healthy path', async t => {
   await ob.run();
   assert.deepEqual(sent, ['webhook:u1:c1:workout.finished:w1'], 'delivery is not held when there is no fence to read');
 });
+
+test('a refused deletion is finished without the account once the queue reads in full', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  // The queue reads fine; only its write fails, so the removal is refused and the account is held.
+  fs.mkdirSync(file + '.tmp');
+  const sent = [];
+  const deliver = async j => { sent.push(j.key); return { ok: true }; };
+  const ob = createOutbox({ file, deliver });
+  assert.throws(() => ob.dropUser('u1'), /EISDIR|EPERM|EACCES/);
+  assert.deepEqual(fenceOf(file), ['u1'], 'the hold is on disk');
+
+  // The obstruction goes, and the profile record went with the deletion: nothing can call dropUser
+  // again, so the next pass has to finish the removal itself.
+  fs.rmSync(file + '.tmp', { recursive: true, force: true });
+  const restarted = createOutbox({ file, deliver, accountGone: uid => uid === 'u1' });
+  await restarted.run();
+  assert.deepEqual(sent, [], 'nothing is delivered');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs, [], 'the deleted account\'s payloads are gone from disk');
+  assert.deepEqual(fenceOf(file), [], 'the hold is lifted once the removal is on disk');
+});
+
+test('a held account that still exists keeps its records and its hold', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file + '.fence', JSON.stringify(['u1']));
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  const sent = [];
+  const ob = createOutbox({ file, deliver: async j => { sent.push(j.key); return { ok: true }; }, accountGone: () => false });
+  await ob.run();
+  assert.deepEqual(sent, [], 'the account is held');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u1'], 'its records stay on disk');
+  assert.deepEqual(fenceOf(file), ['u1'], 'and so does the hold');
+});
+
+test('a hold that cannot be lifted is reported, keeps the account held, and is lifted by the next save', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  // The account is held already (this is the retry), and the hold cannot be rewritten: the
+  // fence's temporary file is a directory.
+  fs.writeFileSync(file + '.fence', JSON.stringify(['u1']));
+  fs.mkdirSync(file + '.fence.tmp');
+  const sent = [];
+  const ob = createOutbox({ file, deliver: async j => { sent.push(j.key); return { ok: true }; } });
+  assert.throws(() => ob.dropUser('u1'), /the delivery hold could not be lifted/);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs, [], 'the removal itself is on disk');
+  assert.deepEqual(fenceOf(file), ['u1'], 'the hold is still on disk');
+  await ob.run();
+  assert.deepEqual(sent, [], 'the account is still held in this process');
+
+  // The obstruction goes: the next save of the queue lifts the hold.
+  fs.rmSync(file + '.fence.tmp', { recursive: true, force: true });
+  ob.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  assert.deepEqual(fenceOf(file), [], 'the hold is lifted by the next save');
+});
+
+test('a disconnect refused by an unreadable fence keeps the connection and its secrets', t => {
+  const r = hubRig();
+  const { connection } = r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/x' });
+  const fence = path.join(r.dataDir, 'integrations', 'outbox.json.fence');
+  fs.writeFileSync(fence, '{not json');
+  const hub2 = createIntegrations({ dataDir: r.dataDir, secret: SECRET, env: { INTEGRATIONS: 'webhook' }, transport: async () => ({ status: 200, headers: {} }) });
+  assert.throws(() => hub2.disconnect('u1', connection.id), /deletion fence unreadable/);
+  assert.deepEqual(hub2.describe('u1').connections.map(c => c.id), [connection.id], 'the connection is still there');
+  assert.equal(fs.readFileSync(fence, 'utf8'), '{not json', 'the unreadable fence is left as evidence');
+});

@@ -196,3 +196,16 @@ test('cookie-free callback checks the state owner before exchange and before sto
     assert.equal(h.describe('u1').connections.length, 0);
   }
 });
+
+test('a replacement refused by an unreadable fence keeps the connection it would have replaced', async () => {
+  const dataDir = tmp();
+  const s = strava();
+  const h = createIntegrations({ dataDir, secret: SECRET, env: ENV, fetchFn: s.fetchFn });
+  await connect(h);
+  // The deletion fence cannot be read: the next start refuses every removal.
+  fs.writeFileSync(path.join(dataDir, 'integrations', 'outbox.json.fence'), '{not json');
+  const h2 = createIntegrations({ dataDir, secret: SECRET, env: ENV, fetchFn: s.fetchFn });
+  const state = stateOf(h2.oauthStart('u1', 'strava', 'https://gym.example.com/callback'));
+  await assert.rejects(h2.oauthFinish({ state, code: 'good', scope: 'read,activity:write' }, 'u1'), /deletion fence unreadable/);
+  assert.equal(h2.describe('u1').connections.length, 1, 'the connection it would have replaced is still there');
+});

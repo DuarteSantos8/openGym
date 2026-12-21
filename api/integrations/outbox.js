@@ -63,7 +63,7 @@ export function createBuckets({ now = Date.now, maxKeys = 5000 } = {}) {
 
 const okKey = k => typeof k === 'string' && k.length > 0 && k.length <= 200;
 
-export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () => {}, now = Date.now, random = Math.random, concurrency = 2 }) {
+export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () => {}, now = Date.now, random = Math.random, concurrency = 2, accountGone = null }) {
   let st = { jobs: [], done: {}, failed: [] };
   // Retained until a clean save replaces the file, so account deletion cannot treat an empty
   // fallback state as proof that an unreadable or malformed outbox holds no records.
@@ -131,11 +131,54 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   }
   // Removed jobs stop running immediately, but a failed write still needs another save.
   const pendingDrops = new Set();
+  // Removals that are on disk while the fence file still lists the account: the hold is lifted
+  // only when the file says so, and until then this process holds the account as well.
+  const liftPending = new Set();
   let fenceDirty = false;
   function saveFence() {
     if (fenceError) return false; // The unreadable file is the evidence: never write over it.
-    try { atomicWrite(fenceFile, JSON.stringify([...refusedDrops]), 0o600); fenceDirty = false; return true; }
-    catch (e) { fenceDirty = true; console.error('integrations: could not save the outbox deletion fence', e.message); return false; }
+    try {
+      atomicWrite(fenceFile, JSON.stringify([...refusedDrops].filter(uid => !liftPending.has(uid))), 0o600);
+      for (const uid of liftPending) refusedDrops.delete(uid);
+      liftPending.clear();
+      fenceDirty = false;
+      return true;
+    } catch (e) { fenceDirty = true; console.error('integrations: could not save the outbox deletion fence', e.message); return false; }
+  }
+  // The removal is on disk: lift the hold, but only once the file says so. A rewrite that fails
+  // leaves the account held in memory and on disk, and the next save of the queue tries again.
+  function liftHold(uid) {
+    if (!refusedDrops.has(uid)) return true;
+    liftPending.add(uid);
+    return saveFence();
+  }
+  // A refused deletion is not finished, and the profile record went with it, so nothing can ask
+  // again. Once the queue reads in full, finish it here for an account that is really gone
+  // (accountGone, supplied by the server); the hold is lifted only when that removal is on disk.
+  // An account that still exists is never touched, and neither is a queue that did not load.
+  function finishRefusedDrops() {
+    if (fenceDirty) saveFence(); // A hold that could not be written or lifted gets its next chance.
+    if (!accountGone || fenceError || loadError || !refusedDrops.size) return;
+    for (const uid of [...refusedDrops]) {
+      if (liftPending.has(uid)) continue;
+      let gone;
+      try { gone = !!accountGone(uid); }
+      catch (e) { console.error('integrations: could not tell whether', uid, 'is gone', e.message); continue; }
+      if (!gone) continue;
+      const jobs = st.jobs.filter(j => j.uid !== uid);
+      const failed = st.failed.filter(j => j.uid !== uid);
+      const done = Object.keys(st.done).filter(k => k.includes(':' + uid + ':'));
+      // Nothing of that account is here and nothing is waiting to be saved: the hold stays, so a
+      // queue restored from a backup still cannot deliver what was refused.
+      if (jobs.length === st.jobs.length && failed.length === st.failed.length && !done.length && !pendingDrops.has(uid)) continue;
+      st.jobs = jobs;
+      st.failed = failed;
+      for (const k of done) delete st.done[k];
+      pendingDrops.add(uid);
+      try { save(); }
+      catch (e) { console.error('integrations: could not finish the refused deletion of', uid, e.message); continue; }
+      if (!liftHold(uid)) console.error('integrations: the refused deletion of', uid, 'is saved, but its delivery hold could not be lifted yet');
+    }
   }
   function save() {
     prune();
@@ -210,6 +253,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     if (running || fenceError) return;
     running = true;
     try {
+      finishRefusedDrops();
       const due = st.jobs.filter(j => !j.running && j.nextAt <= now() && !refusedDrops.has(j.uid)).sort((a, b) => a.nextAt - b.nextAt);
       for (let i = 0; i < due.length; i += concurrency) {
         await Promise.all(due.slice(i, i + concurrency).map(runOne));
@@ -247,6 +291,8 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       // Mark first, before any throw, so a delivery pass that is already under way is refused too.
       const fresh = !refusedDrops.has(uid);
       refusedDrops.add(uid);
+      // A removal attempted again needs the hold on disk again, not a pending lift of it.
+      liftPending.delete(uid);
       if (fenceError) {
         throw new Error('outbox deletion fence unreadable: ' + fenceError.message
           + '; restore a JSON array of the held account ids (or []) at ' + fenceFile
@@ -282,7 +328,9 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       }
       // The removal is on disk now, or there was nothing to remove: the hold has done its work.
       // A save that threw leaves the hold in place, because the removal is not on disk.
-      if (refusedDrops.delete(uid)) saveFence();
+      if (!liftHold(uid)) {
+        throw new Error('the removal is saved, but the delivery hold could not be lifted; the account stays held until the hold file can be written');
+      }
     },
     counts(uid, conn) {
       const mine = j => j.uid === uid && j.conn === conn;
