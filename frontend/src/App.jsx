@@ -6,7 +6,7 @@ import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { bindUI } from './components/ui.jsx'
+import { bindUI, PageUnder } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
@@ -503,7 +503,7 @@ function Page({ loc, render, under = false, scrollY = 0, motion = 'fade' }) {
     data-path={loc.pathname} data-promoted={promoted ? '' : undefined}
     aria-hidden={under || undefined} inert={under || undefined}>
     <div className="page-in" style={under && scrollY ? { transform: `translateY(${-scrollY}px)` } : undefined}>
-      <ErrorBoundary>{render(loc)}</ErrorBoundary>
+      <PageUnder.Provider value={under}><ErrorBoundary>{render(loc)}</ErrorBoundary></PageUnder.Provider>
     </div>
   </div>
 }

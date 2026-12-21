@@ -12,7 +12,7 @@
 // proposal — every change, accepted or not, the notes, the evidence — is kept, so saying yes
 // or no never makes it disappear. Turning the Coach off is the admin's decision, not a control
 // on this screen.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
@@ -47,7 +47,7 @@ import { NotHereButton } from '../components/MachinePicker.jsx'
 import Icon from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import LineChart from '../components/LineChart.jsx'
-import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui.jsx'
+import { Button, Check, Switch, Section, Row, SelectRow, PageUnder } from '../components/ui.jsx'
 import '../coach.css'
 import { isoRun } from '../lib/bidi.js'
 
@@ -67,6 +67,7 @@ export default function CoachChat() {
   // Who opened the chat (useUI noteCoachEntry): where back leads, and a message already begun.
   const coachEntry = useUI(s => s.coachEntry)
   const [entry] = useState(coachEntry)
+  const under = useContext(PageUnder)
   const back = entry?.from || '/plan'
   const [text, setText] = useState(entry?.draft || '')
   // The message box opened into a tall editor (components/ChatInput.jsx); closed again on send.
@@ -154,7 +155,8 @@ export default function CoachChat() {
   useEffect(() => { if (ready) recheckCadence().catch(() => {}) }, [ready])
   // The begun message is used once, when the chat can show (it waits through the intake). Where
   // back leads stays until the Coach's screens are left.
-  useEffect(() => { if (ready && entry?.draft) useUI.setState?.({ coachEntry: { from: entry.from, draft: '' } }) }, [ready])
+  // Not as the page under a swipe back: cancelled, that would take the only copy with it.
+  useEffect(() => { if (!under && ready && entry?.draft) useUI.setState?.({ coachEntry: { from: entry.from, draft: '' } }) }, [ready, under])
 
   useEffect(() => { if (typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ block: 'end' }) }, [S.coach?.chat?.length, !!job, !!pending])
 
