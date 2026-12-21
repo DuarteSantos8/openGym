@@ -513,6 +513,112 @@ describe('a flight that is built again', () => {
     expect(document.querySelector('header button').textContent).toBe('Pause')
   })
 
+  it('a seek that lands from an earlier seek does not start the flight', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    await settle(4.65)
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    const started = []
+    video.play = () => { started.push(time); return Promise.resolve() }
+    // The media is not settled where the reader left the flight: the press asks for the
+    // seek that settles it there, and waits for it to land.
+    time = 1
+    document.querySelector('header button').click()
+    expect(started).toEqual([])
+    // The press asked for the frame the reader left the flight at.
+    expect(time).toBeCloseTo(4.65 * (9.8 - 1 / 48) / 9.8, 3)
+    // An older seek lands now. Its `seeked` is the event the press is waiting for, but it
+    // is not the seek the press asked for: the media is on another frame, and the press's
+    // own seek is still on its way. The playback must not start on the wrong frame.
+    Object.defineProperty(video, 'seeking', { value: false, configurable: true })
+    video.currentTime = 2
+    video.dispatchEvent(new Event('seeked'))
+    expect(started).toEqual([])
+    // The press's own seek lands now, on the frame the reader left the flight at.
+    Object.defineProperty(video, 'seeking', { value: true, configurable: true })
+    video.currentTime = 4.65 * (9.8 - 1 / 48) / 9.8
+    Object.defineProperty(video, 'seeking', { value: false, configurable: true })
+    video.dispatchEvent(new Event('seeked'))
+    expect(started.length).toBe(1)
+    expect(started[0]).toBeCloseTo(4.65 * (9.8 - 1 / 48) / 9.8, 3)
+  })
+
+  it('a flight that is put in the background comes back when the reader returns', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    const started = []
+    video.play = () => { started.push(time); return Promise.resolve() }
+    await settle(4.65)
+    document.querySelector('header button').click()
+    expect(started.length).toBe(1)
+    // The tab goes into the background. The frames stop there, and the event that says so
+    // is not delivered to the page.
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    await new Promise(resolve => setTimeout(resolve, 120))
+    // The reader comes back.
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    // The media moves on, and the flight follows it: the flight was not left frozen by the
+    // frames that stopped while the reader was away.
+    time = 5
+    await vi.waitFor(() => expect(position()).toBeGreaterThan(4.9), { timeout: 4000, interval: 20 })
+    // The time the reader spent away is not the media's fault: the flight is not stopped
+    // with a message about a stalled video.
+    expect(document.querySelector('.flight-status')).toBeFalsy()
+    expect(document.querySelector('header button').textContent).toBe('Pause')
+  })
+
+  it('a flight that comes back from the background is not told the media stalled', async () => {
+    const video = fly()
+    Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: (value) => { time = value },
+      configurable: true,
+    })
+    const started = []
+    video.play = () => { started.push(time); return Promise.resolve() }
+    await settle(4.65)
+    document.querySelector('header button').click()
+    expect(started.length).toBe(1)
+    // The frames the flight asks for are held: the tab is in the background, and the browser
+    // does not run them there.
+    const frames = []
+    const realRaf = globalThis.requestAnimationFrame
+    const realCancel = globalThis.cancelAnimationFrame
+    globalThis.requestAnimationFrame = cb => { frames.push(cb); return frames.length }
+    globalThis.cancelAnimationFrame = () => {}
+    try {
+      // The reader is away for a while: no frame runs, and the media clock does not move.
+      await new Promise(resolve => setTimeout(resolve, 4000))
+      // The reader comes back: the frame that runs now is far away from the one before it.
+      for (const cb of frames.splice(0)) cb(performance.now())
+      await new Promise(resolve => setTimeout(resolve, 60))
+      // The time the reader spent away is not the media's fault, and the gap in the frames
+      // is the evidence of it: the flight is not stopped with a message about a stalled
+      // video.
+      expect(document.querySelector('.flight-status')).toBeFalsy()
+      expect(document.querySelector('header button').textContent).toBe('Pause')
+    } finally {
+      globalThis.requestAnimationFrame = realRaf
+      globalThis.cancelAnimationFrame = realCancel
+    }
+  })
+
   it('a seek that lands after the flight stopped still follows the media', async () => {
     const video = fly()
     Object.defineProperty(video, 'duration', { value: 9.8, configurable: true })

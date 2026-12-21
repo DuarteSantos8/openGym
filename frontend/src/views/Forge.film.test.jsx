@@ -170,6 +170,50 @@ describe('the film of the Forge', () => {
     expect(host.querySelector('img')).toBeTruthy()
   })
 
+  it('a final seek that never lands falls back to the still frame', async () => {
+    mount()
+    const video = film()
+    // The media clock: the stand-in media does not move on its own, so the test moves it.
+    let time = 0
+    // A write to the clock starts a seek. The seek of the forward path never lands here: the
+    // media is stuck while it decodes, so the clock stays where it was and the media says it
+    // is still seeking.
+    let seeking = false
+    Object.defineProperty(video, 'currentTime', {
+      get: () => time,
+      set: () => { seeking = true },
+      configurable: true,
+    })
+    Object.defineProperty(video, 'seeking', { get: () => seeking, configurable: true })
+    // The media plays on towards the frame of the station, and the playback is fine. A paused
+    // media does not move its clock, so the ticker stops with it.
+    let paused = true
+    Object.defineProperty(video, 'paused', { get: () => paused, configurable: true })
+    const realPause = video.pause.bind(video)
+    video.pause = () => { paused = true; realPause() }
+    let ticker = null
+    video.play = () => {
+      paused = false
+      ticker = setInterval(() => { if (!paused) time += .2 }, 100)
+      return Promise.resolve()
+    }
+    station('Strength')
+    act(() => video.dispatchEvent(new Event('loadedmetadata')))
+    // The film reaches the frame of the station: it is paused there, and the last seek is
+    // asked for so the frame under the station is the right one.
+    await vi.waitFor(() => expect(paused).toBe(true), { timeout: 8000, interval: 50 })
+    // That last seek never lands: the media is stuck while it decodes, and it says so with
+    // a seeking flag that never comes down.
+    expect(seeking).toBe(true)
+    // The watchdog keeps running while the final seek is in flight: a final seek that never
+    // lands is a media that is not going anywhere, and the still frame is the answer then,
+    // the same one a media error gets.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 4000)) })
+    clearInterval(ticker)
+    expect(host.querySelector('video')).toBe(null)
+    expect(host.querySelector('img')).toBeTruthy()
+  })
+
   it('a tab that was in the background is not told the media stalled', async () => {
     mount()
     const video = film()

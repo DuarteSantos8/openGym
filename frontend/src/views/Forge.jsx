@@ -152,11 +152,37 @@ function Film({ base, frame }) {
         })
       }
       if (target < camera.time) return scrub()
+      // The last seek of the forward path: the media is paused on the frame of the station
+      // and the final destination is written, so the frame under the station is the right
+      // one. That write is a seek, and it has to land: a seek that never lands leaves the
+      // frozen video over the station's still frame for ever, so the watchdog hands over to
+      // it rather than stopping here.
+      const watchFinal = () => {
+        if (disposed) return
+        // The gap since the last frame is not stall time: the tab may have been in the
+        // background.
+        frames()
+        // The seek landed: the media is where it was asked to go, and the station is there.
+        // The media has to have finished seeking as well: a currentTime that equals the
+        // target while the seek is still in flight means the request was made, not that it
+        // was honoured.
+        if (!el.seeking && Math.abs(el.currentTime - target) < .018) return
+        // The seek is still in flight, so the watchdog keeps running: a seek that never
+        // lands is a media that is not going anywhere, and the still frame is the answer
+        // then, the same one a media error gets.
+        if (!ticking()) { id = requestAnimationFrame(watchFinal); return }
+        if (el.currentTime !== clock) { clock = el.currentTime; since = performance.now() }
+        else if (performance.now() - since > stall) { fail(true); return }
+        id = requestAnimationFrame(watchFinal)
+      }
       const watch = () => {
         if (disposed) return
         if (el.currentTime >= target - .012 || el.ended) {
           el.pause()
           el.currentTime = target
+          clock = el.currentTime
+          since = performance.now()
+          id = requestAnimationFrame(watchFinal)
           return
         }
         // The gap since the last frame is not stall time: the tab may have been in the

@@ -177,7 +177,26 @@ function reset() {
   const stolen=()=>Math.abs(scrollY-driven)>2
   function tick(now){
     id=null
-    if (!ready || document.hidden) return
+    if (!ready) return
+    if (document.hidden){
+      // A frame that runs while the tab is in the background asks for the next one all the
+      // same: a flight that stops asking for frames does not come back when the reader does,
+      // and the event that says the reader is back can be missed.
+      //
+      // The time the reader spends away is not the media's fault: the stall clock starts
+      // again.
+      since=now
+      settleSince=now
+      update()
+      return
+    }
+    // The gap since the last frame that ran. The frames are far apart when the tab was in
+    // the background: the frame loop is throttled there, and the event that says so can be
+    // missed before the first frame after the return. The gap in the frames themselves is
+    // the evidence, and the time the reader spent away is not the media's fault either: the
+    // stall clock starts again.
+    const gap=last ? now-last : 0
+    if(gap>stall){ since=now; settleSince=now }
     const dt=last && now-last<80 ? now-last : 16
     last=now
     if(playing){
@@ -261,6 +280,12 @@ function reset() {
       // The handler belongs to the claim that registered it, and to no other: a press the
       // reader has paused, or a claim that is not the last one, cannot start a playback.
       if(begun || mine!==claim) return
+      // The seek that landed is not necessarily the one this press asked for: a seek that
+      // was already in flight can land first, and the media is then on another frame with
+      // this press's own seek still on its way. The playback starts when the media is
+      // settled where the reader left the flight and nothing else is in flight, so the
+      // camera does not snap when the seek this press asked for lands.
+      if(film.seeking || Math.abs(film.currentTime-time)>.018) return
       begun=true
       settling=false
       // The playback starts, so the media is going somewhere: the flight asks it for frames
