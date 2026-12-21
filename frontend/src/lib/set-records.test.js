@@ -30,6 +30,27 @@ describe('record baseline', () => {
   })
 })
 
+// #2138: "Don't count for progression" on an exercise or the whole workout is not a claim about
+// your best: no trophy on its sets, no PR in the summary or the saved workout.
+describe('kept out of progression', () => {
+  const S = S0([wo('a', '2026-10-01', [set(80, 5)])])
+  const b = recordBaseline(S, BENCH)
+  it('sets no record, live or in the summary', () => {
+    const entry = { id: BENCH, noProg: true, sets: [set(100, 5)] }
+    expect(entryRecords(entry, b)).toEqual([[]])
+    expect(sessionPrs(S, [entry])).toEqual({ prs: [], e1prs: [] })
+    // the same lift counted is a record
+    expect(sessionPrs(S, [{ id: BENCH, sets: [set(100, 5)] }]).prs).toEqual([BENCH])
+  })
+  it('a saved workout kept out as a whole, from before entries carried the flag, shows no trophies', () => {
+    const later = { ...wo('b', '2026-10-08', [set(100, 5)]), excludeFromProgression: true }
+    const H = S0([...S.workouts, later])
+    expect(savedEntryRecords(H, later, later.entries[0])).toEqual([[]])
+    const counted = wo('c', '2026-10-08', [set(100, 5)])
+    expect(savedEntryRecords(S0([...S.workouts, counted]), counted, counted.entries[0])[0]).toContain('weight')
+  })
+})
+
 describe('record kinds', () => {
   const S = S0([wo('a', '2026-10-01', [set(80, 5), set(70, 8)])])
   const b = recordBaseline(S, BENCH)

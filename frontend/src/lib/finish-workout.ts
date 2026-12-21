@@ -115,11 +115,14 @@ export function sessionEnd(active: { entries?: { sets?: TickedRow[] }[]; start?:
 export const isWeightPr = (H: State, exId: string, w: unknown, as: string = 'as'): boolean => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
 
 // `prs`: the exercises whose top load is a PR. `e1prs`: a heavier estimate without a heavier top
-// set (same weight, more reps), reported apart so it can't be read as a load PR.
+// set (same weight, more reps), reported apart so it can't be read as a load PR. An entry kept out
+// of progression (`noProg`, #2138) sets no record of either kind: a technique day or a session on
+// a sore shoulder is not a claim about your best.
 export function sessionPrs(H: State, entries: Entry[] | null | undefined, { formula }: { formula?: string } = {}): { prs: string[]; e1prs: ({ id: string } & OneRmRecord)[] } {
   const prs: string[] = []
   const e1prs: ({ id: string } & OneRmRecord)[] = []
   ;(entries || []).forEach(e => {
+    if (e.noProg === true) return
     const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter((w): w is number => w! > 0)
     const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
     if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)
