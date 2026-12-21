@@ -62,6 +62,12 @@ it('renders the sign-in form into the screen the entry drew, and no second one',
   expect(release).not.toHaveBeenCalled()
 })
 
+it('preserves scroll position when mounting into an entry-owned entrance', async () => {
+  root = createRoot(stage())
+  await open(<EntranceContext.Provider value={owned()}><App skipBoot /></EntranceContext.Provider>)
+  expect(window.scrollTo).not.toHaveBeenCalled()
+})
+
 it('keeps its own layers outside that screen', async () => {
   root = createRoot(stage())
   await open(<EntranceContext.Provider value={owned()}><App /></EntranceContext.Provider>)

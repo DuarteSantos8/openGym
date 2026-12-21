@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import FirstRep from './FirstRep.jsx'
+import { setLang } from '../lib/i18n.js'
 
 const setup = vi.hoisted(() => vi.fn())
 vi.mock('./scene.js', () => ({ createScene: setup }))
@@ -87,5 +88,17 @@ it('takes an existing local profile straight to the login controls', async () =>
       act(() => root.render(null))
       localStorage.removeItem(key)
     }
+  }
+})
+
+it('re-renders hero controls when the language changes after mount', async () => {
+  await setLang('en')
+  try {
+    await mount()
+    const before = skip().textContent
+    await act(async () => { await setLang('de') })
+    expect(skip().textContent).not.toBe(before)
+  } finally {
+    await act(async () => { await setLang('en') })
   }
 })

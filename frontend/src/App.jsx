@@ -309,6 +309,8 @@ function Shell() {
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
   }, [])
+  const shell = useContext(EntranceContext)
+  const owned = !!shell?.owned
   // Any navigation ends a preview: promoted (it is the page now) or not needed any more.
   useEffect(() => { setPreview(null) }, [loc.pathname])
   useLayoutEffect(() => {
@@ -326,6 +328,9 @@ function Shell() {
       return () => window.cancelAnimationFrame(frame)
     }
     returning.current = null
+    // When mounted behind the entry-owned FirstRep screen, preserve any scroll the visitor
+    // already made while the app bundle loaded (e.g. scrolling down toward sign-in).
+    if (first && owned) return
     // A fresh load arrives as a POP with nothing remembered. It goes to the top like any new
     // route — now, not a frame later: that frame landed on top of a scroll a view made on mount
     // (the superset card centring its row, views/Workout.jsx), and a smooth scroll cut off by a
@@ -368,8 +373,6 @@ function Shell() {
   // The entry drew the first-rep screen before any of this was known (IV07). That screen stays
   // the one screen only while this really is an entrance; anything else asks the entry for the
   // normal mount instead.
-  const shell = useContext(EntranceContext)
-  const owned = !!shell?.owned
   useEffect(() => {
     if (owned && (authed || (ready && !entrance))) shell.release()
   }, [owned, authed, ready, entrance, shell])

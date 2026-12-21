@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { animate, stagger } from 'motion/react'
-import { t } from '../lib/i18n.js'
+import { t, useLang } from '../lib/i18n.js'
 import { BrandMark } from '../components/BrandLogo.jsx'
 import { SEEN } from './entrance.js'
 import { liftConfig, normalizedLift, transition } from './lift.js'
@@ -22,6 +22,7 @@ function remember() {
 }
 
 export default function FirstRep({ children, onReady, loadScene = defaultScene }) {
+  useLang()
   const [state, setState] = useState(initialState)
   const current = useRef(state)
   const readyRef = useRef(onReady)

@@ -81,6 +81,8 @@ describe('the worker keeps the on-demand code too', () => {
     expect(sw).toContain("const CACHE = 'opengym-rt-abc'")
     expect(sw).not.toContain('__LAZY__')
     expect(sw).not.toContain('__BOOT__')
+    expect(sw).toContain('const LAZY = ' + JSON.stringify(JSON.stringify(["./assets/it's.js"])))
+    expect(sw).toContain('const BOOT = ' + JSON.stringify(JSON.stringify(['./assets/App-1.js'])))
   })
 })
 
