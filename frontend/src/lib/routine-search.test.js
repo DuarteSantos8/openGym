@@ -21,6 +21,7 @@ describe('matchRoutines (#2108)', () => {
     expect(ids('elevacao')).toEqual(['r3'])
     expect(ids('bench a')).toEqual(['r1'])
     expect(ids('bench lower')).toEqual([])
+    expect(matchRoutines([{ id: 'tr', name: 'Isınma' }], 'ISINMA').map(r => r.id)).toEqual(['tr'])
   })
   it('a blank query is every routine, in order; junk in the list is skipped', () => {
     expect(ids('  ')).toEqual(['r1', 'r2', 'r3'])

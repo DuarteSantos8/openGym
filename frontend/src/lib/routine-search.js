@@ -9,7 +9,9 @@ import { folderOf } from './routine-folders.js'
 /** The list is long enough for a search field to help. */
 export const ROUTINE_SEARCH_MIN = 6
 
-const words = q => normalizeStr(q).split(/\s+/).filter(Boolean)
+// Turkish ı has no dot to strip, so "ISINMA" (→ isinma) would miss "ısınma": folded to i here.
+const fold = v => normalizeStr(v).replace(/ı/g, 'i')
+const words = q => fold(q).split(/\s+/).filter(Boolean)
 
 /** The routines matching `query`, in the order given; every routine for a blank query. */
 export function matchRoutines(routines, query, nameOf = () => '') {
@@ -17,7 +19,7 @@ export function matchRoutines(routines, query, nameOf = () => '') {
   const list = Array.isArray(routines) ? routines.filter(Boolean) : []
   if (!want.length) return list
   return list.filter(r => {
-    const hay = normalizeStr([r.name, folderOf(r), ...(r.ex || []).map(e => (e && e.id != null ? nameOf(e.id) : ''))].join(' \n '))
+    const hay = fold([r.name, folderOf(r), ...(r.ex || []).map(e => (e && e.id != null ? nameOf(e.id) : ''))].join(' \n '))
     return want.every(w => hay.includes(w))
   })
 }
