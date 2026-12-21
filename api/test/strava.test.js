@@ -232,3 +232,34 @@ test('a replacement whose queue removal cannot be saved keeps the connection it 
   assert.deepEqual(h2.describe('u1').connections.map(c => c.id), [connection.id], 'the connection it would have replaced is still there');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.length, 1, 'the job is still on disk');
 });
+
+test('a replacement removes every old connection\'s queue in one save', async () => {
+  const dataDir = tmp();
+  const s = strava();
+  const h = createIntegrations({ dataDir, secret: SECRET, env: ENV, fetchFn: s.fetchFn });
+  // Two Strava connections are already there, each with a delivery waiting.
+  for (const id of ['c1', 'c2']) {
+    h._store().add('u1', { id, provider: 'strava', label: 'Ana Lift', events: ['workout.finished'], info: {}, secrets: {}, log: [] });
+  }
+  const file = path.join(dataDir, 'integrations', 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({
+    jobs: ['c1', 'c2'].map(id => ({
+      id: 'j-' + id, key: 'strava:u1:' + id + ':workout.finished:w1', uid: 'u1', conn: id,
+      provider: 'strava', ev: 'workout.finished', payload: { synthetic: true }, attempts: 0, createdAt: 0, nextAt: 0,
+    })),
+    done: {}, failed: [],
+  }));
+  const h2 = createIntegrations({ dataDir, secret: SECRET, env: ENV, fetchFn: s.fetchFn });
+  // One save for the whole replacement: a later one that cannot be made must not leave an earlier
+  // connection without its queue.
+  let saves = 0;
+  const realOpen = fs.openSync;
+  fs.openSync = (p, ...rest) => { if (String(p).endsWith('outbox.json.tmp')) saves++; return realOpen(p, ...rest); };
+  try {
+    const state = stateOf(h2.oauthStart('u1', 'strava', 'https://gym.example.com/callback'));
+    await h2.oauthFinish({ state, code: 'good', scope: 'read,activity:write' }, 'u1');
+  } finally { fs.openSync = realOpen; }
+  assert.equal(saves, 1, 'one save removes both queues');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs, [], 'both queues are gone');
+  assert.equal(h2.describe('u1').connections.length, 1, 'the replacement is the only connection left');
+});

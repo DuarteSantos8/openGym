@@ -262,6 +262,42 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     } finally { running = false; }
   }
 
+  // The queued deliveries of the given connections go in one save, all of them or none: a
+  // replacement that is refused cannot leave an earlier connection without its queue. Every refusal
+  // carries a status and a code, so the routes answer the caller (integrations/routes.js) instead
+  // of failing with a server error.
+  function dropConnections(pairs) {
+    const refusal = (message, code) => Object.assign(new Error(message), { status: 503, code });
+    if (fenceError) {
+      throw refusal('outbox deletion fence unreadable: ' + fenceError.message
+        + '; restore a JSON array of the held account ids (or []) at ' + fenceFile + ' and restart', 'fence-unreadable');
+    }
+    // Refuse before touching memory, as dropUser does: a removal made on a queue that did not
+    // load in full would be carried to disk by the next unrelated save.
+    if (loadError) {
+      throw refusal('outbox unreadable: ' + loadError.message
+        + '; the connection is kept until the queue can be read', 'queue-unreadable');
+    }
+    const key = pair => JSON.stringify(pair);
+    const gone = new Set(pairs.map(key));
+    const mine = j => gone.has(key([j.uid, j.conn]));
+    const jobs = st.jobs.filter(j => !mine(j));
+    const failed = st.failed.filter(j => !mine(j));
+    if (jobs.length === st.jobs.length && failed.length === st.failed.length) return; // Nothing of them here: nothing to save.
+    const before = { jobs: st.jobs, failed: st.failed };
+    st.jobs = jobs;
+    st.failed = failed;
+    try { save(); }
+    catch (e) {
+      // The removal is not on disk. Put the records back, so the next unrelated save cannot
+      // write them away, and let the caller refuse rather than report a clean disconnect.
+      st.jobs = before.jobs;
+      st.failed = before.failed;
+      throw refusal('the queued deliveries of ' + (pairs.length > 1 ? 'those connections' : 'that connection')
+        + ' could not be saved: ' + e.message, 'queue-not-saved');
+    }
+  }
+
   return {
     enqueue,
     run,
@@ -276,32 +312,9 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       persist(); soon();
       return back.length;
     },
-    dropConnection(uid, conn) {
-      if (fenceError) {
-        throw new Error('outbox deletion fence unreadable: ' + fenceError.message
-          + '; restore a JSON array of the held account ids (or []) at ' + fenceFile + ' and restart');
-      }
-      // Refuse before touching memory, as dropUser does: a removal made on a queue that did not
-      // load in full would be carried to disk by the next unrelated save.
-      if (loadError) {
-        throw new Error('outbox unreadable: ' + loadError.message
-          + '; the connection is kept until the queue can be read');
-      }
-      const jobs = st.jobs.filter(j => !(j.uid === uid && j.conn === conn));
-      const failed = st.failed.filter(j => !(j.uid === uid && j.conn === conn));
-      if (jobs.length === st.jobs.length && failed.length === st.failed.length) return; // Nothing of it here: nothing to save.
-      const before = { jobs: st.jobs, failed: st.failed };
-      st.jobs = jobs;
-      st.failed = failed;
-      try { save(); }
-      catch (e) {
-        // The removal is not on disk. Put the records back, so the next unrelated save cannot
-        // write them away, and let the caller refuse rather than report a clean disconnect.
-        st.jobs = before.jobs;
-        st.failed = before.failed;
-        throw new Error('the queued deliveries of that connection could not be saved: ' + e.message);
-      }
-    },
+    dropConnection(uid, conn) { dropConnections([[uid, conn]]); },
+    /** Several connections at once, in one save: all of them or none. */
+    dropConnections,
     /** Account deleted: save only when this account had records or its last removal was not saved. */
     dropUser(uid) {
       // Mark first, before any throw, so a delivery pass that is already under way is refused too.

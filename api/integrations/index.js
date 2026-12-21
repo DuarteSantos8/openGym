@@ -241,10 +241,11 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       checkAge();
       const made = await p.callback(query || {});
       checkAge();
-      // The queue first, and all of it before anything is removed: a refusal leaves the connection
-      // it would have replaced, with its secrets, in place.
+      // The queue first, and all of it in one save before anything is removed: a refusal leaves
+      // every connection it would have replaced, with its secrets and its queued deliveries, in
+      // place.
       const olds = store.list(st.u).filter(r => r.provider === p.id);
-      for (const old of olds) outbox.dropConnection(st.u, old.id);
+      outbox.dropConnections(olds.map(old => [st.u, old.id]));
       for (const old of olds) store.remove(st.u, old.id);
       const id = newId('c');
       const secrets = Object.fromEntries(Object.entries(made.secrets || {}).map(([k, v]) => [k, store.seal(st.u, id, k, v)]));

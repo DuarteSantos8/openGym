@@ -420,7 +420,11 @@ name your DNS knows.
   exists, and lifts the hold when that removal is on disk. A profile that still exists is never
   touched this way: its records and its hold stay until its deletion is retried. "No longer exists"
   means absent from `data/db.json`, not only from memory: a record whose save failed is still on
-  disk, and its queued deliveries stay queued until the record is really gone.
+  disk, and its queued deliveries stay queued until the record is really gone. Only an inventory of
+  the shape the server keeps — an object with a `users` array — can show that. A `db.json` that is
+  missing, unreadable or malformed proves nothing, because `db.json.bak` is what a restart falls
+  back to and it may still hold the profile: the hold and the queued deliveries stay until an
+  operator restores a valid inventory.
 - While `data/integrations/outbox.json.fence` cannot be read, the outbox sends nothing and removes
   nothing: which profiles are still waiting for a completed deletion is unknown. Restore the file
   (a JSON array of the held profile ids, or `[]`) and restart the API to resume. A disconnect and a
@@ -428,6 +432,10 @@ name your DNS knows.
   reach the disk: a queue that cannot be read or written refuses them, so the connection, its
   sealed secrets and its queued deliveries all stay in place and the answer is an error rather than
   a success. No later save of the queue writes those deliveries away, and the retry removes them.
+  The refusal is a `503` with a `code` (`queue-unreadable`, `queue-not-saved`, `fence-unreadable`),
+  so the page and the sign-in callback say what happened instead of showing a server error. A
+  replacement sign-in removes every old connection's deliveries in one save, so a refusal leaves all
+  of them as they were.
 
 ### The API
 

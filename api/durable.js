@@ -54,18 +54,21 @@ export function atomicWrite(file, content, mode) {
  * Whether an account is really gone, for the outbox finishing a deletion it had to refuse.
  * Memory is not proof: the server takes the record out of `db.users` first and saves it last, so
  * while that save is failing the file still holds the profile, and the next start would expect to
- * deliver what a reap decided on memory alone had already thrown away. The file is asked as well,
- * and one that cannot be read proves nothing. Kept here, and called with the caller's own `db` and
- * `dbFile`, so the server's own line numbers stay where its hand-kept references point.
+ * deliver what a reap decided on memory alone had already thrown away. Only an inventory of the
+ * shape loadDb keeps — an object with a `users` array — can show that: a primary that is missing,
+ * unreadable, or parses to anything else (null, {}, a wrong `users`) proves nothing, because
+ * db.json.bak is what a restart falls back to and it may still hold the profile. Kept here, and
+ * called with the caller's own `db` and `dbFile`, so the server's own line numbers stay where its
+ * hand-kept references point.
  */
 export function durableAccountGone(uid, db, dbFile) {
   if (db.users.some(x => x.id === uid)) return false;
-  try {
-    const onDisk = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
-    return !(onDisk && Array.isArray(onDisk.users) && onDisk.users.some(x => x && x.id === uid));
-  } catch (e) {
-    if (e.code === 'ENOENT') return true; // No file: nothing on disk holds the account, as at boot.
-    console.error('accountGone: db.json could not be read', e.message);
+  let onDisk;
+  try { onDisk = JSON.parse(fs.readFileSync(dbFile, 'utf8')); }
+  catch (e) {
+    console.error('accountGone: db.json could not be read', e.code || e.message);
     return false;
   }
+  if (!onDisk || typeof onDisk !== 'object' || Array.isArray(onDisk) || !Array.isArray(onDisk.users)) return false;
+  return !onDisk.users.some(x => x && x.id === uid);
 }

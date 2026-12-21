@@ -12,6 +12,7 @@ import path from 'node:path';
 const { deriveKey, seal, open, signature, verifySignature, newSecret } = await import('../integrations/crypto.js');
 const { createStore, LOG_MAX, capRecord } = await import('../integrations/store.js');
 const { createOutbox, createBuckets, backoffDelay, BASE_MS, CAP_MS, MAX_ATTEMPTS } = await import('../integrations/outbox.js');
+const { durableAccountGone } = await import('../durable.js');
 const { detectEvents, eventData, RECENT_MS } = await import('../integrations/events.js');
 const { outboundUrlError, outboundAddrOk, isLanAddr, outboundLookup } = await import('../net-guard.js');
 const { judge, maskUrl } = await import('../integrations/providers/webhook.js');
@@ -958,4 +959,64 @@ test('a disconnect whose queue removal cannot be saved keeps the connection and 
   assert.throws(() => r.hub.disconnect('u1', connection.id), /could not be saved/);
   assert.deepEqual(r.hub.describe('u1').connections.map(c => c.id), [connection.id], 'the connection and its secrets are still there');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.length, 1, 'the job is still on disk');
+});
+
+test('an inventory that proves nothing keeps a held account queued and held', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file + '.fence', JSON.stringify(['u1']));
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  // The server's own record is not a valid inventory, and the backup a restart would fall back to
+  // still holds the account: a pass must not finish the refused deletion on that.
+  const dbFile = path.join(dir, 'db.json');
+  fs.writeFileSync(dbFile, 'null');
+  fs.writeFileSync(dbFile + '.bak', JSON.stringify({ users: [{ id: 'u1' }] }));
+  const sent = [];
+  const ob = createOutbox({
+    file,
+    deliver: async j => { sent.push(j.key); return { ok: true }; },
+    accountGone: uid => durableAccountGone(uid, { users: [] }, dbFile),
+  });
+  await ob.run();
+  assert.deepEqual(sent, [], 'nothing is delivered');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u1'], 'the held payloads stay on disk');
+  assert.deepEqual(fenceOf(file), ['u1'], 'the hold stays');
+});
+
+test('a queue refusal is an answer the caller can read, not a server error', t => {
+  // The routes answer an error that carries a status and a code; a plain one becomes a 500.
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  fs.mkdirSync(file + '.tmp');
+  const ob = createOutbox({ file, deliver: async () => ({ ok: true }) });
+  assert.throws(() => ob.dropConnection('u1', 'c1'), e => e.status === 503 && e.code === 'queue-not-saved' && /could not be saved/.test(e.message));
+
+  const fenced = path.join(dir, 'fenced.json');
+  fs.writeFileSync(fenced + '.fence', '{not json');
+  const obFenced = createOutbox({ file: fenced, deliver: async () => ({ ok: true }) });
+  assert.throws(() => obFenced.dropConnection('u1', 'c1'), e => e.status === 503 && e.code === 'fence-unreadable');
+
+  const unreadable = path.join(dir, 'unreadable.json');
+  fs.writeFileSync(unreadable, '{not json');
+  const obUnreadable = createOutbox({ file: unreadable, deliver: async () => ({ ok: true }) });
+  assert.throws(() => obUnreadable.dropConnection('u1', 'c1'), e => e.status === 503 && e.code === 'queue-unreadable');
+});
+
+test('several connections lose their queue in one save, or none of them does', t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  const onDisk = JSON.stringify({
+    jobs: [dueJob('webhook:u1:c1:workout.finished:w1'), dueJob('webhook:u1:c2:workout.finished:w2', { conn: 'c2' })],
+    done: {}, failed: [],
+  });
+  fs.writeFileSync(file, onDisk);
+  fs.mkdirSync(file + '.tmp');
+  const ob = createOutbox({ file, deliver: async () => ({ ok: true }) });
+  assert.throws(() => ob.dropConnections([['u1', 'c1'], ['u1', 'c2']]), /could not be saved/);
+  assert.deepEqual(ob.snapshot().jobs.map(j => j.conn), ['c1', 'c2'], 'both queues are still in memory');
+  assert.equal(fs.readFileSync(file, 'utf8'), onDisk, 'and the file is untouched');
 });
