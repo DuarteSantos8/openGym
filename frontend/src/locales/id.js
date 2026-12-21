@@ -1,5 +1,16 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Mulai stopwatch",
+  "Stop the stopwatch": "Hentikan stopwatch",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Catat berdasarkan",
+  "Sprint": "Sprint",
+  "Distance (m)": "Jarak (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Menit dan kecepatan",
+  "Minutes and the distance on the monitor": "Menit dan jarak di layar",
+  "One sprint per set: metres and your time": "Satu sprint per set: meter dan waktumu",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Dibuat oleh seseorang dari komunitas, bukan pelatih. Berlatihlah sesuai batas kemampuanmu.",
   // --- Home: change today's plan in rotation mode (#1974) ---

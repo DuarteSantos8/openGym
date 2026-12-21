@@ -6,7 +6,8 @@
 // minutes (stats, the CSV, the FIT file, Apple Health and Health Connect, the Coach) gets the same
 // distance without knowing about it. A set logged by speed has no `km`; its distance is speed ×
 // time, as before. Which one a cardio exercise is logged by is the profile's choice per exercise,
-// S.cardioBy[exId] = 'distance' (absent: speed).
+// S.cardioBy[exId] = 'distance' (absent: speed), or 'sprint': by distance too, in metres and to a
+// tenth of a second, one sprint per row (lib/sprint.js).
 import { KMH_PER_MPH, speedUnitOf } from './speed.js'
 import { fmtNum } from './format.ts'
 
@@ -14,13 +15,21 @@ import { fmtNum } from './format.ts'
 export const distUnitOf = S => (speedUnitOf(S) === 'mph' ? 'mi' : 'km')
 export const distLabel = unit => (unit === 'mi' ? 'mi' : 'km')
 
-/** Whether this exercise's cardio sets are logged by distance. */
-export const byDistance = (S, exId) => !!(S?.cardioBy && S.cardioBy[exId] === 'distance')
+export const CARDIO_BY = ['speed', 'distance', 'sprint']
 
-/** S.cardioBy with `exId` logged by distance, or back on speed (the key goes). */
+/** How this exercise's cardio sets are logged: 'speed' (the default), 'distance' or 'sprint'. */
+export const cardioByOf = (S, exId) => {
+  const v = S?.cardioBy && S.cardioBy[exId]
+  return v === 'distance' || v === 'sprint' ? v : 'speed'
+}
+
+/** Whether this exercise's cardio sets are logged by distance (in km or mi; a sprint is its own). */
+export const byDistance = (S, exId) => cardioByOf(S, exId) === 'distance'
+
+/** S.cardioBy with `exId` logged by distance or as sprints, or back on speed (the key goes). */
 export function withCardioBy(map, exId, by) {
   const out = { ...(map && typeof map === 'object' && !Array.isArray(map) ? map : {}) }
-  if (by === 'distance') out[exId] = 'distance'
+  if (by === 'distance' || by === 'sprint') out[exId] = by
   else delete out[exId]
   return out
 }

@@ -4,6 +4,17 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Iniciar o cronômetro",
+  "Stop the stopwatch": "Parar o cronômetro",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Registrar por",
+  "Sprint": "Sprint",
+  "Distance (m)": "Distância (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minutos e velocidade",
+  "Minutes and the distance on the monitor": "Minutos e a distância do monitor",
+  "One sprint per set: metres and your time": "Um sprint por série: metros e seu tempo",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Feito por alguém da comunidade, não por um treinador. Treine dentro dos seus limites.",
   // --- Home: change today's plan in rotation mode (#1974) ---

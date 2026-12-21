@@ -1,5 +1,16 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Запустить секундомер",
+  "Stop the stopwatch": "Остановить секундомер",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Записывать по",
+  "Sprint": "Спринт",
+  "Distance (m)": "Дистанция (м)",
+  "{0} /500 m": "{0} /500 м",
+  "Minutes and speed": "Минуты и скорость",
+  "Minutes and the distance on the monitor": "Минуты и дистанция с дисплея",
+  "One sprint per set: metres and your time": "Один спринт на подход: метры и твоё время",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Это сделал кто-то из сообщества, а не тренер. Тренируйся в пределах своих возможностей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

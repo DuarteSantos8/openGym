@@ -1,4 +1,15 @@
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "開始碼錶",
+  "Stop the stopwatch": "停止碼錶",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "記錄方式",
+  "Sprint": "衝刺",
+  "Distance (m)": "距離 (公尺)",
+  "{0} /500 m": "{0} /500 公尺",
+  "Minutes and speed": "分鐘和速度",
+  "Minutes and the distance on the monitor": "分鐘和螢幕上的距離",
+  "One sprint per set: metres and your time": "每組一次衝刺:公尺數和用時",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社群中的某位使用者製作，而非教練。請在自己的能力範圍內訓練。",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -18,7 +18,8 @@ import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
-import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
+import { cardioByOf, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
+import { parseSprintTime, fmtSprintTime, sprintSecOf, sprintMin, split500, sprintClockValid } from '../lib/sprint.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
@@ -193,6 +194,25 @@ const SWITCH_SIDES_SEC = 10
 
 // The next rung of a skill ladder, offered under the progression line: what it is, and Swap in
 // routine, which puts it in this exercise's slot from the next session on (today stays as it is).
+// A sprint's time (lib/sprint.js): "1:32.4" on the row; while typing it is plain seconds ("92.4"),
+// which a phone's number pad can enter (it has no colon), and "1:32.4" is read too. Saved when
+// left or on Enter; what does not read as a time puts the last one back.
+function SprintTimeField({ value, label, onChange, live = null }) {
+  const [draft, setDraft] = useState(null)
+  // The stopwatch running on this row: its time so far, read only until it stops.
+  if (live != null) return <input className="num sprint-time live" readOnly aria-label={label} aria-live="off" value={fmtSprintTime(live) || '0:00'} />
+  const commit = () => {
+    if (draft == null) return
+    const sec = draft.trim() ? parseSprintTime(draft) : null
+    if (sec != null || !draft.trim()) onChange(sec)
+    setDraft(null)
+  }
+  return <input className="num sprint-time" inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={label}
+    placeholder="0:00.0" value={draft ?? fmtSprintTime(value)}
+    onFocus={() => setDraft(value != null ? String(value) : '')} onChange={e => setDraft(e.target.value)}
+    onBlur={commit} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+}
+
 function LadderNext ({ entry, next }) {
   const update = useStore(s => s.update)
   const live = useStore(s => s.S)
@@ -233,6 +253,19 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const setFlash = useUI(s => (s.setFlash?.idx === entryIdx ? s.setFlash : null))
   const optsId = useId()
   const entry = S.active.entries[entryIdx]
+  // A sprint's stopwatch (lib/sprint.js): which row of which exercise it runs on and since when.
+  // Kept in the UI store, not the row, so a swipe to another exercise and back finds it running.
+  // One whose row is gone (lib/sprint.js sprintClockValid: a session ended, rows added or removed,
+  // the exercise moved or taken out) belongs to no one, and blocks no other start.
+  const sprintClockRaw = useUI(s => s.sprintClock)
+  const sprintClock = sprintClockValid(sprintClockRaw, S.active) ? sprintClockRaw : null
+  const clockHere = sprintClock && sprintClock.idx === entryIdx ? sprintClock : null
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (!clockHere) return
+    const id = setInterval(() => tick(n => n + 1), 100)
+    return () => clearInterval(id)
+  }, [clockHere?.at]) // eslint-disable-line react-hooks/exhaustive-deps
   // The set whose form video plays under its row (SetVideo.jsx), by index; one at a time.
   const [videoAt, setVideoAt] = useState(null)
   // Rows are keyed by index: one added or removed above would put the player under another set.
@@ -494,7 +527,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps') }
   // A carry or a sled (Reddit, #1011): the metres first, then the load, like a timed hold's seconds.
   const distance = mode === 'distance'
-  const col1 = cardio ? { f: 'min', step: 1, dec: false, hd: t('Duration (min)') }
+  // Sprints (lib/sprint.js): each row one sprint, the time to a tenth of a second, typed, not stepped.
+  const cardioBy = cardio ? cardioByOf(S, entry.id) : 'speed'
+  const sprint = cardioBy === 'sprint'
+  const col1 = sprint ? { f: 'min', clock: true, hd: t('Time') }
+    : cardio ? { f: 'min', step: 1, dec: false, hd: t('Duration (min)') }
     : timed ? { f: 'sec', step: 5, dec: false, hd: t('Seconds') }
       : distance ? { f: 'm', step: 5, dec: false, hd: t('Metres') }
         : loadCol
@@ -504,14 +541,26 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Logged by distance instead (#887, lib/distance.js): the distance in km or mi, and the speed
   // worked out from it and the minutes. The column's heading switches between the two.
   const distUnit = distUnitOf(S)
-  const byDist = cardio && byDistance(S, entry.id)
-  const col2 = byDist ? { f: 'km', step: distUnit === 'mi' ? 0.1 : 0.5, dec: true, hd: t('Distance ({0})', distLabel(distUnit)),
+  const byDist = cardioBy === 'distance'
+  const col2 = sprint ? { f: 'km', step: 50, dec: false, hd: t('Distance (m)'),
+    get: s => { const km = distanceKmOf(s); return km > 0 ? km : (Number(s?.km) === 0 ? 0 : undefined) },
+    view: v => Math.round(Number(v) * 1000), store: v => (v == null || v === '' ? v : Number(v) / 1000) }
+    : byDist ? { f: 'km', step: distUnit === 'mi' ? 0.1 : 0.5, dec: true, hd: t('Distance ({0})', distLabel(distUnit)),
     get: s => { const km = distanceKmOf(s); return km > 0 ? Math.round(km * 10000) / 10000 : (Number(s?.km) === 0 ? 0 : undefined) },
     view: v => toDist(v, distUnit), store: v => fromDist(v, distUnit) }
     : cardio ? { f: 'speed', step: 0.5, dec: true, hd: speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'),
     view: v => toSpeed(v, speedUnit), store: v => fromSpeed(v, speedUnit) }
     : timed || distance ? loadCol : repCol
-  const switchCardioBy = () => update(st => { st.cardioBy = withCardioBy(st.cardioBy, entry.id, byDist ? 'speed' : 'distance') })
+  // Speed, distance or sprints, per exercise (the profile's choice, S.cardioBy).
+  const setCardioBy = by => update(st => { st.cardioBy = withCardioBy(st.cardioBy, entry.id, by) })
+  const switchCardioBy = () => menuSheet({
+    title: t('Log by'),
+    items: [
+      { icon: 'gauge', label: speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'), sub: t('Minutes and speed'), on: cardioBy === 'speed', onClick: () => setCardioBy('speed') },
+      { icon: 'mapPin', label: t('Distance ({0})', distLabel(distUnit)), sub: t('Minutes and the distance on the monitor'), on: byDist, onClick: () => setCardioBy('distance') },
+      { icon: 'stopwatch', label: t('Sprint'), sub: t('One sprint per set: metres and your time'), on: sprint, onClick: () => setCardioBy('sprint') },
+    ],
+  })
   // Effort (RIR or RPE, whichever the profile logs) only makes sense for weighted rep sets,
   // not cardio/timed holds, and is opt-in since it adds a third stepper to every row. `opt`
   // because an unlogged effort is not the same as 0 — RIR 0 says the set went to failure.
@@ -549,7 +598,36 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // workout → Workout controls). The lean default keeps the sets and one "more" button; each
   // switch brings one of the old always-visible button rows back.
   const wc = workoutControls(S)
-  const cell = (s, i, col, cls) => (
+  // The stopwatch in a sprint's time cell: ▶ starts it, ■ stops it, writes the time and ticks
+  // the sprint done, which starts the rest the way a finished hold does. One runs at a time.
+  const startSprint = i => setUI({ sprintClock: { session: S.active.id, entry: entry.id, idx: entryIdx, i, n: entry.sets.length, at: Date.now() } })
+  // A sprint's time keeps its distance: a row that had only speed and minutes gets its distance
+  // written first, so the speed follows the new time instead of the distance shrinking.
+  const setSprintTime = (i, sec) => {
+    const row = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
+    if (sec != null && row && !(Number(row.km) > 0) && distanceKmOf(row) > 0) onField(i, 'km', distanceKmOf(row))
+    onField(i, 'min', sprintMin(sec))
+  }
+  const stopSprint = i => {
+    const run = useUI.getState().sprintClock
+    if (!sprintClockValid(run, useStore.getState().S.active) || run.idx !== entryIdx || run.i !== i) return
+    setUI({ sprintClock: null })
+    const sec = Math.round((Date.now() - run.at) / 100) / 10
+    if (sec > 0) setSprintTime(i, sec)
+    const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
+    if (fresh && !fresh.done) onToggle(i)
+  }
+  const cell = (s, i, col, cls) => col.clock ? (() => {
+    const running = !!clockHere && clockHere.i === i
+    const live = running ? Math.max(0, (Date.now() - clockHere.at) / 1000) : null
+    return <div className={'stp ' + cls + ' plain clock' + (running ? ' running' : '')} role="group" aria-label={inSet(s, i, col.hd)}>
+      {!editing && <button type="button" className="sprint-go" aria-pressed={running}
+        aria-label={inSet(s, i, running ? t('Stop the stopwatch') : t('Start the stopwatch'))}
+        disabled={!running && (s.done || !!sprintClock)} onClick={() => (running ? stopSprint(i) : startSprint(i))}>
+        <Icon name={running ? 'stop' : 'play'} /></button>}
+      <span className="val"><SprintTimeField value={sprintSecOf(s)} live={live} label={inSet(s, i, col.hd)} onChange={sec => setSprintTime(i, sec)} /></span>
+    </div>
+  })() : (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')))} onClick={() => bump(s, i, col, -1)}><Icon name="minus" /></button>}
       <span className="val"><NumberField decimal={col.dec} nullable={col.opt} value={viewOf(col, valueOf(col, s)) ?? ''} aria-label={inSet(s, i, col.hd)}
@@ -1059,8 +1137,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
       <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
-        ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
-          title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
+        ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-haspopup="dialog" aria-label={t('Log by') + ': ' + col2.hd}
+          title={t('Log by')}>{col2.hd}<Icon name="swap" /></button>
         : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
@@ -1098,6 +1176,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
               </div>
             </div>
           ) : pairHead ? <>{plainRow(s, i)}{plainRow(entry.sets[i + 1], i + 1)}</> : plainRow(s, i))}
+          {/* A sprint's split per 500 m, as the rowing monitor shows it (lib/sprint.js). */}
+          {!pairTail && sprint && !isWarmupRow(s) && split500(distanceKmOf(s), s.min) != null && <div className="sprint-split small dim">
+            {t('{0} /500 m', fmtSprintTime(split500(distanceKmOf(s), s.min)))}</div>}
           {/* Cardio's "how hard it felt", on the row instead of only in the set menu (Q5). Its own
               line under the inputs, so a narrow phone keeps all three columns. */}
           {!pairTail && cardio && effortOn && !isWarmupRow(s) && <div className="cardio-eff-line">

@@ -1,5 +1,16 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Starta tidtagaruret",
+  "Stop the stopwatch": "Stoppa tidtagaruret",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Logga efter",
+  "Sprint": "Sprint",
+  "Distance (m)": "Distans (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minuter och fart",
+  "Minutes and the distance on the monitor": "Minuter och distansen på displayen",
+  "One sprint per set: metres and your time": "En sprint per set: meter och din tid",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

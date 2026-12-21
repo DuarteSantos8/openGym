@@ -1,5 +1,16 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "شغّل ساعة الإيقاف",
+  "Stop the stopwatch": "أوقف ساعة الإيقاف",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "التسجيل حسب",
+  "Sprint": "اندفاعة سريعة",
+  "Distance (m)": "المسافة (م)",
+  "{0} /500 m": "{0} /500 م",
+  "Minutes and speed": "الدقائق والسرعة",
+  "Minutes and the distance on the monitor": "الدقائق والمسافة على الشاشة",
+  "One sprint per set: metres and your time": "اندفاعة واحدة لكل مجموعة: الأمتار ووقتك",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "صنعه شخص من المجتمع، وليس مدربًا. تمرّن في حدود قدرتك.",
   // --- Home: change today's plan in rotation mode (#1974) ---

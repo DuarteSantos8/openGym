@@ -1,5 +1,16 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "شروع کرنومتر",
+  "Stop the stopwatch": "توقف کرنومتر",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "ثبت بر اساس",
+  "Sprint": "اسپرینت",
+  "Distance (m)": "مسافت (متر)",
+  "{0} /500 m": "{0} /500 متر",
+  "Minutes and speed": "دقیقه و سرعت",
+  "Minutes and the distance on the monitor": "دقیقه و مسافت روی نمایشگر",
+  "One sprint per set: metres and your time": "هر ست یک اسپرینت: متر و زمان شما",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "این را کسی از جامعه ساخته، نه یک مربی. در حد توانت تمرین کن.",
   // --- Home: change today's plan in rotation mode (#1974) ---

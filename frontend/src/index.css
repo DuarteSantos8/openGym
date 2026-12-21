@@ -1315,6 +1315,17 @@ body.chips-dragging *{cursor:inherit}
 }
 .stp .num:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px;border-radius:8px}
 .stp .val i{font-style:normal;font-size:var(--fs-caption);color:var(--label-2);flex:none}
+/* A sprint's time (views/Workout.jsx SprintTimeField, lib/sprint.js): typed, no steppers, as tall as the
+   stepped cells beside it. Its split per 500 m sits under the row like a load line. */
+.stp.clock{min-height:44px}
+/* Its stopwatch, inside the cell like a watch's button: ▶ to start, ■ to stop and keep the time. */
+.stp.clock .sprint-go{width:34px;color:var(--acc-ink)}
+.stp.clock .sprint-go:disabled{color:var(--label-3)}
+.stp.clock.running{background:color-mix(in srgb,var(--acc) 18%,var(--surface-2))}
+.stp.clock.running .sprint-go{color:var(--red)}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.stp.clock.running{background:var(--acc-soft)}}
+.stp .sprint-time{font-variant-numeric:tabular-nums}
+.sprint-split{padding:2px 0 4px 46px;font-variant-numeric:tabular-nums}
 .stp .num{
   width:100%;min-width:0;text-align:center;background:none;border:none;outline:none;
   font-size:var(--fs-body);font-weight:500;letter-spacing:-.012em;padding:0;

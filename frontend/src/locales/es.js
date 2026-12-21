@@ -1,5 +1,16 @@
 // Spanish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Sprint rows: the stopwatch ---
+  "Start the stopwatch": "Iniciar el cronómetro",
+  "Stop the stopwatch": "Parar el cronómetro",
+  // --- Cardio: log by speed, distance or sprint (rowing sprints) ---
+  "Log by": "Registrar por",
+  "Sprint": "Sprint",
+  "Distance (m)": "Distancia (m)",
+  "{0} /500 m": "{0} /500 m",
+  "Minutes and speed": "Minutos y velocidad",
+  "Minutes and the distance on the monitor": "Minutos y la distancia del monitor",
+  "One sprint per set: metres and your time": "Un sprint por serie: metros y tu tiempo",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lo ha hecho alguien de la comunidad, no un entrenador. Entrena dentro de tus límites.",
   // --- Home: change today's plan in rotation mode (#1974) ---
