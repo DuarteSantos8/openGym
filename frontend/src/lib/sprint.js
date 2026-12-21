@@ -44,3 +44,15 @@ export function split500(km, min) {
   const k = num(km), m = num(min)
   return k > 0 && m > 0 ? r1(m * 60 * 0.5 / k) : null
 }
+
+/**
+ * Whether a running stopwatch still has its row: `{ session, entry, idx, i, n, at }` names the
+ * session, the exercise (its id and place) and the row, with how many rows the exercise had when it
+ * started. Rows carry no id of their own, so a row added, copied or removed, or the exercise moved
+ * or taken out, leaves it with no row: it stops rather than write a time onto another sprint.
+ */
+export function sprintClockValid(clock, active) {
+  if (!clock || !active || clock.session !== active.id) return false
+  const e = active.entries?.[clock.idx]
+  return !!e && e.id === clock.entry && Array.isArray(e.sets) && e.sets.length === clock.n && !!e.sets[clock.i]
+}

@@ -19,7 +19,7 @@ import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, be
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { cardioByOf, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
-import { parseSprintTime, fmtSprintTime, sprintSecOf, sprintMin, split500 } from '../lib/sprint.js'
+import { parseSprintTime, fmtSprintTime, sprintSecOf, sprintMin, split500, sprintClockValid } from '../lib/sprint.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
@@ -255,10 +255,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const entry = S.active.entries[entryIdx]
   // A sprint's stopwatch (lib/sprint.js): which row of which exercise it runs on and since when.
   // Kept in the UI store, not the row, so a swipe to another exercise and back finds it running.
-  // One left running by a session since finished or discarded belongs to no one.
+  // One whose row is gone (lib/sprint.js sprintClockValid: a session ended, rows added or removed,
+  // the exercise moved or taken out) belongs to no one, and blocks no other start.
   const sprintClockRaw = useUI(s => s.sprintClock)
-  const sprintClock = sprintClockRaw && sprintClockRaw.session === S.active?.id ? sprintClockRaw : null
-  const clockHere = sprintClock && sprintClock.entry === entry?.id ? sprintClock : null
+  const sprintClock = sprintClockValid(sprintClockRaw, S.active) ? sprintClockRaw : null
+  const clockHere = sprintClock && sprintClock.idx === entryIdx ? sprintClock : null
   const [, tick] = useState(0)
   useEffect(() => {
     if (!clockHere) return
@@ -555,8 +556,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const switchCardioBy = () => menuSheet({
     title: t('Log by'),
     items: [
-      { icon: 'gauge', label: t('Speed'), sub: t('Minutes and speed'), on: cardioBy === 'speed', onClick: () => setCardioBy('speed') },
-      { icon: 'mapPin', label: t('Distance'), sub: t('Minutes and the distance on the monitor'), on: byDist, onClick: () => setCardioBy('distance') },
+      { icon: 'gauge', label: speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'), sub: t('Minutes and speed'), on: cardioBy === 'speed', onClick: () => setCardioBy('speed') },
+      { icon: 'mapPin', label: t('Distance ({0})', distLabel(distUnit)), sub: t('Minutes and the distance on the monitor'), on: byDist, onClick: () => setCardioBy('distance') },
       { icon: 'stopwatch', label: t('Sprint'), sub: t('One sprint per set: metres and your time'), on: sprint, onClick: () => setCardioBy('sprint') },
     ],
   })
@@ -599,13 +600,20 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const wc = workoutControls(S)
   // The stopwatch in a sprint's time cell: ▶ starts it, ■ stops it, writes the time and ticks
   // the sprint done, which starts the rest the way a finished hold does. One runs at a time.
-  const startSprint = i => setUI({ sprintClock: { session: S.active.id, entry: entry.id, i, at: Date.now() } })
+  const startSprint = i => setUI({ sprintClock: { session: S.active.id, entry: entry.id, idx: entryIdx, i, n: entry.sets.length, at: Date.now() } })
+  // A sprint's time keeps its distance: a row that had only speed and minutes gets its distance
+  // written first, so the speed follows the new time instead of the distance shrinking.
+  const setSprintTime = (i, sec) => {
+    const row = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
+    if (sec != null && row && !(Number(row.km) > 0) && distanceKmOf(row) > 0) onField(i, 'km', distanceKmOf(row))
+    onField(i, 'min', sprintMin(sec))
+  }
   const stopSprint = i => {
     const run = useUI.getState().sprintClock
-    if (!run || run.entry !== entry.id || run.i !== i) return
+    if (!sprintClockValid(run, useStore.getState().S.active) || run.idx !== entryIdx || run.i !== i) return
     setUI({ sprintClock: null })
     const sec = Math.round((Date.now() - run.at) / 100) / 10
-    if (sec > 0) onField(i, 'min', sprintMin(sec))
+    if (sec > 0) setSprintTime(i, sec)
     const fresh = useStore.getState().S.active?.entries[entryIdx]?.sets[i]
     if (fresh && !fresh.done) onToggle(i)
   }
@@ -617,7 +625,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         aria-label={inSet(s, i, running ? t('Stop the stopwatch') : t('Start the stopwatch'))}
         disabled={!running && (s.done || !!sprintClock)} onClick={() => (running ? stopSprint(i) : startSprint(i))}>
         <Icon name={running ? 'stop' : 'play'} /></button>}
-      <span className="val"><SprintTimeField value={sprintSecOf(s)} live={live} label={inSet(s, i, col.hd)} onChange={sec => onField(i, 'min', sprintMin(sec))} /></span>
+      <span className="val"><SprintTimeField value={sprintSecOf(s)} live={live} label={inSet(s, i, col.hd)} onChange={sec => setSprintTime(i, sec)} /></span>
     </div>
   })() : (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd)}>

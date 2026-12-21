@@ -52,7 +52,7 @@ describe('cardio by distance (#887)', () => {
     mount()
     const swap = () => container.querySelector('.sethead .hd-swap')
     expect(swap().textContent).toBe('Speed (km/h)')
-    pickBy('Distance')
+    pickBy('Distance (km)')
     expect(useStore.getState().S.cardioBy).toEqual({ [BIKE]: 'distance' })
     expect(swap().textContent).toBe('Distance (km)')
     expect(cellAt(1).querySelector('input').value).toBe('4')    // 8 km/h for 30 min
@@ -60,7 +60,7 @@ describe('cardio by distance (#887)', () => {
     expect(row()).toMatchObject({ km: 5, speed: 10 })
     type(0, '25')
     expect(row()).toMatchObject({ min: 25, km: 5, speed: 12 })
-    pickBy('Speed')
+    pickBy('Speed (km/h)')
     expect(useStore.getState().S.cardioBy).toEqual({})
     expect(cellAt(1).querySelector('input').value).toBe('12')
   })
@@ -121,6 +121,25 @@ describe('cardio by distance (#887)', () => {
     mount({ cardioBy: { [BIKE]: 'sprint' } })
     expect(cellAt(0).querySelector('.sprint-go').disabled).toBe(false)
     expect(cellAt(0).querySelector('input').readOnly).toBe(false)
+    useUI.setState({ sprintClock: null })
+  })
+
+  it('a speed row switched to sprints keeps its distance when its time is set', () => {
+    mount({ cardioBy: { [BIKE]: 'sprint' } })    // the row: 30 min at 8 km/h, so 4 km
+    const time = cellAt(0).querySelector('input')
+    act(() => time.focus()); type(0, '600'); act(() => time.blur())
+    expect(row().km).toBe(4)
+    expect(row().speed).toBe(24)
+  })
+
+  it('a stopwatch whose row moved stops rather than time another sprint', () => {
+    mount({ cardioBy: { [BIKE]: 'sprint' } })
+    act(() => cellAt(0).querySelector('.sprint-go').click())
+    expect(cellAt(0).querySelector('.sprint-go').getAttribute('aria-pressed')).toBe('true')
+    // a row added to the exercise: the clock has no row any more, and blocks nothing
+    act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: [{ ...s.S.active.entries[0], sets: [{ min: 1, done: false }, ...s.S.active.entries[0].sets] }] } } })))
+    expect(cellAt(0).querySelector('.sprint-go').getAttribute('aria-pressed')).toBe('false')
+    expect(cellAt(0).querySelector('.sprint-go').disabled).toBe(false)
     useUI.setState({ sprintClock: null })
   })
 })

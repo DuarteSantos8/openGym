@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSprintTime, fmtSprintTime, sprintSecOf, sprintMin, split500 } from './sprint.js'
+import { parseSprintTime, fmtSprintTime, sprintSecOf, sprintMin, split500, sprintClockValid } from './sprint.js'
 
 describe('sprint times', () => {
   it('reads m:ss.t, m:ss and plain seconds, a comma too', () => {
@@ -26,5 +26,19 @@ describe('sprint times', () => {
     expect(split500(0.25, 41.3 / 60)).toBe(82.6)
     expect(split500(0.5, 1.5)).toBe(90)
     expect(split500(0, 1)).toBeNull()
+  })
+})
+
+describe('sprintClockValid', () => {
+  const active = { id: 's', entries: [{ id: 'row', sets: [{}, {}] }, { id: 'bike', sets: [{}] }] }
+  const clock = { session: 's', entry: 'row', idx: 0, i: 1, n: 2, at: 1 }
+  it('holds while its exercise and rows are as they were', () => {
+    expect(sprintClockValid(clock, active)).toBe(true)
+  })
+  it('lets go when the session, the exercise’s place or its rows changed', () => {
+    expect(sprintClockValid({ ...clock, session: 'old' }, active)).toBe(false)
+    expect(sprintClockValid({ ...clock, idx: 1 }, active)).toBe(false)
+    expect(sprintClockValid(clock, { ...active, entries: [{ id: 'row', sets: [{}] }] })).toBe(false)
+    expect(sprintClockValid(null, active)).toBe(false)
   })
 })
