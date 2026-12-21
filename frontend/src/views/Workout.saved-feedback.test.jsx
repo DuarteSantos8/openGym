@@ -66,6 +66,86 @@ describe('device-local set feedback', () => {
     expect(row().w).toBe(60)
     expect(saved()).toBeNull()
   })
+  it('keeps Saved while superset advancement clones the active workout', () => {
+    act(() => useStore.getState().update(s => {
+      s.active.entries[0].sg = 'pair'
+      s.active.entries.push({ id: '0005', sg: 'pair', target: { mode: 'reps', sets: 2, reps: 8 },
+        sets: [{ w: 10, r: 8, done: false }, { w: 10, r: 8, done: false }] })
+    }))
+    tick()
+    expect(row().done).toBe(true)
+    expect(useStore.getState().S.active.cur).toBe(1)
+    expect(saved()?.textContent).toBe('Saved')
+  })
+  it('keeps Saved when collapse-completed advances to the next exercise', () => {
+    act(() => useStore.getState().update(s => {
+      s.active.collapseCompleted = true
+      s.active.entries[0].sets.splice(1)
+      s.active.entries.push({ id: '0005', target: { mode: 'reps', sets: 1, reps: 8 },
+        sets: [{ w: 10, r: 8, done: false }] })
+    }))
+    tick()
+    expect(row().done).toBe(true)
+    expect(useStore.getState().S.active.cur).toBe(1)
+    expect(saved()?.textContent).toBe('Saved')
+  })
+  it('keeps Saved across other edits and a late hold timestamp write', () => {
+    tick()
+    const before = row()
+    act(() => useStore.getState().update(s => {
+      s.active.entries[0].sets[1].r = 9
+      s.active.entries[0].sets[0].at -= 2000
+    }, true))
+    expect(row()).not.toBe(before)
+    expect(row().at).toBe(before.at - 2000)
+    expect(saved()?.textContent).toBe('Saved')
+    expect(disk().active.entries[0].sets[0]).toEqual(row())
+  })
+  it('does not mistake another completed row with the same timestamp for the deleted one', () => {
+    act(() => useStore.getState().update(s => {
+      Object.assign(s.active.entries[0].sets[1], { done: true, at: Date.now() })
+    }))
+    tick()
+    expect(saved()?.textContent).toBe('Saved')
+    act(() => expect(deleteActiveSet(0, 0)).toBe(true))
+    expect(row().done).toBe(true)
+    expect(saved()).toBeNull()
+    act(() => useUI.getState().runToastAction())
+    expect(row().w).toBe(70)
+    expect(row().done).toBe(true)
+    expect(saved()).toBeNull()
+  })
+  it('keeps the marker with the same row when another row is inserted before it', () => {
+    tick()
+    act(() => useStore.getState().update(s => {
+      s.active.entries[0].sets.unshift({ w: 65, r: 8, done: false })
+    }, true))
+    expect(saved()?.textContent).toBe('Saved')
+    expect(row().done).toBe(false)
+    expect(useStore.getState().S.active.entries[0].sets[1].done).toBe(true)
+    act(() => expect(deleteActiveSet(0, 1)).toBe(true))
+    expect(saved()).toBeNull()
+  })
+  it('does not revive feedback after an uncheck and later non-UI recheck', () => {
+    tick()
+    act(() => useStore.getState().update(s => {
+      s.active.entries[0].sets[0].done = false
+    }, true))
+    expect(saved()).toBeNull()
+    act(() => useStore.getState().update(s => {
+      s.active.entries[0].sets[0].done = true
+    }, true))
+    expect(saved()).toBeNull()
+  })
+  it('does not confirm an identical replacement row', () => {
+    tick()
+    expect(saved()?.textContent).toBe('Saved')
+    act(() => useStore.getState().update(s => {
+      s.active.entries[0].sets[0] = { ...s.active.entries[0].sets[0] }
+    }, true))
+    expect(row().done).toBe(true)
+    expect(saved()).toBeNull()
+  })
   it.each(['gym_state_wid', 'gym_state_owner'])('shows Saved when the body write succeeds but %s fails', async key => {
     refusedKey = key
     tick()

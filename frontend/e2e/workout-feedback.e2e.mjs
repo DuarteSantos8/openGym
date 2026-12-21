@@ -73,3 +73,39 @@ for (const reduced of [false, true]) {
     expect(buzzes.some(p => JSON.stringify(p) === '[40,60,40,60,120]')).toBe(!reduced)
   })
 }
+
+
+for (const collapse of [false, true]) {
+  test('Saved survives ' + (collapse ? 'collapse-completed' : 'superset') + ' navigation', async ({ page, context }) => {
+    await seedOnNextLoad(page, ({ logged, collapse }) => {
+      localStorage.setItem('gym_guest', '1')
+      localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
+      const first = { id: '0025', target: { mode: 'reps', sets: 1, reps: 8 },
+        sets: [{ w: 70, r: 8, done: false }] }
+      const second = { id: '0005', target: { mode: 'reps', sets: 1, reps: 8 },
+        sets: [{ w: 10, r: 8, done: false }] }
+      if (!collapse) { first.sg = 'pair'; second.sg = 'pair' }
+      localStorage.setItem('gym_state_v1', JSON.stringify({
+        workouts: [logged], workoutView: 'list', active: {
+          id: 'active', d: logged.d, start: Date.now(), name: 'Navigation session', cur: 0, workoutView: 'list',
+          collapseCompleted: collapse, entries: [first, second],
+        },
+      }))
+    }, { logged: workout(1, '0025', 2), collapse })
+    const [config] = await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/api/config'),
+      page.goto('/#/workout'),
+    ])
+    expect(config.ok()).toBe(true)
+    expect(await config.json()).toMatchObject({ signed_in: false })
+    await expect(page.getByText('Navigation session', { exact: true }).first()).toBeVisible()
+    await context.setOffline(true)
+    await click(page.locator('[data-tour="tick"]'))
+    const saved = page.locator('.iv-set-saved')
+    await expect(saved).toHaveText('Saved')
+    const active = await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).active)
+    expect(active.cur).toBe(1)
+    expect(active.entries[0].sets[0].done).toBe(true)
+    await expect(saved).toHaveCount(0)
+  })
+}

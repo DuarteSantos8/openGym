@@ -11,6 +11,7 @@ import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
 import { guestAllowed } from '../lib/guest.js'
 import { stateJson } from '../lib/state-json.js'
+import { carrySavedRowMarkers } from '../lib/saved-set-feedback.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey, repairReplacementLoads } from '../lib/sync-merge.js'
@@ -325,7 +326,7 @@ export function draftOf(prev) {
     if (v === null || typeof v !== 'object') { S[k] = typeof v === 'number' && !Number.isFinite(v) ? null : v; continue }
     Object.defineProperty(S, k, {
       enumerable: true, configurable: true,
-      get() { const c = clone(v); plain(k, c); return c },
+      get() { const c = clone(v); if (k === 'active') carrySavedRowMarkers(v, c); plain(k, c); return c },
       set(x) { plain(k, x) },
     })
   }

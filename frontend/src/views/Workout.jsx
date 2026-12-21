@@ -7,6 +7,7 @@ import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
+import { markSavedRow, containsSavedRow } from '../lib/saved-set-feedback.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
@@ -1568,11 +1569,13 @@ function ActiveWorkout() {
   }
   const [savedSet, setSavedSet] = useState(null)
   const saveSequence = useRef(0)
+  const savedVisible = !!savedSet && A.id === savedSet.activeId && containsSavedRow(A, savedSet.marker)
   useEffect(() => {
     if (!savedSet) return
+    if (!savedVisible) { setSavedSet(null); return }
     const timeout = setTimeout(() => setSavedSet(null), 1400)
     return () => clearTimeout(timeout)
-  }, [savedSet])
+  }, [savedSet, savedVisible])
   const lastSetUndo = useRef(null)
   const progressHighWater = useRef(A.entries.map(e => e.sets.filter(s => s.done).length))
   // The marks are index-keyed, and removing an exercise shifts every index above it down
@@ -2491,7 +2494,7 @@ function ActiveWorkout() {
     // A set that does not save clears the check; a tick that would store the same value again is
     // not asked to: that update costs a render for nothing, and a redundant one leaves the card's
     // scroll effect unflushed in tests that drive their renders by hand.
-    const nextSaved = didSave ? { seq: ++saveSequence.current, activeId: committed.id, row: committed.entries[idx].sets[i] } : null
+    const nextSaved = didSave ? { seq: ++saveSequence.current, activeId: committed.id, marker: markSavedRow(committed.entries[idx].sets[i]) } : null
     if (nextSaved !== savedSet) setSavedSet(nextSaved)
     // The next tick invalidates this set's Undo, including when it opens
     // the completion dialog. Never clear another feature's newer notice.
@@ -2896,8 +2899,8 @@ function ActiveWorkout() {
 
   return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
     {/* Do not confirm a row that was undone, removed or replaced while the check was visible.
-        Drafts that touch the active workout copy its rows; hiding on replacement is conservative. */}
-    {savedSet && A.id === savedSet.activeId && A.entries.some(e => e.sets.some(row => row === savedSet.row && row.done)) &&
+        The UI-only marker follows store draft clones but not replacement rows. */}
+    {savedVisible &&
       <div key={savedSet.seq} className="iv-set-saved" role="status">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
