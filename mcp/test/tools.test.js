@@ -97,6 +97,30 @@ describe('list_routines', () => {
 /* ---------- get_routine ---------- */
 
 describe('get_routine', () => {
+  // #2209: the notes the app shows on an exercise before it is trained, for an assistant too.
+  test('an exercise carries its standing, next-time and gym notes, and nothing when it has none', () => {
+    const r = S.routines[0], [a, b] = r.ex
+    S = { ...S,
+      exNotes: { [a.id]: 'Seat on 4' },
+      equipProfiles: [{ id: 'g1', name: 'Downtown' }, { id: 'g2', name: 'Home' }], activeEquipId: 'g2',
+      gymNotes: { ['g1|' + a.id]: { text: 'Use the left rack', _ts: 1 }, ['g2|' + a.id]: { text: 'Bands only', _ts: 1 }, ['g1|' + b.id]: { _ts: 2 } },
+      workouts: [...S.workouts, { id: 'pin', d: '2026-07-01', start: 1, end: 2, entries: [{ id: a.id, note: 'Go a notch narrower', notePin: true, sets: [] }] }],
+    }
+    _seedStateForTests(S)
+    const got = call('get_routine', { routine_id: r.id }).exercises
+    expect(got[0]).toMatchObject({
+      standing_note: 'Seat on 4',
+      next_time_note: { note: 'Go a notch narrower', date: '2026-07-01' },
+      gym_notes: [{ gym: 'Downtown', note: 'Use the left rack' }, { gym: 'Home', note: 'Bands only', current: true }],
+    })
+    expect(got[0].gym_notes[0].current).toBeUndefined()
+    // a cleared gym note (a stamped empty entry) and no notes at all: no keys
+    for (const k of ['standing_note', 'next_time_note', 'gym_notes']) expect(got[1]).not.toHaveProperty(k)
+    const preview = call('preview_session', { routine_id: r.id }).exercises
+    expect(preview[0].standing_note).toBe('Seat on 4')
+    expect(preview[0].gym_notes).toHaveLength(2)
+  })
+
   test('returns the full exercise list for Push Day with per-exercise summaries', () => {
     const push = call('list_routines').routines.find(x => x.name === 'Push Day')
     const r = call('get_routine', { routine_id: push.id })
