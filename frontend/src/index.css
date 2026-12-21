@@ -4909,6 +4909,40 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
 .wk-add{min-height:44px;margin-inline-start:-14px}
 
+/* ---------------------------------------- animation pack sheets (D3) -- */
+.anim-offer-lead{margin:0 0 16px;color:var(--label-2);line-height:var(--lh-small)}
+.anim-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.anim-compare-col{
+  display:flex;flex-direction:column;gap:4px;
+  padding:14px 12px;border-radius:var(--r-card);
+  background:var(--surface);
+  box-shadow:inset 0 0 0 var(--hair) var(--sep);
+}
+.anim-compare-col.hi{
+  background:var(--acc-soft);
+  box-shadow:inset 0 0 0 1.5px var(--acc-line);
+}
+.anim-compare-tag{font-size:var(--fs-footnote);color:var(--label-2)}
+.anim-compare-col.hi .anim-compare-tag{color:var(--acc-ink);font-weight:600}
+.anim-compare-px{font-size:var(--fs-title2);font-weight:600;letter-spacing:var(--ls-title);color:var(--label);font-variant-numeric:tabular-nums}
+.anim-compare-meta{font-size:var(--fs-footnote);color:var(--label-dim);font-variant-numeric:tabular-nums}
+.anim-figure-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 14px;border-radius:var(--r-card);background:var(--surface);
+  margin-bottom:14px;min-height:48px;
+}
+.anim-figure-lbl{font-size:var(--fs-body);color:var(--label)}
+.anim-offer-meta{margin:0 0 16px;text-align:center;font-variant-numeric:tabular-nums}
+.anim-offer-foot{margin:12px 0 0;text-align:center;line-height:var(--lh-small)}
+
+.anim-setup{display:flex;flex-direction:column;gap:12px;padding:12px 14px;margin-bottom:16px}
+.anim-setup-sep{height:var(--hair);background:var(--sep)}
+.anim-setup-pack{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px}
+.anim-setup-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.anim-setup-title{font-size:var(--fs-body);font-weight:600;color:var(--label);font-variant-numeric:tabular-nums}
+.anim-setup-size{font-variant-numeric:tabular-nums}
+.anim-setup-note{margin:0;line-height:var(--lh-small)}
+
 /* ---------------------------------------------------- translucency fallbacks -- */
 /* These two blocks must stay the LAST rules in this file. They reuse the plain selectors of the
    frosted surfaces (#timer, #toast, .pp-pill, ...) with no extra weight, so they only win by coming

@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/channel.js', () => ({ getChannel: async () => mocks.channel }))
 vi.mock('../store/useStore.js', () => {
-  const snapshot = () => ({ S: mocks.S, update: () => { mocks.writes++ } })
+  const snapshot = () => ({ S: mocks.S, update: fn => { mocks.writes++; fn(mocks.S) } })
   const useStore = selector => (selector ? selector(snapshot()) : snapshot())
   useStore.getState = snapshot
   return { useStore }
@@ -73,15 +73,24 @@ describe('the setting', () => {
     await mount(<AnimationQualityRow />)
     expect(host.textContent).toBe('')
   })
-  it('offers auto, still only, built in and every pack quality, each with how it stands here', async () => {
+  it('offers auto, still images only, built in and every pack quality, each with how it stands here', async () => {
     mocks.ready.add('anim-480-female')
     await packs.refresh()
     await mount(<AnimationQualitySheet close={() => {}} />)
-    expect(rowTitles()).toEqual(expect.arrayContaining(['Still only', 'Built in (180 px)', '240 px', '360 px', '480 px', '720 px', '1080 px', 'Download over Wi-Fi only']))
+    expect(rowTitles()).toEqual(expect.arrayContaining(['Still images only', 'Built in (180 px)', '240 px', '360 px', '480 px', '720 px', '1080 px', 'Download over Wi-Fi only']))
     expect(rowTitles().some(r => r.startsWith('Auto ('))).toBe(true)
     expect(rowByTitle('480 px').textContent).toContain('Downloaded · 42 MB')
     expect(rowByTitle('720 px').textContent).toContain('Not downloaded')
-    expect(rowByTitle('480 px · Female').textContent).toContain('42 MB')
+    expect(host.querySelector('.anim-setup-pack').textContent).toContain('480 px · Female')
+    expect(host.querySelector('.anim-setup-pack').textContent).toContain('42 MB')
+  })
+  it('switching Male or Female in Animation quality updates the profile figure', async () => {
+    await packs.refresh()
+    await mount(<AnimationQualitySheet close={() => {}} />)
+    const maleBtn = [...host.querySelectorAll('.anim-setup button')].find(b => b.textContent.trim() === 'Male')
+    await act(async () => { maleBtn.click() })
+    await settle()
+    expect(mocks.S.exFigure).toBe('male')
   })
   it('picking a quality downloads its pack for the figure shown, and writes nothing to the profile', async () => {
     await packs.refresh()
@@ -94,38 +103,40 @@ describe('the setting', () => {
     expect(mocks.writes).toBe(0)
     expect(mocks.S).toEqual(before)
   })
-  it('without packs on this device: still only and built in, and it says why', async () => {
+  it('without packs on this device: still images only and built in, and it says why', async () => {
     mocks.available = false
     await packs.refresh()
     await mount(<AnimationQualitySheet close={() => {}} />)
-    expect(rowTitles()).toEqual(['Still only', 'Built in (180 px)'])
+    expect(rowTitles()).toEqual(['Built in (180 px)', 'Still images only'])
     expect(host.textContent).toContain('Sharper animations aren’t available on this device yet.')
   })
   it('on the APK from GitHub or opengym.ch, it says they come only through a store (#863)', async () => {
     Object.assign(mocks, { available: false, channel: 'sideload' })
     await packs.refresh()
     await mount(<AnimationQualitySheet close={() => {}} />)
-    expect(rowTitles()).toEqual(['Still only', 'Built in (180 px)'])
+    expect(rowTitles()).toEqual(['Built in (180 px)', 'Still images only'])
     expect(host.textContent).toContain('Sharper animations come only through the app stores. This APK keeps the ones built into it.')
     expect(host.textContent).not.toContain('on this device yet')
   })
-  it('deleting a pack frees it and lists it no more', async () => {
+  it('removing a pack frees it and lists it no more', async () => {
     mocks.ready.add('anim-1080-male')
     await packs.refresh()
     await mount(<AnimationQualitySheet close={() => {}} />)
-    await act(async () => { rowByTitle('1080 px · Male').querySelector('button').click() })
+    const packRow = host.querySelector('.anim-setup-pack')
+    expect(packRow.textContent).toContain('1080 px · Male')
+    await act(async () => { packRow.querySelector('button').click() })
     await settle()
-    expect(rowByTitle('1080 px · Male')).toBeUndefined()
+    expect(host.querySelector('.anim-setup-pack')).toBeNull()
   })
   it('picking Built in removes downloaded packs', async () => {
     mocks.ready.add('anim-360-female')
     await packs.refresh()
     await mount(<AnimationQualitySheet close={() => {}} />)
-    expect(rowByTitle('360 px · Female')).toBeDefined()
+    expect(host.querySelector('.anim-setup-pack').textContent).toContain('360 px · Female')
     await act(async () => { rowByTitle('Built in (180 px)').click() })
     await settle()
     expect(packs.readPrefs().choice).toBe('builtin')
-    expect(rowByTitle('360 px · Female')).toBeUndefined()
+    expect(host.querySelector('.anim-setup-pack')).toBeNull()
   })
 })
 
@@ -178,30 +189,42 @@ describe('sizes and details', () => {
   })
 })
 
-// 1.4.5, Google Play: the one-time offer. Download says yes and starts it; Later leaves it.
+// D3 offer sheet: compare built-in vs sharper, pick figure, then download or keep built-in.
 describe('the offer sheet', () => {
-  const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
-  it('says what it would download and starts it on yes', async () => {
+  const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(text))
+  it('shows the clarity comparison card and starts downloading on yes', async () => {
     await packs.refresh()
     let closed = 0
     await mount(<AnimOfferSheet id="anim-360-female" close={() => { closed++ }} />)
-    expect(host.textContent).toContain('360 px instead of 180 px')
-    await act(async () => { button('Download').click() })
+    expect(host.textContent).toContain('Crisper exercise demos')
+    expect(host.textContent).toContain('180 px')
+    expect(host.textContent).toContain('360 px')
+    await act(async () => { button('Download sharper demos').click() })
     await settle()
     expect(packs.readPrefs().offer).toBe('accepted')
     expect(mocks.downloads).toContain('anim-360-female')
     expect(closed).toBe(1)
   })
+  it('lets the user switch Male or Female before downloading', async () => {
+    await packs.refresh()
+    await mount(<AnimOfferSheet id="anim-360-female" channel="appstore" close={() => {}} />)
+    const maleBtn = [...host.querySelectorAll('.anim-figure-row button')].find(b => b.textContent.trim() === 'Male')
+    await act(async () => { maleBtn.click() })
+    expect(mocks.S.exFigure).toBe('male')
+    await act(async () => { button('Download sharper demos').click() })
+    await settle()
+    expect(mocks.downloads).toContain('anim-360-male')
+  })
   it('uses App Store wording when offered on iOS', async () => {
     await packs.refresh()
     await mount(<AnimOfferSheet id="anim-360-female" channel="appstore" close={() => {}} />)
-    expect(host.textContent).toContain('from the App Store')
+    expect(host.textContent).toContain('App Store')
     expect(host.textContent).not.toContain('Google Play')
   })
-  it('Later downloads nothing and is not asked again', async () => {
+  it('Keep built-in demos downloads nothing and is not asked again', async () => {
     await packs.refresh()
     await mount(<AnimOfferSheet id="anim-360-female" close={() => {}} />)
-    await act(async () => { button('Later').click() })
+    await act(async () => { button('Keep built-in demos').click() })
     expect(packs.readPrefs().offer).toBe('later')
     expect(mocks.downloads).toEqual([])
   })
