@@ -132,3 +132,28 @@ it('fetches the app right away when the scene fails to load', async () => {
   expect(load).toHaveBeenCalledTimes(1)
   expect(panel().querySelector('[data-testid="app"]')).not.toBeNull()
 })
+
+it('shows a reload fallback inside the panel when the app chunk fails to load on a first visit', async () => {
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await render(() => Promise.reject(new Error('chunk 404')))
+    await settle()
+    expect(frame()).not.toBeNull()
+    const alert = panel().querySelector('[role="alert"]')
+    expect(alert).not.toBeNull()
+    expect(alert.querySelector('button')).not.toBeNull()
+  } finally { errSpy.mockRestore() }
+})
+
+it('lifts the boot splash and shows a reload fallback when the app chunk fails for a returning visitor', async () => {
+  localStorage.setItem('iv_first_rep_seen', '1')
+  const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  try {
+    await render(() => Promise.reject(new Error('chunk 404')))
+    await settle()
+    expect(hideBoot).toHaveBeenCalled()
+    const alert = host.querySelector('[role="alert"]')
+    expect(alert).not.toBeNull()
+    expect(alert.querySelector('button')).not.toBeNull()
+  } finally { errSpy.mockRestore() }
+})

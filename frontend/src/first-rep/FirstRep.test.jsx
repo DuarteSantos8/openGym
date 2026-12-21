@@ -77,10 +77,15 @@ it('remembers a skip independently of signing in', async () => {
 })
 
 it('takes an existing local profile straight to the login controls', async () => {
-  localStorage.setItem('gym_owner', 'existing')
-  try {
-    await mount()
-    expect(state()).toBe('AUTH_READY')
-    expect(setup).not.toHaveBeenCalled()
-  } finally { localStorage.removeItem('gym_owner') }
+  for (const key of ['gym_owner', 'gym_user', 'gym_guest']) {
+    localStorage.setItem(key, 'existing')
+    try {
+      await mount()
+      expect(state(), key).toBe('AUTH_READY')
+      expect(setup).not.toHaveBeenCalled()
+    } finally {
+      act(() => root.render(null))
+      localStorage.removeItem(key)
+    }
+  }
 })

@@ -7,7 +7,7 @@ import { createContext } from 'react'
 
 // Each of these says the device has been here: the screen was seen, or a profile of some kind
 // lives here (an account, or a guest's copy).
-const SEEN = ['iv_first_rep_seen', 'gym_owner', 'gym_user', 'gym_guest']
+export const SEEN = ['iv_first_rep_seen', 'gym_owner', 'gym_user', 'gym_guest']
 
 /**
  * @param {{ demo: boolean, location: { hash: string, search: string },

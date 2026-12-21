@@ -1,12 +1,32 @@
 // The boot entry's shell. A first-run visitor gets the first-rep screen from here, before the
 // app's code has been fetched (IV07); the app then renders the sign-in panel into that same
 // screen. Anyone else goes straight to the app, behind the boot screen, as before.
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import FirstRep from './FirstRep.jsx'
 import PanelWait from './PanelWait.jsx'
 import { EntranceContext, wantsFirstRep } from './entrance.js'
 import { DEMO } from '../lib/demo.js'
 import { hideBoot } from '../lib/boot.js'
+import { t } from '../lib/i18n.js'
+
+// Catches a failed lazy load of App.jsx or startup.js so the visitor gets a reload control
+// instead of a blank screen or a stuck boot splash.
+class BootBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false } }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(err) { hideBoot(); console.error('openGym boot error:', err) }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div className="narrow" role="alert" style={{ padding: this.props.inline ? '24px 16px' : '18vh 16px 0', textAlign: 'center' }}>
+        <div style={{ fontWeight: 600, marginBottom: 12 }}>{t('Something went wrong')}</div>
+        <button type="button" className="btn primary" onClick={() => window.location.reload()}>
+          {t('Reload openGym')}
+        </button>
+      </div>
+    )
+  }
+}
 
 // The app and the start-up work that needs its store, both from the on-demand chunks, so that
 // neither is in what the first paint waits for.
@@ -47,7 +67,7 @@ export default function Shell({ load = loadApp, loadScene }) {
   }, [hero, wantApp])
 
   const app = <EntranceContext.Provider value={entrance}><App skipBoot={skipBoot} /></EntranceContext.Provider>
-  if (!hero) return <Suspense fallback={null}>{app}</Suspense>
+  if (!hero) return <BootBoundary><Suspense fallback={null}>{app}</Suspense></BootBoundary>
 
   // The frame the app itself puts around the entrance (App.jsx: #app.rep-entry and its first
   // Page), drawn here so that the screen the entry paints is the one the app would have drawn.
@@ -59,7 +79,7 @@ export default function Shell({ load = loadApp, loadScene }) {
       <div className="page" data-path={path} role="main">
         <div className="page-in">
           <FirstRep onReady={needApp} loadScene={loadScene}>
-            {wantApp ? <Suspense fallback={<PanelWait />}>{app}</Suspense> : <PanelWait />}
+            {wantApp ? <BootBoundary inline><Suspense fallback={<PanelWait />}>{app}</Suspense></BootBoundary> : <PanelWait />}
           </FirstRep>
         </div>
       </div>
