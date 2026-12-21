@@ -12,7 +12,7 @@ import {
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { SeasonDeco } from '../components/Seasonal.jsx'
-import { Button, Row, Section, Segmented } from '../components/ui.jsx'
+import { Button, Row, Section, Segmented, SearchField } from '../components/ui.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { copyRoutine, deleteRoutine, restoreRoutine, routineSnapshot } from '../lib/routines.ts'
 import MiniBodyMap from '../components/MiniBodyMap.jsx'
@@ -33,8 +33,11 @@ import {
   chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.js'
-import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen, folderOf } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
+import { matchRoutines, ROUTINE_SEARCH_MIN } from '../lib/routine-search.js'
+import { exOr } from '../lib/exercises.ts'
+import { exerciseNameFor } from '../lib/i18n-core.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
 
@@ -483,6 +486,12 @@ function Routines({ S, update, nav }) {
   const toggleFolder = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
   const swipe = workoutControls(S).swipeSets
   const routines = S.routines
+  // Search (#2108): a field once the list is long, matching names, folders and the exercises in
+  // them (lib/routine-search.js). While it holds words, the matches replace the folders, flat,
+  // archive included; Edit is the whole list as it is and hides it.
+  const [query, setQuery] = useState('')
+  const searchable = routines.length >= ROUTINE_SEARCH_MIN
+  const found = searchable && !edit && query.trim() ? matchRoutines(routines, query, id => exerciseNameFor(exOr(id))) : null
   // The order of this list is the order of `S.routines`, and every other screen reads the same
   // array (the Start screen, the day sheets, the routine pickers), so moving a routine here moves
   // it everywhere (#142). A hold moves one, in Edit too (EditRoutines, HeldRoutines).
@@ -521,7 +530,19 @@ function Routines({ S, update, nav }) {
         : <span />}
       <Button size="sm" variant="tinted" icon="plus" data-tour="plan-new" onClick={addRoutine}>{t('New routine')}</Button>
     </div>
-    {routines.length ? <>
+    {searchable && !edit && <div className="plan-search">
+      <SearchField value={query} onChange={e => setQuery(e.target.value)} onClear={() => setQuery('')}
+        placeholder={t('Search routines')} aria-label={t('Search routines')} type="search" enterKeyHint="search" autoComplete="off" />
+    </div>}
+    {found ? (found.length
+      ? <div className="list routine-list plan-routines plan-found">{found.map(r => <div key={r.id} className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
+          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+          <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div>
+            <div className="ss">{[folderOf(r) || null, sub(r)].filter(Boolean).join(' · ')}</div></div>
+          <MiniBodyMap routines={[r]} body={S.body} />
+          <Icon name="chevronRight" className="chev" /></div>)}</div>
+      : <p className="sect-f">{t('Nothing matches that. Try fewer words.')}</p>)
+    : routines.length ? <>
       {edit
         // Edit keeps the folders (#1534): each one under its header, open and not folding while
         // you edit, a drag moving a routine within its folder as the hold does outside Edit.

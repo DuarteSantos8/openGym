@@ -4373,6 +4373,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cardio-week .cardio-goal-row .pbar{grid-column:1/-1;height:5px;margin:0}
 .cardio-goal-row.met .cg-num{color:var(--win-ink)}
 
+/* The routine search on Plan (#2108, views/Plan.jsx): under the Edit / New routine bar. */
+.plan-search{margin:0 0 10px}
 /* Plan: routines in folders (1.4.5, Q11). The folder is a quiet header that folds its routines
    away; the chevron turns with it. */
 .plan-folder{display:flex;align-items:center;gap:10px;width:100%;padding:14px 4px 8px;color:var(--label-2);text-align:start;font-size:var(--fs-subhead);font-weight:600}
