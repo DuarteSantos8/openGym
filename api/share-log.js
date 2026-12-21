@@ -58,11 +58,13 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     doc.undo = doc.undo.filter(u => u.at >= t - undoDays * DAY).slice(-300);
     return doc.log.length + doc.inbox.length + doc.undo.length !== before;
   }
+  const clone = doc => structuredClone(doc);
   function write(uid, doc) {
-    prune(doc);
+    const next = clone(doc);
+    prune(next);
     ensureDir();
-    atomicWrite(file(uid), JSON.stringify(doc), 0o600);
-    cache.set(uid, doc);
+    atomicWrite(file(uid), JSON.stringify(next), 0o600);
+    cache.set(uid, next);
   }
   /* A read: what is past its age is gone from the file as well as from the answer. The copy is
    * pruned first and written after, so a write that fails leaves the file as it was and the
@@ -106,7 +108,7 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
      *  `peer` is the other side of a grant event (the trainer, the gym), kept apart from `msg` so
      *  a deleted trainer's name can be taken out again. */
     append(uid, { ev, actor, peer, cat, grantId, msg }) {
-      const doc = read(uid);
+      const doc = clone(read(uid));
       const entry = { id: 'l_' + crypto.randomBytes(6).toString('base64url'), at: now(), ev,
         ...(actor ? { actor: actorOf(actor) } : {}), ...(peer ? { peer: actorOf(peer) } : {}), ...(cat ? { cat } : {}), ...(grantId ? { grantId } : {}),
         ...(msg ? { msg: String(msg).slice(0, 200) } : {}) };
@@ -116,7 +118,7 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     },
     /** A look at one category: counted into today's line for that person and category. */
     noteAccess(uid, actor, cat) {
-      const doc = read(uid);
+      const doc = clone(read(uid));
       const day = new Date(now()).toISOString().slice(0, 10);
       const hit = doc.log.findLast?.(e => e.ev === 'access' && e.day === day && e.cat === cat && e.actor?.id === actor.id && e.actor?.kind === actor.kind);
       if (hit) { hit.n = (hit.n || 1) + 1; hit.last = now(); }
@@ -137,7 +139,7 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
      * carry them without a second place to forget. */
     inbox: uid => pruned(uid).inbox.slice(),
     addInbox(uid, item) {
-      const doc = read(uid);
+      const doc = clone(read(uid));
       const row = { id: 'i_' + crypto.randomBytes(8).toString('base64url'), at: now(), status: 'open', seen: false, ...item };
       doc.inbox.push(row);
       write(uid, doc);
@@ -145,7 +147,7 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     },
     /** Changes the items `match` picks (a function); returns them. */
     updateInbox(uid, match, patch) {
-      const doc = read(uid);
+      const doc = clone(read(uid));
       const hit = doc.inbox.filter(match);
       for (const i of hit) Object.assign(i, typeof patch === 'function' ? patch(i) : patch);
       if (hit.length) write(uid, doc);
@@ -153,14 +155,14 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     },
     undos: uid => pruned(uid).undo.slice(),
     addUndo(uid, rec) {
-      const doc = read(uid);
+      const doc = clone(read(uid));
       const row = { id: 'u_' + crypto.randomBytes(8).toString('base64url'), at: now(), ...rec };
       doc.undo.push(row);
       write(uid, doc);
       return row;
     },
     markUndone(uid, id) {
-      const doc = read(uid);
+      const doc = clone(read(uid));
       const u = doc.undo.find(x => x.id === id);
       if (u) { u.undoneAt = now(); write(uid, doc); }
       return u || null;
@@ -176,69 +178,34 @@ export function createShareLog({ dir, maxEntries = 5000, keepDays = 365, undoDay
     /** A trainer or lead deleted their account: their name leaves the affected logs (design 10.4.4).
      *  A failed role update cannot supply member IDs, so null means scan the stored logs. */
     anonymize(memberIds, actorId) {
-      const redactDoc = doc => {
-        let changed = false;
-        for (const e of [...doc.log, ...doc.inbox, ...doc.undo]) {
-          for (const k of ['actor', 'peer', 'from', 'by']) {
-            if (e[k]?.id === actorId && e[k].kind !== 'self') { e[k] = { kind: e[k].kind, id: null, name: '' }; changed = true; }
-          }
-        }
-        return changed;
-      };
-      const mergeRows = (diskRows, cachedRows) => {
-        const out = diskRows.slice();
-        const byId = new Map();
-        const seenNoId = new Set();
-        for (let i = 0; i < out.length; i++) {
-          if (out[i]?.id) byId.set(out[i].id, i);
-          else seenNoId.add(JSON.stringify(out[i]));
-        }
-        for (const row of cachedRows) {
-          if (row?.id && byId.has(row.id)) out[byId.get(row.id)] = row;
-          else if (!row?.id) {
-            const key = JSON.stringify(row);
-            if (!seenNoId.has(key)) { seenNoId.add(key); out.push(row); }
-          } else out.push(row);
-        }
-        return out;
-      };
       const failures = [];
       if (memberIds === null) {
-        const ids = new Set(cache.keys());
         try {
-          for (const name of fs.readdirSync(dir)) {
-            if (/^[a-zA-Z0-9_-]+\.json$/.test(name)) ids.add(name.slice(0, -5));
-          }
+          memberIds = fs.readdirSync(dir)
+            .filter(name => /^[a-zA-Z0-9_-]+\.json$/.test(name))
+            .map(name => name.slice(0, -5));
         } catch (e) {
-          if (e.code !== 'ENOENT') failures.push(e);
+          if (e.code === 'ENOENT') return;
+          throw e;
         }
-        memberIds = [...ids];
       }
       for (const uid of new Set(memberIds)) {
         if (uid === actorId) continue;
-        // Always redact any cached copy in memory first so a subsequent write after a failed
-        // save cannot re-introduce the deleted actor's name.
-        const cached = cache.get(uid);
-        const cachedChanged = cached ? redactDoc(cached) : false;
         try {
-          let raw = null;
+          let raw;
           try { raw = fs.readFileSync(file(uid), 'utf8'); }
-          catch (e) { if (e.code !== 'ENOENT') throw e; }
-          if (raw === null) {
-            if (cached && cachedChanged) write(uid, cached);
-            continue;
-          }
+          catch (e) { if (e.code === 'ENOENT') continue; throw e; }
           const doc = JSON.parse(raw);
           if (!Array.isArray(doc?.log)) throw new Error('invalid sharing log');
           doc.inbox = Array.isArray(doc.inbox) ? doc.inbox : [];
           doc.undo = Array.isArray(doc.undo) ? doc.undo : [];
-          const diskChanged = redactDoc(doc);
-          if (diskChanged || cachedChanged) {
-            const target = cached
-              ? { ...doc, log: mergeRows(doc.log, cached.log), inbox: mergeRows(doc.inbox, cached.inbox), undo: mergeRows(doc.undo, cached.undo) }
-              : doc;
-            write(uid, target);
+          let changed = false;
+          for (const e of [...doc.log, ...doc.inbox, ...doc.undo]) {
+            for (const k of ['actor', 'peer', 'from', 'by']) {
+              if (e[k]?.id === actorId && e[k].kind !== 'self') { e[k] = { kind: e[k].kind, id: null, name: '' }; changed = true; }
+            }
           }
+          if (changed) write(uid, doc);
         } catch (e) { failures.push(e); }
       }
       if (failures.length) throw new AggregateError(failures, `could not anonymize ${failures.length} sharing log(s): ${failures[0].message}`);

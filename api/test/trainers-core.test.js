@@ -279,7 +279,7 @@ test('share log: a log that cannot be pruned away is still readable', t => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-test('share log: anonymize redacts unsaved cached entries and preserves newer cached lines', () => {
+test('share log: failed writes leave cache unchanged (no inflated looks, no stale prune, no ghost entries)', () => {
   const root = tmp();
   const dir = path.join(root, 'share');
   let now = Date.parse('2026-11-05T10:00:00Z');
@@ -287,39 +287,53 @@ test('share log: anonymize redacts unsaved cached entries and preserves newer ca
   const marco = { kind: 'trainer', id: 'tr', name: 'Marco' };
   const lea = { kind: 'self', id: 'm', name: 'Lea' };
 
-  // Case 1: Marco is on disk, and a failed write left a newer entry only in the cache.
-  // Anonymizing must redact Marco on disk without dropping the newer cached line.
-  log.append('m', { ev: 'comment', actor: marco });
+  // 1. Failed noteAccess must not inflate the access count when retried.
+  log.append('m', { ev: 'grant.create', actor: lea });
   const block1 = path.join(dir, 'm.json.tmp');
   fs.mkdirSync(block1, { recursive: true });
-  assert.throws(() => log.append('m', { ev: 'note', actor: lea, msg: 'unsaved' }));
+  assert.throws(() => log.noteAccess('m', marco, 'workouts'));
   fs.rmSync(block1, { recursive: true, force: true });
-  log.anonymize(['m'], 'tr');
-  const disk1 = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8'));
-  assert.equal(disk1.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
-  assert.ok(disk1.log.some(e => e.msg === 'unsaved'), 'newer unsaved cached entry is preserved');
+  log.noteAccess('m', marco, 'workouts');
+  let accesses = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8')).log.filter(e => e.ev === 'access');
+  assert.equal(accesses.length, 1);
+  assert.equal(accesses[0].n, 1, 'first persisted look has n=1 after failed attempt');
+  // Also when incrementing an existing day line fails and retries:
+  fs.mkdirSync(block1, { recursive: true });
+  assert.throws(() => log.noteAccess('m', marco, 'workouts'));
+  fs.rmSync(block1, { recursive: true, force: true });
+  log.noteAccess('m', marco, 'workouts');
+  accesses = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8')).log.filter(e => e.ev === 'access');
+  assert.equal(accesses[0].n, 2, 'second persisted look has n=2, not 3');
 
-  // Case 2: Marco exists only in cache because a write failed, and writes are still blocked.
-  // Anonymize must throw AND clear Marco from memory so a later write cannot flush Marco to disk.
-  log.append('m2', { ev: 'grant.create', actor: lea });
+  // 2. Failed write after entries expire must not prune memory while leaving expired entries on disk.
+  log.append('m2', { ev: 'comment', actor: marco });
+  now += 40 * 86400000;
   const block2 = path.join(dir, 'm2.json.tmp');
   fs.mkdirSync(block2, { recursive: true });
-  assert.throws(() => log.append('m2', { ev: 'comment', actor: marco }));
-  assert.throws(() => log.anonymize(['m2'], 'tr'));
-  assert.equal(log.all('m2').filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+  assert.throws(() => log.append('m2', { ev: 'note', actor: lea, msg: 'blocked' }));
   fs.rmSync(block2, { recursive: true, force: true });
-  log.append('m2', { ev: 'note', actor: lea, msg: 'after' });
+  // A subsequent read must still see the unpruned cache and rewrite disk without the expired entry.
+  assert.equal(log.list('m2').log.length, 0);
   const disk2 = JSON.parse(fs.readFileSync(path.join(dir, 'm2.json'), 'utf8'));
-  assert.equal(disk2.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+  assert.equal(disk2.log.length, 0, 'expired entry was pruned from disk on the next read');
 
-  // Case 3: Null scan discovers a member whose very first write failed before creating a file.
+  // 3. Failed append must not leave an unpersisted actor in memory that a later write flushes to disk.
+  log.append('m3', { ev: 'grant.create', actor: lea });
   const block3 = path.join(dir, 'm3.json.tmp');
   fs.mkdirSync(block3, { recursive: true });
   assert.throws(() => log.append('m3', { ev: 'comment', actor: marco }));
+  assert.equal(log.all('m3').filter(e => e.actor?.id === 'tr').length, 0);
   fs.rmSync(block3, { recursive: true, force: true });
-  log.anonymize(null, 'tr');
+  log.append('m3', { ev: 'note', actor: lea, msg: 'after' });
   const disk3 = JSON.parse(fs.readFileSync(path.join(dir, 'm3.json'), 'utf8'));
-  assert.equal(disk3.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+  assert.equal(disk3.log.filter(e => e.actor?.id === 'tr').length, 0);
+
+  // 4. Anonymize redacts disk and refreshes cache cleanly.
+  log.append('m4', { ev: 'comment', actor: marco });
+  log.anonymize(['m4'], 'tr');
+  assert.equal(log.all('m4').filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+  const disk4 = JSON.parse(fs.readFileSync(path.join(dir, 'm4.json'), 'utf8'));
+  assert.equal(disk4.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
 
   fs.rmSync(root, { recursive: true, force: true });
 });
