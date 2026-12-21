@@ -3135,6 +3135,9 @@ body.resting #coach-fab{bottom:calc(172px + var(--sab))}
 @media (max-width:999px){
   body.coach-fab-on #app{padding-bottom:calc(136px + var(--sab))}
   body.coach-fab-on.resting #app{padding-bottom:calc(228px + var(--sab))}
+  /* Holds that start by themselves give the bar a second row (#timer.auto). */
+  body.resting:has(#timer.auto) #coach-fab{bottom:calc(228px + var(--sab))}
+  body.coach-fab-on.resting:has(#timer.auto) #app{padding-bottom:calc(284px + var(--sab))}
 }
 
 /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while

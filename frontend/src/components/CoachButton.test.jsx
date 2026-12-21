@@ -5,7 +5,8 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import CoachButton from './CoachButton.jsx'
+import CoachButton, { useCoachEntryScope } from './CoachButton.jsx'
+import RestTimer from './RestTimer.jsx'
 import WorkoutCoachSheet from './WorkoutCoachSheet.jsx'
 import CoachChat from '../views/CoachChat.jsx'
 import RoutineEdit from '../views/RoutineEdit.jsx'
@@ -112,8 +113,35 @@ describe('the chat', () => {
     useUI.setState({ coachEntry: { from: '/plan/r/r1', draft: 'Routine “Push Day”: ' } })
     mount(<CoachChat />, '/coach')
     expect(host.querySelector('textarea')?.value).toBe('Routine “Push Day”: ')
-    expect(useUI.getState().coachEntry).toBeNull()
+    // the message is used up, the way back is not
+    expect(useUI.getState().coachEntry).toEqual({ from: '/plan/r/r1', draft: '' })
     expect(host.querySelector('.chat-hdr .iconbtn')?.getAttribute('data-back')).toBe('/plan/r/r1')
+  })
+
+  it('keeps the way back and the unsent text through Edit my answers', () => {
+    setUp()
+    useUI.setState({ coachEntry: { from: '/stats', draft: 'half a question' } })
+    mount(<CoachChat />, '/coach')
+    click(host.querySelector('.chat-hdr .iconbtn:last-child'))
+    const menu = document.createElement('div')
+    const menuRoot = createRoot(menu)
+    act(() => menuRoot.render(useUI.getState().sheets.at(-1).render(() => {})))
+    click([...menu.querySelectorAll('button, [role="button"]')].find(b => b.textContent.includes('Edit my answers')))
+    expect(useUI.getState().coachEntry).toEqual({ from: '/stats', draft: 'half a question' })
+    act(() => menuRoot.unmount())
+  })
+
+  it('waits with the message through the intake, and drops it once the Coach is left', () => {
+    setUp({ consent: false })
+    const entry = { from: '/plan/r/r1', draft: 'Routine “Push Day”: ' }
+    useUI.setState({ coachEntry: entry })
+    function Scope({ at }) { useCoachEntryScope(at); return null }
+    for (const at of ['/coach', '/coach/intake', '/coach/setup']) {
+      mount(<Scope at={at} />)
+      expect(useUI.getState().coachEntry).toEqual(entry)
+    }
+    mount(<Scope at="/plan" />)
+    expect(useUI.getState().coachEntry).toBeNull()
   })
 })
 
@@ -147,5 +175,56 @@ describe('during a workout', () => {
     expect(close).toHaveBeenCalled()
     expect(to).toEqual(['/coach'])
     expect(useUI.getState().coachEntry).toEqual({ from: '/workout', draft: '' })
+  })
+})
+
+describe('a hold counting in when the workout screen goes away', () => {
+  const owner = { idx: 0, i: 0, id: BENCH, plan: 30, label: 'Plank' }
+  const hooks = () => ({ startHold: vi.fn(), focus: vi.fn() })
+  const ui = () => useUI.getState()
+  beforeEach(() => { setUp({ active: true }); vi.useFakeTimers() })
+  afterEach(() => { act(() => ui().stopCountIn()); vi.useRealTimers() })
+
+  it('stops, and starts the hold once the screen is back', () => {
+    const h = hooks()
+    const unbind = ui().bindAuto(h)
+    act(() => ui().startCountIn(owner))
+    act(() => unbind())
+    act(() => { vi.advanceTimersByTime(10000) })
+    act(() => { ui().resumeCountIn(); ui().goNow(); ui().restartHold() })
+    expect(ui().countIn).toMatchObject({ away: true, paused: true })
+    const back = hooks()
+    let done
+    act(() => { done = ui().bindAuto(back) })
+    act(() => { vi.advanceTimersByTime(10000) })
+    expect(h.startHold).not.toHaveBeenCalled()
+    expect(back.startHold).toHaveBeenCalledWith(owner, expect.any(Number))
+    done()
+  })
+
+  it('stays paused on return when it was paused by hand', () => {
+    const unbind = ui().bindAuto(hooks())
+    act(() => ui().startCountIn(owner))
+    act(() => ui().pauseCountIn())
+    act(() => unbind())
+    let done
+    act(() => { done = ui().bindAuto(hooks()) })
+    expect(ui().countIn).toMatchObject({ paused: true })
+    expect(ui().countIn.away).toBeUndefined()
+    done()
+  })
+
+  it('offers only the way back on the timer bar meanwhile', () => {
+    const to = []
+    setNav(p => { to.push(p) })
+    const unbind = ui().bindAuto(hooks())
+    act(() => ui().startCountIn(owner))
+    act(() => unbind())
+    mount(<RestTimer />, '/coach')
+    expect(host.querySelector('#timer').classList.contains('auto')).toBe(false)
+    const buttons = [...host.querySelectorAll('#timer button')]
+    expect(buttons.map(b => b.textContent)).toEqual(['Workout'])
+    click(buttons[0])
+    expect(to).toEqual(['/workout'])
   })
 })

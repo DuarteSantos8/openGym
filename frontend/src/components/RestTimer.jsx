@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { REST_MAX } from '../lib/duration.js'
+import { nav } from '../lib/nav.js'
 import { durationSheet } from './DurationWheel.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
@@ -129,16 +130,18 @@ export default function RestTimer() {
     const n = countIn.left ?? countIn.total
     const name = countIn.owner?.label || ''
     return <>{say}
-      <div id="timer" className={'countin auto' + (countIn.paused ? ' paused' : '')}>
+      <div id="timer" className={'countin' + (countIn.away ? '' : ' auto') + (countIn.paused ? ' paused' : '')}>
         <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
         <div className="tclock">
           <span className="t" key={n} aria-hidden="true">{n}</span>
-          <span className="lbl">{countIn.waiting ? t('Waiting till you close that') : t('Get ready: {0}', name)}</span>
+          <span className="lbl">{countIn.away ? t('Paused') + ' · ' + name : countIn.waiting ? t('Waiting till you close that') : t('Get ready: {0}', name)}</span>
         </div>
         <div className="acts">
-          <Button size="sm" variant="primary" icon="play" onClick={goNow}>{t('Go now')}</Button>
+          {countIn.away
+            ? <Button size="sm" variant="primary" icon="play" onClick={() => nav('/workout')}>{t('Workout')}</Button>
+            : <Button size="sm" variant="primary" icon="play" onClick={goNow}>{t('Go now')}</Button>}
         </div>
-        <AutoRow paused={countIn.paused} />
+        {!countIn.away && <AutoRow paused={countIn.paused} />}
       </div>
     </>
   }

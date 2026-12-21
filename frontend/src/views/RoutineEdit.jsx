@@ -34,7 +34,6 @@ import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.js'
 import { vibrate } from '../lib/sound.js'
 import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.js'
-import { noteCoachEntry } from '../lib/coach-entry.ts'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 
 // The same hold and slop as every other list (lib/use-list-reorder.js): one feel app-wide.
@@ -395,7 +394,7 @@ export default function RoutineEdit() {
   const r = S.routines.find(x => x.id === id)
   const coach = useCoachGate()
   // The chat with a message about this routine already begun; sending it is up to the person.
-  const askCoachAboutRoutine = () => { noteCoachEntry('/plan/r/' + id, `${t('Routine')} “${r.name}”: `); nav('/coach') }
+  const askCoachAboutRoutine = () => { useUI.getState().noteCoachEntry('/plan/r/' + id, `${t('Routine')} “${r.name}”: `); nav('/coach') }
   useEffect(() => { if (!r) nav('/plan') }, [!!r])
   // Editing here has no explicit "save" — every field change persists immediately. A single
   // auto-backup on the way out (not per keystroke) covers the whole editing session, deletion

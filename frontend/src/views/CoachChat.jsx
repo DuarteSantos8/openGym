@@ -64,7 +64,7 @@ export default function CoachChat() {
   // Before the status poll: it only runs where there is a Coach to ask (see useCoachStatus).
   const gate = useCoachGate()
   const { job, pending, cap, loading, lastError, last, refresh, maxMessageLen } = useCoachStatus(gate.ok)
-  // Who opened the chat (lib/coach-entry.ts): where back leads, and a message already begun.
+  // Who opened the chat (useUI noteCoachEntry): where back leads, and a message already begun.
   const coachEntry = useUI(s => s.coachEntry)
   const [entry] = useState(coachEntry)
   const back = entry?.from || '/plan'
@@ -152,8 +152,9 @@ export default function CoachChat() {
   // Automatic reviews agreed for a provider or host the server no longer uses are paused there
   // until this asks again (lib/coach-api.js recheckCadence).
   useEffect(() => { if (ready) recheckCadence().catch(() => {}) }, [ready])
-  // Used once. Kept until the chat can show, so it survives a detour through the intake.
-  useEffect(() => { if (ready && entry) useUI.setState?.({ coachEntry: null }) }, [ready])
+  // The begun message is used once, when the chat can show (it waits through the intake). Where
+  // back leads stays until the Coach's screens are left.
+  useEffect(() => { if (ready && entry?.draft) useUI.setState?.({ coachEntry: { from: entry.from, draft: '' } }) }, [ready])
 
   useEffect(() => { if (typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ block: 'end' }) }, [S.coach?.chat?.length, !!job, !!pending])
 
@@ -229,7 +230,7 @@ export default function CoachChat() {
       {community && <Row icon="person" iconTint="var(--teal)" title={t('Compare with others here')} subtitle={t('Anonymous medians from this instance')} accessory="chevron" onClick={() => { close(); showCohort() }} />}
       <Row icon="history" iconTint="var(--blue)" title={t('Everything the Coach proposed')} subtitle={t('Plans, suggestions and debriefs, kept')} accessory="chevron" onClick={() => { close(); showHistory() }} />
       {idle && <Row icon="clipboard" iconTint="var(--indigo)" title={t('Start a new plan')} subtitle={t('A fresh plan from your answers; your workouts stay')} accessory="chevron" onClick={() => { close(); askNewPlan() }} />}
-      <Row icon="pencil" iconTint="var(--indigo)" title={t('Edit my answers')} subtitle={t('Goal, days, equipment, limits')} accessory="chevron" onClick={() => closeThenNav(close, '/coach/intake?edit=1')} />
+      <Row icon="pencil" iconTint="var(--indigo)" title={t('Edit my answers')} subtitle={t('Goal, days, equipment, limits')} accessory="chevron" onClick={() => { useUI.getState().noteCoachEntry(back, text); closeThenNav(close, '/coach/intake?edit=1') }} />
       <Row icon="clock" iconTint="var(--purple)" title={t('Automatic reviews')} subtitle={cadenceLabel(coach)} accessory="chevron" onClick={() => { close(); cadenceSheet(openSheet, update) }} />
       <Row icon="list" iconTint="var(--teal)" title={t('What the Coach sees')} subtitle={t('Choose what it may read, and whether it may search the web')} accessory="chevron" onClick={() => { close(); openSheet(() => <div className="chat-menu"><CoachSeesSection /></div>) }} />
       {!DEMO && <Row icon="shield" iconTint="var(--green)" title={t('AI data sharing')} subtitle={t('Who may see your training')} accessory="chevron" onClick={() => { close(); openSheet(() => <div className="chat-menu"><AiConsentSection /></div>) }} />}
