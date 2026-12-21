@@ -10,8 +10,56 @@ profile's queued training payloads are never left on disk behind a delete that s
 complete. And a delivery hold is rechecked when each job starts, not only when the pass
 chooses its work: a pass already under way when the deletion is refused no longer sends the
 refused profile's payload after the account is gone, while other profiles keep delivering.
+### 2026-12-21 - IronVane Forge preview: six review findings on PR #324
+
+The six open findings on the Forge branch are fixed here, and all six are about a flight that
+mistakes a slow or interrupted media for a broken one.
+
+A playback that takes its time to begin is no longer told the media stalled. The stall clock ran
+from the moment `play()` was asked for, but the media clock is not expected to move before the
+browser starts the media, so a slow start after a seek stopped the tour. The start has a budget
+of its own now, and the stall clock runs only once the playback has begun: the browser saying so
+is one way to know, and the media clock moving is the other.
+
+A play rejection that belongs to an older claim no longer takes the flight down. The guard
+counted playback attempts, but a claim whose seek is still in flight has not started one yet, so
+an earlier rejection passed the guard and removed the video and the cinematic layout under the
+reader. The captured claim is checked as well now, and a claim the reader has moved on from
+cannot end the flight they are watching.
+
+The manual seek timeout no longer counts the time the reader spent away. The hidden-tab and
+frame-gap branches restarted the other watchdog clocks but not this one, so a scrub seek that was
+still in flight when the reader came back was marked broken on the first visible frame, and the
+camera froze for good even when that seek later landed. The seek clock starts again with the
+others.
+
+A scroll the browser clamps is no longer taken for the reader's. The flight compares the scroll
+it is at with the scroll it asked for, and those differ whenever the page clamps the scroll or
+the viewport moves under the flight, so the tour paused itself near the end of the page without
+the reader having scrolled at all. The flight now tracks the scroll it was actually given.
+
+The explorer's reverse watchdog stays alive until the tween finishes and its final seek has
+landed. An intermediate seek could land within tolerance of the target while the tween was still
+running, which stopped the watchdog, but the tween's own last write starts another seek, and a
+final seek that never lands left the frozen video over the station's still frame for ever.
+
+Six unit regressions cover them, and each one fails against the head without the fix.
 
 ### 2026-12-20 - IronVane Forge preview
+
+The [48 fps flythrough](forge-preview/README.md) carries the prior cinema work onto main with responsive framing and reversible navigation. Verify physical phone playback before release.
+
+Two input findings on that retimed flight are fixed here, and both are about the reader's hands rather than about the retiming. The play button's own press is excused only while it stays a press: the exemption used to cover the whole gesture that began on the button, so a finger that went down on the button and dragged was ignored and the flight kept driving the scroll under it. A press that moves past eight pixels is a drag now, and it pauses the playback and lets the reader's scroll through; a scroll the flight did not ask for pauses it too, since the flight's own scroll is the one it drove. And a turn of the phone is a reset with the geometry changed under the flight: the document's height and the viewport have changed, so the scroll no longer maps onto the same timeline point. A flight that is built again comes back to the scene the reader was on (the stop nearest to the position before the reset), a turn of the phone among them: the flight's class comes off while it is taken apart, the page gets shorter and the browser clamps the scroll, so the scroll the reader was on does not mean the same place in the new page. The resets that take the flight away for good (reduced motion, the data saver, a media error) keep the scroll they have, the hash correction is still applied once per page load, and a reader who never asked for a scene is not moved to one. Three unit tests and two browser checks cover them, and each one fails against the retimed head without the fix.
+
+Six more findings came in on that head, and they are all in the retiming code, which is why they only appeared now. A flight that is built again used to come back to the scroll the shorter page left behind, and the reader was dropped out of the later scenes; it comes back to the scene they were on instead, through the same mechanism the turn of the phone already used. A scrub that was still seeking when the reader pressed play used to be overridden by the running flight, and the camera snapped back to an older frame: the media is settled on the timeline before the playback takes over. A play attempt that was rejected after a newer one had started used to take the whole flight down, and the reader lost the tour: every attempt carries a token now, and only the current one can end the flight. A media whose clock stops moving used to leave the flight and the explorer waiting for it for ever: the flight stops and says so, the explorer falls back to its still frame, and a seek that never lands is that same stall. The explorer's watcher also had no way to stop: the error state is part of the effect's life now, so a video that fails takes its watcher and its tween with it. And the strength scene could not be bookmarked: the link to it puts `#strength` in the address, without the browser's own jump to the fragment, and the hash correction still applies once per page load, so a hash the reader sets themselves is not undone by a later reset.
+
+The eight flight journeys that only ran on Chromium now run in the iPhone WebKit project as well: the codec is there, and the tour had never been tested on it. A browser without the codec cannot have the flight, so it gets the ordinary page with its stills and its links, and that is what those journeys assert there. A browser that leaves the media request pending gets the flight's own answer to it, the stall and the word that goes with it: the headless WebKit on a loaded machine does that now and then. Mobile WebKit has no wheel, so the reader's scroll is a finger on the page there, and the flight listens for the touch. The Forge spec is 54 checks and no skips, up from 37 and 8.
+
+Play tour now blocks the pointer click produced by a drag without blocking a separate keyboard or click-only activation. The unit and browser regressions replay a touch drag that releases without clicking, then focus the button and activate it with a click alone. Verify drag, first tap and TalkBack/VoiceOver activation on physical Android Chrome and iPhone Safari before release; desktop browser profiles do not close that check. Footage and camera timing are unchanged.
+
+Three findings on the merge of `main` into this branch are fixed here, and all three are about a media that is asked to do two things at once. A guided playback used to start from any `seeked` event, including one queued by an earlier seek: the playback began while a newer seek was still in flight, and the camera snapped when it landed. The press now starts the playback only when the media is settled where the reader left the flight and nothing else is in flight. A tab in the background used to stop the flight with a message about a stalled video, or leave it frozen: a hidden frame returned without asking for the next one, and the stall clock ran on wall time, so the time the reader spent away counted against the media. The frames are far apart when the tab is in the background, and that gap is the evidence: a hidden frame asks for the next one, and the stall clock starts again. The recovery no longer depends on the `visibilitychange` event, which can be missed. And the explorer's last write on the forward path used to stop its watchdog before the seek it started had finished: a final seek that never lands left the frozen video over the station's still frame for ever. It hands over to a seek watchdog of its own now, and the still frame is the answer when that seek does not land, the same one a media error gets. Four unit regressions cover them, and each one fails against the merge without the fix.
+
+The import path of the e2e suite was the one sheet in the app that navigated away without waiting for its history entry, and it is the same race the units menu in that file already waits for: the sheet's close walks the history back, and that walk lands in a later task, so the navigation it undoes leaves the reader on Settings instead of the page they asked for. WebKit schedules the walk later than Chromium does, so the test failed there. The path is byte-identical to `main`, so the flake was inherited by the merge rather than caused by it.
 
 Optional [gym tour and explorer](forge-preview/README.md) on the Forge branch. Review device behavior and integration before release. Existing workout entry and release queue remain in place.
 
