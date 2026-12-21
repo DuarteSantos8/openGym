@@ -131,3 +131,26 @@ it('draws given counts per day, with the caller legend and no metric switch', ()
   expect(cell(day(5)).classList.contains('l0')).toBe(true)     // a workout is not a photo
   act(() => cell(day(1)).click()); expect(onDay).toHaveBeenCalledWith(day(1))
 })
+
+// #1942: a football match or a run is a day you trained, in the heatmap as on the calendar.
+it('shades a day with only an activity, counts its minutes by time and names it', () => {
+  const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return d }
+  const gym = day(2), sport = day(3), both = day(4)
+  const workouts = [gym, both].map(d => ({ d: isoOf(d), start: +d, end: +d + 30 * 60000, vol: 1000 }))
+  const S = { workouts, unit: 'kg', activities: {
+    f: { d: isoOf(sport), sport: 'football', min: 90, src: 'manual', _ts: 1 },
+    r: { d: isoOf(both), sport: 'run', min: 20, src: 'manual', _ts: 1 },
+  } }
+  const onDay = vi.fn()
+  host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  act(() => root.render(<Heatmap S={S} onDay={onDay} />))
+  const cell = d => [...host.querySelectorAll('.hm-c[title]')].find(e => e.title.startsWith(isoOf(d)))
+  expect(cell(sport).title).toBe(isoOf(sport) + ' · Football · 90 min')
+  // by time, 90 minutes of football is the most trained day here
+  expect(cell(sport).classList.contains('l4')).toBe(true)
+  expect(cell(both).title).toBe(isoOf(both) + ' · 1 workout · 30 min · 1,000 kg · Run · 20 min')
+  act(() => cell(sport).click()); expect(onDay).toHaveBeenCalledWith(isoOf(sport))
+  // by volume it has none: shaded as active, the lightest step
+  act(() => [...host.querySelectorAll('button')].find(e => e.textContent === 'Volume').click())
+  expect(cell(sport).classList.contains('l1')).toBe(true)
+})
