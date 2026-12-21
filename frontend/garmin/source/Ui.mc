@@ -17,6 +17,11 @@ module Ui {
     var accS = null;
     var accV = null;
     var inkV = null;
+    //! What the screen is (AMOLED, its shape, touch), asked once: it never changes, and each
+    //! System.getDeviceSettings() builds a new object, many times a frame.
+    var amo = null;
+    var shape = null;
+    var touch = null;
 
     //! "#30d158" as 0x30D158, or null.
     function hex(v) {
@@ -89,8 +94,11 @@ module Ui {
     //! Screens that stay lit (AMOLED): filled boxes, a smooth 3-2-1. MIP and mono: outlines, steps.
     (:color)
     function amoled() {
-        var ds = System.getDeviceSettings();
-        return (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        if (amo == null) {
+            var ds = System.getDeviceSettings();
+            amo = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        }
+        return amo;
     }
     (:mono)
     function amoled() {
@@ -382,12 +390,22 @@ module Ui {
     }
 
     function isRound() {
-        return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+        return shapeOf() == System.SCREEN_SHAPE_ROUND;
+    }
+
+    function shapeOf() {
+        if (shape == null) {
+            shape = System.getDeviceSettings().screenShape;
+        }
+        return shape;
     }
 
     function isTouch() {
-        var ds = System.getDeviceSettings();
-        return (ds has :isTouchScreen) && ds.isTouchScreen;
+        if (touch == null) {
+            var ds = System.getDeviceSettings();
+            touch = (ds has :isTouchScreen) && ds.isTouchScreen;
+        }
+        return touch;
     }
 
     function clear(dc) {
@@ -448,7 +466,7 @@ module Ui {
     //! How far the Instinct's semi-octagon cuts into the screen at height y, on each side (its
     //! corners are cut off at 45 degrees); 0 elsewhere.
     function cut(dc, y) {
-        if (System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_SEMI_OCTAGON) {
+        if (shapeOf() != System.SCREEN_SHAPE_SEMI_OCTAGON) {
             return 0;
         }
         var c = (dc.getWidth() * 0.16).toNumber();
@@ -547,9 +565,16 @@ module Ui {
         if (dc.getTextWidthInPixels(s, font) <= maxW) {
             return s;
         }
-        var n = s.length();
-        while (n > 1 && dc.getTextWidthInPixels(s.substring(0, n) + "...", font) > maxW) {
-            n -= 1;
+        // the longest start that fits, halving the range each time: a width is ~1 ms on a watch
+        var n = 1;
+        var hi = s.length();
+        while (n < hi) {
+            var mid = (n + hi + 1) / 2;
+            if (dc.getTextWidthInPixels(s.substring(0, mid) + "...", font) <= maxW) {
+                n = mid;
+            } else {
+                hi = mid - 1;
+            }
         }
         return s.substring(0, n) + "...";
     }
@@ -582,9 +607,16 @@ module Ui {
                 rest = "";
                 break;
             }
-            var cut = rest.length();
-            while (cut > 1 && dc.getTextWidthInPixels(rest.substring(0, cut), font) > maxW) {
-                cut -= 1;
+            // the longest start that fits, halving the range each time (as in fit)
+            var cut = 1;
+            var hi = rest.length();
+            while (cut < hi) {
+                var mid = (cut + hi + 1) / 2;
+                if (dc.getTextWidthInPixels(rest.substring(0, mid), font) <= maxW) {
+                    cut = mid;
+                } else {
+                    hi = mid - 1;
+                }
             }
             // back to the last space, when there is one in the line
             var sp = cut;
@@ -608,6 +640,10 @@ module Ui {
         return out;
     }
 
+    //! The titles set last (title()), by name, place and fonts: at most 12, the watches with the
+    //! least memory have little room to spare.
+    var titles = {};
+
     //! A title (an exercise's or a routine's name) set as big as it fits: whole on one line at the
     //! biggest of fonts that takes it, else on two (up to maxLines), else the smallest font, cut
     //! with "..." at the end. Returns [font, lines].
@@ -616,6 +652,23 @@ module Ui {
         if (s.length() == 0) {
             return [fonts[0], [s]];
         }
+        // the same name in the same place is set the same way: once, not on every draw
+        var key = s.length() + ":" + s + "|" + y + "|" + maxLines + "|" + inset;
+        for (var f = 0; f < fonts.size(); f += 1) {
+            key += "|" + fonts[f];
+        }
+        var out = titles[key];
+        if (out == null) {
+            if (titles.size() >= 12) {
+                titles = {};
+            }
+            out = setTitle(dc, s, fonts, y, maxLines);
+            titles[key] = out;
+        }
+        return out;
+    }
+
+    function setTitle(dc, s, fonts, y, maxLines) {
         // one line at any of the fonts before two lines at the biggest
         for (var n = 1; n <= maxLines; n += 1) {
             for (var i = 0; i < fonts.size(); i += 1) {
