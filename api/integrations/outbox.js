@@ -345,12 +345,20 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
         if ((fresh || fenceDirty) && !saveFence()) {
           throw new Error('the delivery hold could not be saved; nothing was removed');
         }
+        const before = { jobs: st.jobs, failed: st.failed, done: { ...st.done } };
         st.jobs = jobs;
         st.failed = failed;
         for (const k of done) delete st.done[k];
         pendingDrops.add(uid);
         try { save(); }
         catch (e) {
+          // Nothing reached the disk, so memory must not say it did: the next unrelated save would
+          // otherwise carry this refused removal to disk and finish a deletion reported incomplete,
+          // with the profile record still there. The hold keeps its deliveries until a retry lands.
+          st.jobs = before.jobs;
+          st.failed = before.failed;
+          st.done = before.done;
+          pendingDrops.delete(uid);
           if (fenceDirty) e.message += '; the delivery hold could not be saved';
           throw e;
         }

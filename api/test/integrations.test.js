@@ -445,7 +445,10 @@ test('deleting a profile says what stayed when its connections or its queue will
   fs.mkdirSync(path.join(r2.dataDir, 'integrations', 'outbox.json.tmp'));
   assert.throws(() => r2.hub.removeUser('u1'), /waiting to be sent/);
   assert.equal(fs.existsSync(path.join(r2.dataDir, 'integrations', 'u-u1.json')), false, 'the connections went anyway');
-  assert.equal(r2.hub._outbox().snapshot().jobs.length, 0, 'the removed job cannot run from memory');
+  // The removal never reached the disk, so memory does not claim it either: the job memory still
+  // has is the job the disk still has, and the hold on disk is what keeps it from running.
+  assert.equal(r2.hub._outbox().snapshot().jobs.length, 1, 'the refused job is still in memory');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(r2.dataDir, 'integrations', 'outbox.json.fence'), 'utf8')), ['u1'], 'and the hold on disk keeps it from running');
   assert.throws(() => r2.hub.removeUser('u1'), /waiting to be sent/, 'the first write never reached disk');
   fs.rmdirSync(path.join(r2.dataDir, 'integrations', 'outbox.json.tmp'));
   r2.hub.removeUser('u1');
@@ -947,6 +950,31 @@ test('a connection removal whose save fails is refused, and no unrelated save ca
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u4']);
 });
 
+test('a refused account removal is not carried to disk by a later unrelated save', t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  const now = Date.now();
+  const mine = 'webhook:u1:c1:workout.finished:already-delivered';
+  const other = 'webhook:u4:c4:workout.finished:already-delivered';
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: { [mine]: now, [other]: now }, failed: [] }));
+  const ob = createOutbox({ file, deliver: async () => ({ ok: true }) });
+  // The queue save fails while the obstruction stands: the removal is refused, not finished, and
+  // the profile record may still be on disk.
+  fs.mkdirSync(file + '.tmp');
+  assert.throws(() => ob.dropUser('u1'));
+  assert.deepEqual(ob.snapshot().done, { [mine]: now, [other]: now }, 'the refused removal did not erase idempotency records in memory');
+  // The obstruction goes: an unrelated save must not carry the refused removal to disk either.
+  fs.rmSync(file + '.tmp', { recursive: true, force: true });
+  ob.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u1', 'u4'], 'the refused job survived the unrelated save');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).done, { [mine]: now, [other]: now }, 'the refused idempotency record survived the unrelated save');
+  // The retry removes it, and says so only because it reached the disk.
+  assert.doesNotThrow(() => ob.dropUser('u1'));
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u4']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).done, { [other]: now }, 'retry clears only the removed account idempotency records');
+});
+
 test('a disconnect whose queue removal cannot be saved keeps the connection and the job', t => {
   const r = hubRig();
   const { connection } = r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/x' });
@@ -982,6 +1010,49 @@ test('an inventory that proves nothing keeps a held account queued and held', as
   assert.deepEqual(sent, [], 'nothing is delivered');
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u1'], 'the held payloads stay on disk');
   assert.deepEqual(fenceOf(file), ['u1'], 'the hold stays');
+});
+
+test('a users array holding a malformed member keeps a held account queued and held', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file + '.fence', JSON.stringify(['u1']));
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  // The shape gate passes here -- users is an array -- but a member the loader could never look an
+  // id up on cannot show who is absent, and the backup a restart would fall back to still holds the account.
+  const dbFile = path.join(dir, 'db.json');
+  fs.writeFileSync(dbFile, JSON.stringify({ users: [null] }));
+  fs.writeFileSync(dbFile + '.bak', JSON.stringify({ users: [{ id: 'u1' }] }));
+  const sent = [];
+  const ob = createOutbox({
+    file,
+    deliver: async j => { sent.push(j.key); return { ok: true }; },
+    accountGone: uid => durableAccountGone(uid, { users: [] }, dbFile),
+  });
+  await ob.run();
+  assert.deepEqual(sent, [], 'nothing is delivered');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), ['u1'], 'the held payloads stay on disk');
+  assert.deepEqual(fenceOf(file), ['u1'], 'the hold stays');
+});
+
+test('a well-formed inventory that really lacks the account still finishes the deletion', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file + '.fence', JSON.stringify(['u1']));
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  const dbFile = path.join(dir, 'db.json');
+  fs.writeFileSync(dbFile, JSON.stringify({ users: [{ id: 'u2', name: 'Bo' }] }));
+  const sent = [];
+  const ob = createOutbox({
+    file,
+    deliver: async j => { sent.push(j.key); return { ok: true }; },
+    accountGone: uid => durableAccountGone(uid, { users: [] }, dbFile),
+  });
+  await ob.run();
+  assert.deepEqual(sent, [], 'the held job is dropped, not delivered');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs.map(j => j.uid), [], 'the queue is cleared');
+  assert.deepEqual(fenceOf(file), [], 'the hold is lifted');
 });
 
 test('a queue refusal is an answer the caller can read, not a server error', t => {

@@ -48,8 +48,21 @@ test('a missing, unreadable or wrong-shaped inventory proves nothing', t => {
     ['a number', '0'],
     ['a string', '"nope"'],
     ['something that is not JSON', '{not json'],
+    // A malformed member makes the whole inventory untrustworthy: it cannot show who is absent.
+    ['a users array holding null', JSON.stringify({ users: [null] })],
+    ['a users array holding an entry without an id', JSON.stringify({ users: [{}] })],
+    ['a users array holding a non-string id', JSON.stringify({ users: [{ id: 42 }] })],
+    ['a users array holding an empty id', JSON.stringify({ users: [{ id: '' }] })],
+    ['a users array holding an array', JSON.stringify({ users: [[]] })],
+    ['a users array with one good member and one malformed', JSON.stringify({ users: [{ id: 'u2' }, null] })],
   ]) {
     fs.writeFileSync(dbFile, text);
     assert.equal(durableAccountGone('u1', db, dbFile), false, `${what} proves nothing`);
   }
+
+  // A well-formed inventory is still the proof it was.
+  fs.writeFileSync(dbFile, JSON.stringify({ users: [{ id: 'u2', name: 'Ana' }] }));
+  assert.equal(durableAccountGone('u1', db, dbFile), true, 'a well-formed inventory still proves absence');
+  // Nor does a malformed in-memory list prove anything.
+  assert.equal(durableAccountGone('u1', { users: [null] }, dbFile), false, 'a malformed in-memory list proves nothing');
 });
