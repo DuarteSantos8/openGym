@@ -38,6 +38,9 @@ import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurement
 import { cleanRepHold } from '../../frontend/src/lib/rep-hold.ts'
 import { favIds } from '../../frontend/src/lib/favourites.js'
 import { mergedInto } from '../../frontend/src/lib/exercise-merge.js'
+import { exNoteFor, pinnedNoteFor } from '../../frontend/src/lib/history.ts'
+import { gymNoteText } from '../../frontend/src/lib/journal.js'
+import { gymsOf, activeGym } from '../../frontend/src/lib/gym-inventory.ts'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -70,6 +73,25 @@ const exerciseOf = (id, S) => customOf(id, S) || exOr(id)
 export function withCustomsIndexed(S, build) {
   registerCustom(Array.isArray(S.customEx) ? S.customEx : [])
   try { return build() } finally { registerCustom([]) }
+}
+
+// The notes the app shows on an exercise before it is trained (#2209), so an assistant planning a
+// session reads them too: "Always for this exercise" (S.exNotes), the last note pinned for next
+// time ("go a notch narrower", the newest one, as the app shows it), and the ones pinned "Only at"
+// a gym (S.gymNotes), each with its gym's name and whether it is the gym in use now. Keys only when
+// there is something to say. The note written on the day ("This session") is that workout's entry
+// `note` (entryView).
+export function exerciseNotesOf(S, exId) {
+  const standing = exNoteFor(S, exId)
+  const pinned = pinnedNoteFor(S, exId)
+  const here = activeGym(S)?.id
+  const atGyms = gymsOf(S).map(g => ({ g, note: gymNoteText(S, g.id, exId) })).filter(x => x.note)
+    .map(({ g, note }) => ({ gym: String(g.name || '').trim() || null, note, ...(g.id === here ? { current: true } : {}) }))
+  return {
+    ...(standing ? { standing_note: standing } : {}),
+    ...(pinned ? { next_time_note: { note: pinned.note, date: pinned.d } } : {}),
+    ...(atGyms.length ? { gym_notes: atGyms } : {}),
+  }
 }
 
 export function entryView(e, S, speedUnit = speedUnitOf(S)) {
@@ -311,7 +333,8 @@ export const getRoutine = {
           policy_override: cfg.prog || null,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
-          summary: exLine(cfg, S.unit || 'kg')
+          summary: exLine(cfg, S.unit || 'kg'),
+          ...exerciseNotesOf(S, cfg.id)
         }
       })
     }))
@@ -845,6 +868,8 @@ export const previewSession = {
           id: cfg.id,
           name: ex.n,
           mode,
+          // What the app shows on it before the first set (#2209).
+          ...exerciseNotesOf(S, cfg.id),
           policy: plan.policy,
           policy_name: policyName(plan.policy),
           planned: {
