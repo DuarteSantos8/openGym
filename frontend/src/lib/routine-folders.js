@@ -42,6 +42,16 @@ export function groupRoutines(routines) {
   return [{ folder: '', routines: loose }, ...groups.values()]
 }
 
+/**
+ * The routines as the add pickers show them (#1973: a day's sheet, Add to the rotation): Plan's
+ * sections (groupRoutines), the archive moved last, so the routines in use lead and last block's
+ * wait at the bottom. Empty sections are left out.
+ */
+export function pickerGroups(routines) {
+  const groups = groupRoutines(routines).filter(g => g.routines.length)
+  return [...groups.filter(g => !isArchive(g.folder)), ...groups.filter(g => isArchive(g.folder))]
+}
+
 /** Whether a folder is the archive, which starts folded. */
 export const isArchive = name => {
   const n = cleanFolder(name).toLowerCase()

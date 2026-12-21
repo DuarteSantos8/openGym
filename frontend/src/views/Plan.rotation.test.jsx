@@ -35,6 +35,8 @@ vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.jsx'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
+// The picker comes in sections, one per folder (#1973), the archive folded: every row, in order.
+const itemsOf = o => o.items || o.sections.flatMap(g => (g.more ? g.more.flatMap(x => x.items) : g.items))
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 
 const routines = [
@@ -182,13 +184,36 @@ describe('Plan — the loop', () => {
   it('adding offers a rest day and every routine, the ones in the loop already as a repeat (#536)', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     click(byLabel('Add routine to the rotation'))
-    const items = menuSheet.mock.calls[0][0].items
+    const items = itemsOf(menuSheet.mock.calls[0][0])
     expect(items.map(i => i.label)).toEqual(['Rest day', 'A', 'B', 'C'])
     expect(items[1].sub).toMatch(/adds it again/)
     expect(items[3].sub).toBeUndefined()
     act(() => items[3].onClick())
     expect(mocks.S.queue.ids).toEqual(['a', 'b', 'c'])
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'c'])
+  })
+
+  it('adding keeps the folders: a folder of two adds whole in one row, the archive folded last (#1973)', () => {
+    const foldered = [
+      { id: 'x', name: 'Old', folder: 'Archive', emoji: null, ex: [{ id: '0025' }] },
+      { ...routines[0] }, { ...routines[1], folder: 'Block 2' }, { ...routines[2], folder: 'Block 2' },
+    ]
+    mount({ routines: foldered, queue: live({ rotationId: 'r1' }), rotation: saved })
+    click(byLabel('Add routine to the rotation'))
+    const { sections } = menuSheet.mock.calls[0][0]
+    expect(sections.map(g => (g.more ? 'more:' + g.label : g.title || ''))).toEqual(['', '', 'Block 2', 'Archive'])
+    const block = sections[2].items
+    expect(block.map(i => i.label)).toEqual(['All of Block 2', 'B', 'C'])
+    expect(block[0].sub).toBe('B → C')
+    act(() => block[0].onClick())
+    expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'b', 'c'])
+  })
+
+  it('a lone archived routine keeps its Archive heading (#1973)', () => {
+    mount({ routines: [{ ...routines[0] }, { ...routines[1], folder: 'Archive' }], queue: live({ rotationId: 'r1' }), rotation: saved })
+    click(byLabel('Add routine to the rotation'))
+    const { sections } = menuSheet.mock.calls[0][0]
+    expect(sections.at(-1)).toMatchObject({ title: 'Archive', items: [{ label: 'B' }] })
   })
 
   it('Edit reveals the handles; moving one reorders without restarting the pass', () => {
@@ -230,7 +255,7 @@ describe('Plan — the loop', () => {
     expect(host.textContent).toContain('No rotation yet.')
     // swapping the only routine: add another one back in, same rotation id
     click(byLabel('Add routine to the rotation'))
-    act(() => menuSheet.mock.calls.at(-1)[0].items.find(i => i.label === 'B').onClick())
+    act(() => itemsOf(menuSheet.mock.calls.at(-1)[0]).find(i => i.label === 'B').onClick())
     expect(mocks.S.rotation).toMatchObject({ id: 'r1', sequence: ['b'] })
     expect(mocks.S.queue.ids).toEqual(['b'])
   })
@@ -238,7 +263,7 @@ describe('Plan — the loop', () => {
   it('a loop built here saves no name of its own, so it follows the language on screen', () => {
     mount({ scheduleMode: 'rotation' })
     click(byLabel('Add routine to the rotation'))
-    act(() => menuSheet.mock.calls.at(-1)[0].items.find(i => i.label === 'A').onClick())
+    act(() => itemsOf(menuSheet.mock.calls.at(-1)[0]).find(i => i.label === 'A').onClick())
     expect(mocks.S.rotation.sequence).toEqual(['a'])
     expect(mocks.S.rotation.label).toBe('')
     expect(mocks.S.queue.label).toBe('')
@@ -368,7 +393,7 @@ describe('Plan — Schedule extras', () => {
   it('one Plan menu holds share, print, import, the QR scanner, the starter plans and the programmes', () => {
     mount()
     click(byLabel('Plan options'))
-    const items = menuSheet.mock.calls.at(-1)[0].items.filter(Boolean)
+    const items = itemsOf(menuSheet.mock.calls.at(-1)[0]).filter(Boolean)
     expect(items.map(i => i.label)).toEqual(['Export plan file', 'Print / Save as PDF', 'Import a plan file', 'Scan a QR code', 'Load starter plan', 'Routine from a past workout', 'Programmes'])
     // #1010: off until there is a workout to start from.
     expect(items.find(i => i.label === 'Routine from a past workout').disabled).toBe(!(mocks.S.workouts || []).length)
@@ -381,7 +406,7 @@ describe('Plan — rest days and repeats in the loop (#536)', () => {
   it('a routine already in the loop goes in again, and the loop runs as segments', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     click(byLabel('Add routine to the rotation'))
-    act(() => menuSheet.mock.calls[0][0].items.find(i => i.label === 'A').onClick())
+    act(() => itemsOf(menuSheet.mock.calls[0][0]).find(i => i.label === 'A').onClick())
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'a'])
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
     remount()

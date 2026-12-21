@@ -33,7 +33,7 @@ import {
   chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.js'
-import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen, pickerGroups, isArchive } from '../lib/routine-folders.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
@@ -271,16 +271,25 @@ function Schedule({ S, update, nav, mode }) {
   const loopReorder = useListReorder(seq.length, (from, to) => setSeq(moved(seq, from, to)))
   const takeOut = at => takeOutOfLoop(at, setSeq, seq, seqLabel)
   const swipe = workoutControls(S).swipeSets && !external
-  // Any routine, also one already in the loop (A → B → C → B), and rest days (#536).
-  const addToSeq = () => menuSheet({
-    title: t('Add to the rotation'),
-    items: [
-      ...(seq.length ? [{ icon: 'moon', label: t('Rest day'), sub: t('A day off before the next one'), onClick: () => setSeq([...seq, REST]) }] : []),
-      ...S.routines.map(r => ({
-        icon: glyphOf(r.emoji), label: r.name, sub: seq.includes(r.id) ? t('Already in the loop: adds it again') : undefined, onClick: () => setSeq([...seq, r.id]),
-      })),
-    ],
-  })
+  // Any routine, also one already in the loop (A → B → C → B), and rest days (#536). Under their
+  // folders as Plan shows them (#1973, lib/routine-folders.js pickerGroups), a folder of two or more
+  // with one row that adds it whole, in its order: a block's A → B → C in one tap. The archive is
+  // folded into one row at the end, last block's routines out of the way.
+  const addToSeq = () => {
+    const row = r => ({ icon: glyphOf(r.emoji), label: r.name, sub: seq.includes(r.id) ? t('Already in the loop: adds it again') : undefined, onClick: () => setSeq([...seq, r.id]) })
+    const section = g => ({ title: g.folder || undefined, items: [
+      ...(g.folder && g.routines.length > 1 ? [{ icon: 'folder', label: t('All of {0}', g.folder), sub: g.routines.map(r => r.name).join(' → '), onClick: () => setSeq([...seq, ...g.routines.map(r => r.id)]) }] : []),
+      ...g.routines.map(row),
+    ] })
+    menuSheet({
+      title: t('Add to the rotation'),
+      sections: [
+        ...(seq.length ? [{ items: [{ icon: 'moon', label: t('Rest day'), sub: t('A day off before the next one'), onClick: () => setSeq([...seq, REST]) }] }] : []),
+        // A fold of one shows its row in place (MenuSheet), so a lone archived routine keeps its heading instead.
+        ...pickerGroups(S.routines).map(g => (isArchive(g.folder) && g.routines.length > 1 ? { more: [section(g)], label: g.folder } : section(g))),
+      ],
+    })
+  }
   // The only path from a coach-written queue into a managed one: behind a confirmation that says
   // what happens — the coach gives up control: this app owns the queue and refills it itself, and a
   // later week written by the coach's app simply replaces it (the whole queue object, token and all).
