@@ -183,3 +183,57 @@ test('short lift resets, then a full lift reveals sign-in', async ({ page, brows
   await ready(page)
   await touch?.detach()
 })
+
+test('the entry paints the first-rep screen before the app chunk arrives, and keeps one screen', async ({ page }) => {
+  const appChunk = /\/assets\/App-[^/]+\.js$/
+  let release
+  const hold = new Promise(resolve => { release = resolve })
+  await page.route(appChunk, async route => {
+    await hold
+    await route.continue()
+  })
+  const appRequested = page.waitForRequest(appChunk)
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  try {
+    await expect(page.locator('h1.rep-title')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('.first-rep')).toHaveCount(1)
+    await expect(guest(page)).toHaveCount(0)
+    await appRequested
+    const skipBtn = page.getByRole('button', { name: 'Skip to sign in' })
+    const skipped = await skipBtn.isVisible()
+    if (skipped) {
+      await skipBtn.click()
+      await state(page, 'AUTH_READY')
+    }
+    await expect(page.locator('.rep-auth svg')).toBeVisible()
+  } finally {
+    release()
+  }
+  await expect(guest(page)).toBeVisible({ timeout: 10_000 })
+  await expect(page.locator('.first-rep')).toHaveCount(1)
+  if (await page.locator('.first-rep').getAttribute('data-state') === 'AUTH_READY') {
+    await expect(page.locator('.rep-auth button:enabled').first()).toBeFocused()
+  }
+})
+
+test('a signed-in session with empty local storage leaves the first-rep screen for the app', async ({ page }) => {
+  await page.route('**/api/config', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ allow_guest: true, signed_in: true }),
+  }))
+  await page.route('**/api/me', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ user: { id: 'u-session-only', name: 'Session User' } }),
+  }))
+  await page.route('**/api/data', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ state: { ageBand: 'adult' }, rev: 1 }),
+  }))
+  await page.goto('/')
+  await expect(page.locator('.first-rep')).toHaveCount(0, { timeout: 12_000 })
+  await expect(page.locator('.iv-home')).toBeVisible({ timeout: 12_000 })
+})
+

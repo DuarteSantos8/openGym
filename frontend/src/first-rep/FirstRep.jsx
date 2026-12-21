@@ -1,17 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { animate, stagger } from 'motion/react'
-import { t } from '../lib/i18n.js'
+import { t, useLang } from '../lib/i18n.js'
 import { BrandMark } from '../components/BrandLogo.jsx'
+import { SEEN } from './entrance.js'
 import { liftConfig, normalizedLift, transition } from './lift.js'
 import './first-rep.css'
 
 const preference = 'iv_first_rep_seen'
 const reduced = '(prefers-reduced-motion: reduce)'
+const defaultScene = () => import('./scene.js')
 function initialState() {
   if (window.matchMedia?.(reduced).matches) return 'AUTH_READY'
   try {
     // A pre-existing local profile may have an expired session on this device.
-    if (localStorage.getItem(preference) === '1' || localStorage.getItem('gym_owner')) return 'AUTH_READY'
+    if (SEEN.some(key => localStorage.getItem(key) !== null)) return 'AUTH_READY'
   } catch { /* private browser */ }
   return 'IDLE'
 }
@@ -19,9 +21,14 @@ function remember() {
   try { localStorage.setItem(preference, '1') } catch { /* preference is optional */ }
 }
 
-export default function FirstRep({ children }) {
+export default function FirstRep({ children, onReady, loadScene = defaultScene }) {
+  useLang()
   const [state, setState] = useState(initialState)
   const current = useRef(state)
+  const readyRef = useRef(onReady)
+  readyRef.current = onReady
+  const sceneLoaderRef = useRef(loadScene)
+  sceneLoaderRef.current = loadScene
   const canvas = useRef(null)
   const panel = useRef(null)
   const meter = useRef(null)
@@ -72,6 +79,7 @@ export default function FirstRep({ children }) {
   }
 
   function activate() {
+    readyRef.current?.()
     if (pointer.current || !send('GRIP')) return
     send('MOVE')
     complete()
@@ -79,6 +87,7 @@ export default function FirstRep({ children }) {
 
   function grip(e) {
     if (e.button !== 0 || !e.isPrimary || pointer.current || !send('GRIP')) return
+    readyRef.current?.()
     const element = e.currentTarget
     const travel = Math.min(liftConfig.distance, element.closest('.rep-stage').clientHeight * 0.23)
     pointer.current = { id: e.pointerId, start: e.clientY, y: e.clientY, time: e.timeStamp, travel, element }
@@ -99,6 +108,7 @@ export default function FirstRep({ children }) {
   }
 
   function skip() {
+    readyRef.current?.()
     release()
     remember()
     focus.current = true
@@ -107,11 +117,12 @@ export default function FirstRep({ children }) {
   }
 
   useEffect(() => {
-    if (current.current === 'AUTH_READY') return
+    if (current.current === 'AUTH_READY') { readyRef.current?.(); return }
     let live = true
     const media = window.matchMedia(reduced)
     const fail = () => {
       if (!live) return
+      readyRef.current?.()
       release()
       scene.current?.dispose()
       scene.current = null
@@ -120,6 +131,7 @@ export default function FirstRep({ children }) {
     }
     const simplify = () => {
       if (!media.matches) return
+      readyRef.current?.()
       release()
       send('REDUCED_MOTION')
       scene.current?.dispose()
@@ -138,10 +150,11 @@ export default function FirstRep({ children }) {
     window.addEventListener('blur', blur)
     window.addEventListener('keydown', key)
     media.addEventListener?.('change', simplify)
-    import('./scene.js').then(({ createScene }) => {
+    sceneLoaderRef.current().then(({ createScene }) => {
       if (!live || !['IDLE', 'RESETTING', 'GRIPPED', 'LIFTING'].includes(current.current)) return
       scene.current = createScene(canvas.current, { fail, rest: () => send('REST') })
       setReady(true)
+      readyRef.current?.()
     }).catch(fail)
     return () => {
       live = false
