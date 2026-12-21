@@ -27,7 +27,7 @@ afterEach(() => { act(() => root.unmount()); host.remove() })
 
 const mountWith = (extra = {}) => {
   useStore.setState(s => {
-    const S = { ...s.S, routines: [{ id: 'r1', name: 'Push', ex: [] }], workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, modules: undefined, homeMuscleSets: false, ...extra }
+    const S = { ...s.S, routines: [{ id: 'r1', name: 'Push', ex: [] }], workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, modules: undefined, homeMuscleSets: false, checkIn: true, ...extra }
     if (!('locker' in extra)) delete S.locker
     return { S, user: null }
   })
