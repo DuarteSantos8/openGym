@@ -29,6 +29,7 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { activityDays, dayActivities } from '../lib/activities.js'
+import { distText } from '../components/ActivitySheet.jsx'
 import { recoveryDays } from '../lib/recovery-sessions.js'
 import { weighInAt } from '../lib/bodyweight.js'
 import WeightRate from '../components/WeightRate.jsx'
@@ -91,7 +92,7 @@ export default function Home() {
   const doneToday = (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
   // Nothing planned and nothing lifted, but a match or a run logged (#1942): not a rest day. The
   // row names it, done, and opens the day sheet as the rest day did, to add or change one.
-  const sportToday = !S.active && !doneToday && !routine ? dayActivities(S, todayISO(), t) : null
+  const sportToday = !S.active && !doneToday && !routine ? dayActivities(S, todayISO(), t, km => distText(S, km)) : null
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)

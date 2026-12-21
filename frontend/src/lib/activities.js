@@ -91,13 +91,14 @@ export function readActivity(entry) {
  * A day's activities as one line, for a day that is not a rest day just because no routine was
  * planned (#1942): Home's Today row, a heatmap tooltip. One activity reads as its own line
  * ("Football · 90 min"); several as their names and the minutes together ("Run + Climbing ·
- * 130 min"). `{ line, icon, min, n }`, or null for a day without one.
+ * 130 min"). `{ line, icon, min, n }`, or null for a day without one. `dist` formats a distance in
+ * the profile's unit (components/ActivitySheet.jsx distText), as activityLine takes it.
  */
-export function dayActivities(S, iso, tr = s => s) {
+export function dayActivities(S, iso, tr = s => s, dist) {
   const acts = activitiesOn(S, iso).reverse() // in the order they were done
   if (!acts.length) return null
   const min = acts.reduce((n, a) => n + (a.min || 0), 0)
-  const line = acts.length === 1 ? activityLine(acts[0], tr)
+  const line = acts.length === 1 ? activityLine(acts[0], tr, dist)
     : [[...new Set(acts.map(a => activityName(a, tr)))].join(' + '), tr('{0} min', min)].join(' · ')
   return { line, icon: SPORT_ICON[acts[0].sport] || SPORT_ICON.other, min, n: acts.length }
 }

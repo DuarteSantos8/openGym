@@ -6,6 +6,7 @@ import { tappable } from '../lib/use-sheet-keyboard.js'
 import { Segmented } from './ui.jsx'
 import { dayNoteOf, dayNoteLine } from '../lib/day-notes.js'
 import { activitiesOf, dayActivities } from '../lib/activities.js'
+import { distText } from './ActivitySheet.jsx'
 
 const normalizeMetric = value => value === 'vol' ? 'vol' : 'time'
 
@@ -58,7 +59,7 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
   // A day's tooltip: its workouts (time and volume), then its activities by name.
   const dayTitle = (a, key) => [
     ...(a.n ? [tn('{0} workout', '{0} workouts', a.n), t('{0} min', a.min - (a.act ? dayActivities(S, key, t).min : 0)), fmtVol(a.vol, S.unit)] : []),
-    ...(a.act ? [dayActivities(S, key, t).line] : []),
+    ...(a.act ? [dayActivities(S, key, t, km => distText(S, km)).line] : []),
   ].join(' · ')
 
   const today = new Date(); today.setHours(12, 0, 0, 0)

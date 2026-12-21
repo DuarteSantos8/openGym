@@ -42,6 +42,10 @@ describe('Home: today’s activity', () => {
     mountWith({ activities: football() })
     expect(todayTitle()).toBe('Football · 90 min (done)')
   })
+  it('a distance in the profile’s unit: miles on an lb profile', () => {
+    mountWith({ unit: 'lb', activities: { r: { d: todayISO(), sport: 'run', min: 40, km: 8.05, src: 'manual', _ts: 1 } } })
+    expect(todayTitle()).toBe('Run · 40 min · 5 mi (done)')
+  })
   it('a routine planned today is still what the row offers', () => {
     const wd = String(new Date().getDay())
     mountWith({ activities: football(), week: { [wd]: ['r1'] } })
