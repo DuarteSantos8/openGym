@@ -47,9 +47,15 @@ async function startLocal(apiDir) {
   child.stdout.on('data', d => { log += d })
   child.stderr.on('data', d => { log += d })
   const stop = async () => {
-    const exited = new Promise(resolve => child.once('exit', resolve))
-    child.kill()
-    await Promise.race([exited, new Promise(resolve => setTimeout(resolve, 5000))])
+    if (child.exitCode === null && child.signalCode === null) {
+      await new Promise(resolve => {
+        const done = () => { clearTimeout(timer); resolve() }
+        const timer = setTimeout(() => { child.off('exit', done); resolve() }, 5000)
+        timer.unref?.()
+        child.once('exit', done)
+        child.kill()
+      })
+    }
     fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
   let port
@@ -103,7 +109,6 @@ const bearer = async (token, p) => {
 // ---------------------------------------------------------------- checks
 const results = []
 const record = (name, ok, detail) => { results.push({ name, ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  (${detail})`) }
-const skip = (name, why) => { results.push({ name, ok: null }); console.log(`SKIP  ${name}  (${why})`) }
 const idOf = j => j?.user?.id ?? j?.id ?? j?.uid ?? null
 
 try {
@@ -132,13 +137,15 @@ try {
   record("B's state does not carry A's workout", b1.status === 200 && !b1.text.includes(marker), `GET /api/data as B -> ${b1.status}, marker ${b1.text.includes(marker) ? 'present' : 'absent'}`)
   record('A reads back its own workout', a1.status === 200 && a1.text.includes(marker), `GET /api/data as A -> ${a1.status}`)
 
-  // B writes while naming A's revision. Whatever the API answers, A's state must not change.
+  // B writes while naming A's revision. It must be refused with 409, and neither A nor B may change.
   const bw = await call(B, 'PUT', '/api/data', { body: { stamped: true, baseRev: saved.json?.rev, baseWid: saved.json?.wid, state: { unit: 'lb', routines: [], workouts: [{ id: 'probe-b', d: '2026-01-02', entries: [] }] } } })
   const a2 = await call(A, 'GET', '/api/data')
-  record("B's write cannot change A's state", a2.status === 200 && a2.text.includes(marker) && !a2.text.includes('probe-b') && a2.json?.rev === saved.json?.rev,
-    `B's PUT -> ${bw.status}; A's rev ${a2.json?.rev} (was ${saved.json?.rev})`)
+  const b2 = await call(B, 'GET', '/api/data')
+  record("B's write cannot change A's state",
+    bw.status === 409 && a2.status === 200 && a2.text.includes(marker) && !a2.text.includes('probe-b') && a2.json?.rev === saved.json?.rev && b2.status === 200 && !b2.text.includes('probe-b') && b2.json?.rev === b1.json?.rev,
+    `B's PUT -> ${bw.status}; A's rev ${a2.json?.rev} (was ${saved.json?.rev}); B's rev ${b2.json?.rev} (was ${b1.json?.rev})`)
 
-  // A's uploaded image, by its hash.
+  // A's uploaded image, by its hash (accepts 201 created or 200 idempotent).
   const png = Buffer.from(PNG_1X1, 'base64')
   const hash = createHash('sha256').update(png).digest('hex')
   const put = await localFetch('/api/media/' + hash, { method: 'PUT', headers: { Cookie: A, Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'image/png' }, body: png })
@@ -146,14 +153,15 @@ try {
   const other = await call(B, 'GET', '/api/media/' + hash)
   const unknown = await call(B, 'GET', '/api/media/' + 'f'.repeat(64))
   const anon = await call(null, 'GET', '/api/media/' + hash)
-  record("A's image is invisible to B", put.status === 201 && own.status === 200 && other.status === 404 && other.text === unknown.text && anon.status === 401,
+  record("A's image is invisible to B", (put.status === 201 || put.status === 200) && own.status === 200 && other.status === 404 && other.text === unknown.text && anon.status === 401,
     `PUT as A -> ${put.status}; GET as A -> ${own.status}; GET as B -> ${other.status}; GET signed out -> ${anon.status}`)
 
-  // A's activity file, when this instance takes uploads.
+  // A's activity file: the local API is spawned with ACTIVITY_UPLOADS=on, so a missing route is a failure.
   const address = await call(A, 'POST', '/api/inbox/address', { body: {} })
-  if (address.status === 404) skip("B cannot reach A's activity file", 'activity uploads are off on this instance')
-  else {
-    const uploadPath = new URL(address.json?.address?.url ?? 'http://invalid/').pathname
+  if (address.status !== 200 || !address.json?.address?.url) {
+    record("B cannot reach A's activity file", false, `POST /api/inbox/address -> ${address.status}`)
+  } else {
+    const uploadPath = new URL(address.json.address.url).pathname
     const gpx = `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><gpx version="1.1" creator="probe" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Probe</name><type>running</type><trkseg><trkpt lat="47.1" lon="8.5"><time>2026-01-01T07:00:00Z</time></trkpt></trkseg></trk></gpx>`
     const file = await localFetch(uploadPath, { method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body: gpx })
     const fileId = (await file.json().catch(() => ({}))).id
@@ -163,11 +171,13 @@ try {
       const listB = await call(B, 'GET', '/api/inbox')
       const readB = await call(B, 'GET', `/api/inbox/files/${fileId}`)
       const delB = await call(B, 'DELETE', `/api/inbox/files/${fileId}`)
-      const clearB = await call(B, 'POST', '/api/inbox/clear', { body: {} })
+      const clearB = listB.json?.files?.length === 0 ? await call(B, 'POST', '/api/inbox/clear', { body: {} }) : { status: 0, json: { removed: -1 } }
+      const listAAfter = await call(A, 'GET', '/api/inbox')
+      const aSurvived = listAAfter.status === 200 && Array.isArray(listAAfter.json?.files) && listAAfter.json.files.some(f => f.id === fileId)
+      const delA = await call(A, 'DELETE', `/api/inbox/files/${fileId}`)
       record("B cannot list, read, delete or clear A's activity file",
-        listA.json?.files?.length === 1 && listB.json?.files?.length === 0 && readB.status === 404 && delB.json?.removed === false && clearB.json?.removed === 0,
-        `A lists ${listA.json?.files?.length}; B lists ${listB.json?.files?.length}; B's read -> ${readB.status}; B's delete removed ${delB.json?.removed}; B's clear removed ${clearB.json?.removed}`)
-      await call(A, 'DELETE', `/api/inbox/files/${fileId}`) // A tidies up its own file
+        listA.json?.files?.length === 1 && listB.json?.files?.length === 0 && readB.status === 404 && delB.json?.removed === false && clearB.json?.removed === 0 && aSurvived && delA.json?.removed === true,
+        `A lists ${listA.json?.files?.length}; B lists ${listB.json?.files?.length}; B's read -> ${readB.status}; B's delete removed ${delB.json?.removed}; B's clear removed ${clearB.json?.removed}; A survived ${aSurvived}; A cleanup ${delA.json?.removed}`)
     }
   }
 
@@ -207,4 +217,4 @@ const failed = results.filter(r => r.ok === false).length
 const skipped = results.filter(r => r.ok === null).length
 const passed = results.length - failed - skipped
 console.log(`\n${passed} passed, ${failed} failed, ${skipped} skipped`)
-process.exit(failed ? 1 : 0)
+process.exit(failed || skipped ? 1 : 0)
