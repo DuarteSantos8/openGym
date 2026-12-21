@@ -42,6 +42,7 @@ export function wrappedSummary(S) {
     notify: S?.wrappedNotify !== false && S?.modules?.motivation !== false,
     phone,
     lang,
+    langAuto: S?.langAuto === true,
     years: [...years].sort((a, b) => b - a).slice(0, MAX_YEARS),
   };
 }

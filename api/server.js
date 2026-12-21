@@ -613,7 +613,7 @@ function nudgeTick(user, S, now) {
   console.log('nudge firing', user.id, rid);
   user.lastNudge = now.date;
   saveDb();
-  sendPush(user.id, nudgePush(S.lang, toneOf(S.reminder), routine, now.date));
+  sendLocalizedPush(user.id, lang => nudgePush(lang, toneOf(S.reminder), routine, now.date));
 }
 // What the tick needs to know before it reads a whole state: the reminder settings and whether
 // the Coach was agreed to, kept per user against the state file's mtime and size. The state cache
@@ -657,7 +657,7 @@ function checkinTick(user, sum) {
   console.log('checkin reminder firing', user.id, kind);
   user.lastCheckin = now.date;
   saveDb();
-  sendPush(user.id, checkinPush(S?.lang, kind));
+  sendLocalizedPush(user.id, lang => checkinPush(lang, kind));
 }
 // "Your year in openGym" (wrapped.js): once per user and year, on Dec 1 from 18:00 server time.
 // The year it went out for is written to db.json before the send, so a crash after it, a restart
@@ -667,7 +667,7 @@ function wrappedTick(user, sum, year) {
   console.log('wrapped push firing', user.id, year);
   user.wrappedPush = year;
   saveDb();
-  sendPush(user.id, wrappedPush(sum.wrapped.lang, year));
+  sendPush(user.id, sub => wrappedPush(notificationLanguage(sum.wrapped, sub), year));
 }
 setInterval(() => {
   // Server time, read through Date.now() so the tests' clock moves it too.
