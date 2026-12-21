@@ -390,7 +390,9 @@ name your DNS knows.
 - `data/integrations/outbox.json`: deliveries waiting or failed, and the ids of the last 45 days'
   deliveries so nothing is sent twice. Written before anything is sent, so a restart neither loses
   nor duplicates a delivery.
-- Both are in the documented backup archive. Without `data/secret` the encrypted parts cannot be
+- `data/integrations/outbox.json.fence`: the profiles whose deletion was refused because the queue
+  could not be read; their deliveries are held until the deletion is retried.
+- All three are in the documented backup archive. Without `data/secret` the encrypted parts cannot be
   read: replacing `data/secret` signs everyone out **and** turns every webhook to *Needs attention*;
   they have to be added again.
 - `data/inbox/<profile id>/`: files waiting at an upload address, `<sha256>.gpx|tcx|fit`, mode
@@ -400,8 +402,9 @@ name your DNS knows.
   activity log (`integration.connect`, `integration.disconnect`).
 - If the queue cannot be read when a profile is deleted, the deletion is reported incomplete and
   that profile's deliveries are held back, not sent, until the deletion is retried and succeeds.
-  The hold lives in the running server only, so a restart sends them again: retry the deletion
-  rather than rely on the hold.
+  The hold is kept in `data/integrations/outbox.json.fence`, so it survives a restart and a queue
+  restored from a backup. A delivery that was already on its way to the receiver when the profile
+  was deleted cannot be recalled.
 
 ### The API
 

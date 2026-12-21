@@ -558,35 +558,102 @@ test('dropping a profile fails when the persisted outbox was truncated, malforme
   assert.deepEqual(saved5.jobs.map(j => j.uid), ['u1', 'u4'], 'an account whose deletion was refused stays queued');
 });
 
+const fenceOf = file => JSON.parse(fs.readFileSync(file + '.fence', 'utf8'));
+const dueJob = (key, extra = {}) => ({ ...job(key, extra), attempts: 0, createdAt: 0, nextAt: 0 });
+
 test('a refused account drop holds that account\'s queued deliveries back until a retry removes them', async t => {
   const dir = tmp();
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'outbox.json');
   // One readable due job for u1, plus an entry the loader has to drop: the queue loads incompletely.
-  const due = { ...job('webhook:u1:c1:workout.finished:w1'), attempts: 0, createdAt: 0, nextAt: 0 };
-  const onDisk = JSON.stringify({ jobs: [due, { ...job('webhook:u1:c1:workout.finished:w2'), key: '' }], done: {}, failed: [] });
+  const onDisk = JSON.stringify({
+    jobs: [dueJob('webhook:u1:c1:workout.finished:w1'), { ...job('webhook:u1:c1:workout.finished:w2'), key: '' }],
+    done: {}, failed: [],
+  });
   fs.writeFileSync(file, onDisk);
   const sent = [];
   const ob = createOutbox({ file, deliver: async j => { sent.push(j.key); return { ok: true }; } });
 
   assert.throws(() => ob.dropUser('u1'), /outbox could not be loaded completely/);
+  assert.deepEqual(fenceOf(file), ['u1'], 'the refusal is recorded next to the queue');
 
   // The account asked to be deleted and its connection may still be on disk: nothing of it may
   // reach a receiver while the deletion is only reported incomplete.
   await ob.run();
+  await ob.run();
   assert.deepEqual(sent, [], 'nothing is delivered for an account whose deletion was refused');
-  assert.equal(fs.readFileSync(file, 'utf8'), onDisk, 'the refusal left the file alone');
+  assert.equal(fs.readFileSync(file, 'utf8'), onDisk, 'the refusal left the queue file alone');
+  assert.deepEqual(ob.snapshot().jobs.map(j => j.uid), ['u1'], 'the records stay queued for the retry');
 
   // An unrelated save retires the load failure; that must not lift the hold.
   ob.enqueue(job('webhook:u4:c4:workout.finished:other', { uid: 'u4', conn: 'c4' }));
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepEqual(saved.jobs.map(j => j.uid), ['u1', 'u4'], 'an account whose deletion was refused stays queued');
+  assert.deepEqual(fenceOf(file), ['u1'], 'an unrelated save does not lift the hold');
   await ob.run();
   assert.deepEqual(sent, ['webhook:u4:c4:workout.finished:other'], 'only the other account is delivered');
 
   // The retry succeeds: the records go, and the hold is lifted.
   assert.doesNotThrow(() => ob.dropUser('u1'));
   assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).jobs, [], 'the refused account\'s queue is gone');
+  assert.deepEqual(fenceOf(file), [], 'the hold is lifted once the removal is on disk');
   ob.enqueue(job('webhook:u1:c1:workout.finished:w3'));
   await ob.run();
   assert.deepEqual(sent, ['webhook:u4:c4:workout.finished:other', 'webhook:u1:c1:workout.finished:w3'],
     'a later job for that account is delivered again');
+});
+
+test('a delivery already in flight when the drop is refused still lands, and nothing queued behind it does', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({
+    jobs: [
+      dueJob('webhook:u1:c1:workout.finished:w1'),
+      { ...dueJob('webhook:u1:c1:workout.finished:w2'), nextAt: 1 },
+      { ...job('webhook:u1:c1:workout.finished:w3'), key: '' },
+    ],
+    done: {}, failed: [],
+  }));
+  const sent = [];
+  const entered = Promise.withResolvers();
+  const answer = Promise.withResolvers();
+  const ob = createOutbox({
+    file, concurrency: 1,
+    deliver: async j => { sent.push(j.key); entered.resolve(); return answer.promise; },
+  });
+
+  const pass = ob.run();
+  await entered.promise;                      // the first request is at the receiver
+  assert.throws(() => ob.dropUser('u1'), /outbox could not be loaded completely/);
+  answer.resolve({ ok: true });
+  await pass;
+
+  assert.deepEqual(sent, ['webhook:u1:c1:workout.finished:w1'], 'only the request already in flight lands');
+  await ob.run();
+  await ob.run();
+  assert.deepEqual(sent, ['webhook:u1:c1:workout.finished:w1'], 'the pass that was already under way sends nothing more');
+  assert.deepEqual(fenceOf(file), ['u1'], 'the hold is still recorded');
+  assert.ok(ob.snapshot().jobs.some(j => j.key === 'webhook:u1:c1:workout.finished:w2'),
+    'the record behind it is kept for the retry');
+});
+
+test('the delivery hold survives a restart, even when the queue file is replaced by a readable one', async t => {
+  const dir = tmp();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'outbox.json');
+  fs.writeFileSync(file, JSON.stringify({
+    jobs: [dueJob('webhook:u1:c1:workout.finished:w1'), { ...job('webhook:u1:c1:workout.finished:w2'), key: '' }],
+    done: {}, failed: [],
+  }));
+  const first = createOutbox({ file, deliver: async () => ({ ok: true }) });
+  assert.throws(() => first.dropUser('u1'), /outbox could not be loaded completely/);
+
+  // An operator restores a readable queue: without the recorded hold, u1 would be delivered again.
+  fs.writeFileSync(file, JSON.stringify({ jobs: [dueJob('webhook:u1:c1:workout.finished:w1')], done: {}, failed: [] }));
+  const sent = [];
+  const restarted = createOutbox({ file, deliver: async j => { sent.push(j.key); return { ok: true }; } });
+  await restarted.run();
+  assert.deepEqual(sent, [], 'the hold is read back from disk');
+  assert.deepEqual(fenceOf(file), ['u1']);
 });
