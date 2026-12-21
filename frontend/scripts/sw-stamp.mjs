@@ -42,9 +42,35 @@ export function lazyAssets(bundle) {
   return out.sort()
 }
 
-/** The worker with its build stamp and its list in place of the two placeholders. */
-export function stampSw(source, { stamp, lazy = [] }) {
+// The app and its store startup now load behind the small first-rep entry (IV07). They are still
+// required for an offline reopen, so their static JS and CSS closure is stamped separately and
+// fetched with the same strictness as index.html's own scripts.
+const BOOT_ROOT = /[\\/]src[\\/](?:App\.jsx|startup\.js)$/
+
+/** The chunks and styles App and startup statically need to boot offline, as './assets/…'. */
+export function bootAssets(bundle) {
+  const seen = new Set(), out = new Set()
+  const visit = file => {
+    if (!file || seen.has(file)) return
+    seen.add(file)
+    const item = bundle[file]
+    if (!item || item.type !== 'chunk') return
+    out.add('./' + file)
+    for (const css of item.viteMetadata?.importedCss || []) out.add('./' + css)
+    for (const dep of item.imports || []) visit(dep)
+  }
+  for (const [file, item] of Object.entries(bundle)) {
+    if (item.type !== 'chunk') continue
+    const ids = item.facadeModuleId ? [item.facadeModuleId] : (item.moduleIds?.length ? item.moduleIds : Object.keys(item.modules || {}))
+    if (ids.some(id => BOOT_ROOT.test(id))) visit(file)
+  }
+  return [...out].sort()
+}
+
+/** The worker with its build stamp and its lists in place of the placeholders. */
+export function stampSw(source, { stamp, lazy = [], boot = [] }) {
   return source
     .replace('__BUILD__', () => stamp)
     .replace("'__LAZY__'", () => JSON.stringify(JSON.stringify(lazy)))
+    .replace("'__BOOT__'", () => JSON.stringify(JSON.stringify(boot)))
 }

@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
+import { bootAssets, lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
 import { noMediapipeTelemetry } from './scripts/vite-no-mediapipe-telemetry.mjs'
 import { picturesFor } from './src/lib/exercise-pictures.js'
 
@@ -131,17 +131,17 @@ const umami = {
 // The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.mjs),
 // so it is there offline before the page has ever needed it.
 let outDir = fileURLToPath(new URL('./dist/', import.meta.url))
-let lazy = []
+let lazy = [], boot = []
 const swStamp = {
   name: 'opengym-sw-stamp',
   apply: 'build',
   configResolved(config) { outDir = resolve(config.root, config.build.outDir) },
-  generateBundle(_, bundle) { lazy = lazyAssets(bundle) },
+  generateBundle(_, bundle) { lazy = lazyAssets(bundle); boot = bootAssets(bundle) },
   closeBundle() {
     const html = join(outDir, 'index.html'), sw = join(outDir, 'sw.js')
     if (!existsSync(html) || !existsSync(sw)) return
     const stamp = createHash('sha256').update(readFileSync(html)).digest('hex').slice(0, 10)
-    writeFileSync(sw, stampSw(readFileSync(sw, 'utf8'), { stamp, lazy }))
+    writeFileSync(sw, stampSw(readFileSync(sw, 'utf8'), { stamp, lazy, boot }))
   }
 }
 
