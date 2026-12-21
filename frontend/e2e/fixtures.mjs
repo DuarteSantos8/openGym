@@ -63,8 +63,14 @@ export async function seedOnNextLoad(page, fn, arg) {
 
 /** Dismiss the first-run tour if it is showing. */
 export async function skipTour(page) {
-  const skip = page.getByRole('button', { name: 'Skip' })
-  if (await skip.first().isVisible({ timeout: 1500 }).catch(() => false)) await click(skip)
+  // The optional tour can disappear during navigation. Read visibility and click in
+  // one browser turn rather than waiting on a locator that vanished after isVisible().
+  await page.getByRole('button', { name: 'Skip' }).evaluateAll(elements => {
+    const el = elements[0]
+    if (!el) return
+    const { width, height } = el.getBoundingClientRect()
+    if (width > 0 && height > 0 && getComputedStyle(el).visibility === 'visible') el.click()
+  })
 }
 
 const today = () => {
