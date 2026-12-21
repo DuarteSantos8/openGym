@@ -5,12 +5,14 @@
 // on a card (the licence keeps those inside the app, NOTICE.md).
 
 import { inkIn } from './accent.js'
+import { cardSite } from './card-site.js'
 
 // 9:16 for Stories and Reels, 1:1 for a feed or a chat.
 export const FORMATS = { story: { width: 1080, height: 1920 }, square: { width: 1080, height: 1080 } }
 export const FORMAT_IDS = Object.keys(FORMATS)
 export const STYLE_IDS = ['dark', 'light']
-export const SITE = 'opengym.ch'
+// The address in the corner: this instance's, or opengym.ch (lib/card-site.js, #2087).
+export { DEFAULT_SITE as SITE } from './card-site.js'
 
 /**
  * The colours of a card, the app's own (index.css) in a fixed light or dark look, whatever the
@@ -143,7 +145,7 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
   ctx.font = `600 ${Math.round(size * 0.72)}px ${family}`
   ctx.fillStyle = colors.label2
   ctx.textAlign = 'right'
-  ctx.fillText(SITE, x + width, y)
+  ctx.fillText(cardSite(), x + width, y)
   ctx.textAlign = 'left'
 }
 
