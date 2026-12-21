@@ -337,6 +337,9 @@ test('a backup exports, and importing it restores the moment it was taken', asyn
   // The confirm sheet is history-backed: its close steps history back. Changing the hash before
   // it is gone lets that step land after the new route and return to Settings (seen on WebKit).
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  // The sheet takes back its history entry with history.go(-1) (Modals.jsx). Navigating before
+  // that lands lets the late back undo the navigation (WebKit), so wait for it first.
+  await expect.poll(() => page.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
   await openRoute(page, '/nutrition')
   await expect(waterCard(page)).toContainText('250 mL')
   await expect(waterCard(page)).not.toContainText('750 mL')
