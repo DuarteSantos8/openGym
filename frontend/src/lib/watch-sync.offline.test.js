@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, patchSetIn, ackedIds, markDiscarded, restLagSec, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
+import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, patchSetIn, ackedIds, markDiscarded, restLagSec, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { readWatchStatus } from './watch-settings.js'
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'android', 'wear', 'src', 'test', 'resources')

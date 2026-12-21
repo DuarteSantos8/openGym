@@ -142,3 +142,32 @@ test('registering clients and starting sign-ins without a session have a budget 
   const az = await fetch(api + '/api/oauth/authorize?client_id=ogc_x', { redirect: 'manual' });
   assert.equal(az.status, 429, 'the same budget');
 });
+
+test('approve keeps the pending request on 409 too-many so revoking a token lets the user retry', async t => {
+  const api = await start(t, { MCP: 'on' });
+  const cookie = { Cookie: `gymsid=${session('u1')}`, 'Sec-Fetch-Site': 'same-origin' };
+  const created = [];
+  for (let i = 0; i < 10; i++) {
+    const r = await (await fetch(api + '/api/tokens', {
+      method: 'POST', headers: { ...cookie, 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 't' + i, scopes: { workouts: 'view' }, days: 30 })
+    })).json();
+    created.push(r.id);
+  }
+  const reg = await (await fetch(api + '/api/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }) })).json();
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const az = await fetch(api + '/api/oauth/authorize?' + new URLSearchParams({ client_id: reg.client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback', response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 'cap', scope: 'workouts:view' }), { redirect: 'manual' });
+  const id = az.headers.get('location').split('/#/connect/')[1];
+
+  const full = await fetch(api + '/api/oauth/approve', { method: 'POST', headers: { ...cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id, scopes: { workouts: 'view' }, days: 30 }) });
+  assert.equal(full.status, 409);
+  assert.equal((await full.json()).code, 'too-many');
+
+  await fetch(api + '/api/tokens/revoke', { method: 'POST', headers: { ...cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id: created[0] }) });
+  const retry = await fetch(api + '/api/oauth/approve', { method: 'POST', headers: { ...cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id, scopes: { workouts: 'view' }, days: 30 }) });
+  assert.equal(retry.status, 200);
+  const code = new URL((await retry.json()).redirect).searchParams.get('code');
+  const tok = await fetch(api + '/api/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, client_id: reg.client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback' }) });
+  assert.equal(tok.status, 200);
+});

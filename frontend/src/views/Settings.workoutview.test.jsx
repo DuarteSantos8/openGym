@@ -63,7 +63,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="workout" />))
+const mount = (page = 'workout') => act(() => root.render(<Settings page={page} />))
 const segButton = label => [...host.querySelectorAll('.seg button')].find(b => b.textContent === label)
 
 describe('Settings — workout view', () => {
@@ -85,5 +85,14 @@ describe('Settings — workout view', () => {
     mount()
     expect(segButton('Cards').getAttribute('aria-pressed')).toBe('true')
     expect(segButton('Focus').getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('labels Focus and legacy layouts on the Settings root Workout row', () => {
+    for (const [value, label] of [['focus', 'Focus'], ['cards', 'Cards'], ['list', 'List'], ['compact', 'Compact'], ['grid', 'Cards']]) {
+      mocks.S.workoutView = value
+      mount(null)
+      const val = host.querySelector('[data-tour="settings-workout"] .lrow-v')?.textContent
+      expect(val).toBe('1:30 rest · ' + label)
+    }
   })
 })

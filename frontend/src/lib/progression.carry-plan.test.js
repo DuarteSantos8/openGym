@@ -1,8 +1,8 @@
 // QA66: a carry's plan line read "Plan: 2 × 20 m" for a 40 m carry. The plan stamped on the
 // session (plannedOf) now keeps the metres; an older stamp without them changes no plan.
 import { describe, it, expect } from 'vitest'
-import { plannedOf, planChanged } from './progression.js'
-import { setsRepsOf } from './history.js'
+import { plannedOf, planChanged } from './progression.ts'
+import { setsRepsOf } from './history.ts'
 
 describe('a carry\'s planned distance', () => {
   const carry = { id: '2133', mode: 'distance', sets: 2, m: 40, weight: 24 }

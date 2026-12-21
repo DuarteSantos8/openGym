@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, cannotDenyWrites } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -60,10 +60,9 @@ async function startServer(t) {
   return h;
 }
 const unwritable = h => fs.chmodSync(h.dataDir, 0o500);
-// Root writes through a 0500 directory, so the failure these tests need cannot be made as root
-// (the GitLab CI container runs as root); they are skipped there rather than failing for it.
-const asRoot = typeof process.getuid === 'function' && process.getuid() === 0;
-const skip = asRoot ? 'running as root: a 0500 directory is still writable' : false;
+// Root writes through a 0500 directory (the GitLab CI container runs as root), and Windows ignores
+// the mode, so the failure these tests need cannot be made there; they are skipped, not failed.
+const skip = cannotDenyWrites;
 const writable = h => fs.chmodSync(h.dataDir, 0o700);
 
 test('an unwritable ./data cannot take the process down through the rest timer nobody awaits', { skip }, async t => {

@@ -19,6 +19,12 @@ export const CHECKIN_COPY = {
     "photos": "প্রগ্রেস ফটোর দিন। একই জায়গা, একই আলো, একই গর্বিত মুখ।",
     "both": "চেক-ইন আর প্রগ্রেস ফটোর সময় হয়েছে। বড়জোর পাঁচ মিনিট।"
   },
+  "ca": {
+    "title": "Hora del registre diari",
+    "measure": "Toca fer el registre diari. Uns quants valors, dos minuts i a continuar el dia.",
+    "photos": "Dia de foto de progrés. Mateix lloc, mateixa llum i mateix somriure d'orgull.",
+    "both": "Toca fer el registre diari i la foto de progrés. Cinc minuts com a molt."
+  },
   "cs": {
     "title": "Čas na měření",
     "measure": "Čas na měření. Pár čísel, dvě minuty a jedeš dál.",
@@ -49,11 +55,23 @@ export const CHECKIN_COPY = {
     "photos": "روز عکس پیشرفت. همان جا، همان نور، همان چهره سربلند.",
     "both": "وقت اندازه‌گیری و عکس پیشرفت است. حداکثر پنج دقیقه."
   },
+  "fi": {
+    "title": "Tilannekatsauksen aika",
+    "measure": "Tilannekatsaus odottaa. Muutama luku, kaksi minuuttia, ja sitten päivä jatkuu.",
+    "photos": "Edistymiskuvapäivä. Sama paikka, sama valo, sama ylpeä ilme.",
+    "both": "Tilannekatsaus ja edistymiskuva odottavat. Enintään viisi minuuttia."
+  },
   "fr": {
     "title": "C’est l’heure du bilan",
     "measure": "Ton bilan t’attend. Quelques chiffres, deux minutes, et tu reprends ta journée.",
     "photos": "Jour de photo de progrès. Même endroit, même lumière, même air fier.",
     "both": "Bilan et photo de progrès à faire. Cinq minutes, max."
+  },
+  "he": {
+    "title": "זמן צ׳ק-אין",
+    "measure": "הגיע הזמן לצ׳ק-אין. כמה מספרים, שתי דקות, ואז ממשיכים ביום.",
+    "photos": "יום תמונת התקדמות. אותו מקום, אותה תאורה, אותו פרצוף גאה.",
+    "both": "הגיע הזמן לצ׳ק-אין ולתמונת התקדמות. חמש דקות, לכל היותר."
   },
   "hi": {
     "title": "चेक-इन का समय",
