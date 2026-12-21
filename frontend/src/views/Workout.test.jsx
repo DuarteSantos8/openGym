@@ -2587,7 +2587,8 @@ describe('workout view header menu', () => {
   }
 
   it('leads with Workout settings and the three things done mid-session, folds the rest under More, no Discard (#751), then a Layout sheet with the four layouts marked current', async () => {
-    await mount([exercise('plain-bench', [false])], 0, { active: { workoutView: 'list', routineIds: [] } })
+    // A set already logged: with nothing logged the ⋯ does offer Discard (#2070, Workout.discard-empty.test.jsx).
+    await mount([exercise('plain-bench', [true, false])], 0, { active: { workoutView: 'list', routineIds: [] } })
 
     const menu = await openMenu()
     // v1.4.4: four rows on show, the once-in-a-while ones in one More fold.
@@ -2595,8 +2596,8 @@ describe('workout view header menu', () => {
       ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Layout'], 'more',
     ])
     expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression'])
-    // No Discard here: it ended this menu as a red trash, right where the exercise ⋯ keeps
-    // Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
+    // No Discard here once a set is logged: it ended this menu as a red trash, right where the
+    // exercise ⋯ keeps Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
     expect(menuItemsOf(menu).map(it => it.label)).toEqual([
       'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
