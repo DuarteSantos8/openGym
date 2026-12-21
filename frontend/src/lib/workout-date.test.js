@@ -80,6 +80,12 @@ describe('retimeWorkout', () => {
 })
 
 describe('rebuildPrHistory', () => {
+  it('a session kept out of progression keeps no badge, and still raises the bar (#2138)', () => {
+    const out_ = w('out', '2026-01-05', '18:00', 60, [{ ...entry('bench', 100), noProg: true }], ['bench'])
+    const after = w('after', '2026-01-09', '18:00', 60, [entry('bench', 95)], ['bench'])
+    const out = rebuildPrHistory([out_, after], ['bench'], out_)
+    expect(out.map(x => x.prs)).toEqual([[], []])
+  })
   it('gives the moved session the badge when it is now the first to hit a weight', () => {
     // Logged heavy-first, so the 90 kg session never claimed a record.
     const heavy = w('heavy', '2026-01-05', '18:00', 60, [entry('bench', 100)], ['bench'])
