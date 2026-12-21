@@ -13,6 +13,8 @@ import { fmtRest } from '../lib/duration.js'
 import { exTitle, appendLog } from '../lib/coach.js'
 import { useCoachStatus, requestAdapt, resolvePending, jobErrorText, isDeclined } from '../lib/coach-api.js'
 import { adaptFor, markAdaptStale, applyAdapt, adaptLogEntry } from '../lib/coach-adapt.js'
+import { closeThenNav } from '../lib/nav.js'
+import { noteCoachEntry } from '../lib/coach-entry.ts'
 import Icon from './Icon.jsx'
 import { Button, Check, TextField } from './ui.jsx'
 import '../coach.css'
@@ -134,7 +136,12 @@ export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null
     } finally { setBusy(false) }
   }
 
-  if (mine) return <div className="workout-coach"><AdaptProposal p={mine} onDone={close} /></div>
+  // The conversation, for anything this sheet's one question doesn't cover.
+  const toChat = <div style={{ display: 'flex', justifyContent: 'center', marginTop: 8 }}>
+    <Button size="sm" variant="ghost" trailingIcon="chevronRight" data-coach-chat
+      onClick={() => { noteCoachEntry('/workout'); closeThenNav(close, '/coach') }}>{t('Coach')}</Button>
+  </div>
+  if (mine) return <div className="workout-coach"><AdaptProposal p={mine} onDone={close} />{toChat}</div>
   const name = entry ? exTitle(entry.id) : ''
   return <div className="workout-coach">
     <div className="pcard-eyebrow"><Icon name="sparkles" /> {t('Ask the Coach')}</div>
@@ -169,6 +176,7 @@ export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null
             <Button onClick={close}>{t('Cancel')}</Button>
           </div>
         </>}
+    {toChat}
   </div>
 }
 

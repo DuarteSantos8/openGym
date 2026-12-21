@@ -995,6 +995,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <div className="row" style={{ gap: 2, flex: 'none' }}>
         {entry.note && <button className="iconbtn" aria-label={inEx(t('Note'))} title={t('Note')} style={{ color: 'var(--acc-ink)' }}
           onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="note" /></button>}
+        {/* One tap to the Coach for this exercise; the same door as the ⋯ menu's Ask the Coach. */}
+        {onAskCoach && <Button size="xs" variant="tinted" icon="sparkles" data-coach-exercise aria-label={inEx(t('Ask the Coach'))} title={t('Ask the Coach')} onClick={onAskCoach}>{t('Coach')}</Button>}
         <button className="iconbtn" aria-label={inEx(t('More'))} title={t('More')} onClick={openMore}><Icon name="more" /></button>
       </div>
     </div>

@@ -64,7 +64,11 @@ export default function CoachChat() {
   // Before the status poll: it only runs where there is a Coach to ask (see useCoachStatus).
   const gate = useCoachGate()
   const { job, pending, cap, loading, lastError, last, refresh, maxMessageLen } = useCoachStatus(gate.ok)
-  const [text, setText] = useState('')
+  // Who opened the chat (lib/coach-entry.ts): where back leads, and a message already begun.
+  const coachEntry = useUI(s => s.coachEntry)
+  const [entry] = useState(coachEntry)
+  const back = entry?.from || '/plan'
+  const [text, setText] = useState(entry?.draft || '')
   // The message box opened into a tall editor (components/ChatInput.jsx); closed again on send.
   const [expanded, setExpanded] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -148,6 +152,8 @@ export default function CoachChat() {
   // Automatic reviews agreed for a provider or host the server no longer uses are paused there
   // until this asks again (lib/coach-api.js recheckCadence).
   useEffect(() => { if (ready) recheckCadence().catch(() => {}) }, [ready])
+  // Used once. Kept until the chat can show, so it survives a detour through the intake.
+  useEffect(() => { if (ready && entry) useUI.setState?.({ coachEntry: null }) }, [ready])
 
   useEffect(() => { if (typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ block: 'end' }) }, [S.coach?.chat?.length, !!job, !!pending])
 
@@ -250,7 +256,7 @@ export default function CoachChat() {
 
   return <div className="narrow chat">
     <div className="chat-hdr">
-      <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
+      <button className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
       <div className="chat-av"><Icon name="sparkles" /></div>
       <div className="grow">
         <h1>{t('Coach')}</h1>

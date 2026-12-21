@@ -308,6 +308,7 @@ function endTone(enabled, kind, at = 0) {
 }
 
 export const useUI = create((set, get) => ({
+  coachEntry: null,    // { from, draft }: how the Coach chat was opened (lib/coach-entry.ts)
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
   toastMsg: '',
   toastAction: null,   // { label, run, id } while the toast offers an action (Undo)
