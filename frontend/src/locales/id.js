@@ -1,5 +1,10 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: your locker number on the check-in card (#1096) ---
+  "Locker number": "Nomor loker",
+  "Locker": "Loker",
+  "Locker {0}": "Loker {0}",
+  "Clear locker number": "Hapus nomor loker",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Dibuat oleh seseorang dari komunitas, bukan pelatih. Berlatihlah sesuai batas kemampuanmu.",
   // --- Home: change today's plan in rotation mode (#1974) ---

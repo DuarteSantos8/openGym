@@ -1,5 +1,10 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Home: your locker number on the check-in card (#1096) ---
+  "Locker number": "ロッカー番号",
+  "Locker": "ロッカー",
+  "Locker {0}": "ロッカー {0}",
+  "Clear locker number": "ロッカー番号を消去",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---
