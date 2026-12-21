@@ -145,7 +145,7 @@ describe('the Coach around an edge swipe back', () => {
     vi.useFakeTimers()
 
     send({ path: '/workout' })
-    expect(under()?.querySelector('.whdr')).not.toBeNull()
+    expect(under()?.querySelector('.whdr')).toBeTruthy()
     await later()
     expect(useUI.getState().countIn).toMatchObject({ away: true })
     expect(useUI.getState().work).toBeNull()
@@ -169,13 +169,13 @@ describe('the Coach around an edge swipe back', () => {
     act(() => useUI.getState().noteCoachEntry('/plan', 'half a question'))
 
     send({ path: '/coach' })
-    await vi.waitFor(() => expect(under()?.querySelector('textarea')).not.toBeNull())
+    await vi.waitFor(() => expect(under()?.querySelector('textarea')).toBeTruthy())
     expect(useUI.getState().coachEntry).toEqual({ from: '/plan', draft: 'half a question' })
     swipeAway()
     expect(useUI.getState().coachEntry).toEqual({ from: '/plan', draft: 'half a question' })
 
     send({ path: '/coach' })
-    await vi.waitFor(() => expect(under()?.querySelector('textarea')).not.toBeNull())
+    await vi.waitFor(() => expect(under()?.querySelector('textarea')).toBeTruthy())
     const box = under().querySelector('textarea')
     await land('/coach')
     expect(document.querySelector('#app > .page textarea')).toBe(box)
