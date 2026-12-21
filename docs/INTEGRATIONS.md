@@ -391,8 +391,14 @@ name your DNS knows.
   deliveries so nothing is sent twice. Written before anything is sent, so a restart neither loses
   nor duplicates a delivery. A file whose `done` or `failed` has the wrong shape keeps the
   deliveries that can be read, and the next save writes them back.
-- `data/integrations/outbox.json.fence`: the profiles whose deletion was refused because the queue
-  could not be read; their deliveries are held until the deletion is retried.
+- `data/integrations/outbox.json.fence`: the profiles whose deletion is not complete, because the
+  queue could not be read or because the removal could not be saved; their deliveries are held
+  until the deletion is retried and the removal is on disk. Written before the removal is
+  attempted, so a save that fails leaves the account held after a restart; if the file cannot be
+  written, nothing is removed. A file that is there but cannot be read, or does not hold a JSON
+  array of ids, proves nothing about which deletions are incomplete: every delivery is held and no
+  deletion is attempted until an operator restores a valid array (`[]` when none is held) and the
+  API starts again. An unreadable file is never written over.
 - All three are in the documented backup archive. Without `data/secret` the encrypted parts cannot be
   read: replacing `data/secret` signs everyone out **and** turns every webhook to *Needs attention*;
   they have to be added again.
@@ -401,12 +407,15 @@ name your DNS knows.
   folder.
 - Deleting a profile deletes its file and its queue. Adding and removing a webhook is in the admin
   activity log (`integration.connect`, `integration.disconnect`).
-- If the queue cannot be read when a profile is deleted, the deletion is reported incomplete and
-  that profile's deliveries are held back, not sent, until the deletion is retried and succeeds.
-  The hold is kept in `data/integrations/outbox.json.fence`, so it survives a restart and a queue
-  restored from a backup. If that file cannot be written, the answer says so and the next save of
-  the queue writes it. A delivery that was already on its way to the receiver when the profile was
-  deleted cannot be recalled.
+- If the queue cannot be read when a profile is deleted, or the removal cannot be saved, the
+  deletion is reported incomplete and that profile's deliveries are held back, not sent, until the
+  deletion is retried and succeeds. The hold is kept in `data/integrations/outbox.json.fence`, so it
+  survives a restart and a queue restored from a backup. If that file cannot be written, the answer
+  says so, nothing is removed, and the next save of the queue writes it. A delivery that was already
+  on its way to the receiver when the profile was deleted cannot be recalled.
+- While `data/integrations/outbox.json.fence` cannot be read, the outbox sends nothing and removes
+  nothing: which profiles are still waiting for a completed deletion is unknown. Restore the file
+  (a JSON array of the held profile ids, or `[]`) and restart the API to resume.
 
 ### The API
 

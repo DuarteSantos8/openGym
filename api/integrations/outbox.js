@@ -74,11 +74,20 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   // does not lift it, because that save does not finish the refused deletion.
   const fenceFile = file + '.fence';
   const refusedDrops = new Set();
+  // A fence that is there but cannot be read, or does not list account ids, proves nothing about
+  // which deletions are still incomplete. Until an operator restores a valid list (a JSON array
+  // of ids, [] when none is held) and the process starts again, nothing is delivered and nothing
+  // is removed, and the file itself is never rewritten here: what went wrong stays to be read.
+  let fenceError = null;
   try {
     const f = JSON.parse(fs.readFileSync(fenceFile, 'utf8'));
-    if (Array.isArray(f)) for (const uid of f) if (okKey(uid)) refusedDrops.add(uid);
+    if (!Array.isArray(f) || f.some(uid => !okKey(uid))) throw new Error('malformed deletion fence');
+    for (const uid of f) refusedDrops.add(uid);
   } catch (e) {
-    if (e.code !== 'ENOENT') console.error('integrations: outbox deletion fence unreadable', e.message);
+    if (e.code !== 'ENOENT') {
+      fenceError = e;
+      console.error('integrations: outbox deletion fence unreadable, holding every delivery', e.message);
+    }
   }
   try {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -124,8 +133,9 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   const pendingDrops = new Set();
   let fenceDirty = false;
   function saveFence() {
-    try { atomicWrite(fenceFile, JSON.stringify([...refusedDrops]), 0o600); fenceDirty = false; }
-    catch (e) { fenceDirty = true; console.error('integrations: could not save the outbox deletion fence', e.message); }
+    if (fenceError) return false; // The unreadable file is the evidence: never write over it.
+    try { atomicWrite(fenceFile, JSON.stringify([...refusedDrops]), 0o600); fenceDirty = false; return true; }
+    catch (e) { fenceDirty = true; console.error('integrations: could not save the outbox deletion fence', e.message); return false; }
   }
   function save() {
     prune();
@@ -161,6 +171,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   }
 
   async function runOne(j) {
+    if (fenceError) return; // Which deletions are incomplete cannot be known: nothing is sent.
     if (!st.jobs.includes(j)) return; // Can be deleted while an earlier batch is in flight.
     if (refusedDrops.has(j.uid)) return; // A pass that began before the refusal must not send either.
     // Rate limits first: no token is a wait, not a failure.
@@ -196,7 +207,7 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
 
   /** Send what is due. One pass at a time; resolves when the pass is over. */
   async function run() {
-    if (running) return;
+    if (running || fenceError) return;
     running = true;
     try {
       const due = st.jobs.filter(j => !j.running && j.nextAt <= now() && !refusedDrops.has(j.uid)).sort((a, b) => a.nextAt - b.nextAt);
@@ -222,6 +233,10 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       return back.length;
     },
     dropConnection(uid, conn) {
+      if (fenceError) {
+        throw new Error('outbox deletion fence unreadable: ' + fenceError.message
+          + '; restore a JSON array of the held account ids (or []) at ' + fenceFile + ' and restart');
+      }
       const n = st.jobs.length + st.failed.length;
       st.jobs = st.jobs.filter(j => !(j.uid === uid && j.conn === conn));
       st.failed = st.failed.filter(j => !(j.uid === uid && j.conn === conn));
@@ -232,6 +247,11 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       // Mark first, before any throw, so a delivery pass that is already under way is refused too.
       const fresh = !refusedDrops.has(uid);
       refusedDrops.add(uid);
+      if (fenceError) {
+        throw new Error('outbox deletion fence unreadable: ' + fenceError.message
+          + '; restore a JSON array of the held account ids (or []) at ' + fenceFile
+          + ' and restart before deleting an account');
+      }
       // Refuse before touching memory: while the queue could not be loaded, a removal made here
       // would be carried to disk by the next unrelated save and finish a deletion reported
       // incomplete. That account's deliveries are held instead, until a retry can remove them.
@@ -243,13 +263,23 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
       const jobs = st.jobs.filter(j => j.uid !== uid);
       const failed = st.failed.filter(j => j.uid !== uid);
       const done = Object.keys(st.done).filter(k => k.includes(':' + uid + ':'));
-      if (jobs.length !== st.jobs.length || failed.length !== st.failed.length || done.length) {
+      if (jobs.length !== st.jobs.length || failed.length !== st.failed.length || done.length || pendingDrops.has(uid)) {
+        // The hold goes to disk before the removal is attempted: a save that then fails leaves the
+        // account held after a restart, not delivered. A hold that cannot be written stops the
+        // removal here, so nothing is taken away that a restart could not account for.
+        if ((fresh || fenceDirty) && !saveFence()) {
+          throw new Error('the delivery hold could not be saved; nothing was removed');
+        }
         st.jobs = jobs;
         st.failed = failed;
         for (const k of done) delete st.done[k];
         pendingDrops.add(uid);
+        try { save(); }
+        catch (e) {
+          if (fenceDirty) e.message += '; the delivery hold could not be saved';
+          throw e;
+        }
       }
-      if (pendingDrops.has(uid)) save();
       // The removal is on disk now, or there was nothing to remove: the hold has done its work.
       // A save that threw leaves the hold in place, because the removal is not on disk.
       if (refusedDrops.delete(uid)) saveFence();
