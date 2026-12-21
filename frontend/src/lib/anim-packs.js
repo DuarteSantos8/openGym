@@ -154,9 +154,11 @@ async function pruneUnused(keepId) {
 }
 
 let progressHooked = false
+let desiredPack = null
 const downloads = new Map()
 /** Downloads a pack; resolves to 'ready' or the code it stopped with. One at a time per pack. */
 export function download(id) {
+  desiredPack = id
   if (downloads.has(id)) return downloads.get(id)
   const run = (async () => {
     const p = await packsPlugin()
@@ -173,6 +175,10 @@ export function download(id) {
       await p.Packs.download({ packId: id, wifiOnly: state.prefs.wifiOnly, probe: probeFor(id) })
       await readPack(p, id)
       if (state.packs[id]?.state === 'ready') {
+        if (desiredPack !== id) {
+          await remove(id)
+          return 'cancelled'
+        }
         await pruneUnused(id)
         return 'ready'
       }
@@ -204,6 +210,7 @@ export function ensureWanted(figure, device = deviceInfo()) {
   if (!state.available) return null
   const id = targetPack(state.prefs.choice, figure, device)
   if (!id) {
+    desiredPack = null
     pruneUnused(null)
     return null
   }
@@ -212,10 +219,14 @@ export function ensureWanted(figure, device = deviceInfo()) {
   if (needsConsent(state) && state.prefs.offer !== 'accepted' && !Object.values(state.packs).some(p => p.state === 'ready')) return null
   const st = state.packs[id]?.state
   if (st === 'ready') {
+    desiredPack = id
     pruneUnused(id)
     return null
   }
-  if (st === 'downloading') return null
+  if (st === 'downloading') {
+    desiredPack = id
+    return null
+  }
   return download(id)
 }
 
@@ -289,6 +300,6 @@ function defaultLoadImage(src) {
 }
 
 export function _resetAnimPacks(next = {}) {
-  pluginP = null; progressHooked = false; downloads.clear()
+  pluginP = null; progressHooked = false; desiredPack = null; downloads.clear()
   state = { available: false, testflight: false, offered: null, checked: false, packs: {}, prefs: readPrefs(), ...next }
 }

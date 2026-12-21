@@ -77,7 +77,7 @@ export function AnimOfferSheet({ id, channel = 'play', close }) {
   const setFig = f => { setFigState(f); update(s => { s.exFigure = f }) }
   const px = parsePackId(id)?.px
   const activeId = px ? packId(px, fig) : id
-  const bytes = downloadBytes(activeId) || downloadBytes(id)
+  const bytes = downloadBytes(activeId)
   const appStore = channel === 'appstore'
   const yes = () => { writePrefs({ offer: 'accepted' }); download(activeId); close() }
   const later = () => { writePrefs({ offer: 'later' }); close() }
@@ -183,6 +183,10 @@ export function AnimationQualitySheet({ close }) {
   const { choice, wifiOnly } = packs.prefs
   // A pick here is a yes to downloading on a store build too (anim-packs.js needsConsent).
   const pick = c => { writePrefs({ choice: c, offer: 'accepted' }); ensureWanted(figure) }
+  const removePack = id => {
+    if (targetPack(choice, figure, deviceInfo(), packs) === id) writePrefs({ choice: 'builtin' })
+    return remove(id)
+  }
   const retry = id => () => download(id)
   const qualities = packs.available ? offeredQualities(figure, packs) : []
   const ready = Object.entries(packs.packs).filter(([, p]) => p.state === 'ready')
@@ -211,7 +215,7 @@ export function AnimationQualitySheet({ close }) {
               <span className="anim-setup-title">{t('{0} px', px) + ' · ' + (fig === 'female' ? t('Female') : t('Male'))}</span>
               <span className="small muted anim-setup-size">{p.bytes > 0 ? sizeText(p.bytes) : '…'}</span>
             </div>
-            <Button size="sm" variant="danger" onClick={() => remove(id)}>{t('Remove')}</Button>
+            <Button size="sm" variant="danger" onClick={() => removePack(id)}>{t('Remove')}</Button>
           </div>
         })}
         <p className="small dim anim-setup-note">{t('Switching quality or figure automatically removes unused packs.')}</p>

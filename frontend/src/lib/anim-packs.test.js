@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 /* The animation packs on this device (lib/anim-packs.js): the per-device choice, the bridge to
    the native AnimationPacks plugin and the download a choice or a figure starts. The plugin is a
    stand-in shaped like Capacitor's: a Proxy whose `then` is a native call that never answers (#42). */
-const mocks = vi.hoisted(() => ({ MOBILE: true, available: true, ready: new Set(), calls: [], listeners: {}, downloadFails: null, base: false, info: {}, testflight: false }))
+const mocks = vi.hoisted(() => ({ MOBILE: true, available: true, ready: new Set(), calls: [], listeners: {}, downloadFails: null, downloadHook: null, base: false, info: {}, testflight: false }))
 vi.mock('./mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('@capacitor/core', () => {
   const impl = {
@@ -15,6 +15,7 @@ vi.mock('@capacitor/core', () => {
     localPath: async ({ packId }) => ({ path: '/var/packs/' + packId }),
     download: async ({ packId, wifiOnly, probe }) => {
       mocks.calls.push(['download', packId, wifiOnly, probe])
+      if (mocks.downloadHook) await mocks.downloadHook(packId)
       mocks.listeners.progress?.({ packId, fraction: 0.5 })
       if (mocks.downloadFails) throw Object.assign(new Error(mocks.downloadFails), { code: mocks.downloadFails })
       mocks.ready.add(packId)
@@ -37,7 +38,7 @@ import * as packs from './anim-packs.js'
 const phone = { shortSide: 390 }
 beforeEach(() => {
   localStorage.clear()
-  mocks.MOBILE = true; mocks.available = true; mocks.ready = new Set(); mocks.calls = []; mocks.listeners = {}; mocks.downloadFails = null; mocks.base = false; mocks.info = {}; mocks.testflight = false; mocks.offered = null
+  mocks.MOBILE = true; mocks.available = true; mocks.ready = new Set(); mocks.calls = []; mocks.listeners = {}; mocks.downloadFails = null; mocks.downloadHook = null; mocks.base = false; mocks.info = {}; mocks.testflight = false; mocks.offered = null
   packs._resetAnimPacks()
 })
 
@@ -127,6 +128,20 @@ describe('downloads', () => {
       expect(mocks.calls.filter(c => c[0] === 'remove')).toEqual([])
       expect(packs.getState().packs['anim-360-male'].state).toBe('ready')
     }
+  })
+  it('a stale download finishing after a newer pack keeps the newer pack and removes itself', async () => {
+    let releaseStale
+    mocks.downloadHook = packId => packId === 'anim-720-male' ? new Promise(r => { releaseStale = r }) : null
+    await packs.refresh()
+    packs.writePrefs({ choice: 720, offer: 'accepted' })
+    const stale = packs.ensureWanted('male', phone)
+    packs.writePrefs({ choice: 360 })
+    expect(await packs.ensureWanted('male', phone)).toBe('ready')
+    releaseStale()
+    expect(await stale).toBe('cancelled')
+    expect(packs.getState().packs['anim-360-male'].state).toBe('ready')
+    expect(packs.getState().packs['anim-720-male'].state).toBe('none')
+    expect(mocks.calls.filter(c => c[0] === 'remove')).toEqual([['remove', 'anim-720-male']])
   })
   it('still only and built in download nothing', async () => {
     await packs.refresh()
