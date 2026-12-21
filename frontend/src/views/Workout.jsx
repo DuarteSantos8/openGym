@@ -2488,7 +2488,11 @@ function ActiveWorkout() {
     const committed = useStore.getState().S.active
     const didSave = savedOnDevice && checked && committed && committed.id === A.id &&
       committed.entries[idx]?.id === A.entries[idx].id && committed.entries[idx]?.sets[i]?.done
-    setSavedSet(didSave ? ++saveSequence.current : null)
+    // A set that does not save clears the check; a tick that would store the same value again is
+    // not asked to: that update costs a render for nothing, and a redundant one leaves the card's
+    // scroll effect unflushed in tests that drive their renders by hand.
+    const nextSaved = didSave ? ++saveSequence.current : null
+    if (nextSaved !== savedSet) setSavedSet(nextSaved)
     // The next tick invalidates this set's Undo, including when it opens
     // the completion dialog. Never clear another feature's newer notice.
     if (lastSetUndo.current != null && useUI.getState().toastAction?.id === lastSetUndo.current) useUI.getState().dismissToast()
