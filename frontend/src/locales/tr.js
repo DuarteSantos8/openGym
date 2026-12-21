@@ -4790,6 +4790,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "Egzersizlerin {1} px yerine {0} px hareket edebilir, bu ekranda jilet gibi.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Google Play’den Wi-Fi ile yaklaşık {0} tek seferlik indirme. Bu telefonda kalır.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Google Play’den Wi-Fi ile tek seferlik indirme. Bu telefonda kalır.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "App Store’dan Wi-Fi ile yaklaşık {0} tek seferlik indirme. Bu telefonda kalır.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "App Store’dan Wi-Fi ile tek seferlik indirme. Bu telefonda kalır.",
   "Download": "İndir",
   "Changed your mind? Settings has it, any time.": "Fikrin mi de\u011fi\u015fti? Ayarlar\u2019da, istedi\u011fin zaman.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "Burada bu e-postayı kullanan bir profil zaten var. O profile başka bir yolla gir, sonra Ayarlar'dan {0} bağla.",

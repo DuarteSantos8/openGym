@@ -4756,6 +4756,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "حرکت‌هایت می‌توانند به‌جای {1} px با {0} px نمایش داده شوند، واضح روی این صفحه.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "یک دانلود یک‌باره حدود {0} از Google Play با Wi-Fi. روی همین گوشی می‌ماند.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "یک دانلود یک‌باره از Google Play با Wi-Fi. روی همین گوشی می‌ماند.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "یک دانلود یک‌باره حدود {0} از App Store با Wi-Fi. روی همین گوشی می‌ماند.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "یک دانلود یک‌باره از App Store با Wi-Fi. روی همین گوشی می‌ماند.",
   "Download": "دانلود",
   "Changed your mind? Settings has it, any time.": "\u0646\u0638\u0631\u062a \u0639\u0648\u0636 \u0634\u062f\u061f \u0647\u0631 \u0648\u0642\u062a \u062e\u0648\u0627\u0633\u062a\u06cc \u062f\u0631 \u062a\u0646\u0638\u06cc\u0645\u0627\u062a \u0647\u0633\u062a.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "یک نمایه در اینجا همین ایمیل را دارد. با روش دیگری وارد آن شوید و سپس {0} را در تنظیمات پیوند دهید.",

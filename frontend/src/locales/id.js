@@ -4755,6 +4755,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "Latihanmu bisa bergerak di {0} px, bukan {1} px, tajam di layar ini.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Unduhan sekali saja sekitar {0} dari Google Play, lewat Wi-Fi. Tetap di ponsel ini.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Unduhan sekali saja dari Google Play, lewat Wi-Fi. Tetap di ponsel ini.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "Unduhan sekali saja sekitar {0} dari App Store, lewat Wi-Fi. Tetap di ponsel ini.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "Unduhan sekali saja dari App Store, lewat Wi-Fi. Tetap di ponsel ini.",
   "Download": "Unduh",
   "Changed your mind? Settings has it, any time.": "Berubah pikiran? Ada di Pengaturan, kapan saja.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "Sudah ada profil di sini dengan email itu. Masuk ke profil itu dengan cara lain, lalu tautkan {0} di Pengaturan.",

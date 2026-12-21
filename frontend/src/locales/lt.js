@@ -4786,6 +4786,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "Jūsų pratimai gali judėti {0} px vietoj {1} px, ryškiai šiame ekrane.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Vienkartinis maždaug {0} atsisiuntimas iš Google Play per Wi-Fi. Jis lieka šiame telefone.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Vienkartinis atsisiuntimas iš Google Play per Wi-Fi. Jis lieka šiame telefone.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "Vienkartinis maždaug {0} atsisiuntimas iš App Store per Wi-Fi. Jis lieka šiame telefone.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "Vienkartinis atsisiuntimas iš App Store per Wi-Fi. Jis lieka šiame telefone.",
   "Download": "Atsisiųsti",
   "Changed your mind? Settings has it, any time.": "Persigalvojote? Tai bet kada rasite nustatymuose.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "Čia jau yra profilis su šiuo el. paštu. Prisijunkite prie jo kitu būdu, tada nustatymuose susiekite {0}.",

@@ -4790,6 +4790,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "Os teus exercícios podem mexer-se a {0} px em vez de {1} px, nítidos neste ecrã.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Uma única transferência de cerca de {0} do Google Play, por Wi-Fi. Fica neste telemóvel.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Uma única transferência do Google Play, por Wi-Fi. Fica neste telemóvel.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "Uma única transferência de cerca de {0} da App Store, por Wi-Fi. Fica neste telemóvel.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "Uma única transferência da App Store, por Wi-Fi. Fica neste telemóvel.",
   "Download": "Transferir",
   "Changed your mind? Settings has it, any time.": "Mudaste de ideias? Est\u00e1 nas Defini\u00e7\u00f5es, sempre que quiseres.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "Já há aqui um perfil com esse e-mail. Entra nele de outra forma e depois liga {0} nas Definições.",

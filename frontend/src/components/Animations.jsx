@@ -38,9 +38,10 @@ export function useAnimPacksBoot() {
 }
 
 /**
- * Google Play: the one-time offer of sharper animations (anim-packs.js offerFor), once the app is
- * set up and no workout is running, on Wi-Fi with room to spare. Asked once: Later is an answer
- * too, and Settings → Workout → Animation quality is where to change it afterwards.
+ * Store apps (Google Play and App Store): the one-time offer of sharper animations (anim-packs.js
+ * offerFor), once the app is set up and no workout is running, on Wi-Fi with room to spare. Asked
+ * once: Later is an answer too, and Settings → Workout → Animation quality is where to change it
+ * afterwards.
  */
 export function useAnimOffer(ready) {
   const figure = useStore(s => figureOf(s.S))
@@ -50,7 +51,8 @@ export function useAnimOffer(ready) {
     let alive = true
     const t0 = setTimeout(async () => {
       try {
-        if ((await getChannel()) !== 'play') return
+        const ch = await getChannel()
+        if (ch !== 'play' && ch !== 'appstore') return
         const s = getState().checked ? getState() : await refresh()
         if (!s.available || !alive) return
         const id = offerFor(figure, await networkInfo())
@@ -61,24 +63,29 @@ export function useAnimOffer(ready) {
         asked.current = true
         // Asked is asked: a sheet swiped away counts as Later, Download overwrites it.
         writePrefs({ offer: 'later' })
-        useUI.getState().openSheet(close => <AnimOfferSheet id={id} close={close} />)
+        useUI.getState().openSheet(close => <AnimOfferSheet id={id} channel={ch} close={close} />)
       } catch { /* no offer then; Settings has it */ }
     }, 4000)
     return () => { alive = false; clearTimeout(t0) }
   }, [ready, figure])
 }
 
-export function AnimOfferSheet({ id, close }) {
+export function AnimOfferSheet({ id, channel = 'play', close }) {
   const px = parsePackId(id)?.px
   const bytes = downloadBytes(id)
+  const appStore = channel === 'appstore'
   const yes = () => { writePrefs({ offer: 'accepted' }); download(id); close() }
   const later = () => { writePrefs({ offer: 'later' }); close() }
   return <>
     <h3>{t('Sharper animations?')}</h3>
     <p className="small" style={{ marginTop: 0 }}>{t('Your exercises can move at {0} px instead of {1} px, crisp on this screen.', px, BUILTIN_PX)}</p>
     <p className="small muted">{bytes
-      ? t('A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.', sizeText(bytes))
-      : t('A one-time download from Google Play, over Wi-Fi. It stays on this phone.')}</p>
+      ? (appStore
+          ? t('A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.', sizeText(bytes))
+          : t('A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.', sizeText(bytes)))
+      : (appStore
+          ? t('A one-time download from the App Store, over Wi-Fi. It stays on this phone.')
+          : t('A one-time download from Google Play, over Wi-Fi. It stays on this phone.'))}</p>
     <Button variant="primary" icon="download" onClick={yes}>{t('Download')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={later}>{t('Later')}</Button>

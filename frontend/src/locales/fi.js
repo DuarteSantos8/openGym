@@ -4735,6 +4735,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "Liikkeidesi animaatiot voivat näkyä {0} px:n koossa {1} px:n sijaan, terävinä tällä näytöllä.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Kertaluontoinen lataus Google Playsta Wi-Fi-yhteydellä (noin {0}). Se pysyy tällä puhelimella.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Kertaluontoinen lataus Google Playsta Wi-Fi-yhteydellä. Se pysyy tällä puhelimella.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "Kertaluontoinen lataus App Storesta Wi-Fi-yhteydellä (noin {0}). Se pysyy tällä puhelimella.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "Kertaluontoinen lataus App Storesta Wi-Fi-yhteydellä. Se pysyy tällä puhelimella.",
   "Download": "Lataa",
   "Changed your mind? Settings has it, any time.": "Muutitko mieltäsi? Löydät sen Asetuksista milloin vain.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "Täällä on jo profiili, joka käyttää tuota sähköpostiosoitetta. Kirjaudu siihen muulla tavalla ja linkitä {0} sitten Asetuksissa.",

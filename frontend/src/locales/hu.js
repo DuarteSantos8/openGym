@@ -4793,6 +4793,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "A gyakorlataid {1} px helyett {0} px-ben mozoghatnak, élesen ezen a kijelzőn.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Egyszeri, nagyjából {0} letöltés a Google Playről, Wi-Fin. Ezen a telefonon marad.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Egyszeri letöltés a Google Playről, Wi-Fin. Ezen a telefonon marad.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "Egyszeri, nagyjából {0} letöltés az App Store-ból, Wi-Fin. Ezen a telefonon marad.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "Egyszeri letöltés az App Store-ból, Wi-Fin. Ezen a telefonon marad.",
   "Download": "Letöltés",
   "Changed your mind? Settings has it, any time.": "Meggondoltad magad? A Be\u00e1ll\u00edt\u00e1sokban b\u00e1rmikor megv\u00e1ltoztathatod.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "Ezt az e-mailt már használja itt egy profil. Lépj be abba máshogy, aztán kapcsold össze a(z) {0} fiókot a Beállításokban.",

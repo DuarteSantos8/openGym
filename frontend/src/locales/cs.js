@@ -4756,6 +4756,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "Tvoje cviky se můžou hýbat v {0} px místo {1} px, ostře na tomhle displeji.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Jednorázové stažení asi {0} z Google Play přes Wi-Fi. Zůstane v tomto telefonu.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Jednorázové stažení z Google Play přes Wi-Fi. Zůstane v tomto telefonu.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "Jednorázové stažení asi {0} z App Storu přes Wi-Fi. Zůstane v tomto telefonu.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "Jednorázové stažení z App Storu přes Wi-Fi. Zůstane v tomto telefonu.",
   "Download": "Stáhnout",
   "Changed your mind? Settings has it, any time.": "Rozmyslel sis to? V Nastaven\u00ed, kdykoli.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "Tenhle e-mail už tu používá jiný profil. Přihlas se do něj jinak a pak propoj {0} v Nastavení.",

@@ -4735,6 +4735,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "התרגילים שלך יכולים לזוז ב-{0} פיקסלים במקום {1} פיקסלים, חדים במסך הזה.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "הורדה חד-פעמית של כ-{0} מ-Google Play, דרך Wi-Fi. היא נשארת בטלפון הזה.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "הורדה חד-פעמית מ-Google Play, דרך Wi-Fi. היא נשארת בטלפון הזה.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "הורדה חד-פעמית של כ-{0} מ-App Store, דרך Wi-Fi. היא נשארת בטלפון הזה.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "הורדה חד-פעמית מ-App Store, דרך Wi-Fi. היא נשארת בטלפון הזה.",
   "Download": "הורדה",
   "Changed your mind? Settings has it, any time.": "שינית את דעתך? זה בהגדרות, בכל רגע.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "פרופיל כאן כבר משתמש בכתובת הדוא״ל הזו. יש להתחבר אליו בדרך אחרת, ואז לקשר את {0} בהגדרות.",

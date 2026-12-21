@@ -4739,6 +4739,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "種目の動きを {1} px ではなく {0} px で表示でき、この画面でくっきり見えます。",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "Google Play から約 {0} を Wi-Fi で一度だけダウンロードします。この端末に保存されます。",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "Google Play から Wi-Fi で一度だけダウンロードします。この端末に保存されます。",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "App Store から約 {0} を Wi-Fi で一度だけダウンロードします。この端末に保存されます。",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "App Store から Wi-Fi で一度だけダウンロードします。この端末に保存されます。",
   "Download": "ダウンロード",
   "Changed your mind? Settings has it, any time.": "気が変わっても、設定からいつでも変更できます。",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "そのメールアドレスはすでに別のプロフィールで使われています。別の方法でログインし、設定で {0} を連携してください。",

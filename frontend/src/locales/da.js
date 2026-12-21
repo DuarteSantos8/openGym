@@ -4745,6 +4745,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "Dine øvelser kan bevæge sig i {0} px i stedet for {1} px, knivskarpt på denne skærm.",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "En engangsdownload på cirka {0} fra Google Play, via wifi. Den bliver på denne telefon.",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "En engangsdownload fra Google Play, via wifi. Den bliver på denne telefon.",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "En engangsdownload på cirka {0} fra App Store, via wifi. Den bliver på denne telefon.",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "En engangsdownload fra App Store, via wifi. Den bliver på denne telefon.",
   "Download": "Download",
   "Changed your mind? Settings has it, any time.": "Fortrudt? Det ligger i Indstillinger, når som helst.",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "En profil her bruger allerede den e-mail. Log ind på den på en anden måde, og forbind derefter {0} i Indstillinger.",

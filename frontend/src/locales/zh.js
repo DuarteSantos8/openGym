@@ -4790,6 +4790,8 @@ export default {
   "Your exercises can move at {0} px instead of {1} px, crisp on this screen.": "动作动画可以用 {0} px 而不是 {1} px，在这块屏幕上更清晰。",
   "A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.": "通过 Wi-Fi 从 Google Play 一次性下载约 {0}，保存在这部手机上。",
   "A one-time download from Google Play, over Wi-Fi. It stays on this phone.": "通过 Wi-Fi 从 Google Play 一次性下载，保存在这部手机上。",
+  "A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this phone.": "通过 Wi-Fi 从 App Store 一次性下载约 {0}，保存在这部手机上。",
+  "A one-time download from the App Store, over Wi-Fi. It stays on this phone.": "通过 Wi-Fi 从 App Store 一次性下载，保存在这部手机上。",
   "Download": "下载",
   "Changed your mind? Settings has it, any time.": "\u6539\u4e3b\u610f\u4e86\uff1f\u968f\u65f6\u53ef\u4ee5\u5728\u8bbe\u7f6e\u91cc\u6539\u3002",
   "A profile here already uses that e-mail. Sign in to it another way, then link {0} in Settings.": "这里已有一个资料使用该邮箱。请用其他方式登录它，然后在设置中关联 {0}。",

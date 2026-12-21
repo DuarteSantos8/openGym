@@ -117,6 +117,16 @@ describe('the setting', () => {
     await settle()
     expect(rowByTitle('1080 px · Male')).toBeUndefined()
   })
+  it('picking Built in removes downloaded packs', async () => {
+    mocks.ready.add('anim-360-female')
+    await packs.refresh()
+    await mount(<AnimationQualitySheet close={() => {}} />)
+    expect(rowByTitle('360 px · Female')).toBeDefined()
+    await act(async () => { rowByTitle('Built in (180 px)').click() })
+    await settle()
+    expect(packs.readPrefs().choice).toBe('builtin')
+    expect(rowByTitle('360 px · Female')).toBeUndefined()
+  })
 })
 
 describe('what the animation shows', () => {
@@ -181,6 +191,12 @@ describe('the offer sheet', () => {
     expect(packs.readPrefs().offer).toBe('accepted')
     expect(mocks.downloads).toContain('anim-360-female')
     expect(closed).toBe(1)
+  })
+  it('uses App Store wording when offered on iOS', async () => {
+    await packs.refresh()
+    await mount(<AnimOfferSheet id="anim-360-female" channel="appstore" close={() => {}} />)
+    expect(host.textContent).toContain('from the App Store')
+    expect(host.textContent).not.toContain('Google Play')
   })
   it('Later downloads nothing and is not asked again', async () => {
     await packs.refresh()
