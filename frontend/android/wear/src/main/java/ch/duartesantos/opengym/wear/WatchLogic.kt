@@ -459,6 +459,16 @@ data class HoldSet(val entry: Int, val set: Int, val side: String?, val sid: Str
     fun openIn(s: SessionState): Boolean = placeIn(s) != null
 }
 
+/**
+ * The weight a timed set logs. A hold logs the weight it began with (`heldW`, what its screen shows), even if
+ * the phone changes the row meanwhile; a zero is logged only for a row with a weight, as before. A timed set
+ * done without a hold logs the screen's weight (`screenW`) on a row with a weight, and none otherwise.
+ */
+fun timedLoad(rowW: Double?, heldW: Double?, screenW: Double?): Double? {
+    val weighted = (rowW ?: 0.0) > 0
+    return if (heldW != null) heldW.takeIf { it > 0 || weighted } else screenW.takeIf { weighted }
+}
+
 /* ---------- the 3-2-1, the touch lock, the weigh-in, a workout left running ---------- */
 
 object Countdown {

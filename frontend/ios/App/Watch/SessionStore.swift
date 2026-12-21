@@ -365,6 +365,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// The exercise of the hold running now (the phone may have moved the set page on meanwhile).
     var holdEntry: Entry? { heldSet?.entry ?? entry }
 
+    /// The side of the hold running now ("L" or "R"), from the set it logs, so it goes with holdEntry's name.
+    var holdSideUp: String? {
+        guard let h = heldSet else { return sideUp }
+        return h.entry.sets[h.set].sideUp
+    }
+
     /// The load of the hold running now ("24 kg"), from the numbers it will log; nil for a hold without weight.
     var holdLoad: String? {
         if let h = heldSet { return h.entry.isTimed ? SetLine.load(h.weight, unit: h.entry.weightUnit(unit)) : nil }

@@ -391,8 +391,8 @@ struct HoldView: View {
                     .font(.system(.footnote, design: .rounded).weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                if store.sideUp == "L" { Tag(text: Text("Left"), color: Theme.teal) }
-                if store.sideUp == "R" { Tag(text: Text("Right"), color: Theme.teal) }
+                if store.holdSideUp == "L" { Tag(text: Text("Left"), color: Theme.teal) }
+                if store.holdSideUp == "R" { Tag(text: Text("Right"), color: Theme.teal) }
             }
             Spacer(minLength: 0)
             // The last five seconds in orange: nearly there.

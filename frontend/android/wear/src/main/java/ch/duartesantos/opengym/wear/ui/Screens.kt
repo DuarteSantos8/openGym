@@ -1184,8 +1184,10 @@ fun HoldView(start: Long, end: Long) {
     val left = ((end - now) / 1000.0).coerceAtLeast(0.0)
     val close = end - now <= 5000
     val color = if (close) Og.Orange else Og.Teal
-    val e = WearStore.entry()
-    val side = WearStore.setIndex()?.let { e?.sets?.getOrNull(it)?.sideUp }
+    // The exercise and side of the set the hold logs, as its load: the phone may have moved the page on.
+    val held = WearStore.holdPlace()
+    val e = held?.first ?: WearStore.entry()
+    val side = (held?.second ?: WearStore.setIndex())?.let { e?.sets?.getOrNull(it)?.sideUp }
     val round = LocalRound.current
     Column(Modifier.fillMaxSize().padding(start = if (round) 22.dp else 6.dp, end = if (round) 22.dp else 6.dp, top = if (round) clockTop() + 2.dp else 28.dp, bottom = if (round) 26.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
