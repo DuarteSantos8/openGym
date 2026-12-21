@@ -137,6 +137,15 @@ object WearStore {
     private var holdJob: Job? = null
     /** The set the running hold (or its 3-2-1) logs: if the phone logged it first, that is over (HoldSet). */
     private var holdFor: HoldSet? = null
+    /** The weight the running hold logs (taken when it started, endHold's heldW); null with no hold. */
+    val holdW: Double? get() = if (_hold.value != null) holdFor?.w else null
+    /** The exercise and set the running hold logs, where they are now (the phone may have moved the page on). */
+    fun holdPlace(): Pair<Entry, Int>? {
+        if (_hold.value == null) return null
+        val (ei, si) = holdFor?.placeIn(_state.value) ?: return null
+        val e = _state.value.workout?.entries?.getOrNull(ei) ?: return null
+        return e to si
+    }
     private var countJob: Job? = null
     private var idleJob: Job? = null
     private var refreshJob: Job? = null
@@ -493,7 +502,7 @@ object WearStore {
         var tw: Double? = null; var tr: Double? = null; var tsec: Double? = null
         if (e.isTimed) {
             tsec = heldFor ?: d.sec
-            if ((e.sets[si].w ?: 0.0) > 0) tw = heldW ?: d.w        // a weighted hold keeps its weight
+            tw = timedLoad(e.sets[si].w, heldW, d.w)               // a weighted hold keeps its weight
         } else if (!e.isCardio) { tw = d.w; tr = d.r }
         val (s1, event0) = SessionCore.tick(s0, ei, si, side, tw, tr, tsec, at.toDouble(), UUID.randomUUID().toString(), hrOf(from))
         event0 ?: return

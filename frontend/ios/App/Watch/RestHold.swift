@@ -8,7 +8,8 @@ import WatchKit
  *   rest   the time left in the accent, a bar draining under it, −15, Skip and +15 as outlined
  *          capsules, the effort of the set just done as four chips, then what is up next (and what
  *          to load); ‹ opens the set just done to fix it while the rest runs on
- *   hold   the seconds left, a bar in the hold's teal (orange for the last five), and Stop
+ *   hold   the seconds left, a bar in the hold's teal (orange for the last five), the load on a
+ *          weighted hold ("Hold · 24 kg"), and Stop
  *
  * The buttons wait a second after the rest comes up (the thumb that hit Done is still there).
  * Always On: the time stays, the buttons go.
@@ -376,7 +377,7 @@ struct TimeBar: View {
     }
 }
 
-/// A timed set running: the seconds left big, the bar, Stop (done with the seconds it lasted).
+/// A timed set running: the seconds left big, the bar, the load it carries, Stop (done with the seconds it lasted).
 struct HoldView: View {
     @EnvironmentObject var store: SessionStore
     let end: Date
@@ -386,12 +387,12 @@ struct HoldView: View {
     var body: some View {
         VStack(spacing: 4) {
             HStack(spacing: 4) {
-                Text(verbatim: store.entry?.name ?? "")
+                Text(verbatim: store.holdEntry?.name ?? "")
                     .font(.system(.footnote, design: .rounded).weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                if store.sideUp == "L" { Tag(text: Text("Left"), color: Theme.teal) }
-                if store.sideUp == "R" { Tag(text: Text("Right"), color: Theme.teal) }
+                if store.holdSideUp == "L" { Tag(text: Text("Left"), color: Theme.teal) }
+                if store.holdSideUp == "R" { Tag(text: Text("Right"), color: Theme.teal) }
             }
             Spacer(minLength: 0)
             // The last five seconds in orange: nearly there.
@@ -409,7 +410,21 @@ struct HoldView: View {
                         .padding(.horizontal, 8)
                 }
             }
-            Text("Hold").font(.system(.caption2, design: .rounded)).foregroundStyle(Theme.label2)
+            // What the hands carry (a farmer's walk, a weighted plank or dead hang): the hold's load after
+            // "Hold", in white, so the weight to pick up is there while the time runs. A bodyweight hold: "Hold".
+            Group {
+                if let load = store.holdLoad {
+                    Text("Hold").foregroundColor(Theme.label2)
+                        + Text(verbatim: " · ").foregroundColor(Theme.label2)
+                        + Text(verbatim: load).fontWeight(.semibold).foregroundColor(Color.white)
+                } else {
+                    Text("Hold").foregroundColor(Theme.label2)
+                }
+            }
+            .font(.system(.footnote, design: .rounded).monospacedDigit())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .opacity(dimmed ? 0.75 : 1)
             Spacer(minLength: 0)
             Button { store.endHold(early: true) } label: {
                 Label { Text("Stop") } icon: { Image(systemName: "stop.fill") }

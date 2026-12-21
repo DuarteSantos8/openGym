@@ -198,6 +198,14 @@ module Core {
     function isTimed(e) { return e != null && same(e["mode"], "time"); }
     function isCardio(e) { return e != null && same(e["mode"], "cardio"); }
 
+    //! The load a timed set carries ("24 kg"), or null for a hold without weight (a plank): a
+    //! farmer's walk, a weighted plank or dead hang. The row's weight, the one its hold logs.
+    function holdLoad(s, e, row) {
+        if (!isTimed(e) || row == null) { return null; }
+        var w = toF(row["w"]);
+        return w != null && w > 0 ? Ui.fmtW(w) + " " + unitOf(s, e) : null;
+    }
+
     //! The exercise's weight unit: its own when it has one (#657), else the workout's.
     function unitOf(s, e) {
         if (e != null && (e["unit"] instanceof Lang.String)) { return e["unit"]; }

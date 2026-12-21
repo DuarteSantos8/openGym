@@ -732,7 +732,9 @@ class SessionView extends WatchUi.View {
                 next = Lang.format(Ui.t(Rez.Strings.up_next_set), [Core.strOf(e["name"]), Core.place(e, si)[0]]);
                 var row = Core.dictOf(Core.arrOf(e["sets"])[si]);
                 if (Core.isTimed(e)) {
-                    nums = Ui.clock(Core.toI(row["sec"], 0));
+                    // a weighted hold says what to carry after its time: "0:45 · 24 kg"
+                    var hl = Core.holdLoad(s, e, row);
+                    nums = Ui.clock(Core.toI(row["sec"], 0)) + (hl != null ? " · " + hl : "");
                 } else if (Core.toF(row["r"]) != null) {
                     var ww = Core.toF(row["w"]);
                     nums = (ww != null && ww > 0 ? Ui.fmtW(ww) + " " + Core.unitOf(s, e) + " × " : "") + Ui.fmtN(row["r"]) + " " + Ui.t(Rez.Strings.reps);
@@ -870,14 +872,20 @@ class SessionView extends WatchUi.View {
         if (left < 0) { left = 0; }
         var top = topY(dc);
         var y = top + Ui.status(dc, top, null) + gap;
-        var e = Core.entryAt(s, s["pos"]);
-        var si = Core.setIndex(s, s["pos"]);
+        // The set the hold is for, where it is now (Core.holdAt, as logHold finds it): a set the phone
+        // added before it must not lend this screen its name or its weight. Else the set up now.
+        var at = Actions.held4();
+        var pos = at != null ? at[0] : s["pos"];
+        var e = Core.entryAt(s, pos);
+        var si = at != null ? at[1] : Core.setIndex(s, pos);
         var name = e == null ? "" : Core.strOf(e["name"]);
         var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY], y, 1);
         y += Ui.drawLines(dc, y, tl[0], tl[1], Graphics.COLOR_WHITE);
         var row = (e == null || si == null) ? null : Core.dictOf(Core.arrOf(e["sets"])[si]);
         var sd = Core.sideUp(row);
-        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : ""), Ui.teal());
+        // what the hands carry on a weighted hold: "Hold · 24 kg"
+        var hl = Core.holdLoad(s, e, row);
+        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : "") + (hl != null ? " · " + hl : ""), Ui.teal());
         y += xh + gap;
         var sb = Ui.subscreen();
         if (sb != null && y < sb[1] + sb[3] + 4) { y = sb[1] + sb[3] + 4; }

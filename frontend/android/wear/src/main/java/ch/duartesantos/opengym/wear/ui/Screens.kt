@@ -100,6 +100,9 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -144,6 +147,7 @@ import ch.duartesantos.opengym.wear.DailyForm
 import ch.duartesantos.opengym.wear.RoundEdge
 import ch.duartesantos.opengym.wear.TitleFit
 import ch.duartesantos.opengym.wear.WorkoutSummary
+import ch.duartesantos.opengym.wear.holdLoad
 import ch.duartesantos.opengym.wear.nextSetNumbers
 import ch.duartesantos.opengym.wear.nudge
 
@@ -1180,8 +1184,10 @@ fun HoldView(start: Long, end: Long) {
     val left = ((end - now) / 1000.0).coerceAtLeast(0.0)
     val close = end - now <= 5000
     val color = if (close) Og.Orange else Og.Teal
-    val e = WearStore.entry()
-    val side = WearStore.setIndex()?.let { e?.sets?.getOrNull(it)?.sideUp }
+    // The exercise and side of the set the hold logs, as its load: the phone may have moved the page on.
+    val held = WearStore.holdPlace()
+    val e = held?.first ?: WearStore.entry()
+    val side = (held?.second ?: WearStore.setIndex())?.let { e?.sets?.getOrNull(it)?.sideUp }
     val round = LocalRound.current
     Column(Modifier.fillMaxSize().padding(start = if (round) 22.dp else 6.dp, end = if (round) 22.dp else 6.dp, top = if (round) clockTop() + 2.dp else 28.dp, bottom = if (round) 26.dp else 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1200,7 +1206,18 @@ fun HoldView(start: Long, end: Long) {
         Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = (minOf(46f * fs, room / 1.2f) / fs).coerceAtLeast(24f).sp, maxLines = 1,
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
-        Quiet(stringResource(R.string.hold), 12.sp, Modifier.padding(top = 3.dp))
+        // What the hands carry (a farmer's walk, a weighted plank or dead hang): "Hold · 24 kg", the load in
+        // white, so the weight to pick up is there while the time runs. A bodyweight hold: "Hold". The weight
+        // taken when the hold started, which it logs: a new target from the phone meanwhile is the next set's.
+        val st by WearStore.state.collectAsState()
+        val load = e?.let { holdLoad(it, WearStore.holdW, st.workout?.unit ?: st.unit) }
+        val holdWord = stringResource(R.string.hold)
+        if (load == null) Quiet(holdWord, 12.sp, Modifier.padding(top = 3.dp))
+        else Text(buildAnnotatedString {
+                withStyle(SpanStyle(color = Og.Label2)) { append("$holdWord · ") }
+                withStyle(SpanStyle(color = Og.Text, fontWeight = FontWeight.SemiBold)) { append(load) }
+            }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 3.dp).alpha(if (dim) 0.75f else 1f))
         Spacer(Modifier.weight(1f))
         if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp).insideCircle(), icon = G.STOP) { WearStore.endHold(early = true) }
         else Spacer(Modifier.height(Og.Tap))

@@ -706,6 +706,16 @@ class WatchLogicTest {
         assertFalse("its set was removed", hold.openIn(state(entry("plank", listOf(a), mode = "time"))))
     }
 
+    // A hold logs the load its screen shows, the one it began with, whatever the phone sets meanwhile.
+    @Test fun aHoldLogsTheWeightItBeganWith() {
+        assertEquals(24.0, timedLoad(rowW = 24.0, heldW = 24.0, screenW = 30.0)!!, 0.0)
+        assertEquals("the phone zeroed the row mid-hold", 24.0, timedLoad(rowW = 0.0, heldW = 24.0, screenW = 0.0)!!, 0.0)
+        assertEquals("a weighted row dialled to zero logs zero", 0.0, timedLoad(rowW = 24.0, heldW = 0.0, screenW = 0.0)!!, 0.0)
+        assertNull("a plank without weight logs none", timedLoad(rowW = null, heldW = 0.0, screenW = 0.0))
+        assertEquals("no hold: the screen's weight on a weighted row", 30.0, timedLoad(rowW = 24.0, heldW = null, screenW = 30.0)!!, 0.0)
+        assertNull(timedLoad(rowW = 0.0, heldW = null, screenW = 10.0))
+    }
+
     @Test fun anEmptySetIdFindsTheSetByPlace() {
         val hold = HoldSet(0, 1, null, "")
         val s = state(entry("plank", listOf(row(done = true, at = 1.0).copy(sid = ""), row().copy(sid = "")), mode = "time"))
