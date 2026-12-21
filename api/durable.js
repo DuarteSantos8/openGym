@@ -49,3 +49,38 @@ export function atomicWrite(file, content, mode) {
   replaceTempFile(tmp, file);
   syncDir(path.dirname(file));
 }
+
+/**
+ * An account a lookup could use: an object carrying a non-empty string id. Anything else -- null,
+ * an array, an entry with no id, a number id -- is a member no search could have found the account
+ * in, so a list holding one cannot say who is absent.
+ */
+function isAccount(x) {
+  return !!x && typeof x === 'object' && !Array.isArray(x) && typeof x.id === 'string' && x.id.length > 0;
+}
+
+/**
+ * Whether an account is really gone, for the outbox finishing a deletion it had to refuse.
+ * Memory is not proof: the server takes the record out of `db.users` first and saves it last, so
+ * while that save is failing the file still holds the profile, and the next start would expect to
+ * deliver what a reap decided on memory alone had already thrown away. Only an inventory of the
+ * shape loadDb keeps — an object with a `users` array of accounts, each with a usable id — can
+ * show that: a primary that is missing, unreadable, or parses to anything else (null, {}, a wrong
+ * `users`, a `users` holding a member with no usable id) proves nothing, because db.json.bak is
+ * what a restart falls back to and it may still hold the profile. Kept here, and called with the
+ * caller's own `db` and `dbFile`, so the server's own line numbers stay where its hand-kept
+ * references point.
+ */
+export function durableAccountGone(uid, db, dbFile) {
+  if (!db || !Array.isArray(db.users) || !db.users.every(isAccount)) return false;
+  if (db.users.some(x => x.id === uid)) return false;
+  let onDisk;
+  try { onDisk = JSON.parse(fs.readFileSync(dbFile, 'utf8')); }
+  catch (e) {
+    console.error('accountGone: db.json could not be read', e.code || e.message);
+    return false;
+  }
+  if (!onDisk || typeof onDisk !== 'object' || Array.isArray(onDisk) || !Array.isArray(onDisk.users)) return false;
+  if (!onDisk.users.every(isAccount)) return false;
+  return !onDisk.users.some(x => x.id === uid);
+}

@@ -27,7 +27,7 @@ let pwHash;
 before(async () => { pwHash ??= await hashPassword(GOOD); });
 const ADMIN = 'u_adm_1', ADMIN2 = 'u_adm_2', USER = 'u_usr_1';
 const as = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json', Origin: 'http://localhost:8080' });
-async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {}) {
+async function startServer(t, { users: which = ['admin', 'user'], env = {}, seed = null } = {}) {
   pwHash ??= await hashPassword(GOOD);
   const pw = { h: pwHash, set: new Date().toISOString() };
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-selfdel-'));
@@ -57,6 +57,8 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {
     }));
     fs.writeFileSync(path.join(dataDir, `coach-auth-${uid}.json`), JSON.stringify({ provider: 'chatgpt', refresh: 'secret-refresh-token' }));
   }
+  // Files that have to be on disk before the server reads them at startup.
+  if (seed) seed(dataDir);
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSWORD_LOGIN: '1', AUDIT_LOG: '1', ...env },
@@ -103,6 +105,165 @@ test('removes the account and everything attached to it, and ends the session', 
   assert.equal(ev.uid, USER);
   assert.equal(ev.name, 'Mallory', 'by name, since the id stops meaning anything');
   assert.equal(h.stackFrames(), 0, `no stack traces:\n${h.log}`);
+});
+
+test('a removal that fails does not stop the others, and the caller is told what is left', async t => {
+  const h = await startServer(t);
+  // The roles file is a directory, so the grants cannot be written and the store throws.
+  const org = path.join(h.dataDir, 'org.json');
+  fs.rmSync(org, { recursive: true, force: true });
+  fs.mkdirSync(org);
+  // The member has a sharing log of their own.
+  fs.mkdirSync(path.join(h.dataDir, 'share'), { recursive: true });
+  const share = path.join(h.dataDir, 'share', `${USER}.json`);
+  fs.writeFileSync(share, JSON.stringify({ v: 1, log: [{ id: 'l_1', at: Date.now(), ev: 'access' }], inbox: [], undo: [] }));
+
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.ok, true, 'the account itself is gone');
+  assert.equal(res.body.complete, false, 'but the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their grants, consents and roles'), JSON.stringify(res.body.left));
+  // The sharing log went anyway: one failure does not skip the others.
+  assert.equal(fs.existsSync(share), false, 'their sharing log is gone');
+  // And the rest of the clean-up ran too.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${USER}.json`)), false, 'their Coach record is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+for (const blocked of [false, true]) {
+  test(`role write failure still anonymizes other logs${blocked ? ' after one log cannot be written' : ''}`, async t => {
+    const h = await startServer(t, { users: ['admin', 'admin2', 'user'] });
+    fs.mkdirSync(path.join(h.dataDir, 'org.json.tmp'));
+    const dir = path.join(h.dataDir, 'share');
+    fs.mkdirSync(dir, { recursive: true });
+    const a = path.join(dir, `${ADMIN}.json`);
+    const b = path.join(dir, `${ADMIN2}.json`);
+    const deleted = { kind: 'trainer', id: USER, name: 'Mallory' };
+    const other = { kind: 'trainer', id: ADMIN, name: 'Adminna' };
+    const at = Date.now();
+    const doc = { v: 1, log: [{ id: 'l_1', at, ev: 'access', actor: deleted, peer: other }],
+      inbox: [{ at, status: 'open', from: deleted }], undo: [{ at, by: deleted }] };
+    for (const file of [a, b]) fs.writeFileSync(file, JSON.stringify(doc));
+    if (blocked) fs.mkdirSync(a + '.tmp');
+
+    const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.complete, false);
+    assert.ok(res.body.left.includes('their grants, consents and roles'));
+    assert.equal(res.body.left.includes("their name in other members' logs"), blocked);
+    const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (blocked) assert.deepEqual(read(a), doc, 'the blocked log was not saved');
+    for (const file of blocked ? [b] : [a, b]) {
+      const saved = read(file);
+      const blank = { kind: 'trainer', id: null, name: '' };
+      assert.deepEqual(saved.log[0].actor, blank);
+      assert.deepEqual(saved.log[0].peer, other);
+      assert.deepEqual(saved.inbox[0].from, blank);
+      assert.deepEqual(saved.undo[0].by, blank);
+    }
+  });
+}
+
+test('a sharing log that will not go is named in the answer, and the rest still goes', async t => {
+  const h = await startServer(t);
+  // The log’s own path is a directory, so it cannot be unlinked.
+  fs.mkdirSync(path.join(h.dataDir, 'share', `${USER}.json`), { recursive: true });
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their sharing log'), JSON.stringify(res.body.left));
+  // The other removals are not held up by it.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(fs.existsSync(path.join(h.dataDir, 'coach', `${USER}.json`)), false, 'their Coach record is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+test('connections that will not go are named in the answer, and the rest still goes', async t => {
+  const h = await startServer(t, { env: { INTEGRATIONS: 'webhook' } });
+  // The profile's connections file (its sealed secrets) is a directory, so it cannot be unlinked.
+  const conns = path.join(h.dataDir, 'integrations', `u-${USER}.json`);
+  fs.mkdirSync(conns, { recursive: true });
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their integrations'), JSON.stringify(res.body.left));
+  assert.equal(fs.existsSync(conns), true, 'the file that would not go is still there');
+  // The other removals are not held up by it.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+test('a queue that cannot be read is named in the answer, and the rest still goes', async t => {
+  // The profile's queued deliveries are in a file the server cannot read: it must say so rather
+  // than report a clean delete while their training payloads are still on disk.
+  const truncated = '{"jobs":[{"key":"webhook:u_usr_1:c1:workout.finished:w1","uid":"u_usr_1","payload":{"workouts":[{"id":"w1"';
+  const h = await startServer(t, {
+    env: { INTEGRATIONS: 'webhook' },
+    seed: dir => {
+      fs.mkdirSync(path.join(dir, 'integrations'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'integrations', 'outbox.json'), truncated);
+    },
+  });
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their integrations'), JSON.stringify(res.body.left));
+  // The file that could not be read is left as it was: what is still in it is still to be sent.
+  assert.equal(fs.readFileSync(path.join(h.dataDir, 'integrations', 'outbox.json'), 'utf8'), truncated);
+  // The other removals are not held up by it.
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.equal(h.db().users.map(u => u.id).includes(USER), false, 'the account is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+test('a record that cannot be written is named in the answer, not thrown away', async t => {
+  const h = await startServer(t);
+  // A directory where db.json's temporary file goes: the account record cannot be written, and
+  // the next start would still know them.
+  fs.mkdirSync(path.join(h.dataDir, 'db.json.tmp'));
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('the account record'), JSON.stringify(res.body.left));
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${USER}.json`)), false, 'their history is gone');
+  assert.match(h.log, /could not remove/, 'the failure is reported');
+});
+
+test('a refused queue removal is not finished while the account record is still on disk', async t => {
+  // The queue reads fine but cannot be written, so the profile's deletion is refused and its
+  // payloads stay queued. The record cannot be saved either, so the profile is still in db.json:
+  // an unsaved removal is not a durable absence, and the outbox must not finish the deletion.
+  const queued = {
+    id: 'j1', key: 'webhook:' + USER + ':c1:workout.finished:w1', uid: USER, conn: 'c1',
+    provider: 'webhook', ev: 'workout.finished', payload: { synthetic: true }, attempts: 0, createdAt: 0, nextAt: 0,
+  };
+  const h = await startServer(t, {
+    env: { INTEGRATIONS: 'webhook' },
+    seed: dir => {
+      fs.mkdirSync(path.join(dir, 'integrations'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'integrations', 'outbox.json'), JSON.stringify({ jobs: [queued], done: {}, failed: [] }));
+    },
+  });
+  const queue = path.join(h.dataDir, 'integrations', 'outbox.json');
+  fs.mkdirSync(queue + '.tmp');
+  fs.mkdirSync(path.join(h.dataDir, 'db.json.tmp'));
+  const res = await h.del(USER, { name: 'Mallory', current: GOOD });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.complete, false, 'the delete is not reported as a clean one');
+  assert.ok(res.body.left.includes('their integrations'), JSON.stringify(res.body.left));
+  assert.ok(res.body.left.includes('the account record'), JSON.stringify(res.body.left));
+  assert.equal(h.db().users.map(u => u.id).includes(USER), true, 'the record is still on disk');
+
+  // The queue can be written again; the record still cannot. A delivery pass must not finish the
+  // deletion of a profile that is still in db.json.
+  fs.rmSync(queue + '.tmp', { recursive: true, force: true });
+  await new Promise(r => setTimeout(r, 7000));
+  assert.deepEqual(JSON.parse(fs.readFileSync(queue, 'utf8')).jobs.map(j => j.key), [queued.key], 'the payloads stay queued');
+  assert.deepEqual(JSON.parse(fs.readFileSync(queue + '.fence', 'utf8')), [USER], 'the hold stays');
 });
 
 test('needs the account name typed back', async t => {

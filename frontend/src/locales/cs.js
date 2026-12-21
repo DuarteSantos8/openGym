@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Tvůj účet je pryč",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Tvůj účet je pryč, ale mazání se nedokončilo. Nepodařilo se odstranit {0}. Správce serveru byl informován.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Tvůj účet je pryč, ale mazání se nedokončilo. Správce serveru byl informován o tom, co se nepodařilo odstranit.",
+  "your training history": "tvoje historie tréninků",
+  "your watch link": "propojení s tvými hodinkami",
+  "a file an older Coach kept of you": "soubor, který o tobě uchoval starší trenér",
+  "your photos and videos": "tvoje fotky a videa",
+  "your activity files": "tvoje soubory aktivit",
+  "your connected apps": "tvoje připojené aplikace",
+  "your trainer and gym connections": "tvoje propojení s trenérem a posilovnou",
+  "your sharing log": "tvůj záznam sdílení",
+  "your name in other members’ logs": "tvoje jméno v záznamech ostatních členů",
+  "your API token activity": "aktivita tvých API tokenů",
+  "what you shared": "tvoje sdílené položky",
+  "your account record": "údaje tvého účtu",
   "Could not add this set. Check the active workout and log manually.": "Sérii se nepodařilo přidat. Zkontroluj probíhající trénink a zapiš ji ručně.",
   "Camera stopped. Check your count before saving.": "Kamera se zastavila. Před uložením zkontroluj počet opakování.",
   "Starting camera…": "Spouštění kamery…",

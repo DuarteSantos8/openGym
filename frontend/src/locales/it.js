@@ -4,6 +4,21 @@ export const metadata = { description: 'Diario personale di allenamento e peso c
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Il tuo account non c’è più",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Il tuo account non c’è più, ma l’eliminazione non è stata completata. Non è stato possibile rimuovere {0}. L’admin del server è stato avvisato.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Il tuo account non c’è più, ma l’eliminazione non è stata completata. L’admin del server è stato avvisato di ciò che non è stato possibile rimuovere.",
+  "your training history": "la tua cronologia di allenamento",
+  "your watch link": "il collegamento con il tuo orologio",
+  "a file an older Coach kept of you": "un file che un vecchio coach aveva conservato su di te",
+  "your photos and videos": "le tue foto e i tuoi video",
+  "your activity files": "i tuoi file di attività",
+  "your connected apps": "le tue app collegate",
+  "your trainer and gym connections": "i tuoi collegamenti con il trainer e la palestra",
+  "your sharing log": "il tuo registro di condivisione",
+  "your name in other members’ logs": "il tuo nome nei registri degli altri membri",
+  "your API token activity": "l’attività dei tuoi token API",
+  "what you shared": "ciò che hai condiviso",
+  "your account record": "i dati del tuo account",
   "Could not add this set. Check the active workout and log manually.": "Impossibile aggiungere la serie. Controlla l’allenamento in corso e registrala manualmente.",
   "Camera stopped. Check your count before saving.": "Fotocamera arrestata. Controlla il conteggio prima di salvare.",
   "Starting camera…": "Avvio della fotocamera…",

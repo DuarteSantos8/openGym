@@ -5,6 +5,14 @@
 ### Workout set-save feedback
 
 A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
+### 2026-12-21 · Account deletion and the delivery queue
+
+Two review findings on PR #326 are pinned by regression tests. A queue file that cannot be
+read makes the delete refuse and name the failure instead of reporting a clean one, so a
+profile's queued training payloads are never left on disk behind a delete that said it was
+complete. And a delivery hold is rechecked when each job starts, not only when the pass
+chooses its work: a pass already under way when the deletion is refused no longer sends the
+refused profile's payload after the account is gone, while other profiles keep delivering.
 ### 2026-12-21 - IronVane Forge preview: six review findings on PR #324
 
 The six open findings on the Forge branch are fixed here, and all six are about a flight that
@@ -77,6 +85,17 @@ tour's "Enter Forge" link lands on the app's `/forge/enable` route, which writes
 through the module rule and opens the explorer: the page is still a static file and cannot reach
 the store, so the intent travels through the hash. The module stays off by default, and `/forge`
 on its own still falls through to Home.
+
+### 2026-12-20 · Release records: current assistant access
+
+`docs/release/DATA_INVENTORY.md` and `LEGAL_COMPLIANCE.md` no longer cite the removed built-in AI
+Coach (`api/coach/core/payload.js` is gone). They now describe scoped API tokens and the MCP
+connector: the categories a person ticks, the settings and measurement tools, the token activity
+log (writes, refused writes, create and revoke; not reads, which are noted instead in the member's
+separate sharing log, `DATA_DIR/share/<uid>.json`) and the leftover Coach files that
+account deletion still removes. `BASELINE_REPORT.md` keeps the baseline command as it was run and
+notes that the script is now `scripts/build-domain-assets.mjs`. Counsel and owner approval are still
+required; nothing here is legal advice.
 
 ### 2026-12-19 · IronVane gap closure
 

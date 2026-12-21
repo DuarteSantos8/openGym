@@ -203,9 +203,15 @@ export function oidcRoutes(d) {
       if (d.lastAdminLeaving(user)) {
         return json(res, 409, { error: 'the last admin cannot leave while other profiles remain', code: 'last-admin' }, clear);
       }
-      d.removeAccount(user);
+      // What could not be removed with the account is named, so the person is not told a
+      // clean delete while records are still on disk.
+      const left = d.removeAccount(user);
       audit(req, 'auth.account.delete', { user, msg: 'provider' });
       if (current) clear['Set-Cookie'].push(...d.clearCookie);
+      if (left.length) {
+        audit(req, 'auth.account.delete.incomplete', { ok: false, user, msg: left.map(x => x.what).join(', ') });
+        return json(res, 200, { deleted: true, profileId: user.id, complete: false, left: left.map(x => x.what) }, clear);
+      }
       return json(res, 200, { deleted: true, profileId: user.id }, clear);
     },
 

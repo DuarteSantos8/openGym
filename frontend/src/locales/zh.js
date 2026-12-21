@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "你的账号已删除",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "你的账号已删除，但删除没有完成。无法删除 {0}。已通知服务器管理员。",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "你的账号已删除，但删除没有完成。已通知服务器管理员哪些内容无法删除。",
+  "your training history": "你的训练历史",
+  "your watch link": "你的手表关联",
+  "a file an older Coach kept of you": "旧教练保留的关于你的文件",
+  "your photos and videos": "你的照片和视频",
+  "your activity files": "你的活动文件",
+  "your connected apps": "你已连接的应用",
+  "your trainer and gym connections": "你与教练和健身房的关联",
+  "your sharing log": "你的共享记录",
+  "your name in other members’ logs": "你在其他成员记录中的名字",
+  "your API token activity": "你的 API 令牌活动",
+  "what you shared": "你分享的内容",
+  "your account record": "你的账号资料",
   "Could not add this set. Check the active workout and log manually.": "无法添加此组。请检查当前训练并手动记录。",
   "Camera stopped. Check your count before saving.": "相机已停止。保存前请核对次数。",
   "Starting camera…": "正在启动相机…",

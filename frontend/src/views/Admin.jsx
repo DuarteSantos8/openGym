@@ -63,6 +63,8 @@ function RecoveryCodeSheet({ name, code, expires, close }) {
 function UserDetail({ id, viewerOwner, onChanged, close }) {
   const me = useStore(s => s.user)
   const [d, setD] = useState(null)
+  // What the server could not remove with the account (null until a delete says so).
+  const [left, setLeft] = useState(null)
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
   useEffect(() => { api('/api/admin/user?id=' + encodeURIComponent(id)).then(setD).catch(e => toast(e.message)) }, [id])
@@ -88,7 +90,17 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
   }
   const doDelete = () => {
     api('/api/admin/user/delete', { method: 'POST', body: JSON.stringify({ id: u.id }) })
-      .then(() => { toast('Account deleted'); onChanged(); close() })
+      .then(answer => {
+        // The account is gone from the running server either way, so the list behind is refreshed
+        // either way. Files that stayed are named here instead of a clean "Account deleted" that
+        // would close the sheet over them.
+        if (answer && answer.complete === false) {
+          setLeft(Array.isArray(answer.left) ? answer.left.map(String) : [])
+          onChanged()
+          return
+        }
+        toast('Account deleted'); onChanged(); close()
+      })
       .catch(e => toast(e.message))
   }
   const setDisabled = disabled => {
@@ -190,7 +202,13 @@ function UserDetail({ id, viewerOwner, onChanged, close }) {
           }),
         })}>Delete account</button>
       {view && <button className="btn" style={{ marginBottom: 4 }} onClick={exportUser}>Download their data</button>}
-      <div className="adm-hint">Deleting removes the account and every trace of its training history from this server.</div>
+      <div className="adm-hint">Deleting removes the account and every trace of its training history from this server. If anything cannot be removed, this page says what stayed.</div>
+      {left && <div className="card" role="alert" style={{ borderColor: 'var(--red)', margin: '8px 0' }}>
+        <div className="adm-lead" style={{ marginBottom: 8 }}>
+          {u.name}’s account is gone, but the delete did not finish: {left.length ? left.join(', ') + ' could not be removed' : 'some of their files could not be removed'}. The server log says why.
+        </div>
+        <button className="btn" onClick={close}>Close</button>
+      </div>}
       {pwInstance && <>
         <button className="btn" style={{ margin: '14px 0 4px' }} onClick={resetPassword}>Reset password</button>
         <div className="adm-hint">{u.password

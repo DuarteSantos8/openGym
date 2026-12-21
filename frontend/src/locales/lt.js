@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "Jūsų paskyra ištrinta",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "Jūsų paskyra ištrinta, bet trynimas nebuvo baigtas. Nepavyko pašalinti {0}. Serverio administratorius buvo informuotas.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "Jūsų paskyra ištrinta, bet trynimas nebuvo baigtas. Serverio administratoriui pranešta, kas nebuvo pašalinta.",
+  "your training history": "jūsų treniruočių istorija",
+  "your watch link": "jūsų laikrodžio susiejimas",
+  "a file an older Coach kept of you": "failas, kurį apie jus išsaugojo ankstesnis treneris",
+  "your photos and videos": "jūsų nuotraukos ir vaizdo įrašai",
+  "your activity files": "jūsų veiklos failai",
+  "your connected apps": "jūsų prijungtos programėlės",
+  "your trainer and gym connections": "jūsų ryšiai su treneriu ir sporto sale",
+  "your sharing log": "jūsų bendrinimo žurnalas",
+  "your name in other members’ logs": "jūsų vardas kitų narių žurnaluose",
+  "your API token activity": "jūsų API žetonų veikla",
+  "what you shared": "ką bendrinote",
+  "your account record": "jūsų paskyros duomenys",
   "Could not add this set. Check the active workout and log manually.": "Nepavyko pridėti serijos. Patikrinkite vykstančią treniruotę ir įrašykite seriją rankiniu būdu.",
   "Camera stopped. Check your count before saving.": "Kamera sustojo. Prieš išsaugodami patikrinkite pakartojimų skaičių.",
   "Starting camera…": "Paleidžiama kamera…",

@@ -12,6 +12,7 @@ import { Button, TextField } from '../../components/ui.jsx'
 import { cloud } from '../../lib/cloud/client.js'
 import Billing from './Billing.jsx'
 import { api } from '../../lib/api.js'
+import { incompleteDelete } from '../../lib/incomplete-delete.js'
 import { createPendingReset } from '../../lib/cloud/pending-reset.js'
 import { enterApp } from '../../lib/cloud/enter-app.js'
 import { startUrl, startWebSignIn } from '../../lib/oidc.js'
@@ -95,6 +96,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
   const [name, setName] = useState('')
   const [word, setWord] = useState('')
   const [error, setError] = useState(() => (linkFailure ? wordFor(linkFailure) : ''))
+  const [left, setLeft] = useState(null)   // what the training server could not remove with the profile
   const [busy, setBusy] = useState(false)
   const [leaving, setLeaving] = useState(false)   // off to the app's own server to sign in there
   // Back from that sign-in with the browser's back button: the page comes out of the cache as it
@@ -132,7 +134,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
   const run = async fn => {
     if (busy) return
     linkFailure = null
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setLeft(null)
     try { await fn() } catch (e) { setError(wordFor(e?.code)) } finally { setBusy(false) }
   }
 
@@ -220,9 +222,13 @@ export default function Account({ client = cloud(), go = url => { location.assig
       if (client.auth.session()?.user?.id !== subject) throw new Error('account changed')
       const finish = note.beginDeletion(subject)
       try {
-        const { deleted, profileId } = await api('/api/oidc/delete-profile', { method: 'POST', body: JSON.stringify({ subject, confirm: 'delete' }) })
-        if (deleted === true && typeof profileId === 'string' && profileId) await server.forgetDeletedAccount(profileId)
-        else if (deleted !== false) throw new Error('unexpected deletion result')
+        const answer = await api('/api/oidc/delete-profile', { method: 'POST', body: JSON.stringify({ subject, confirm: 'delete' }) })
+        const { deleted, profileId } = answer || {}
+        if (deleted === true && typeof profileId === 'string' && profileId) {
+          await server.forgetDeletedAccount(profileId)
+          // A delete the server could not finish is said once the account is gone, not dropped.
+          if (answer.complete === false) setLeft(answer.left)
+        } else if (deleted !== false) throw new Error('unexpected deletion result')
       } catch (error) {
         // Release only after a refusal that guarantees the profile was left intact.
         if ((error?.status === 409 && error.data?.code === 'last-admin') ||
@@ -243,6 +249,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
     {lead && <p className="iv-acct-lead">{lead}</p>}
     <section className="iv-acct-panel">
       {error && <p className="iv-acct-error" role="alert">{error}</p>}
+      {left && <p className="iv-acct-error" role="alert">{incompleteDelete(left)}</p>}
       {body}
     </section>
   </div>

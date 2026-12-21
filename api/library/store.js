@@ -121,11 +121,16 @@ export function createLibraryStore({ dir, now = Date.now, catalogue = loadCatalo
       fs.renameSync(tmp, dst);
       files.set(hash, { ext, size: fs.statSync(dst).size });
     },
-    drop(hash) {
+    /** Removes a shared file. A file that is already gone is not a failure; one that will not go
+     *  is forgotten by the sweep and by a moderation removal, whose best effort goes on. An
+     *  account's delete asks with `must`: then it is thrown and the file stays known, so the
+     *  delete hears about it and a later sweep tries again. */
+    drop(hash, must = false) {
       const f = files.get(hash);
       if (!f) return false;
+      try { fs.unlinkSync(pathOf(hash, f.ext)); }
+      catch (e) { if (e.code !== 'ENOENT' && must) throw e; }
       files.delete(hash);
-      try { fs.unlinkSync(pathOf(hash, f.ext)); } catch { /* gone */ }
       return true;
     },
     /** Bytes of the files a person's items name (removed ones excepted), each file once. */

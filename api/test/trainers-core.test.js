@@ -9,7 +9,7 @@ import path from 'node:path';
 import { cleanScopes, leadScopes, sharesNothing, TRAINER_DEFAULTS, CATEGORY_IDS } from '../trainers/scopes.js';
 import { currentConsent, consentCurrent, consentRecord, CONSENT_KINDS } from '../consent.js';
 import { createOrgStore, makeCode, normalizeCode, OrgError } from '../trainers/org-store.js';
-import { createShareLog } from '../share-log.js';
+import { createShareLog, shareLogDays, SHARE_LOG_DAYS_DEFAULT } from '../share-log.js';
 import { parseRoleMap, rolesFromGroups } from '../role-claims.js';
 import { cleanOrigin, originFor } from '../origin.js';
 import { createBudgets, BUDGETS } from '../budgets.js';
@@ -204,6 +204,151 @@ test('share log: append only, looks folded per day, newest first, retention, ano
   assert.equal(fs.existsSync(path.join(dir, 'm.json')), false);
   assert.equal(log.all('m').length, 0);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('share log: what is past its age is gone on a read too, not only on a write', () => {
+  const dir = tmp();
+  let t = Date.parse('2026-11-05T10:00:00Z');
+  const log = createShareLog({ dir, now: () => t, keepDays: 30 });
+  log.append('m', { ev: 'grant.create', actor: { kind: 'self', id: 'm', name: 'Lea' } });
+  log.addUndo('m', { what: 'a plan of Marco’s' });
+  // Forty days later, with nothing written since: both are past their age.
+  t += 40 * 86400000;
+  assert.deepEqual(log.list('m').log, [], 'the reader does not get an entry past its age');
+  assert.deepEqual(log.all('m'), [], 'the export does not get it either');
+  assert.deepEqual(log.undos('m'), [], 'the undo material goes as well');
+  // And they are gone from the disk, not only hidden from the reader.
+  const onDisk = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8'));
+  assert.deepEqual(onDisk.log, [], 'the file lost the entry too');
+  assert.deepEqual(onDisk.undo, [], 'and the undo material');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('share log: the directory the server creates is 0700; one that was already there keeps its mode and is said out loud', t => {
+  const checkPrivate = privateFileCheck(t);
+  const root = tmp();
+  // The directory the server makes: 0700, so only the person running the server reads the logs.
+  const made = path.join(root, 'share');
+  const said = [];
+  const log = createShareLog({ dir: made, warn: m => said.push(m) });
+  log.append('m', { ev: 'grant.create' });
+  if (process.platform !== 'win32') assert.equal(fs.statSync(made).mode & 0o777, 0o700, 'the server creates it 0700');
+  assert.deepEqual(said, [], 'nothing to say about a directory it made itself');
+  checkPrivate(path.join(made, 'm.json'));
+  // A directory that was already there keeps the mode the operator gave it (a backup of their own
+  // may need it), but the server says so, because the promise of 0700 is for the one it creates.
+  const there = path.join(root, 'there');
+  fs.mkdirSync(there);
+  fs.chmodSync(there, 0o755);
+  const said2 = [];
+  const log2 = createShareLog({ dir: there, warn: m => said2.push(m) });
+  log2.append('m', { ev: 'grant.create' });
+  if (process.platform !== 'win32') {
+    assert.equal(fs.statSync(there).mode & 0o777, 0o755, 'the mode the operator set is left alone');
+    assert.equal(said2.length, 1, JSON.stringify(said2));
+    assert.match(said2[0], /0700/);
+  } else {
+    // Windows has no POSIX modes: the server says nothing about a promise that platform does not
+    // make (share-log.js ensureDir), so there is nothing to hear here either.
+    assert.deepEqual(said2, [], JSON.stringify(said2));
+  }
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('share log: a log that cannot be pruned away is still readable', t => {
+  const root = tmp();
+  const dir = path.join(root, 'share');
+  let now = Date.parse('2026-11-05T10:00:00Z');
+  const log = createShareLog({ dir, now: () => now, keepDays: 30 });
+  log.append('m', { ev: 'grant.create', actor: { kind: 'self', id: 'm', name: 'Lea' } });
+  // The write the prune does goes through a temporary file that is renamed over the log. That
+  // temporary path is a directory now, so the rename cannot happen: the log cannot be pruned
+  // away, while the log itself is still perfectly readable.
+  fs.mkdirSync(path.join(dir, 'm.json.tmp'), { recursive: true });
+  // Forty days later, with nothing written since: the entry is past its age, and the read
+  // has to try to save that away.
+  now += 40 * 86400000;
+  const said = [];
+  const loud = createShareLog({ dir, now: () => now, keepDays: 30, warn: m => said.push(m) });
+  // The read does not fail because the cleanup could not be saved: the records that were
+  // asked for are readable, and only the saving away of what is past its age is lost.
+  const got = loud.list('m');
+  assert.ok(Array.isArray(got.log), 'the log is readable: ' + JSON.stringify(got));
+  assert.equal(got.log.length, 0, 'and the entry past its age is not handed out: ' + JSON.stringify(got));
+  assert.ok(said.some(m => /could not be pruned/.test(m)), 'the failure is said out loud: ' + JSON.stringify(said));
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('share log: failed writes leave cache unchanged (no inflated looks, no stale prune, no ghost entries)', () => {
+  const root = tmp();
+  const dir = path.join(root, 'share');
+  let now = Date.parse('2026-11-05T10:00:00Z');
+  const log = createShareLog({ dir, now: () => now, keepDays: 30 });
+  const marco = { kind: 'trainer', id: 'tr', name: 'Marco' };
+  const lea = { kind: 'self', id: 'm', name: 'Lea' };
+
+  // 1. Failed noteAccess must not inflate the access count when retried.
+  log.append('m', { ev: 'grant.create', actor: lea });
+  const block1 = path.join(dir, 'm.json.tmp');
+  fs.mkdirSync(block1, { recursive: true });
+  assert.throws(() => log.noteAccess('m', marco, 'workouts'));
+  fs.rmSync(block1, { recursive: true, force: true });
+  log.noteAccess('m', marco, 'workouts');
+  let accesses = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8')).log.filter(e => e.ev === 'access');
+  assert.equal(accesses.length, 1);
+  assert.equal(accesses[0].n, 1, 'first persisted look has n=1 after failed attempt');
+  // Also when incrementing an existing day line fails and retries:
+  fs.mkdirSync(block1, { recursive: true });
+  assert.throws(() => log.noteAccess('m', marco, 'workouts'));
+  fs.rmSync(block1, { recursive: true, force: true });
+  log.noteAccess('m', marco, 'workouts');
+  accesses = JSON.parse(fs.readFileSync(path.join(dir, 'm.json'), 'utf8')).log.filter(e => e.ev === 'access');
+  assert.equal(accesses[0].n, 2, 'second persisted look has n=2, not 3');
+
+  // 2. Failed write after entries expire must not prune memory while leaving expired entries on disk.
+  log.append('m2', { ev: 'comment', actor: marco });
+  now += 40 * 86400000;
+  const block2 = path.join(dir, 'm2.json.tmp');
+  fs.mkdirSync(block2, { recursive: true });
+  assert.throws(() => log.append('m2', { ev: 'note', actor: lea, msg: 'blocked' }));
+  fs.rmSync(block2, { recursive: true, force: true });
+  // A subsequent read must still see the unpruned cache and rewrite disk without the expired entry.
+  assert.equal(log.list('m2').log.length, 0);
+  const disk2 = JSON.parse(fs.readFileSync(path.join(dir, 'm2.json'), 'utf8'));
+  assert.equal(disk2.log.length, 0, 'expired entry was pruned from disk on the next read');
+
+  // 3. Failed append must not leave an unpersisted actor in memory that a later write flushes to disk.
+  log.append('m3', { ev: 'grant.create', actor: lea });
+  const block3 = path.join(dir, 'm3.json.tmp');
+  fs.mkdirSync(block3, { recursive: true });
+  assert.throws(() => log.append('m3', { ev: 'comment', actor: marco }));
+  assert.equal(log.all('m3').filter(e => e.actor?.id === 'tr').length, 0);
+  fs.rmSync(block3, { recursive: true, force: true });
+  log.append('m3', { ev: 'note', actor: lea, msg: 'after' });
+  const disk3 = JSON.parse(fs.readFileSync(path.join(dir, 'm3.json'), 'utf8'));
+  assert.equal(disk3.log.filter(e => e.actor?.id === 'tr').length, 0);
+
+  // 4. Anonymize redacts disk and refreshes cache cleanly.
+  log.append('m4', { ev: 'comment', actor: marco });
+  log.anonymize(['m4'], 'tr');
+  assert.equal(log.all('m4').filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+  const disk4 = JSON.parse(fs.readFileSync(path.join(dir, 'm4.json'), 'utf8'));
+  assert.equal(disk4.log.filter(e => e.actor?.name === 'Marco' || e.actor?.id === 'tr').length, 0);
+
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('share log: how long it is kept, and a setting that is not a whole number of days', () => {
+  assert.equal(shareLogDays(undefined), SHARE_LOG_DAYS_DEFAULT, 'the default is a year');
+  assert.equal(shareLogDays(''), SHARE_LOG_DAYS_DEFAULT, 'and an empty setting says nothing');
+  assert.equal(shareLogDays('30'), 30, 'a number of days is taken');
+  assert.equal(shareLogDays('0'), 0, '0 is a deliberate choice: keep it all');
+  const said = [];
+  assert.equal(shareLogDays('abc', m => said.push(m)), SHARE_LOG_DAYS_DEFAULT, 'a mistyped setting falls back to the default');
+  assert.equal(shareLogDays('-1', m => said.push(m)), SHARE_LOG_DAYS_DEFAULT, 'and so does a negative one');
+  assert.equal(shareLogDays('30.5', m => said.push(m)), SHARE_LOG_DAYS_DEFAULT, 'and a fraction of a day');
+  assert.equal(said.length, 3, JSON.stringify(said));
+  assert.match(said[0], new RegExp(String(SHARE_LOG_DAYS_DEFAULT)));
 });
 
 test('origin: one shape for trainer and library copies, cleaned', () => {

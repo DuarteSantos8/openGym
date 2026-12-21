@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "حسابك لم يعد موجودًا",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "حسابك لم يعد موجودًا، لكن الحذف لم يكتمل. تعذّر حذف {0}. تم إبلاغ مسؤول الخادم.",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "حسابك لم يعد موجودًا، لكن الحذف لم يكتمل. تم إبلاغ مسؤول الخادم بما تعذّر حذفه.",
+  "your training history": "سجل تدريباتك",
+  "your watch link": "رابط ساعتك",
+  "a file an older Coach kept of you": "ملف قديم احتفظ به مدرب سابق عنك",
+  "your photos and videos": "صورك ومقاطع الفيديو",
+  "your activity files": "ملفات أنشطتك",
+  "your connected apps": "تطبيقاتك المتصلة",
+  "your trainer and gym connections": "صلاتك بالمدرب والنادي",
+  "your sharing log": "سجل مشاركتك",
+  "your name in other members’ logs": "اسمك في سجلات الأعضاء الآخرين",
+  "your API token activity": "نشاط توكنات API الخاصة بك",
+  "what you shared": "ما شاركته",
+  "your account record": "بيانات حسابك",
   "Could not add this set. Check the active workout and log manually.": "تعذرت إضافة المجموعة. تحقق من التمرين الجاري وسجّلها يدويًا.",
   "Camera stopped. Check your count before saving.": "توقفت الكاميرا. تحقق من العدد قبل الحفظ.",
   "Starting camera…": "جارٍ تشغيل الكاميرا…",

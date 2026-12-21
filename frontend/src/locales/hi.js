@@ -2,6 +2,21 @@
 import { billingCopy } from '../lib/billing-copy.js'
 
 export default {
+  "Your account is gone": "आपका खाता हट गया",
+  "Your account is gone, but the delete did not finish: {0} could not be removed. The server admin has been told.": "आपका खाता हट गया, लेकिन हटाना पूरा नहीं हुआ। {0} को हटाया नहीं जा सका। सर्वर एडमिन को सूचित कर दिया गया है।",
+  "Your account is gone, but the delete did not finish. The server admin has been told what could not be removed.": "आपका खाता हट गया, लेकिन हटाना पूरा नहीं हुआ। जो हटाया नहीं जा सका, उसकी सूचना सर्वर एडमिन को दे दी गई है।",
+  "your training history": "आपका ट्रेनिंग इतिहास",
+  "your watch link": "आपकी घड़ी का लिंक",
+  "a file an older Coach kept of you": "एक फ़ाइल जो किसी पुराने कोच ने आपके बारे में रखी थी",
+  "your photos and videos": "आपकी फ़ोटो और वीडियो",
+  "your activity files": "आपकी गतिविधि फ़ाइलें",
+  "your connected apps": "आपके जुड़े हुए ऐप",
+  "your trainer and gym connections": "आपके ट्रेनर और जिम से जुड़ाव",
+  "your sharing log": "आपकी शेयरिंग लॉग",
+  "your name in other members’ logs": "अन्य सदस्यों की लॉग में आपका नाम",
+  "your API token activity": "आपके API टोकन की गतिविधि",
+  "what you shared": "आपने जो शेयर किया",
+  "your account record": "आपके खाते का रिकॉर्ड",
   "Could not add this set. Check the active workout and log manually.": "यह सेट नहीं जोड़ा जा सका। चालू वर्कआउट जाँचें और सेट हाथ से दर्ज करें।",
   "Camera stopped. Check your count before saving.": "कैमरा रुक गया। सहेजने से पहले गिनती जाँचें।",
   "Starting camera…": "कैमरा शुरू हो रहा है…",

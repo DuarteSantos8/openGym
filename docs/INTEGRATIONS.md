@@ -389,8 +389,19 @@ name your DNS knows.
   length cap.
 - `data/integrations/outbox.json`: deliveries waiting or failed, and the ids of the last 45 days'
   deliveries so nothing is sent twice. Written before anything is sent, so a restart neither loses
-  nor duplicates a delivery.
-- Both are in the documented backup archive. Without `data/secret` the encrypted parts cannot be
+  nor duplicates a delivery. A file whose `done` or `failed` has the wrong shape keeps the
+  deliveries that can be read, and the next save writes them back.
+- `data/integrations/outbox.json.fence`: the profiles whose deletion is not complete, because the
+  queue could not be read or because the removal could not be saved; their deliveries are held
+  until the deletion is retried and the removal is on disk. Written before the removal is
+  attempted, so a save that fails leaves the account held after a restart; if the file cannot be
+  written, nothing is removed. A file that is there but cannot be read, or does not hold a JSON
+  array of ids, proves nothing about which deletions are incomplete: every delivery is held and no
+  deletion is attempted until an operator restores a valid array (`[]` when none is held) and the
+  API starts again. An unreadable file is never written over. A hold is lifted only once this file
+  says so: a rewrite that fails leaves the profile held in memory as well, is reported as an
+  incomplete deletion, and is tried again on the next save of the queue.
+- All three are in the documented backup archive. Without `data/secret` the encrypted parts cannot be
   read: replacing `data/secret` signs everyone out **and** turns every webhook to *Needs attention*;
   they have to be added again.
 - `data/inbox/<profile id>/`: files waiting at an upload address, `<sha256>.gpx|tcx|fit`, mode
@@ -398,6 +409,33 @@ name your DNS knows.
   folder.
 - Deleting a profile deletes its file and its queue. Adding and removing a webhook is in the admin
   activity log (`integration.connect`, `integration.disconnect`).
+- If the queue cannot be read when a profile is deleted, or the removal cannot be saved, the
+  deletion is reported incomplete and that profile's deliveries are held back, not sent, until the
+  deletion is retried and succeeds. The hold is kept in `data/integrations/outbox.json.fence`, so it
+  survives a restart and a queue restored from a backup. If that file cannot be written, the answer
+  says so, nothing is removed, and the next save of the queue writes it. A delivery that was already
+  on its way to the receiver when the profile was deleted cannot be recalled.
+- The profile record is gone either way, so nothing can ask for that deletion again: once the queue
+  reads in full, the outbox finishes the removal on its next pass for a profile that no longer
+  exists, and lifts the hold when that removal is on disk. A profile that still exists is never
+  touched this way: its records and its hold stay until its deletion is retried. "No longer exists"
+  means absent from `data/db.json`, not only from memory: a record whose save failed is still on
+  disk, and its queued deliveries stay queued until the record is really gone. Only an inventory of
+  the shape the server keeps — an object with a `users` array — can show that. A `db.json` that is
+  missing, unreadable or malformed proves nothing, because `db.json.bak` is what a restart falls
+  back to and it may still hold the profile: the hold and the queued deliveries stay until an
+  operator restores a valid inventory.
+- While `data/integrations/outbox.json.fence` cannot be read, the outbox sends nothing and removes
+  nothing: which profiles are still waiting for a completed deletion is unknown. Restore the file
+  (a JSON array of the held profile ids, or `[]`) and restart the API to resume. A disconnect and a
+  replacement sign-in ask the queue first, and the removal of that connection's deliveries has to
+  reach the disk: a queue that cannot be read or written refuses them, so the connection, its
+  sealed secrets and its queued deliveries all stay in place and the answer is an error rather than
+  a success. No later save of the queue writes those deliveries away, and the retry removes them.
+  The refusal is a `503` with a `code` (`queue-unreadable`, `queue-not-saved`, `fence-unreadable`),
+  so the page and the sign-in callback say what happened instead of showing a server error. A
+  replacement sign-in removes every old connection's deliveries in one save, so a refusal leaves all
+  of them as they were.
 
 ### The API
 

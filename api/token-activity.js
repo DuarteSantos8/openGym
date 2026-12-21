@@ -204,14 +204,16 @@ export function createTokenActivity({ dir, maxEntries = ACTIVITY_MAX, refusedMax
     },
     /** How many profiles' logs are held in memory (tests). */
     cached: () => cache.size,
-    /** Account deleted: its token log goes with it. */
+    /** Account deleted: its token log goes with it. One that was never written is nothing to
+     *  remove; one that will not go is thrown, so the account's delete hears about it instead of
+     *  reporting a clean one while the log is still on disk. */
     remove(uid) {
       const k = safe(uid);
       const p = pending.get(k);
       if (p) { clearTimeout(p); pending.delete(k); }
       cache.delete(k);
       savedAt.delete(k);
-      try { fs.unlinkSync(file(uid)); } catch { /* never had one */ }
+      try { fs.unlinkSync(file(uid)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     },
   };
 }

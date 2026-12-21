@@ -127,6 +127,29 @@ test('scopedState: a category reads its keys, the display settings ride along, t
   assert.deepEqual(readCategories({ workouts: 'view', plans: 'apply', notes: 'off' }), ['workouts', 'plans']);
 });
 
+test('scopedState: the display settings ride along with any readable category, and only with one', () => {
+  // What the data inventory says: the display settings (the units, the week start and the rest of
+  // the profile's preferences a read needs) come with any category a token may read, so a client
+  // that reads workouts knows the units they are in. The token's categories are about the
+  // profile's data, not about these.
+  const S = { ...doc(), unit: 'kg', weekStart: 1, lang: 'pt', equipProfiles: { 'olympic barbell': 20 } };
+  for (const scopes of [{ workouts: 'view' }, { plans: 'view' }, { bodyweight: 'view' }, { measurements: 'apply' }, { notes: 'view' }]) {
+    const seen = scopedState(S, scopes);
+    assert.equal(seen.unit, 'kg', 'the units come along: ' + JSON.stringify(scopes));
+    assert.equal(seen.weekStart, 1, 'and the week start: ' + JSON.stringify(scopes));
+    // The language is not one of them: it is a setting, and a setting is the person's to
+    // grant. A token that may read the workouts does not read the language (the token
+    // settings test in server-token-settings.test.js says the same).
+    assert.equal('lang' in seen, false, 'the language does not: ' + JSON.stringify(scopes));
+  }
+  // A token that may read no category reads nothing, the display settings included.
+  assert.deepEqual(scopedState(S, { workouts: 'off' }), {}, 'a token that holds nothing reads nothing, settings included');
+  assert.deepEqual(scopedState(S, {}), {});
+  // And the display settings are never writable by a token.
+  assert.throws(() => mergeScoped(S, { unit: 'lb' }, { workouts: 'view' }), e => e.code === 'scope');
+  assert.throws(() => mergeScoped(S, { weekStart: 3 }, { plans: 'apply' }), e => e.code === 'scope');
+});
+
 test('scopedState: shoes and kit (gear, R13) go with the workout history, never with a plans-only token', () => {
   const S = { ...doc(), gear: { g1: { name: 'Pegasus', kind: 'shoes', _ts: 1 } } };
   assert.equal('gear' in scopedState(S, { plans: 'apply', bodyweight: 'view' }), false);
