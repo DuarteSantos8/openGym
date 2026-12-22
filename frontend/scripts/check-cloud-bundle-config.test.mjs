@@ -78,6 +78,27 @@ describe('the Cloud build’s public configuration', () => {
     }, { url: 'https://wrong-project.supabase.co', expected: 'https://right-project.supabase.co' })
   }, 60_000)
 
+  it.each([
+    ['two matching malformed values', { url: 'not-a-url', expected: 'not-a-url' }],
+    ['a path inside both pinned values', { url: 'https://right-project.supabase.co/auth', expected: 'https://right-project.supabase.co/auth' }],
+    ['credentials inside the pinned URL', { url: 'https://key:word@right-project.supabase.co', expected: 'https://right-project.supabase.co' }],
+  ])('rejects %s: string equality is not a usable Cloud origin', (_kind, opts) => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('bare HTTPS origin')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, opts)
+  }, 60_000)
+
+  it('refuses a pinned build with a blank publishable key', () => {
+    cloudBuild('', (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('VITE_SUPABASE_PUBLISHABLE_KEY is missing or blank')).toBe(true)
+      expect(result.stderr.includes('OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_PUBLISHABLE_KEY')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://right-project.supabase.co', expected: 'https://right-project.supabase.co' })
+  }, 60_000)
+
   it('builds when the origin matches the expected one, and never inlines the pin', () => {
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(0)
@@ -85,6 +106,6 @@ describe('the Cloud build’s public configuration', () => {
         .map(file => readFileSync(join(out, file), 'utf8')).join('\n')
       expect(js.includes('https://right-project.supabase.co')).toBe(true)
       expect(js.includes('OPENGYM_EXPECTED_SUPABASE_URL')).toBe(false)
-    }, { url: 'https://right-project.supabase.co', expected: 'https://right-project.supabase.co' })
+    }, { url: 'https://right-project.supabase.co/', expected: 'https://right-project.supabase.co' })
   }, 60_000)
 })

@@ -159,6 +159,17 @@ const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUIL
 
 // Vite inlines public env at build time, before the runtime Cloud config can reject a key.
 // Check resolved env (including .env files) before any public assets can be written.
+
+// A Cloud origin pin is an origin and nothing else: HTTPS, no credentials, path, query or
+// fragment. A lone trailing slash is accepted (VITE_SUPABASE_URL has always allowed one).
+const httpsOrigin = raw => {
+  let u
+  try { u = new URL(raw) } catch { return null }
+  if (u.protocol !== 'https:' || u.username || u.password || (u.pathname !== '/' && u.pathname !== '')) return null
+  if (u.search || u.hash) return null
+  return u.origin
+}
+
 const publicCloudConfig = {
   name: 'opengym-public-cloud-config',
   apply: 'build',
@@ -178,20 +189,37 @@ const publicCloudConfig = {
     // 2026-12-21 inlined https://preview-placeholder.supabase.co, a host that does not resolve,
     // because nothing compared the build environment against the deployment target
     // (docs/release/RELEASE-GATE-EVIDENCE-2026-12-21.md). Known placeholder origins fail
-    // outright, and an explicitly supplied expected origin must match, so a build against the
-    // wrong project cannot ship. Staging and default builds set neither and are unaffected.
+    // outright. A pinned build (OPENGYM_EXPECTED_SUPABASE_URL, process env only, never inlined)
+    // must carry exactly that bare HTTPS origin and a public key to sign in with, so a build
+    // against the wrong project, a malformed value or a sign-in-less bundle cannot ship.
+    // Staging and default builds set no pin and are unaffected: an unpinned build's malformed
+    // origin stays the runtime Cloud config's to reject, as before.
     const url = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim() : ''
-    const expected = typeof process.env.OPENGYM_EXPECTED_SUPABASE_URL === 'string' ? process.env.OPENGYM_EXPECTED_SUPABASE_URL.trim() : ''
+    const expectedRaw = process.env.OPENGYM_EXPECTED_SUPABASE_URL
+    const expected = typeof expectedRaw === 'string' ? expectedRaw.trim() : ''
+    const key = typeof env.VITE_SUPABASE_PUBLISHABLE_KEY === 'string' ? env.VITE_SUPABASE_PUBLISHABLE_KEY.trim() : ''
     if (url) {
       let host = null
-      try { host = new URL(url).hostname } catch { /* the runtime Cloud config rejects a malformed origin */ }
+      try { host = new URL(url).hostname } catch { /* an unpinned build's malformed origin is the runtime Cloud config's to reject */ }
       if (host === 'preview-placeholder.supabase.co')
         throw new Error('Known placeholder Supabase origin in VITE_SUPABASE_URL (preview-placeholder.supabase.co does not resolve); build with a real project origin')
     }
-    if (expected && url.replace(/\/+$/, '') !== expected.replace(/\/+$/, ''))
-      throw new Error(url
-        ? 'VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL; refusing to build against the wrong project'
-        : 'OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_URL is missing; a pinned build must carry the expected origin')
+    if (expectedRaw !== undefined && !expected)
+      throw new Error('OPENGYM_EXPECTED_SUPABASE_URL is set but blank; supply the expected HTTPS origin or unset it')
+    if (expected) {
+      const expectedOrigin = httpsOrigin(expected)
+      if (!expectedOrigin)
+        throw new Error('OPENGYM_EXPECTED_SUPABASE_URL must be a bare HTTPS origin (no credentials, path, query or fragment)')
+      const urlOrigin = url ? httpsOrigin(url) : null
+      if (!urlOrigin)
+        throw new Error(url
+          ? 'VITE_SUPABASE_URL must be a bare HTTPS origin when a build is pinned (no credentials, path, query or fragment)'
+          : 'OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_URL is missing; a pinned build must carry the expected origin')
+      if (urlOrigin !== expectedOrigin)
+        throw new Error('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL; refusing to build against the wrong project')
+      if (!key)
+        throw new Error('OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_PUBLISHABLE_KEY is missing or blank; a pinned build must offer sign-in')
+    }
   },
 }
 
