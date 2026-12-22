@@ -107,6 +107,24 @@ describe('asking which gym on Start', () => {
     expect(said).toHaveBeenCalledTimes(1)
   })
 
+  it('the check-in offers what the gym picked can lighten, not the one made active meanwhile', () => {
+    const offered = with10 => {
+      // The curl is kept per gym and has a weight at `with10` only.
+      install({ dailyForm: true, exGym: { [CURL]: { split: true, _ts: 1 } },
+        routines: [{ id: 'A', name: 'Arms', ex: [{ id: CURL, sets: 2, reps: 8, weight: 0, warmup: 0 }] }],
+        workouts: [{ id: 'w', d: '2026-11-02', start: 1, end: 2, routineIds: ['A'], gym: { id: with10, name: with10 }, entries: [{ id: CURL, rid: 'A', sets: [{ w: 10, r: 8, done: true }, { w: 10, r: 8, done: true }] }] }] })
+      act(() => useStore.getState().update(s => { switchGym(s, 'big') }))
+      // Home was picked before that: the preview starts it like this.
+      act(() => startFlow(['A'], { gymAsked: true, gym: 'home' }))
+      const host = mountTopSheet()
+      const answer = row => act(() => host.querySelectorAll('.dfc-scale')[row].querySelector('button').click())
+      answer(0); answer(1)
+      return [...host.querySelectorAll('.dfc-light button')].map(b => b.textContent.trim())
+    }
+    expect(offered('home')).toContain('10% lighter')
+    expect(offered('big')).not.toContain('10% lighter')
+  })
+
   it('comes before the check-in and the weigh-in, and is asked once', () => {
     install({ dailyForm: true, weighIn: true })
     act(() => startFlow(['A']))

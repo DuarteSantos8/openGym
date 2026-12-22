@@ -380,6 +380,10 @@ export function gymView(S: GymDoc | null | undefined, gymId: unknown): GymDoc | 
   return out
 }
 
+/** S with gym `gymId` as the active one, for reading what a start there opens with. S itself when it is not there. */
+export const gymAsActive = (S: GymDoc, gymId: unknown): GymDoc =>
+  gymsOf(S).some(p => p.id === gymId) ? { ...gymView(S, gymId)!, activeEquipId: gymId } : S
+
 /** Whether gym `id` holds a machine stack for exercise `exId` (for the stack editor's "Copy from"). */
 export const gymHasStack = (S: GymDoc | null | undefined, id: unknown, exId: string): boolean => {
   const e = norm(gymsOf(S).find(p => p.id === id)?.stackWeights)[exId]

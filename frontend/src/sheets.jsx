@@ -14,7 +14,7 @@ import { exerciseCopy } from './lib/exercise-copy.ts'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
-import { activeGym, asksGym, gymsOf, gymLabel, switchGym, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
+import { activeGym, asksGym, gymAsActive, gymsOf, gymLabel, switchGym, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { autoGymHere, gymSaid } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
 import { isoRun, ltrRun } from './lib/bidi.js'
@@ -4393,8 +4393,9 @@ export function startGymSheet(go) {
 function dailyCheckinSheet(routineIds, opts) {
   const st = S()
   const today = todayISO()
-  // Which ways of going lighter this session can take, worked out on the entries it will start with.
-  const preview = { entries: buildCombinedEntries(st, routineIds).entries }
+  // Which ways of going lighter this session can take, worked out on the entries it will start with,
+  // at the gym picked: another device can have made another one active since.
+  const preview = { entries: buildCombinedEntries(gymAsActive(st, opts.gym), routineIds).entries }
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js) and
   // this build may read them at all (lib/health-caps.ts: not the Play build).
