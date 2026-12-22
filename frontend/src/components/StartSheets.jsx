@@ -36,7 +36,7 @@ export function startOrPreview(routineIds) {
   if (left) return askLeftovers(left, ids)
   if (S().previewStart === true && ids.length) {
     // The gym comes first (#2014), so the preview shows the weights you will get there.
-    if (asksGym(S())) startGymSheet(() => previewSheet(ids, { gymAsked: true })); else previewSheet(ids)
+    if (asksGym(S())) startGymSheet(gym => previewSheet(ids, { gymAsked: true, gym })); else previewSheet(ids)
     return
   }
   startFlow(ids)
@@ -146,13 +146,13 @@ function supersetOf(entries, i) {
   return entries[i].target?.sgName || t('Superset')
 }
 
-function Preview({ ids, gymAsked, close }) {
+function Preview({ ids, gymAsked, gym, close }) {
   const st = useStore(s => s.S)
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
   // A workout may have begun while the preview was open (the watch, another start): never replace it.
-  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds, { gymAsked }) }
+  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds, { gymAsked, gym }) }
   const other = () => { close(); startPickerSheet() }
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
@@ -183,4 +183,4 @@ function Preview({ ids, gymAsked, close }) {
     <Button variant="ghost" className="dim" icon="swap" onClick={other}>{t('Choose a different workout')}</Button>
   </>
 }
-export const previewSheet = (ids, { gymAsked = false } = {}) => ui().openSheet(close => <Preview ids={[].concat(ids || [])} gymAsked={gymAsked} close={close} />)
+export const previewSheet = (ids, { gymAsked = false, gym } = {}) => ui().openSheet(close => <Preview ids={[].concat(ids || [])} gymAsked={gymAsked} gym={gym} close={close} />)

@@ -7,8 +7,9 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
-import { EXDB } from './lib/exercises.ts'
+import { EXDB, registerCustom } from './lib/exercises.ts'
 import { setNav } from './lib/nav.js'
+import { switchGym } from './lib/gym-inventory.ts'
 
 const auto = vi.hoisted(() => vi.fn())
 const said = vi.hoisted(() => vi.fn())
@@ -168,6 +169,85 @@ describe('asking which gym on Start', () => {
     const host = mountTopSheet()
     act(() => useStore.getState().update(s => { s.equipProfiles = []; s.activeEquipId = null }))
     pick(host, 'Big gym')
+    expect(sheets()).toHaveLength(0)
+    expect(S().active).not.toBeNull()
+  })
+
+  // Picked, then deleted on another device while the preview, the check-in or the weigh-in is open.
+  const drop = id => act(() => useStore.getState().update(s => { s.equipProfiles = s.equipProfiles.filter(g => g.id !== id); s.activeEquipId = s.equipProfiles[0]?.id ?? null }))
+  const noWeighIn = () => {
+    const weigh = mountTopSheet()
+    act(() => [...weigh.querySelectorAll('button')].find(b => b.textContent.trim() === 'Start without weighing in').click())
+  }
+  const askedAgain = () => {
+    expect(S().active).toBeNull()
+    expect(sheets()).toHaveLength(1)
+    const again = mountTopSheet()
+    expect(again.querySelector('h3').textContent).toBe('Where are we training?')
+    expect(rows(again).map(r => r.querySelector('.tt').textContent)).toEqual(['Home'])
+    pick(again, 'Home')
+    // Straight in: nothing you answered already is asked twice.
+    expect(sheets()).toHaveLength(0)
+    expect(S().active.gym).toMatchObject({ id: 'home' })
+    expect(weights().every(w => HOME.includes(w))).toBe(true)
+    expect(auto).not.toHaveBeenCalled()
+  }
+
+  it('a gym deleted elsewhere during the weigh-in is asked again, and a lighter day stays one', () => {
+    install({ weighIn: true })
+    act(() => startFlow(['A'], { checked: true, lighter: 'sets' }))
+    pick(mountTopSheet(), 'Big gym')
+    drop('big')
+    noWeighIn()
+    askedAgain()
+    expect(S().active.lighter).toBe('sets')
+    expect(weights()).toHaveLength(1)
+  })
+
+  it('and so it is for "Repeat today" and a built session', () => {
+    const w = { id: 'w', d: '2026-12-01', name: 'Arms', entries: [{ id: CURL, sets: [{ w: 12, r: 8, done: true }], target: { id: CURL, sets: 1, reps: 8, weight: 12 } }] }
+    for (const start of [() => repeatWorkout(w), () => startBuiltSession([{ id: CURL, sets: 2, reps: 8, weight: 12 }], 'Built')]) {
+      install({ weighIn: true, workouts: [w] })
+      act(() => start())
+      pick(mountTopSheet(), 'Big gym')
+      drop('big')
+      noWeighIn()
+      askedAgain()
+    }
+  })
+
+  it('"Repeat today" starts nothing when its last exercise was deleted during the weigh-in', () => {
+    const own = { id: 'own1', n: 'My lift', bp: 'back', eq: 'barbell' }
+    install({ weighIn: true, askGym: false, customEx: [own] })
+    registerCustom([own])
+    act(() => repeatWorkout({ id: 'w', d: '2026-12-01', name: 'Mine', entries: [{ id: 'own1', sets: [{ w: 12, r: 8, done: true }], target: { id: 'own1', sets: 1, reps: 8, weight: 12 } }] }))
+    expect(sheets()).toHaveLength(1)
+    registerCustom([])
+    noWeighIn()
+    expect(S().active).toBeNull()
+  })
+
+  it('a gym still there but no longer the active one is gone back to, without asking', () => {
+    const w = { id: 'w', d: '2026-12-01', name: 'Arms', entries: [{ id: CURL, sets: [{ w: 12, r: 8, done: true }], target: { id: CURL, sets: 1, reps: 8, weight: 12 } }] }
+    for (const start of [() => startFlow(['A']), () => repeatWorkout(w), () => startBuiltSession([{ id: CURL, sets: 2, reps: 8, weight: 12 }], 'Built')]) {
+      install({ weighIn: true, workouts: [w] })
+      act(() => start())
+      pick(mountTopSheet(), 'Big gym')
+      act(() => useStore.getState().update(s => { switchGym(s, 'home') }))
+      noWeighIn()
+      expect(sheets()).toHaveLength(0)
+      expect(S().activeEquipId).toBe('big')
+      expect(S().active.gym).toMatchObject({ id: 'big' })
+      expect(weights().every(x => BIG.includes(x))).toBe(true)
+    }
+  })
+
+  it('with none left by then it starts, as there is nothing to ask', () => {
+    install({ weighIn: true })
+    act(() => startFlow(['A']))
+    pick(mountTopSheet(), 'Big gym')
+    act(() => useStore.getState().update(s => { s.equipProfiles = []; s.activeEquipId = null }))
+    noWeighIn()
     expect(sheets()).toHaveLength(0)
     expect(S().active).not.toBeNull()
   })

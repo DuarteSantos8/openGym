@@ -4349,7 +4349,7 @@ export function DayNoteRow({ iso, note }) {
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 // `opts.lead`: exercises a last session did not get to (lib/leftovers.js, #985), done first.
 export function startFlow(routineIds, opts = {}) {
-  if (!opts.gymAsked && asksGym(S())) { startGymSheet(() => startFlow(routineIds, { ...opts, gymAsked: true })); return }
+  if (!opts.gymAsked && asksGym(S())) { startGymSheet(gym => startFlow(routineIds, { ...opts, gymAsked: true, gym })); return }
   // The daily-form check-in comes next (v1.4.5, lib/daily-form.js): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
@@ -4359,23 +4359,31 @@ export function startFlow(routineIds, opts = {}) {
   if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, opts); return }
   bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, opts) })
 }
+// Whether the gym picked on Start was deleted on another device since, with others left to ask about:
+// even a single one, which is not the one picked.
+const gymGone = id => {
+  const left = gymsOf(S())
+  return id != null && !S().active && left.length > 0 && !left.some(p => p.id === id)
+}
+// Another device can also have made another gym the active one meanwhile: the one picked stands.
+const keepGym = id => {
+  if (!S().active && S().activeEquipId !== id && gymsOf(S()).some(p => p.id === id)) update(s => { switchGym(s, id) })
+}
 // "Ask which gym when I start" (#2014, Settings → Equipment). It comes before everything else: the
 // weights a session opens with, and what the check-in can lighten, are worked out for the active gym.
 // That one is ticked, one tap starts, and closing the sheet starts nothing. `go` passes `gymAsked`
-// on, so nobody is asked twice and the phone's location (autoGymHere) leaves the answer alone. A
-// start on the watch never asks (App.jsx calls beginWorkout): the lifter is there, not here.
+// on, so nobody is asked twice and the phone's location (autoGymHere) leaves the answer alone, and
+// `gym`, the one picked, looked for once more when the session is built (gymGone). A start on the
+// watch never asks (App.jsx calls beginWorkout): the lifter is there, not here.
 export function startGymSheet(go) {
   const now = activeGym(S())
   menuSheet({
     title: t('Where are we training?'),
     items: gymsOf(S()).map(g => ({ icon: 'house', label: gymLabel(g), on: g.id === now?.id, onClick: () => {
-      // The gym can be gone since this opened (deleted on another device): ask again, from those left,
-      // even a single one, which is not the one picked.
-      const left = gymsOf(S())
-      if (!S().active && left.length && !left.some(p => p.id === g.id)) { startGymSheet(go); return }
+      if (gymGone(g.id)) { startGymSheet(go); return }
       // A workout can have begun while this was open (the watch): it keeps the gym it started at.
       if (!S().active) { gymSaid(); update(s => { switchGym(s, g.id) }) }
-      go()
+      go(g.id)
     } })),
   })
 }
@@ -4400,11 +4408,14 @@ function dailyCheckinSheet(routineIds, opts) {
 }
 // `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
-export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null, gymAsked = false } = {}) {
+export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null, gymAsked = false, gym = null } = {}) {
+  keepGym(gym)
   const st = S()
   // A start from the preview, the check-in or the weigh-in can land after another one began (the
   // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
   if (st.active && !id) { navToWorkout(); return }
+  // The preview, the check-in or the weigh-in was open meanwhile: what was answered there stands.
+  if (gymGone(gym)) { startGymSheet(picked => beginWorkout(routineIds, bw, { id, start, lead, lighter, gymAsked, gym: picked })); return }
   const built = buildCombinedEntries(st, routineIds)
   const { routineIds: rids, routines } = built
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
@@ -4443,14 +4454,18 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
 // "Repeat today" (#58): a saved workout's exercises as a new freestyle session dated today, each
 // seeded from what that workout logged (lib/session-repeat.js). The weigh-in asks first, the
 // way starting any workout does.
-export function repeatWorkout(w, close, { gymAsked = false } = {}) {
+export function repeatWorkout(w, close, { gymAsked = false, gym = null } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
-  const { entries, skipped } = repeatSessionEntries(st, w)
-  if (!entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
-  if (!gymAsked && asksGym(st)) { startGymSheet(() => repeatWorkout(w, close, { gymAsked: true })); return }
-  const go = bw => {
+  if (!repeatSessionEntries(st, w).entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
+  if (!gymAsked && asksGym(st)) { startGymSheet(picked => repeatWorkout(w, close, { gymAsked: true, gym: picked })); return }
+  const go = (bw, at = gym) => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
+    if (gymGone(at)) { startGymSheet(picked => go(bw, picked)); return }
+    keepGym(at)
+    // Built now, for the gym it starts at.
+    const { entries, skipped } = repeatSessionEntries(S(), w)
+    if (!entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
     update(s => {
       s.active = {
         id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [],
@@ -4471,12 +4486,14 @@ export function repeatWorkout(w, close, { gymAsked = false } = {}) {
 // A built session (components/SessionBuilder.jsx, lib/session-builder.js) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
-export function startBuiltSession(cfgs, name, close, { gymAsked = false } = {}) {
+export function startBuiltSession(cfgs, name, close, { gymAsked = false, gym = null } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
-  if (!gymAsked && asksGym(st)) { startGymSheet(() => startBuiltSession(cfgs, name, close, { gymAsked: true })); return }
-  const go = bw => {
+  if (!gymAsked && asksGym(st)) { startGymSheet(picked => startBuiltSession(cfgs, name, close, { gymAsked: true, gym: picked })); return }
+  const go = (bw, at = gym) => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
+    if (gymGone(at)) { startGymSheet(picked => go(bw, picked)); return }
+    keepGym(at)
     const now = S()
     const entries = cfgs.map(c => ({ id: c.id, ...buildSessionEntry(now, c.id, c, null) }))
     update(s => {

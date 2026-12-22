@@ -130,6 +130,18 @@ describe('the preview (#976)', () => {
     expect(started).toEqual([['push']])
     expect(startOpts).toEqual([{ gymAsked: true }])
   })
+  it('hands the gym picked on to Start, which looks whether it is still there', () => {
+    act(() => useStore.getState().update(s => {
+      s.previewStart = true; s.askGym = true
+      s.equipProfiles = [{ id: 'a', name: 'Home', equipment: [] }, { id: 'b', name: 'Big gym', equipment: [] }]
+      s.activeEquipId = 'a'
+    }))
+    startOrPreview(['push'])
+    act(() => gymAsks[0]('b'))
+    renderTop()
+    click('Start Push')
+    expect(startOpts).toEqual([{ gymAsked: true, gym: 'b' }])
+  })
   // #1856: each exercise with its picture, as the library shows it; an unknown one the plain tile.
   it('shows each exercise’s picture beside it, and the plain tile for one without', () => {
     act(() => useStore.getState().update(s => {
