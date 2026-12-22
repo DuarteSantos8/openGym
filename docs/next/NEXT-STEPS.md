@@ -14,11 +14,25 @@ operations](HOSTED-RELEASE-OPERATIONS.md). Hosted verification and release appro
 A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
 The pinned PulsoIcon dependency’s full license and accompanying notices are emitted unchanged by the
 frontend build, with byte-for-byte assertions in the default and Cloud build integration tests.
+### 2026-12-22 · Cloudflare deploys through GitHub Actions
+
+[CLOUDFLARE-RELEASES.md](../deployment/CLOUDFLARE-RELEASES.md) has the setup, the rollback and the
+checks after a deploy. The token stays in GitHub. The owner still has to create the two GitHub
+environments, their secrets and the variables. No production deploy has been made with it.
+
 ### 2026-12-22 · Release checks
 
 [RELEASE-CHECKS.md](../release/RELEASE-CHECKS.md) has the steps and pass conditions for staging, backup
 restore, two-account privacy and real phones. The local halves passed on `ed91b4ec`. The hosted and
 phone halves have not run: staging serves an older build, and the connected accounts cannot read it.
+
+### 2026-12-22 · Offline opening
+
+The service worker's file list named a chunk that Vite removes late in the build, so its install failed
+and a closed app could not open without a network. The list is now taken after that step, and
+`check-bundle-syntax.test.mjs` fails if a listed file is missing from a real build. The browser suite
+runs over http, where the app does not register the worker, so an offline reopen has no automated
+browser test yet. It passed by hand in Chromium over local HTTPS. A physical phone has not been tried.
 
 ### 2026-12-21 · Account deletion and the delivery queue
 
