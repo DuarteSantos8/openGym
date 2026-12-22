@@ -1,6 +1,7 @@
 // The daily-form check-in (lib/daily-form.js): what it stores, when it asks, and going lighter.
 import { describe, it, expect } from 'vitest'
 import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { STAMPED_MAPS, mergeStates } from './sync-merge.ts'
 
@@ -106,6 +107,12 @@ describe('going lighter', () => {
     expect(S.active.noProg).toBe(true)
     expect(S.active.entries.every(e => e.noProg === true)).toBe(true)
     expect(S.active.lighter).toBe('load')
+  })
+  it('is said on every exercise it was picked for, and not in the saved workout', () => {
+    const S = session()
+    goLighter(S, 'load')
+    expect(S.active.entries.map(e => e.lighter)).toEqual(['load', 'load', 'load'])
+    expect(buildCompletedWorkout(S.active).entries.some(e => 'lighter' in e)).toBe(false)
   })
   it('changes nothing for a session it cannot make lighter', () => {
     const S = { ...session(), active: { id: 'x', cur: 0, entries: [{ id: PLANK, sets: [{ sec: 60, w: 0, done: false }] }] } }

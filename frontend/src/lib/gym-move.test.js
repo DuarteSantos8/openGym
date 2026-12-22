@@ -244,6 +244,33 @@ describe('a session moved to another gym', () => {
     }
   })
 
+  it('a set put back to the full weight, and those after it, do not speak for the one left alone', () => {
+    for (const corrected of [false, true]) {
+      const lighter = gym => { const S = started(state({ activeEquipId: gym, invGym: gym })); goLighter(S, 'load'); return S }
+      const S = lighter('b')
+      const sets = S.active.entries[0].sets
+      sets[1].w = sets[2].w = 32.5
+      if (corrected) { S.workouts = clone(S.workouts); S.workouts[1].entries[0] = did(ROW, 35) }
+      moveSessionToGym(S, 'a')
+      expect(weights(S), String(corrected)).toEqual([weights(lighter('a'))[0], 32.5, 32.5])
+    }
+  })
+
+  it('an exercise with no weight yet at the first gym is lighter at the next one', () => {
+    const unloaded = gym => {
+      const S = started(state({ activeEquipId: gym, invGym: gym, routines: [{ ...clone(routine), ex: [cfg(ROW, 0), cfg(BENCH, 60)] }], exWeights: {}, workouts: [workout('w1', '2026-12-07', 'a', 20, 60)] }))
+      const full = weights(S)
+      goLighter(S, 'load')
+      return { S, full }
+    }
+    const { S, full } = unloaded('b')
+    expect(full).toEqual([0, 0, 0])
+    const there = unloaded('a')
+    expect(weights(there.S)[0]).toBeLessThan(there.full[0])
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual(weights(there.S))
+  })
+
   it('a freestyle exercise opens at last time there', () => {
     const S = state()
     const config = freestyleConfig(S, { id: ROW, ...pickedExerciseConfig(ROW, undefined, S) })

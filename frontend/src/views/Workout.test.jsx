@@ -1317,6 +1317,16 @@ describe('progression settings rebuild the rows like a session start', () => {
     expect(saved.planned).toEqual({ sets: 2, reps: 10, weight: 40 })
   })
 
+  it('opens at the full weight on a lighter day, so the exercise is no longer marked lighter', async () => {
+    await mount([exercise('plain-bench', [false, false], { plan, lighter: 'load', noProg: true, target: { mode: 'reps', sets: 2, reps: 15, weight: 40 } })], 0, { workouts: history })
+    await pressProgression()
+    const save = mocks.exConfigSheet.mock.calls.at(-1)[2]
+    await act(async () => { save({ mode: 'reps', sets: 2, reps: 10, weight: 40, prog: 'linear' }) })
+    const [saved] = mocks.S.active.entries
+    expect(saved.sets.map(s => s.w)).toEqual([42.5, 42.5])
+    expect(saved).not.toHaveProperty('lighter')
+  })
+
   it('carries last session\'s reps when the profile starts from the last session', async () => {
     const saved = await saveTen({ workouts: history, startFrom: 'last' })
     expect(saved.sets.map(s => s.r)).toEqual([15, 15])

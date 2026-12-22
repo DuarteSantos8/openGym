@@ -2223,6 +2223,8 @@ function ActiveWorkout() {
         activeEntry.planned = built.planned
         if (built.carried) activeEntry.carried = true
         else delete activeEntry.carried
+        // At the full numbers again: no longer one "Go lighter" made lighter.
+        delete activeEntry.lighter
         activeEntry.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...freshWork.slice(doneWork.length)]
       })
     }, null, routine, null, null, undefined, { freestyle: routine ? false : 'edit', keepOnClose: true })

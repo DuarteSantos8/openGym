@@ -77,6 +77,8 @@ export interface Entry {
   rid?: string | null
   /** Left out of progression: frozen from its routine's excludeFromProgression (lib/history/lookups.ts entryExcluded). */
   noProg?: boolean
+  /** Running session only: "Go lighter" was picked with this exercise in it, and how (lib/daily-form.js goLighter). */
+  lighter?: string
   /** The note is pinned: shown again the next time the exercise comes up (pinnedNoteFor). */
   notePin?: unknown
   /** A superset's id, shared by adjacent entries (lib/history/supersets.ts). */
