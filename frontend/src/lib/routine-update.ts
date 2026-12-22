@@ -118,18 +118,16 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
 
   // Sets: the plan the session ended with (the settings sheet may have changed it), and the rows
   // added or taken away on the card on top of what the prescription opened with.
-  // A rest-pause exercise trains one work set whatever its set count (build-sets.ts shapeRows), so
-  // its rows say nothing about the plan's sets: switched to rest-pause in the workout, "3 → 1 sets"
-  // was offered, and keeping it wrote one set without the rest-pause (QA 1.4.7).
-  const oneSet = obj(target.intensifier)?.type === 'restpause'
+  // A whole rest-pause is one row whatever its set count (#1252, build-sets.ts shapeRows), so its
+  // rows say nothing about the plan's sets: switched to rest-pause in the workout, "3 → 1 sets" was
+  // offered, and keeping it wrote one set without the rest-pause (QA 1.4.7). On the last set only
+  // (1.4.8) the rows are the sets, as for any lift. A count changed in the settings sheet still counts.
+  const oneSet = restPauseWhole(obj(target.intensifier) as { type?: string; on?: string } | null)
   const basePlan = pos(planned?.sets) ?? planSets
   const opened = pos(target.sets) ?? basePlan
   const now = oneSet ? opened : setsFromRows({ ...target, id: e.id }, work.length)
   const sets = Math.min(MAX_SETS, Math.max(1, basePlan + (now - opened)))
-  // A whole rest-pause is one row whatever the sets say (#1252), so its rows say nothing about them.
-  // On the last set only (1.4.8) the rows are the sets, as for any lift.
-  const oneRow = restPauseWhole((obj(target.intensifier) ?? obj(slot.intensifier)) as { type?: string; on?: string } | null)
-  if (sets !== planSets && !oneRow) out.push({ key: `sets:${at}`, kind: 'sets', at, id: slot.id, from: planSets, to: sets })
+  if (sets !== planSets) out.push({ key: `sets:${at}`, kind: 'sets', at, id: slot.id, from: planSets, to: sets })
 
   // The routine fixes the numbers: no prescription moved them, and the rows opened at the plan.
   const prog = obj(e.plan)
