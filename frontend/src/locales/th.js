@@ -1157,6 +1157,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'ไต่ระดับจำนวนครั้งด้วยน้ำหนักเดิม ถ้าถึงจำนวนครั้งสูงสุดในทุกเซ็ต น้ำหนักจะเพิ่มขึ้นและจำนวนครั้งกลับไปเริ่มที่ต่ำสุด',
   'Hold every set for the full duration and the target goes up.': 'ค้างทุกเซ็ตให้ครบเวลา แล้วเป้าหมายจะเพิ่มขึ้น',
   'Nothing logged yet, so this session sets the baseline.': 'ยังไม่มีการบันทึก ครั้งนี้จึงเป็นค่าเริ่มต้น',
+  'Only trained on edited days so far, so this session sets the baseline.': 'ที่ผ่านมาเล่นเฉพาะวันที่แก้ไว้ ครั้งนี้จึงเป็นค่าเริ่มต้น',
   'Held every set for the full time. Target goes up by {0}s.': 'ค้างได้ครบเวลาทุกเซ็ต เป้าหมายเพิ่มอีก {0} วินาที',
   "Add time, then weight": "เพิ่มเวลา แล้วค่อยเพิ่มน้ำหนัก",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "ไต่ระดับช่วงเวลาด้วยน้ำหนักเดิม ถ้าค้างได้ถึงเวลาสูงสุดทุกเซ็ต น้ำหนักจะเพิ่มขึ้นและเวลาจะกลับไปที่ต่ำสุด",

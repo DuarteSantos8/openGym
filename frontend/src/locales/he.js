@@ -1025,6 +1025,7 @@ export default {
   "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.": "מתקדמים בטווח חזרות באותו משקל. מגיעים לראש הטווח בכל סט, והמשקל עולה והחזרות חוזרות לתחתית הטווח.",
   "Hold every set for the full duration and the target goes up.": "מחזיקים כל סט לאורך כל הזמן והיעד עולה.",
   "Nothing logged yet, so this session sets the baseline.": "עדיין לא נרשם דבר, אז האימון הזה יקבע את נקודת הפתיחה.",
+  'Only trained on edited days so far, so this session sets the baseline.': 'עד עכשיו התאמנת על זה רק בימים ערוכים, אז האימון הזה יקבע את נקודת הפתיחה.',
   "Held every set for the full time. Target goes up by {0}s.": "כל סט הוחזק לאורך כל הזמן. היעד עולה ב-{0} שנ׳.",
   "Add time, then weight": "קודם זמן, אחר כך משקל",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "מתקדמים בטווח זמן באותו משקל. מחזיקים כל סט עד ראש הטווח, והמשקל עולה והזמן חוזר לתחתית.",

@@ -1016,6 +1016,7 @@ export default {
   "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.": "با وزنه ثابت در یک بازه تکرار تمرین کنید. وقتی در تمام ست‌ها به سقف بازه رسیدید، وزنه افزایش می‌یابد و تکرارها به حداقل بازه بازمی‌گردند.",
   "Hold every set for the full duration and the target goes up.": "تمام ست‌ها را برای کل مدت‌زمان حفظ کنید تا هدف افزایش یابد.",
   "Nothing logged yet, so this session sets the baseline.": "هنوز تمرینی ثبت نشده است؛ این جلسه مبنای مقایسه قرار می‌گیرد.",
+  'Only trained on edited days so far, so this session sets the baseline.': 'تا اینجا فقط در روزهای ویرایش‌شده تمرین شده است؛ این جلسه مبنای مقایسه قرار می‌گیرد.',
   "Held every set for the full time. Target goes up by {0}s.": "همه ست‌ها را تا پایان زمان نگه داشتید. هدف {0} ثانیه افزایش می‌یابد.",
   "Add time, then weight": "اول زمان، بعد وزنه",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "با وزنه ثابت در یک بازه زمانی پیش بروید. وقتی همه ست‌ها را تا سقف بازه نگه دارید، وزنه افزایش می‌یابد و زمان به کف بازه بازمی‌گردد.",

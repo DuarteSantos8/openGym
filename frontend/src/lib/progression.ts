@@ -490,6 +490,14 @@ function sessionsIn(S: State, exId: string | undefined, fallback: ExerciseCfg | 
   return out
 }
 
+// Why a first session sets the baseline. An exercise trained only on edited days (trainedApart) has
+// sets and a best on the same card, so "Nothing logged yet" would contradict what is on screen.
+function baselineWhy(S: State, id: string | undefined): Why {
+  const edited = (S.workouts || []).some(w => (w.entries || []).some(e =>
+    e && e.id === id && trainedApart(e) && !entryExcluded(w, e) && e.sets.some(s => s.done && !isWarmupRow(s))))
+  return edited ? ['Only trained on edited days so far, so this session sets the baseline.'] : ['Nothing logged yet, so this session sets the baseline.']
+}
+
 // --- triple progression (issue #179) ---------------------------------------------------------
 //
 // Reps, then sets, then load. `sets` is where a cycle starts (the base sets), `setsMax` where it
@@ -693,10 +701,10 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   const newWeightT = !(last && last.weight > 0) && cfg.weight! > 0
   const rangeT = policy === 'timeDouble' && !assisted && ((last && last.weight > 0) || newWeightT) ? secRange(cfg) : null
   if (!last) {
-    if (rangeT) return { policy, kind: 'first', sec: rangeT.secMin, why: ['Nothing logged yet, so this session sets the baseline.'] }
-    if (steady) return { policy, kind: 'first', reps: rangeS!.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(rangeS!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
-    if (triple) return { policy, kind: 'first', reps: range3!.repsMin, sets: sets3!.setsMin, rowReps: startRows(range3!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
-    return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
+    if (rangeT) return { policy, kind: 'first', sec: rangeT.secMin, why: baselineWhy(S, cfg.id) }
+    if (steady) return { policy, kind: 'first', reps: rangeS!.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(rangeS!.repsMin), why: baselineWhy(S, cfg.id) }
+    if (triple) return { policy, kind: 'first', reps: range3!.repsMin, sets: sets3!.setsMin, rowReps: startRows(range3!.repsMin), why: baselineWhy(S, cfg.id) }
+    return { policy, kind: 'first', why: baselineWhy(S, cfg.id) }
   }
 
   // Start again from the plan (issue #275) when the last session was built from a different one:
@@ -1088,7 +1096,7 @@ function ladderPrescription(S: State, cfg: ExerciseCfg, last: Session | undefine
   const k = repStep(cfg)
   const range = normalizeRepRange(cfg.reps || LADDER_TOP, cfg.repsMin ?? Math.min(LADDER_BOTTOM, Math.max(1, (cfg.reps || LADDER_TOP) - 1)), k)
   const weight = last && last.weight > 0 ? { weight: last.weight } : {}
-  if (!last) return { policy, kind: 'first', reps: range.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(range.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
+  if (!last) return { policy, kind: 'first', reps: range.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(range.repsMin), why: baselineWhy(S, cfg.id) }
   // An odd goal (stamped before this step, or from a plain range) rounds down to a whole pair.
   const goal = Math.max(range.repsMin, Math.min(range.reps, Math.floor((last.goal || range.repsMin) / k) * k))
   if (!last.ok) return { policy, kind: 'hold', ...weight, reps: goal, why: ['Not every set made {0} yet. Same again.', goal] }
@@ -1111,7 +1119,7 @@ function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit,
   if (!(max! > 0)) {
     const lastW = all.length ? all[all.length - 1]!.weight : 0
     if (all.length && !(lastW > 0)) return null
-    return { policy, kind: 'first', dup: day, reps, why: ['Nothing logged yet, so this session sets the baseline.'] }
+    return { policy, kind: 'first', dup: day, reps, why: baselineWhy(S, cfg.id) }
   }
   const ideal = max! / (1 + ((perSide ? reps / 2 : reps) + DUP_RIR) / 30)
   let weight
@@ -1160,7 +1168,7 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
   const plan = policy === 'wendler'
     ? wendlerPrescription(input)
     : accumulationPrescription({ ...input, range: normalizeRepRange(cfg.reps || 12, cfg.repsMin, stride) })
-  if (!plan) return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
+  if (!plan) return { policy, kind: 'first', why: baselineWhy(S, cfg.id) }
   const { kind, tm, wk, ph, sets, reps, weight, rowReps, rowWeights, rowAmrap, why } = plan
   return {
     policy, kind, weight, reps, sets, rowReps, rowWeights, tm, why,

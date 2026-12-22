@@ -1185,6 +1185,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Aynı ağırlıkta bir tekrar aralığında yukarı çalış. Her sette aralığın üst sınırına ulaşırsan ağırlık artar, tekrarlar alt sınıra döner.',
   'Hold every set for the full duration and the target goes up.': 'Her seti tam süre boyunca tutarsan hedef artar.',
   'Nothing logged yet, so this session sets the baseline.': 'Henüz kayıt yok, bu yüzden başlangıç noktasını bu seans belirler.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Şimdiye kadar yalnızca düzenlenen günlerde çalışıldı, bu yüzden başlangıç noktasını bu seans belirler.',
   'Held every set for the full time. Target goes up by {0}s.': 'Her set tam süre tutuldu. Hedef {0} sn artıyor.',
   "Add time, then weight": "Önce süre, sonra ağırlık",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Aynı ağırlıkta bir süre aralığında yukarı çalış. Her seti üst sınıra kadar tutarsan ağırlık artar, süre alt sınıra döner.",

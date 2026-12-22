@@ -1185,6 +1185,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Pracuj w zakresie powtórzeń na tym samym ciężarze. Osiągnij górną granicę we wszystkich seriach, a ciężar rośnie, a powtórzenia wracają na dół.',
   'Hold every set for the full duration and the target goes up.': 'Wytrzymaj każdą serię pełny czas, a cel rośnie.',
   'Nothing logged yet, so this session sets the baseline.': 'Nic jeszcze nie zapisano, więc ta sesja wyznacza punkt wyjścia.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Dotąd trenowane tylko w zmienione dni, więc ta sesja wyznacza punkt wyjścia.',
   'Held every set for the full time. Target goes up by {0}s.': 'Każda seria wytrzymana pełny czas. Cel rośnie o {0} s.',
   "Add time, then weight": "Dodawaj czas, potem ciężar",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Pracuj w zakresie czasu na tym samym ciężarze. Wytrzymaj każdą serię do górnej granicy, a ciężar wzrośnie i czas wróci na dół.",

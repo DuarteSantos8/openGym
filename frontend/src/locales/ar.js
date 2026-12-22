@@ -1035,6 +1035,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'تدرج عبر نطاق تكرارات بنفس الوزن. بلغ قمة النطاق في كل مجموعة ويرتفع الوزن، وتعود التكرارات إلى الأسفل.',
   'Hold every set for the full duration and the target goes up.': 'ثبّت كل مجموعة للمدة الكاملة ويرتفع الهدف.',
   'Nothing logged yet, so this session sets the baseline.': 'لم يُسجَّل شيء بعد، لذا تحدد هذه الجلسة خط الأساس.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'لم يُتدرَّب عليه حتى الآن إلا في أيام معدّلة، لذا تحدد هذه الجلسة خط الأساس.',
   'Held every set for the full time. Target goes up by {0}s.': 'ثبّت كل مجموعة للوقت الكامل. الهدف يرتفع بمقدار {0}ث.',
   "Add time, then weight": "إضافة وقت، ثم وزن",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "تدرج عبر نطاق زمني بنفس الوزن. اثبت في كل مجموعة حتى قمة النطاق فيرتفع الوزن ويعود الوقت إلى الأسفل.",

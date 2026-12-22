@@ -1,14 +1,18 @@
 // The "New in x.y.z" sheet (lib/whats-new.js): once after an update, from Home, and again any
 // time from Settings → About.
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t, useLang } from '../lib/i18n.js'
 import { notesFor, latestNoted, takeWhatsNew, takeUpdateNudge } from '../lib/whats-new.js'
 import { MOBILE } from '../lib/mobile.js'
 import { DEMO } from '../lib/demo.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 
-function WhatsNewSheet({ version, rows, close }) {
+// The rows are read while drawing, never handed in as finished words: a guest's start opens this
+// before the language pack is there, and the rows then stayed in English under a translated title.
+function WhatsNewSheet({ version, close }) {
+  useLang()
+  const rows = notesFor(version) || []
   return <>
     <h3 style={{ marginBottom: 10 }}>{t('New in {0}', version)}</h3>
     <div className="list menu-list">
@@ -25,10 +29,9 @@ function WhatsNewSheet({ version, rows, close }) {
 
 /** Opens the sheet for `version` (by default this one, or the last that had notes). */
 export function openWhatsNew(version = latestNoted(__APP_VERSION__)) {
-  const rows = notesFor(version)
-  if (!rows) return false
+  if (!notesFor(version)) return false
   const v = String(version).replace(/^v/, '').split('+')[0]
-  useUI.getState().openSheet(close => <WhatsNewSheet version={v} rows={rows} close={close} />)
+  useUI.getState().openSheet(close => <WhatsNewSheet version={v} close={close} />)
   return true
 }
 

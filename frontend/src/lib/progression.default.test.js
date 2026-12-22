@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import { policyFor, profileRule, nextPrescription } from './progression.ts'
 import { EXDB, isAssisted } from './exercises.ts'
@@ -31,5 +32,26 @@ describe('the profile’s default progression rule', () => {
     expect(nextPrescription(clean('off'), cfg, {})).toMatchObject({ kind: 'off' })
     expect(nextPrescription(clean(), cfg, {})).toMatchObject({ kind: 'up', weight: 62.5 })
     expect(nextPrescription(clean('off'), cfg, { prog: 'linear' })).toMatchObject({ kind: 'up', weight: 62.5 })
+  })
+})
+
+// QA 1.4.8: "Nothing logged yet" stood under "Best: 45 kg" after a day edited to other numbers.
+describe('the reason for a first session', () => {
+  const day = extra => ({ unit: 'kg', workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 45, r: 5, done: true }], ...extra }] }] })
+  it('says so when only edited days were trained', () => {
+    const p = nextPrescription(day({ dayEdit: { apart: true } }), cfg, {})
+    expect(p).toMatchObject({ kind: 'first', why: ['Only trained on edited days so far, so this session sets the baseline.'] })
+    expect(p.weight).toBeUndefined()
+  })
+  it('stays "nothing logged" without history, or with one kept out of progression', () => {
+    const none = ['Nothing logged yet, so this session sets the baseline.']
+    expect(nextPrescription({ unit: 'kg', workouts: [] }, cfg, {}).why).toEqual(none)
+    expect(nextPrescription(day({ dayEdit: { apart: true }, noProg: true }), cfg, {}).why).toEqual(none)
+  })
+  it('is translated in every pack', async () => {
+    for (const f of readdirSync(new URL('../locales/', import.meta.url)).filter(f => f.endsWith('.js'))) {
+      const pack = (await import(new URL('../locales/' + f, import.meta.url).href)).default
+      expect(pack['Only trained on edited days so far, so this session sets the baseline.'], f).toBeTruthy()
+    }
   })
 })

@@ -1205,6 +1205,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Arbeta dig upp genom ett repintervall med samma vikt. Nå toppen av intervallet i varje set så höjs vikten och repsen går tillbaka till botten.',
   'Hold every set for the full duration and the target goes up.': 'Håll varje set hela tiden så höjs målet.',
   'Nothing logged yet, so this session sets the baseline.': 'Inget loggat än, så det här passet sätter utgångsläget.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Hittills bara tränad på ändrade dagar, så det här passet sätter utgångsläget.',
   'Held every set for the full time. Target goes up by {0}s.': 'Höll varje set hela tiden. Målet höjs med {0} s.',
   "Add time, then weight": "Öka tiden, sedan vikten",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Arbeta dig upp genom ett tidsintervall med samma vikt. Håll varje set till toppen så höjs vikten och tiden går tillbaka till botten.",

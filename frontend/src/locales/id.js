@@ -1267,6 +1267,7 @@ export default {
   "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.": "Tingkatkan rentang repetisi dengan beban yang sama. Capai rentang teratas di setiap set dan beban naik, repetisi kembali ke bawah.",
   "Hold every set for the full duration and the target goes up.": "Tahan setiap set selama durasi penuh dan targetnya naik.",
   "Nothing logged yet, so this session sets the baseline.": "Belum ada yang dicatat, sesi ini akan menjadi acuan awal.",
+  'Only trained on edited days so far, so this session sets the baseline.': 'Sejauh ini hanya dilatih pada hari yang diubah, jadi sesi ini akan menjadi acuan awal.',
   "Held every set for the full time. Target goes up by {0}s.": "Tahan setiap set selama durasi penuh. Target naik sebesar {0} dtk.",
   "Add time, then weight": "Tambah waktu, lalu beban",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Naikkan durasi dalam satu rentang dengan beban yang sama. Tahan setiap set sampai batas atas dan beban naik, waktunya kembali ke batas bawah.",

@@ -12,6 +12,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { todayISO, fmtNum, exerciseNameText } from '../lib/format.ts'
+import { isoRun } from '../lib/bidi.js'
 import { fmtSec, EFFORT } from '../lib/history.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
@@ -44,11 +45,11 @@ export function typedSetsText(row, S) {
   if (!sets.length) return ''
   if (row.mode === 'cardio') {
     const dist = speedUnitOf(S) === 'mph' ? 'mi' : 'km'
-    return sets.map(s => t('{0} min', s.minutes) + (s.distance != null ? ' · ' + fmtNum(s.distance) + ' ' + dist : '') + effortOf(s)).join(', ')
+    return sets.map(s => t('{0} min', s.minutes) + (s.distance != null ? ' · ' + isoRun(fmtNum(s.distance) + ' ' + dist) : '') + effortOf(s)).join(', ')
   }
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   const one = s => (s.seconds != null ? fmtSec(s.seconds) : tn('{0} rep', '{0} reps', s.reps))
-    + (s.weight > 0 ? ' · ' + fmtNum(s.weight) + ' ' + unit : s.bw ? ' · ' + t('Bodyweight') : '') + effortOf(s)
+    + (s.weight > 0 ? ' · ' + isoRun(fmtNum(s.weight) + ' ' + unit) : s.bw ? ' · ' + t('Bodyweight') : '') + effortOf(s)
   const runs = []
   for (const s of sets) {
     const text = one(s)

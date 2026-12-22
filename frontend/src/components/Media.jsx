@@ -133,20 +133,23 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
             // the phone app is still reading the clip into memory: the still holds its place
             ? <img decoding="async" draggable={false} src={imgSrc(ex, body)} alt={exerciseNameFor(ex)} />
           : <img decoding="async" draggable={false} src={showGif ? gif : imgSrc(ex, body)} alt={exerciseNameFor(ex)} onError={onError} />}
-      {minimizable && (
-        // "Barbell Curl: Minimize" for a screen reader: the workout's header has a Minimize of its
-        // own, and a superset or a list view has one of these per exercise (P4).
-        <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), mini ? t('Expand') : t('Minimize'))} onClick={toggleSize}>
-          <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
-        </button>
-      )}
-      {!mini && !failed && !anim.still && (
-        // A button for a screen reader and the keyboard too: the whole media area is the tap target.
-        <span className="gifhint" role="button" tabIndex={0} aria-label={playing ? t('Pause animation') : t('Play animation')}
-          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap() } }}>
-          <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
-        </span>
-      )}
+      {/* Both on one row, and one above the other when the words do not fit beside each other. */}
+      <div className="gifbar">
+        {minimizable && (
+          // "Barbell Curl: Minimize" for a screen reader: the workout's header has a Minimize of its
+          // own, and a superset or a list view has one of these per exercise (P4).
+          <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), mini ? t('Expand') : t('Minimize'))} onClick={toggleSize}>
+            <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
+          </button>
+        )}
+        {!mini && !failed && !anim.still && (
+          // A button for a screen reader and the keyboard too: the whole media area is the tap target.
+          <span className="gifhint" role="button" tabIndex={0} aria-label={playing ? t('Pause animation') : t('Play animation')}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap() } }}>
+            <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

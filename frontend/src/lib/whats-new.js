@@ -16,7 +16,7 @@ const NUDGE_KEY = 'gym_update_nudged'
 const DAY_MS = 24 * 3600 * 1000
 
 /** The top changes of a version, as { icon, text } rows. Functions, so t() reads the language
- *  at the moment the sheet opens. */
+ *  the sheet is drawn in: call them while drawing (components/WhatsNew.jsx), the pack may load later. */
 export const NOTES = {
   '1.4.8': () => [
     { icon: 'palette', text: t('Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.') },

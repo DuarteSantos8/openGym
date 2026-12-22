@@ -275,10 +275,12 @@ function CustomGif({ m, id, cls, name, toggle, mini }) {
   return (
     <div className={cls + (broken ? ' broken' : '')} id={id} onClick={onTap}>
       {broken ? <Tile /> : <img decoding="async" draggable={false} src={src} alt={name} onError={() => setFailed(showGif ? 'gif' : 'all')} />}
-      {toggle}
-      {!mini && !broken && !failed && (
-        <span className="gifhint"><Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}</span>
-      )}
+      <div className="gifbar">
+        {toggle}
+        {!mini && !broken && !failed && (
+          <span className="gifhint"><Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}</span>
+        )}
+      </div>
     </div>
   )
 }
@@ -371,12 +373,14 @@ function CustomVideo({ m, id, cls, name, toggle, mini, still }) {
         : poster.url && !broken
           ? <img decoding="async" draggable={false} src={poster.url} alt={name} />
           : <Tile />}
-      {toggle}
-      {hint && (
-        <span className="gifhint">
-          <Icon name={playing ? 'pause' : 'play'} />{loading ? t('Loading…') : playing ? t('tap to pause') : t('tap to play')}
-        </span>
-      )}
+      <div className="gifbar">
+        {toggle}
+        {hint && (
+          <span className="gifhint">
+            <Icon name={playing ? 'pause' : 'play'} />{loading ? t('Loading…') : playing ? t('tap to pause') : t('tap to play')}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

@@ -1185,6 +1185,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': '같은 무게에서 반복 범위를 올려 갑니다. 모든 세트에서 상한에 도달하면 무게가 오르고 횟수는 하한으로 돌아갑니다.',
   'Hold every set for the full duration and the target goes up.': '모든 세트를 목표 시간만큼 버티면 목표가 올라갑니다.',
   'Nothing logged yet, so this session sets the baseline.': '아직 기록이 없어서 이번 세션이 기준이 돼요.',
+  'Only trained on edited days so far, so this session sets the baseline.': '지금까지 수정한 날에만 운동해서 이번 세션이 기준이 돼요.',
   'Held every set for the full time. Target goes up by {0}s.': '모든 세트를 끝까지 버텼어요. 목표가 {0}초 늘어나요.',
   "Add time, then weight": "시간 먼저, 그다음 무게",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "같은 무게에서 시간 범위를 올려 갑니다. 모든 세트를 상한까지 버티면 무게가 오르고 시간은 하한으로 돌아갑니다.",
