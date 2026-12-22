@@ -1,5 +1,7 @@
 # Required external decisions
 
+The steps and pass conditions for O1 and O2 are in [RELEASE-CHECKS.md](RELEASE-CHECKS.md).
+
 - **O1, platform owner:** provide verified isolated Railway and Supabase staging access, target identities and volume provenance. Approve synthetic hosted tests separately, including Stripe test mode, model costs/limits and restore drill. Confirm actual deployment triggers, revision IDs, monitoring and provider limits before any rollout.
 - **O2, device and content reviewers:** supply approved test devices and de-identified Flex, Garmin, Health Connect and Gadgetbridge fixtures; review Safari 15.5 sharing, water units, screen readers, languages, camera error cases, 56 exercise guides and educational content. [Device checklist](../next/devices.md).
 - **O3, operator and counsel:** establish legal entity, public contact, jurisdictions, markets, permitted ages, privacy grounds, processors/locations, retention, rights and incident procedures. Approve accessible notices, terms, support channel, commercial rights, price, cancellation and refund terms or keep paid paths off. [20 checks](LEGAL_COMPLIANCE.md).
