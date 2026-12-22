@@ -177,18 +177,35 @@ describe('a Cloudflare Access token that could not be read', () => {
 
 describe('Cloudflare Access saying no', () => {
   const resp = (status, body, headers = {}) => Object.assign(new Response(body, { status, headers }), {})
-  it('a 403 from the Cloudflare edge that is not openGym JSON has its own message', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => resp(403, '<html>Forbidden</html>', { 'cf-ray': '8abc-ZRH', 'content-type': 'text/html' })))
+  const edge = { 'cf-ray': '8abc-ZRH', 'content-type': 'text/html' }
+  const answer = async (...args) => {
+    vi.stubGlobal('fetch', vi.fn(async () => resp(...args)))
     setRemoteAuth(GYM, 'TOKEN')
-    const e = await api('/api/data/rev').catch(x => x)
-    expect(e.code).toBe('cf-access')
-    expect(e.status).toBe(403)
+    return api('/api/data/rev').catch(x => x)
+  }
+  it('a 401/403 from the Cloudflare edge to a request with an Access token has its own message', async () => {
+    await saveCfAccess({ clientId: 'id', clientSecret: 'secret', server: GYM })
+    expect(await answer(403, '<html>Forbidden</html>', edge)).toMatchObject({ code: 'cf-access', status: 403 })
+    expect(await answer(401, '', edge)).toMatchObject({ code: 'cf-access', status: 401 })
   })
-  it('openGym\'s own 401 behind Cloudflare stays a refusal of the device', () => {
-    const r = resp(401, '', { 'cf-ray': '1' })
-    expect(cfAccessRefusal(r, { error: 'not signed in' })).toBe(false)
-    expect(cfAccessRefusal(r, null)).toBe(true)
+  it('without a token, a firewall or proxy behind Cloudflare is not blamed on Access, and is no openGym refusal (#2078)', async () => {
+    for (const status of [401, 403]) {
+      expect(await answer(status, '<html>Blocked</html>', edge)).toMatchObject({ code: 'bad-response', status, data: {} })
+      // the proxy's own JSON is not openGym's either, and Cloudflare need not be there at all
+      expect(await answer(status, '{"message":"Unauthorized"}', { 'content-type': 'application/json' })).toMatchObject({ code: 'bad-response', status })
+      // Access's own markers still count, token or not
+      expect(await answer(status, '', { 'cf-access-domain': 'gym.example.com' })).toMatchObject({ code: 'cf-access', status })
+      expect(await answer(status, '', { 'www-authenticate': 'Cloudflare-Access resource_metadata="https://team.cloudflareaccess.com/x"' })).toMatchObject({ code: 'cf-access', status })
+    }
+  })
+  it('openGym\'s own 401 stays a refusal of the device, token or not', async () => {
+    const own = async () => { const e = await answer(401, '{"error":"not signed in"}', { 'cf-ray': '1', 'content-type': 'application/json' }); return [e.message, e.status, e.code] }
+    expect(await own()).toEqual(['not signed in', 401, undefined])
+    await saveCfAccess({ clientId: 'id', clientSecret: 'secret', server: GYM })
+    expect(await own()).toEqual(['not signed in', 401, undefined])
+  })
+  it('Access\'s sign-in page counts, a server error does not', () => {
     expect(cfAccessRefusal(Object.assign(resp(200, ''), { url: 'https://team.cloudflareaccess.com/cdn-cgi/access/login/gym' }), null)).toBe(true)
-    expect(cfAccessRefusal(resp(500, '', { 'cf-ray': '1' }), null)).toBe(false)
+    expect(cfAccessRefusal(resp(500, '', { 'cf-ray': '1' }), null, true)).toBe(false)
   })
 })
