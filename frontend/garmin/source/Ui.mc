@@ -18,6 +18,11 @@ module Ui {
     var accV = null;
     var inkV = null;
 
+    // What never changes on a watch, asked for once: getDeviceSettings() builds a new object on
+    // every call, and a draw needs these many times over.
+    var lit = null;
+    var shape = null;
+
     //! "#30d158" as 0x30D158, or null.
     function hex(v) {
         if (!(v instanceof Lang.String) || v.length() != 7 || !v.substring(0, 1).equals("#")) {
@@ -89,8 +94,11 @@ module Ui {
     //! Screens that stay lit (AMOLED): filled boxes, a smooth 3-2-1. MIP and mono: outlines, steps.
     (:color)
     function amoled() {
-        var ds = System.getDeviceSettings();
-        return (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        if (lit == null) {
+            var ds = System.getDeviceSettings();
+            lit = (ds has :requiresBurnInProtection) && ds.requiresBurnInProtection;
+        }
+        return lit;
     }
     (:mono)
     function amoled() {
@@ -381,8 +389,15 @@ module Ui {
         return WatchUi.loadResource(id);
     }
 
+    function screenShape() {
+        if (shape == null) {
+            shape = System.getDeviceSettings().screenShape;
+        }
+        return shape;
+    }
+
     function isRound() {
-        return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+        return screenShape() == System.SCREEN_SHAPE_ROUND;
     }
 
     function isTouch() {
@@ -448,7 +463,7 @@ module Ui {
     //! How far the Instinct's semi-octagon cuts into the screen at height y, on each side (its
     //! corners are cut off at 45 degrees); 0 elsewhere.
     function cut(dc, y) {
-        if (System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_SEMI_OCTAGON) {
+        if (screenShape() != System.SCREEN_SHAPE_SEMI_OCTAGON) {
             return 0;
         }
         var c = (dc.getWidth() * 0.16).toNumber();
@@ -547,11 +562,26 @@ module Ui {
         if (dc.getTextWidthInPixels(s, font) <= maxW) {
             return s;
         }
-        var n = s.length();
-        while (n > 1 && dc.getTextWidthInPixels(s.substring(0, n) + "...", font) > maxW) {
-            n -= 1;
+        return s.substring(0, longest(dc, s, "...", font, maxW)) + "...";
+    }
+
+    //! How many characters of s, with tail after them, fit maxW: at least one. For a text that does
+    //! not fit whole. Halves the range each time, so a long name takes a handful of measurements.
+    function longest(dc, s, tail, font, maxW) {
+        var fits = 1;
+        var over = s.length();
+        if (over < 1) {
+            return over;
         }
-        return s.substring(0, n) + "...";
+        while (over - fits > 1) {
+            var mid = (fits + over) / 2;
+            if (dc.getTextWidthInPixels(s.substring(0, mid) + tail, font) <= maxW) {
+                fits = mid;
+            } else {
+                over = mid;
+            }
+        }
+        return fits;
     }
 
     //! One line, centred, cut to the width at its height.
@@ -582,10 +612,7 @@ module Ui {
                 rest = "";
                 break;
             }
-            var cut = rest.length();
-            while (cut > 1 && dc.getTextWidthInPixels(rest.substring(0, cut), font) > maxW) {
-                cut -= 1;
-            }
+            var cut = longest(dc, rest, "", font, maxW);
             // back to the last space, when there is one in the line
             var sp = cut;
             while (sp > 0 && !rest.substring(sp - 1, sp).equals(" ")) {
@@ -610,8 +637,27 @@ module Ui {
 
     //! A title (an exercise's or a routine's name) set as big as it fits: whole on one line at the
     //! biggest of fonts that takes it, else on two (up to maxLines), else the smallest font, cut
-    //! with "..." at the end. Returns [font, lines].
+    //! with "..." at the end. Returns [font, lines]: kept for the next draw, so not to be changed.
     function title(dc, s, fonts, y, maxLines) {
+        var key = y.toString() + "/" + inset + "/" + maxLines;
+        for (var i = 0; i < fonts.size(); i += 1) {
+            key += "/" + fonts[i];
+        }
+        key += "/" + s;
+        var kept = titles[key];
+        if (kept == null) {
+            kept = setTitle(dc, s, fonts, y, maxLines);
+            // a page sets nine at most; starting over beats a list that grows on a small watch
+            if (titles.size() >= 10) {
+                titles = {};
+            }
+            titles[key] = kept;
+        }
+        return kept;
+    }
+    var titles = {};
+
+    function setTitle(dc, s, fonts, y, maxLines) {
         // nothing to set (a routine or workout without a name): lines() has no line for it
         if (s.length() == 0) {
             return [fonts[0], [s]];
