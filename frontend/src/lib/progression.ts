@@ -18,7 +18,7 @@
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseWhole } from './history.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet, activationReps } from './workout-model.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, nextSideSet, setPlannedSideWeight, isRestPauseSet, activationReps } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
@@ -1119,7 +1119,12 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
 export function applyPrescription(sets: SetRow[], p: Prescription | null | undefined, step: number = 2.5, floor: number = 0, assisted: boolean = false): SetRow[] {
   // A first session has nothing to prescribe from, except triple progression's start of a cycle.
   if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps)) return sets
+  // A per-side row moves once, from the weights it was built with, straight to the weight it ends
+  // on: a training-max rule's own for that row, else the plan's one.
+  const sideWeight = (k: number): number | null | undefined => (p.rowWeights?.[k]! > 0 ? p.rowWeights![k] : p.weight)
+  let work = -1
   const out = sets.map(s => {
+    if (!isWarmupRow(s)) work++
     // Never rewrite a logged set (a ticked warm-up falling through here would be the data-loss
     // the cascade fix removed, two files over). The prescription speaks to the work rows; an
     // open warm-up only follows the reps or the hold it settled on, because insertWarmupRow
@@ -1133,12 +1138,11 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     if (isSideSet(s)) {
       const sides = Object.fromEntries((['L', 'R'] as const).map(side => {
         const row = s.sides[side]
-        return [side, row.done ? row : { ...row,
-          ...(p.weight != null ? { w: p.weight } : {}),
-          ...(p.reps != null ? { r: splitSideReps(side, p.reps) } : {}),
-        }]
+        return [side, row.done || p.reps == null ? row : { ...row, r: splitSideReps(side, p.reps) }]
       }))
-      return syncSideAggregate({ ...s, sides })
+      const next = syncSideAggregate({ ...s, sides })
+      const w = sideWeight(work)
+      return w != null && isSideSet(next) ? setPlannedSideWeight(next, w) : next
     }
     const o = { ...s }
     if (p.weight != null) o.w = p.weight
@@ -1160,10 +1164,16 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     // `type` is kept: that's the exercise's plan (every set is a drop-set/rest-pause), not
     // something this particular row logged.
     const { drops, clusters, ...plainSeed } = seed
-    while (out.filter(s => !isWarmupRow(s)).length < p.sets!) {
-      out.push(isSideSet(seed) ? makeSideSet({
-        w: p.weight ?? seed.w, r: p.reps ?? seed.r,
-      }) : { ...plainSeed, done: false })
+    const built = sets.filter(s => !isWarmupRow(s)).at(-1)
+    for (let k = workRows.length; k < p.sets!; k++) {
+      if (!isSideSet(seed) || !isSideSet(built)) { out.push({ ...plainSeed, done: false }); continue }
+      // Each side grows from its own weight, so an added set keeps the gap between the two.
+      let grown = nextSideSet(built)
+      if (p.reps != null && isSideSet(grown)) {
+        grown = syncSideAggregate({ ...grown, sides: { L: { ...grown.sides.L, r: splitSideReps('L', p.reps) }, R: { ...grown.sides.R, r: splitSideReps('R', p.reps) } } })
+      }
+      const w = sideWeight(k)
+      out.push(w != null && isSideSet(grown) ? setPlannedSideWeight(grown, w) : grown)
     }
   }
   // Triple progression's per-set aims, one per open work row in order (the rows grown above
@@ -1181,16 +1191,15 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     }
   }
   // A training-max rule's weight per row (lib/training-max.ts), one per open work row in order.
+  // Per-side rows have theirs already (sideWeight above).
   if (Array.isArray(p.rowWeights)) {
     let k = -1
     for (let i = 0; i < out.length; i++) {
       if (isWarmupRow(out[i])) continue
       k++
       const w = p.rowWeights[k]
-      if (out[i]!.done || !(w! > 0)) continue
-      out[i] = isSideSet(out[i])
-        ? syncSideAggregate({ ...out[i], sides: Object.fromEntries((['L', 'R'] as const).map(side => [side, out[i]!.sides![side]!.done ? out[i]!.sides![side] : { ...out[i]!.sides![side], w }])) })
-        : { ...out[i], w }
+      if (out[i]!.done || !(w! > 0) || isSideSet(out[i])) continue
+      out[i] = { ...out[i], w }
     }
   }
   // Last, because the work rows now carry their final weight: the warm-up block ramps toward
