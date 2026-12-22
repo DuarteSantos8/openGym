@@ -43,6 +43,7 @@ export function typedSetsText(row, S) {
   const sets = row?.sets || []
   if (!sets.length) return ''
   if (row.mode === 'cardio') {
+    if (sets.some(s => s.calories != null)) return sets.map(s => `${fmtNum(s.calories)} cal` + effortOf(s)).join(', ')
     const dist = speedUnitOf(S) === 'mph' ? 'mi' : 'km'
     return sets.map(s => t('{0} min', s.minutes) + (s.distance != null ? ' · ' + fmtNum(s.distance) + ' ' + dist : '') + effortOf(s)).join(', ')
   }

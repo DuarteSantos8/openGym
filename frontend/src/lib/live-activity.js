@@ -206,13 +206,21 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
     }
   } else if (kind === 'cardio') {
     // Minutes and speed (or distance) as the big line; incline and level as details, so a long
-    // treadmill line is not cut off on a small screen.
-    const min = num(Number(row.min)) ?? num(Number(e.target?.min))
-    if (min != null) out.sh = `${fmtNum(min)} min`
-    const km = num(Number(row.km))
-    const speed = num(Number(row.speed)) ?? num(Number(e.target?.speed))
-    const parts = [min != null ? `${fmtNum(min)} min` : '', km > 0 ? fmtDist(km, distUnitOf(S)) : speed > 0 ? fmtSpeed(speed, speedUnitOf(S)) : '']
-    if (parts.some(Boolean)) out.bg = parts.filter(Boolean).join(' · ')
+    // treadmill line is not cut off on a small screen. An erg's calorie count (#1847) is the
+    // whole line, the way the monitor shows it.
+    // A cleared calorie field (null) is not a count of 0: it must not hide the row's minutes.
+    const cal = row.cal == null || row.cal === '' ? null : num(Number(row.cal))
+    if (cal > 0) {
+      out.sh = `${fmtNum(cal)} cal`
+      out.bg = out.sh
+    } else {
+      const min = num(Number(row.min)) ?? num(Number(e.target?.min))
+      if (min != null) out.sh = `${fmtNum(min)} min`
+      const km = num(Number(row.km))
+      const speed = num(Number(row.speed)) ?? num(Number(e.target?.speed))
+      const parts = [min != null ? `${fmtNum(min)} min` : '', km > 0 ? fmtDist(km, distUnitOf(S)) : speed > 0 ? fmtSpeed(speed, speedUnitOf(S)) : '']
+      if (parts.some(Boolean)) out.bg = parts.filter(Boolean).join(' · ')
+    }
     const extra = {}
     if (hasIncline(row)) extra.incline = t('{0}% incline', fmtNum(Number(row.incline)))
     if (hasLevel(row)) extra.level = t('Level {0}', fmtNum(Number(row.level)))

@@ -2,6 +2,7 @@
 // per-side flags on top of it, and the duration and distance formats its lines use.
 import { fmtNum } from '../format.ts'
 import { isCardio, isBodyweightEq } from '../exercises.ts'
+import { hasCal } from '../cardio-kind.js'
 import type { SetMode } from '../../types/model.ts'
 
 /** What the mode helpers read off a plan, a target, a routine slot or a bare `{ id }`. */
@@ -21,13 +22,13 @@ type Cfg = ModeCfg | null | undefined
 // A routine entry can now say so explicitly:
 //   reps   — weight × reps      sets look like { w, r }
 //   time   — a work duration    sets look like { sec, w }   (w = 0 for bodyweight)
-//   cardio — duration + speed   sets look like { min, speed }
+//   cardio — duration + speed   sets look like { min, speed }, or { cal } for an erg's monitor
 // Older cardio configs have min/speed but no mode. Keep reading those as cardio even if the
 // catalogue later corrects the exercise's body part (e.g. jumping jacks, issue #678).
 export function modeOf(cfg: Cfg): SetMode {
   const m = cfg && cfg.mode
   if (m === 'reps' || m === 'time' || m === 'cardio' || m === 'distance') return m
-  if (cfg?.min != null || cfg?.speed != null) return 'cardio'
+  if (cfg?.min != null || cfg?.speed != null || hasCal(cfg)) return 'cardio'
   return isCardio(cfg && cfg.id) ? 'cardio' : 'reps'
 }
 export const isTimed = (cfg: Cfg): boolean => modeOf(cfg) === 'time'

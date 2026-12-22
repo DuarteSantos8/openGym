@@ -27,7 +27,7 @@ function targetLine(S, st, now) {
   if (!st) return ''
   const s = now || st
   if (st.mode === 'time') return st.sec > 0 ? fmtClock(st.sec) : ''
-  if (st.mode === 'cardio') return ''
+  if (st.mode === 'cardio') return st.cal > 0 ? `${fmtNum(st.cal)} cal` : ''
   const parts = [st.mode === 'distance' ? fmtMetres(st.m) : tn('{0} rep', '{0} reps', s.reps)].filter(Boolean)
   if (s.w > 0) parts.push(`${fmtNum(viewRow(S, st.id, { w: s.w }).w)} ${exUnitOf(S, st.id)}`)
   return parts.join(' · ')
@@ -210,7 +210,10 @@ function Running({ S, run, close }) {
         <button type="button" className="cp-round-btn" aria-label={t('Fewer reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) - 1 })}><Icon name="minus" /></button>
         <span className="cp-target">{targetLine(S, base, st)}</span>
         <button type="button" className="cp-round-btn" aria-label={t('More reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) + 1 })}><Icon name="plus" /></button>
-      </div> : <span className="cp-target">{focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps' ? fmtClock(focus.sec) : targetLine(S, run.stations[focus.m], focusSt)}</span>}
+      </div> : <span className="cp-target">{focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps'
+        // A timed calorie station (EMOM, intervals) keeps its clock and its target count.
+        ? <>{fmtClock(focus.sec)}{focusSt?.mode === 'cardio' && targetLine(S, focusSt) ? ` · ${targetLine(S, focusSt)}` : ''}</>
+        : targetLine(S, run.stations[focus.m], focusSt)}</span>}
       {emomDone && <span className="cp-cap">{t('Nice. The rest of the minute is yours.')}</span>}
     </section>
     {after && <div className="cp-after"><span className="cp-kicker">{t('Then')}</span><span>{nameOf(run.stations[after.m]?.id)}</span></div>}

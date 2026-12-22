@@ -144,6 +144,7 @@ describe('typing a past workout', () => {
 describe('what a line was read as', () => {
   it('cardio in the profile’s distance unit, body weight said as such', () => {
     expect(typedSetsText({ mode: 'cardio', sets: [{ minutes: 20, distance: 3 }] }, { unit: 'kg' })).toBe('20 min · 3 km')
+    expect(typedSetsText({ mode: 'cardio', sets: [{ calories: 21 }, { calories: 15, rpe: 8 }] }, { unit: 'kg' })).toBe('21 cal, 15 cal · RPE 8')
     expect(typedSetsText({ mode: 'reps', sets: [{ reps: 12, bw: true }, { reps: 10, bw: true }] }, { unit: 'kg' })).toBe('12 reps · Bodyweight, 10 reps · Bodyweight')
     expect(typedSetsText({ mode: 'reps', sets: [{ reps: 5, weight: 225 }, { reps: 5, weight: 225 }, { reps: 5, weight: 225, rpe: 9 }] }, { unit: 'lb' })).toBe('2 × 5 reps · 225 lb, 5 reps · 225 lb · RPE 9')
   })
