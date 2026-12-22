@@ -30,7 +30,7 @@ import { addWeighIn, readingsOf, hashId } from './weigh-ins.js'
 import { activitiesFromHealthExport, activitiesFromStravaExport, isStravaExport, splitSportWorkouts, mergeImportedActivities } from './activities.js'
 import {
   MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinCsvColumn, parseCustomCsvColumn, fromCsvUnit, sameMeasurementKind,
-  emptyMeasurement, measurementEntryHasValues, normalizeMeasurementEntry, normalizeMeasurementsState,
+  emptyMeasurement, inMeasurementRange, measurementEntryHasValues, normalizeMeasurementEntry, normalizeMeasurementsState,
 } from './measurements.js'
 import { isWarmupRow, completedVolumeOf, syncSideAggregate } from './workout-model.ts'
 import { HEVY_TITLE_MAP } from './hevy-id-map.js'
@@ -1199,7 +1199,14 @@ function bodyCsvMeasurements(rows, head, hevy) {
       builtin.set(`${site}_in`, { key, unit: 'in' })
     }
   }
-  const cols = head.slice(2).map((h, i) => ({ i: i + 2, ...(builtin.get(h) || parseCustomCsvColumn(h)) }))
+  // A header met a second time is a custom field that happens to share a built-in's column name
+  // (a unitless "visceral_fat"): our export writes the built-ins first, so the first one is it.
+  const seen = new Set()
+  const cols = head.slice(2).map((h, i) => {
+    const b = !seen.has(h) && builtin.get(h)
+    seen.add(h)
+    return { i: i + 2, ...(b || parseCustomCsvColumn(h)) }
+  })
     .filter(c => c.key || c.name)
   const days = []
   for (const r of rows.slice(1)) {
@@ -1210,6 +1217,9 @@ function bodyCsvMeasurements(rows, head, hevy) {
       const raw = String(r[c.i] ?? '').trim()
       const v = parseFloat(raw.replace(',', '.'))
       if (raw === '' || !Number.isFinite(v)) continue
+      // A scan level or rate outside what a person can have is not imported (lib/measurements.js RANGE).
+      // Checked as stored: the rate to the kcal, a level to a tenth, as the form rounds them.
+      if (c.key && /^(visceralFat|compScore|bmr)$/.test(c.key) && !inMeasurementRange(c.key, c.key === 'bmr' ? Math.round(v) : Math.round(v * 10) / 10)) continue
       if (c.key) values[c.key] = fromCsvUnit(v, c.unit); else other.push({ name: c.name, unit: c.unit, value: v })
     }
     if (Object.keys(values).length || other.length) days.push({ d: when.d, values, other })

@@ -9,6 +9,13 @@ export const DEFAULT_TIME = '07:30';
 export const EVERY_MAX = 90;
 export const OVERDUE_EVERY = 3;
 const BP_KEY = 'pair:bp';
+// A body composition scan is one reminder for every value it prints (frontend lib/measurements.js
+// SCAN_KEY and SCAN_KEYS; test/checkin-reminder.test.js and the frontend's composition test compare them).
+export const SCAN_KEY = 'scan:comp';
+export const SCAN_KEYS = ['fatMass', 'skeletalMuscle', 'leanMass', 'bodyWater', 'protein', 'minerals', 'visceralFat', 'bmr', 'compScore',
+  'leanArmLeft', 'leanArmRight', 'leanLegLeft', 'leanLegRight', 'leanTrunk', 'fatArmLeft', 'fatArmRight', 'fatLegLeft', 'fatLegRight', 'fatTrunk'];
+// A level or a score where 0 is a reading, as in the frontend.
+const ZERO_IS_READING = new Set(['visceralFat', 'compScore']);
 const MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -41,12 +48,12 @@ export function lastLogged(S, key, iso = '9999-12-31') {
     for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {})) if (isMap(p) && isPhoto(p.m)) see(p.d);
     for (const w of Array.isArray(S?.workouts) ? S.workouts : []) if (Array.isArray(w?.media) && w.media.some(isPhoto)) see(w.d);
   } else {
-    const k = key === BP_KEY ? 'bpSys' : key;
-    for (const e of Array.isArray(S?.measurements) ? S.measurements : []) {
-      if (!e) continue;
+    const ks = key === BP_KEY ? ['bpSys'] : key === SCAN_KEY ? SCAN_KEYS : [key];
+    const logged = (e, k) => {
       const v = k.startsWith('other:') ? num((Array.isArray(e.other) ? e.other : []).find(o => o?.id === k.slice(6))?.value) : num(e[k]);
-      if (v != null && (k.startsWith('other:') ? v >= 0 : v > 0)) see(e.d);
-    }
+      return v != null && (k.startsWith('other:') || ZERO_IS_READING.has(k) ? v >= 0 : v > 0);
+    };
+    for (const e of Array.isArray(S?.measurements) ? S.measurements : []) if (e && ks.some(k => logged(e, k))) see(e.d);
   }
   return last;
 }

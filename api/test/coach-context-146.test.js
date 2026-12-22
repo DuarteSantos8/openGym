@@ -41,6 +41,34 @@ test('measurements: latest and about eight weeks before, health keys and junk le
   assert.ok(!m.some(x => ['bpSys', 'bpDia', 'pulse', 't', 'note'].includes(x.key)));
 });
 
+test('measurements: a scan keeps its metabolic rate, and one day comes in key order', () => {
+  const S = { measurements: [{ d: day(70), waist: 90 }, { d: day(3), bmr: 1650, skeletalMuscle: 35, fatTrunk: 8, waist: 86 }] };
+  const m = measurementsOf(S, NOW);
+  assert.deepEqual(m.map(x => x.key), ['bmr', 'fatTrunk', 'skeletalMuscle', 'waist']);
+  assert.equal(m[0].last, 1650);
+});
+
+test('measurements: a visceral fat level of 0 is the latest reading, not a gap', () => {
+  const S = { measurements: [{ d: day(70), visceralFat: 7, compScore: 70 }, { d: day(3), visceralFat: 0, waist: 0 }, { d: day(1), visceralFat: null, compScore: '', bmr: null }] };
+  const m = measurementsOf(S, NOW);
+  assert.deepEqual(m.find(x => x.key === 'visceralFat'), { key: 'visceralFat', last: 0, on: day(3), was: 7, wasOn: day(70) });
+  assert.ok(!m.some(x => x.key === 'waist' || x.key === 'bmr'));
+  assert.equal(m.find(x => x.key === 'compScore').last, 70);
+});
+
+test('measurements: a day with every built-in keeps them all for the Coach', () => {
+  const keys = ['neck','shoulders','chest','waist','hips','abdomen','upperArmLeft','upperArmRight','forearmLeft','forearmRight','wristLeft','wristRight','thighLeft','thighRight','calfLeft','calfRight','ankleLeft','ankleRight','bodyFat','fatMass','skeletalMuscle','leanMass','bodyWater','protein','minerals','visceralFat','bmr','compScore','leanArmLeft','leanArmRight','leanLegLeft','leanLegRight','leanTrunk','fatArmLeft','fatArmRight','fatLegLeft','fatLegRight','fatTrunk'];
+  const S = { measurements: [{ d: day(3), ...Object.fromEntries(keys.map(k => [k, k === 'bmr' ? 1650 : 10])) }] };
+  const got = measurementsOf(S, NOW).map(x => x.key);
+  assert.equal(got.length, 38);
+  assert.ok(got.includes('waist'));
+});
+
+test('measurements: a scan level or rate no one has is left out', () => {
+  const S = { measurements: [{ d: day(3), bmr: 7000, visceralFat: 99, compScore: 151, skeletalMuscle: 35 }] };
+  assert.deepEqual(measurementsOf(S, NOW).map(x => x.key), ['skeletalMuscle']);
+});
+
 test('health: check-ins of two weeks, bounded vitals, the latest blood pressure', () => {
   const S = {
     dayForm: { [day(1)]: { sleep: 2, energy: 3, sore: 9, stress: 4 }, [day(30)]: { sleep: 5 }, bogus: { sleep: 1 } },

@@ -16,7 +16,7 @@
 // push switch (Settings → Notifications). The server reads the same rule from api/checkin-reminder.js,
 // a hand copy of dueKinds below (the api image has no frontend): change both together, the tests
 // mirror each other (lib/checkin-reminder.test.js, api/test/checkin-reminder.test.js).
-import { measurementValue, MEASUREMENT_FIELDS, BP_KEY } from './measurements.js'
+import { measurementValue, MEASUREMENT_FIELDS, BP_KEY, SCAN_KEY, SCAN_KEYS } from './measurements.js'
 import { workoutMediaOf, normalizeMediaRef } from './media-refs.js'
 
 export const DEFAULT_TIME = '07:30'
@@ -65,8 +65,8 @@ export function lastLogged(S, key, iso = '9999-12-31') {
     for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {})) if (isMap(p) && normalizeMediaRef(p.m)) see(p.d)
     for (const w of Array.isArray(S?.workouts) ? S.workouts : []) if (workoutMediaOf(w, Infinity).some(m => m.kind === 'image')) see(w?.d)
   } else {
-    const k = key === BP_KEY ? 'bpSys' : key
-    for (const e of Array.isArray(S?.measurements) ? S.measurements : []) if (measurementValue(e, k) != null) see(e?.d)
+    const ks = key === BP_KEY ? ['bpSys'] : key === SCAN_KEY ? SCAN_KEYS : [key]
+    for (const e of Array.isArray(S?.measurements) ? S.measurements : []) if (ks.some(k => measurementValue(e, k) != null)) see(e?.d)
   }
   return last
 }
@@ -136,6 +136,7 @@ export function checkinLabel(S, key, t = s => s) {
   if (key === 'weight') return t('Body weight')
   if (key === 'photos') return t('Progress photo')
   if (key === BP_KEY) return t('Blood pressure')
+  if (key === SCAN_KEY) return t('Body composition scan')
   if (key.startsWith('other:')) return (Array.isArray(S?.customMeasurements) ? S.customMeasurements : []).find(c => c?.id === key.slice(6))?.name || null
   const f = MEASUREMENT_FIELDS.find(x => x.key === key)
   return f ? t(f.label) : null

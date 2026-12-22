@@ -77,6 +77,11 @@ describe('Home body measurements card', () => {
     expect(homeMeasurements(many)).toHaveLength(4)
   })
 
+  it('a scan mass reads in the profile\'s pounds, and says so', () => {
+    const S = { ...clone(DEF), unit: 'lb', measurementEnabled: ['skeletalMuscle'], measurements: [{ d: '2026-11-01', t: 1, skeletalMuscle: 35, other: [] }] }
+    expect(homeMeasurements(S)[0]).toMatchObject({ unit: 'lb', text: '77.2' })
+  })
+
   it('hides and comes back through its own switch, which an older app keeps', () => {
     const s = clone(DEF)
     expect(cardState(s, 'home', 'measurements')).toBe('shown')

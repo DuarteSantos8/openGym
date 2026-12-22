@@ -5,7 +5,7 @@
 // A tap on the card opens the measurement screen; Log opens the same check-in sheet it has.
 import { useNavigate } from 'react-router-dom'
 import {
-  BP_KEY, enabledMeasurementFields, measurementSeries, measurementUnit, measurementUnitLabel, lengthUnitOf,
+  BP_KEY, enabledMeasurementFields, measurementSeries, measurementUnit, measurementUnitLabel, profileUnits,
   bpOf, bpText,
 } from '../lib/measurements.js'
 import { fmtNum, fmtDate } from '../lib/format.ts'
@@ -39,7 +39,7 @@ export function homeMeasurements(S, max = HOME_MEASUREMENTS_MAX) {
     const points = measurementSeries(S, f.key)
     const last = points.at(-1)
     if (!last) continue
-    out.push({ key: f.key, label: f.label, custom: !!f.custom, unit: measurementUnitLabel(measurementUnit(lengthUnitOf(S), f)), points, last, text: fmtNum(last.y) })
+    out.push({ key: f.key, label: f.label, custom: !!f.custom, unit: measurementUnitLabel(measurementUnit(profileUnits(S), f)), points, last, text: fmtNum(last.y) })
   }
   return out
 }

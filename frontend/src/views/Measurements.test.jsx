@@ -124,6 +124,122 @@ describe('logging body measurements', () => {
   })
 })
 
+describe('a body composition scan', () => {
+  it('one switch turns on every value of the scan, and a scan typed in lb is stored in kg', async () => {
+    seed({ unit: 'lb', measurementEnabled: ['waist'] })
+    const { manageMeasurementsSheet } = await import('./Measurements.jsx')
+    act(() => manageMeasurementsSheet())
+    const manage = topSheet()
+    const row = [...manage.querySelectorAll('.lrow')].find(r => r.textContent.startsWith('Full body composition scan'))
+    act(() => { row.querySelector('[role="switch"], input[type="checkbox"], button').click() })
+    const enabled = useStore.getState().S.measurementEnabled
+    for (const k of ['skeletalMuscle', 'fatMass', 'leanTrunk', 'fatLegLeft', 'visceralFat', 'bmr', 'bodyFat']) expect(enabled).toContain(k)
+
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    // The form groups the scan under headings of its own.
+    expect([...form.querySelectorAll('.measure-group')].map(h => h.textContent)).toEqual(['Torso', 'Body composition', 'Segmental muscle', 'Segmental fat'])
+    expect(field(form, 'Skeletal muscle mass').closest('.measure-field').textContent).toContain('lb')
+    setValue(field(form, 'Skeletal muscle mass'), '77.2')
+    setValue(field(form, 'Trunk fat'), '18')
+    setValue(field(form, 'Visceral fat level'), '8')
+    setValue(field(form, 'Basal metabolic rate'), '1650')
+    click(form, 'Save')
+    expect(entries()).toHaveLength(1)
+    const e = entries()[0]
+    expect(e.skeletalMuscle).toBeCloseTo(35.017, 2)
+    expect(e.fatTrunk).toBeCloseTo(8.165, 2)
+    expect(e).toMatchObject({ visceralFat: 8, bmr: 1650 })
+  })
+
+  it('switching the scan on keeps the default fields of a profile that never chose any', () => {
+    seed({ measurementEnabled: null })
+    act(() => manageMeasurementsSheet())
+    const row = [...topSheet().querySelectorAll('.lrow')].find(r => r.textContent.startsWith('Full body composition scan'))
+    act(() => { row.querySelector('[role="switch"]').click() })
+    const enabled = useStore.getState().S.measurementEnabled
+    for (const k of DEFAULT_MEASUREMENT_KEYS) expect(enabled).toContain(k)
+    expect(enabled).toContain('skeletalMuscle')
+  })
+
+  it('a visceral fat level no one has is refused', () => {
+    seed({ measurementEnabled: ['visceralFat'] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    setValue(field(form, 'Visceral fat level'), '99')
+    click(form, 'Save')
+    expect(entries()).toHaveLength(0)
+    expect(toast()).toBe('Visceral fat level looks off. Check it again?')
+  })
+})
+
+describe('the scan weight', () => {
+  it('is filed as the day weigh-in, corrects the one already there, and shows the BMI', () => {
+    seed({ heightCm: 180, measurementEnabled: ['skeletalMuscle'], bodyweight: [{ d: todayISO(), w: 81, t: 1 }] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    expect(field(form, 'Body weight').value).toBe('81')
+    setValue(field(form, 'Body weight'), '80')
+    expect(form.querySelector('.measure-derived').textContent).toBe('24.7')
+    setValue(field(form, 'Skeletal muscle mass'), '35')
+    click(form, 'Save')
+    const S = useStore.getState().S
+    expect(S.bodyweight.filter(b => b.d === todayISO())).toHaveLength(1)
+    expect(S.bodyweight.find(b => b.d === todayISO()).w).toBe(80)
+    expect(entries()[0].skeletalMuscle).toBe(35)
+  })
+
+  it('a weight alone is saved as a weigh-in, with no empty check-in, and asks for the height', () => {
+    seed({ measurementEnabled: ['fatMass'], bodyweight: [] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    expect(form.textContent).toContain('Add your height once in Tools and the BMI fills in.')
+    setValue(field(form, 'Body weight'), '72.5')
+    click(form, 'Save')
+    expect(entries()).toHaveLength(0)
+    expect(useStore.getState().S.bodyweight.map(b => b.w)).toEqual([72.5])
+  })
+})
+
+describe('saving a check-in leaves alone what was not touched', () => {
+  it('a day weigh-in shown in the form is not rewritten', () => {
+    // 'avg' of two readings is 80.25, shown as 80.3: saving must not file an 80.3.
+    const day = { d: todayISO(), w: 80.25, t: 2, ins: [{ id: 'a', at: '07:00', w: 80, t: 1 }, { id: 'b', at: '20:00', w: 80.5, t: 2 }] }
+    seed({ bwDaily: 'avg', measurementEnabled: ['skeletalMuscle'], bodyweight: [day] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    setValue(field(form, 'Skeletal muscle mass'), '35')
+    click(form, 'Save')
+    expect(useStore.getState().S.bodyweight[0].ins.map(r => r.w)).toEqual([80, 80.5])
+  })
+
+  it('a unit switched elsewhere while the form is open does not change what was typed', () => {
+    seed({ unit: 'kg', measurementEnabled: ['skeletalMuscle'], bodyweight: [] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    setValue(field(form, 'Skeletal muscle mass'), '35')
+    setValue(field(form, 'Body weight'), '80')
+    act(() => useStore.getState().update(S => { S.unit = 'lb' }))
+    expect(field(form, 'Skeletal muscle mass').closest('.measure-field').textContent).toContain('kg')
+    click(form, 'Save')
+    expect(entries()[0].skeletalMuscle).toBe(35)
+    expect(useStore.getState().S.bodyweight[0].w).toBe(176.4)
+  })
+
+  it('a value stored to the gram keeps it when only the note changes', () => {
+    seed({ unit: 'kg', measurementEnabled: ['skeletalMuscle'], measurements: [{ d: '2026-11-01', t: 1, skeletalMuscle: 35.017, other: [] }] })
+    act(() => measurementLogSheet('2026-11-01'))
+    const form = topSheet()
+    act(() => {
+      const ta = form.querySelector('textarea')
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'after the holidays')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    click(form, 'Save')
+    expect(entries()[0]).toMatchObject({ skeletalMuscle: 35.017, note: 'after the holidays' })
+  })
+})
+
 // A profile that never opened "Choose measurements" has no list of its own (measurementEnabled is
 // null): the screen and the logging form show the default fields. The switches have to say the
 // same, and turning one off has to take only that one away, not every other default with it.
