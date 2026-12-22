@@ -311,7 +311,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The WebKit shard can spend 19 minutes in tests alone; allow setup and report upload.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:

@@ -3,7 +3,7 @@
  * the real web bundle (a few seconds) and holds every chunk of it to that. */
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -57,6 +57,10 @@ describe('the built web bundle', () => {
       execFileSync(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'error', '--bypass-lock'],
         { cwd: frontend, stdio: 'pipe', env: { ...process.env, NODE_ENV: 'production' } })
       expect(checkBundle(out)).toEqual([])
+      // The saved-check dependency's notice must ship in the real default web build, unchanged.
+      expect(readFileSync(join(out, 'pulsoicon-core-license.txt')).equals(
+        readFileSync(join(frontend, 'node_modules/pulsoicon-core/LICENSE')),
+      )).toBe(true)
     } finally { rmSync(out, { recursive: true, force: true }) }
   }, 180_000)
 })
