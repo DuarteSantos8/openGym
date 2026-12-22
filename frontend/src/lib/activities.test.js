@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   readActivity, activitiesOf, withActivity, activityTotals, activityStimuli, activityFromHealth, mergeHealthActivities,
   sportOfName, activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities, isOwnRecord, hkSportName, activityLine,
-  activitiesFromStravaExport, isStravaExport, stravaStart,
+  activitiesFromStravaExport, isStravaExport, stravaStart, dayActivities,
 } from './activities.js'
 import { streakInfo } from './streak.ts'
 import { fatigueOf } from './recovery.ts'
@@ -34,6 +34,25 @@ describe('activities: the stored entry', () => {
     expect(tot).toMatchObject({ n: 3, min: 150, km: 18.5, days: 2 })
     expect(tot.sports[0]).toMatchObject({ sport: 'run', n: 2, min: 90 })
     expect(activityLine({ sport: 'run', min: 42, km: 8.1 })).toBe('Run · {0} min · 8.1 km')
+  })
+})
+
+describe('activities: a day’s line (#1942)', () => {
+  const tr = (s, ...a) => a.reduce((out, v, i) => out.replace('{' + i + '}', v), s)
+  it('one activity is its own line, with the sport’s icon', () => {
+    const S = { activities: { a: { d: '2026-12-21', sport: 'football', min: 90, src: 'manual', _ts: 1 } } }
+    expect(dayActivities(S, '2026-12-21', tr)).toEqual({ line: 'Football · 90 min', icon: 'target', min: 90, n: 1 })
+  })
+  it('several are named together with their minutes, in the order done; none is null', () => {
+    const S = { activities: {
+      a: { d: '2026-12-21', sport: 'run', min: 40, at: 1000, src: 'manual', _ts: 1 },
+      b: { d: '2026-12-21', sport: 'climb', min: 90, at: 5000, src: 'manual', _ts: 1 },
+      c: { d: '2026-12-20', sport: 'swim', min: 30, src: 'manual', _ts: 1 },
+      gone: { _ts: 2 },
+    } }
+    expect(dayActivities(S, '2026-12-21', tr)).toMatchObject({ line: 'Run + Climbing · 130 min', icon: 'figureRun', min: 130, n: 2 })
+    expect(dayActivities(S, '2026-12-22', tr)).toBeNull()
+    expect(dayActivities({}, '2026-12-22', tr)).toBeNull()
   })
 })
 
