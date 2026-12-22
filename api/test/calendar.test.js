@@ -86,6 +86,25 @@ test('a rotation: the old weekday plan of its routines is on no day, running or 
   assert.deepEqual(dayRoutines({ ...R, dayPlan: { '2026-11-10': 'b' } }, '2026-11-10', '2026-11-04'), ['b']);
 });
 
+// #2008: a calendar app showed the loop's next session on each of the last seven days as well.
+test('a rotation or coach week: the next session is today, never on the days gone by', () => {
+  const Q = { ...S, week: { 1: ['c', 'a'] }, dayPlan: {}, workouts: [], queue: { ids: ['a', 'b'], startsOn: '2026-10-20', since: 1 } };
+  assert.deepEqual(dayRoutines(Q, '2026-11-04', '2026-11-04'), ['a']);
+  for (const d of ['2026-10-29', '2026-11-01', '2026-11-03']) assert.deepEqual(dayRoutines(Q, d, '2026-11-04'), [], d);
+  assert.deepEqual(dayRoutines(Q, '2026-11-02', '2026-11-04'), ['c'], 'a weekday routine outside the queue keeps its day');
+  const days = events(buildIcs(Q, { uid: 'u1', now: NOW, tz: 'UTC' })).filter(e => /Push|Core/.test(e.SUMMARY)).map(e => e['DTSTART;VALUE=DATE']);
+  assert.deepEqual(days, ['20261104']);
+  // pins on past days: one still to do keeps its day, one done since does not turn into the next session
+  const P = { ...Q, week: {}, dayPlan: { '2026-11-01': 'b', '2026-11-03': 'a' }, workouts: [{ id: 'w', d: '2026-11-03', start: 5, routineIds: ['a'], name: 'Push, heavy' }] };
+  assert.deepEqual(dayRoutines(P, '2026-11-01', '2026-11-04'), ['b']);
+  assert.deepEqual(dayRoutines(P, '2026-11-03', '2026-11-04'), []);
+  assert.deepEqual(dayRoutines(P, '2026-11-04', '2026-11-04'), ['b']);
+  // pinned for Friday, but trained on Tuesday already: Friday is free again, not the next session's
+  assert.deepEqual(dayRoutines({ ...P, dayPlan: { '2026-11-06': 'a' } }, '2026-11-06', '2026-11-04'), []);
+  // a combined pick of a past day keeps what is left of it
+  assert.deepEqual(dayRoutines({ ...P, dayPlan: { '2026-11-03': 'c' }, dayPlanIds: { '2026-11-03': ['c', 'b'] } }, '2026-11-03', '2026-11-04'), ['c', 'b']);
+});
+
 test('text and folding by the rules', () => {
   assert.equal(icsText('a,b;c\\d\ne\u0007'), 'a\\,b\\;c\\\\d\\ne');
   const long = 'DESCRIPTION:' + 'ü'.repeat(60);
