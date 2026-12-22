@@ -1,4 +1,4 @@
-import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync } from 'node:fs'
+import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -171,6 +171,9 @@ const httpsOrigin = raw => {
   let u
   try { u = new URL(raw) } catch { return null }
   if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) return null
+  // A terminal dot survives parsing and still resolves in DNS, so "project.supabase.co." is a
+  // second spelling of the same host. No real project origin carries one; reject it.
+  if (u.hostname.endsWith('.')) return null
   if (u.pathname !== '/' && u.pathname !== '') return null
   const forms = [`https://${u.hostname}`, `https://${u.hostname}/`, `https://${u.hostname}:443`, `https://${u.hostname}:443/`]
   if (u.port) forms.push(`https://${u.hostname}:${u.port}`, `https://${u.hostname}:${u.port}/`)
@@ -180,7 +183,18 @@ const httpsOrigin = raw => {
 const publicCloudConfig = {
   name: 'opengym-public-cloud-config',
   apply: 'build',
-  configResolved({ env }) {
+  configResolved({ env, build }) {
+    const releaseFlag = process.env.OPENGYM_CLOUD_RELEASE
+    if (releaseFlag !== undefined && releaseFlag !== 'production')
+      throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
+    // A rejected production preflight must not leave the previous successful bundle sitting in
+    // the output directory, ready for a deploy step to ship by mistake. Fail closed on disk too.
+    const failClosed = message => {
+      if (releaseFlag === 'production') {
+        try { rmSync(build.outDir, { recursive: true, force: true }) } catch { /* the build still fails */ }
+      }
+      throw new Error(message)
+    }
     for (const [name, value] of Object.entries(env)) {
       if (typeof value !== 'string') continue
       const key = value.trim()
@@ -190,7 +204,7 @@ const publicCloudConfig = {
         try { privileged ||= JSON.parse(Buffer.from(jwt[1], 'base64url').toString()).role === 'service_role' }
         catch { /* not a JWT payload */ }
       }
-      if (privileged) throw new Error(`Privileged Supabase credential in ${name}; use only publishable config in a browser build`)
+      if (privileged) failClosed(`Privileged Supabase credential in ${name}; use only publishable config in a browser build`)
     }
     // A Cloud build's Supabase origin must be a real project. The deployed production bundle of
     // 2026-12-21 inlined https://preview-placeholder.supabase.co, a host that does not resolve,
@@ -202,44 +216,58 @@ const publicCloudConfig = {
     // bare-origin contract is on the raw text, not the parsed URL: the runtime ships the raw
     // string, and a URL parser silently rewrites empty delimiters, whitespace, dot segments and
     // backslashes that break the concatenated auth endpoints. Staging and default builds set
-    // no pin and are unaffected; an unpinned build's malformed origin stays the runtime Cloud
-    // config's to reject, as before.
+    // no pin and are unaffected; an unpinned build's unparseable origin stays the runtime
+    // Cloud config's to reject, as before, but a parseable HTTPS one must still be bare raw
+    // text for the same concatenation reason.
     //
     // OPENGYM_CLOUD_RELEASE=production marks the explicit production release path
     // (cloudflare/ironvane-preview/README.md "Deploy production"): it fails closed and requires
-    // the owner-approved pin, so an unpinned production build against an unverified origin
-    // cannot produce artifacts at all. No other value is accepted, so a typo'd or blank flag
-    // cannot silently downgrade the guard. Nothing here names or guesses a project.
-    const releaseFlag = process.env.OPENGYM_CLOUD_RELEASE
-    if (releaseFlag !== undefined && releaseFlag !== 'production')
-      throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
+    // the Cloud edition and the owner-approved pin, so an unpinned production build, a
+    // default-edition artifact without sign-in or a build against an unverified origin cannot
+    // produce artifacts at all, and a rejected build removes any earlier bundle from the output
+    // directory so nothing stale is left deployable. No other flag value is accepted, so a
+    // typo'd or blank flag cannot silently downgrade the guard. Nothing here names or guesses a
+    // project.
     const urlRaw = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL : ''
     const expectedRaw = process.env.OPENGYM_EXPECTED_SUPABASE_URL
     const expected = typeof expectedRaw === 'string' ? expectedRaw.trim() : ''
-    const key = typeof env.VITE_SUPABASE_PUBLISHABLE_KEY === 'string' ? env.VITE_SUPABASE_PUBLISHABLE_KEY.trim() : ''
+    const keyRaw = env.VITE_SUPABASE_PUBLISHABLE_KEY
+    const key = typeof keyRaw === 'string' ? keyRaw.trim() : ''
+    if (urlRaw.trim() && typeof keyRaw === 'string' && keyRaw !== key)
+      failClosed('VITE_SUPABASE_PUBLISHABLE_KEY has leading or trailing whitespace; the bundle inlines the raw text, so pass the key exactly')
     if (urlRaw.trim()) {
-      let host = null
-      try { host = new URL(urlRaw.trim()).hostname } catch { /* an unpinned build's malformed origin is the runtime Cloud config's to reject */ }
-      if (host === 'preview-placeholder.supabase.co')
-        throw new Error('Known placeholder Supabase origin in VITE_SUPABASE_URL (preview-placeholder.supabase.co does not resolve); build with a real project origin')
+      let parsed = null
+      try { parsed = new URL(urlRaw.trim()) } catch { /* an unpinned build's malformed origin is the runtime Cloud config's to reject */ }
+      // A terminal dot is a second spelling of the same host; compare without it.
+      if (parsed && parsed.hostname.replace(/\.$/, '') === 'preview-placeholder.supabase.co')
+        failClosed('Known placeholder Supabase origin in VITE_SUPABASE_URL (preview-placeholder.supabase.co does not resolve); build with a real project origin')
+      // An unpinned Cloud build ships the raw origin text too: a parseable HTTPS URL with a
+      // path, a query or a parser-rewritten spelling still concatenates broken auth endpoints.
+      // http on loopback stays the runtime Cloud config's to allow, for local development.
+      if (parsed && !expected && parsed.protocol === 'https:' && !httpsOrigin(urlRaw))
+        failClosed('VITE_SUPABASE_URL must be a bare HTTPS origin exactly as written, pinned or not: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites')
     }
     if (expectedRaw !== undefined && !expected)
-      throw new Error('OPENGYM_EXPECTED_SUPABASE_URL is set but blank; supply the expected HTTPS origin or unset it')
-    if (releaseFlag === 'production' && !expectedRaw)
-      throw new Error('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL: the owner-approved Supabase origin this release is built against')
+      failClosed('OPENGYM_EXPECTED_SUPABASE_URL is set but blank; supply the expected HTTPS origin or unset it')
+    if (releaseFlag === 'production') {
+      if (!expectedRaw)
+        failClosed('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL: the owner-approved Supabase origin this release is built against')
+      if (env.VITE_EDITION !== 'cloud')
+        failClosed('OPENGYM_CLOUD_RELEASE=production requires VITE_EDITION=cloud: a production artifact without the Cloud edition offers no sign-in')
+    }
     if (expected) {
       const expectedOrigin = httpsOrigin(expectedRaw)
       if (!expectedOrigin)
-        throw new Error('OPENGYM_EXPECTED_SUPABASE_URL must be a bare HTTPS origin exactly as written: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites')
+        failClosed('OPENGYM_EXPECTED_SUPABASE_URL must be a bare HTTPS origin exactly as written: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites')
       const urlOrigin = urlRaw.trim() ? httpsOrigin(urlRaw) : null
       if (!urlOrigin)
-        throw new Error(urlRaw.trim()
+        failClosed(urlRaw.trim()
           ? 'VITE_SUPABASE_URL must be a bare HTTPS origin exactly as written when a build is pinned: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites'
           : 'OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_URL is missing; a pinned build must carry the expected origin')
       if (urlOrigin !== expectedOrigin)
-        throw new Error('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL; refusing to build against the wrong project')
+        failClosed('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL; refusing to build against the wrong project')
       if (!key)
-        throw new Error('OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_PUBLISHABLE_KEY is missing or blank; a pinned build must offer sign-in')
+        failClosed('OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_PUBLISHABLE_KEY is missing or blank; a pinned build must offer sign-in')
     }
   },
 }

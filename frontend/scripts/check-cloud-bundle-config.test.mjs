@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cloudConfig } from '../src/lib/cloud/auth.js'
 
 const frontend = fileURLToPath(new URL('../', import.meta.url))
 const vite = join(frontend, 'node_modules/vite/bin/vite.js')
@@ -17,16 +16,31 @@ const serviceRole = [
   'not-a-real-signature',
 ].join('.')
 
-function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release } = {}) {
+function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release, edition = 'cloud', stale } = {}) {
   const out = mkdtempSync(join(tmpdir(), 'og-cloud-bundle-'))
   try {
+    // A test that does not name a release or Cloud variable must not inherit one from the
+    // process running Vitest; every one of them is set (or deleted) per test below.
+    const inherited = { ...process.env }
+    delete inherited.OPENGYM_CLOUD_RELEASE
+    delete inherited.OPENGYM_EXPECTED_SUPABASE_URL
+    delete inherited.VITE_EDITION
+    delete inherited.VITE_SUPABASE_URL
+    delete inherited.VITE_SUPABASE_PUBLISHABLE_KEY
+    // Rehearses the release hazard: a rejected preflight must not leave an earlier bundle in
+    // the output directory, ready for a deploy step to ship.
+    if (stale) {
+      mkdirSync(out, { recursive: true })
+      writeFileSync(join(out, 'stale-bundle.js'), '// artifact from an earlier successful build\n')
+    }
     // Each build writes to its own temporary folder, and Vitest runs these files in parallel: Vite's
     // one-build-per-project lock would fail whichever build starts second.
     const result = spawnSync(process.execPath, [vite, 'build', '--outDir', out, '--logLevel', 'error', '--bypass-lock'], {
       cwd: frontend,
       encoding: 'utf8',
       env: {
-        ...process.env, NODE_ENV: 'production', VITE_EDITION: 'cloud',
+        ...inherited, NODE_ENV: 'production',
+        ...(edition !== null ? { VITE_EDITION: edition } : {}),
         VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key,
         SUPABASE_SECRET_KEY: privileged, SUPABASE_SERVICE_ROLE_KEY: serviceRole,
         ...(expected !== undefined ? { OPENGYM_EXPECTED_SUPABASE_URL: expected } : {}),
@@ -72,6 +86,14 @@ describe('the Cloud build’s public configuration', () => {
     }, { url: 'https://preview-placeholder.supabase.co' })
   }, 60_000)
 
+  it('rejects the placeholder origin spelled with a terminal dot, which parses to a different hostname', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('Known placeholder Supabase origin in VITE_SUPABASE_URL')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://preview-placeholder.supabase.co.' })
+  }, 60_000)
+
   it('refuses a wrong-project origin when an expected one is supplied', () => {
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(1)
@@ -109,12 +131,21 @@ describe('the Cloud build’s public configuration', () => {
     ['a backslash the parser rewrites', { url: 'https://right-project.supabase.co\\auth' }],
     ['leading whitespace', { url: ' https://right-project.supabase.co' }],
     ['a repeated trailing slash', { url: 'https://right-project.supabase.co//' }],
+    ['a terminal dot the parser keeps', { url: 'https://right-project.supabase.co.' }],
   ])('rejects a pinned origin with %s', (_kind, opts) => {
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(1)
       expect(result.stderr.includes('bare HTTPS origin')).toBe(true)
       expect(readdirSync(out)).toEqual([])
     }, { expected: 'https://right-project.supabase.co', ...opts })
+  }, 60_000)
+
+  it('rejects a pinned expected origin spelled with a terminal dot', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('OPENGYM_EXPECTED_SUPABASE_URL must be a bare HTTPS origin')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://right-project.supabase.co.', expected: 'https://right-project.supabase.co.' })
   }, 60_000)
 
   it('refuses a pinned build with a blank publishable key', () => {
@@ -126,7 +157,7 @@ describe('the Cloud build’s public configuration', () => {
     }, { url: 'https://right-project.supabase.co', expected: 'https://right-project.supabase.co' })
   }, 60_000)
 
-  it('builds when the origin matches the expected one, and never inlines the pin', () => {
+  it('builds when the origin matches the expected one, and never inlines the pin', async () => {
     const raw = 'https://right-project.supabase.co/'
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(0)
@@ -136,7 +167,10 @@ describe('the Cloud build’s public configuration', () => {
       expect(js.includes('OPENGYM_EXPECTED_SUPABASE_URL')).toBe(false)
     }, { url: raw, expected: 'https://right-project.supabase.co' })
     // The bundle ships the raw text, so the runtime Cloud config must normalize that exact raw
-    // value to the same bare origin and concatenate the auth endpoint onto it.
+    // value to the same bare origin and concatenate the auth endpoint onto it. Cloud code is
+    // never statically imported from outside src/lib/cloud/ (ADR 0008), so load it dynamically,
+    // exactly the way the app does behind isCloud().
+    const { cloudConfig } = await import('../src/lib/cloud/auth.js')
     const config = cloudConfig({ VITE_SUPABASE_URL: raw, VITE_SUPABASE_PUBLISHABLE_KEY: publishable })
     expect(config.url).toBe('https://right-project.supabase.co')
     expect(`${config.url}/auth/v1`).toBe('https://right-project.supabase.co/auth/v1')
@@ -156,16 +190,52 @@ describe('the Cloud build’s public configuration', () => {
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(1)
       expect(result.stderr.includes('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
-      expect(readdirSync(out)).toEqual([])
+      expect(existsSync(out)).toBe(false)
     }, { url: 'https://real-looking-project.supabase.co', release: 'production' })
+  }, 60_000)
+
+  it('fails closed: a rejected production build leaves no earlier bundle to deploy', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
+      expect(existsSync(out)).toBe(false)
+    }, { url: 'https://real-looking-project.supabase.co', release: 'production', stale: true })
   }, 60_000)
 
   it('fails closed: a production release build cannot bypass the pin with a wrong value', () => {
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(1)
       expect(result.stderr.includes('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
-      expect(readdirSync(out)).toEqual([])
+      expect(existsSync(out)).toBe(false)
     }, { url: 'https://wrong-project.supabase.co', expected: 'https://right-project.supabase.co', release: 'production' })
+  }, 60_000)
+
+  it.each([
+    // null, not undefined: a default parameter fills in an explicitly passed undefined.
+    ['unset', null],
+    ['misspelled', 'Cloud'],
+  ])('fails closed: a production release build with the edition %s offers no sign-in', (_kind, edition) => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('OPENGYM_CLOUD_RELEASE=production requires VITE_EDITION=cloud')).toBe(true)
+      expect(existsSync(out)).toBe(false)
+    }, { url: 'https://right-project.supabase.co', expected: 'https://right-project.supabase.co', release: 'production', edition })
+  }, 60_000)
+
+  it('rejects a publishable key with leading or trailing whitespace', () => {
+    cloudBuild(` ${publishable} `, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('VITE_SUPABASE_PUBLISHABLE_KEY has leading or trailing whitespace')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    })
+  }, 60_000)
+
+  it('rejects an unpinned Cloud origin with a path: the raw text is what ships', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('VITE_SUPABASE_URL must be a bare HTTPS origin exactly as written, pinned or not')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://public-config.example/auth' })
   }, 60_000)
 
   it.each([

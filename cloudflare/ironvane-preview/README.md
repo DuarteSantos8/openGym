@@ -118,7 +118,11 @@ Workers Scripts Edit) and the owner's go-ahead — this is a production
 deploy, not a preview:
 
 ```sh
-# 1. Build the SPA with production VITE_* values (above).
+# 1. Build the SPA with the fail-closed production command above:
+#    OPENGYM_CLOUD_RELEASE=production, the owner-approved
+#    OPENGYM_EXPECTED_SUPABASE_URL pin, VITE_EDITION=cloud, a matching
+#    VITE_SUPABASE_URL and a publishable key. The permissive command
+#    (no flag) is for staging, dev and previews only.
 # 2. Note the current production version first (dashboard or
 #    `npx wrangler deployments list -c wrangler.toml --env production`) for rollback.
 cd cloudflare/ironvane-preview
