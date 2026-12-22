@@ -14,6 +14,12 @@ operations](HOSTED-RELEASE-OPERATIONS.md). Hosted verification and release appro
 A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
 The pinned PulsoIcon dependency’s full license and accompanying notices are emitted unchanged by the
 frontend build, with byte-for-byte assertions in the default and Cloud build integration tests.
+### 2026-12-22 · Release checks
+
+[RELEASE-CHECKS.md](../release/RELEASE-CHECKS.md) has the steps and pass conditions for staging, backup
+restore, two-account privacy and real phones. The local halves passed on `ed91b4ec`. The hosted and
+phone halves have not run: staging serves an older build, and the connected accounts cannot read it.
+
 ### 2026-12-21 · Account deletion and the delivery queue
 
 Two review findings on PR #326 are pinned by regression tests. A queue file that cannot be
