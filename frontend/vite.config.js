@@ -1,6 +1,6 @@
-import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync, rmSync } from 'node:fs'
+import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync, realpathSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -193,6 +193,51 @@ const httpsOrigin = raw => {
   return forms.includes(raw) ? u.origin : null
 }
 
+// The real path of a directory that may not exist yet: resolve the deepest ancestor that does
+// exist and re-attach the rest, so a symbolic link anywhere on the way cannot aim a later removal
+// at files somewhere else entirely.
+const realOf = path => {
+  const rest = []
+  let probe = path
+  for (;;) {
+    try { return join(realpathSync(probe), ...rest) }
+    catch {
+      const parent = dirname(probe)
+      if (parent === probe) return path
+      rest.unshift(basename(probe))
+      probe = parent
+    }
+  }
+}
+
+// Which output directory a failed production build may clear. The fail-closed promise is that a
+// rejected release leaves no earlier bundle sitting there for a deploy step to ship, and that
+// promise can only be kept for a directory this build owns outright: one Vite itself would
+// replace (`build.write` writes it, `build.emptyOutDir` does not preserve it) and one that is the
+// project's own — strictly inside the Vite root after resolving `build.outDir` against it (never
+// the root itself, never one of its parents), never a directory outside the root (a shared or
+// external output directory holds files this build never wrote), and never a symbolic link (its
+// target holds such files too, and removing the link would strand whatever the build last wrote
+// through it). Anything else is an incompatible production setting: refused up front, with
+// nothing deleted anywhere.
+const disposableOutputDir = (root, build) => {
+  if (build.write === false)
+    return { refuse: 'build.write is false: the build writes no output of its own to clear' }
+  if (build.emptyOutDir === false)
+    return { refuse: 'build.emptyOutDir is false: what the output directory holds is preserved on purpose' }
+  const out = resolve(root, build.outDir)
+  if (lstatSync(out, { throwIfNoEntry: false })?.isSymbolicLink())
+    return { refuse: `build.outDir is a symbolic link (${out}): its target holds files this build never wrote` }
+  const realRoot = realpathSync(root), realOut = realOf(out)
+  if (realOut === realRoot)
+    return { refuse: `build.outDir is the project root itself (${out})` }
+  if (realRoot.startsWith(realOut + sep))
+    return { refuse: `build.outDir is above the project root (${out}): clearing it would reach files this build never wrote` }
+  if (!realOut.startsWith(realRoot + sep))
+    return { refuse: `build.outDir resolves outside the project root (${out}): a shared or external output directory holds files this build never wrote` }
+  return { outDir: out }
+}
+
 const publicCloudConfig = {
   name: 'opengym-public-cloud-config',
   apply: 'build',
@@ -201,13 +246,19 @@ const publicCloudConfig = {
     if (releaseFlag !== undefined && releaseFlag !== 'production')
       throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
     // A rejected production preflight must not leave the previous successful bundle sitting in
-    // the output directory, ready for a deploy step to ship by mistake. Fail closed on disk too.
-    // outDir can stay relative here, and Vite resolves it against the project root, not the
-    // working directory: resolving it against root deletes the bundle the build would have
-    // replaced, while plain rmSync would instead delete an unrelated dist elsewhere.
+    // the output directory, ready for a deploy step to ship by mistake. Fail closed on disk too —
+    // but only inside a dedicated, disposable output directory (see disposableOutputDir): the
+    // cleanup is exactly as destructive as the build it guards, never more. Settings that name
+    // any other directory are rejected before anything is deleted, so the stale-bundle guarantee
+    // and the preservation guarantee hold together. The directory is resolved against the Vite
+    // project root, not the working directory: resolving it against root removes the bundle the
+    // build would have replaced, while plain rmSync would instead remove an unrelated dist.
+    const output = releaseFlag === 'production' ? disposableOutputDir(root, build) : null
+    if (output && output.refuse)
+      throw new Error(`OPENGYM_CLOUD_RELEASE=production requires a dedicated disposable build output directory: ${output.refuse}; nothing was deleted, and this build refuses to write where a rejected preflight could not clear its own earlier bundle`)
     const failClosed = message => {
-      if (releaseFlag === 'production') {
-        try { rmSync(resolve(root, build.outDir), { recursive: true, force: true }) } catch { /* the build still fails */ }
+      if (output && output.outDir) {
+        try { rmSync(output.outDir, { recursive: true, force: true }) } catch { /* the build still fails */ }
       }
       throw new Error(message)
     }
