@@ -342,6 +342,7 @@ struct EffortChips: View {
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6) // five on a 40 mm leave each about 26 pt
+                                .padding(.horizontal, 4) // "4+" ran into its own outline at large text
                                 .frame(maxWidth: .infinity, minHeight: tall ? 38 : 34, maxHeight: tall ? 38 : 34)
                                 .overlay(Capsule().strokeBorder(Effort.color(kind, v), lineWidth: 1.5))
                                 .contentShape(Capsule())

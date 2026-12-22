@@ -502,10 +502,11 @@ struct ExerciseDonePanel: View {
             if let e = store.entry {
                 Text(verbatim: e.name)
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
+                    // Two lines, smaller when it needs to be: three at full size pushed the buttons
+                    // under the page dots on a 40 mm watch.
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.65)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
                 .font(.system(size: 34))
