@@ -90,6 +90,18 @@ describe('the Garmin link', () => {
   })
 })
 
+describe('Wear OS: the rest\'s taps are marked as an alarm (#2122)', () => {
+  const src = code(WEAR + 'Haptics.kt')
+  it('the end, the ten-second nudge and the last three seconds', () => {
+    for (const fn of ['restOver', 'restSoon', 'restCount']) expect(between(src, `fun ${fn}(`, '\n    fun '), fn).toMatch(/[^.]alarm\(ctx, VibrationEffect/)
+    expect(src).toMatch(/SDK_INT >= 33\) Api33\.alarm\(v, effect\)/)
+    expect(src).toMatch(/setUsage\(AudioAttributes\.USAGE_ALARM\)/)
+  })
+  it('VibrationAttributes stays out of the class an older watch loads (as #1168)', () => {
+    expect(src.replace(between(src, 'private object Api33', '\n    }'), '')).not.toMatch(/VibrationAttributes\./)
+  })
+})
+
 describe('no RIR question after a timed set (#1582)', () => {
   it('Apple Watch and Wear OS: one rule, on the rest, the done panel and the set being fixed', () => {
     expect(code(CORE + 'RestMath.swift')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)
