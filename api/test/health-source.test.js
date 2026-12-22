@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { nullSource, healthSourceFrom, openWearablesSource } from '../sources/health.js';
+
+test('health source: absent or incomplete configuration changes nothing', async () => {
+  assert.equal(nullSource.status('u_lea'), 'not-linked');
+  assert.equal(await nullSource.getHeartRateSamples('u_lea', { from: 1000, to: 2000 }), null);
+  assert.equal(healthSourceFrom({}), nullSource);
+  assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'openwearables' }), nullSource);
+  assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'unknown', HEALTH_URL: 'https://health.test' }), nullSource);
+  assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'openwearables', HEALTH_URL: 'file:///etc' }), nullSource);
+});
+
+test('health source: configured OpenWearables selects its adapter', () => {
+  const source = healthSourceFrom(
+    { HEALTH_SOURCE: 'openwearables', HEALTH_URL: 'https://wearables.test/' },
+    { tokenFor: () => 'token', userFor: () => 'external-user', fetchImpl: async () => ({ ok: false }) },
+  );
+  assert.equal(source.id, 'openwearables');
+  assert.equal(source.status('u_lea'), 'ok');
+});
+
+test('OpenWearables source returns bounded canonical heart-rate samples with coverage', async () => {
+  const from = Date.parse('2026-12-21T10:00:00Z');
+  const to = Date.parse('2026-12-21T10:10:00Z');
+  const asked = [];
+  const source = openWearablesSource({
+    url: 'https://wearables.test/',
+    tokenFor: memberId => memberId === 'u_lea' ? 'ow-secret' : null,
+    userFor: memberId => memberId === 'u_lea' ? 'external user' : null,
+    fetchImpl: async (url, init) => {
+      asked.push({ url: String(url), headers: init.headers });
+      return {
+        ok: true,
+        json: async () => ({
+          data: [
+            { timestamp: '2026-12-21T10:00:20Z', type: 'heart_rate', value: 120.4, unit: 'bpm', source: { provider: 'suunto' } },
+            { timestamp: '2026-12-21T10:00:10Z', type: 'heart_rate', value: 110, unit: 'bpm', source: { provider: 'suunto' } },
+            { timestamp: '2026-12-21T10:00:20Z', type: 'heart_rate', value: 121, unit: 'bpm', source: { provider: 'suunto' } },
+            { timestamp: '2026-12-21T10:00:30Z', type: 'heart_rate', value: 999, unit: 'bpm' },
+            { timestamp: '2026-12-21T09:59:59Z', type: 'heart_rate', value: 90, unit: 'bpm' },
+            { timestamp: '2026-12-21T10:00:40Z', type: 'weight', value: 80, unit: 'kg' },
+          ],
+          pagination: { next_cursor: null },
+        }),
+      };
+    },
+  });
+
+  assert.equal(source.status('u_unknown'), 'not-linked');
+  assert.equal(source.status('u_lea'), 'ok');
+  assert.deepEqual(await source.getHeartRateSamples('u_unknown', { from, to }), null);
+  assert.deepEqual(await source.getHeartRateSamples('u_lea', { from, to }), {
+    source: 'openwearables',
+    samples: [[from + 10_000, 110], [from + 20_000, 120]],
+    coverage: {
+      requestedFrom: from,
+      requestedTo: to,
+      observedFrom: from + 10_000,
+      observedTo: from + 20_000,
+      count: 2,
+      medianGapMs: 10_000,
+      maxGapMs: 10_000,
+      providers: ['suunto'],
+      truncated: false,
+    },
+  });
+  assert.equal(asked.length, 1);
+  const request = new URL(asked[0].url);
+  assert.equal(request.origin + request.pathname, 'https://wearables.test/api/v1/users/external%20user/timeseries');
+  assert.equal(request.searchParams.get('start_time'), '2026-12-21T10:00:00.000Z');
+  assert.equal(request.searchParams.get('end_time'), '2026-12-21T10:10:00.000Z');
+  assert.equal(request.searchParams.get('types'), 'heart_rate');
+  assert.equal(request.searchParams.get('resolution'), 'raw');
+  assert.equal(asked[0].headers['X-Open-Wearables-API-Key'], 'ow-secret');
+});
+
+test('OpenWearables source follows bounded cursor pages and refuses oversized windows', async () => {
+  const from = Date.parse('2026-12-21T10:00:00Z');
+  const calls = [];
+  const source = openWearablesSource({
+    url: 'https://wearables.test', tokenFor: () => 'token', userFor: () => 'ow-user',
+    fetchImpl: async url => {
+      const u = new URL(url);
+      calls.push(u);
+      const cursor = u.searchParams.get('cursor');
+      return cursor ? {
+        ok: true,
+        json: async () => ({ data: [{ timestamp: '2026-12-21T10:00:20Z', type: 'heart_rate', value: 130, unit: 'bpm', source: 'withings' }], pagination: {} }),
+      } : {
+        ok: true,
+        json: async () => ({ data: [{ timestamp: '2026-12-21T10:00:10Z', type: 'heart_rate', value: 120, unit: 'bpm', source: 'suunto' }], pagination: { next_cursor: 'page-2' } }),
+      };
+    },
+  });
+
+  const result = await source.getHeartRateSamples('u', { from, to: from + 60_000 });
+  assert.deepEqual(result.samples, [[from + 10_000, 120], [from + 20_000, 130]]);
+  assert.deepEqual(result.coverage.providers, ['suunto', 'withings']);
+  assert.equal(result.coverage.truncated, false);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].searchParams.get('cursor'), 'page-2');
+
+  assert.equal(await source.getHeartRateSamples('u', { from, to: from + 8 * 60 * 60_000 + 1 }), null);
+  assert.equal(calls.length, 2);
+});
+
+test('OpenWearables source fails closed and reports a transient source error', async () => {
+  const from = Date.parse('2026-12-21T10:00:00Z');
+  let fail = true;
+  const source = openWearablesSource({
+    url: 'https://wearables.test', tokenFor: () => 'token', userFor: () => 'ow-user',
+    fetchImpl: async () => fail
+      ? { ok: false, status: 503 }
+      : { ok: true, json: async () => ({ data: [], pagination: {} }) },
+  });
+
+  assert.equal(source.status('u'), 'ok');
+  assert.equal(await source.getHeartRateSamples('u', { from, to: from + 60_000 }), null);
+  assert.equal(source.status('u'), 'error');
+  fail = false;
+  assert.deepEqual((await source.getHeartRateSamples('u', { from, to: from + 60_000 })).samples, []);
+  assert.equal(source.status('u'), 'ok');
+});
