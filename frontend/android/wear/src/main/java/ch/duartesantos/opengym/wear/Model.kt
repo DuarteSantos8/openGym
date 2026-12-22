@@ -137,7 +137,9 @@ data class Entry(
 data class BestSet(val w: Double? = null, val r: Double? = null, val sec: Double? = null)
 
 @Serializable
-data class SideRow(val w: Double? = null, val r: Double? = null, val done: Boolean = false)
+data class SideRow(val w: Double? = null, val r: Double? = null, val done: Boolean = false,
+                   /** How hard it was, once it is done and rated (1.4.8). */
+                   val rpe: Double? = null, val rir: Double? = null)
 
 @Serializable
 data class Sides(val L: SideRow = SideRow(), val R: SideRow = SideRow()) {
@@ -158,7 +160,28 @@ data class SetRow(
     val sid: String? = null,
     /** The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839). */
     val rest: Double? = null,
+    /** How hard it was, once it is done and rated (1.4.8, #1603): one of the two. Older phones never send them. */
+    val rpe: Double? = null,
+    val rir: Double? = null,
 ) {
+    /** Its rating in the scale the profile logs ("rpe" / "rir"), one side's own on a per-side set; null without one in that scale. */
+    fun rating(kind: String?, side: String? = null): Double? {
+        val one = side?.let { sides?.get(it) }
+        return when (kind) {
+            "rpe" -> if (one != null) one.rpe else rpe
+            "rir" -> if (one != null) one.rir else rir
+            else -> null
+        }
+    }
+
+    /** This row (one side of it, on a per-side set) rated: one scale, never both, as on the phone. */
+    fun rated(rpe: Double?, rir: Double?, side: String? = null): SetRow {
+        if (rpe == null && rir == null) return this
+        val s = sides
+        return if (side != null && s != null) copy(sides = s.with(side, s[side].copy(rpe = rpe, rir = rir)))
+        else copy(rpe = rpe, rir = rir)
+    }
+
     /** The side up next on a per-side set ("L", then "R"), or null. */
     val sideUp: String? get() = sides?.let { if (!it.L.done) "L" else if (!it.R.done) "R" else null }
 }

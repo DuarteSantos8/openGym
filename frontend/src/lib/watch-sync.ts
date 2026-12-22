@@ -70,7 +70,7 @@ import type { ISODate, Millis } from '../types/model.ts'
 import type {
   LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
   WatchAppActions, WatchBest, WatchBridgeLink, WatchClip, WatchEntry, WatchEvent, WatchLinkStatus, WatchProfile, WatchReady,
-  WatchScreenActions, WatchSet, WatchSnapshot, WatchSnapshotSettings, WatchStore, WatchStreak,
+  WatchScreenActions, WatchSet, WatchSideRow, WatchSnapshot, WatchSnapshotSettings, WatchStore, WatchStreak,
 } from '../types/watch.ts'
 
 // A circuit's clock (lib/circuit.js, store/useCircuit.js), when one runs: its rests and its get
@@ -338,7 +338,13 @@ const stepOf = (cfg: Record<string, unknown>, S: WatchProfile | null | undefined
   try { const s = num(weightIncrement(cfg, unit)); return s ? Math.min(s, unit === 'lb' ? 2.5 : 1.25) : s } catch { return null }
 }
 
-const sideRow = (v: { w?: unknown; r?: unknown; done?: unknown } | null | undefined) => ({ w: num(v?.w), r: num(v?.r), done: v?.done === true })
+// The rating of a logged set (or side), for a watch that steps back to it (#1603). None on a set
+// still to do, nor for a scale it was not rated on; an older watch app ignores both keys.
+const ratingOf = (v: { rpe?: unknown; rir?: unknown } | null | undefined): { rpe?: number; rir?: number } => {
+  const rpe = num(v?.rpe), rir = num(v?.rir)
+  return { ...(rpe != null ? { rpe } : {}), ...(rir != null ? { rir } : {}) }
+}
+const sideRow = (v: { w?: unknown; r?: unknown; done?: unknown; rpe?: unknown; rir?: unknown } | null | undefined): WatchSideRow => ({ w: num(v?.w), r: num(v?.r), done: v?.done === true, ...(v?.done === true ? ratingOf(v) : {}) })
 
 // One set as the watch shows it. A per-side set (a unilateral exercise) carries its two sides,
 // each ticked on its own; `done` is both.
@@ -357,6 +363,7 @@ function watchSet (s: LiveSetRow, rest: number | null = null): WatchSet {
     // The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, the
     // set's own from its menu): the watches rested the work rest after every set (#1839).
     ...(rest != null ? { rest } : {}),
+    ...(s.done ? ratingOf(s) : {}),
   }
 }
 

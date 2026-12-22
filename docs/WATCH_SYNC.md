@@ -126,6 +126,12 @@ Each set row carries its id (`sid`) and, as `at`, the later of its tick and the 
 numbers on the phone (`setStamp`: a done set edited on the phone is stamped `eat`), so a weight
 corrected on the phone after the tick is not undone by an older fix from the wrist.
 
+A done set that was rated also carries `rpe` or `rir` (1.4.8, #1603), as the phone stores it and never
+turned into the other scale; on a per-side set each done side carries its own. The Apple Watch and
+Wear OS apps show it when you step back to the set and on the rest after it (#2090). A rating given on
+the watch stays on its copy of the set, and in `pending`, until the phone's snapshot has it. An older
+watch ignores both fields, an older phone sends none, and `garminSnapshot` leaves them out.
+
 The running workout may carry `pausedAt` (ms) while it is paused on the phone (#976): the watch's
 clock stands at that moment. On resume the field goes and `start` moves on by the pause, so the
 watch needs nothing else. The rest screen's "Next" shows the next set's weight and reps from the

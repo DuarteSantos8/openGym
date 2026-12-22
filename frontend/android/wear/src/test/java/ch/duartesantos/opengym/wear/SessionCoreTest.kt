@@ -35,6 +35,34 @@ class SessionCoreTest {
         assertTrue(s.pending.isEmpty())
     }
 
+    // #1603: a rating given here stays on the set until the phone sends its own.
+    @Test fun aRatingGivenHereStaysOnTheSetUntilThePhoneSendsIt() {
+        var s = started(squat)
+        s = SessionCore.tick(s, 0, 0, null, 100.0, 5.0, null, 1000.0, "e1").first
+        s = SessionCore.tick(s, 0, 0, null, 100.0, 5.0, null, 2000.0, "e2", effort = EffortRating("rir", 2.0)).first
+        assertEquals(2.0, s.workout!!.entries[0].sets[0].rating("rir")!!, 0.0)
+        assertNull("never turned into the other scale", s.workout!!.entries[0].sets[0].rating("rpe"))
+        // the weight put right after it: the rating is not lost, and not sent again
+        val (fixed, ev) = SessionCore.tick(s, 0, 0, null, 105.0, 5.0, null, 3000.0, "e3")
+        assertNull(ev!!["rir"])
+        s = SessionCore.applySnapshot(fixed, Snapshot(active = workout("w1", squat)))
+        assertEquals("a snapshot from before the phone had it", 2.0, s.workout!!.entries[0].sets[0].rir!!, 0.0)
+        // the phone has it all, and its own rating counts from then on
+        val phone = squat.copy(sets = listOf(set(105.0, 5.0, done = true, at = 4000.0).copy(rir = 1.0), set(100.0, 5.0)))
+        s = SessionCore.applySnapshot(s, Snapshot(active = workout("w1", phone)))
+        assertTrue(s.pending.isEmpty())
+        assertEquals(1.0, s.workout!!.entries[0].sets[0].rir!!, 0.0)
+    }
+
+    @Test fun aRatingIsReadPerScaleAndSide() {
+        val e = WireJson.decodeFromString(Entry.serializer(), """{"id":"a","sets":[{"done":true,"rir":0},
+            {"done":true,"sides":{"L":{"done":true,"rpe":9},"R":{"done":true}}},{"done":true}]}""")
+        assertEquals(0.0, e.sets[0].rating("rir")!!, 0.0)
+        assertEquals(9.0, e.sets[1].rating("rpe", "L")!!, 0.0)
+        assertNull(e.sets[1].rating("rpe", "R"))
+        assertNull("an older phone says nothing", e.sets[2].rating("rir"))
+    }
+
     @Test fun finishedHereStaysFinished() {
         var s = started(squat)
         s = SessionCore.finish(s, 2000.0, "f").first

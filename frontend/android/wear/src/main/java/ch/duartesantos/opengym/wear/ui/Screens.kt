@@ -846,18 +846,16 @@ private fun SideSwitch(side: String?) {
     }
 }
 
-/** The effort on a set being fixed: a tap goes through the quick ratings and back to as it was. */
+/** The effort on a set being fixed: the one logged (#1603), and a tap goes through the quick ratings and back to it. */
 @Composable
 private fun FixEffort(kind: String, fix: Fix?) {
     val a = LocalAccent.current
-    val v = fix?.effort
+    val v = fix?.effort ?: fix?.rated
     val color = v?.let { Og.effortColor(Effort.band(kind, it), a.accent) } ?: Og.Label2
     Box(
         Modifier.heightIn(min = 26.dp).clip(CircleShape).background(color.copy(alpha = 0.18f))
             .combinedClickable(role = Role.Button) {
-                val chips = Effort.chips(kind)
-                val i = v?.let { chips.indexOf(it) } ?: -1
-                fix?.let { WearStore.editFix(it.copy(effort = if (i < 0) chips.first() else chips.getOrNull(i + 1))) }
+                fix?.let { WearStore.editFix(it.copy(effort = Effort.next(kind, it.effort, it.rated))) }
             }.padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {

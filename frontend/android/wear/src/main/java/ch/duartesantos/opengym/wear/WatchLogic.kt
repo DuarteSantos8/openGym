@@ -330,6 +330,20 @@ object Effort {
     /** The quick ratings during the rest, hardest first: the phone's own steps, its last one open too (#1864). */
     fun chips(kind: String): List<Double> = if (kind == "rpe") listOf(10.0, 9.0, 8.0, 7.0, 6.0) else listOf(0.0, 1.0, 2.0, 3.0, 4.0)
 
+    /**
+     * A tap on the effort of a set being fixed: the next quick rating. From the one logged it goes on
+     * round the scale and back to that (null: left as it was); from none, or one the chips do not have
+     * (RPE 8.5), through all of them first.
+     */
+    fun next(kind: String, picked: Double?, logged: Double?): Double? {
+        val all = chips(kind)
+        val have = logged?.let { all.indexOf(it) } ?: -1
+        val at = picked?.let { all.indexOf(it) } ?: -1
+        if (have < 0) return if (at < 0) all.first() else all.getOrNull(at + 1)
+        val i = ((if (at < 0) have else at) + 1) % all.size
+        return if (i == have) null else all[i]
+    }
+
     /** "4+" and "≤6" for the open ends, the number itself otherwise. */
     fun chipLabel(kind: String, v: Double): String {
         if (kind == "rpe" && v <= 6) return "≤6"

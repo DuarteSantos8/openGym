@@ -31,6 +31,25 @@ describe('Apple Watch: a set ticked on the phone is the one the rest rates (#209
   })
 })
 
+describe('a logged set\'s rating shows when you step back to it (#1603)', () => {
+  it('both watches read rpe and rir on a set and on a side', () => {
+    const swift = code(CORE + 'Model.swift'), kt = code(WEAR + 'Model.kt')
+    for (const [src, side, set] of [[swift, 'struct SideRow', 'struct SetRow'], [kt, 'data class SideRow', 'data class SetRow']]) {
+      for (const from of [side, set]) for (const k of ['rpe', 'rir']) expect(between(src, from, '\n}')).toMatch(new RegExp(`va[rl] ${k}: Double\\? = null?`.replace('null?', '(nil|null)')))
+    }
+  })
+  it('the fix opens on the rating logged, and sends one only when another is picked', () => {
+    const store = code('../../ios/App/Watch/SessionStore.swift')
+    expect(between(store, 'private func loadFix()', '\n    }')).toMatch(/fixRated = row\.rating\(effortKind, side: fixSide\)/)
+    expect(between(store, 'func saveFix()', '\n    }')).toMatch(/fixEffort\.map \{ Effort\.Rating/)
+    expect(code('../../ios/App/Watch/SetPage.swift')).toMatch(/let v = store\.fixEffort \?\? store\.fixRated/)
+    const wear = code(WEAR + 'WearStore.kt')
+    expect(between(wear, 'private fun loadFix', '\n    }')).toMatch(/rated = row\.rating\(_state\.value\.settings\.effort, side\)/)
+    expect(between(wear, 'fun saveFix()', '\n    }')).toMatch(/f\.effort != null\) EffortRating\(kind, f\.effort\)/)
+    expect(code(WEAR + 'ui/Screens.kt')).toMatch(/val v = fix\?\.effort \?: fix\?\.rated/)
+  })
+})
+
 describe('no RIR question after a timed set (#1582)', () => {
   it('Apple Watch and Wear OS: one rule, on the rest, the done panel and the set being fixed', () => {
     expect(code(CORE + 'RestMath.swift')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)

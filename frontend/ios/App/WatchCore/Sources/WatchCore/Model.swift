@@ -145,6 +145,9 @@ struct SideRow: Codable, Equatable {
     var w: Double?
     var r: Double?
     var done: Bool
+    /// How hard it was, once it is done and rated (1.4.8).
+    var rpe: Double? = nil
+    var rir: Double? = nil
 }
 
 struct Sides: Codable, Equatable {
@@ -174,6 +177,35 @@ struct SetRow: Codable, Equatable {
     var sid: String? = nil
     /// The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839).
     var rest: Double? = nil
+    /// How hard it was, once it is done and rated (1.4.8, #1603): the phone's own fields, so one of the
+    /// two. Older phones never send them.
+    var rpe: Double? = nil
+    var rir: Double? = nil
+
+    /// Its rating in the scale the profile logs ("rpe" / "rir"), one side's own on a per-side set; nil
+    /// when it has none in that scale.
+    func rating(_ kind: String?, side: String? = nil) -> Double? {
+        let one = side.flatMap { s in sides.map { $0[s] } }
+        switch kind {
+        case "rpe": return one != nil ? one?.rpe : rpe
+        case "rir": return one != nil ? one?.rir : rir
+        default: return nil
+        }
+    }
+
+    /// This row (one side of it, on a per-side set) rated: one scale, never both, as on the phone.
+    func rated(rpe: Double?, rir: Double?, side: String? = nil) -> SetRow {
+        guard rpe != nil || rir != nil else { return self }
+        var row = self
+        if let side = side, sides != nil {
+            row.sides?[side].rpe = rpe
+            row.sides?[side].rir = rir
+        } else {
+            row.rpe = rpe
+            row.rir = rir
+        }
+        return row
+    }
 
     /// The side up next on a per-side set ("L", then "R"), or nil.
     var sideUp: String? {

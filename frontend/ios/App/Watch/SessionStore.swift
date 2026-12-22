@@ -529,6 +529,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         fixR = n.r ?? 0
         fixSec = n.sec ?? 0
         fixEffort = nil
+        fixRated = row.rating(effortKind, side: fixSide)
     }
 
     /// Whether the numbers on a set being fixed differ from what was logged.
@@ -547,7 +548,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         guard let ev = event else { return }
         send(event: ev)
         state = next
-        if ref == lastLogged, let r = fixEffort { lastRated = r }
+        syncRated()
         viewing = nil
         fixFrom = nil
         noteActivity()
@@ -564,6 +565,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// The rest offers the chips: the profile rates effort and the set just done takes a rating (Effort.canRate).
     var canRateLast: Bool { Effort.canRate(state, lastLogged) }
+
+    /// The rest shows what the set just done is rated, wherever that happened: picked on the phone with
+    /// the tick (#2090), changed there since, or put right here. An older phone says nothing: as it was.
+    private func syncRated() {
+        guard let ref = lastLogged, let v = fixRow(ref)?.rating(effortKind, side: lastSide), v != lastRated else { return }
+        lastRated = v
+    }
 
     /// A chip: the set just done gets this effort (the setDone again, its numbers as logged); on a
     /// per-side set both sides done so far, the first having had no rest to be rated on (#1929).
@@ -589,6 +597,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// The effort picked on a set being fixed (nil: left as it was).
     @Published var fixEffort: Double?
+    /// What it was rated when it was opened (#1603): shown until another is picked, never sent again.
+    @Published private(set) var fixRated: Double?
 
     /// Back to the set up next without saving.
     func closeFix() {
@@ -774,6 +784,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             // What the phone has applied leaves the outbox; what it lacks goes again.
             if !self.isDemo { self.phoneApplied(snap.acked) }
             self.removeDeletedFromHealth(snap.healthGone)
+            self.syncRated()
             self.loadTargets()
         }
     }

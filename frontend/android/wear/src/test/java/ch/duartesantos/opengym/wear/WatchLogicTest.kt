@@ -291,6 +291,19 @@ class WatchLogicTest {
         assertFalse(RestMath.warn(0.0))
     }
 
+    // #1603: a tap goes round the scale from the rating the set was logged with, and back to it.
+    @Test fun aTapOnTheEffortOfASetBeingFixedGoesRoundFromTheOneLogged() {
+        fun walk(kind: String, logged: Double?): List<Double?> {
+            val out = mutableListOf<Double?>()
+            var v: Double? = null
+            do { v = Effort.next(kind, v, logged); out.add(v) } while (v != null && out.size < 9)
+            return out
+        }
+        assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0, null), walk("rir", null))
+        assertEquals("back at the one logged: nothing changed", listOf(3.0, 4.0, 0.0, 1.0, null), walk("rir", 2.0))
+        assertEquals("a half point the chips do not have", listOf(10.0, 9.0, 8.0, 7.0, 6.0, null), walk("rpe", 8.5))
+    }
+
     // #1582: "how many reps were left" makes no sense after a hold; RPE does.
     @Test fun aHoldIsNotAskedForRepsInReserve() {
         val plank = Entry("plank", "Plank", mode = "time", sets = listOf(SetRow(sec = 45.0, done = true)))

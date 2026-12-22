@@ -111,6 +111,19 @@ extension Effort {
         kind == "rpe" ? [10, 9, 8, 7, 6] : [0, 1, 2, 3, 4]
     }
 
+    /// A tap on the effort of a set being fixed: the next quick rating. From the one logged it goes on
+    /// round the scale and back to that (nil: left as it was); from none, or one the chips do not
+    /// have (RPE 8.5), through all of them first.
+    static func next(_ kind: String, picked: Double?, logged: Double?) -> Double? {
+        let all = chips(kind)
+        guard let have = logged.flatMap({ all.firstIndex(of: $0) }) else {
+            guard let i = picked.flatMap({ all.firstIndex(of: $0) }) else { return all.first }
+            return i + 1 < all.count ? all[i + 1] : nil
+        }
+        let i = (picked.flatMap { all.firstIndex(of: $0) } ?? have) + 1
+        return i % all.count == have ? nil : all[i % all.count]
+    }
+
     /// "4+" and "≤6" for the open ends, the number itself otherwise.
     static func chipLabel(_ kind: String, _ v: Double) -> String {
         if kind == "rpe" && v <= 6 { return "≤6" }

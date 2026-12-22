@@ -203,17 +203,13 @@ struct SetPanel: View {
         }
     }
 
-    /// The effort on a set being fixed: a tap goes through the quick ratings and back to as it was.
+    /// The effort on a set being fixed: the one logged (#1603), and a tap goes
+    /// through the quick ratings and back to it.
     private func fixEffort(_ kind: String) -> some View {
-        let v = store.fixEffort
+        let v = store.fixEffort ?? store.fixRated
         let color = v.map { Effort.color(kind, $0) } ?? Theme.label2
         return Button {
-            let chips = Effort.chips(kind)
-            if let cur = v, let i = chips.firstIndex(of: cur) {
-                store.fixEffort = i + 1 < chips.count ? chips[i + 1] : nil
-            } else {
-                store.fixEffort = chips.first
-            }
+            store.fixEffort = Effort.next(kind, picked: store.fixEffort, logged: store.fixRated)
             WKInterfaceDevice.current().play(.click)
         } label: {
             Text(verbatim: "\(Effort.name(kind)) \(v.map { Effort.chipLabel(kind, $0) } ?? "–")")
