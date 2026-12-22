@@ -104,6 +104,61 @@ describe('sister-nutrition: linking', () => {
   })
 })
 
+// #2136: one request at a time for all ranges handed a wider ask the narrower answer.
+describe('sister-nutrition: refreshes side by side', () => {
+  const held = m => {
+    const waiting = []
+    return { waiting, fetchFn: (url, init) => new Promise((resolve, reject) => waiting.push({ url, ok: () => resolve(m.fetchFn(url, init)), fail: () => reject(new TypeError('Failed to fetch')) })) }
+  }
+  const settle = () => new Promise(r => setTimeout(r, 0))
+  const linked = async () => { const m = mockNutrition(); await link('https://nutrition.example.com', 'GYM12345', { fetchFn: m.fetchFn, now: NOW }); return held(m) }
+
+  it('the same range asks once, a wider one asks for itself and keeps its range whichever lands last', async () => {
+    const h = await linked()
+    const narrow = refresh({ force: true, now: NOW + 1000, fetchFn: h.fetchFn })
+    expect(refresh({ force: true, now: NOW + 1000, fetchFn: h.fetchFn })).toBe(narrow)
+    const wide = refresh({ from: '2026-08-01', to: '2026-11-04', now: NOW + 1000, fetchFn: h.fetchFn })
+    expect(wide).not.toBe(narrow)
+    await settle()
+    expect(h.waiting.map(w => new URL(w.url).searchParams.get('from'))).toEqual(['2026-10-22', '2026-08-01'])
+    h.waiting[1].ok()
+    expect(await wide).toMatchObject({ from: '2026-08-01', to: '2026-11-04' })
+    h.waiting[0].ok()
+    expect(await narrow).toMatchObject({ from: '2026-08-01', to: '2026-11-04', error: null })
+    // and once done, the same range can be asked again
+    const again = refresh({ force: true, now: NOW + 2000, fetchFn: h.fetchFn })
+    await settle()
+    expect(h.waiting).toHaveLength(3)
+    h.waiting[2].ok(); await again
+  })
+  it('a failure that comes in after a newer answer does not stick, and any later success clears one', async () => {
+    const h = await linked()
+    const slow = refresh({ force: true, now: NOW + 1000, fetchFn: h.fetchFn })
+    const wide = refresh({ from: '2026-08-01', to: '2026-11-04', now: NOW + 1000, fetchFn: h.fetchFn })
+    await settle()
+    h.waiting[1].ok(); await wide
+    h.waiting[0].fail()
+    expect((await slow).error).toBe(null)
+    expect(loadLink().error).toBe(null)
+    const bad = refresh({ force: true, now: NOW + 2000, fetchFn: h.fetchFn })
+    await settle(); h.waiting[2].fail()
+    expect((await bad).error).toBe('unreachable')
+    const good = refresh({ from: '2026-11-01', to: '2026-11-05', now: NOW + 3000, fetchFn: h.fetchFn })
+    await settle(); h.waiting[3].ok()
+    expect((await good).error).toBe(null)
+  })
+  it('an answer or a failure for a link that is gone touches nothing', async () => {
+    const h = await linked()
+    const old = refresh({ force: true, now: NOW + 1000, fetchFn: h.fetchFn })
+    await settle()
+    await unlink()
+    const m = mockNutrition()
+    await link('https://other.example.com', 'GYM12345', { fetchFn: m.fetchFn, now: NOW + 5000 })
+    h.waiting[0].fail(); await old
+    expect(loadLink()).toMatchObject({ url: 'https://other.example.com', error: null })
+  })
+})
+
 describe('sister-nutrition: where it shows', () => {
   const days = [
     { date: '2026-11-02', kcal: 2400, protein: 160, target: { kcal: 2500, protein: 150 }, proteinMeals: 4, partial: false },
