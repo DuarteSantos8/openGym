@@ -4,7 +4,7 @@
 // arrive at all; everything below renders from what is there and says plainly what is not.
 import { useEffect, useMemo, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { fmtDate, fmtDaysAgo, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
+import { exCount, setCount, fmtDate, fmtDaysAgo, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { CATEGORY_IDS } from '../lib/sharing-scopes.js'
 import { categoryLabel } from '../lib/sharing-api.js'
 import { exName, flagText, changeLines, weekdayName, initials, tintOf } from '../lib/trainer-api.js'
@@ -103,14 +103,14 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
     <button className="tr-wo-h" onClick={() => setOpen(!open)} aria-expanded={open}>
       <span className="tr-wo-d">{fmtDate(w.d)}</span>
       <span className="tr-wo-n">{w.name || t('Workout')}</span>
-      <span className="tr-wo-m">{[w.mins ? t('{0} min', w.mins) : null, w.volume ? `${fmtNum(w.volume)} ${d.unit}` : null, t('{0} sets', w.sets)].filter(Boolean).join(' · ')}</span>
+      <span className="tr-wo-m">{[w.mins ? t('{0} min', w.mins) : null, w.volume ? `${fmtNum(w.volume)} ${d.unit}` : null, setCount(w.sets)].filter(Boolean).join(' · ')}</span>
       {w.prs?.length > 0 && <span className="tr-pill good"><Icon name="trophy" />{t('PRs: {0}', w.prs.length)}</span>}
       <Icon name={open ? 'chevronUp' : 'chevronDown'} className="tr-wo-c" />
     </button>
     {open && <div className="tr-wo-b">
       {w.entries.map((e, i) => { const b = bestSet(e); return <div key={i} className="tr-line">
         <span className="tr-line-t">{exName(e.id, d.customEx)}{w.prs?.includes(String(e.id)) && <Icon name="trophy" className="tr-pr" />}</span>
-        <span className="tr-line-v">{b ? isoRun(`${fmtNum(b.w)} × ${b.r}`) : '–'} <span className="muted">{t('{0} sets', e.sets.filter(s => s.done && s.phase !== 'warmup' && !s.warmup).length)}</span></span>
+        <span className="tr-line-v">{b ? isoRun(`${fmtNum(b.w)} × ${b.r}`) : '–'} <span className="muted">{setCount(e.sets.filter(s => s.done && s.phase !== 'warmup' && !s.warmup).length)}</span></span>
         {e.note && <span className="tr-note">{e.note}</span>}
       </div> })}
       {w.note && <p className="tr-note">{w.note}</p>}
@@ -159,7 +159,7 @@ function Plan({ d, onAssign, onRemove, levels }) {
       {!p.routines.length && <p className="tr-empty">{t('No routines yet.')}</p>}
       {p.routines.map(r => <div key={r.id} className="tr-line">
         <span className="tr-line-t">{r.name}{r._by && <span className="tr-badge">{t('from {0}', r._by.name)}</span>}</span>
-        <span className="tr-line-v muted">{t('{0} exercises', r.ex.length)}</span>
+        <span className="tr-line-v muted">{exCount(r.ex.length)}</span>
         {onRemove && levels?.plans !== 'view' && r.origin?.kind === 'trainer' && <button className="tr-x" onClick={() => onRemove(r)} aria-label={t('Remove {0}', r.name)}><Icon name="xmark" /></button>}
       </div>)}
     </div>

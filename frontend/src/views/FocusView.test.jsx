@@ -35,7 +35,7 @@ function mount(entry, over = {}) {
 // The rarely used rows sit folded under More (MenuSheet's `more`, v1.4.4): open it like a user would.
 const unfold = c => { const m = c.querySelector('.menu-more'); if (m) act(() => m.click()); return c }
 function openMenu() {
-  act(() => container.querySelector('button[aria-label="More"]').click())
+  act(() => container.querySelector('button[aria-label="More options"]').click())
   const sheet = useUI.getState().sheets.at(-1)
   sheetContainer = document.createElement('div')
   document.body.appendChild(sheetContainer)

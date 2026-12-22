@@ -132,7 +132,7 @@ function MemberList({ list, overview, reload, selected, setSelected, openMember,
       <SearchField value={query} onChange={e => setQuery(e.target.value)} onClear={() => setQuery('')} placeholder={t('Search members')} aria-label={t('Search members')} />
       <div className="tr-controls">
         <div className="tr-chips" role="group" aria-label={t('Filter')}>
-          {[{ value: 'all', label: t('All') }, { value: 'attention', label: t('Needs you') }, { value: 'pr', label: t('PRs') }, { value: 'inactive', label: t('Quiet') }].map(o =>
+          {[{ value: 'all', label: t('All') }, { value: 'attention', label: t('Needs you') }, { value: 'pr', label: t('PRs') }, { value: 'inactive', label: t('Inactive') }].map(o =>
             <button key={o.value} className={'chip nocap' + (filter === o.value ? ' on' : '')} aria-pressed={filter === o.value} onClick={() => setFilter(o.value)}>{o.label}</button>)}
         </div>
         <button className="iconbtn tr-sort" aria-label={t('Sort: {0}', SORTS().find(o => o.value === sort)?.label)} aria-haspopup="dialog"

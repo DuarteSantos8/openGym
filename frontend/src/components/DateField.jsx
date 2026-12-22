@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
+import { fmtDate, todayISO, DAYS, MONTHS, monthLong, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 
@@ -99,7 +99,7 @@ export function DatePicker({ value, min, max, label, onPick, close }) {
       <div className="datep-months" role="group" aria-label={String(y)} data-year={y}>
         {MONTHS.map((short, i) => <button type="button" key={short} data-month={i}
           className={'cal-d datep-m' + (i === m ? ' sel' : '') + (monthKey(y, i) === today.slice(0, 7) ? ' today' : '')}
-          disabled={outM(y, i)} aria-label={t(MONTHS_LONG[i]) + ' ' + y} aria-pressed={i === m}
+          disabled={outM(y, i)} aria-label={monthLong(i) + ' ' + y} aria-pressed={i === m}
           onClick={() => { moveFocus.current = true; showMonth(y, i); setView('days') }}>{t(short)}</button>)}
       </div>
     </>
@@ -120,8 +120,8 @@ export function DatePicker({ value, min, max, label, onPick, close }) {
     body = <>
       {head(t('Previous month'), t('Next month'), () => { moveFocus.current = false; showMonth(y, m - 1) }, () => { moveFocus.current = false; showMonth(y, m + 1) },
         outM(y, m - 1), outM(y, m + 1),
-        t(MONTHS_LONG[m]) + ' ' + y, t('Pick a month'), () => setView('months'))}
-      <div className="cal-grid datep-grid" role="group" aria-label={t(MONTHS_LONG[m]) + ' ' + y} ref={grid} onKeyDown={onKey}>
+        monthLong(m) + ' ' + y, t('Pick a month'), () => setView('months'))}
+      <div className="cal-grid datep-grid" role="group" aria-label={monthLong(m) + ' ' + y} ref={grid} onKeyDown={onKey}>
         {weekOrder(ws).map(d => <div key={d} className="cal-h" aria-hidden="true">{t(DAYS[d])}</div>)}
         {cells}
       </div>
