@@ -4353,8 +4353,9 @@ export function startFlow(routineIds, opts = {}) {
   // The daily-form check-in comes next (v1.4.5, lib/daily-form.js): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
-  // Answered already, but that start was given up on: a lighter day picked in it still stands.
-  if (!opts.checked) opts = { ...opts, lighter: opts.lighter || lighterToday(S(), todayISO()) }
+  // Answered already: a lighter day picked for a start that was given up on still stands, looked up
+  // once the workout begins (beginWorkout).
+  opts = { ...opts, checked: !!opts.checked }
   // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
   // into the session with no body weight on it, same as "Start without weighing in".
   // Off in Settings → Workout, or with the Body module (Settings → Modules): straight into the session.
@@ -4410,14 +4411,14 @@ function dailyCheckinSheet(routineIds, opts) {
 }
 // `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
-export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null, gymAsked = false, gym = null } = {}) {
+export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null, checked = true, gymAsked = false, gym = null } = {}) {
   keepGym(gym)
   const st = S()
   // A start from the preview, the check-in or the weigh-in can land after another one began (the
   // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
   if (st.active && !id) { navToWorkout(); return }
   // The preview, the check-in or the weigh-in was open meanwhile: what was answered there stands.
-  if (gymGone(gym)) { startGymSheet(picked => beginWorkout(routineIds, bw, { id, start, lead, lighter, gymAsked, gym: picked })); return }
+  if (gymGone(gym)) { startGymSheet(picked => beginWorkout(routineIds, bw, { id, start, lead, lighter, checked, gymAsked, gym: picked })); return }
   const built = buildCombinedEntries(st, routineIds)
   const { routineIds: rids, routines } = built
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
@@ -4439,10 +4440,12 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
     }
   })
   // "Go lighter" from the check-in (lib/daily-form.js): today's numbers only, said so.
-  if (lighter) {
+  // Not asked at this start (`checked` false): the one picked today that no workout has had yet.
+  const kind = lighter || (checked ? null : lighterToday(S(), todayISO()))
+  if (kind) {
     let n = 0
-    update(s => { n = goLighter(s, lighter) })
-    if (n) toast(lighter === 'load' ? t('Lighter day: 10% off the weights. Progression sits this one out.') : t('Lighter day: one set fewer per exercise. Progression sits this one out.'))
+    update(s => { n = goLighter(s, kind) })
+    if (n) toast(kind === 'load' ? t('Lighter day: 10% off the weights. Progression sits this one out.') : t('Lighter day: one set fewer per exercise. Progression sits this one out.'))
   }
   useUI.getState().stopRest()
   navToWorkout()

@@ -122,6 +122,19 @@ describe('the daily check-in on Start', () => {
     expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(2)
   })
 
+  it('but not when the workout it was for comes in from another device before this one begins', () => {
+    const now = Date.now()
+    for (const synced of [false, true]) {
+      install({ dailyForm: true, weighIn: true, dayForm: { '2026-11-06': { energy: 2, lighter: 'sets', _ts: now - 5000 } } })
+      act(() => startFlow(['A']))
+      const host = mountTopSheet()
+      if (synced) act(() => useStore.getState().update(s => { s.workouts = [{ id: 'w', d: '2026-11-06', start: now - 4000, end: now - 1000, entries: [] }] }))
+      act(() => button(host, 'Start without weighing in').click())
+      expect(S().active.lighter).toBe(synced ? undefined : 'sets')
+      expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(synced ? 3 : 2)
+    }
+  })
+
   it('never with the Health module off', () => {
     install({ dailyForm: true, modules: { health: false } })
     act(() => startFlow(['A']))

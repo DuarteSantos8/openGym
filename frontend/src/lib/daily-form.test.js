@@ -92,6 +92,13 @@ describe('a lighter day picked for a start that was given up on', () => {
     expect(lighterToday(S({ workouts: [{ d: today }] }), today)).toBeNull()
     expect(lighterToday(S(), '2026-11-07')).toBeNull()
   })
+  it('and one over before it was picked is not the one it was for', () => {
+    const did = (start, end) => S({ dayForm: { [today]: { energy: 2, lighter: 'load', _ts: 5000 } }, workouts: [{ d: today, start, end }] })
+    expect(lighterToday(did(1000, 4000), today)).toBe('load')
+    expect(lighterToday(did(6000, 9000), today)).toBeNull()
+    // The stamp of the answer can run ahead of the clock (stampChange): it still had its workout.
+    expect(lighterToday(did(4000, 9000), today)).toBeNull()
+  })
   it('is nothing when none was picked, or with the check-in or the Health module off', () => {
     expect(lighterToday(S({ dayForm: { [today]: { energy: 3, _ts: 1 } } }), today)).toBeNull()
     expect(lighterToday(S({ dailyForm: false }), today)).toBeNull()
