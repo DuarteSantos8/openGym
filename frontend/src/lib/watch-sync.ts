@@ -43,7 +43,7 @@ import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
-import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf } from './history.ts'
+import { modeOf, setLabel, lastEntryFor, supersetUnits, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { joinSessionNoProg } from './session-noprog.js'
 import { bestSetFor, bestTickedLoad } from './exercise-history.js'
@@ -361,28 +361,32 @@ function watchSet (s: LiveSetRow, rest: number | null = null): WatchSet {
 }
 
 // The rest after each set as the phone would run it (auto-holds.js restAfterRow), or null where
-// the watch's own reading (the exercise's rest, else the profile's) already says it. Not for a
-// superset: its rests are the round's, which the watches work out themselves.
-function setRests (e: LiveEntry, S: WatchProfile | null | undefined): (number | null)[] {
+// the watch's own reading (the exercise's rest, else the profile's) already says it. In a superset
+// (`group`, its members, this one at `at`) a work set's is the round's rest, which the watches start after
+// the round's last member, and a warm-up's its own ramp's (#2051).
+function setRests (e: LiveEntry, S: WatchProfile | null | undefined, group: LiveEntry[] = [e], at = 0): (number | null)[] {
   const rows = Array.isArray(e.sets) ? e.sets : []
-  if (!S || e.sg || !rows.length) return rows.map(() => null)
+  if (!S || !rows.length) return rows.map(() => null)
   const base = num(e.target?.restSec) ?? (num(S.restSec) || 0)
   return rows.map((row, i) => {
     try {
       // @ts-expect-error restSecFor's JS default (setRest = null) infers the option as null only
-      const work = restSecFor([e], [0], S.restSec, { idx: 0, sec: pyramidRestFor(e.target, rows, i) })
+      const work = restSecFor(group, group.map((_, k) => k), S.restSec, { idx: at, sec: pyramidRestFor(e.target, rows, i) })
       const r = ownSetRest(row) ?? warmupRestSecFor(e, i, work, S.warmupRestSec)
       return Number.isFinite(r) && r !== base ? r : null
     } catch { return null }
   })
 }
 
+// The superset entry `i` is in, its members in order (the entry alone without one).
+const groupOf = (entries: LiveEntry[], i: number): LiveEntry[] => (supersetUnits(entries).find(u => u.includes(i)) || [i]).map(k => entries[k]!)
+
 // One exercise as the watch shows it. Only optional fields were added over time (bodyweight,
 // perSide, group, best, assisted), so an older watch app reads a newer phone's snapshot.
 // An exercise in a weight unit of its own (#657) goes to the watch in that unit, its weights, last
 // time, best and step converted and `unit` saying which; the watch's numbers come back in it too
 // (the workout screen's mutEntry and patchSetIn store them in the profile's unit).
-function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile | null | undefined): WatchEntry {
+function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile | null | undefined, group: LiveEntry[] = [stored]): WatchEntry {
   const e = S ? viewEntry(S, stored) : stored
   const ex = (EXIDX as Record<string, ExerciseLike | undefined>)[e.id]
   const target: NonNullable<LiveEntry['target']> = e.target || {}
@@ -409,7 +413,7 @@ function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile 
     ...(mode === 'distance' ? { track: 'distance' } : {}),
     restSec: num(target.restSec),
     last,
-    sets: (rests => (e.sets || []).map((s: LiveSetRow, i: number) => watchSet(s, rests[i])))(setRests(e, S)),
+    sets: (rests => (e.sets || []).map((s: LiveSetRow, i: number) => watchSet(s, rests[i])))(setRests(e, S, group, Math.max(0, group.indexOf(stored)))),
     ...(isBw(cfg) ? { bodyweight: true } : {}),
     ...(isPerSide(cfg) ? { perSide: true } : {}),
     // a superset: the exercises next to each other with the same group, done in turns
@@ -441,7 +445,7 @@ export function buildReady (S: WatchProfile, today: ISODate = todayISO()): Watch
         routineIds: routineIds.map(String),
         name: String(deriveSessionName(routines.map((r: { name?: string }) => r.name)) || ''),
         // with their muscles, so a workout the watch starts offline fills its Muscles page too
-        entries: entries.filter((e: LiveEntry) => e && e.id != null).map((e: LiveEntry) => ({ ...watchEntry(e, H, S), ...musclesFor(e) })),
+        entries: entries.filter((e: LiveEntry) => e && e.id != null).map((e: LiveEntry, i: number, all: LiveEntry[]) => ({ ...watchEntry(e, H, S, groupOf(all, i)), ...musclesFor(e) })),
         ...muscleNames(entries),
         // Apple Health's workout type on the watch: a run is a run (#799)
         ...(healthType ? { healthType } : {}),
@@ -511,7 +515,7 @@ export function buildSnapshot(S: WatchProfile | null | undefined, { timer = null
       // When the rest was last changed on purpose (phone clock): a watch follows only a change
       // newer than its own newest, so a Skip here (rest null, this newer) ends the watch's too.
       ...((num(restAt) ?? 0) > 0 ? { restAt: num(restAt)! } : {}),
-      entries: A.entries.filter(e => e && e.id != null).map(e => ({ ...watchEntry(e, H, S), ...musclesFor(e) })),
+      entries: A.entries.filter(e => e && e.id != null).map((e, i, all) => ({ ...watchEntry(e, H, S, groupOf(all, i)), ...musclesFor(e) })),
       // The names of those muscles in the app's language, for the watch's Muscles page.
       ...muscleNames(A.entries),
       // Apple Health's workout type on the watch: a run is a run (#799)

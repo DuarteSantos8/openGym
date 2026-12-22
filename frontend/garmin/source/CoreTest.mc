@@ -170,6 +170,34 @@ module CoreTest {
         return true;
     }
 
+    //! A superset's warm-ups come before its rounds, each with a rest (#2051).
+    (:test)
+    function supersetWarmsUpFirst(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap();
+        var es = sn["active"]["entries"];
+        es[0]["group"] = "g";
+        es[1]["group"] = "g";
+        es[0]["sets"] = [
+            { "w" => 20, "r" => 10, "done" => true, "warmup" => true },
+            { "w" => 40, "r" => 5, "done" => false, "warmup" => true },
+            { "w" => 60, "r" => 8, "done" => false, "warmup" => false }];
+        es[1]["sets"] = [{ "w" => 30, "r" => 8, "done" => false, "warmup" => false }];
+        Core.applySnapshot(s, sn);
+        var nx = Core.next(s, 0, 0);
+        Test.assertEqual(nx[0], 0);
+        Test.assert(nx[1]);
+        Core.tick(s, 0, 1, null, 40.0, 5.0, null, null);
+        nx = Core.next(s, 0, 1);
+        Test.assertEqual(nx[0], 0);
+        Test.assert(nx[1]);
+        Core.tick(s, 0, 2, null, 60.0, 8.0, null, null);
+        nx = Core.next(s, 0, 2);
+        Test.assertEqual(nx[0], 1);
+        Test.assert(!nx[1]);
+        return true;
+    }
+
     (:test)
     function weightsStayOnTheGrid(logger as Test.Logger) as Boolean {
         Test.assertEqual(Core.stepWeight(60.0, 2.5, 1), 62.5);

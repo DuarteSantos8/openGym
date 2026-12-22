@@ -41,7 +41,7 @@ import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.ts'
-import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
+import { nextUnfinishedUnit, restSecFor, supersetFlowStep, warmupRestSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
@@ -91,8 +91,9 @@ const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 /**
  * The sets still to do, in the order the workout screen leads through them: from the current
- * exercise's unit on, a superset round by round (a1, b1, a2, b2), then the units after it, then
- * the ones before it that still have sets open. Each with the rest that follows it.
+ * exercise's unit on, a superset round by round (a1, b1, a2, b2) with its warm-ups before the rounds,
+ * then the units after it, then the ones before it that still have sets open. Each with the rest
+ * that follows it.
  */
 export function upcomingSets (S) {
   const A = S && S.active
@@ -106,10 +107,32 @@ export function upcomingSets (S) {
     const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
     try { rest = restSecFor(A.entries, unit, num(S.restSec) || 0) || 0 } catch { rest = num(S.restSec) || 0 }
+    if (unit.length > 1 && unit.some(i => (A.entries[i]?.sets || []).some(s => s && !s.done && isWarmupRow(s)))) {
+      out.push(...supersetWalk(A.entries, unit, cur, rest, S.warmupRestSec))
+      continue
+    }
     for (let r = 0; r < rounds; r++) {
       const inRound = unit.filter(i => { const s = A.entries[i]?.sets?.[r]; return s && !s.done })
       inRound.forEach((i, k) => out.push({ entryIdx: i, setIdx: r, restAfter: k === inRound.length - 1 ? rest : 0, unit: unit[0] }))
     }
+  }
+  return out
+}
+
+// A superset with warm-ups still to do, walked tick by tick the way the workout screen will lead
+// through it (supersetFlowStep): each warm-up with its own rest, the round's rest after a round.
+function supersetWalk (entries, unit, cur, rest, warmAll) {
+  const sim = entries.map((e, i) => (unit.includes(i) ? { target: e?.target, sets: (e?.sets || []).map(s => ({ ...s })) } : e))
+  const openAt = i => sim[i].sets.findIndex(s => !s.done)
+  const out = []
+  let at = unit.includes(cur) && openAt(cur) >= 0 ? cur : unit.find(i => openAt(i) >= 0)
+  while (at != null && openAt(at) >= 0) {
+    const i = openAt(at)
+    sim[at].sets[i].done = true
+    const step = supersetFlowStep(sim, unit, at, i)
+    const restAfter = step.warmup ? warmupRestSecFor(sim[at], i, rest, warmAll) : step.roundDone || step.unitDone ? rest : 0
+    out.push({ entryIdx: at, setIdx: i, restAfter, unit: unit[0] })
+    at = step.nextIdx
   }
   return out
 }

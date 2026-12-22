@@ -362,6 +362,8 @@ enum SessionCore {
     ///   per-side set with a side to go   the same exercise, no rest (the other side now)
     ///   superset                          the next exercise of the group in turn; the rest only
     ///                                     after the last one of a round
+    ///   a superset's warm-up              up its own ramp, then a partner's, then into the rounds,
+    ///                                     with a rest after each (#2051, supersetFlow.js)
     ///   otherwise                         this exercise while it has sets to do, then the next one
     ///                                     that has; after the last, the Finish page (index = count)
     static func next(after s: SessionState, entry ei: Int, set si: Int) -> (entry: Int, rest: Bool) {
@@ -376,6 +378,15 @@ enum SessionCore {
             if hi > lo {
                 let members = Array(lo...hi)
                 let inTurn = members.filter { $0 > ei } + members.filter { $0 <= ei }
+                if w.entries[ei].sets.indices.contains(si), w.entries[ei].sets[si].warmup {
+                    let onRamp: (Int) -> Bool = { m in setIndex(s, entry: m).map { w.entries[m].sets[$0].warmup } ?? false }
+                    // open, and not a work set done yet: the round's opener, or the one whose ramp held it up
+                    let fresh: (Int) -> Bool = { m in open(m) && !w.entries[m].sets.contains { $0.done && !$0.warmup } }
+                    if onRamp(ei) { return (ei, true) }
+                    if let n = inTurn.first(where: onRamp) ?? members.first(where: fresh) { return (n, true) }
+                    if open(ei) { return (ei, true) }
+                    if let n = inTurn.first(where: open) { return (n, true) }
+                }
                 if let n = inTurn.first(where: open) { return (n, n <= ei) }
                 if let n = ((hi + 1)..<count).first(where: open) ?? (0..<lo).first(where: open) { return (n, true) }
                 return (count, true)

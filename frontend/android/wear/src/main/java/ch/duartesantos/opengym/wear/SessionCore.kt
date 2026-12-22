@@ -343,6 +343,8 @@ object SessionCore {
      * Where to go after set `si` of exercise `ei`, and whether a rest comes first:
      *   per-side set with a side to go   the same exercise, no rest
      *   superset                          the next exercise of the group in turn; rest after a round
+     *   a superset's warm-up              up its own ramp, then a partner's, then into the rounds,
+     *                                     with a rest after each (#2051, supersetFlow.js)
      *   otherwise                         this exercise while it has sets, then the next that has;
      *                                     after the last, the Finish page (index = count)
      */
@@ -360,6 +362,14 @@ object SessionCore {
             if (hi > lo) {
                 val members = (lo..hi).toList()
                 val inTurn = members.filter { it > ei } + members.filter { it <= ei }
+                if (e.sets.getOrNull(si)?.warmup == true) {
+                    val onRamp = { m: Int -> setIndex(s, m)?.let { w.entries[m].sets[it].warmup } ?: false }
+                    // open, and not a work set done yet: the round's opener, or the one whose ramp held it up
+                    val fresh = { m: Int -> open(m) && w.entries[m].sets.none { it.done && !it.warmup } }
+                    if (onRamp(ei)) return ei to true
+                    (inTurn.firstOrNull(onRamp) ?: members.firstOrNull(fresh))?.let { return it to true }
+                    (if (open(ei)) ei else inTurn.firstOrNull(open))?.let { return it to true }
+                }
                 inTurn.firstOrNull(open)?.let { return it to (it <= ei) }
                 (((hi + 1) until count).firstOrNull(open) ?: (0 until lo).firstOrNull(open))?.let { return it to true }
                 return count to true

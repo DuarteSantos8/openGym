@@ -482,6 +482,26 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).toHaveBeenCalledWith(expect.any(Number), 1, expect.objectContaining({ forSet: 0 }))
   })
 
+  it('runs a superset member\'s warm-ups on their own, with their rest, before the rounds (#2051)', async () => {
+    const warm = { w: 20, r: 10, done: false, phase: 'warmup' }
+    const work = { w: 60, r: 5, done: false }
+    await mount([
+      exercise('superset-a', [], { sg: 'group', asked: true, target: { mode: 'reps', reps: 5, weight: 60, bodyweight: false, warmupRestSec: 30 }, sets: [{ ...warm }, { ...warm }, { ...work }] }),
+      exercise('superset-b', [], { sg: 'group', asked: true, sets: [{ ...warm }, { ...work }] }),
+    ])
+    const tick = async (idx, i) => {
+      const before = mocks.S.active.entries.flatMap((e, k) => e.sets.map((s, j) => ({ k, j, s }))).findIndex(x => x.k === idx && x.j === i)
+      mocks.startRest.mockClear()
+      await toggleSet(before)
+      await rerender()
+      return [mocks.S.active.cur, mocks.startRest.mock.calls.map(c => c.slice(0, 2))]
+    }
+    expect(await tick(0, 0)).toEqual([0, [[30, 0]]])     // on up its own ramp
+    expect(await tick(0, 1)).toEqual([1, [[90, 0]]])     // the ramp done: the work rest, then the partner's ramp
+    expect(await tick(1, 0)).toEqual([0, [[90, 1]]])     // now the rounds
+    expect(await tick(0, 2)).toEqual([1, []])            // no rest inside a round
+  })
+
   it('leaves the completed ordinary exercise selected and still rests before the next exercise\'s warm-up (#853)', async () => {
     await mount([
       exercise('current-loaded', [false]),
@@ -2144,6 +2164,25 @@ describe('workout focus view', () => {
 
     expect(container.textContent).toContain('Round 2')
     expect(container.textContent).toContain('2/2')
+  })
+
+  it('the superset arrows walk the warm-ups first, then the rounds (#2051)', async () => {
+    const warm = { w: 20, r: 10, done: false, phase: 'warmup' }
+    const work = { w: 60, r: 5, done: false }
+    await mount([
+      exercise('superset-a', [], { sg: 'group', sets: [{ ...warm }, { ...warm }, { ...work }] }),
+      exercise('superset-b', [], { sg: 'group', sets: [{ ...work }] }),
+    ], 0, { active: { workoutView: 'focus' } })
+    await click(buttonNamed('Next superset set'))
+    await rerender()
+    expect(mocks.S.active.cur).toBe(0)
+    await click(buttonNamed('Next superset set'))
+    await rerender()
+    expect(mocks.S.active.cur).toBe(0)
+    await click(buttonNamed('Next superset set'))
+    await rerender()
+    expect(mocks.S.active.cur).toBe(1)
+    expect(buttonNamed('Next superset set').disabled).toBe(true)
   })
 
   it('omits missing member sets from the superset sequence', async () => {

@@ -46,11 +46,16 @@ const firstIncomplete = entry => {
 
 const clampSet = (entry, index) => Math.min(Math.max(index, 0), Math.max(0, (entry?.sets?.length || 0) - 1))
 
+// The order the arrows walk a superset in: each exercise's warm-ups, then round by round, the order
+// it is done in (supersetFlowStep, #2051).
 const supersetSequence = (entries, unit) => {
-  const rounds = Math.max(0, ...unit.map(index => entries[index]?.sets?.length || 0))
-  return Array.from({ length: rounds }, (_, setIdx) =>
-    unit.filter(entryIdx => entries[entryIdx]?.sets?.[setIdx]).map(entryIdx => ({ entryIdx, setIdx })),
-  ).flat()
+  const rows = unit.map(entryIdx => (entries[entryIdx]?.sets || []).map((set, setIdx) => ({ entryIdx, setIdx, warm: isWarmupRow(set) })))
+  const work = rows.map(list => list.filter(item => !item.warm))
+  const rounds = Math.max(0, ...work.map(list => list.length))
+  return [
+    ...rows.flatMap(list => list.filter(item => item.warm)),
+    ...Array.from({ length: rounds }, (_, round) => work.map(list => list[round]).filter(Boolean)).flat(),
+  ]
 }
 
 const toggleWarmup = row => {

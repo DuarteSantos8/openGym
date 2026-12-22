@@ -2496,8 +2496,9 @@ function ActiveWorkout() {
       // still the rest you are in, held on purpose, and a re-check leaves it as it is.
       if (!progress.isNew) {
         const rest = useUI.getState().timer
-        const roundDone = !(freshUnit?.length > 1) || !!supersetFlowStep(fresh.entries, freshUnit, idx)?.roundDone
-        if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone, roundDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 }) })
+        const flow = freshUnit?.length > 1 ? supersetFlowStep(fresh.entries, freshUnit, idx, i) : null
+        const roundDone = !(freshUnit?.length > 1) || !!(flow?.roundDone || flow?.warmup)
+        if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone, roundDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 && !flow?.warmup }) })
         return
       }
 
@@ -2538,7 +2539,7 @@ function ActiveWorkout() {
         return
       }
 
-      const step = supersetFlowStep(fresh.entries, freshUnit, idx)
+      const step = supersetFlowStep(fresh.entries, freshUnit, idx, i)
       if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
       if (step.unitDone) {
         if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
@@ -2549,8 +2550,12 @@ function ActiveWorkout() {
         // exercise (#1210). A superset given a short rest between its members (#1656) times
         // that instead, and the rest says the next member as any rest does. A set given its own
         // rest in its menu (#609) keeps it there too; its "No timer" means no gap.
-        const gap = step.roundDone ? 0 : supersetGapRest(fresh.entries, freshUnit, idx)
-        if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
+        const gap = step.roundDone ? 0 : supersetGapRest(fresh.entries, freshUnit, idx, i)
+        // A warm-up rests like one outside a superset, before the rounds begin (#2051).
+        if (step.warmup) {
+          startRest(restAfter, idx, { forSet: i, rest: 'warmup' })
+          if (!(restAfter > 0) && step.nextIdx != null) cues.movedOn(idx, i)
+        } else if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
         else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
         else if (step.nextIdx != null) cues.movedOn(idx)
       }
