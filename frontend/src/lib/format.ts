@@ -1,5 +1,5 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
-import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
+import { dateLocale, getLang, t, tn, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { isoRun } from './bidi.js'
 import type { ISODate, Millis, State } from '../types/model.ts'
 import type { ExerciseLike } from '../types/training.ts'
@@ -64,6 +64,18 @@ export const durPart = (ms: number): string[] => (ms >= 60000 ? [fmtDur(ms)] : [
 // Exercise names are stored lower-case and shown through CSS `capitalize`; text that has no
 // element of its own (a toast) capitalises here instead.
 export const capWords = (s: unknown): string => String(s || '').replace(/(^|[\s(\-\/])(\p{Ll})/gu, (m: string, pre: string, ch: string) => pre + ch.toUpperCase())
+// Sentence case for a label whose words arrive lower-case (a body part, a piece of equipment, a
+// muscle, "already in"): the first letter up, the rest as written. Tags and chips used CSS
+// `capitalize`, which turned every word into Title Case ("Already In", QA 1.4.7).
+export const capFirst = (s: unknown): string => {
+  const v = String(s ?? '')
+  const first = v.codePointAt(0)
+  if (first == null) return v
+  const ch = String.fromCodePoint(first)
+  let up = ch
+  try { up = ch.toLocaleUpperCase(getLang() || undefined) } catch { up = ch.toUpperCase() }
+  return up + v.slice(ch.length)
+}
 // An exercise's display name as plain text, cased the way its element would be on screen
 // (exerciseNameClass): for a toast, a dialog title or a picker label, which have no element of
 // their own to put the class on.

@@ -183,7 +183,7 @@ export function applyImport(s, res, { exId } = {}) {
       const bundle = parsePlan(p.bundle, s.unit == null ? 'kg' : s.unit)
       const before = new Set((s.routines || []).map(r => r.id))
       const beforeEx = new Set((s.customEx || []).map(c => c.id))
-      mergePlan(s, bundle, { schedule: false })
+      mergePlan(s, bundle, { schedule: false, rename: true })
       for (const r of s.routines || []) if (!before.has(r.id)) r.origin = origin
       for (const c of s.customEx || []) if (!beforeEx.has(c.id)) c.origin = origin
       return t('Got it. The routines are in your plan now.')

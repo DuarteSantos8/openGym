@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeAll, afterEach } from 'vitest'
 import { matchExercise, normalizeStr, byCategory, byCategories, byEquipment, togglePick } from './exercises.ts'
 import { _setLangState } from './i18n-core.ts'
 
@@ -147,6 +147,54 @@ describe('search: single, one and unilateral are the same side', () => {
     expect(names('one leg').some(n => /\bsingle leg\b/.test(n))).toBe(true)
     const uni = names('unilateral leg')
     expect(uni.some(n => /\bsingle leg\b/.test(n)) && uni.some(n => /\bone leg\b/.test(n))).toBe(true)
+  })
+})
+
+// QA 1.4.7: the one-side words matched inside other words ("prone", "peroneal", the Spanish
+// "elevaciones"), so "unilateral" listed 719 exercises; and "single-arm" skipped the synonym.
+describe('search: the one-side words are whole words', () => {
+  const ONE_SIDE = /(^|[^\p{L}\p{N}])(single|one|unilateral)/u
+  const named = (e, q) => searchExercises(EXDB, q).filter(x => x === e)
+  let EXDB, searchExercises, exerciseNameSearchText
+  beforeAll(async () => {
+    ({ EXDB, searchExercises } = await import('./exercises.ts'))
+    ;({ exerciseNameSearchText } = await import('./i18n-core.ts'))
+  })
+  afterEach(() => _setLangState('en', {}, null, null))
+  const check = q => {
+    const found = searchExercises(EXDB, q)
+    expect(found.length).toBeGreaterThan(0)
+    for (const e of found) expect(normalizeStr(exerciseNameSearchText(e)), e.n).toMatch(ONE_SIDE)
+    return found
+  }
+  it('in English: never through "prone", "peroneal" or "two arm"', () => {
+    for (const q of ['unilateral', 'one arm', 'single arm', 'one leg', 'single leg']) check(q)
+    const prone = EXDB.find(e => /\bprone\b/.test(e.n) && !ONE_SIDE.test(e.n))
+    expect(named(prone, 'unilateral')).toEqual([])
+    const two = EXDB.find(e => /\btwo arm\b/.test(e.n) && !ONE_SIDE.test(e.n))
+    if (two) expect(named(two, 'single arm')).toEqual([])
+  })
+  it('in Spanish: never through "-ones" (elevaciones, extensiones)', async () => {
+    const es = (await import('../exercise-names/es.js')).default
+    _setLangState('es', {}, null, es)
+    const found = check('unilateral')
+    expect(found.some(e => /\bone arm\b|\bsingle arm\b/.test(e.n))).toBe(true)
+  })
+  it('keeps single, one and unilateral pairwise the same side', () => {
+    const ids = q => new Set(searchExercises(EXDB, q).map(e => e.id))
+    const arm = [ids('single arm'), ids('one arm')]
+    expect([...arm[0]].sort()).toEqual([...arm[1]].sort())
+    const leg = [ids('single leg'), ids('one leg')]
+    expect([...leg[0]].sort()).toEqual([...leg[1]].sort())
+    const uni = ids('unilateral')
+    expect([...arm[0], ...leg[0]].filter(id => !uni.has(id))).toEqual([])
+  })
+  it('a hyphenated "single-arm", "one-arm" or "one-leg" expands too', () => {
+    const ids = q => searchExercises(EXDB, q).map(e => e.id).sort()
+    expect(ids('single-arm')).toEqual(ids('single arm'))
+    expect(ids('one-arm')).toEqual(ids('one arm'))
+    expect(ids('one-leg')).toEqual(ids('one leg'))
+    expect(searchExercises(EXDB, 'single-arm row').some(e => /\bone arm\b.*\brow\b/.test(e.n))).toBe(true)
   })
 })
 

@@ -19,7 +19,7 @@ import { autoGymHere } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
 import { isoRun, ltrRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
-import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS, fmtAgo, fmtDaysAgo } from './lib/format.ts'
+import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, restPauseWhole, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres } from './lib/history.ts'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.ts'
@@ -1529,7 +1529,7 @@ export function detailTags(ex) {
     const k = String(key != null ? key : label || '').trim().toLocaleLowerCase()
     if (!k || seen.has(k)) return false
     seen.add(k)
-    out.push({ key: out.length, label, ...extra })
+    out.push({ key: out.length, label: capFirst(label), ...extra })
     return true
   }
   // 1) equipment, 2) body part (with the muscle's percentage folded in when the two are the
@@ -1567,7 +1567,7 @@ export function detailTags(ex) {
     const restPct = total > 0 && restWeight > 0 ? Math.round(restWeight / total * 100) : 0
     if (restPct > 0) {
       add(t('Other') + ' ' + restPct + '%', {
-        other: rest.map(m => ({ slug: m.slug, label: m.label, pct: pctOf(m.slug) })),
+        other: rest.map(m => ({ slug: m.slug, label: capFirst(m.label), pct: pctOf(m.slug) })),
       })
     }
   }
@@ -1859,7 +1859,7 @@ function AddToRoutine({ ex, close }) {
         return <div key={r.id} className="item" {...tappable(() => toggle(r.id))} role="checkbox" aria-checked={on}>
           <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
           <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          {r.ex.some(e => e.id === ex.id) && <span className="tag">{t('already in')}</span>}
+          {r.ex.some(e => e.id === ex.id) && <span className="tag">{capFirst(t('already in'))}</span>}
           <Icon name={on ? 'checkCircle' : 'plus'} className="chev" style={on ? { color: 'var(--acc)' } : undefined} />
         </div>
       })}
@@ -1987,13 +1987,13 @@ function CustomExForm({ existing, prefill, onDone, close, copy = false }) {
     {aliasesOpen ? <ExerciseAliasesField value={aliases} onChange={setAliases} autoFocus />
       : <div><ExerciseAliasesLink names={normalizeAliases(aliases)} onOpen={() => setAliasesOpen(true)} /></div>}
     <div className="chips" data-tour="cx-bp" style={{ margin: '12px 0' }}>
-      {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => setBp(b)}>{t(b)}</button>)}
+      {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => setBp(b)}>{capFirst(t(b))}</button>)}
     </div>
     <div className="chips" data-tour="cx-eq" style={{ margin: '12px 0' }}>
-      {ALL_EQUIPMENT.map(k => (<button key={k} className={'chip' + (eq === k ? ' on' : '')} onClick={() => setEq(k)}>{t(k)}</button>))}
+      {ALL_EQUIPMENT.map(k => (<button key={k} className={'chip' + (eq === k ? ' on' : '')} onClick={() => setEq(k)}>{capFirst(t(k))}</button>))}
       {/* An imported exercise can carry equipment the list does not have (`custom` from a CSV or
           Hevy import). It stays a chip of its own, picked, so Save does not stop on "Pick equipment". */}
-      {storedEq && <button key={storedEq} className={'chip' + (eq === storedEq ? ' on' : '')} onClick={() => setEq(storedEq)}>{t(storedEq)}</button>}
+      {storedEq && <button key={storedEq} className={'chip' + (eq === storedEq ? ' on' : '')} onClick={() => setEq(storedEq)}>{capFirst(t(storedEq))}</button>}
     </div>
     <KitChips value={kit} onChange={setKit} known={knownKitList} label={t('Needs your own kit (optional)')} />
     {bp && <>
@@ -2195,7 +2195,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     <div className="row between" style={{ marginBottom: 10 }}><h3>{title || t('Add exercise')}</h3>
       <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => setByMuscle(true)}>{t('By muscle')}</Button>
     </div>
-    {likeEx && <p className="small dim" style={{ margin: '0 0 12px' }}>{t('Replacing {0}', exerciseNameFor(likeEx))}</p>}
+    {likeEx && <p className="small dim" style={{ margin: '0 0 12px' }}>{t('Replacing {0}', exerciseNameText(likeEx))}</p>}
     {like && profiles.length > 0 && <div className="sect-b" style={{ marginBottom: 12 }}>
       <SelectRow icon="house" title={t('Gym')} value={profiles.some(p => p.id === profile?.id) ? profile.id : ''}
         options={[{ value: '', label: t('All equipment') }, ...profiles.map(p => ({ value: p.id, label: p.name }))]}
@@ -2225,15 +2225,15 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
       {favCount > 0 && <button className={'chip' + (bp === '☆' ? ' on' : '')} onClick={() => { setBp('☆'); setEq([]); setShown(50) }}><Icon name="starFill" className="fav-star" />{t('Favourites')} ({favCount})</button>}
       {chosenCount > 0 && <button className={'chip' + (bp === '★' ? ' on' : '')} onClick={() => { setBp('★'); setEq([]); setShown(50) }}><Icon name="starFill" style={{ fontSize: 'var(--fs-caption)', display: 'inline-block', marginInlineEnd: 4, verticalAlign: '-1px' }} />{t('Chosen')} ({chosenCount})</button>}
       <button className={'chip nocap' + (!bp ? ' on' : '')} onClick={() => { setBp(''); setShown(50) }}>{t('All')}</button>
-      {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => { setBp(b); setShown(50) }}>{t(b)}</button>)}
+      {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => { setBp(b); setShown(50) }}>{capFirst(t(b))}</button>)}
     </div>
     {catOpts.length > 1 && <div className="chips" ref={catStrip} style={{ marginBottom: eqOpts.length > 1 ? 6 : 10 }}>
       <button className={'chip nocap' + (!catOn.length ? ' on' : '')} aria-pressed={!catOn.length} onClick={() => { setCat([]); setShown(50) }}>{t('Any type')}</button>
-      {catOpts.map(x => <button key={x} className={'chip' + (catOn.includes(x) ? ' on' : '')} aria-pressed={catOn.includes(x)} aria-label={nameIn(t('Exercise type'), t(x))} onClick={() => { setCat(c => togglePick(c, x)); setShown(50) }}>{t(x)}</button>)}
+      {catOpts.map(x => <button key={x} className={'chip' + (catOn.includes(x) ? ' on' : '')} aria-pressed={catOn.includes(x)} aria-label={nameIn(t('Exercise type'), t(x))} onClick={() => { setCat(c => togglePick(c, x)); setShown(50) }}>{capFirst(t(x))}</button>)}
     </div>}
     {eqOpts.length > 1 && <div className="chips" ref={eqStrip} style={{ marginBottom: 10 }}>
       <button className={'chip nocap' + (!eqOn.length ? ' on' : '')} aria-pressed={!eqOn.length} onClick={() => { setEq([]); setShown(50) }}>{t('Any equipment')}</button>
-      {eqOpts.map(x => <button key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => { setEq(e => togglePick(e, x)); setShown(50) }}>{t(x)}</button>)}
+      {eqOpts.map(x => <button key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => { setEq(e => togglePick(e, x)); setShown(50) }}>{capFirst(t(x))}</button>)}
     </div>}
     {/* The Coach's pick, when one is set up (#1003): it knows the workout, the gym and the
         history, and answers in the workout's own sheet (components/WorkoutCoachSheet.jsx). */}
@@ -2444,7 +2444,7 @@ function EquipmentProfileSheet({ profile, close }) {
     <div style={{ height: 12 }} />
     <div className="chips">
       {ALL_EQUIPMENT.filter(k => !MACHINE_EQ.includes(k)).map(k => (
-        <button key={k} className={'chip' + (checked.has(k) ? ' on' : '')} onClick={() => toggle(k)}>{t(k)}</button>
+        <button key={k} className={'chip' + (checked.has(k) ? ' on' : '')} onClick={() => toggle(k)}>{capFirst(t(k))}</button>
       ))}
     </div>
     <div className="sect-b" style={{ marginTop: 14 }}>
@@ -2530,9 +2530,12 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const invalid = !progressionStepIsValid(inc, active, backoff, weightless)
   // "26 → 24 → 22 kg": what the sets will open at, from the weight and step typed above.
   const setCount = Math.max(1, Math.round(c.sets) || 1)
+  // The gym's plates or rack, as the session will build the % back-off rows (session-start.js);
+  // only when the sheet shows the profile's unit, which is the one those are counted in.
+  const pctGrid = pctMode && unit === (live.unit === 'lb' ? 'lb' : 'kg') ? dropGrid(live, { ...c, id: ex.id }) : null
   const preview = backoff && c.weight > 0 && inc > 0
     ? (pctMode
-      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc)))
+      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid)))
       : backoffWeights(c.weight, setCount, inc)).map(fmtNum).join(' → ') + ' ' + unit
     : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
@@ -2610,7 +2613,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           onChange={v => setC(x => ({ ...x, tmInc: v }))} />
       </div>
       <div className="small dim" style={{ marginBottom: active === 'accumulation' ? 8 : 18 }}>
-        {Number(c.tm) > 0 ? '' : tmFromBest != null ? t('From your best e1RM: {0} {1}.', fmtNum(tmFromBest), unit) + ' ' : t('No e1RM yet, so the first session sets the baseline.') + ' '}
+        {Number(c.tm) > 0 ? '' : tmFromBest != null ? t('90% of your best e1RM: {0} {1}.', fmtNum(tmFromBest), unit) + ' ' : t('No e1RM yet, so the first session sets the baseline.') + ' '}
         {/* With a TM to run on the line sits where Sets and Reps were (cycleSets); without one it is said here. */}
         {active === 'wendler' ? (Number(c.tm) > 0 || tmFromBest != null ? '' : t('Sets and reps come from the week of the cycle.')) : t('Then {0} × {1} at {2} % for {3} good sessions.', tmParams(c).intSets, tmParams(c).intReps, tmParams(c).intPct, tmParams(c).intWins)}
       </div>
@@ -2870,6 +2873,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // give way to the line that says so (QA 1.4.7). Without either the first session is a baseline
   // at the plan's numbers, and they stay. Accumulation climbs the plan's sets and rep range.
   const cycleSets = mode === 'reps' && activePolicy === 'wendler' && (Number(c.tm) > 0 || best1RM(st, ex.id)?.est > 0)
+  // Either training-max rule works every weight out of its TM once it has one, so the Weight
+  // stepper would edit a number nothing reads (QA 1.4.7). Without a TM the first session is a
+  // baseline at the plan's weight, and it stays. The saved weight is left as it was either way.
+  const tmLoads = mode === 'reps' && isTmPolicy(activePolicy) && (Number(c.tm) > 0 || best1RM(st, ex.id)?.est > 0)
   // Keep whatever the other mode already had (sets, weight) and fill only what is missing.
   const setMode = m => setC(x => {
     // Intervals and sets count different things: crossing into or out of cardio starts from the
@@ -3093,7 +3100,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
-        {!bw && !pyramid && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+        {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
@@ -3314,7 +3321,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           already has its Max set for that. */}
       {!pyramid && (() => {
         const options = [
-          { value: 'none', label: t('None') },
+          { value: 'none', label: t('No sets') },
           { value: 'last', label: t('Last set') },
           { value: 'all', label: t('All sets') },
           { value: 'pick', label: t('Choose sets') },
@@ -3644,7 +3651,7 @@ export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bun
 function PlanImport({ bundle, close }) {
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
-    update(s => mergePlan(s, bundle, { schedule }))
+    update(s => mergePlan(s, bundle, { schedule, rename: true }))
     close()
     toast(tn('Added {0} routine to your plan', 'Added {0} routines to your plan', bundle.routineCount))
     nav('/plan')
@@ -3747,7 +3754,10 @@ function DayOverride({ iso, close }) {
     {effIds.includes(r.id) && <Icon name="check" className="accent" />}</div>
   return <>
     <h3>{fmtDate(iso, true)}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : t('Rest')}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>
+    {/* A rotation has no weekly plan: the day reads the loop's next routine (QA 1.4.7 #8). */}
+    <div className="muted small" style={{ marginBottom: 12 }}>{ownLoop
+      ? t('Rotation') + (coach.length ? ' · ' + t('Next: {0}', coach[0].name) : '')
+      : <>{t('Weekly plan:')} {weeklyNames.length ? deriveSessionName(weeklyNames) : t('Rest')}</>}{changed && <span style={{ color: 'var(--orange-ink)' }}> · {t('changed for this day')}</span>}<br />{t('Sick, missed a day or want a different session? Pick what to train instead.')}</div>
     {missed && <div style={{ marginBottom: 14 }}><Button variant="primary" icon="checkCircle" onClick={logIt}>{t('Log this workout')}</Button></div>}
     {/* Today or later with something planned: its exercises changed for that date only, the
         routine left alone (lib/day-edit.ts, components/DayEdit.jsx). */}
@@ -3797,6 +3807,9 @@ function DayOverride({ iso, close }) {
       <h4 className="sec" style={{ marginTop: 0 }}>{ownLoop ? t('Your loop') : t('Coach week')}</h4>
       <div className="list" style={{ marginBottom: 8 }}>{coach.map(row)}</div>
     </>}
+    {/* The routines outside the loop (or the coach's week) under a heading of their own, not as
+        if they were part of it. */}
+    {coach.length > 0 && st.routines.some(r => !remaining.includes(r.id)) && <h4 className="sec day-other-h">{t('Other routines')}</h4>}
     <div className="list">
       {st.routines.filter(r => !remaining.includes(r.id)).map(row)}
       <div className="item" {...tappable(() => set('rest'))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effIds.length === 0 && <Icon name="check" className="accent" />}</div>
@@ -4636,7 +4649,7 @@ function AddRoutineToSession({ close, stretch = false }) {
           {...tappable(disabled ? null : () => add(r))}>
           <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
           <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          {already ? <span className="tag">{t('already added')}</span> : empty ? <span className="tag">{t('no exercises')}</span> : <Icon name="chevronRight" className="chev" />}
+          {already ? <span className="tag">{capFirst(t('already added'))}</span> : empty ? <span className="tag">{capFirst(t('no exercises'))}</span> : <Icon name="chevronRight" className="chev" />}
         </div>
       })}
     </div>
@@ -4862,8 +4875,12 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
   const countRow = (icon, title, field, min, max) => <Row icon={icon} title={title}>
     <Stepper value={circuit[field]} min={min} max={max} decimal={false} ariaLabel={title} onChange={v => patch({ [field]: v })} />
   </Row>
-  const roundRest = <Row icon="timer" iconTint="var(--orange)" title={t('Rest after each round')}
-    value={rest > 0 ? fmtRest(rest) : type === 'superset' ? t('Longest exercise rest') : t('Off')} accessory="chevron"
+  // A superset without a round rest of its own rests as long as its longest exercise rest. Said
+  // under the title rather than beside it: as the value it left the title a word wide at 390,
+  // "Rest after each round" on four lines (QA 1.4.7).
+  const longest = rest > 0 || type !== 'superset' ? null : t('Longest exercise rest')
+  const roundRest = <Row icon="timer" iconTint="var(--orange)" title={t('Rest after each round')} subtitle={longest}
+    value={rest > 0 ? fmtRest(rest) : longest ? null : t('Off')} accessory="chevron"
     onClick={() => durationSheet({ title: t('Rest after each round'), value: rest, max: REST_MAX, off: type === 'superset' ? t('Longest exercise rest') : t('Off'),
       footer: type === 'superset' ? t('Without one, the superset rests as long as its longest exercise rest.') : null, onDone: setRest })} />
   return <>
@@ -4993,15 +5010,19 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
 // In a right-to-left language every set is an isolate of its own, its numbers a left-to-right run
 // inside it: a Hebrew "כ" (F) loose in the run of numbers turned the list round (QA 1.4.7).
 // Elsewhere isoRun and ltrRun hand the text back as it is.
+// A rest-pause set reads as its bursts, "60 kg × 8+4+2+1+1", and a drop set with its drops,
+// "100 kg × 8 ↘ 80×6", the way the set labels write them (finish-compare.js `rt` and `drops`).
 export function setsLine(sets, unit) {
   const ws = new Set(sets.map(s => s.w))
-  const tail = s => (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
+  const tail = s => (s.drops?.length ? s.drops.map(d => ' ↘ ' + (d.w > 0 ? fmtNum(d.w) + '×' : '') + d.r).join('') : '')
+    + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
   const one = (s, nums) => (tail(s) ? isoRun(ltrRun(nums) + tail(s)) : isoRun(nums))
+  const reps = s => s.rt || String(s.r)
   if (ws.size === 1) {
     const w0 = sets[0].w
-    return isoRun((w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(s => one(s, String(s.r))).join(', '))
+    return isoRun((w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(s => one(s, reps(s))).join(', '))
   }
-  return sets.map(s => one(s, (s.w > 0 ? fmtNum(s.w) + '×' : '') + s.r)).join(' · ')
+  return sets.map(s => one(s, (s.w > 0 ? fmtNum(s.w) + '×' : '') + reps(s))).join(' · ')
 }
 // The holds of a session the same way: "0:45, 0:45, 0:45", "10 kg × 1:00, 1:00" with weight added,
 // and a per-side hold side by side, "L 0:30, 0:30  ·  R 0:30, 0:25". Each hold isolated as above.
@@ -5034,7 +5055,7 @@ function LastAndNext({ st, w }) {
         </div>
         <div className="small">{t('Today')}: {line(row.id, row.today, row.holds)}</div>
         {(row.last || row.lastHolds) && <div className="small dim">{t('Last time')}: {line(row.id, row.last, row.lastHolds)}</div>}
-        {row.next && <div className="small accent">{t('Next time')}: {isoRun((row.next.w != null ? fmtNum(shownWeight(st, row.id, row.next.w)) + ' ' + exUnitOf(st, row.id) : '') + (row.next.w != null && row.next.r != null ? ' × ' : '') + (row.next.r != null ? row.next.r : '') + (row.next.bands ? ' × ' + bandText(row.next.bands) : ''))} · {nextWord[row.next.kind]}</div>}
+        {row.next && <div className="small accent">{t('Next time')}: {isoRun((row.next.w != null ? fmtNum(shownWeight(st, row.id, row.next.w)) + ' ' + exUnitOf(st, row.id) : '') + (row.next.w != null && row.next.r != null ? ' × ' : '') + (row.next.r != null ? row.next.r + (row.next.amrap ? '+' : '') : '') + (row.next.bands ? ' × ' + bandText(row.next.bands) : ''))} · {nextWord[row.next.kind]}</div>}
         {row.nextHold && <div className="small accent">{t('Next time')}: {isoRun((row.nextHold.w != null ? fmtNum(shownWeight(st, row.id, row.nextHold.w)) + ' ' + exUnitOf(st, row.id) + ' × ' : '') + fmtSec(row.nextHold.sec))}{row.nextHold.side ? ' · ' + t('per side') : ''} · {nextWord[row.nextHold.kind]}</div>}
       </div>
     })}</div>

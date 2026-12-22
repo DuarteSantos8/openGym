@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
-import { fmtDate, isoOf, exCount } from '../lib/format.ts'
+import { fmtDate, isoOf, exCount, capFirst } from '../lib/format.ts'
 import { remoteAuth } from '../lib/api.js'
 import {
   libraryOf, libraryOn, listShared, getShared, publishShared, editShared, withdrawShared, importShared, reportShared,
@@ -336,7 +336,7 @@ function Detail({ item }) {
       return <ul className="com-detail">{(p.fields || []).map((f, i) => <li key={i}><Icon name="ruler" /><span className="grow">{f.name}</span><span className="small dim">{f.unit === 'none' ? '' : f.unit}</span></li>)}</ul>
     case 'equipment': {
       const kit = p.profile?.equipment || []
-      return kit.length ? <div className="chips wrap com-kit">{kit.slice(0, 40).map(k => <span key={k} className="tag">{t(k)}</span>)}</div> : null
+      return kit.length ? <div className="chips wrap com-kit">{kit.slice(0, 40).map(k => <span key={k} className="tag">{capFirst(t(k))}</span>)}</div> : null
     }
     case 'photo': case 'progress': case 'formvideo':
       return <div className="com-gallery">{(p.media || []).map(m => m.kind === 'video' ? <SharedVideo key={m.hash} m={m} /> : <div key={m.hash} className="com-gal-pic"><Pic hash={m.hash} size={m.size} /></div>)}</div>

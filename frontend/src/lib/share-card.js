@@ -10,7 +10,7 @@
 // GPS. Catalogue stills and animations never go on a card (licence, NOTICE.md): nothing here
 // knows where they live, and the photo slot only takes what the sheet decoded from the owner's
 // file.
-import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.ts'
+import { sessionSections, workoutVolume, sessionVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
@@ -98,6 +98,13 @@ function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
  * element id so the switches can drop them; `lifts` is every exercise with a finished work set,
  * in the order the detail sheet lists them, a lift done twice counted once.
  */
+// The session's volume as the finish summary and History count it (history.ts sessionVolume): bands
+// with a resistance, the body weight where the profile counts it, and warm-ups by its switch. The
+// card read the saved `vol`, which leaves both out, so a band workout shared as 0 kg (QA 1.4.7).
+// Without a state (a caller that has none) it is the plain count it always was.
+const volumeOf = (w, state, warmups) => (state ? sessionVolume(w, state)
+  : warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)))
+
 export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak = 0, state = null, speedUnit } = {}) {
   const base = workoutCardModel(w, { unit, nameOf, warmups, streak })
   const prs = new Set(w.prs || [])
@@ -120,7 +127,7 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
   const records = lifts.filter(l => l.pr).length
   const stats = [
     ...(ms >= 60000 ? [{ id: 'duration', label: t('Duration'), value: fmtDur(ms) }] : []),
-    { id: 'volume', label: t('Volume'), value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
+    { id: 'volume', label: t('Volume'), value: fmtVol(volumeOf(w, state, warmups), unit) },
     { id: 'sets', label: t('Sets'), value: fmtNum(lifts.reduce((n, l) => n + l.sets, 0)) },
     { id: 'prs', label: t('PRs'), value: records ? fmtNum(records) : '–', ...(records ? { icon: 'trophy' } : {}) },
     ...(hr ? [{ id: 'hr', label: t('Heart rate'), value: t('{0} bpm', hr.avg), icon: 'heart' }] : []),

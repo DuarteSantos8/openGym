@@ -285,3 +285,26 @@ describe('the routine note on paper (#1742)', () => {
     expect(text(one)).toContain('Strict rests')
   })
 })
+
+// QA 1.4.7 #5: in rotation mode the printout listed the loop's routines on their old weekdays.
+describe('planPrintHTML in rotation mode', () => {
+  const rot = {
+    ...S,
+    week: { 1: ['push'], 3: ['pull'], 5: ['legs'] },
+    routines: [...S.routines, { id: 'legs', name: 'Leg day', ex: [{ id: '0043', sets: 3, mode: 'reps', reps: 5, weight: 100 }] }],
+    rotation: { id: 'rot1', sequence: ['pull', 'rest', 'push'], label: '', at: 0 },
+    queue: { ids: ['pull'], since: 1, startsOn: '2026-12-01', label: '', rotationId: 'rot1' },
+  }
+  it('prints the loop in its order, rest days included, and only the other routines on weekdays', () => {
+    const body = text(planPrintHTML(rot, 'Ana'))
+    expect(body).toContain('Rotation 1 Pull day 2 Rest day 3 Push day')
+    expect(body).toContain('Week schedule Friday Leg day')
+    expect(body).not.toMatch(/Monday Push day/)
+    expect(body).not.toMatch(/Wednesday Pull day/)
+  })
+  it('a fixed week prints as before', () => {
+    const body = text(planPrintHTML({ ...rot, queue: null }, 'Ana'))
+    expect(body).not.toContain('Rotation')
+    expect(body).toMatch(/Monday Push day/)
+  })
+})

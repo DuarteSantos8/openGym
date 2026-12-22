@@ -173,3 +173,35 @@ describe('next time after a session off the plan', () => {
     expect(row.next).toMatchObject({ w: 150, r: 10, kind: 'hold' })
   })
 })
+
+// QA 1.4.7 (build 86): after 5/3/1 week 2 the summary said "Next time: 70 kg × 5 · lighter", the
+// first set of week 3 against today's top set. The heaviest week is the step up, its top set shown.
+describe('next time under a training-max rule', () => {
+  const run = async (prog, n) => {
+    const { buildSessionEntries } = await import('./session-start.js')
+    const { buildCompletedWorkout } = await import('./finish-workout.ts')
+    const cfg = { id: '0025', sets: 3, reps: 10, repsMin: 8, inc: 2.5, prog, tm: 100 }
+    const st = { unit: 'kg', exWeights: {}, routines: [{ id: 'A', name: 'Day A', ex: [cfg] }], workouts: [], week: {}, dayPlan: {} }
+    let w = null
+    for (let i = 0; i < n; i++) {
+      const entries = buildSessionEntries(st, st.routines[0]).map(e => ({ ...e, rid: 'A', sets: e.sets.map(s => ({ ...s, done: true })) }))
+      w = buildCompletedWorkout({ id: 'w' + i, d: `2026-08-0${i + 1}`, start: 1000 + i * 100000, routineIds: ['A'], name: 'x', entries }, { end: 1001 + i * 100000 })
+      st.workouts.push(w)
+    }
+    return finishCompare(st, w)[0]
+  }
+  it('5/3/1: each heavier week is a step up, shown by its top set; week 4 is the deload', async () => {
+    const wk2 = await run('wendler', 2)
+    expect(Math.max(...wk2.today.map(s => s.w))).toBe(90)
+    expect(wk2.next).toMatchObject({ w: 95, r: 1, kind: 'up', amrap: true })
+    expect((await run('wendler', 1)).next).toMatchObject({ w: 90, kind: 'up' })
+    expect((await run('wendler', 3)).next.kind).toBe('deload')
+    // After the deload a new cycle on a higher TM: up again.
+    expect((await run('wendler', 4)).next.kind).toBe('up')
+  })
+  it('accumulation: back from intensification on a higher TM is the step up, not "lighter"', async () => {
+    const seen = []
+    for (let n = 1; n <= 8; n++) seen.push((await run('accumulation', n)).next.kind)
+    expect(seen).not.toContain('down')
+  })
+})

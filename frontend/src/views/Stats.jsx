@@ -921,7 +921,9 @@ export default function Stats() {
   // Hidden in Customize: a part whose cards are all hidden goes with them (Body and Lifts are
   // asked what they draw, further down, since their list of pages can be switched off too).
   const gone = g => groupHidden(S, 'stats', g)
-  const hasEffortSect = (effortCard || (effortOn && timeCard)) && !gone('effort')
+  // Asked what it draws, like Body and Lifts (QA 12-13): with Effort hidden and no time per
+  // exercise logged yet, nothing is left, so the heading and its index tab go too.
+  const hasEffortSect = arrange(S, 'stats', [effortCard && 'effort', effortOn && timeCard && 'time'].filter(Boolean)).length > 0
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
   const wrapped = motivationOn ? wrappedYears(S) : []
   // Your month (v1.4.5): last month's story once it is over, this month's so far before that.

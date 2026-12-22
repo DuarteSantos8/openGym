@@ -6,7 +6,7 @@ import { fmtDist, fmtPace } from '../distance.js'
 import { setBandsOf, bandText } from '../bands.js'
 import { hasIncline, hasLevel } from '../incline.js'
 import { isFailureSet, isSideSet, isWarmupRow, dropsOf, clustersOf } from '../workout-model.ts'
-import { backoffStepOf, backoffWeights } from '../backoff.js'
+import { backoffStepOf, backoffWeights, backoffPctOf, backoffPctAt, backoffRepsOf } from '../backoff.js'
 import { dbLoadOf, bellsIn } from '../dumbbells.ts'
 // i18n-core, not i18n: this file is imported by mcp/, which is plain Node with no Vite and no
 // React. i18n.js is the Vite half — import.meta.glob over the locale packs, useSyncExternalStore
@@ -79,25 +79,8 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
     : meaning === 'each' ? `${t('{0} each', amount(w || 0))} × ${reps}`
       : meaning === 'total' ? `${t('{0} total', amount(w || 0))} × ${reps}`
         : ltrRun(wUnit ? `${amount(w || 0)} × ${reps}` : `${fmtNum(w || 0)}×${reps}`))
-  // A rest-pause set's reps read as its bursts, "60×10+4+2", the way the protocol is written
-  // down. The row's own `r` is the total either way; a planned set's bursts already add up to it
-  // (applyIntensifierPlan), while bursts added live sit on top of the activation set, which is
-  // then whatever the total leaves over. Bursts that do not fit the total are not shown.
-  // A planned set has no activation set in front of its bursts, so when its total was raised by
-  // hand the leftover is not one: "60×2+6+3+2+1" read as a two-rep set nobody did. Which burst
-  // the extra reps belong to is not known, so such a set reads as its plain total. The target
-  // says whether the exercise plans rest-pause; a row added to it and given bursts live can only
-  // be told apart by that, and reads as its plain total too, which is still what was lifted.
-  const planned = c.intensifier?.type === 'restpause' || c.intensifier?.type === 'cluster'
-  const repsOf = (side: SetRow): string | number => {
-    const reps = side.r || 0
-    const bursts = clustersOf(side).map(b => Number(b?.r) || 0).filter(r => r > 0)
-    const sum = bursts.reduce((a, b) => a + b, 0)
-    // A row planned since 1.4.6 carries its activation set in `r` (`act`, #1252), so what the
-    // bursts leave over is that set, however it was edited.
-    if (!bursts.length || sum > reps || (planned && side.act !== true && sum !== reps)) return reps
-    return (reps > sum ? [reps - sum, ...bursts] : bursts).join('+')
-  }
+  // A rest-pause set's reps read as its bursts, "60×10+4+2" (burstRepsOf).
+  const repsOf = (side: SetRow): string | number => burstRepsOf(side, c)
   // One side's "weight×reps" (or bodyweight "reps" / "+belt × reps"), the same shape a whole
   // straight set reads as — reused for each side of a unilateral set below. A drop-set's drops
   // follow it ("100×8 ↘ 80×6"): the volume of the workout counts them, so the list has to show
@@ -124,6 +107,29 @@ function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | nul
   // Bodyweight reads as what you did — "12", or "+10 × 12" once there is a belt involved —
   // rather than "0×12", which says a set was performed with no weight and means nothing.
   return oneSide(s) + fail + effortTail(s) + hold
+}
+
+/**
+ * A set's reps as its label writes them: a rest-pause set's bursts, "8+4+2+1+1", a cluster's
+ * mini-sets, and any other set its plain count. The row's own `r` is the total either way; a
+ * planned set's bursts already add up to it (applyIntensifierPlan), while bursts added live sit on
+ * top of the activation set, which is then whatever the total leaves over. Bursts that do not fit
+ * the total are not shown. A planned set has no activation set in front of its bursts, so when its
+ * total was raised by hand the leftover is not one: "60×2+6+3+2+1" read as a two-rep set nobody
+ * did. Which burst the extra reps belong to is not known, so such a set reads as its plain total.
+ * The target (`cfg`) says whether the exercise plans rest-pause; a row added to it and given bursts
+ * live can only be told apart by that, and reads as its plain total too, which is still what was
+ * lifted. Also the finish summary's "Today" line (sheets.jsx setsLine).
+ */
+export function burstRepsOf(side: SetRow, cfg?: ExerciseCfg | null): string | number {
+  const planned = cfg?.intensifier?.type === 'restpause' || cfg?.intensifier?.type === 'cluster'
+  const reps = side.r || 0
+  const bursts = clustersOf(side).map(b => Number(b?.r) || 0).filter(r => r > 0)
+  const sum = bursts.reduce((a, b) => a + b, 0)
+  // A row planned since 1.4.6 carries its activation set in `r` (`act`, #1252), so what the
+  // bursts leave over is that set, however it was edited.
+  if (!bursts.length || sum > reps || (planned && side.act !== true && sum !== reps)) return reps
+  return (reps > sum ? [reps - sum, ...bursts] : bursts).join('+')
 }
 
 /** " · hold 5 s" for a hold of that many seconds, '' for none. */
@@ -161,10 +167,15 @@ export function exLine(cfg: ExerciseCfg, unit: string, speedUnit?: string | null
   return isoRun(exLineText(cfg, unit, speedUnit, at))
 }
 // The training-max rules (package P1 owns their logic); read straight off the slot here.
-const isTmRule = (cfg: ExerciseCfg): boolean => (cfg.prog === 'wendler' || cfg.prog === 'accumulation') && Number(cfg.tm) > 0
+// `at.tm` is the TM the workout derives when the slot's own is empty (progression.ts tmAtFor).
+const isTmRule = (cfg: ExerciseCfg, at?: TmAt): boolean => (cfg.prog === 'wendler' || cfg.prog === 'accumulation') && (Number(cfg.tm) > 0 || Number(at?.tm) > 0)
 
-/** Where a training-max rule stands for the line: the 5/3/1 week (0 to 3) and the accumulation phase. */
-export interface TmAt { wk?: unknown; ph?: unknown }
+/**
+ * Where a training-max rule stands for the line: the 5/3/1 week (0 to 3) and the accumulation
+ * phase, and the training max the next session builds on (`tm` in `tmU`), which the line reads
+ * over the slot's own when given.
+ */
+export interface TmAt { wk?: unknown; ph?: unknown; tm?: unknown; tmU?: unknown }
 // `side`: one side's reps for a per-side split, null when the sets differ.
 interface TmTarget { text: string; sets: number; side: string | null }
 // A training-max rule decides its own sets and reps (lib/training-max.ts), so its line reads those,
@@ -191,7 +202,10 @@ function tmTarget(cfg: ExerciseCfg, at: TmAt = {}): TmTarget {
   return { text: `${sets} × ${range.repsMin}–${range.reps}` + failureSuffix(cfg, sets), sets, side: `${fmtNum(sideReps(range.repsMin))}–${fmtNum(sideReps(range.reps))}` }
 }
 // " · TM 100 kg": in the unit the TM was stored in, else the line's.
-const tmTag = (cfg: ExerciseCfg, unit: string): string => ' · ' + ltrRun(t('TM {0}', fmtNum(cfg.tm as number) + ' ' + (cfg.tmU === 'kg' || cfg.tmU === 'lb' ? cfg.tmU : unit)))
+const tmTag = (cfg: ExerciseCfg, unit: string, at?: TmAt): string => {
+  const own = Number(at?.tm) > 0 ? { tm: Number(at!.tm), tmU: at!.tmU } : { tm: cfg.tm as number, tmU: cfg.tmU }
+  return ' · ' + ltrRun(t('TM {0}', fmtNum(own.tm) + ' ' + (own.tmU === 'kg' || own.tmU === 'lb' ? own.tmU : unit)))
+}
 
 /** What a workout entry's plan line reads: the plan with its failure mark, and a TM rule's own sets and TM. */
 export interface EntryPlan { text: string; sets: number; tm: boolean }
@@ -226,6 +240,13 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
   // Back-off sets read as the sequence they open at: "3 × 6 · 26 → 24 → 22 kg".
   const backoff = mode === 'reps' && cfg.weight! > 0 ? backoffStepOf(cfg, unit) : 0
+  // Or at a share of the top set, "100 → 85 → 85 kg", at reps of their own when the plan names
+  // them: the numbers the workout builds (session-start.js), so the row and the printout agree.
+  const pct = backoff ? backoffPctOf(cfg) : 0
+  const pctReps = pct && n > 1 ? backoffRepsOf(cfg) : 0
+  const backoffLoads = !backoff ? [] : pct
+    ? Array.from({ length: n }, (_, k) => (k === 0 ? cfg.weight! : backoffPctAt(cfg.weight, pct, backoff)))
+    : backoffWeights(cfg.weight, n, backoff)
   // A pyramid keeps its own weight per set (the flat weight is only the fallback for a set planned
   // at 0), so the line reads those: one number when they match, else the sequence, "–" for a set
   // left to open at what it lifted last time.
@@ -235,10 +256,10 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + perSet.map(w => (w > 0 ? fmtNum(w) : '–')).join(' → ') + ' ' + unit)
   // A training-max rule (5/3/1, accumulation/intensification) works every set out of its TM, so
   // the TM is the number the line has room for: "3 × 5+ · TM 100 kg".
-  const rule = mode === 'reps' && isTmRule(cfg) ? tmTarget(cfg, at) : null
-  const tm = rule ? tmTag(cfg, unit) : ''
+  const rule = mode === 'reps' && isTmRule(cfg, at) ? tmTarget(cfg, at) : null
+  const tm = rule ? tmTag(cfg, unit, at) : ''
   const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
-    : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
+    : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffLoads.map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
@@ -246,7 +267,9 @@ function exLineText(cfg: ExerciseCfg, unit: string, speedUnit?: string | null, a
   // "+" after the reps (or the time) when every set goes to failure, "(+)" when some do: the
   // number is the least, not the end. Counted over the most sets the plan can have.
   const count = isPyramid(cfg) ? (cfg.pyramid as unknown[]).length : Math.max(n, cfg.setsMax || 0)
-  const target = isoRun(rule ? rule.text : setsRepsText(cfg) + failureSuffix(cfg, count))
+  // Back-off reps of their own read as the two parts they are: "1 × 5 + 2 × 8".
+  const plain = pctReps && !rule && !isPyramid(cfg) && !(cfg.setsMax! > n) ? `1 × ${repsOf(cfg)} + ${n - 1} × ${pctReps}` : setsRepsText(cfg)
+  const target = isoRun(rule ? rule.text : plain + failureSuffix(cfg, count))
   if (mode === 'time' || mode === 'distance') return `${target}${load}${isPerSide(cfg) ? ' · ' + t('per side') : ''}`
   // This is the line with room for it, so the split is spelled out: "3 × 16 · 8/side".
   // A TM rule's split is of its own reps, and only when every set has the same.

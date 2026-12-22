@@ -121,6 +121,25 @@ describe('the preview (#976)', () => {
     expect(items[1].querySelector('.lrow-s').textContent).toMatch(/^1 set · /)
     expect(items[0].querySelector('button')).toBeNull()
   })
+  // QA 1.4.7 (build 86): "6 sets · 0:45" for a hold planned 3 × 0:45 per side.
+  it('counts a per-side hold by its sets, not its left and right rows', () => {
+    act(() => useStore.getState().update(s => {
+      s.routines.push({ id: 'hold', name: 'Hold', emoji: null, ex: [{ id: '0464', mode: 'time', side: true, sets: 3, sec: 45 }] })
+    }))
+    previewSheet(['hold']); renderTop()
+    const line = host.querySelector('.preview-list li .lrow-s').textContent
+    expect(line).toMatch(/^3 sets · 0:45 · per side/)
+  })
+  it('marks the exercises of a superset', () => {
+    act(() => useStore.getState().update(s => {
+      s.routines.push({ id: 'ss', name: 'Pairs', emoji: null, ex: [{ id: '0025', sets: 3, reps: 8, sg: 'g1' }, { id: '0652', sets: 3, reps: 8, sg: 'g1' }, { id: '0334', sets: 3, reps: 8 }] })
+    }))
+    previewSheet(['ss']); renderTop()
+    const lines = [...host.querySelectorAll('.preview-list li .lrow-s')].map(x => x.textContent)
+    expect(lines[0]).toMatch(/^Superset · 3 sets/)
+    expect(lines[1]).toMatch(/^Superset · 3 sets/)
+    expect(lines[2]).toMatch(/^3 sets/)
+  })
   it('Start resumes a workout that began while the preview was open, instead of replacing it', () => {
     started.length = 0; navs.length = 0
     previewSheet(['push']); renderTop()

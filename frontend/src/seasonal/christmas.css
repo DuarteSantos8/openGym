@@ -336,7 +336,7 @@
 .xm-ask-img{border-radius:11px;flex:none}
 
 /* ------------------------------------------------------- the calendar -- */
-.xm-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.xm-grid{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 .xm-door{
   all:unset;position:relative;aspect-ratio:1;border-radius:10px;cursor:pointer;perspective:420px;
   background:var(--surface-2);
@@ -423,7 +423,7 @@
 
 /* ---------------------------------------------------- the door, big -- */
 .xm-stage{display:grid;justify-items:center;gap:12px;padding:10px 0 6px}
-.xm-bigdoor{
+.xm-bigdoor{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   position:relative;width:min(232px,64vw);aspect-ratio:1;border-radius:20px;perspective:900px;
   background:var(--surface-2);background:color-mix(in srgb,var(--paper) 22%,var(--surface-2));
   box-shadow:inset 0 0 0 1px rgba(128,128,128,.25);

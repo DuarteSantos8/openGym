@@ -71,6 +71,18 @@ describe('Stats More list', () => {
     expect(host.querySelector('#stats-body')).toBeTruthy()
     expect(links()).toEqual(['Journal'])
   })
+  it('removes the Effort heading and tab when Effort is hidden and no time per exercise is logged (QA 12-13)', () => {
+    const tabs = () => [...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)
+    mount({})
+    expect(tabs()).toContain('Effort')
+    act(() => root.unmount()); host.remove()
+    const s = {}
+    setCardState(s, 'stats', 'effort', 'hidden')
+    mount(s)
+    expect(host.querySelector('#stats-effort')).toBeNull()
+    expect(tabs()).not.toContain('Effort')
+  })
+
   it('removes Lifts when Body is off and its cards and More rows are hidden', () => {
     const s = { modules: { body: false } }
     for (const id of ['progress', 'muscles', 'strength']) setCardState(s, 'stats', id, 'hidden')

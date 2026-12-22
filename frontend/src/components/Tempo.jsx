@@ -16,7 +16,9 @@ const PRESETS = ['3-1-1-0', '2-0-1-0', '3-0-1-0', '4-0-1-0', '2-1-2-1', '5-0-X-0
 const DIGIT_LABEL = { down: 'Lower (s)', bottom: 'Pause at the bottom (s)', up: 'Lift (s)', top: 'Squeeze at the top (s)' }
 const COUNT_IN = 3
 // Hold each rep (lib/rep-hold.ts) runs through the same guide: a hold, then back to rest.
-const LABEL = { ...PHASE_LABEL, hold: 'Hold', back: 'Rest' }
+// Between two held reps: back to the start and set for the next one. "Rest" read as a rest
+// between sets (QA 1.4.7), so it is the count-in's "Get set", counting toward the next rep.
+const LABEL = { ...PHASE_LABEL, hold: 'Hold', back: 'Get set' }
 const FREQ = { ...PHASE_FREQ, hold: 880, back: 523 }
 
 /** The tempo picker. `onDone(tempo | null)`: null takes the tempo away. */
@@ -126,7 +128,7 @@ export function TempoGuide({ tempo, hold = 0, reps: planned, name, close, onTick
       {where?.step && <>
         <div className="tempo-phase">{t(LABEL[where.step.phase])}</div>
         <div className="tempo-count">{where.left}</div>
-        <div className="tempo-sub">{t('Rep {0} of {1}', where.step.rep, reps)}</div>
+        <div className="tempo-sub">{t('Rep {0} of {1}', where.step.phase === 'back' ? where.step.rep + 1 : where.step.rep, reps)}</div>
       </>}
       {done && <>
         <div className="tempo-phase">{t('Done')}</div>

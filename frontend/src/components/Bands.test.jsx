@@ -100,8 +100,9 @@ describe('band colours', () => {
     openEditor([{ id: 'g', name: 'Green', color: '#27ae60' }])
     const sw = [...host.querySelectorAll('.bandswatches [role=radio]')]
     expect(sw).toHaveLength(BAND_PALETTE.flat().length)
-    expect(host.querySelector('.bandswatches [aria-checked=true]').getAttribute('aria-label')).toBe('#27ae60')
-    act(() => sw.find(b => b.getAttribute('aria-label') === '#145c32').click())
+    // Each swatch is named for a screen reader, not read out as its hex code (QA 1.4.7).
+    expect(host.querySelector('.bandswatches [aria-checked=true]').getAttribute('aria-label')).toBe('Green')
+    act(() => sw.find(b => b.getAttribute('aria-label') === 'Dark Green').click())
     expect(useStore.getState().S.bands[0].color).toBe('#145c32')
     const input = host.querySelector('input[type=color]')
     expect(input.closest('.bandcustom').classList.contains('on')).toBe(false)

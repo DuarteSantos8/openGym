@@ -70,7 +70,7 @@ describe('exercise search result count', () => {
       expect(count(host).textContent).toBe('1')
       expect(host.textContent).toContain('Custom shoulder press')
       act(() => type(input, 'Zentara lift'))
-      act(() => chip(host, 'neck').click())
+      act(() => chip(host, 'Neck').click())
       expect(count(host).textContent).toBe('0')
       act(() => allParts(host).click())
       expect(count(host).textContent).toBe('1')
@@ -106,7 +106,7 @@ describe('exercise search result count', () => {
 
     it(`${where}: counts a body-part filter too, and reads "1 exercise" for one`, () => {
       const host = open()
-      act(() => chip(host, 'neck').click())
+      act(() => chip(host, 'Neck').click())
       const neck = EXDB.filter(e => e.bp === 'neck').length
       expect(Number(count(host).textContent)).toBe(neck)
       const one = EXDB.find(e => searchExercises(EXDB, e.n).length === 1)
