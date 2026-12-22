@@ -43,9 +43,9 @@ import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
-import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.ts'
+import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
-import { bestSetFor } from './exercise-history.js'
+import { bestSetFor, bestTickedLoad } from './exercise-history.js'
 import { weightIncrement } from './progression.ts'
 import { sessionHistory } from './backfill.js'
 import { buildCombinedEntries, deriveSessionName } from './session-merge.js'
@@ -320,7 +320,12 @@ function bestFor (S: WatchProfile, id: string, mode: string): WatchBest | null |
   if (!bestCache.map.has(key)) {
     let b = null
     try { b = bestSetFor(S, id, mode)?.set || null } catch { b = null }
-    bestCache.map.set(key, b ? (mode === 'time' ? { sec: num(b.sec), w: num(b.w) } : { w: num(b.w), r: num(b.r) }) : null)
+    // A per-side best is what its ticked sides did: the row's totals still hold an unticked
+    // side's draft, and the watch's PR check would hold a finished set against it.
+    bestCache.map.set(key, !b ? null
+      : mode === 'time' ? { sec: num(b.sec), w: num(b.w) }
+        : isSideSet(b) ? { w: num(bestTickedLoad(id, b)), r: num(completedRepsOf(b)) }
+          : { w: num(b.w), r: num(b.r) })
   }
   return bestCache.map.get(key)
 }
