@@ -87,11 +87,11 @@ function configsOf(S: State, e: Entry, i: number, routine: Routine | null): ((S:
   return slot ? [() => ({ ...slot }), () => own] : [carriedConfig(S, e, own)]
 }
 
-/** The row of `rows` in the place `list[i]` has: the same warm-up or work set, a hold's own side, else the last such. */
-function rowAt(rows: SetRow[], list: SetRow[], i: number): SetRow | undefined {
+/** The row of `rows` in the place `list[i]` has: the same warm-up or work set, a hold's own side. None there: the last such, or with `exact` nothing. */
+function rowAt(rows: SetRow[], list: SetRow[], i: number, exact = false): SetRow | undefined {
   const alike = (r: SetRow) => isWarmupRow(r) === isWarmupRow(list[i]) && r.side === list[i]?.side
   const kind = rows.filter(alike)
-  return kind[list.slice(0, i).filter(alike).length] ?? kind.at(-1)
+  return kind[list.slice(0, i).filter(alike).length] ?? (exact ? undefined : kind.at(-1))
 }
 
 const untouched = (o: Opening, sets: SetRow[], i: number, held?: number): boolean => i !== held && !hasCompletedWork(sets[i]) && o.rows.some(rows => same(bare(rowAt(rows, sets, i)), bare(sets[i])))
@@ -131,7 +131,9 @@ function openingOf(S: State, e: Entry, i: number, held?: number): Opening | null
 function reopen(S: State, e: Entry, o: Opening, held?: number): Entry {
   const { sets: rows, target, plan, planned, carried } = openAt(S, e, o.routine, o.config(S))
   const whole = o.rows.some(old => old.length === e.sets.length) && e.sets.every((_, i) => untouched(o, e.sets, i, held))
-  const sets = whole ? rows.map((row, i) => keepId(row, e.sets[i]))
+  // By the set's own place, not the row's: a tick from the watch for the first work set stays its own
+  // when this gym has fewer warm-ups before it.
+  const sets = whole ? rows.map((row, i) => keepId(row, rowAt(e.sets, rows, i, true)))
     : e.sets.map((s, i) => { const row = untouched(o, e.sets, i, held) ? rowAt(rows, e.sets, i) : null; return row ? keepId(row, s) : s })
   const { planned: _planned, carried: _carried, ...rest } = e
   return { ...rest, target, plan, sets, ...(planned ? { planned } : {}), ...(carried ? { carried } : {}) }

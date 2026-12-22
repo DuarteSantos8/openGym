@@ -10,6 +10,7 @@ import { freestyleConfig, pickedExerciseConfig } from './history.ts'
 import { goLighter } from './daily-form.js'
 import { syncGymInventory } from './gym-inventory.ts'
 import { ensureSetIds } from './watch-sync.ts'
+import { isWarmupRow } from './workout-model.ts'
 import { useStore } from '../store/useStore.js'
 
 const ROW = '0160'     // a cable row
@@ -60,6 +61,27 @@ describe('a session moved to another gym', () => {
     moveSessionToGym(S, 'b')
     expect(weights(S)).toEqual([22.5, 32.5, 32.5])
     expect(ids(S)).toEqual(were)
+  })
+
+  it('a set keeps its id when the new gym has another number of warm-ups', () => {
+    const ramped = gym => {
+      const S = started(state({ activeEquipId: gym, invGym: gym, warmupAuto: 'all', workouts: [workout('w1', '2026-12-07', 'a', 10, 60), workout('w2', '2026-12-14', 'b', 80, 62.5)] }))
+      const [warm, work] = [true, false].map(w => S.active.entries[0].sets.filter(s => isWarmupRow(s) === w))
+      return { S, warm, work }
+    }
+    const kept = (S, w) => S.active.entries[0].sets.filter(s => isWarmupRow(s) === w).map(s => s.sid)
+    for (const [from, to] of [['b', 'a'], ['a', 'b']]) {
+      const { S, warm, work } = ramped(from)
+      const there = ramped(to)
+      expect(there.warm.length).not.toBe(warm.length)
+      moveSessionToGym(S, to)
+      expect(kept(S, false)).toEqual(work.map(s => s.sid))
+      const n = Math.min(warm.length, there.warm.length)
+      expect(kept(S, true)).toHaveLength(there.warm.length)
+      expect(kept(S, true).slice(0, n)).toEqual(warm.slice(0, n).map(s => s.sid))
+      // One the new gym adds is new: it takes no id another set had.
+      expect(kept(S, true).slice(n).every(sid => sid == null)).toBe(true)
+    }
   })
 
   it('an exercise every gym shares keeps its weight', () => {
