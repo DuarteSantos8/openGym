@@ -258,12 +258,16 @@ export function stageWorkouts(S, inputs, { now = Date.now(), apply = true, speed
   // Builds run on a throw-away copy so a later item can resolve a custom exercise an earlier
   // item just made, and a failed item still leaves the caller's profile untouched.
   const staging = structuredClone(S)
+  // The first-read default stays on the staging copy only: putting it on the input would change
+  // deterministic ids, and writing it onto S would stamp a speed-unit edit into the save.
+  if (speedUnit === 'kmh' || speedUnit === 'mph') staging.speedUnit = speedUnit
   inputs.forEach((params, index) => {
     if (!params?.date) {
       problems.push({ index, problems: [{ problem: 'each workout needs a date (YYYY-MM-DD)' }] })
       return
     }
-    const input = inputOf({ ...params, speed_unit: params.speed_unit || speedUnit })
+    // Keep an explicit per-item speed_unit; omit the resolved default so ids stay as log_workout's.
+    const input = inputOf(params)
     const one = withCustomsIndexed(staging, () => buildLoggedWorkout(staging, input, { now, unit, meanings }))
     if (one.problems) problems.push({ index, date: params.date, problems: one.problems })
     else {
@@ -282,6 +286,15 @@ export function stageWorkouts(S, inputs, { now = Date.now(), apply = true, speed
     const w = (profile.workouts || []).find(x => x && x.id === id) || one.workout
     return viewOf(w, profile, one, params.speed_unit || su)
   })
+  // A later item may resolve a custom exercise an earlier item created. If that earlier item is
+  // skipped as a duplicate, its definition never landed on S, so carry the staged definitions
+  // the accepted workout actually uses. Unused staged customs stay off the profile.
+  const stagedById = new Map((staging.customEx || []).filter(c => c?.id).map(c => [c.id, c]))
+  const customsFor = one => {
+    const have = new Set((one.customEx || []).map(c => c.id))
+    const extra = (one.workout.entries || []).map(e => stagedById.get(e.id)).filter(c => c && !have.has(c.id))
+    return [...(one.customEx || []), ...extra]
+  }
   if (!apply) {
     const copy = structuredClone(S)
     const added = []
@@ -289,9 +302,10 @@ export function stageWorkouts(S, inputs, { now = Date.now(), apply = true, speed
       const dup = findDuplicate(copy, one.workout)
       const refused = dup && (dup.sameRequest || !params.allow_duplicate)
       if (refused) { added.push({ id: one.workout.id, params, one, preview: one.workout }); continue }
+      const customs = customsFor(one)
       const tried = withCustomsIndexed(
-        { customEx: [...(copy.customEx || []), ...(one.customEx || [])] },
-        () => appendLoggedWorkout(copy, one, { now, allowDuplicate: params.allow_duplicate === true }),
+        { customEx: [...(copy.customEx || []), ...customs] },
+        () => appendLoggedWorkout(copy, { ...one, customEx: customs }, { now, allowDuplicate: params.allow_duplicate === true }),
       )
       added.push({ id: tried.workout.id, params, one, preview: tried.added ? null : one.workout })
     }
@@ -304,9 +318,10 @@ export function stageWorkouts(S, inputs, { now = Date.now(), apply = true, speed
   const added = []
   const duplicates = []
   for (const { params, one } of ready) {
+    const customs = customsFor(one)
     const oneAdded = withCustomsIndexed(
-      { customEx: [...(S.customEx || []), ...(one.customEx || [])] },
-      () => appendLoggedWorkout(S, one, { now, allowDuplicate: params.allow_duplicate === true }),
+      { customEx: [...(S.customEx || []), ...customs] },
+      () => appendLoggedWorkout(S, { ...one, customEx: customs }, { now, allowDuplicate: params.allow_duplicate === true }),
     )
     if (!oneAdded.added) duplicates.push({ workout_id: oneAdded.workout.id, date: oneAdded.workout.d })
     else added.push({ id: oneAdded.workout.id, params, one })
@@ -347,9 +362,10 @@ export const logWorkouts = {
       throw fail('EPROFILE', 'OPENGYM_TOKEN belongs to another profile than the one this server reads: pair again from the right profile, or set OPENGYM_UID to match (the ids are on the server\'s stderr)')
     }
     let got = await apiFetch(cfg, paths.data, opts)
-    // Same as log_workout: a retry after kg ↔ lb or a dumbbell-setting change reads the first
-    // profile's unit and meanings, while the workouts themselves are rebuilt on the new document.
-    let unit = null, meanings = null
+    // Same as log_workout: a retry after kg ↔ lb, a speed-unit change, or a dumbbell-setting
+    // change reads the first profile's unit, speed unit and meanings, while the workouts
+    // themselves are rebuilt on the new document.
+    let unit = null, meanings = null, speedUnit = null
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const doc = got.body?.state
       if (!doc || typeof doc !== 'object') {
@@ -357,7 +373,8 @@ export const logWorkouts = {
       }
       const S = structuredClone(doc)
       unit = unit || (S.unit === 'lb' ? 'lb' : 'kg')
-      const summary = stageWorkouts(S, params.workouts, { now, apply: params.dry_run !== true, unit, meanings })
+      speedUnit = speedUnit || speedUnitOf(S)
+      const summary = stageWorkouts(S, params.workouts, { now, apply: params.dry_run !== true, unit, meanings, speedUnit })
       meanings = meanings || summary.meanings || null
       const { meanings: _kept, ...shown } = summary
       if (!shown.logged) return shown

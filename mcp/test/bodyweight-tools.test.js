@@ -92,6 +92,11 @@ describe('log_bodyweight (#1736)', () => {
     expect(out.problems).toBeUndefined()
     expect(out.reading.id).toBe('abc123')
     expect(S.bodyweight[0].ins).toEqual([expect.objectContaining({ id: 'abc123', w: 77.5 })])
+    const firstT = S.bodyweight[0].ins[0].t
+    const again = addBodyweight(S, { weight: 77.2, date: '2026-12-08', time: '08:00' }, NOW)
+    expect(again.problems).toBeUndefined()
+    expect(S.bodyweight[0].ins[0].t).toBeGreaterThan(firstT)
+    expect(S.bodyweight[0].ins[0].w).toBe(77.2)
   })
 
   test('only a token with Body weight at Change directly gets it', () => {

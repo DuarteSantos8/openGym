@@ -88,6 +88,40 @@ describe('log_workouts batch staging, supersets, and per_side', () => {
     expect(S.workouts[1].entries[0].id).toBe(S.customEx[0].id)
   })
 
+  test('a later item keeps a custom exercise whose creating workout was skipped as a duplicate', () => {
+    const first = { date: '2026-11-01', exercises: [{ exercise: 'Frobnicator row', create_custom: true, body_part: 'back', sets: [{ reps: 8, weight: 20 }] }] }
+    const seeded = fresh()
+    expect(stageWorkouts(seeded, [first], { now: NOW }).logged).toBe(true)
+    const S = { ...fresh(), workouts: seeded.workouts, customEx: [] }
+    const out = stageWorkouts(S, [
+      first,
+      { date: '2026-11-02', exercises: [{ exercise: 'Frobnicator row', sets: [{ reps: 8, weight: 22 }] }] },
+    ], { now: NOW })
+    expect(out.logged).toBe(true)
+    expect(out.count).toBe(1)
+    expect(S.customEx).toHaveLength(1)
+    expect(S.workouts.find(w => w.d === '2026-11-02').entries[0].id).toBe(S.customEx[0].id)
+    expect(out.workouts[0].exercises[0].name).toBe('Frobnicator row')
+    const preview = stageWorkouts({ ...fresh(), workouts: seeded.workouts, customEx: [] }, [
+      first,
+      { date: '2026-11-02', exercises: [{ exercise: 'Frobnicator row', sets: [{ reps: 8, weight: 22 }] }] },
+    ], { now: NOW, apply: false })
+    expect(preview.would_log.find(w => w.date === '2026-11-02').exercises[0].name).toBe('Frobnicator row')
+  })
+
+  test('a skipped creator does not keep a staged custom exercise that no accepted item uses', () => {
+    const first = { date: '2026-11-01', exercises: [{ exercise: 'Frobnicator row', create_custom: true, body_part: 'back', sets: [{ reps: 8, weight: 20 }] }] }
+    const seeded = fresh()
+    expect(stageWorkouts(seeded, [first], { now: NOW }).logged).toBe(true)
+    const S = { ...fresh(), workouts: seeded.workouts, customEx: [] }
+    const out = stageWorkouts(S, [
+      first,
+      { date: '2026-11-02', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] },
+    ], { now: NOW })
+    expect(out.logged).toBe(true)
+    expect(S.customEx).toHaveLength(0)
+  })
+
   test('a failed later item does not keep an earlier custom exercise on the profile', () => {
     const S = fresh()
     const out = stageWorkouts(S, [
@@ -208,5 +242,67 @@ describe('log_workouts batch staging, supersets, and per_side', () => {
     expect(res.logged).toBe(true)
     expect(st.puts[1].state.workouts[0].entries[0].target.dbLoad).toBe('each')
     expect(st.doc.dbLoad['0289'].mode).toBe('total')
+  })
+
+  test('a 409 after the profile switched speed unit keeps the default first read', async () => {
+    _resetWriteWindow()
+    const st = { doc: fresh(), rev: 1, puts: [] }
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      if (new URL(url).pathname === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') {
+        const body = JSON.parse(opts.body)
+        st.puts.push(body)
+        if (st.puts.length === 1) {
+          st.doc = { ...st.doc, unit: 'lb', speedUnit: 'mph' }
+          st.rev = 2
+          return json(409, { error: 'conflict', rev: st.rev, state: st.doc })
+        }
+        st.doc = body.state
+        st.rev++
+        return json(200, { ok: true, rev: st.rev })
+      }
+      return json(200, { state: st.doc, rev: st.rev })
+    }
+    const env = { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }
+    const res = await logWorkouts.handler({
+      workouts: [{ date: '2026-11-01', exercises: [{ exercise: '2258', sets: [{ minutes: 20, speed: 10 }] }] }],
+    }, { env, fetchImpl })
+    expect(res.logged).toBe(true)
+    expect(st.puts).toHaveLength(2)
+    expect(st.puts[0].state.workouts[0].entries[0].sets[0].speed).toBe(10)
+    expect(st.puts[1].state.workouts[0].entries[0].sets[0].speed).toBe(10)
+    expect(st.puts[1].state.workouts[0].id).toBe(st.puts[0].state.workouts[0].id)
+    expect(res.workouts[0].exercises[0].sets[0].speed_unit).toBe('kmh')
+    expect(st.doc.speedUnit).toBe('mph')
+  })
+
+  test('an explicit per-item speed_unit still overrides the first-read default on retry', async () => {
+    _resetWriteWindow()
+    const st = { doc: fresh(), rev: 1, puts: [] }
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      if (new URL(url).pathname === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') {
+        const body = JSON.parse(opts.body)
+        st.puts.push(body)
+        if (st.puts.length === 1) {
+          st.doc = { ...st.doc, speedUnit: 'kmh' }
+          st.rev = 2
+          return json(409, { error: 'conflict', rev: st.rev, state: st.doc })
+        }
+        st.doc = body.state
+        st.rev++
+        return json(200, { ok: true, rev: st.rev })
+      }
+      return json(200, { state: st.doc, rev: st.rev })
+    }
+    const env = { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }
+    const res = await logWorkouts.handler({
+      workouts: [{ date: '2026-11-01', speed_unit: 'mph', exercises: [{ exercise: '2258', sets: [{ minutes: 20, speed: 10 }] }] }],
+    }, { env, fetchImpl })
+    expect(res.logged).toBe(true)
+    expect(st.puts[1].state.workouts[0].entries[0].sets[0].speed).toBe(16.09)
+    expect(res.workouts[0].exercises[0].sets[0].speed_unit).toBe('mph')
   })
 })
