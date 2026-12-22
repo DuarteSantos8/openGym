@@ -8,6 +8,9 @@
 //    minus this calendar week's workouts; with none, nothing is said (the loop's own progress row
 //    already shows where it stands).
 //
+//    weekTally counts a fixed week day by day (#2205), so two workouts on one day never use up a
+//    day that is still ahead.
+//
 //  - Today's planned routine still open keeps at least one left: extra workouts earlier in the
 //    week can reach the planned count, but "All done this week" over a Friday whose Legs is
 //    still waiting reads wrong (QA2 1.4.5). Open = not named by a workout logged today, the rule
