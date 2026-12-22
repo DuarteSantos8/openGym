@@ -113,6 +113,9 @@ may be used; the build itself refuses a privileged Supabase credential
 
 ## Deploy production
 
+Use the deploy workflow: [CLOUDFLARE-RELEASES.md](../../docs/deployment/CLOUDFLARE-RELEASES.md) has the
+setup, the approval, the rollback and the checks afterwards. The steps below do the same by hand.
+
 Requires Cloudflare auth (`wrangler login` or an API token with
 Workers Scripts Edit) and the owner's go-ahead — this is a production
 deploy, not a preview:
