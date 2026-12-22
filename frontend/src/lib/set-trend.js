@@ -26,7 +26,7 @@
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.ts'
 import { isAssisted } from './exercises.ts'
-import { entryAs, entryDbLoad } from './dumbbells.ts'
+import { entryReadings, entryDbLoad } from './dumbbells.ts'
 import { entryContext } from './gym-split.js'
 import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
@@ -91,9 +91,10 @@ export function setTrendsFor(entry, last, { formula, mode, assisted, unit = 'kg'
   const rows = Array.isArray(entry?.sets) ? entry.sets : []
   // Dumbbells logged as the total of both bells last time and per bell today (or the other way
   // round) are compared in today's meaning (#1657), the way records and progression read them
-  // (historyAs): 2 × 12 kg each is not less than 20 kg in total.
-  const then = last?.sets && entry?.id ? entryAs({ ...last, id: entry.id }, entryDbLoad(entry)) : last
-  const prev = Array.isArray(then?.sets) ? then.sets.filter(s => s && !isWarmupRow(s)) : []
+  // (historyAs): 2 × 12 kg each is not less than 20 kg in total. Where one of the two was logged
+  // "as entered", the old weight can be read two ways, and an arrow needs both to say the same.
+  const readings = last?.sets && entry?.id ? entryReadings({ ...last, id: entry.id }, entryDbLoad(entry)) : [last]
+  const [prev, alt] = readings.map(x => (Array.isArray(x?.sets) ? x.sets.filter(s => s && !isWarmupRow(s)) : []))
   if (!prev.length) return rows.map(() => null)
   const cfg = { ...(entry.target || {}), id: entry.id }
   const m = mode || modeOf(cfg)
@@ -108,8 +109,12 @@ export function setTrendsFor(entry, last, { formula, mode, assisted, unit = 'kg'
     if (!s || isWarmupRow(s)) return null
     n++
     if (!doneOf(s) || !hasCompletedWork(s)) return null
-    const [a, b] = withBands(s, prev[n], unit, bands)
-    return setTrend(a, b, { mode: m, assisted: a !== s || b !== prev[n] ? bandHelp : helped, formula })
+    const against = p => {
+      const [a, b] = withBands(s, p, unit, bands)
+      return setTrend(a, b, { mode: m, assisted: a !== s || b !== p ? bandHelp : helped, formula })
+    }
+    const tr = against(prev[n])
+    return tr && alt && against(alt[n])?.dir !== tr.dir ? null : tr
   })
 }
 

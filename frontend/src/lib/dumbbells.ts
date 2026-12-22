@@ -144,6 +144,20 @@ export function entryAs(entry: Entry, to: string): Entry {
   return out
 }
 
+/**
+ * How a past `entry` may have been meant beside one logged as `to`, its weights in today's terms.
+ * One reading as a rule (entryAs). Two when exactly one of the two sessions was logged "as entered"
+ * on a lift with two bells: 30 as entered can be 30 in each hand or two 15s, and nothing says
+ * which. A comparison counts only where both readings agree (Discord: 30 as entered, then 15 each,
+ * is no step down).
+ */
+export function entryReadings(entry: Entry, to: string): Entry[] {
+  const from = entryDbLoad(entry)
+  if ((from === 'as') === (to === 'as') || !isBellEx(entry?.id) || bellsIn(cfgOfEntry(entry)) === 1) return [entryAs(entry, to)]
+  const other = (m: string): DbLoad => (m === 'each' ? 'total' : 'each')
+  return [entry, to === 'as' ? entryAs(entry, other(from)) : entryAs({ ...entry, target: { ...(entry.target || {}), dbLoad: other(to) } }, to)]
+}
+
 /** A workout with every entry of `exId` read as `to` (entryAs); the workout itself when nothing changes. */
 export function workoutAs<W extends Workout | null | undefined>(w: W, exId: string, to: string | null | undefined): W {
   if (!to || to === 'as' || !Array.isArray(w?.entries)) return w
