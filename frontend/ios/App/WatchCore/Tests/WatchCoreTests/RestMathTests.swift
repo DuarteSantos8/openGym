@@ -56,15 +56,19 @@ final class RestMathTests: XCTestCase {
     }
 
     func testChipsAreRatingsThePhoneLogs() {
-        XCTAssertEqual(Effort.chips("rir"), [0, 1, 2, 3])
-        XCTAssertEqual(Effort.chips("rpe"), [10, 9, 8, 7])
+        XCTAssertEqual(Effort.chips("rir"), [0, 1, 2, 3, 4])
+        XCTAssertEqual(Effort.chips("rpe"), [10, 9, 8, 7, 6])
         for kind in ["rir", "rpe"] {
             let notches = Effort.notches(kind) ?? []
             for v in Effort.chips(kind) { XCTAssertTrue(notches.contains(v), "\(kind) \(v)") }
         }
-        XCTAssertEqual(Effort.chipLabel("rir", 3), "3+")
+        // #1864: a 3 is a plain 3, the open end starts at 4 as on the phone.
+        XCTAssertEqual(Effort.chipLabel("rir", 3), "3")
+        XCTAssertEqual(Effort.chipLabel("rir", 4), "4+")
+        XCTAssertEqual(Effort.chipLabel("rir", 5), "4+")
         XCTAssertEqual(Effort.chipLabel("rir", 1), "1")
-        XCTAssertEqual(Effort.chipLabel("rpe", 7), "≤7")
+        XCTAssertEqual(Effort.chipLabel("rpe", 7), "7")
+        XCTAssertEqual(Effort.chipLabel("rpe", 6), "≤6")
         XCTAssertEqual(Effort.chipLabel("rpe", 9), "9")
     }
 }

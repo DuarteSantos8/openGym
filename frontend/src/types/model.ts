@@ -121,6 +121,7 @@ export interface RoutineSlot {
   repsMin?: number
   setsMax?: number
   sec?: number
+  secMin?: number
   m?: number
   note?: string
   [key: string]: unknown

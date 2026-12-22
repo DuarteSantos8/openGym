@@ -24,6 +24,7 @@ import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.RestingHeartRateRecord;
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord;
 import androidx.health.connect.client.records.StepsRecord;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod;
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest;
 import androidx.health.connect.client.records.metadata.Metadata;
@@ -76,9 +77,10 @@ import org.json.JSONException;
  *   const HC = registerPlugin('HealthConnect');
  *   await HC.status();              // { status: 'available' | 'update' | 'missing' | 'unsupported', granted }
  *                                   // + available: the read names this build declares (v1.4.7; the Play build has fewer)
- *   await HC.requestPermissions();  // { granted, calories } (calories optional, #724)
+ *   await HC.requestPermissions();  // { granted, calories, totalCalories, heartRate } (the last three optional, #724, #1370;
+ *                                   // the last two are missing when this build does not declare them)
  *   await HC.write({ sessions: [...], weights: [...] });
- *   await HC.remove({ sessions: [ids], weights: [ids] });
+ *   await HC.remove({ sessions: [ids], weights: [ids], heartRate: [ids] });  // { left: [ids] }: heart rate not removed, no permission
  *   await HC.openSettings();        // Health Connect's data screen, or its store page
  *
  * Reading back (v1.4.3), each only after the user turned it on and granted that one permission:
@@ -102,6 +104,10 @@ public class HealthConnectPlugin extends Plugin {
     private static final String WRITE_WEIGHT = "android.permission.health.WRITE_WEIGHT";
     // Optional (#724): the estimated active energy of each workout, written beside its session.
     private static final String WRITE_CALORIES = "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED";
+    // Optional (#1370): the workout's heart rate, and active plus resting energy. Samsung Health
+    // takes no workout without the first and shows no calories without the second.
+    private static final String WRITE_TOTAL_CALORIES = "android.permission.health.WRITE_TOTAL_CALORIES_BURNED";
+    private static final String WRITE_HEART_RATE = "android.permission.health.WRITE_HEART_RATE";
     private static final String READ_HEART_RATE = "android.permission.health.READ_HEART_RATE";
     private static final String READ_WEIGHT = "android.permission.health.READ_WEIGHT";
     private static final String READ_HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY";
@@ -194,6 +200,16 @@ public class HealthConnectPlugin extends Plugin {
         return (Set<String>) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE, (scope, cont) -> pc.getGrantedPermissions(cont));
     }
 
+    // What it may write: the two it needs, then each optional one. One this build does not declare is
+    // left out of the answer, so the page never asks for it.
+    private void putWrites(JSObject r, Set<String> got) {
+        r.put("granted", got.containsAll(permissions()));
+        r.put("calories", got.contains(WRITE_CALORIES));
+        Set<String> d = declared();
+        if (d == null || d.contains(WRITE_TOTAL_CALORIES)) r.put("totalCalories", got.contains(WRITE_TOTAL_CALORIES));
+        if (d == null || d.contains(WRITE_HEART_RATE)) r.put("heartRate", got.contains(WRITE_HEART_RATE));
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         String status = sdkStatus();
@@ -210,8 +226,7 @@ public class HealthConnectPlugin extends Plugin {
                 JSObject r = new JSObject();
                 r.put("status", status);
                 Set<String> got = granted();
-                r.put("granted", got.containsAll(permissions()));
-                r.put("calories", got.contains(WRITE_CALORIES));
+                putWrites(r, got);
                 r.put("read", readState(got));
                 Set<String> d = declared();
                 r.put("history", (d == null || d.contains(READ_HISTORY)) && historyAvailable());
@@ -246,8 +261,7 @@ public class HealthConnectPlugin extends Plugin {
                 try {
                     Set<String> now = granted();
                     JSObject r = new JSObject();
-                    r.put("granted", now.containsAll(permissions()));
-                    r.put("calories", now.contains(WRITE_CALORIES));
+                    putWrites(r, now);
                     r.put("read", readState(now));
                     call.resolve(r);
                 } catch (Throwable e) {
@@ -273,8 +287,7 @@ public class HealthConnectPlugin extends Plugin {
                 Set<String> now = new HashSet<>(granted());
                 if (got != null) now.addAll(got);
                 JSObject r = new JSObject();
-                r.put("granted", now.containsAll(permissions()));
-                r.put("calories", now.contains(WRITE_CALORIES));
+                putWrites(r, now);
                 r.put("read", readState(now));
                 call.resolve(r);
             } catch (Throwable e) {
@@ -294,10 +307,11 @@ public class HealthConnectPlugin extends Plugin {
         worker.execute(() -> {
             try {
                 long version = System.currentTimeMillis();
-                boolean kcal = granted().contains(WRITE_CALORIES);
+                Set<String> got = granted();
+                boolean kcal = got.contains(WRITE_CALORIES), total = got.contains(WRITE_TOTAL_CALORIES), hr = got.contains(WRITE_HEART_RATE);
                 // Each record built and checked on its own (HealthWrite): one Health Connect would
                 // refuse is left out instead of failing the write of everything else.
-                HealthWrite.Batch batch = HealthWrite.build(sessions, weights, kcal, version, version);
+                HealthWrite.Batch batch = HealthWrite.build(sessions, weights, kcal, total, hr, version, version);
                 Set<String> failed = new HashSet<>();
                 for (int from = 0; from < batch.records.size(); from += CHUNK) {
                     int to = Math.min(batch.records.size(), from + CHUNK);
@@ -318,6 +332,14 @@ public class HealthConnectPlugin extends Plugin {
                             }
                         }
                     }
+                }
+                // An edit can take a workout's heart rate away: the one written before goes too. The
+                // workouts are in by now, so a failure here is only logged.
+                try {
+                    if (hr) delete(HeartRateRecord.class, batch.without(HeartRateRecord.class, HealthWrite.HEART_RATE));
+                    if (total) delete(TotalCaloriesBurnedRecord.class, batch.without(TotalCaloriesBurnedRecord.class, HealthWrite.TOTAL_KCAL));
+                } catch (Exception e) {
+                    android.util.Log.w("openGym", "Health Connect: old heart rate or calories not removed", e);
                 }
                 if (!batch.skipped.isEmpty() || !failed.isEmpty())
                     android.util.Log.w("openGym", "Health Connect: " + batch.skipped.size() + " left out, " + failed.size() + " refused");
@@ -346,13 +368,23 @@ public class HealthConnectPlugin extends Plugin {
         }
         JSArray sessions = call.getArray("sessions", new JSArray());
         JSArray weights = call.getArray("weights", new JSArray());
+        // The sessions of these that went in with a heart rate (lib/health-connect.js planSync).
+        JSArray withHeartRate = call.getArray("heartRate", new JSArray());
         worker.execute(() -> {
             try {
+                Set<String> got = granted();
                 delete(ExerciseSessionRecord.class, ids(sessions));
-                // A session's calories go with it; without the permission there are none of ours.
-                if (granted().contains(WRITE_CALORIES)) delete(ActiveCaloriesBurnedRecord.class, kcalIds(sessions));
+                // A session's calories and heart rate go with it, each where openGym may write it:
+                // Health Connect deletes only then.
+                if (got.contains(WRITE_CALORIES)) delete(ActiveCaloriesBurnedRecord.class, ids(sessions, HealthWrite.KCAL));
+                if (got.contains(WRITE_TOTAL_CALORIES)) delete(TotalCaloriesBurnedRecord.class, ids(sessions, HealthWrite.TOTAL_KCAL));
+                boolean hr = got.contains(WRITE_HEART_RATE);
+                if (hr) delete(HeartRateRecord.class, ids(sessions, HealthWrite.HEART_RATE));
                 delete(WeightRecord.class, ids(weights));
-                call.resolve();
+                // The permission taken back since: said, so it is tried again once it is there.
+                JSObject out = new JSObject();
+                out.put("left", new JSArray(hr ? Collections.emptyList() : ids(withHeartRate)));
+                call.resolve(out);
             } catch (SecurityException e) {
                 call.reject(e.getMessage(), "permission");
             } catch (Throwable e) {
@@ -633,12 +665,14 @@ public class HealthConnectPlugin extends Plugin {
     }
 
     // What was asked for: { read: ['heartRate', 'weight'], write: ['exercise', 'weight'] }, each
-    // optional. Without either, the two write permissions, as before v1.4.3.
+    // optional. Without either, everything openGym can write.
     private static Set<String> asked(PluginCall call) throws JSONException {
         JSArray read = call.getArray("read", null), write = call.getArray("write", null);
         if (read == null && write == null) {
             Set<String> all = permissions();
             all.add(WRITE_CALORIES);
+            all.add(WRITE_TOTAL_CALORIES);
+            all.add(WRITE_HEART_RATE);
             return all;
         }
         Set<String> out = new HashSet<>();
@@ -705,19 +739,17 @@ public class HealthConnectPlugin extends Plugin {
     }
 
     private static List<String> ids(JSArray array) throws JSONException {
+        return ids(array, "");
+    }
+
+    // The client ids of what belongs to these sessions: each session's own, plus the suffix.
+    private static List<String> ids(JSArray array, String suffix) throws JSONException {
         List<String> out = new ArrayList<>();
         // Only real ids: a null or a number from the page is left out, not the whole removal.
         for (int i = 0; i < array.length(); i++) {
             Object v = array.opt(i);
-            if (v instanceof String && !((String) v).isEmpty()) out.add((String) v);
+            if (v instanceof String && !((String) v).isEmpty()) out.add((String) v + suffix);
         }
-        return out;
-    }
-
-    // The client id of a session's calories record: the session's own, plus "-kcal".
-    private static List<String> kcalIds(JSArray sessions) throws JSONException {
-        List<String> out = new ArrayList<>();
-        for (String id : ids(sessions)) out.add(id + "-kcal");
         return out;
     }
 }

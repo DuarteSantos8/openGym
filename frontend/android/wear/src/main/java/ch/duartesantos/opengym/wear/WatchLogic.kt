@@ -310,23 +310,44 @@ object Effort {
         else -> null
     }
 
-    /** The profile rates effort and `ref` is a logged work set: the chips apply to it. */
+    /**
+     * Whether this set takes a rating on that scale: a work set, not cardio (the phone's), and on a hold
+     * no RIR, since seconds leave no reps in reserve (#1582). RPE rates a hold, as on the phone.
+     */
+    fun rates(kind: String?, e: Entry, row: SetRow): Boolean =
+        notches(kind) != null && !e.isCardio && !row.warmup && !(e.isTimed && kind == "rir")
+
+    /** The profile rates effort and `ref` is a set its scale applies to. */
     fun canRate(s: SessionState, ref: SetRef?): Boolean {
-        if (notches(s.settings.effort) == null || ref == null) return false
+        if (ref == null) return false
         val e = s.workout?.entries?.getOrNull(ref.entry) ?: return false
         val row = e.sets.getOrNull(ref.set) ?: return false
-        return !e.isCardio && !row.warmup
+        return rates(s.settings.effort, e, row)
     }
 
     fun name(kind: String) = if (kind == "rpe") "RPE" else "RIR"
 
-    /** The quick ratings during the rest, hardest first. */
-    fun chips(kind: String): List<Double> = if (kind == "rpe") listOf(10.0, 9.0, 8.0, 7.0) else listOf(0.0, 1.0, 2.0, 3.0)
+    /** The quick ratings during the rest, hardest first: the phone's own steps, its last one open too (#1864). */
+    fun chips(kind: String): List<Double> = if (kind == "rpe") listOf(10.0, 9.0, 8.0, 7.0, 6.0) else listOf(0.0, 1.0, 2.0, 3.0, 4.0)
 
-    /** "3+" and "≤7" for the open ends, the number itself otherwise. */
+    /**
+     * A tap on the effort of a set being fixed: the next quick rating. From the one logged it goes on
+     * round the scale and back to that (null: left as it was); from none, or one the chips do not have
+     * (RPE 8.5), through all of them first.
+     */
+    fun next(kind: String, picked: Double?, logged: Double?): Double? {
+        val all = chips(kind)
+        val have = logged?.let { all.indexOf(it) } ?: -1
+        val at = picked?.let { all.indexOf(it) } ?: -1
+        if (have < 0) return if (at < 0) all.first() else all.getOrNull(at + 1)
+        val i = ((if (at < 0) have else at) + 1) % all.size
+        return if (i == have) null else all[i]
+    }
+
+    /** "4+" and "≤6" for the open ends, the number itself otherwise. */
     fun chipLabel(kind: String, v: Double): String {
-        if (kind == "rpe" && v <= 7) return "≤7"
-        if (kind == "rir" && v >= 3) return "3+"
+        if (kind == "rpe" && v <= 6) return "≤6"
+        if (kind == "rir" && v >= 4) return "4+"
         return if (v == floor(v)) v.toLong().toString() else v.toString()
     }
 

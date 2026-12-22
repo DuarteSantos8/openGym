@@ -291,13 +291,44 @@ class WatchLogicTest {
         assertFalse(RestMath.warn(0.0))
     }
 
+    // #1603: a tap goes round the scale from the rating the set was logged with, and back to it.
+    @Test fun aTapOnTheEffortOfASetBeingFixedGoesRoundFromTheOneLogged() {
+        fun walk(kind: String, logged: Double?): List<Double?> {
+            val out = mutableListOf<Double?>()
+            var v: Double? = null
+            do { v = Effort.next(kind, v, logged); out.add(v) } while (v != null && out.size < 9)
+            return out
+        }
+        assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0, null), walk("rir", null))
+        assertEquals("back at the one logged: nothing changed", listOf(3.0, 4.0, 0.0, 1.0, null), walk("rir", 2.0))
+        assertEquals("a half point the chips do not have", listOf(10.0, 9.0, 8.0, 7.0, 6.0, null), walk("rpe", 8.5))
+    }
+
+    // #1582: "how many reps were left" makes no sense after a hold; RPE does.
+    @Test fun aHoldIsNotAskedForRepsInReserve() {
+        val plank = Entry("plank", "Plank", mode = "time", sets = listOf(SetRow(sec = 45.0, done = true)))
+        val s = state(entry("bench", listOf(row(done = true))), plank)
+        fun canRate(kind: String?, ei: Int) = Effort.canRate(s.copy(settings = s.settings.copy(effort = kind)), SetRef(ei, 0))
+        assertTrue(canRate("rir", 0))
+        assertFalse(canRate("rir", 1))
+        assertTrue(canRate("rpe", 1))
+        assertFalse(canRate(null, 1))
+        // the workout's last set is a hold: straight to the Overview, nothing to rate first
+        val end = s.copy(entryIndex = 2, settings = s.settings.copy(effort = "rir"))
+        assertTrue(Overview.goesToOverview(end, SetRef(1, 0)))
+    }
+
     @Test fun chipsAreRatingsThePhoneLogs() {
-        assertEquals(listOf(0.0, 1.0, 2.0, 3.0), Effort.chips("rir"))
-        assertEquals(listOf(10.0, 9.0, 8.0, 7.0), Effort.chips("rpe"))
+        assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0), Effort.chips("rir"))
+        assertEquals(listOf(10.0, 9.0, 8.0, 7.0, 6.0), Effort.chips("rpe"))
         for (kind in listOf("rir", "rpe")) for (v in Effort.chips(kind)) assertTrue("$kind $v", Effort.notches(kind)!!.contains(v))
-        assertEquals("3+", Effort.chipLabel("rir", 3.0))
+        // #1864: a 3 is a plain 3, the open end starts at 4 as on the phone
+        assertEquals("3", Effort.chipLabel("rir", 3.0))
+        assertEquals("4+", Effort.chipLabel("rir", 4.0))
+        assertEquals("4+", Effort.chipLabel("rir", 5.0))
         assertEquals("1", Effort.chipLabel("rir", 1.0))
-        assertEquals("≤7", Effort.chipLabel("rpe", 7.0))
+        assertEquals("7", Effort.chipLabel("rpe", 7.0))
+        assertEquals("≤6", Effort.chipLabel("rpe", 6.0))
         assertEquals("9", Effort.chipLabel("rpe", 9.0))
         assertEquals("8.5", Effort.chipLabel("rpe", 8.5))
         // the phone's colour bands: failure, then easier

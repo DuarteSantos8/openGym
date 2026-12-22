@@ -141,6 +141,7 @@ function cleanEx(e, unit) {
     // dropped the mode would turn a 45-second plank into a 45-rep one at the other end.
     o.mode = 'time'
     if (e.sec != null) o.sec = e.sec
+    if (e.secMin > 0) o.secMin = Math.round(e.secMin)
     if (e.weight) o.weight = e.weight
   } else if (mode === 'distance') {
     // A carry or a sled by the metre (#1011): without the mode a shared 3 × 40 m farmer's walk

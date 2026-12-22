@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
-import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate } from '../lib/health-sync.js'
+import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setSegments, allowBirthDate } from '../lib/health-sync.js'
 import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -266,8 +266,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const offline = useOfflineBuild()
   const [gymReminder, setGymReminder] = useState(true)   // false in a Play build without background location
   const [checking, setChecking] = useState(false)
-  // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
-  const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
+  // Where auto-backup writes on this phone, for the Auto-backup row's own subtitle.
+  const [backupDir] = useBackupFolder(MOBILE && (android || ios) && !!S.autoBackup)
 
   useEffect(() => {
     // The in-app updater installs an .apk, so it only applies to the native Android build.
@@ -1328,11 +1328,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* 14 is AUTO_BACKUP_KEEP in lib/mobile.js, written out because the Settings tests mock
             that module wholesale; mobile.autobackup.test.js pins the two together. */}
         {MOBILE && <Row icon="folder" iconTint="var(--blue)" title={t('Auto-backup on changes')} tour="data-auto"
-          subtitle={autoBackupSubtitle(android && S.autoBackup ? backupDir : null, 14)}>
+          subtitle={autoBackupSubtitle(S.autoBackup ? backupDir : null, 14)}>
           <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
         </Row>}
-        {/* Android only: the system folder picker (#161). iOS shows Documents in Files already. */}
-        {MOBILE && android && S.autoBackup && <BackupFolderRow />}
+        {/* The system folder picker: Android's (#161), and Files with iCloud Drive on an iPhone (#1542). */}
+        {MOBILE && (android || ios) && S.autoBackup && <BackupFolderRow />}
       </Section>
       {/* Apple Health / Health Connect moved to Integrations (1.4.4); the way there stays here. */}
       {MOBILE && on('health') && <HealthLinkRow android={android} nav={nav} />}
@@ -2381,6 +2381,11 @@ function HealthConnectCard({ S, toast, android, page = false }) {
     } catch { toast(c.failed) }
     setBusy(false)
   }
+  const toggleSegments = async v => {
+    setBusy(true)
+    try { setH(await setSegments(v, getState())) } catch { toast(c.failed) }
+    setBusy(false)
+  }
   const reading = h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport
 
   // Off can mean two things for what is already there, so it asks; closing the sheet keeps it on.
@@ -2402,6 +2407,11 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       </Row>
       {h.on && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron" onClick={turnOn} />}
+      {/* Samsung Health takes a workout only without its sets (#1370, lib/health-sync.js setSegments). */}
+      {h.on && !ios && <Row icon="list" iconTint="var(--grey)" title={t('Send sets as segments')}
+        subtitle={t('Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.')}>
+        <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy} onChange={toggleSegments} />
+      </Row>}
       <Row icon="heart" iconTint="var(--red)" title={t('Heart rate from your watch')}
         subtitle={t('After a workout, each set gets the heart rate your watch saved. Garmin, Fitbit, Galaxy Watch and friends welcome.')}>
         <Switch checked={!!h.readHr} disabled={busy} onChange={toggleRead('hr')} />

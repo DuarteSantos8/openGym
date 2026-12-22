@@ -158,7 +158,8 @@ function setsRepsText(cfg: ExerciseCfg): string {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min`
-  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}`
+  // A hold's time range ("Add time, then weight") reads as one too: "3 × 0:30–0:40".
+  if (mode === 'time') return `${n} × ${cfg.prog === 'timeDouble' && cfg.secMin! > 0 && cfg.secMin! < cfg.sec! ? fmtSec(cfg.secMin!) + '–' : ''}${fmtSec(cfg.sec || 45)}`
   if (mode === 'distance') return `${n} × ${fmtMetres(cfg.m || 20)}`
   if (isPyramid(cfg)) return pyramidLabel(cfg.pyramid)
   // Triple progression's set range reads as a range too: "3–5 × 8–12".
@@ -229,7 +230,7 @@ export function entryPlan(planned: Partial<ExerciseCfg>, target: ExerciseCfg | n
   // A session stamped before `planned` kept a carry's metres: today's, not the 20 m default.
   const cfg: ExerciseCfg = {
     ...today,
-    sets: planned.sets, reps: planned.reps, repsMin: planned.repsMin, setsMax: planned.setsMax, sec: planned.sec,
+    sets: planned.sets, reps: planned.reps, repsMin: planned.repsMin, setsMax: planned.setsMax, sec: planned.sec, secMin: planned.secMin,
     m: planned.m ?? (mode === 'distance' && Number(today.m) > 0 ? today.m : undefined),
     weight: planned.weight, mode,
   } as ExerciseCfg

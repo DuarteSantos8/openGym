@@ -44,9 +44,27 @@ public class GarminUseTest {
     }
 
     @Test public void notInstalledOnlyCountsFromAWatchThatIsThere() {
-        assertTrue(GarminUse.trustsNotInstalled(true));
+        assertTrue(GarminUse.trustsNotInstalled(true, false));
         // out of reach: Garmin Connect cannot ask the watch, what was known before stands
-        assertFalse(GarminUse.trustsNotInstalled(false));
+        assertFalse(GarminUse.trustsNotInstalled(false, false));
+        // its openGym has just talked to us: Garmin Connect is wrong (#2144)
+        assertFalse(GarminUse.trustsNotInstalled(true, true));
+    }
+
+    @Test public void aWrongNotInstalledDoesNotBlockSendingForGood() {
+        // installed, or not known yet: every snapshot
+        assertTrue(GarminUse.sendsTo(true, true, false, null, null));
+        assertTrue(GarminUse.sendsTo(true, null, false, null, null));
+        // "not installed" (#2144): one try per workout, none without one
+        assertTrue(GarminUse.sendsTo(true, false, false, "w1", null));
+        assertFalse(GarminUse.sendsTo(true, false, false, "w1", "w1"));
+        assertTrue(GarminUse.sendsTo(true, false, false, "w2", "w1"));
+        assertFalse(GarminUse.sendsTo(true, false, false, null, null));
+        // one got through: the rest follow
+        assertTrue(GarminUse.sendsTo(true, false, true, "w1", "w1"));
+        assertTrue(GarminUse.sendsTo(true, false, true, null, "w1"));
+        // out of reach: nothing
+        assertFalse(GarminUse.sendsTo(false, true, true, "w1", null));
     }
 
     @Test public void aSnapshotLostOnTheWayGoesOnceMore() {

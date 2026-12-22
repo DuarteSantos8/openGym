@@ -9,7 +9,8 @@ import Foundation
  *             rest back
  *   left      how much of the rest is left, 1 at its start, 0 at its end (the bar under the time)
  *   shift     the net change of this rest made with −15 and +15, as the circle right of the countdown reads it
- *   chips     the four quick effort ratings during the rest: RIR 0, 1, 2, 3+ or RPE 10, 9, 8, ≤7
+ *   chips     the five quick effort ratings during the rest: RIR 0, 1, 2, 3, 4+ or RPE 10, 9, 8, 7, ≤6,
+ *             the phone's own steps (its last one is "4+" too, #1864)
  */
 enum RestMath {
     static let step: TimeInterval = 15
@@ -92,15 +93,41 @@ enum RestMath {
 }
 
 extension Effort {
-    /// The quick ratings, hardest first.
-    static func chips(_ kind: String) -> [Double] {
-        kind == "rpe" ? [10, 9, 8, 7] : [0, 1, 2, 3]
+    /// Whether this set takes a rating on that scale: a work set, not cardio (the phone's), and on a
+    /// hold no RIR, since seconds leave no reps in reserve (#1582). RPE rates a hold, as on the phone.
+    static func rates(_ kind: String?, _ e: Entry, _ row: SetRow) -> Bool {
+        notches(kind) != nil && !e.isCardio && !row.warmup && !(e.isTimed && kind == "rir")
     }
 
-    /// "3+" and "≤7" for the open ends, the number itself otherwise.
+    /// The profile rates effort and `ref` is a set its scale applies to.
+    static func canRate(_ s: SessionState, _ ref: SetRef?) -> Bool {
+        guard let ref = ref, let w = s.workout, w.entries.indices.contains(ref.entry),
+              w.entries[ref.entry].sets.indices.contains(ref.set) else { return false }
+        return rates(s.settings.effort, w.entries[ref.entry], w.entries[ref.entry].sets[ref.set])
+    }
+
+    /// The quick ratings, hardest first.
+    static func chips(_ kind: String) -> [Double] {
+        kind == "rpe" ? [10, 9, 8, 7, 6] : [0, 1, 2, 3, 4]
+    }
+
+    /// A tap on the effort of a set being fixed: the next quick rating. From the one logged it goes on
+    /// round the scale and back to that (nil: left as it was); from none, or one the chips do not
+    /// have (RPE 8.5), through all of them first.
+    static func next(_ kind: String, picked: Double?, logged: Double?) -> Double? {
+        let all = chips(kind)
+        guard let have = logged.flatMap({ all.firstIndex(of: $0) }) else {
+            guard let i = picked.flatMap({ all.firstIndex(of: $0) }) else { return all.first }
+            return i + 1 < all.count ? all[i + 1] : nil
+        }
+        let i = (picked.flatMap { all.firstIndex(of: $0) } ?? have) + 1
+        return i % all.count == have ? nil : all[i % all.count]
+    }
+
+    /// "4+" and "≤6" for the open ends, the number itself otherwise.
     static func chipLabel(_ kind: String, _ v: Double) -> String {
-        if kind == "rpe" && v <= 7 { return "≤7" }
-        if kind == "rir" && v >= 3 { return "3+" }
+        if kind == "rpe" && v <= 6 { return "≤6" }
+        if kind == "rir" && v >= 4 { return "4+" }
         return v.rounded() == v ? String(SafeNum.int(v)) : String(v)
     }
 }

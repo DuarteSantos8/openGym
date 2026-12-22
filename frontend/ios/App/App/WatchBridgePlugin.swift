@@ -83,8 +83,10 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         // A Garmin with the openGym app counts as a watch for the page: it then sends snapshots.
         let g = GarminLink.shared
         let garmin = GarminLink.onMain { g.anyInstalled() }
+        // One said to be without it, maybe wrongly: the page makes its snapshot, to try (#2144).
+        let garminTry = GarminLink.onMain { g.anyToTry() }
         guard WCSession.isSupported() else {
-            call.resolve(["supported": garmin, "paired": garmin, "installed": garmin, "reachable": GarminLink.onMain { g.anyReachable() }, "garmin": garmin])
+            call.resolve(["supported": garmin, "paired": garmin, "installed": garmin, "reachable": GarminLink.onMain { g.anyReachable() }, "garmin": garmin, "garminTry": garminTry])
             return
         }
         let s = WCSession.default
@@ -96,6 +98,7 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             "installed": s.isWatchAppInstalled || garmin,
             "reachable": s.isReachable || GarminLink.onMain { g.anyReachable() },
             "garmin": garmin,
+            "garminTry": garminTry,
         ])
     }
 

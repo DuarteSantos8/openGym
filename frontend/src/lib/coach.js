@@ -512,7 +512,7 @@ const CHANGE_APPLY = {
     // A drawing's id the Coach may have picked up names the exercise it draws.
     const e = { id: canonicalExId(a.id), sets: a.sets || 3, mode: a.mode || 'reps' }
     if (e.mode === 'cardio') { e.min = a.min || 20; e.speed = a.speed || 8 }
-    else if (e.mode === 'time') e.sec = a.sec || 45
+    else if (e.mode === 'time') { e.sec = a.sec || 45; if (Number.isInteger(a.secMin)) e.secMin = a.secMin }
     else e.reps = a.reps || 10
     if (a.weight > 0) e.weight = a.weight
     if (POLICIES.includes(a.prog)) e.prog = a.prog
@@ -599,7 +599,7 @@ const CHANGE_APPLY = {
         id: canonicalExId(e.id), sets: e.sets || 3, mode: e.mode || 'reps',
         // The same targets and defaults as 'add-exercise': a cardio entry used to get reps (#640).
         ...(e.mode === 'cardio' ? { min: e.min || 20, speed: e.speed || 8 }
-          : e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 }),
+          : e.mode === 'time' ? { sec: e.sec || 45, ...(Number.isInteger(e.secMin) ? { secMin: e.secMin } : {}) } : { reps: e.reps || 10 }),
         ...(POLICIES.includes(e.prog) ? { prog: e.prog } : {}),
         ...(Number.isFinite(e.inc) && e.inc > 0 ? { inc: e.inc } : {}),
         ...(Number.isInteger(e.repsMin) ? { repsMin: e.repsMin } : {}),

@@ -52,6 +52,8 @@ describe('rep range, policy, supersets and bands in the routine schema (#1257, #
     expect(z.object(createRoutineTool.schema).parse({ name: 'Home', policy: 'triple', exercises })).toMatchObject({ policy: 'triple', exercises })
     expect(z.object(updateRoutineTool.schema).parse({ routine_id: 'r1', policy: 'default', exercises })).toMatchObject({ policy: 'default', exercises })
     expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', exercises: [{ exercise: 'squat', policy: 'sometimes' }] }).success).toBe(false)
+    expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', exercises: [{ exercise: 'plank', seconds: 40, policy: 'timeDouble' }] }).success).toBe(true)
+    expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', policy: 'timeDouble', exercises: [{ exercise: 'squat' }] }).success).toBe(false)
     expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', policy: 'time', exercises: [{ exercise: 'squat' }] }).success).toBe(false)
   })
   test('update_routine with only a policy is a change', async () => {

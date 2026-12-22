@@ -28,7 +28,9 @@ import kotlin.math.min
  */
 
 @Serializable
-data class PendingTick(val w: Double? = null, val r: Double? = null, val at: Double, val sec: Double? = null, val id: String? = null)
+data class PendingTick(val w: Double? = null, val r: Double? = null, val at: Double, val sec: Double? = null, val id: String? = null,
+                       /** The rating it carried, or an earlier tick of the set the phone has not applied yet did. */
+                       val rpe: Double? = null, val rir: Double? = null)
 
 @Serializable
 data class SessionState(
@@ -179,13 +181,13 @@ object SessionCore {
                 keysOf(row0, e.id, nth, si, null).firstOrNull { pending.containsKey(it) }?.let { k ->
                     val p = pending.getValue(k)
                     if (row0.done && shownAtOrAfter(row0, p)) pending.remove(k)
-                    else row = row.copy(done = true, w = p.w ?: row.w, r = p.r ?: row.r, sec = p.sec ?: row.sec, at = p.at)
+                    else row = row.copy(done = true, w = p.w ?: row.w, r = p.r ?: row.r, sec = p.sec ?: row.sec, at = p.at).rated(p.rpe, p.rir)
                 }
                 for (side in listOf("L", "R")) {
                     val ks = keysOf(row0, e.id, nth, si, side).firstOrNull { pending.containsKey(it) } ?: continue
                     val p = pending.getValue(ks)
                     if (row.sides?.get(side)?.done == true && shownAtOrAfter(row0, p)) pending.remove(ks)
-                    else if (row.sides != null) row = markSide(row, side, p.w, p.r, p.at)
+                    else if (row.sides != null) row = markSide(row, side, p.w, p.r, p.at).rated(p.rpe, p.rir, side)
                     else pending.remove(ks)
                 }
                 row
@@ -242,14 +244,20 @@ object SessionCore {
         val e = workout.entries.getOrNull(ei) ?: return s0 to null
         val row = e.sets.getOrNull(si) ?: return s0 to null
         val oneSide = side?.takeIf { row.sides != null }
-        val newRow = if (oneSide != null) markSide(row, oneSide, w, r, at)
-        else row.copy(done = true, w = w ?: row.w, r = r ?: row.r, sec = sec ?: row.sec, at = at)
+        val rated = effort?.takeIf { Effort.notches(it.kind) != null }
+        // The rating stays on the row, so stepping back to the set shows it (#1603). A correction
+        // without one keeps what an unconfirmed tick of this set carried.
+        val nth = nthOf(workout.entries, ei)
+        val open = if (rated == null) keysOf(row, e.id, nth, si, oneSide).firstNotNullOfOrNull { s0.pending[it] } else null
+        val rpe = if (rated?.kind == "rpe") rated.value else open?.rpe
+        val rir = if (rated?.kind == "rir") rated.value else open?.rir
+        val newRow = (if (oneSide != null) markSide(row, oneSide, w, r, at)
+        else row.copy(done = true, w = w ?: row.w, r = r ?: row.r, sec = sec ?: row.sec, at = at)).rated(rpe, rir, oneSide)
         val entries = workout.entries.toMutableList()
         entries[ei] = e.copy(sets = e.sets.toMutableList().also { it[si] = newRow })
-        val rated = effort?.takeIf { Effort.notches(it.kind) != null }
         val s = s0.copy(
             workout = workout.copy(entries = entries),
-            pending = s0.pending + (pendingKey(row, e.id, nthOf(workout.entries, ei), si, oneSide) to PendingTick(w, r, at, sec, id)),
+            pending = s0.pending + (pendingKey(row, e.id, nth, si, oneSide) to PendingTick(w, r, at, sec, id, rpe, rir)),
             efforts = if (rated != null) (s0.efforts ?: emptyMap()) + (effortKey(entries, ei, si) to rated.value) else s0.efforts,
         )
         val event = buildJsonObject {
@@ -263,7 +271,7 @@ object SessionCore {
             if (oneSide != null) put("side", oneSide)
             if (hr != null) put("hr", buildJsonObject { put("avg", hr.first); put("max", hr.second) })
             // "rpe": 8.5 or "rir": 2, never both; the phone puts it on the set (watch-sync.js effortFrom)
-            if (effort != null && Effort.notches(effort.kind) != null) put(effort.kind, effort.value)
+            if (rated != null) put(rated.kind, rated.value)
         }
         return s to event
     }

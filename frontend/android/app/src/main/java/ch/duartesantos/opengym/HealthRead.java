@@ -22,10 +22,22 @@ final class HealthRead {
     // A workout of a few hours at one sample a second is well under this.
     static final int MAX_SAMPLES = 50000;
 
-    /** The samples of these records that lie in [from, to], oldest first. */
+    /** Whether openGym wrote this record itself (the same rule as lib/health-read.js isOwnRecord). */
+    static boolean isOwn(Metadata m) {
+        String client = m.getClientRecordId();
+        if (client != null && client.startsWith("opengym-")) return true;
+        String origin = m.getDataOrigin().getPackageName();
+        return origin.equals("ch.duartesantos.opengym") || origin.startsWith("ch.duartesantos.opengym.");
+    }
+
+    /**
+     * The samples of these records that lie in [from, to], oldest first. Not openGym's own (#1370):
+     * the averages it wrote are not a watch's reading to take back.
+     */
     static List<long[]> samples(List<HeartRateRecord> records, long from, long to) {
         List<long[]> out = new ArrayList<>();
         for (HeartRateRecord r : records) {
+            if (isOwn(r.getMetadata())) continue;
             for (HeartRateRecord.Sample s : r.getSamples()) {
                 long t = s.getTime().toEpochMilli();
                 long bpm = s.getBeatsPerMinute();
@@ -179,6 +191,8 @@ final class HealthRead {
             case "exercise": return "android.permission.health.WRITE_EXERCISE";
             case "weight": return "android.permission.health.WRITE_WEIGHT";
             case "calories": return "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED";
+            case "totalCalories": return "android.permission.health.WRITE_TOTAL_CALORIES_BURNED";
+            case "heartRate": return "android.permission.health.WRITE_HEART_RATE";
             default: return null;
         }
     }

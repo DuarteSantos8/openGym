@@ -88,7 +88,7 @@ import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, bellsIn, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
-import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
+import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, secRange, dupReps } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
@@ -2187,9 +2187,12 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
   // with, so it is not offered there.
   // Undulating days and shorter rests move a load too, so the same holds for them.
-  // A training max (5/3/1, accumulation / intensification) is a load as well.
-  const LOADED_ONLY = ['triple', 'undulating', 'density', 'wendler', 'accumulation']
+  // A training max (5/3/1, accumulation / intensification) is a load as well, and a hold's time range
+  // ends in one.
+  const LOADED_ONLY = ['triple', 'undulating', 'density', 'timeDouble', 'wendler', 'accumulation']
   const options = (POLICIES_FOR[mode] || ['off']).filter(p => !LOADED_ONLY.includes(p) || !bw || c.weight > 0 || c.prog === p)
+    // An assistance machine's help goes down as you get stronger, so there is no weight to add.
+    .filter(p => p !== 'timeDouble' || c.prog === p || !isAssisted({ ...c, id: ex.id }))
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
   // Freestyle has no routine to follow (#910). An exercise added there opens at what you did last
@@ -2241,6 +2244,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     const picked = policyFor({ ...next, id: ex.id }, routine, mode, fallback)
     // Triple progression opens with room for two more sets, the usual 3 to 5.
     if (picked === 'triple' && !(next.setsMax > 0)) next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets) || 1) + 2)
+    if (picked === 'timeDouble') return { ...next, ...secRange(next) }
     if (climbsRange(picked)) return { ...next, ...normalizeRepRange(next.reps, next.repsMin ?? leftFrom.current, stride) }
     // A rule without a range takes the range's floor out, as saving always did, except Off: with
     // nothing to climb the range is just what you aim for, and it stays (#2125).
@@ -2281,6 +2285,13 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           onChange={v => setC(x => ({ ...x, repsMin: v }))} />
         <Stepper label={t('Reps up to')} value={c.reps ?? range.reps} step={stride} decimal={false}
           onChange={v => setC(x => ({ ...x, reps: v }))} />
+      </>}
+      {/* A hold's time range (#1621). Its top is the slot's seconds, whose own stepper gives way. */}
+      {active === 'timeDouble' && <>
+        <Stepper label={t('Seconds from')} value={c.secMin ?? secRange(c).secMin} step={5} decimal={false}
+          onChange={v => setC(x => ({ ...x, secMin: v }))} />
+        <Stepper label={t('Seconds up to')} value={c.sec} step={5} decimal={false}
+          onChange={v => setC(x => ({ ...x, sec: v }))} />
       </>}
       {/* Where triple progression stops adding sets; the Sets above are where it starts. */}
       {active === 'triple' && <Stepper label={t('Sets up to')} value={c.setsMax ?? setsMaxOf(c)} step={1} decimal={false}
@@ -2565,6 +2576,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // there unseen, and it can be taken out.
   const looseRange = mode === 'reps' && !ranged && !ruleless && c.repsMin != null
   const triple = mode === 'reps' && activePolicy === 'triple'
+  const timeRange = mode === 'time' && activePolicy === 'timeDouble'
   // 5/3/1 takes its sets and reps from the week of the cycle once it has a training max to run on
   // (the plan's, or 90 % of the best e1RM), so the Sets and Reps steppers would edit nothing and
   // give way to the line that says so (QA 1.4.7). Without either the first session is a baseline
@@ -2681,7 +2693,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     const level = clampLevel(c.level)
     if (cardio) saveAs({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
     else if (mode === 'distance') saveAs({ sets, mode: 'distance', m: Math.max(1, Math.round(c.m) || 20), weight: Math.max(0, c.weight || 0), ...flags, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
-    else if (mode === 'time') saveAs({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
+    else if (mode === 'time') saveAs({ sets, mode: 'time', ...(timeRange ? secRange(c) : { sec: Math.max(1, Math.round(c.sec) || 45) }), weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
     else {
       // A unilateral target is stored even: the split has to divide, and a typed 15 would
       // otherwise plan seven reps on one side and eight on the other, every session.
@@ -2790,7 +2802,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </> : mode === 'time' ? <>
         <Stepper label={t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
-        <Stepper label={t('Seconds')} value={c.sec} step={5} decimal={false} onChange={v => setC(x => ({ ...x, sec: v }))} />
+        {!timeRange && <Stepper label={t('Seconds')} value={c.sec} step={5} decimal={false} onChange={v => setC(x => ({ ...x, sec: v }))} />}
         {/* A bodyweight hold's load is the "Added" row below — showing both put two fields on
             one value. */}
         {!bw && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}

@@ -30,12 +30,12 @@ import { isTmPolicy, wendlerPrescription, accumulationPrescription, wendlerWeekN
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
 
-export const POLICIES: ProgPolicy[] = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation']
+export const POLICIES: ProgPolicy[] = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'timeDouble', 'wendler', 'accumulation']
 
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR: Record<string, string[]> & { reps: string[]; time: string[]; cardio: string[] } = {
   reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'wendler', 'accumulation'],
-  time: ['off', 'time'],
+  time: ['off', 'time', 'timeDouble'],
   cardio: ['off']
 }
 // The rules a whole routine or the profile can default to: the training-max rules (lib/training-max.ts)
@@ -53,6 +53,7 @@ export const POLICY_NAME: Record<ProgPolicy, string> = {
   density: 'Shorter rests',
   ladder: 'Skill ladder',
   time: 'Add time',
+  timeDouble: 'Add time, then weight',
   wendler: '5/3/1',
   accumulation: 'Accumulation / intensification'
 }
@@ -67,6 +68,7 @@ export const POLICY_DESC: Record<ProgPolicy, string> = {
   density: 'Same weight, a bit less rest each time every set is clean. At your shortest rest the weight goes up and the rest starts over.',
   ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range, then the next, harder variation of the ladder, back at the bottom.',
   time: 'Hold every set for the full duration and the target goes up.',
+  timeDouble: 'Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.',
   wendler: 'Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.',
   accumulation: 'Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.'
 }
@@ -74,7 +76,7 @@ export const POLICY_DESC: Record<ProgPolicy, string> = {
 // The Epley target is a soft objective mapped onto the exercise's real load grid. Keep the
 // default out of saved configs so plans written before this policy stays byte-for-byte compatible.
 export const DELOAD_FACTOR = 0.9
-export const DELOAD_AFTER: Partial<Record<string, number>> = { linear: 3, greyskull: 1, double: 3, steady: 3, triple: 3, density: 3, time: 3 }
+export const DELOAD_AFTER: Partial<Record<string, number>> = { linear: 3, greyskull: 1, double: 3, steady: 3, triple: 3, density: 3, time: 3, timeDouble: 3 }
 export const DELOAD_FACTOR_MIN = 0.5
 export const DELOAD_FACTOR_MAX = 0.95
 
@@ -110,6 +112,18 @@ export function weightIncrement(cfg: ExerciseCfg | null | undefined, unit?: stri
   return cfg && cfg.inc! > 0 ? cfg.inc! : defaultIncrement(cfg?.id, unit)
 }
 export const DEFAULT_SEC_INCREMENT = 5
+/**
+ * The time range of a hold under "Add time, then weight" (#1621): `sec` is its top, as the goal of a
+ * plain hold is, `secMin` its bottom. Without a bottom, or with one that is not below the top, it is
+ * two steps under it, so a slot that only names the rule (the Coach, an MCP client) has a range too.
+ */
+export function secRange(cfg: Pick<ExerciseCfg, 'sec' | 'secMin' | 'inc'> | null | undefined): { sec: number; secMin: number } {
+  const whole = (v: unknown): number => (Number(v) > 0 && Number.isFinite(Number(v)) ? Math.max(1, Math.round(Number(v))) : 0)
+  const step = whole(cfg?.inc) || DEFAULT_SEC_INCREMENT
+  const top = Math.max(2, whole(cfg?.sec) || 45)
+  const bottom = whole(cfg?.secMin)
+  return { sec: top, secMin: bottom > 0 && bottom < top ? bottom : Math.max(1, top - Math.min(2 * step, Math.ceil(top / 2))) }
+}
 // Where adding another set of push-ups stops being progress and starts being a way to spend
 // an evening. Past this the honest advice is load or a harder variation (issue #33).
 export const MAX_BW_SETS = 6
@@ -263,6 +277,7 @@ export function plannedOf(cfg: ExerciseCfg | null | undefined): Planned {
   if (mode === 'reps' && c.reps! > 0) out.reps = c.reps
   if (mode === 'reps' && c.repsMin! > 0) out.repsMin = c.repsMin
   if (mode === 'time' && c.sec! > 0) out.sec = c.sec
+  if (mode === 'time' && c.prog === 'timeDouble' && c.secMin! > 0) out.secMin = c.secMin
   // A carry or a sled is planned by its distance: without it the workout's plan line fell back to
   // "2 × 20 m" for a routine asking for 40 (QA 1.4.5).
   if (mode === 'distance' && c.m! > 0) out.m = c.m
@@ -287,7 +302,7 @@ const climbsReps = (cfg: ExerciseCfg): boolean => isBw(cfg) || !isLoadedEq(cfg.i
 const snapReps = (v: unknown, step: number): number => Math.floor((Number(v) || 0) / step) * step
 const splitSideReps = (side: string, r: number): number => (side === 'L' ? Math.ceil(r / 2) : Math.floor(r / 2))
 
-const PLAN_KEYS: (keyof Planned)[] = ['sets', 'reps', 'repsMin', 'sec', 'm', 'setsMax']
+const PLAN_KEYS: (keyof Planned)[] = ['sets', 'reps', 'repsMin', 'sec', 'secMin', 'm', 'setsMax']
 // A carry's distance joined the plan in 1.4.5: a session stamped before that has no `m`, and is not
 // a changed plan for lacking it.
 // Double and steady progression judge the reps reached at a weight, every set against the same
@@ -359,6 +374,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
     return {
       mode, target, goal, held,
       weight: loadOf(entry, sets),
+      sameLoad: sets.every(s => (Number(s.w) || 0) >= loadOf(entry, sets) - 0.05),
       best: Math.max(0, ...held),
       ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
     }
@@ -628,7 +644,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // to the owned bell nearest the deload target, and at the heaviest bell the weight holds.
   // Without a list, null, and the increment's grid decides as it always did. A machine with its
   // own stack listed (#688) walks that list the same way.
-  const owned = mode === 'reps' && !assisted ? ownedWeightsFor(S, cfg) : null
+  const owned = (mode === 'reps' || policy === 'timeDouble') && !assisted ? ownedWeightsFor(S, cfg) : null
   const harder = (weight: number, step: number): number => (assisted ? Math.max(0, addStep(weight, -step, inc))
     : owned ? ownedUp(owned, weight, step > inc ? 2 : 1) ?? weight
       : addStep(weight, step, inc))
@@ -668,7 +684,11 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     const out = undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted })
     if (out) return out
   }
+  // Add time, then weight (#1621): only a hold with a weight has one to raise. Without one, or on an
+  // assistance machine, whose help goes the other way, the rule is the plain "Add time" below.
+  const rangeT = policy === 'timeDouble' && !assisted && (last ? last.weight > 0 : cfg.weight! > 0) ? secRange(cfg) : null
   if (!last) {
+    if (rangeT) return { policy, kind: 'first', sec: rangeT.secMin, why: ['Nothing logged yet, so this session sets the baseline.'] }
     if (steady) return { policy, kind: 'first', reps: rangeS!.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(rangeS!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
     if (triple) return { policy, kind: 'first', reps: range3!.repsMin, sets: sets3!.setsMin, rowReps: startRows(range3!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
     return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
@@ -700,6 +720,8 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     // and 102.5 × 10 is a load never lifted for those reps. A routine whose weight nobody
     // touched still carries the one it was created with, so there the history decides.
     const set = cfg.weight! > 0 && last.planned && (last.planned.weight ?? null) !== cfg.weight ? { weight: cfg.weight! } : null
+    // A time range starts at its bottom with a new weight, and else where the last goal stood in it.
+    if (rangeT) return { policy, kind: 'hold', weight: last.weight, ...set, sec: set ? rangeT.secMin : Math.min(rangeT.sec, Math.max(rangeT.secMin, last.goal!)), why }
     if (mode === 'time') return { policy, kind: 'hold', ...set, sec: cfg.sec || last.goal || undefined, why }
     if (!set && last.weight <= 0 && climbsReps(cfg)) return { policy, kind: 'hold', weight: 0, reps: cfg.reps || undefined, why }
     // A loaded lift logged at 0 had no weight typed in (see below): the plan's, if it has one.
@@ -724,6 +746,31 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
 
   const stalls = stallCount(sessions, policy)
   const deloadAt = DELOAD_AFTER[policy] || 3
+
+  // The goal climbs the range a step per clean session, the top in every set raises the weight and
+  // starts the range again, and a stall takes weight off, never seconds. The increment is seconds
+  // here, so the weight moves by the exercise's default step, or to the next weight owned.
+  if (rangeT) {
+    const w = last.weight
+    const aim = Math.min(rangeT.sec, Math.max(rangeT.secMin, last.goal!))
+    // A set taken lighter than the rest was not the hold this weight asks for.
+    if (last.ok && last.sameLoad) {
+      if (Math.min(...last.held!) < rangeT.sec) {
+        const next = Math.min(rangeT.sec, aim + inc)
+        return { policy, kind: 'up', weight: w, sec: next, why: ['Held every set for the full time. Target goes up by {0}s.', next - aim] }
+      }
+      if (topped(w)) return toppedOut(w, { sec: rangeT.sec })
+      const kg = defaultIncrement(cfg.id, unit)
+      const up = owned ? ownedUp(owned, w)! : addStep(w, kg, kg)
+      return { policy, kind: 'up', weight: up, sec: rangeT.secMin, why: ['Held {0}s in every set! {1} {2} more, back to {3}s.', rangeT.sec, Math.round((up - w) * 100) / 100, unit, rangeT.secMin] }
+    }
+    if (stalls >= deloadAt) {
+      const kg = defaultIncrement(cfg.id, unit)
+      const dw = Math.min(w, owned ? ownedDeload(owned, w, DELOAD_FACTOR) : deloadTo(w, kg))
+      if (dw < w) return { policy, kind: 'deload', weight: dw, sec: aim, why: ['Stuck for {0} sessions. Deload to {1} {2}.', stalls, dw, unit] }
+    }
+    return { policy, kind: 'hold', weight: w, sec: aim, why: ['Came up short last time. Same target again.'] }
+  }
 
   if (mode === 'time') {
     if (last.ok) {
@@ -1122,8 +1169,9 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
  * isAssisted): an assistance machine, whose warm-ups ramp down from more help instead.
  */
 export function applyPrescription(sets: SetRow[], p: Prescription | null | undefined, step: number = 2.5, floor: number = 0, assisted: boolean = false): SetRow[] {
-  // A first session has nothing to prescribe from, except triple progression's start of a cycle.
-  if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps)) return sets
+  // A first session has nothing to prescribe from, except triple progression's start of a cycle and
+  // the bottom of a hold's time range.
+  if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps && p.sec == null)) return sets
   // A per-side row moves once, from the weights it was built with, straight to the weight it ends
   // on: a training-max rule's own for that row, else the plan's one.
   const sideWeight = (k: number): number | null | undefined => (p.rowWeights?.[k]! > 0 ? p.rowWeights![k] : p.weight)

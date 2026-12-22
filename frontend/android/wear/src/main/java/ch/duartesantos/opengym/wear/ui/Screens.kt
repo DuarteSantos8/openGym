@@ -710,7 +710,7 @@ fun SetPanel(onScreen: Boolean) {
         // The clip beside the name (#1170) makes a one-line name about 8 dp taller: estimated, checked on the
         // 40 mm emulator with a dummy clip (watch round 1.4.5). Not shown in Always On (no lit picture there).
         if (clipShown) spare -= 8
-        val effortKind = if (fixing && !row.warmup && !e.isCardio) s.settings.effort else null
+        val effortKind = s.settings.effort?.takeIf { fixing && Effort.rates(it, e, row) }
         val effortLine = effortKind != null && spare >= 28
         if (effortLine) spare -= 28
         // No room for its own line: the effort takes the place of the "Done" tag, 8 dp taller.
@@ -846,18 +846,16 @@ private fun SideSwitch(side: String?) {
     }
 }
 
-/** The effort on a set being fixed: a tap goes through the quick ratings and back to as it was. */
+/** The effort on a set being fixed: the one logged (#1603), and a tap goes through the quick ratings and back to it. */
 @Composable
 private fun FixEffort(kind: String, fix: Fix?) {
     val a = LocalAccent.current
-    val v = fix?.effort
+    val v = fix?.effort ?: fix?.rated
     val color = v?.let { Og.effortColor(Effort.band(kind, it), a.accent) } ?: Og.Label2
     Box(
         Modifier.heightIn(min = 26.dp).clip(CircleShape).background(color.copy(alpha = 0.18f))
             .combinedClickable(role = Role.Button) {
-                val chips = Effort.chips(kind)
-                val i = v?.let { chips.indexOf(it) } ?: -1
-                fix?.let { WearStore.editFix(it.copy(effort = if (i < 0) chips.first() else chips.getOrNull(i + 1))) }
+                fix?.let { WearStore.editFix(it.copy(effort = Effort.next(kind, it.effort, it.rated))) }
             }.padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1134,7 +1132,7 @@ private fun UpNext(roomy: Boolean) {
     }
 }
 
-/** "RIR · How hard was that set?" and four chips; once rated, the rating in a small capsule that opens the chips again. */
+/** "RIR · How hard was that set?" and five chips; once rated, the rating in a small capsule that opens the chips again. */
 @Composable
 private fun EffortChips(roomy: Boolean) {
     val s by WearStore.state.collectAsState()
@@ -1156,7 +1154,8 @@ private fun EffortChips(roomy: Boolean) {
         }
     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (roomy) Quiet("${Effort.name(kind)} · " + stringResource(R.string.how_hard), 12.sp, lines = 1)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Five chips on a 40 mm watch: the row takes the width it can get, 3 dp between them.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (v in Effort.chips(kind)) {
                 val c = Og.effortColor(Effort.band(kind, v), a.accent)
                 Box(
@@ -1164,7 +1163,7 @@ private fun EffortChips(roomy: Boolean) {
                         .combinedClickable(role = Role.Button) { WearStore.rateLast(v); again = false }
                         .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v)}" },
                     contentAlignment = Alignment.Center,
-                ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number) }
+                ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number, maxLines = 1, softWrap = false) }
             }
         }
     }
@@ -1200,7 +1199,8 @@ fun HoldView(start: Long, end: Long) {
         Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = (minOf(46f * fs, room / 1.2f) / fs).coerceAtLeast(24f).sp, maxLines = 1,
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
-        Quiet(stringResource(R.string.hold), 12.sp, Modifier.padding(top = 3.dp))
+        // A weighted hold says what is on it while it runs (#2195).
+        Quiet(listOfNotNull(stringResource(R.string.hold), WearStore.holdLoad()).joinToString(" · "), 12.sp, Modifier.padding(top = 3.dp))
         Spacer(Modifier.weight(1f))
         if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp).insideCircle(), icon = G.STOP) { WearStore.endHold(early = true) }
         else Spacer(Modifier.height(Og.Tap))

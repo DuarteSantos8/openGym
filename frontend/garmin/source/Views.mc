@@ -731,10 +731,11 @@ class SessionView extends WatchUi.View {
             if (e != null && si != null) {
                 next = Lang.format(Ui.t(Rez.Strings.up_next_set), [Core.strOf(e["name"]), Core.place(e, si)[0]]);
                 var row = Core.dictOf(Core.arrOf(e["sets"])[si]);
+                var ww = Core.toF(row["w"]);
                 if (Core.isTimed(e)) {
-                    nums = Ui.clock(Core.toI(row["sec"], 0));
+                    // a weighted hold says what to load too (#2195)
+                    nums = Ui.clock(Core.toI(row["sec"], 0)) + (ww != null && ww > 0 ? " · " + Ui.fmtW(ww) + " " + Core.unitOf(s, e) : "");
                 } else if (Core.toF(row["r"]) != null) {
-                    var ww = Core.toF(row["w"]);
                     nums = (ww != null && ww > 0 ? Ui.fmtW(ww) + " " + Core.unitOf(s, e) + " × " : "") + Ui.fmtN(row["r"]) + " " + Ui.t(Rez.Strings.reps);
                 }
                 var sd = Core.sideUp(row);
@@ -786,17 +787,19 @@ class SessionView extends WatchUi.View {
         Ui.inset = 0;
     }
 
-    //! The effort for the set just done: four chips (touch), or the capsule once given.
+    //! The effort for the set just done: a chip for each rating (touch), or the capsule once given.
     (:big)
     function effortRow(dc, y, chipH, kind, chips, capsule) {
         var w = dc.getWidth();
         var xt = Graphics.FONT_XTINY;
         if (chips) {
             var cs = Core.chips(kind);
-            var cw = (Ui.widthFor(dc, y + chipH / 2, chipH) - 6 * 3) / 4;
+            var n = cs.size();
+            var gaps = 6 * (n - 1);
+            var cw = (Ui.widthFor(dc, y + chipH / 2, chipH) - gaps) / n;
             if (cw > 48) { cw = 48; }
-            var x = w / 2 - (cw * 4 + 18) / 2;
-            for (var i = 0; i < 4; i += 1) {
+            var x = w / 2 - (cw * n + gaps) / 2;
+            for (var i = 0; i < n; i += 1) {
                 dc.setColor(Ui.accent(), Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(2);
                 dc.drawRoundedRectangle(x, y, cw, chipH, chipH / 2);
@@ -877,7 +880,8 @@ class SessionView extends WatchUi.View {
         y += Ui.drawLines(dc, y, tl[0], tl[1], Graphics.COLOR_WHITE);
         var row = (e == null || si == null) ? null : Core.dictOf(Core.arrOf(e["sets"])[si]);
         var sd = Core.sideUp(row);
-        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : ""), Ui.teal());
+        var load = row == null ? null : Core.toF(row["w"]);
+        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (load != null && load > 0 ? " · " + Ui.fmtW(load) + " " + Core.unitOf(s, e) : "") + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : ""), Ui.teal());
         y += xh + gap;
         var sb = Ui.subscreen();
         if (sb != null && y < sb[1] + sb[3] + 4) { y = sb[1] + sb[3] + 4; }

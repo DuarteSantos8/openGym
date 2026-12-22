@@ -1,0 +1,133 @@
+// 1.4.8 watch round: rules in the watch apps (Swift, Kotlin, Monkey C) and the Garmin links (Java,
+// Swift) that cannot be compiled or run here. Their source is read, so a later edit that drops one
+// fails here instead of on a wrist. Each app's own unit tests check the behaviour.
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { BUCKETS } from './effort.ts'
+
+// The code alone, comments dropped (they often name what the code no longer does).
+const code = p => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .split('\n').map(l => l.replace(/(^|[^:"])\/\/.*$/, '$1')).join('\n')
+const between = (src, a, b) => {
+  const from = src.indexOf(a)
+  if (from < 0) return ''
+  const to = src.indexOf(b, from + a.length)
+  return src.slice(from, to < 0 ? src.length : to)
+}
+const CORE = '../../ios/App/WatchCore/Sources/WatchCore/'
+const WEAR = '../../android/wear/src/main/java/ch/duartesantos/opengym/wear/'
+const GARMIN = '../../garmin/source/'
+const list = s => s.split(',').map(Number)
+
+describe('Apple Watch: a set ticked on the phone is the one the rest rates (#2090)', () => {
+  const store = code('../../ios/App/Watch/SessionStore.swift')
+  it('moves the chips to it before anything can leave early, with no rating of the set before', () => {
+    expect(store).toMatch(/if let last = ticks\.last \{\s*self\.lastLogged = SetRef\(entry: last\.entryIdx, set: last\.setIdx\)\s*self\.lastSide = last\.side\s*self\.lastRated = nil\s*\}/)
+  })
+  it('as Wear OS does', () => {
+    expect(between(code(WEAR + 'WearStore.kt'), 'private fun followPhoneTick', 'if (fix.value')).toMatch(/lastLogged\.value = SetRef\(t\.entryIdx, t\.setIdx\)\s*lastSide = t\.side\s*lastRated\.value = null/)
+  })
+})
+
+describe('a logged set\'s rating shows when you step back to it (#1603)', () => {
+  it('both watches read rpe and rir on a set and on a side', () => {
+    const swift = code(CORE + 'Model.swift'), kt = code(WEAR + 'Model.kt')
+    for (const [src, side, set] of [[swift, 'struct SideRow', 'struct SetRow'], [kt, 'data class SideRow', 'data class SetRow']]) {
+      for (const from of [side, set]) for (const k of ['rpe', 'rir']) expect(between(src, from, '\n}')).toMatch(new RegExp(`va[rl] ${k}: Double\\? = null?`.replace('null?', '(nil|null)')))
+    }
+  })
+  it('the fix opens on the rating logged, and sends one only when another is picked', () => {
+    const store = code('../../ios/App/Watch/SessionStore.swift')
+    expect(between(store, 'private func loadFix()', '\n    }')).toMatch(/fixRated = row\.rating\(effortKind, side: fixSide\)/)
+    expect(between(store, 'func saveFix()', '\n    }')).toMatch(/fixEffort\.map \{ Effort\.Rating/)
+    expect(code('../../ios/App/Watch/SetPage.swift')).toMatch(/let v = store\.fixEffort \?\? store\.fixRated/)
+    const wear = code(WEAR + 'WearStore.kt')
+    expect(between(wear, 'private fun loadFix', '\n    }')).toMatch(/rated = row\.rating\(_state\.value\.settings\.effort, side\)/)
+    expect(between(wear, 'fun saveFix()', '\n    }')).toMatch(/f\.effort != null\) EffortRating\(kind, f\.effort\)/)
+    expect(code(WEAR + 'ui/Screens.kt')).toMatch(/val v = fix\?\.effort \?: fix\?\.rated/)
+  })
+})
+
+describe('Apple Watch: the exercise-done panel (#1639)', () => {
+  const panel = between(code('../../ios/App/Watch/SetPage.swift'), 'struct ExerciseDonePanel', '\nstruct ')
+  it('says so in the body size, white, and centres Overview between the arrows', () => {
+    expect(panel).toMatch(/"All sets done"\)\)\s*\.font\(\.system\(\.body[^\n]*\n\s*\.foregroundStyle\(dimmed \? Theme\.label2 : Color\.white\)/)
+    expect(panel).toMatch(/Text\("Overview"\)[^\n]*\n\s*\.buttonStyle\(RowButtonStyle\(alignment: \.center\)\)/)
+  })
+  it('a list\'s rows keep their leading edge', () => {
+    expect(code('../../ios/App/Watch/Theme.swift')).toMatch(/var alignment: Alignment = \.leading/)
+  })
+})
+
+describe('a weighted hold shows its load (#2195)', () => {
+  it('while it runs, the load that will be logged', () => {
+    expect(between(code('../../ios/App/Watch/RestHold.swift'), 'struct HoldView', '\n}')).toMatch(/Text\("Hold"\) \+ Text\(verbatim: store\.holdLoad/)
+    expect(code('../../ios/App/Watch/SessionStore.swift')).toMatch(/var holdLoad: String\? \{[^}]*\(e\.sets\[si\]\.w \?\? 0\) > 0[^}]*\}\s*return loadText\(weight, e, w\)/)
+    expect(between(code(WEAR + 'ui/Screens.kt'), 'fun HoldView', '\n}')).toMatch(/R\.string\.hold\), WearStore\.holdLoad\(\)/)
+    expect(between(code(GARMIN + 'Views.mc').split('(:big)\n    function hold(dc)')[1], '{', 'doneBox')).toMatch(/Rez\.Strings\.hold\) \+ \(load != null && load > 0/)
+  })
+  it('in Up next, after its seconds', () => {
+    expect(between(code('../../ios/App/Watch/SessionStore.swift'), 'var nextSetNumbers', '\n    }')).toMatch(/if e\.isTimed \{[\s\S]*?holdText\(sec, weight, e, w\)/)
+    expect(code(GARMIN + 'Views.mc')).toMatch(/if \(Core\.isTimed\(e\)\) \{\s*nums = Ui\.clock\([^\n]*Ui\.fmtW\(ww\)/)
+  })
+})
+
+describe('the Garmin link', () => {
+  const java = code('../../android/app/src/ciq/java/ch/duartesantos/opengym/GarminLink.java')
+  const swift = code('../../ios/App/App/GarminLink.swift')
+  it('one "not installed" does not block sending for good (#2144)', () => {
+    expect(java).toMatch(/if \(!GarminUse\.sendsTo\(connected\(id\), has, took\.contains\(id\), wid, tried\.get\(id\)\)\) continue;/)
+    expect(java).toMatch(/trustsNotInstalled\(connected\([^\n]*spoke\.contains/)
+    expect(swift).toMatch(/where GarminLink\.sendsTo\(connected: connected\(d\), installed: installed\[d\.uuid\]/)
+    expect(swift).toMatch(/return installed != false \|\| took \|\| \(wid != nil && wid != tried\)/)
+    for (const p of ['../../android/app/src/gms/java/ch/duartesantos/opengym/WatchBridgePlugin.java', '../../ios/App/App/WatchBridgePlugin.swift']) expect(code(p)).toMatch(/"garminTry"/)
+  })
+  it('iPhone: a snapshot lost on the way goes once more, while it is the latest (#2167)', () => {
+    expect(swift).toMatch(/first && \[1, 2, 5, 8, 9\]\.contains\(result\)/)
+    expect(swift).toMatch(/sendsAgain\(code, first: first\)[\s\S]*?self\.snapshotNo == no[\s\S]*?self\.sendTo\(d, snap, first: false\)/)
+  })
+})
+
+describe('Wear OS: the rest\'s taps are marked as an alarm (#2122)', () => {
+  const src = code(WEAR + 'Haptics.kt')
+  it('the end, the ten-second nudge and the last three seconds', () => {
+    for (const fn of ['restOver', 'restSoon', 'restCount']) expect(between(src, `fun ${fn}(`, '\n    fun '), fn).toMatch(/[^.]alarm\(ctx, VibrationEffect/)
+    expect(src).toMatch(/SDK_INT >= 33\) Api33\.alarm\(v, effect\)/)
+    expect(src).toMatch(/setUsage\(AudioAttributes\.USAGE_ALARM\)/)
+  })
+  it('VibrationAttributes stays out of the class an older watch loads (as #1168)', () => {
+    expect(src.replace(between(src, 'private object Api33', '\n    }'), '')).not.toMatch(/VibrationAttributes\./)
+  })
+})
+
+describe('no RIR question after a timed set (#1582)', () => {
+  it('Apple Watch and Wear OS: one rule, on the rest, the done panel and the set being fixed', () => {
+    expect(code(CORE + 'RestMath.swift')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)
+    expect(code('../../ios/App/Watch/SessionStore.swift')).toMatch(/var canRateLast: Bool \{ Effort\.canRate\(state, lastLogged\) \}/)
+    expect(code('../../ios/App/Watch/SetPage.swift')).toMatch(/Effort\.rates\(kind, entry, row\) \{ fixEffort\(kind\) \}/)
+    expect(code(WEAR + 'WatchLogic.kt')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)
+    expect(code(WEAR + 'ui/Screens.kt')).toMatch(/fixing && Effort\.rates\(it, e, row\)/)
+  })
+  it('Garmin too', () => {
+    expect(code(GARMIN + 'Actions.mc')).toMatch(/&& !\(Core\.isTimed\(e\) && !Core\.same\(st\["effort"\], "rpe"\)\)/)
+  })
+})
+
+describe('the watches\' effort chips are the phone\'s steps (#1864)', () => {
+  const apps = {
+    'Apple Watch': [code(CORE + 'RestMath.swift'), /kind == "rpe" \? \[([\d, ]+)\] : \[([\d, ]+)\]/],
+    'Wear OS': [code(WEAR + 'WatchLogic.kt'), /if \(kind == "rpe"\) listOf\(([\d., ]+)\) else listOf\(([\d., ]+)\)/],
+    Garmin: [code(GARMIN + 'Core.mc'), /same\(kind, "rpe"\) \? \[([\d, ]+)\] : \[([\d, ]+)\]/],
+  }
+  for (const [name, [src, re]] of Object.entries(apps)) {
+    it(`${name}: 0 to ${BUCKETS}+ reps left, and RPE as its mirror`, () => {
+      const [, rpe, rir] = src.match(re)
+      expect(list(rir)).toEqual([...Array(BUCKETS + 1).keys()])
+      expect(list(rpe)).toEqual(list(rir).map(v => 10 - v))
+      expect(src).toContain(`"${BUCKETS}+"`)
+      expect(src).not.toContain('"3+"')
+    })
+  }
+})

@@ -126,7 +126,7 @@ export interface WatchStore {
 
 /* ---------- the snapshot, phone → watch ---------- */
 
-export interface WatchSideRow { w: number | null; r: number | null; done: boolean }
+export interface WatchSideRow { w: number | null; r: number | null; done: boolean; rpe?: number; rir?: number }
 export interface WatchBest { w?: number | null; r?: number | null; sec?: number | null }
 
 /** One set as the watch shows it. */
@@ -145,6 +145,9 @@ export interface WatchSet {
   m?: number
   /** The rest after this set when it is not the exercise's. */
   rest?: number
+  /** How hard it was, on a done set that was rated (1.4.8). */
+  rpe?: number
+  rir?: number
 }
 
 /** One exercise as the watch shows it. */
@@ -392,6 +395,8 @@ export interface WatchLinkStatus {
   activated?: boolean
   supported?: boolean
   garmin?: boolean
+  /** A Garmin is there, and only Garmin Connect says openGym is not on it (#2144): worth a try. */
+  garminTry?: boolean
   wear?: { supported?: boolean; paired?: boolean; installed?: boolean; reachable?: boolean; watches?: unknown[]; [key: string]: unknown } | null
   watches?: unknown[]
   [key: string]: unknown

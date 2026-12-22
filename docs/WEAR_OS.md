@@ -39,7 +39,7 @@ versions by @cubetes): one design on every wrist. The rules live in `WatchLogic.
     keypad (62.25 kg). ‹ › open a logged set to fix it: the same `setDone` again with a later `at`
     and no `hr`, so the phone keeps the set's heart rate. A long press on Done skips the set.
   - Rest (on the set page): the time big, a draining bar, Up next with what to load, effort chips
-    (RIR 0/1/2/3+ or RPE 10/9/8/≤7, as the phone logs), −15 s / Skip / +15 s, which ignore taps for
+    (RIR 0/1/2/3/4+ or RPE 10/9/8/7/≤6, as the phone logs), −15 s / Skip / +15 s, which ignore taps for
     a second after Done. ‹ opens the set just done to fix it while the rest runs on.
   - Hold: the seconds left big, a teal bar whose last 5 s turn orange, a tick for each of the last
     three, Stop. Finish mid-hold logs the seconds held. "Timed holds start by themselves" on the

@@ -24,7 +24,7 @@
 // Pure: lib/watch-sync.js makes it with every snapshot when the watch link says a Garmin is there
 // (status `garmin`), and the native bridge (the Connect IQ Mobile SDK on the phone: GarminLink in
 // android/app/src/ciq and ios/App/App) sends it as a Connect IQ dictionary.
-import type { GarminActiveIn, GarminEntry, GarminEntryIn, GarminLook, GarminSnapshot, LeanRow, ReadySession, WatchSnapshot, WatchSnapshotSettings } from '../types/watch.ts'
+import type { GarminActiveIn, GarminEntry, GarminEntryIn, GarminLook, GarminSnapshot, LeanRow, ReadySession, WatchSet, WatchSnapshot, WatchSnapshotSettings } from '../types/watch.ts'
 
 export const GARMIN_SNAPSHOT_VERSION = 1
 // Connect IQ hands a message to the app as one object in its memory; older watches give a watch
@@ -154,12 +154,18 @@ const slim = <T extends object>(e: T, ...keys: string[]): T => { const o = { ...
 // (the bridges leave nulls out anyway; counted here they cost a long routine its exercises).
 const leanRow = (row: object | null | undefined): LeanRow => Object.fromEntries(Object.entries(row || {}).filter(([, v]) => v != null && v !== false))
 const nameOnly = (r: { routineIds?: string[]; name?: string }): ReadySession => ({ routineIds: r.routineIds || [], name: r.name || '', entries: [] })
+// A set without its rating (#1603): the Garmin app has no place for it, so it would only cost bytes.
+const unrated = (row: Partial<WatchSet>): Partial<WatchSet> => {
+  const out = slim(row, 'rpe', 'rir')
+  if (out.sides) out.sides = { L: slim(out.sides.L, 'rpe', 'rir'), R: slim(out.sides.R, 'rpe', 'rir') }
+  return out
+}
 // A running workout's exercise as the watch reads it: the same lean rows (a set not done and not a
 // warm-up goes without `done: false`, `warmup: false`, `sec: null`), and the exercise without its
 // nulls and noes, without `mode` when it is reps and without `step` when it is the watch's own
 // default (2.5 kg, 5 lb: Core.stepOf). Half the bytes: a six-exercise circuit fits (#1471).
 const leanEntry = (e: GarminEntryIn, unit: string): GarminEntry => {
-  const out: GarminEntry = { ...(leanRow(e) as Omit<GarminEntry, 'sets'>), sets: (e.sets || []).map(r => (r && typeof r === 'object' && !Array.isArray(r) ? leanRow(r) : r)) }
+  const out: GarminEntry = { ...(leanRow(e) as Omit<GarminEntry, 'sets'>), sets: (e.sets || []).map(r => (r && typeof r === 'object' && !Array.isArray(r) ? leanRow(unrated(r)) : r)) }
   if (out.mode === 'reps') delete out.mode
   if (out.step === ((e.unit || unit) === 'lb' ? 5 : 2.5)) delete out.step
   return out

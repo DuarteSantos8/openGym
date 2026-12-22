@@ -114,7 +114,7 @@ struct SetPanel: View {
                 } else {
                     numbers(entry, row: row, unit: unit).frame(maxHeight: .infinity)
                 }
-                if fixing, !row.warmup, !entry.isCardio, let kind = store.effortKind { fixEffort(kind) }
+                if fixing, let kind = store.effortKind, Effort.rates(kind, entry, row) { fixEffort(kind) }
                 if lastLine, !fixing, !row.warmup, store.show.showLast, let last = entry.last, !last.isEmpty {
                     Text("Last time: \(last)")
                         .font(.system(size: 12, design: .rounded))
@@ -203,17 +203,13 @@ struct SetPanel: View {
         }
     }
 
-    /// The effort on a set being fixed: a tap goes through the quick ratings and back to as it was.
+    /// The effort on a set being fixed: the one logged (#1603), and a tap goes
+    /// through the quick ratings and back to it.
     private func fixEffort(_ kind: String) -> some View {
-        let v = store.fixEffort
+        let v = store.fixEffort ?? store.fixRated
         let color = v.map { Effort.color(kind, $0) } ?? Theme.label2
         return Button {
-            let chips = Effort.chips(kind)
-            if let cur = v, let i = chips.firstIndex(of: cur) {
-                store.fixEffort = i + 1 < chips.count ? chips[i + 1] : nil
-            } else {
-                store.fixEffort = chips.first
-            }
+            store.fixEffort = Effort.next(kind, picked: store.fixEffort, logged: store.fixRated)
             WKInterfaceDevice.current().play(.click)
         } label: {
             Text(verbatim: "\(Effort.name(kind)) \(v.map { Effort.chipLabel(kind, $0) } ?? "–")")
@@ -494,10 +490,15 @@ struct ArrowButton: View {
 struct ExerciseDonePanel: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.accent) private var accent
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
 
     var body: some View {
         let left = store.entry?.sets.contains { !$0.done } ?? false
+        // In the middle of the page, its line in the body size and white: it was small and grey, and hard
+        // to read mid-workout (#1639).
         VStack(spacing: 6) {
+            Spacer(minLength: 0)
             if let e = store.entry {
                 Text(verbatim: e.name)
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
@@ -511,19 +512,22 @@ struct ExerciseDonePanel: View {
                 .foregroundStyle(left ? Theme.label2 : accent)
                 .accessibilityHidden(true)
             Text(left ? LocalizedStringKey("A skipped set is still waiting.") : LocalizedStringKey("All sets done"))
-                .font(.footnote)
-                .foregroundStyle(Theme.label2)
+                .font(.system(.body, design: .rounded).weight(.medium))
+                .foregroundStyle(dimmed ? Theme.label2 : Color.white)
                 .multilineTextAlignment(.center)
+                .lineLimit(3)
                 .minimumScaleFactor(0.7)
             Spacer(minLength: 2)
             HStack(spacing: 4) {
                 ArrowButton(left: true, enabled: store.canStep(-1)) { store.step(-1) }
                 Button { store.tab = .overview } label: { Text("Overview").lineLimit(1).minimumScaleFactor(0.6) }
-                    .buttonStyle(RowButtonStyle())
+                    .buttonStyle(RowButtonStyle(alignment: .center))
                 ArrowButton(left: false, enabled: store.canStep(1)) { store.step(1) }
             }
         }
         .padding(.horizontal, 2)
+        .padding(.bottom, 4) // clear of the page dots
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

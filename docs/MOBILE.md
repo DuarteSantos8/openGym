@@ -156,6 +156,12 @@ Where the phone keeps things, in case you ever need them by hand:
   stops accepting copies (the permission revoked, the folder deleted), they go to
   `Documents/openGym` again and Settings says so until you choose the folder again or tap
   **Use default folder**.
+  On the iPhone the app's Documents are not shown in Files (the app's private files live there
+  too), so the same **Backup folder** row is how the copies get out: it takes any folder in Files,
+  in iCloud Drive, On My iPhone or another app (`BackupFolderPlugin.swift`, a security-scoped
+  bookmark). A folder that is deleted or no longer allowed counts as lost, as above. One that is
+  only out of reach (offline, no room, no answer within 30 seconds) stays chosen: that copy is
+  kept inside the app, Settings says so, and the next backup tries the folder again.
 
 ### Photos and videos of your own exercises
 
@@ -244,6 +250,25 @@ that.
   Since v1.4.5 each set of a strength session is an `ExerciseSegment` too (its move from
   `src/lib/health-segments.js`, else weightlifting, with its reps, ending at the set's tick); a
   segment Health Connect refuses leaves the session without segments rather than unwritten.
+  Since v1.4.8 (#1370) a workout with a heart rate gets a `HeartRateRecord` of its own
+  (`<session id>-hr`, over the session's start and end) and every workout a
+  `TotalCaloriesBurnedRecord` (`<session id>-total-kcal`, the active estimate plus 1 kcal per kg and
+  hour; a Wear OS watch's own total where there is one). openGym keeps averages, not the watch's
+  readings, so the samples are averages: one in the middle of each set and each rest, or, with only
+  the session's average, that one four times over the workout (`lib/heart-rate.js`
+  `workoutHrSamples`). Not for a workout of more than a day. openGym's own heart rate is skipped
+  when reading back.
+- **Samsung Health** (measured by @loaspra and @NGroens in #1370, Samsung Health 7.1.4) takes a
+  workout only with heart-rate samples inside it from the same app, counts only total calories, and
+  skips a session that has segments. So the card has "Send sets as segments" (`segments` in
+  `opengym-health.json`, on unless switched off): off writes every workout again without them.
+- **Optional writes.** `WRITE_ACTIVE_CALORIES_BURNED`, `WRITE_TOTAL_CALORIES_BURNED` and
+  `WRITE_HEART_RATE` are in the first dialog and may be refused; the workouts are then written
+  without. Who turned writing on before v1.4.8 is asked for the last two once, when a workout has a
+  heart rate (`hrAsked`, set before the dialog opens). Granting or taking one back in Health Connect
+  later writes the workouts again. Deleting a workout deletes its heart rate; if the permission is
+  gone by then, the removal is tried again until it is back. A build whose manifest leaves one out
+  never asks for it (the Play listing's Health apps declaration has to name both).
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT` and, since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition
@@ -370,7 +395,8 @@ Settings → Workout → **Animation quality**, in the store apps only (the web 
 server show nothing new): **Auto** (360 px on a phone, 720 px on a tablet), **Still only** (no
 animation, just the still), **Built in** (the files inside the app), or 240, 360, 480, 720 or
 1080 px. Plus **Download over Wi-Fi only** (on by default) and, per pack on the device, its size
-and **Delete**.
+and **Delete**. Packs the current choice does not show (an earlier size, the other figure) say
+**Not in use**, and with more than one of them a row deletes them together.
 
 - **Licence first.** The animations are licensed from Gym visual. The repository, the web build
   and every self-hosted server only ever have the 180 px files. Anything larger reaches people
@@ -395,12 +421,18 @@ and **Delete**.
 - **Downloads.** Choosing a quality whose pack is not there starts its download for the figure
   shown, and the built-in animations show meanwhile; switching the figure (Look & Home → Exercise
   drawings) fetches the other figure's pack of that quality. Auto does the same, over Wi-Fi.
+- **Asked first, in both stores.** At the first start on an unmetered network with the pack's size
+  plus 1 GB free (the plugins' `network()`), a one-time sheet offers the quality Auto picks, with
+  its size and Later; a pick in Settings is a yes too (`lib/anim-packs.js` offerFor,
+  needsConsent). Until 1.4.8 the iPhone downloaded it unasked: a pack it already has stays, but
+  another one is asked for. Deleting the pack in use also means it is not fetched again until
+  someone picks a quality. The app never removes a pack by itself.
 - **This device only.** The choice is kept in the WebView's localStorage (`gym_anim_v1`), never in
   the synced profile: packs are downloaded per device, and a phone and an iPad want different
   sizes. Switching quality or figure never writes the profile; `src/lib/anim-data-safety.test.js`
   holds that, and that every exercise a profile refers to keeps a picture at every quality.
 - **iOS:** `AnimationPacksPlugin.swift` (`AssetPackManager`: status, download with progress,
-  remove, the folder of a pack's files). Before iOS 26 it answers "unavailable" and the setting
+  remove, the folder of a pack's files, `network()`). Before iOS 26 it answers "unavailable" and the setting
   offers only Still only and Built in. Apple-hosted packs need the downloader extension
   `ios/App/AnimationPacksDownloader` (a `StoreDownloaderExtension`), added and embedded by
   `ios/ci/add-asset-downloader.rb` (run once and commit the project; CI runs it until then), the
@@ -410,10 +442,7 @@ and **Delete**.
 - **Android:** in the `play` flavour the same interface goes through Play Asset Delivery (status,
   download with progress, Wi-Fi only with Play's own prompt for mobile data, remove) for the packs
   its `assets/anim-packs.json` lists, and serves their files to the page at
-  `https://localhost/_opengym_pack/<packId>/<drawing>.webp`, never a file path. Nothing downloads
-  unasked there: at the first start on an unmetered network with the pack's size plus 1 GB free
-  (the plugin's `network()`), a one-time sheet offers the quality Auto picks, with Later; a pick in
-  Settings is a yes too (`lib/anim-packs.js` offerFor, needsConsent). The pack modules
+  `https://localhost/_opengym_pack/<packId>/<drawing>.webp`, never a file path. The pack modules
   are generated on the release machine by `scripts/android/make-asset-packs.mjs` and never
   committed. The `sideload` flavour (the APKs) answers "unavailable" and only ever has its
   built-in animations: 180 px in the Standard APK, 240 px in Plus, 360 px in HD. Each APK's updater

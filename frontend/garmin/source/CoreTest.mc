@@ -313,8 +313,10 @@ module CoreTest {
         Test.assert(!ev.hasKey("rpe"));
         // the tick the phone has not confirmed yet is still one set, not two and not none
         Test.assertEqual(Core.progress(s)[0], 2);
-        Test.assertEqual(Core.chipLabel("rir", 3), "3+");
-        Test.assertEqual(Core.chipLabel("rpe", 7), "<8");
+        Test.assertEqual(Core.chipLabel("rir", 3), "3");
+        Test.assertEqual(Core.chipLabel("rir", 4), "4+");
+        Test.assertEqual(Core.chipLabel("rpe", 7), "7");
+        Test.assertEqual(Core.chipLabel("rpe", 6), "<7");
         Test.assertEqual(Core.chips("rpe")[0], 10);
         return true;
     }
@@ -1249,6 +1251,27 @@ module CoreTest {
     }
 
     /* ---------- 1.4.6: no crash, the lean snapshot, waiting for the phone, a hold's own set ---------- */
+
+    //! After a hold no RIR is asked for (#1582), an RPE is.
+    (:test, :big)
+    function effortAfterAHold(logger as Test.Logger) as Boolean {
+        var keep = G.state;
+        var last = G.last;
+        G.state = Core.emptyState();
+        var sn = coreSnap();
+        sn["settings"]["effort"] = "rir";
+        sn["active"]["entries"][0]["mode"] = "time";
+        Core.applySnapshot(G.state, sn);
+        G.last = [sn["active"]["entries"][0]["id"], 1, null];
+        var rir = Actions.canRate();
+        G.state["set"]["effort"] = "rpe";
+        var rpe = Actions.canRate();
+        G.state = keep;
+        G.last = last;
+        Test.assert(!rir);
+        Test.assert(rpe);
+        return true;
+    }
 
     //! The effort for the set just done (#1294): the phone took a set out of that exercise since
     //! (or the window holds another of the same exercise with fewer sets): no effort offered, and

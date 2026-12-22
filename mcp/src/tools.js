@@ -331,6 +331,8 @@ export const getRoutine = {
           // Each pyramid set's own planned weight (#445), 0 meaning it starts from that set last time.
           pyramid_weight: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length && Array.isArray(cfg.pyramidWeight) && cfg.pyramidWeight.length ? cfg.pyramidWeight : undefined,
           sec: mode === 'time' ? (cfg.sec || 0) : undefined,
+          // The bottom of a hold's time range (policy timeDouble); `sec` is the top.
+          sec_min: mode === 'time' && cfg.secMin != null ? cfg.secMin : undefined,
           min: mode === 'cardio' ? (cfg.min || 0) : undefined,
           minutes: mode === 'cardio' ? (cfg.min || 0) : undefined,
           // The editor treats an unset/zero speed as its 8 km/h default. Report that effective target
@@ -839,9 +841,10 @@ function sourceOf(S, cfg, plan, field, routine) {
     const fromLast = startsFromLast(S) && routine?.excludeFromProgression !== true
     return fromLast && lastEntryFor(S, cfg.id, routine && routine.id) ? 'last_session' : 'routine_plan'
   }
-  // A first session decides nothing, unless it carries per-set rows (steady, triple, ladder):
+  // A first session decides nothing, unless it carries per-set rows (steady, triple, ladder)
+  // or opens a hold at the bottom of its time range (timeDouble):
   // applyPrescription writes those, so the reps are the policy's.
-  const decided = (plan.kind !== 'first' || Array.isArray(plan.rowReps)) && plan[field] != null
+  const decided = (plan.kind !== 'first' || Array.isArray(plan.rowReps) || plan.sec != null) && plan[field] != null
   // A policy that settles on the routine's own reps or hold — a restart after the plan was
   // edited, a bodyweight hold at the plan's count — is the plan speaking, not an override.
   if (decided) return field !== 'weight' && plan[field] === cfg[field] ? 'routine_plan' : 'progression'
@@ -912,6 +915,7 @@ export const previewSession = {
             sets: cfg.sets || 1,
             reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
             sec: mode === 'time' ? (cfg.sec || 0) : undefined,
+            sec_min: mode === 'time' && cfg.secMin != null ? cfg.secMin : undefined,
             min: mode === 'cardio' ? (cfg.min || 0) : undefined,
             distance_m: mode === 'distance' ? (cfg.m || 20) : undefined,
             weight: cfg.weight != null ? cfg.weight : undefined,

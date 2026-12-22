@@ -6,7 +6,7 @@ import WatchKit
  * nothing else competes with it:
  *
  *   rest   the time left in the accent, a bar draining under it, −15, Skip and +15 as outlined
- *          capsules, the effort of the set just done as four chips, then what is up next (and what
+ *          capsules, the effort of the set just done as five chips, then what is up next (and what
  *          to load); ‹ opens the set just done to fix it while the rest runs on
  *   hold   the seconds left, a bar in the hold's teal (orange for the last five), and Stop
  *
@@ -111,7 +111,7 @@ struct RestView: View {
                 // Always On hides the chips but keeps their place, so the screen is the same one
                 if store.canRateLast {
                     EffortChips(label: roomy, tall: roomy).opacity(dimmed ? 0 : 1).allowsHitTesting(!dimmed)
-                        // In from the edges like the ±15 row: on a 42 mm Series 12 the 0 and 3+ chips ran
+                        // In from the edges like the ±15 row: on a 42 mm Series 12 the first and last chips ran
                         // under the display's rounded edge (fine in a screenshot, cut on the wrist).
                         .padding(.horizontal, 4)
                 }
@@ -278,7 +278,7 @@ struct OutlineCapsule: ButtonStyle {
     }
 }
 
-/// "RIR · Bench Press, set 2" and four round chips outlined in their effort colour; once rated,
+/// "RIR · Bench Press, set 2" and five round chips outlined in their effort colour; once rated,
 /// the rating in a small capsule that opens the chips again.
 struct EffortChips: View {
     @EnvironmentObject var store: SessionStore
@@ -331,7 +331,7 @@ struct EffortChips: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.leading, 4)
                 }
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
                     ForEach(Effort.chips(kind), id: \.self) { v in
                         Button {
                             store.rateLast(v)
@@ -340,6 +340,8 @@ struct EffortChips: View {
                             Text(verbatim: Effort.chipLabel(kind, v))
                                 .font(.system(.body, design: .rounded).weight(.bold).monospacedDigit())
                                 .foregroundStyle(.white)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6) // five on a 40 mm leave each about 26 pt
                                 .frame(maxWidth: .infinity, minHeight: tall ? 38 : 34, maxHeight: tall ? 38 : 34)
                                 .overlay(Capsule().strokeBorder(Effort.color(kind, v), lineWidth: 1.5))
                                 .contentShape(Capsule())
@@ -419,7 +421,10 @@ struct HoldView: View {
                     .frame(height: 5)
                     .padding(.horizontal, 8)
             }
-            Text("Hold").font(.system(.caption2, design: .rounded)).foregroundStyle(Theme.label2)
+            // A weighted hold says what is on it while it runs (#2195).
+            (Text("Hold") + Text(verbatim: store.holdLoad.map { " · \($0)" } ?? ""))
+                .font(.system(.caption2, design: .rounded)).foregroundStyle(Theme.label2)
+                .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             Button { store.endHold(early: true) } label: {
                 Label { Text("Stop") } icon: { Image(systemName: "stop.fill") }

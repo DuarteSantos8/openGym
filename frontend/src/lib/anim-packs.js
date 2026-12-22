@@ -11,6 +11,7 @@
 //                                              { packId, fraction }; rejects with a code:
 //                                              'needs-wifi', 'unavailable', 'cancelled', 'failed'
 //   remove({ packId })
+//   network()                                → { unmetered, freeBytes? }  for the offer (offerFor)
 //   localPath({ packId, probe })             → { base } (older native sides: { path })
 //
 // A pack's files are read from `base` + '/<drawing>.webp'. On iOS that is opengym-pack://<packId>,
@@ -39,8 +40,8 @@ export const probeFor = id => packDrawingId(EXIDX[PROBE_EX], id.endsWith('-femal
 export function readPrefs(storage = globalThis.localStorage) {
   let v = null
   try { v = JSON.parse(storage?.getItem(PREFS_KEY) || 'null') } catch { /* unreadable: the defaults */ }
-  // `offer`: the answer to the one-time "sharper animations?" sheet on Google Play (offerFor):
-  // 'accepted', 'later', or null while it was never asked.
+  // `offer`: the answer to the one-time "sharper animations?" sheet (offerFor): 'accepted',
+  // 'later' (also after deleting the pack in use, see removeByHand), or null while never asked.
   const offer = v?.offer === 'accepted' || v?.offer === 'later' ? v.offer : null
   return { choice: readChoice(v?.choice ?? DEFAULT_CHOICE), wifiOnly: v?.wifiOnly !== false, offer }
 }
@@ -176,6 +177,27 @@ export function download(id) {
   return run
 }
 
+/**
+ * The Delete button. Deleting the pack that is in use also means "do not fetch it again": without
+ * that the next start would, hundreds of MB of it. A pick in Settings is a yes again.
+ */
+export function removeByHand(id, figure, device = deviceInfo()) {
+  if (id === targetPack(state.prefs.choice, figure, device)) writePrefs({ offer: 'later' })
+  return remove(id)
+}
+
+/**
+ * The packs on this device that nothing shows with the current choice and figure: another size, or
+ * the other figure. None while the wanted pack is still on its way, since a smaller one stands in
+ * for it (clipSources). The figure's 240 px pack is not counted: the watch takes its animations
+ * from it (lib/watch-sync.ts). Only ever a list for Settings to offer; nothing here removes one.
+ */
+export function unusedPacks(figure, device = deviceInfo(), s = state) {
+  const target = targetPack(s.prefs.choice, figure, device, s)
+  if (target && s.packs[target]?.state !== 'ready') return []
+  return Object.entries(s.packs).filter(([id, p]) => p.state === 'ready' && id !== target && id !== packId(240, figure)).map(([id]) => id)
+}
+
 export async function remove(id) {
   const p = await packsPlugin()
   if (!p) return false
@@ -191,9 +213,12 @@ export async function remove(id) {
  */
 export function ensureWanted(figure, device = deviceInfo()) {
   if (!state.available) return null
-  // Google Play asks first (offerFor): hundreds of MB nobody agreed to are not a nice surprise.
-  // A pack already here (downloaded before the offer existed) counts as a yes.
-  if (needsConsent(state) && state.prefs.offer !== 'accepted' && !Object.values(state.packs).some(p => p.state === 'ready')) return null
+  // Both stores ask first (offerFor): hundreds of MB nobody agreed to are not a nice surprise.
+  // On Google Play a pack already here (picked before the offer existed) counts as a yes, until a
+  // Later. On the iPhone it does not: until 1.4.8 packs came unasked there. That pack stays, and
+  // one more (the other figure's, say) is asked for.
+  const agreed = state.prefs.offer === 'accepted' || (!state.prefs.offer && !!state.offered && Object.values(state.packs).some(p => p.state === 'ready'))
+  if (needsConsent(state) && !agreed) return null
   const id = targetPack(state.prefs.choice, figure, device)
   if (!id) return null
   const st = state.packs[id]?.state
@@ -201,22 +226,21 @@ export function ensureWanted(figure, device = deviceInfo()) {
   return download(id)
 }
 
-/* ---------------------------------------------------------------- the offer (Google Play) */
+/* ---------------------------------------------------------------- the offer (both stores) */
 //
-// iOS has the system fetch Apple-hosted packs as it sees fit, so it downloads what the choice
-// wants on its own, as it always did. A Google Play build names its packs (`offered`) and asks
-// once instead: at the first start on Wi-Fi with room to spare, a sheet offers the quality Auto
-// picks for this screen, with its size, and Later. Settings → Workout → Animation quality is
+// The app asks once: at the first start on Wi-Fi with room to spare, a sheet offers the quality
+// Auto picks for this screen, with its size, and Later. The iPhone downloaded it unasked until
+// 1.4.8, and people wondered why the app took 1 GB (#2203). Settings → Workout → Animation quality is
 // always there afterwards. The sideloaded and F-Droid APKs have no packs, so never ask.
 
 /** Whether downloads on this build wait for a yes. */
-export const needsConsent = (s = state) => !!(s.available && s.offered)
+export const needsConsent = (s = state) => !!s.available
 
 // Spare room the pack must leave on the phone, on top of itself.
 export const SPARE_BYTES = 1024 * MB
 
 /**
- * The pack to offer now, or null: a Play build that has not asked yet, with the person still on
+ * The pack to offer now, or null: a store build that has not asked yet, with the person still on
  * Auto or a quality (not Still or Built in), the pack not here yet, on a network that is not
  * metered (`net.unmetered`, from the phone) and with room for it and SPARE_BYTES more
  * (`net.freeBytes`, when the phone says).

@@ -36,6 +36,13 @@ final class GarminLink: NSObject {
     private var devices: [IQDevice] = []
     private var installed: [UUID: Bool] = [:]
     private var registered: Set<UUID> = []
+    /// Watches whose openGym talked to us, and ones a message got through to, since the app started; and
+    /// the workout a "not installed" one was last tried for (sendsTo, #2144).
+    private var spoke: Set<UUID> = []
+    private var took: Set<UUID> = []
+    private var tried: [UUID: String] = [:]
+    /// Counts the page's snapshots: one lost on the way goes again only while it is the latest.
+    private var snapshotNo = 0
     private var lastSnapshot: [String: Any]?
     /// Garmin Connect Mobile said it is missing (needsToInstallConnectMobile): Settings → Garmin says so.
     private var noConnect = false
@@ -84,6 +91,8 @@ final class GarminLink: NSObject {
         startSDK()
         noConnect = false
         let picked = (ConnectIQ.sharedInstance()?.parseDeviceSelectionResponse(from: url) as? [IQDevice]) ?? []
+        // What was learned about the watches starts over: the app may be gone from one.
+        spoke = []; took = []; tried = [:]
         // Always the latest list only (Garmin's guide): the ones not picked again are let go of.
         saveDevices(picked)
         use(picked)
@@ -121,6 +130,32 @@ final class GarminLink: NSObject {
         #endif
     }
 
+    /// A watch that is there, "not installed" by Garmin's word only: the page makes its snapshot all the same, for the try (#2144).
+    func anyToTry() -> Bool {
+        #if canImport(ConnectIQ)
+        return devices.contains { connected($0) && installed[$0.uuid] == false }
+        #else
+        return false
+        #endif
+    }
+
+    /// Whether a snapshot goes to this watch: always unless it is said to be without openGym, which is
+    /// wrong for some (#2144). Such a one gets a try once per workout, and all that follow once a
+    /// message got through (GarminUse.sendsTo on Android).
+    static func sendsTo(connected: Bool, installed: Bool?, took: Bool, wid: String?, tried: String?) -> Bool {
+        guard connected else { return false }
+        return installed != false || took || (wid != nil && wid != tried)
+    }
+
+    /// Whether a snapshot that did not get through goes once more by itself, by the SDK's
+    /// IQSendMessageResult (IQConstants.h): lost on the way (1 unknown, 2 internal, 5 busy, 8 timeout,
+    /// 9 out of retries), and only the first time. Not to a watch that is away (it gets the latest
+    /// when it connects) or without the app, nor one the watch will never take
+    /// (GarminUse.sendsAgain on Android, #2167).
+    static func sendsAgain(_ result: Int, first: Bool) -> Bool {
+        first && [1, 2, 5, 8, 9].contains(result)
+    }
+
     /// The page's Garmin snapshot (lib/garmin-snapshot.js) to every connected Garmin with the app.
     func send(_ json: String) -> Bool {
         #if canImport(ConnectIQ)
@@ -128,8 +163,12 @@ final class GarminLink: NSObject {
               let snap = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
         let clean = GarminLink.monkey(snap) as? [String: Any] ?? [:]
         lastSnapshot = clean
+        snapshotNo += 1
+        let wid = (clean["active"] as? [String: Any])?["id"] as? String
         var any = false
-        for d in devices where connected(d) && installed[d.uuid] != false {
+        for d in devices where GarminLink.sendsTo(connected: connected(d), installed: installed[d.uuid],
+                                                  took: took.contains(d.uuid), wid: wid, tried: tried[d.uuid]) {
+            if installed[d.uuid] == false, let wid { tried[d.uuid] = wid }
             sendTo(d, clean)
             any = true
         }
@@ -144,7 +183,7 @@ final class GarminLink: NSObject {
         #if canImport(ConnectIQ)
         guard started, let ciq = ConnectIQ.sharedInstance() else { return false }
         var any = false
-        for d in devices where connected(d) && installed[d.uuid] == true {
+        for d in devices where connected(d) && (installed[d.uuid] == true || took.contains(d.uuid)) {
             ciq.openAppRequest(app(for: d)) { _ in }
             any = true
         }
@@ -236,7 +275,8 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
                 // No answer (the watch was not ready yet, or went away) is not a "no": what was
                 // known stands, and the next time the watch is ready it is asked again.
                 guard let self, let st else { return }
-                let now = st.isInstalled
+                // Nor is a "no" about a watch whose openGym has just talked to us (#2144).
+                let now = st.isInstalled || self.spoke.contains(d.uuid)
                 if self.installed[d.uuid] != now {
                     self.installed[d.uuid] = now
                     WatchLink.shared.tell("watchState", [:])
@@ -246,10 +286,22 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
         }
     }
 
-    private func sendTo(_ d: IQDevice, _ snap: [String: Any]?) {
+    private func sendTo(_ d: IQDevice, _ snap: [String: Any]?, first: Bool = true) {
         guard let snap, let ciq = ConnectIQ.sharedInstance() else { return }
-        ciq.sendMessage(GarminLink.stamped(snap, now: Date()), to: app(for: d), progress: { _, _ in }, completion: { _ in
-            // Not delivered: the next connect or hello sends the latest again.
+        let no = snapshotNo
+        ciq.sendMessage(GarminLink.stamped(snap, now: Date()), to: app(for: d), progress: { _, _ in }, completion: { [weak self] result in
+            let code = result.rawValue // 0: delivered
+            GarminLink.hop {
+                guard let self else { return }
+                if code == 0 { self.took.insert(d.uuid) } else { self.took.remove(d.uuid) }
+                guard GarminLink.sendsAgain(code, first: first) else { return }
+                // Lost on the way: once more, while it is still the latest (it names the events the watch
+                // may let go of; nothing else would send it again before the next connect or hello).
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                    guard let self, self.snapshotNo == no, self.devices.contains(where: { $0.uuid == d.uuid }) else { return }
+                    self.sendTo(d, snap, first: false)
+                }
+            }
         })
     }
 
@@ -290,6 +342,7 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
         if !got.isEmpty { WatchLink.shared.tell("watchEvent", [:]) }
         GarminLink.hop {
             guard let d = app.device, self.devices.contains(where: { $0.uuid == d.uuid }) else { return }
+            self.spoke.insert(d.uuid)
             let new = self.installed[d.uuid] != true
             if new { self.installed[d.uuid] = true }
             if hello { self.sendTo(d, self.lastSnapshot) }

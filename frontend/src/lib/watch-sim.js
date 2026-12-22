@@ -63,6 +63,7 @@ const key1 = (exId, si) => `${exId}#${si}`
 const posKey = (ei, exId, si) => `e${ei}:${exId}#${si}`
 const sidKey = sid => `s:${sid}`
 const freshState = () => ({ workout: null, ready: null, unit: 'kg', restSec: 90, startedHere: null, startId: null, finishedHere: [], pending: {}, edits: [], entryIndex: 0 })
+const ratingOf = v => ({ ...(v?.rpe != null ? { rpe: v.rpe } : {}), ...(v?.rir != null ? { rir: v.rir } : {}) })
 const findSid = (w, sid) => {
   if (!sid || !w?.entries) return null
   for (let i = 0; i < w.entries.length; i++) { const j = w.entries[i].sets.findIndex(s => s.sid === sid); if (j >= 0) return [i, j] }
@@ -124,7 +125,7 @@ export const SessionCore = {
       // The row's time is the phone's clock; the pending tick's the watch's own (off: the gap).
       const off = v2 ? p.off || 0 : 0
       if (row.done && (row.at ?? Infinity) + off >= p.at) delete s.pending[k]
-      else Object.assign(next.entries[ei].sets[si], { done: true, w: p.w ?? row.w, r: p.r ?? row.r, at: p.at - off })
+      else Object.assign(next.entries[ei].sets[si], { done: true, w: p.w ?? row.w, r: p.r ?? row.r, at: p.at - off, ...ratingOf(p) })
     }))
     // A snapshot from before the watch's own unacknowledged ticks has a stale `cur`.
     if (same && Object.keys(s.pending).length === 0 && s0.workout.cur !== next.cur) s.entryIndex = next.cur
@@ -132,15 +133,20 @@ export const SessionCore = {
     s.workout = next
     return s
   },
-  tick (s0, ei, si, { w, r, at, id, v2 = false, off = 0, restEnd = null }) {
+  tick (s0, ei, si, { w, r, at, id, v2 = false, off = 0, restEnd = null, rpe = null, rir = null }) {
     const row = s0.workout?.entries?.[ei]?.sets?.[si]
     if (!row) return [s0, null]
     const s = clone(s0)
     const e = s.workout.entries[ei]
     Object.assign(e.sets[si], { done: true, at: at - (v2 ? off : 0), ...(w != null ? { w } : {}), ...(r != null ? { r } : {}) })
     const k = v2 ? (row.sid ? sidKey(row.sid) : posKey(ei, e.id, si)) : key1(e.id, si)
-    s.pending[k] = { w, r, at, id, ...(v2 ? { off } : {}) }
+    // A correction without a rating keeps the one the phone has not confirmed yet.
+    const rated = rpe != null || rir != null ? ratingOf({ rpe, rir }) : ratingOf(s.pending[k])
+    if (rpe != null || rir != null) { delete e.sets[si].rpe; delete e.sets[si].rir }
+    Object.assign(e.sets[si], rated)
+    s.pending[k] = { w, r, at, id, ...(v2 ? { off } : {}), ...rated }
     const ev = { id, type: 'setDone', wid: s.workout.id ?? '', exId: e.id, entryIdx: ei, setIdx: si, at, ...(w != null ? { w } : {}), ...(r != null ? { r } : {}) }
+    Object.assign(ev, ratingOf({ rpe, rir }))
     if (v2) Object.assign(ev, { off, restEnd: restEnd ?? 0, ...(row.sid ? { sid: row.sid } : {}) })
     return [s, ev]
   },
@@ -299,7 +305,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
   // later wins; the rest is the watch's when it says (watchTickRest); Finish saves the exercises
   // that have a set done.
   const screen = {
-    setDone: (ei, si, { w, r, at, restEnd }) => {
+    setDone: (ei, si, { w, r, at, restEnd, rpe, rir }) => {
       const set = phone.S.active?.entries?.[ei]?.sets?.[si]
       if (!set) return
       const wid = phone.S.active.id
@@ -311,6 +317,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
         const x = S.active.entries[ei].sets[si]
         if (w != null) x.w = w
         if (r != null) x.r = r
+        if (rpe != null || rir != null) { delete x.rpe; delete x.rir; Object.assign(x, ratingOf({ rpe, rir })) }
         x.done = true
         if (at) x.at = at
       })
@@ -571,7 +578,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
        * Done on the set up next of exercise `ei` (or on `si`). `rest`: the seconds of the rest the
        * watch starts for it (the world's by default). `crash`: killed after the send, before the save.
        */
-      tick (ei, si, { w, r, rest = W.restSec, crash = false } = {}) {
+      tick (ei, si, { w, r, rest = W.restSec, crash = false, rpe, rir } = {}) {
         const e = watch.state.workout?.entries?.[ei]
         if (si == null) si = e?.sets.findIndex(s => !s.done)
         const row = e?.sets?.[si]
@@ -580,7 +587,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
         // SetFix.correct for a set already done: after its own time (phone clock + offset), never before.
         const at = row.done ? Math.max(watch.now(), (row.at || 0) + (v2 ? off : 0) + 1) : watch.now()
         const restEnd = rest ? at + rest * 1000 : 0
-        const [next, ev] = SessionCore.tick(watch.state, ei, si, { w: w ?? row.w, r: r ?? row.r, at, id: uid('ev-'), v2, off, restEnd })
+        const [next, ev] = SessionCore.tick(watch.state, ei, si, { w: w ?? row.w, r: r ?? row.r, at, id: uid('ev-'), v2, off, restEnd, rpe, rir })
         // A correction of a set done before starts no rest (as the phone's re-tick does not).
         if (v2 && row.done) delete ev.restEnd
         watch.send(ev)

@@ -415,7 +415,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const plan = entryPlan(planned, today, mode, S.unit)
     const todaySets = today.sets || planned.sets || 1
     const inPlan = plan.tm || (timed
-      ? today.sec == null || today.sec === planned.sec
+      ? today.sec == null || (planned.secMin > 0 ? today.sec >= planned.secMin && today.sec <= planned.sec : today.sec === planned.sec)
       : today.reps == null || (planned.repsMin > 0 ? today.reps >= planned.repsMin && today.reps <= planned.reps : today.reps === planned.reps))
     const note = todaySets !== plan.sets || !inPlan
       ? t('today {0}', setsRepsOf({ mode, sets: todaySets, reps: today.reps, sec: today.sec, m: today.m }))

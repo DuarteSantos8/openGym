@@ -10,7 +10,7 @@ import { platformNow } from '../lib/platform-now.js'
 import { gifSrc, figureOf } from '../lib/exercises.ts'
 import { fmtMB } from '../lib/media-limits.js'
 import { BUILTIN_PX, packId, parsePackId, wantedQuality, clipSources } from '../lib/anim-quality.js'
-import { subscribe, getState, installedBases, deviceInfo, refresh, ensureWanted, writePrefs, download, remove, downloadBytes, diagnose, offeredQualities, targetPack, ALL_PACKS, offerFor, networkInfo } from '../lib/anim-packs.js'
+import { subscribe, getState, installedBases, deviceInfo, refresh, ensureWanted, writePrefs, download, remove, downloadBytes, diagnose, offeredQualities, targetPack, ALL_PACKS, offerFor, networkInfo, removeByHand, unusedPacks } from '../lib/anim-packs.js'
 import { Section, Row, Switch, Button } from './ui.jsx'
 import { useUI } from '../store/useUI.js'
 import { tourState } from '../lib/tour.js'
@@ -38,7 +38,7 @@ export function useAnimPacksBoot() {
 }
 
 /**
- * Google Play: the one-time offer of sharper animations (anim-packs.js offerFor), once the app is
+ * Google Play and the App Store: the one-time offer of sharper animations (anim-packs.js offerFor), once the app is
  * set up and no workout is running, on Wi-Fi with room to spare. Asked once: Later is an answer
  * too, and Settings → Workout → Animation quality is where to change it afterwards.
  */
@@ -50,7 +50,8 @@ export function useAnimOffer(ready) {
     let alive = true
     const t0 = setTimeout(async () => {
       try {
-        if ((await getChannel()) !== 'play') return
+        const store = await getChannel()
+        if (store !== 'play' && store !== 'appstore') return
         const s = getState().checked ? getState() : await refresh()
         if (!s.available || !alive) return
         const id = offerFor(figure, await networkInfo())
@@ -61,24 +62,33 @@ export function useAnimOffer(ready) {
         asked.current = true
         // Asked is asked: a sheet swiped away counts as Later, Download overwrites it.
         writePrefs({ offer: 'later' })
-        useUI.getState().openSheet(close => <AnimOfferSheet id={id} close={close} />)
+        useUI.getState().openSheet(close => <AnimOfferSheet id={id} store={store} close={close} />)
       } catch { /* no offer then; Settings has it */ }
     }, 4000)
     return () => { alive = false; clearTimeout(t0) }
   }, [ready, figure])
 }
 
-export function AnimOfferSheet({ id, close }) {
+// What the offer says about the download: how big, from where, and that it waits for Wi-Fi.
+function offerText(bytes, store) {
+  if (store === 'appstore') return bytes
+    ? t('A one-time download of about {0} from the App Store, over Wi-Fi. It stays on this device.', sizeText(bytes))
+    : t('A one-time download from the App Store, over Wi-Fi. It stays on this device.')
+  return bytes
+    ? t('A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.', sizeText(bytes))
+    : t('A one-time download from Google Play, over Wi-Fi. It stays on this phone.')
+}
+
+export function AnimOfferSheet({ id, store = 'play', close }) {
+  const packs = useAnimPacks()   // the store's own size may arrive while the sheet is open
   const px = parsePackId(id)?.px
-  const bytes = downloadBytes(id)
+  const bytes = downloadBytes(id, packs)
   const yes = () => { writePrefs({ offer: 'accepted' }); download(id); close() }
   const later = () => { writePrefs({ offer: 'later' }); close() }
   return <>
     <h3>{t('Sharper animations?')}</h3>
     <p className="small" style={{ marginTop: 0 }}>{t('Your exercises can move at {0} px instead of {1} px, crisp on this screen.', px, BUILTIN_PX)}</p>
-    <p className="small muted">{bytes
-      ? t('A one-time download of about {0} from Google Play, over Wi-Fi. It stays on this phone.', sizeText(bytes))
-      : t('A one-time download from Google Play, over Wi-Fi. It stays on this phone.')}</p>
+    <p className="small muted">{offerText(bytes, store)}</p>
     <Button variant="primary" icon="download" onClick={yes}>{t('Download')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={later}>{t('Later')}</Button>
@@ -147,11 +157,16 @@ export function AnimationQualitySheet({ close }) {
   const packs = useAnimPacks()
   const figure = useStore(s => figureOf(s.S))
   const { choice, wifiOnly } = packs.prefs
-  // A pick here is a yes to downloading on a Play build too (anim-packs.js needsConsent).
+  // A pick here is a yes to downloading too (anim-packs.js needsConsent).
   const pick = c => { writePrefs({ choice: c, offer: 'accepted' }); ensureWanted(figure) }
   const retry = id => () => download(id)
   const qualities = packs.available ? offeredQualities(figure, packs) : []
   const ready = Object.entries(packs.packs).filter(([, p]) => p.state === 'ready')
+  const unused = unusedPacks(figure, deviceInfo(), packs)
+  const unusedBytes = unused.reduce((n, id) => n + (packs.packs[id]?.bytes || 0), 0)
+  // Auto downloads as well, so its row says how much before the tap, like the sizes below it.
+  const autoId = packs.available ? targetPack('auto', figure, deviceInfo(), packs) : null
+  const autoLine = autoId && packs.packs[autoId]?.state !== 'ready' ? packLine(packs.packs[autoId], autoId) : null
   const taps = useRef(0)
   const [details, setDetails] = useState(false)
   const tapTitle = () => { taps.current += 1; if (taps.current >= 5) setDetails(true) }
@@ -166,7 +181,7 @@ export function AnimationQualitySheet({ close }) {
       : channel === 'sideload'
         ? t('Sharper animations come only through the app stores. This APK keeps the ones built into it.')
         : t('Sharper animations aren’t available on this device yet. The built-in ones work everywhere.')}>
-      {packs.available && <Row title={choiceLabel('auto', packs, figure)} subtitle={t('A good size for this screen.')} accessory={choice === 'auto' ? 'check' : 'none'} onClick={() => pick('auto')} />}
+      {packs.available && <Row title={choiceLabel('auto', packs, figure)} subtitle={<>{t('A good size for this screen.')}{autoLine && <><br />{autoLine}</>}</>} accessory={choice === 'auto' ? 'check' : 'none'} onClick={() => pick('auto')} />}
       <Row title={t('Still only')} subtitle={t('No animation, just the picture. Easy on battery.')} accessory={choice === 'still' ? 'check' : 'none'} onClick={() => pick('still')} />
       <Row title={choiceLabel('builtin', packs, figure)} accessory={choice === 'builtin' || (!packs.available && choice !== 'still') ? 'check' : 'none'} onClick={() => pick('builtin')} />
       {qualities.map(px => {
@@ -190,10 +205,14 @@ export function AnimationQualitySheet({ close }) {
       {ready.map(([id, p]) => {
         const [, px, fig] = /^anim-(\d+)-(male|female)$/.exec(id) || []
         return <Row key={id} title={t('{0} px', px) + ' · ' + (fig === 'female' ? t('Female') : t('Male'))}
-          subtitle={p.bytes > 0 ? sizeText(p.bytes) : '…'}>
-          <Button size="sm" variant="danger" onClick={() => remove(id)}>{t('Delete')}</Button>
+          subtitle={(p.bytes > 0 ? sizeText(p.bytes) : '…') + (unused.includes(id) ? ' · ' + t('Not in use') : '')}>
+          <Button size="sm" variant="danger" onClick={() => removeByHand(id, figure)}>{t('Delete')}</Button>
         </Row>
       })}
+      {/* Packs of an earlier size or the other figure stay until this is tapped (#2203). */}
+      {unused.length > 1 && <Row icon="trash" iconTint="var(--red)" danger title={t('Delete animations not in use')}
+        subtitle={unusedBytes > 0 ? t('Frees {0}', sizeText(unusedBytes)) : undefined}
+        onClick={async () => { for (const id of unused) await remove(id) }} />}
     </Section>}
     {packs.available && (packs.testflight || details) && <PackDetails figure={figure} />}
     <Button variant="ghost" className="dim" onClick={close}>{t('Done')}</Button>
