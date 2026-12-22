@@ -562,13 +562,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     private var lastSide: String?
     @Published private(set) var lastRated: Double?
 
-    /// The rest offers the chips: the profile rates effort and the set just done is a work set.
-    var canRateLast: Bool {
-        guard effortKind != nil, let ref = lastLogged, let w = workout, w.entries.indices.contains(ref.entry),
-              w.entries[ref.entry].sets.indices.contains(ref.set) else { return false }
-        let e = w.entries[ref.entry]
-        return !e.isCardio && !e.sets[ref.set].warmup
-    }
+    /// The rest offers the chips: the profile rates effort and the set just done takes a rating (Effort.canRate).
+    var canRateLast: Bool { Effort.canRate(state, lastLogged) }
 
     /// A chip: the set just done gets this effort (the setDone again, its numbers as logged); on a
     /// per-side set both sides done so far, the first having had no rest to be rated on (#1929).

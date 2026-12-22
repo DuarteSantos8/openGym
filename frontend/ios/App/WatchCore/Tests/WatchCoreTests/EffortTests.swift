@@ -40,6 +40,26 @@ final class EffortTests: XCTestCase {
         XCTAssertNil(odd?["x"], "a scale the phone does not know is not sent")
     }
 
+    // #1582: "how many reps were left" makes no sense after a hold; RPE does.
+    func testAHoldIsNotAskedForRepsInReserve() {
+        let row = SetRow(w: 60, r: 8, sec: 45, done: true, warmup: false, at: 1)
+        var warm = row
+        warm.warmup = true
+        func entry(_ mode: String) -> Entry { Entry(id: mode, name: mode, mode: mode, restSec: nil, last: nil, sets: [row, warm]) }
+        var s = SessionState()
+        s.workout = ActiveWorkout(id: "w1", name: "Core", unit: "kg", cur: 0, restSec: 90, rest: nil,
+                                  entries: [entry("reps"), entry("time"), entry("cardio")])
+        s.settings.effort = "rir"
+        XCTAssertEqual((0...2).map { Effort.canRate(s, SetRef(entry: $0, set: 0)) }, [true, false, false])
+        s.settings.effort = "rpe"
+        XCTAssertEqual((0...2).map { Effort.canRate(s, SetRef(entry: $0, set: 0)) }, [true, true, false])
+        XCTAssertFalse(Effort.canRate(s, SetRef(entry: 0, set: 1)), "a warm-up is not rated")
+        XCTAssertFalse(Effort.canRate(s, SetRef(entry: 0, set: 9)), "a set that is gone")
+        XCTAssertFalse(Effort.canRate(s, nil))
+        s.settings.effort = nil
+        XCTAssertFalse(Effort.canRate(s, SetRef(entry: 0, set: 0)))
+    }
+
     func testColoursFollowThePhonesBandsInEitherScale() {
         XCTAssertEqual(Effort.band("rir", 0), 0)
         XCTAssertEqual(Effort.band("rpe", 10), 0, "RPE 10 is RIR 0")

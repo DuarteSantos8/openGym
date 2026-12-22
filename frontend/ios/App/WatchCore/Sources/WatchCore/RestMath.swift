@@ -93,6 +93,19 @@ enum RestMath {
 }
 
 extension Effort {
+    /// Whether this set takes a rating on that scale: a work set, not cardio (the phone's), and on a
+    /// hold no RIR, since seconds leave no reps in reserve (#1582). RPE rates a hold, as on the phone.
+    static func rates(_ kind: String?, _ e: Entry, _ row: SetRow) -> Bool {
+        notches(kind) != nil && !e.isCardio && !row.warmup && !(e.isTimed && kind == "rir")
+    }
+
+    /// The profile rates effort and `ref` is a set its scale applies to.
+    static func canRate(_ s: SessionState, _ ref: SetRef?) -> Bool {
+        guard let ref = ref, let w = s.workout, w.entries.indices.contains(ref.entry),
+              w.entries[ref.entry].sets.indices.contains(ref.set) else { return false }
+        return rates(s.settings.effort, w.entries[ref.entry], w.entries[ref.entry].sets[ref.set])
+    }
+
     /// The quick ratings, hardest first.
     static func chips(_ kind: String) -> [Double] {
         kind == "rpe" ? [10, 9, 8, 7, 6] : [0, 1, 2, 3, 4]

@@ -428,7 +428,8 @@ module Actions {
         G.changed();
     }
 
-    //! Whether the rest offers the effort: the profile rates it and the set just done is a work set.
+    //! Whether the rest offers the effort: the profile rates it and the set just done is a work set
+    //! (after a hold only RPE: seconds leave no reps in reserve, #1582).
     (:big)
     function canRate() {
         var s = G.state;
@@ -442,7 +443,8 @@ module Actions {
         var sets = Core.arrOf(e["sets"]);
         // (the window moved since: that exercise may now have fewer rows, or be another of the same)
         var row = l[1] < sets.size() ? Core.dictOf(sets[l[1]]) : null;
-        return !Core.isCardio(e) && row != null && !Core.isTrue(row["warmup"]);
+        return !Core.isCardio(e) && row != null && !Core.isTrue(row["warmup"])
+            && !(Core.isTimed(e) && !Core.same(st["effort"], "rpe"));
     }
 
     /* ---------- a workout left running ---------- */

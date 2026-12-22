@@ -710,7 +710,7 @@ fun SetPanel(onScreen: Boolean) {
         // The clip beside the name (#1170) makes a one-line name about 8 dp taller: estimated, checked on the
         // 40 mm emulator with a dummy clip (watch round 1.4.5). Not shown in Always On (no lit picture there).
         if (clipShown) spare -= 8
-        val effortKind = if (fixing && !row.warmup && !e.isCardio) s.settings.effort else null
+        val effortKind = s.settings.effort?.takeIf { fixing && Effort.rates(it, e, row) }
         val effortLine = effortKind != null && spare >= 28
         if (effortLine) spare -= 28
         // No room for its own line: the effort takes the place of the "Done" tag, 8 dp taller.

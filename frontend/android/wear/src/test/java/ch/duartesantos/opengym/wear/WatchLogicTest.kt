@@ -291,6 +291,20 @@ class WatchLogicTest {
         assertFalse(RestMath.warn(0.0))
     }
 
+    // #1582: "how many reps were left" makes no sense after a hold; RPE does.
+    @Test fun aHoldIsNotAskedForRepsInReserve() {
+        val plank = Entry("plank", "Plank", mode = "time", sets = listOf(SetRow(sec = 45.0, done = true)))
+        val s = state(entry("bench", listOf(row(done = true))), plank)
+        fun canRate(kind: String?, ei: Int) = Effort.canRate(s.copy(settings = s.settings.copy(effort = kind)), SetRef(ei, 0))
+        assertTrue(canRate("rir", 0))
+        assertFalse(canRate("rir", 1))
+        assertTrue(canRate("rpe", 1))
+        assertFalse(canRate(null, 1))
+        // the workout's last set is a hold: straight to the Overview, nothing to rate first
+        val end = s.copy(entryIndex = 2, settings = s.settings.copy(effort = "rir"))
+        assertTrue(Overview.goesToOverview(end, SetRef(1, 0)))
+    }
+
     @Test fun chipsAreRatingsThePhoneLogs() {
         assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0), Effort.chips("rir"))
         assertEquals(listOf(10.0, 9.0, 8.0, 7.0, 6.0), Effort.chips("rpe"))

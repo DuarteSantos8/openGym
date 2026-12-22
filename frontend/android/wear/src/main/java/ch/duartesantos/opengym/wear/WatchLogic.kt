@@ -310,12 +310,19 @@ object Effort {
         else -> null
     }
 
-    /** The profile rates effort and `ref` is a logged work set: the chips apply to it. */
+    /**
+     * Whether this set takes a rating on that scale: a work set, not cardio (the phone's), and on a hold
+     * no RIR, since seconds leave no reps in reserve (#1582). RPE rates a hold, as on the phone.
+     */
+    fun rates(kind: String?, e: Entry, row: SetRow): Boolean =
+        notches(kind) != null && !e.isCardio && !row.warmup && !(e.isTimed && kind == "rir")
+
+    /** The profile rates effort and `ref` is a set its scale applies to. */
     fun canRate(s: SessionState, ref: SetRef?): Boolean {
-        if (notches(s.settings.effort) == null || ref == null) return false
+        if (ref == null) return false
         val e = s.workout?.entries?.getOrNull(ref.entry) ?: return false
         val row = e.sets.getOrNull(ref.set) ?: return false
-        return !e.isCardio && !row.warmup
+        return rates(s.settings.effort, e, row)
     }
 
     fun name(kind: String) = if (kind == "rpe") "RPE" else "RIR"

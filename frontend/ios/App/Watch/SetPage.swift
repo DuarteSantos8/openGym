@@ -114,7 +114,7 @@ struct SetPanel: View {
                 } else {
                     numbers(entry, row: row, unit: unit).frame(maxHeight: .infinity)
                 }
-                if fixing, !row.warmup, !entry.isCardio, let kind = store.effortKind { fixEffort(kind) }
+                if fixing, let kind = store.effortKind, Effort.rates(kind, entry, row) { fixEffort(kind) }
                 if lastLine, !fixing, !row.warmup, store.show.showLast, let last = entry.last, !last.isEmpty {
                     Text("Last time: \(last)")
                         .font(.system(size: 12, design: .rounded))
