@@ -1895,6 +1895,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'এই ব্যায়ামের লক্ষ্যগুলো থেকে একটি স্বাধীন রুটিন তৈরি করুন। আপনার ওয়ার্কআউটের ইতিহাস থাকবে।',
   'Pause': 'বিরতি',
   'Keep timing after target': 'লক্ষ্যের পরেও সময় গুনতে থাকুন',
+  'Rest ends with your heart rate': 'আপনার হৃৎস্পন্দন অনুযায়ী বিশ্রাম শেষ হয়',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch আপনার হৃৎস্পন্দন স্থির হলে প্রতিটি বিশ্রাম শেষ করে, 1 মিনিটের আগে নয় এবং 5 মিনিটের পরে কখনোই নয়।',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'টাইমড সেট আরও ১৫ মিনিট পর্যন্ত চলতে থাকে। আসল সময়কাল লগ করতে “সম্পন্ন” ট্যাপ করুন।',
   'Edit workout': 'ওয়ার্কআউট এডিট করুন',
   'Workout updated': 'ওয়ার্কআউট আপডেট হয়েছে',

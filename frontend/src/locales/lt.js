@@ -1836,6 +1836,8 @@ export default {
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Sukurkite nepriklausomą programą iš šių pratimų tikslų. Jūsų treniruočių istorija išsaugoma.",
   "Pause": "Pristabdyti",
   "Keep timing after target": "Tęsti laikymą pasiekus tikslą",
+  'Rest ends with your heart rate': 'Poilsis baigiasi pagal tavo pulsą',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch baigia kiekvieną poilsį, kai pulsas nurimsta, ne anksčiau nei po 1 minutės ir niekada ne vėliau nei po 5.',
   "Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.": "Laikomos serijos tęsiasi iki 15 papildomų minučių. Palieskite „Baigta“, kad užfiksuotumėte faktinę trukmę.",
   "Edit workout": "Redaguoti treniruotę",
   "Workout updated": "Treniruotė atnaujinta",

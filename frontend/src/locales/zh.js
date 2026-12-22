@@ -1836,6 +1836,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': '根据这些训练目标创建独立训练计划。你的训练记录会保留。',
   'Pause': '暂停',
   'Keep timing after target': '达到目标后继续计时',
+  'Rest ends with your heart rate': '按心率结束休息',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch 会在你的心率平稳时结束每次休息，不早于 1 分钟，也绝不会超过 5 分钟。',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': '计时组最多继续 15 分钟。点击“完成”记录实际时长。',
   'Edit workout': '编辑训练',
   'Workout updated': '训练已更新',

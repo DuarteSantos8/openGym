@@ -1836,6 +1836,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Utwórz niezależny plan treningowy z tych celów ćwiczeń. Historia treningów pozostanie bez zmian.',
   'Pause': 'Wstrzymaj',
   'Keep timing after target': 'Kontynuuj pomiar po czasie docelowym',
+  'Rest ends with your heart rate': 'Przerwa kończy się według tętna',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch kończy każdą przerwę, gdy tętno się uspokoi, nie wcześniej niż po 1 minucie i nigdy po 5 minutach.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'Serie na czas trwają do 15 dodatkowych minut. Dotknij Gotowe, aby zapisać rzeczywisty czas.',
   'Edit workout': 'Edytuj trening',
   'Workout updated': 'Trening zaktualizowany',

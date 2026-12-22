@@ -659,6 +659,19 @@ function tickFields (ev: WatchEvent): TickFields {
   if (hr) fields.hr = hr
   return fields
 }
+/** How a dynamic rest ended: { how, anchor?, at } from the watch, or null when unreadable. */
+const REST_HOWS = ['anchor', 'fallback', 'cap', 'fixed', 'manual']
+export function sanitizeRestEnd (v: unknown): { how: string, at: number, anchor?: number } | null {
+  let x: unknown = v
+  if (typeof v === 'string') { try { x = JSON.parse(v) } catch { return null } }
+  if (!x || typeof x !== 'object') return null
+  const o = x as { how?: unknown, at?: unknown, anchor?: unknown }
+  if (typeof o.how !== 'string' || !REST_HOWS.includes(o.how) || !Number.isFinite(Number(o.at))) return null
+  const out: { how: string, at: number, anchor?: number } = { how: o.how, at: Math.round(Number(o.at)) }
+  const a = Number(o.anchor)
+  if (o.anchor != null && Number.isFinite(a) && a > 0) out.anchor = Math.round(a)
+  return out
+}
 const whereOf = (ev: WatchEvent, wid: string | null | undefined = ev.wid): SetWhere => ({ wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) })
 
 /** The entry an event means: by position when it still holds that exercise, else by the exercise. */
@@ -918,6 +931,8 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
         const hr = sanitizeHr(ev.hr), restHr = sanitizeHr(ev.restHr)
         if (hr) fields.hr = hr
         if (restHr) fields.restHr = restHr
+        const restEnd = sanitizeRestEnd(ev.restEnd)
+        if (restEnd) fields.restEnd = restEnd
         if (Object.keys(fields).length) {
           if (!appHandlers) break
           appHandlers.patchSet({ wid: ev.wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) }, fields)
@@ -1218,8 +1233,11 @@ export function watchExtras (S: WatchProfile | null | undefined, show: { zones?:
     ...(watchCheckinOn(S) ? { checkin: true as const, ...(lastFormDay(S) ? { checkinDay: lastFormDay(S) } : {}) } : {}),
     // Settings → Workout → "Timed holds start by themselves": the watch's holds count in after a rest too.
     ...(S?.autoHolds === true ? { autoHolds: true as const } : {}),
-    // The age for the watch's heart-rate zones (10 to 100 like live-tiles hrZone), only with zones on.
-    ...(show?.zones !== false && ageOk(S?.birthYear) ? { birthYear: Math.round(Number(S!.birthYear)) } : {}),
+    // Dynamic rest from heart rate: off on the watch unless turned on in Settings → Workout.
+    ...(S?.dynamicRest === true ? { dynamicRest: true as const } : {}),
+    // The age for the watch's heart-rate zones (10 to 100 like live-tiles hrZone) with zones on,
+    // and for dynamic rest's fallback threshold when that is on.
+    ...((show?.zones !== false || S?.dynamicRest === true) && ageOk(S?.birthYear) ? { birthYear: Math.round(Number(S!.birthYear)) } : {}),
     // The accent the app wears, as the dark theme draws it, and the ink on it: the watch wears it too.
     ...watchAccent(S),
   }
@@ -1574,6 +1592,7 @@ export function patchSetIn (s: WatchProfile, { wid, exId, entryIdx, setIdx, side
     f = {}
     if (fields.hr) f.hr = fields.hr
     if (fields.restHr) f.restHr = fields.restHr
+    if (fields.restEnd) f.restEnd = fields.restEnd
     // the watch's effort still lands on a set that has none
     if (set.rpe == null && set.rir == null) Object.assign(f, effortFrom(fields))
     if (!Object.keys(f).length) return false

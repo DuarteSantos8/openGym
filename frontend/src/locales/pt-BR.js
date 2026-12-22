@@ -1844,6 +1844,8 @@ export const PT_BR_OVERRIDES = {
   'Save as routine': 'Salvar como rotina',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Criar uma rotina independente a partir destes objetivos. O histórico de treinos será mantido.',
   'Keep timing after target': 'Continuar contando após o objetivo',
+  'Rest ends with your heart rate': 'O descanso termina com base na sua frequência cardíaca',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'O Apple Watch encerra cada descanso quando sua frequência cardíaca se acalma, não antes de 1 minuto e nunca depois de 5.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'As séries cronometradas continuam por até 15 minutos extras. Toque em Concluído para registrar a duração real.',
   'Edit workout': 'Editar treino',
   'Workout updated': 'Treino atualizado',

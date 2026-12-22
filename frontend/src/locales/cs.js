@@ -1835,6 +1835,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Vytvoř z cílů těchto cviků samostatnou sestavu. Historie tréninků zůstane zachovaná.',
   'Pause': 'Pozastavit',
   'Keep timing after target': 'Měřit čas i po dosažení cíle',
+  'Rest ends with your heart rate': 'Odpočinek končí podle tepu',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch ukončí každý odpočinek, když se tep uklidní, ne dřív než po 1 minutě a nikdy po 5 minutách.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'Časované série běží ještě až 15 minut navíc. Klepni na Hotovo a zapíše se skutečná délka.',
   'Edit workout': 'Upravit trénink',
   'Workout updated': 'Trénink aktualizován',

@@ -1,0 +1,124 @@
+import Foundation
+
+/*
+ * HR-based dynamic rest (NAM-672). Evidence defaults (Buskard 2017; Larson & Potteiger 1997) and
+ * the ticket's rules:
+ *
+ *  1. Anchor: HR at +45 s after the first WORKING set of an exercise (never a warm-up). A fresh
+ *     reading within ±5 s of +45 s, else no anchor (fallback; never backfill from a later sample).
+ *  2. The anchor belongs to that exercise; a swapped-in exercise starts anchorless until its own
+ *     first working set completes. Paired/superset entries keep the exercise whose set just ended.
+ *  3. Anchor sanity: below the set's peak and above resting range, else fallback.
+ *  4. Manual (adjust, add, skip) always wins and cancels the HR trigger for that rest.
+ *  5. Stale HR (>60 s): the rest finishes on the fixed timer from its original start, never
+ *     instantly, never past the cap.
+ *  6. Each rest ends once, whichever path ends it.
+ *  7. Each rest records how it ended (anchor/fallback/cap/fixed/manual) and the anchor if any.
+ *
+ * Fallback threshold: 60% of (220 - age); no age means the fixed timer.
+ * Bounds: floor 60 s (the fixed rest when longer), hard cap 300 s from the rest's original start.
+ * Sustain: readings at or below the threshold 4 s apart. A sensor-noise safeguard, not a studied
+ * parameter: wrist optical HR is unvalidated for this use.
+ */
+enum DynamicRest {
+    static let anchorDelay: TimeInterval = 45
+    static let anchorWindow: TimeInterval = 5
+    /// When to evaluate the anchor: after the full +45 s ± 5 s window has elapsed (+1 s delivery slack).
+    static let anchorCaptureDelay: TimeInterval = anchorDelay + anchorWindow + 1
+    static let sustain: TimeInterval = 4
+    static let staleAfter: TimeInterval = 60
+    /// Minimum remaining countdown when HR goes stale past the fixed timer (Rule 5: never instantly).
+    static let staleGrace: TimeInterval = 10
+    static let floor: TimeInterval = 60
+    static let cap: TimeInterval = 300
+    static let restingFloorBpm: Double = 55
+    static let maxBpm: Double = 200
+
+    struct RestEnd: Codable, Equatable {
+        enum How: String, Codable { case anchor, fallback, cap, fixed, manual }
+        var how: How
+        var anchor: Double?
+        var at: Double
+    }
+
+    /// How a rest ended, as its record and the phone's set field carry it.
+    static func record(_ how: RestEnd.How, anchor: Double?, at: Date) -> RestEnd {
+        RestEnd(how: how, anchor: anchor, at: at.timeIntervalSince1970 * 1000)
+    }
+
+    /// Fallback threshold from age (220 - age) × 0.60, nil without a usable age.
+    static func fallbackThreshold(age: Int?) -> Double? {
+        guard let age, (10...100).contains(age) else { return nil }
+        return (220 - Double(age)) * 0.60
+    }
+
+    /// An anchor below the set's peak and above resting range, else nil.
+    static func validAnchor(bpm: Double, setPeak: Double?) -> Double? {
+        guard bpm.isFinite, bpm > restingFloorBpm, bpm <= maxBpm else { return nil }
+        if let peak = setPeak, bpm >= peak { return nil }
+        return bpm
+    }
+
+    /// The newest reading within ±5 s of setDone + 45 s, else nil. No backfill from later samples.
+    static func anchor(from samples: [(Date, Double)], setDone: Date) -> Double? {
+        let target = setDone.addingTimeInterval(anchorDelay)
+        let near = samples.filter { $0.0 <= target.addingTimeInterval(anchorWindow) && $0.0 >= target.addingTimeInterval(-anchorWindow) }
+        return near.max(by: { $0.0 < $1.0 })?.1
+    }
+
+    /// Bounds of a rest, all in seconds from its original start: the floor (60 s or the fixed rest,
+    /// whichever is longer) and the hard cap (300 s).
+    static func floorSeconds(fixedRest: TimeInterval) -> TimeInterval {
+        max(floor, fixedRest)
+    }
+
+    static func restWindow(dynamicRest: Bool, threshold: Double?, fixedRest: TimeInterval) -> TimeInterval {
+        dynamicRest && threshold != nil ? cap : fixedRest
+    }
+
+    /// True once no HR reading has arrived for more than `staleAfter` (60 s).
+    /// Before any reading exists (`lastSampleAt == nil`), waits up to `staleAfter` from `startedAt`.
+    static func isStale(lastSampleAt: Date?, startedAt: Date, now: Date) -> Bool {
+        let reference = lastSampleAt ?? startedAt
+        return now.timeIntervalSince(reference) > staleAfter
+    }
+
+    /// End time when HR goes stale: finishes on the fixed timer from `startedAt`, never instantly
+    /// (at least `staleGrace` from `now`), and never past `capEnd`.
+    static func staleFallbackEnd(startedAt: Date, fixedRest: TimeInterval, capEnd: Date, now: Date) -> Date {
+        let fixedEnd = startedAt.addingTimeInterval(fixedRest)
+        let graceEnd = now.addingTimeInterval(staleGrace)
+        return min(max(fixedEnd, graceEnd), capEnd)
+    }
+
+    /// The run of consecutive at-or-below-threshold reading times; a reading above clears it.
+    static func run(_ run: [Date], bpm: Double, at: Date, threshold: Double) -> [Date] {
+        bpm <= threshold ? run + [at] : []
+    }
+
+    /// Advances the below-threshold run across every new sample at or after `startedAt` (and strictly
+    /// after `after` when set), so intermediate above-threshold spikes between ticks reset the run.
+    static func advance(run: [Date], samples: [(Date, Double)], after: Date?, startedAt: Date,
+                        threshold: Double) -> (run: [Date], lastProcessedAt: Date?) {
+        var current = run
+        var last = after
+        for (at, bpm) in samples {
+            guard at >= startedAt else { continue }
+            if let prev = last, at <= prev { continue }
+            current = self.run(current, bpm: bpm, at: at, threshold: threshold)
+            last = at
+        }
+        return (current, last)
+    }
+
+    /// Sustained once two readings at or below the threshold are at least 4 s apart.
+    static func sustained(_ run: [Date]) -> Bool {
+        guard let first = run.first, let last = run.last, run.count >= 2 else { return false }
+        return last.timeIntervalSince(first) >= sustain
+    }
+
+    /// Whether the rest ends on this reading: past the floor and HR sustained at/below threshold.
+    static func endsNow(run: [Date], startedAt: Date, floorSeconds: TimeInterval, now: Date) -> Bool {
+        now.timeIntervalSince(startedAt) >= floorSeconds && sustained(run)
+    }
+}

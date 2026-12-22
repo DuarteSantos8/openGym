@@ -1761,6 +1761,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'إنشاء روتين مستقل من أهداف التمارين هذه. يبقى سجل تمارينك محفوظًا.',
   'Pause': 'إيقاف مؤقت',
   'Keep timing after target': 'متابعة التوقيت بعد الهدف',
+  'Rest ends with your heart rate': 'تنتهي الراحة وفق معدل نبضك',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'تنهي Apple Watch كل راحة عندما يهدأ معدل نبضك، ليس قبل دقيقة ولا بعد 5 دقائق.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'تستمر المجموعات الموقوتة حتى 15 دقيقة إضافية. اضغط «تم» لتسجيل المدة الفعلية.',
   'Edit workout': 'تعديل التمرين',
   'Workout updated': 'تم تحديث التمرين',

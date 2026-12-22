@@ -1,0 +1,179 @@
+import XCTest
+@testable import WatchCore
+
+final class DynamicRestTests: XCTestCase {
+    private let t0 = Date(timeIntervalSince1970: 1_000_000)
+
+    func testFallbackThreshold() {
+        XCTAssertEqual(DynamicRest.fallbackThreshold(age: 40) ?? 0, 108, accuracy: 0.001)
+        XCTAssertEqual(DynamicRest.fallbackThreshold(age: 10) ?? 0, 126, accuracy: 0.001)
+        XCTAssertEqual(DynamicRest.fallbackThreshold(age: 100) ?? 0, 72, accuracy: 0.001)
+        XCTAssertNotNil(DynamicRest.fallbackThreshold(age: 10))
+        XCTAssertNotNil(DynamicRest.fallbackThreshold(age: 100))
+        XCTAssertNil(DynamicRest.fallbackThreshold(age: nil))
+        XCTAssertNil(DynamicRest.fallbackThreshold(age: 9))
+        XCTAssertNil(DynamicRest.fallbackThreshold(age: 5))
+        XCTAssertNil(DynamicRest.fallbackThreshold(age: 101))
+        XCTAssertNil(DynamicRest.fallbackThreshold(age: 120))
+    }
+
+    func testAnchorWindow() {
+        let done = t0
+        // Distinct BPMs across the window: must pick the newest sample (+50 s -> 118), not oldest (+40 s -> 135).
+        let mixed: [(Date, Double)] = [
+            (t0.addingTimeInterval(35), 145),
+            (t0.addingTimeInterval(40), 135),
+            (t0.addingTimeInterval(45), 128),
+            (t0.addingTimeInterval(50), 118),
+            (t0.addingTimeInterval(55), 105),
+        ]
+        XCTAssertEqual(DynamicRest.anchor(from: mixed, setDone: done), 118)
+        // Newest sample inside the window (+50 s -> 132) wins.
+        let newest: [(Date, Double)] = [
+            (t0.addingTimeInterval(40), 131),
+            (t0.addingTimeInterval(44), 142),
+            (t0.addingTimeInterval(50), 132),
+        ]
+        XCTAssertEqual(DynamicRest.anchor(from: newest, setDone: done), 132)
+        XCTAssertGreaterThan(DynamicRest.anchorCaptureDelay, DynamicRest.anchorDelay + DynamicRest.anchorWindow)
+        // Only a sample at +60 s: outside ±5 s of +45, no backfill.
+        XCTAssertNil(DynamicRest.anchor(from: [(t0.addingTimeInterval(60), 120)], setDone: done))
+        // ±5 s edges are inside.
+        XCTAssertEqual(DynamicRest.anchor(from: [(t0.addingTimeInterval(40), 131)], setDone: done), 131)
+        XCTAssertEqual(DynamicRest.anchor(from: [(t0.addingTimeInterval(50), 132)], setDone: done), 132)
+        // Just past the edge is outside.
+        XCTAssertNil(DynamicRest.anchor(from: [(t0.addingTimeInterval(50.5), 133)], setDone: done))
+        XCTAssertNil(DynamicRest.anchor(from: [(t0.addingTimeInterval(39.5), 134)], setDone: done))
+        XCTAssertNil(DynamicRest.anchor(from: [], setDone: done))
+    }
+
+    func testAnchorSanity() {
+        XCTAssertEqual(DynamicRest.validAnchor(bpm: 120, setPeak: 170), 120)
+        XCTAssertEqual(DynamicRest.validAnchor(bpm: 200, setPeak: nil), 200)
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 51, setPeak: 170))
+        XCTAssertNotNil(DynamicRest.validAnchor(bpm: 55.1, setPeak: 170))
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 50.9, setPeak: 170))
+        XCTAssertNotNil(DynamicRest.validAnchor(bpm: 200, setPeak: nil))
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 200.1, setPeak: nil))
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 170, setPeak: 170), "at the set's peak")
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 180, setPeak: 170), "above the set's peak")
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 55, setPeak: 170), "at resting floor")
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 200.5, setPeak: 170), "out of plausible range")
+        XCTAssertNil(DynamicRest.validAnchor(bpm: .nan, setPeak: 170), "NaN")
+        XCTAssertNil(DynamicRest.validAnchor(bpm: .infinity, setPeak: 170), "Infinity")
+        XCTAssertNil(DynamicRest.validAnchor(bpm: -.infinity, setPeak: 170), "-Infinity")
+        XCTAssertEqual(DynamicRest.validAnchor(bpm: 56, setPeak: nil), 56)
+    }
+
+    func testFloorBounds() {
+        XCTAssertEqual(DynamicRest.floorSeconds(fixedRest: 30), 60)
+        XCTAssertEqual(DynamicRest.floorSeconds(fixedRest: 60), 60)
+        XCTAssertEqual(DynamicRest.floorSeconds(fixedRest: 90), 90)
+        XCTAssertEqual(DynamicRest.floorSeconds(fixedRest: 600), 600, "fixed rest above the floor stays the floor; cap bounds it")
+    }
+
+    func testSustain() {
+        // Above-threshold reading clears the run.
+        var run = DynamicRest.run([t0], bpm: 121, at: t0.addingTimeInterval(1), threshold: 120)
+        XCTAssertTrue(run.isEmpty)
+
+        // Exact threshold reading counts as at-or-below.
+        run = DynamicRest.run([], bpm: 120, at: t0, threshold: 120)
+        XCTAssertFalse(DynamicRest.run([], bpm: 120, at: t0, threshold: 120).isEmpty, "at threshold keeps the run")
+        XCTAssertEqual(run.count, 1)
+        XCTAssertEqual(DynamicRest.run([t0], bpm: 120, at: t0.addingTimeInterval(4), threshold: 120).count, 2)
+        XCTAssertFalse(DynamicRest.sustained(run), "one reading")
+
+        // 4 s apart is sustained, 3.9 s is not.
+        run = DynamicRest.run(run, bpm: 120, at: t0.addingTimeInterval(4), threshold: 120)
+        XCTAssertTrue(DynamicRest.sustained(run), "4 s apart at exact threshold")
+        run = DynamicRest.run([], bpm: 110, at: t0, threshold: 120)
+        run = DynamicRest.run(run, bpm: 110, at: t0.addingTimeInterval(3.9), threshold: 120)
+        XCTAssertFalse(DynamicRest.sustained(run), "under 4 s")
+    }
+
+    func testAdvanceProcessesIntermediateSpikes() {
+        let start = t0
+        let samples: [(Date, Double)] = [
+            (start.addingTimeInterval(-2), 100), // before rest started -> ignored
+            (start, 111), // exactly at start counts
+            (start.addingTimeInterval(10), 110),
+            (start.addingTimeInterval(12), 135), // intermediate spike between ticks -> resets run
+            (start.addingTimeInterval(15), 110),
+        ]
+        let step1 = DynamicRest.advance(run: [], samples: samples, after: nil, startedAt: start, threshold: 120)
+        XCTAssertEqual(step1.run, [start.addingTimeInterval(15)])
+        XCTAssertEqual(step1.lastProcessedAt, start.addingTimeInterval(15))
+        XCTAssertFalse(DynamicRest.sustained(step1.run))
+
+        let atStart = DynamicRest.advance(run: [], samples: [(start, 100)], after: nil, startedAt: start, threshold: 120)
+        XCTAssertEqual(atStart.run, [start])
+
+        let more = samples + [(start.addingTimeInterval(19), 115)]
+        let step2 = DynamicRest.advance(run: step1.run, samples: more, after: step1.lastProcessedAt, startedAt: start, threshold: 120)
+        XCTAssertEqual(step2.run, [start.addingTimeInterval(15), start.addingTimeInterval(19)])
+        XCTAssertTrue(DynamicRest.sustained(step2.run))
+    }
+
+    func testIsStale() {
+        // No sample yet: waits up to 60 s from rest start instead of reverting on tick 1.
+        XCTAssertFalse(DynamicRest.isStale(lastSampleAt: nil, startedAt: t0, now: t0.addingTimeInterval(1)))
+        XCTAssertFalse(DynamicRest.isStale(lastSampleAt: nil, startedAt: t0, now: t0.addingTimeInterval(60)))
+        XCTAssertTrue(DynamicRest.isStale(lastSampleAt: nil, startedAt: t0, now: t0.addingTimeInterval(60.1)))
+        // With a sample: exact 60 s boundary is fresh, > 60 s is stale.
+        let s = t0.addingTimeInterval(10)
+        XCTAssertFalse(DynamicRest.isStale(lastSampleAt: s, startedAt: t0, now: s.addingTimeInterval(60)))
+        XCTAssertTrue(DynamicRest.isStale(lastSampleAt: s, startedAt: t0, now: s.addingTimeInterval(60.1)))
+    }
+
+    func testStaleFallbackEnd() {
+        let capEnd = t0.addingTimeInterval(DynamicRest.cap)
+        // Fixed timer still ahead by more than grace: honors original fixed end.
+        XCTAssertEqual(
+            DynamicRest.staleFallbackEnd(startedAt: t0, fixedRest: 90, capEnd: capEnd, now: t0.addingTimeInterval(61)),
+            t0.addingTimeInterval(90)
+        )
+        // Fixed timer already passed: never ends instantly (gives staleGrace).
+        let pastFixedNow = t0.addingTimeInterval(120)
+        let pastFixedEnd = DynamicRest.staleFallbackEnd(startedAt: t0, fixedRest: 90, capEnd: capEnd, now: pastFixedNow)
+        XCTAssertEqual(pastFixedEnd, pastFixedNow.addingTimeInterval(10))
+        XCTAssertGreaterThan(pastFixedEnd, pastFixedNow)
+        // Near cap: never exceeds capEnd.
+        let nearCapNow = t0.addingTimeInterval(295)
+        XCTAssertEqual(
+            DynamicRest.staleFallbackEnd(startedAt: t0, fixedRest: 90, capEnd: capEnd, now: nearCapNow),
+            capEnd
+        )
+    }
+
+    func testEndsNow() {
+        let start = t0
+        XCTAssertFalse(DynamicRest.endsNow(run: [], startedAt: start, floorSeconds: 60, now: start.addingTimeInterval(59)))
+        let run = [start.addingTimeInterval(70), start.addingTimeInterval(74)]
+        XCTAssertTrue(DynamicRest.endsNow(run: run, startedAt: start, floorSeconds: 60, now: start.addingTimeInterval(74)))
+        XCTAssertFalse(DynamicRest.endsNow(run: run, startedAt: start, floorSeconds: 120, now: start.addingTimeInterval(100)), "before floor")
+        // Exactly at the floor: ends.
+        XCTAssertTrue(DynamicRest.endsNow(run: run, startedAt: start, floorSeconds: 74, now: start.addingTimeInterval(74)), "exactly at floor")
+        XCTAssertFalse(DynamicRest.endsNow(run: [start.addingTimeInterval(70)], startedAt: start, floorSeconds: 60, now: start.addingTimeInterval(74)), "single signal")
+    }
+
+    func testRestEndRecordEncodesHowAndAnchor() throws {
+        let r = DynamicRest.record(.anchor, anchor: 121, at: t0)
+        XCTAssertEqual(r.at, t0.timeIntervalSince1970 * 1000, accuracy: 0.001)
+        let data = try JSONEncoder().encode(r)
+        let back = try JSONDecoder().decode(DynamicRest.RestEnd.self, from: data)
+        XCTAssertEqual(back, r)
+        XCTAssertEqual(back.how, .anchor)
+        XCTAssertEqual(back.anchor, 121)
+        XCTAssertEqual(back.at, 1_000_000_000)
+        let fixed = DynamicRest.record(.fixed, anchor: nil, at: t0)
+        let json = String(data: try JSONEncoder().encode(fixed), encoding: .utf8) ?? ""
+        XCTAssertFalse(json.contains("anchor"))
+    }
+
+    func testRestWindow() {
+        XCTAssertEqual(DynamicRest.restWindow(dynamicRest: true, threshold: 120, fixedRest: 90), 300)
+        XCTAssertEqual(DynamicRest.restWindow(dynamicRest: true, threshold: nil, fixedRest: 90), 90)
+        XCTAssertEqual(DynamicRest.restWindow(dynamicRest: false, threshold: 120, fixedRest: 90), 90)
+    }
+}

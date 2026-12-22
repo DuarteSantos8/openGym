@@ -824,6 +824,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             <Switch aria-label={t('Keep timing after target')} checked={!!S.timedSetOvertime}
               onChange={v => update(s => { s.timedSetOvertime = v })} />
           </Row>
+          {/* Dynamic rest from heart rate (NAM-672): the rest ends when HR settles, within 60-300 s. */}
+          <Row icon="heart" iconTint="var(--orange)" title={t('Rest ends with your heart rate')}
+            subtitle={t('The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.')}>
+            <Switch aria-label={t('Rest ends with your heart rate')} checked={S.dynamicRest === true}
+              onChange={v => update(s => { s.dynamicRest = v })} />
+          </Row>
           {/* Timed holds that run themselves (lib/auto-holds.js): rest over, 3-2-1, the hold, its
               rest, and round again. Off by default; an exercise can say otherwise in its settings. */}
           <Row icon="timer" iconTint="var(--teal)" title={t('Timed holds start by themselves')}

@@ -3,7 +3,7 @@
 // watch's events applied once each through the workout screen's own actions, drained from the
 // native queue and acknowledged only when done.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildSnapshot, buildReady, applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras } from './watch-sync.ts'
+import { buildSnapshot, buildReady, applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras, sanitizeRestEnd } from './watch-sync.ts'
 import { readWatchPrefs } from './watch-settings.js'
 
 const state = (over = {}) => ({
@@ -234,6 +234,25 @@ describe('heart rate from the watch', () => {
     expect(patchSet).toHaveBeenCalledTimes(1)
     expect(patchSet).toHaveBeenCalledWith({ wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1 }, { restHr: { avg: 112, max: 128 } })
   })
+
+  it('carries how a dynamic rest ended on setHr, encoded as the watch sends it (NAM-672)', () => {
+    const S = state()
+    const setDone = vi.fn(), patchSet = vi.fn()
+    bindWatchActions({ setDone, finish: vi.fn() })
+    bindWatchAppActions({ start: vi.fn(), patchSet })
+    const restEnd = JSON.stringify({ how: 'anchor', anchor: 118.4, at: 1700000050000 })
+    applyEvents([
+      { id: 'r1', type: 'setHr', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1, restEnd },
+      { id: 'r2', type: 'setHr', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1, restEnd: JSON.stringify({ how: 'nope', at: 1 }) },
+      { id: 'r3', type: 'setHr', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1, restEnd: '{bad' },
+    ], () => ({ S }))
+    expect(patchSet).toHaveBeenCalledTimes(1)
+    expect(patchSet).toHaveBeenCalledWith({ wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1 }, { restEnd: { how: 'anchor', anchor: 118, at: 1700000050000 } })
+    expect(sanitizeRestEnd({ how: 'cap', at: 5.4 })).toEqual({ how: 'cap', at: 5 })
+    expect(sanitizeRestEnd(null)).toBeNull()
+    expect(sanitizeRestEnd({ how: 'manual' })).toBeNull()
+  })
+
 })
 
 describe('the workout\'s animations for the watch', () => {
@@ -322,8 +341,8 @@ describe('patching a saved workout', () => {
     const s = { active: null, workouts: [{ id: 'w', vol: 0, entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true, at: 2000 }] }] }] }
     const stamp = vi.fn(), recount = vi.fn(w => { w.vol = 1 })
     // the phone's edit (at 2000) is later than the watch's tick (at 1000): numbers stay, hr lands
-    expect(patchSetIn(s, { wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0 }, { done: true, w: 50, r: 5, at: 1000, hr: { avg: 110, max: 120 } }, stamp, { ifNewer: 1000, recount })).toBe(true)
-    expect(s.workouts[0].entries[0].sets[0]).toEqual({ w: 60, r: 8, done: true, at: 2000, hr: { avg: 110, max: 120 } })
+    expect(patchSetIn(s, { wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0 }, { done: true, w: 50, r: 5, at: 1000, hr: { avg: 110, max: 120 }, restEnd: { how: 'anchor', anchor: 118, at: 1500 } }, stamp, { ifNewer: 1000, recount })).toBe(true)
+    expect(s.workouts[0].entries[0].sets[0]).toEqual({ w: 60, r: 8, done: true, at: 2000, hr: { avg: 110, max: 120 }, restEnd: { how: 'anchor', anchor: 118, at: 1500 } })
     // a later tick wins
     patchSetIn(s, { wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0 }, { done: true, w: 65, r: 6, at: 3000 }, stamp, { ifNewer: 3000, recount })
     expect(s.workouts[0].entries[0].sets[0]).toMatchObject({ w: 65, r: 6, at: 3000 })
@@ -348,6 +367,13 @@ describe('the birth year for the watch zones', () => {
     // the stored prefs keep the switch, so the off reaches watchExtras
     const off = readWatchPrefs({ getItem: () => JSON.stringify({ show: { zones: false } }) }).show
     expect(watchExtras({ birthYear: y - 38 }, off)).not.toHaveProperty('birthYear')
+  })
+  it('sends dynamicRest only when on, and the birth year for its fallback with zones off', () => {
+    expect(watchExtras({})).not.toHaveProperty('dynamicRest')
+    expect(watchExtras({ dynamicRest: false })).not.toHaveProperty('dynamicRest')
+    expect(watchExtras({ dynamicRest: true })).toMatchObject({ dynamicRest: true })
+    expect(watchExtras({ dynamicRest: true, birthYear: y - 38 }, { zones: false }).birthYear).toBe(y - 38)
+    expect(watchExtras({ birthYear: y - 38 }, { zones: false })).not.toHaveProperty('birthYear')
   })
 })
 

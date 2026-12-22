@@ -1552,6 +1552,8 @@ export default {
   "Create an independent routine from these exercise targets. Your workout history is kept.": "これらの種目の目標から、独立したルーティンを作成します。トレーニング履歴は保持されます。",
   "Pause": "一時停止",
   "Keep timing after target": "目標時間を過ぎても計測",
+  'Rest ends with your heart rate': '心拍数に合わせて休憩を終了',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch は心拍数が落ち着いたときに各休憩を終了します。1分より早くは終わらず、5分を超えることはありません。',
   "Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.": "時間制のセットでは、目標時間を過ぎても最大15分間計測を続けます。「完了」をタップすると実際の時間を記録します。",
   "Edit workout": "トレーニングを編集",
   "Workout updated": "トレーニングを更新しました",

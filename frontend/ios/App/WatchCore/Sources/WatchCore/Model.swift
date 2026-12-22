@@ -219,6 +219,10 @@ struct WatchSettings: Codable, Equatable {
     var forgotten: ForgottenSettings?
     /// The Overview may offer "Add note" (the phone applies workoutNote); nil from an older phone.
     var workoutNote: Bool?
+    /// Dynamic rest from heart rate (NAM-672, phone's Settings → Workout); nil/off from an older phone.
+    var dynamicRest: Bool? = nil
+    /// The age's birth year for the fallback threshold (dynamic rest) when Apple Health's is off.
+    var birthYear: Int? = nil
     /// A workout started here asks the daily check-in first (#1535, the phone's "Ask on the watch
     /// too"); nil from an older phone, which never asks.
     var checkin: Bool? = nil

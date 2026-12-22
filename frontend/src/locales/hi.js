@@ -1836,6 +1836,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'इन व्यायाम लक्ष्यों से एक स्वतंत्र रूटीन बनाएँ। आपका वर्कआउट इतिहास सुरक्षित रहेगा।',
   'Pause': 'रोकें',
   'Keep timing after target': 'लक्ष्य के बाद भी समय जारी रखें',
+  'Rest ends with your heart rate': 'आपकी हृदय गति के अनुसार आराम समाप्त हो',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch हर आराम को तब खत्म करती है जब आपकी हृदय गति सामान्य हो जाए, 1 मिनट से पहले नहीं और 5 मिनट के बाद कभी नहीं।',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'समयबद्ध सेट 15 अतिरिक्त मिनट तक जारी रहेंगे। वास्तविक अवधि दर्ज करने के लिए “पूरा” दबाएँ।',
   'Edit workout': 'वर्कआउट संपादित करें',
   'Workout updated': 'वर्कआउट अपडेट हुआ',
