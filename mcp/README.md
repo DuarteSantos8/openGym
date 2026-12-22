@@ -68,7 +68,7 @@ the server's stderr.
 
 ## Tools
 
-Thirteen read-only tools, and six that write:
+Thirteen read-only tools, six scoped write tools, and thirteen paired-session plan and record tools (the last thirteen require a paired session or data folder, never a scoped token):
 
 | Tool | What it answers |
 |---|---|
@@ -91,6 +91,19 @@ Thirteen read-only tools, and six that write:
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
 | `log_bodyweight` | *Writes.* "I weighed 78.4 this morning" → a weigh-in on that day at its time (several a day, as in the app; the same time again corrects it), in the unit you said it in. A weight more than 15% off the last one is asked about first (`confirmed: true`). Needs Body weight: Change directly. |
 | `create_exercise` | *Writes.* "Add Tindeq half crimp pull to my exercises" → one of your own exercises (name up to 80 characters, body part, optional equipment, description and muscles), with no session logged and no routine. A name the library already has, or one that means several, is refused with the ids to use. `create_routine` and `update_routine` can also make one on the spot with `create_custom` (not for cardio), listed under `new_custom_exercises`. Needs Plans: Change directly. |
+| `read_plan` | Routines, the weekday table, and per-date overrides, read from the server with the pairing token. |
+| `assign_weekday` | *Writes.* Put one routine on a weekday, or `rest` to clear it. Sunday is 0. |
+| `override_day` | *Writes.* One date: a routine, `rest`, or `clear` to fall back to the weekday. |
+| `save_routine` | *Writes.* Create a routine, or replace one with the same id or exact name. Overlaps `create_routine`/`update_routine`; those are preferred for new work. |
+| `read_profile` | Routines, the week, overrides, programmes, weigh-ins, measurements, day notes, and settings, from the server. |
+| `delete_bodyweight` | *Writes.* Remove one weigh-in. |
+| `correct_workout` | *Writes.* Replace the exercises of one logged workout (cardio included). The day and start stay. |
+| `delete_workout` | *Writes.* Delete one logged workout. |
+| `set_day_note` | *Writes.* Note a day as sick, travel, rest, injured, or clear that note. |
+| `log_measurement` | *Writes.* Body measurements for one day. A later save updates only the fields you send. |
+| `save_programme` | *Writes.* Create a block of weeks, or replace one, with %1RM or RPE targets. |
+| `control_programme` | *Writes.* Start, pause, resume, repeat, end, or delete a programme. |
+| `set_profile` | *Writes.* Unit (every stored weight converts), weight goal, rest, week start, or weekly rate goal. |
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
 easiest way for a coach to give wrong advice. `get_routine` reports what the routine *stores*.
@@ -176,7 +189,7 @@ Things to know about that token:
 ### What it does not do (yet)
 
 - Supersets and per-side sets. Log those in the app.
-- Edit or delete a workout. Fix a mistake in the app's History.
+- A workout that is open on a phone. Finish it there before a correction or a delete.
 - Complete a routine's session. A logged workout is freestyle: it counts in history, stats,
   1RM, PRs and the muscle map, and like any freestyle session it can inform a routine that has
   no history of its own, but it does not tick off a planned day or a coach week's session.
