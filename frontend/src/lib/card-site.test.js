@@ -16,7 +16,7 @@ describe('the address on a shared picture (#2087)', () => {
     expect(siteOf('capacitor://localhost/', 'http://nas.local:3000')).toBe('opengym.ch')
     expect(siteOf('capacitor://localhost/', '')).toBe('opengym.ch')
     expect(siteOf('')).toBe('opengym.ch')
-    for (const u of ['http://nas.local./', 'http://localhost./', 'http://gym.home.arpa/', 'http://box.lan:3000/', 'http://0.0.0.0:8080/', 'http://[fd00::1]/'])
+    for (const u of ['http://nas.local./', 'http://localhost./', 'http://gym.home.arpa/', 'http://box.lan:3000/', 'http://0.0.0.0:8080/', 'http://[fd00::1]/', 'http://[::ffff:10.0.0.1]/', 'http://[::ffff:127.0.0.1]/'])
       expect(siteOf(u)).toBe('opengym.ch')
   })
   it('a public IPv6 address is an address; a final dot is not printed', () => {
@@ -25,7 +25,7 @@ describe('the address on a shared picture (#2087)', () => {
   })
   it('knows the private ranges', () => {
     for (const h of ['10.0.0.2', '172.20.1.1', '127.0.0.1', '100.101.1.2', 'nas', '[::1]']) expect(privateHost(h)).toBe(true)
-    for (const h of ['8.8.8.8', '172.32.0.1', 'opengym.ch', '2606:4700::1']) expect(privateHost(h)).toBe(false)
+    for (const h of ['8.8.8.8', '172.32.0.1', 'opengym.ch', '2606:4700::1', '::ffff:8.8.8.8', '::ffff:808:808']) expect(privateHost(h)).toBe(false)
   })
 })
 
