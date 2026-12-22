@@ -22,6 +22,9 @@
 //   rack rounded is not an edit, and every done work set has to agree on it. Where progression
 //   decides the numbers, today's are its prescription and the lifter's performance, never a new
 //   plan: writing them in would read as an edited plan next time (#275) and restart the climb.
+// - The rest you picked for the exercise, or for one of its sets (#2057). Often only today's (a busy
+//   gym, a short lunch), so the summary leaves it unticked. A rest the progression set (shorter
+//   rests) is its own, not a pick.
 //
 // Pure: it reads plain data and takes what needs the store (an added exercise's setup, a swap's
 // slot) as functions, so the diff can be tested without a store or React.
@@ -29,6 +32,7 @@ import { modeOf, isPerSide, setsFromRows, cleanupSg, restPauseWhole } from './hi
 import { plannedOf } from './progression.ts'
 import { isPyramid } from './pyramid.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
+import { ownExerciseRest, ownSetRest } from './supersetFlow.js'
 import { uid } from './format.ts'
 import type { Entry, Routine, RoutineSlot, SetRow } from '../types/model.ts'
 
@@ -43,7 +47,9 @@ export interface OrderChange extends Base { kind: 'order' }
 export interface SetsChange extends Base { kind: 'sets'; at: number; id: string; from: number; to: number }
 export interface RepsChange extends Base { kind: 'reps'; at: number; id: string; from: RepsPlan; to: RepsPlan }
 export interface WeightChange extends Base { kind: 'weight'; at: number; id: string; from: number; to: number }
-export type RoutineChange = AddChange | RemoveChange | SwapChange | OrderChange | SetsChange | RepsChange | WeightChange
+/** Seconds, 0 for "No timer", null for the default rest. */
+export interface RestChange extends Base { kind: 'rest'; at: number; id: string; from: number | null; to: number | null }
+export type RoutineChange = AddChange | RemoveChange | SwapChange | OrderChange | SetsChange | RepsChange | WeightChange | RestChange
 
 export interface RoutineOffer {
   routineId: string
@@ -58,6 +64,8 @@ export interface RoutineOffer {
 export interface OfferContext {
   /** Settings → Planned sessions start from: Your last session (session-start.js startsFromLast). */
   fromLast?: boolean
+  /** The profile's rest (S.restSec): picking it by hand for an exercise on the default is no change. */
+  restSec?: number
   /** How an exercise added in the session is set up as a slot (session-routines.js, as Save as routine copies it). */
   addedSlot?: (entry: Entry, routine: Routine) => RoutineSlot | null
 }
@@ -162,6 +170,17 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
     }
     if (w != null && w >= 0) out.push({ key: `weight:${at}`, kind: 'weight', at, id: slot.id, from: was, to: w })
   }
+
+  // The rest: the exercise's own as its menu or settings changed it, else the one its sets were
+  // given in theirs, when they agree on it.
+  const restWas = ownExerciseRest(slot), restNow = ownExerciseRest(target)
+  const effective = (v: number | null): number => v ?? num(ctx.restSec)
+  let rest = restNow !== null && restNow === pos(prog?.rest) ? restWas : restNow
+  if (rest === restWas) {
+    const picked = new Set(work.map(ownSetRest).filter((v): v is number => v !== null))
+    if (picked.size === 1) rest = [...picked][0]!
+  }
+  if (rest !== restWas && effective(rest) !== effective(restWas)) out.push({ key: `rest:${at}`, kind: 'rest', at, id: slot.id, from: restWas, to: rest })
   return out
 }
 
@@ -283,6 +302,13 @@ export function updatedRoutineEx(routine: Routine | null | undefined, offer: Rou
     else if (c.kind === 'swap') items[c.at]!.cfg = swapSlot(items[c.at]!.cfg, c.to)
     else if (c.kind === 'sets') items[c.at]!.cfg.sets = c.to
     else if (c.kind === 'weight') items[c.at]!.cfg.weight = c.to
+    else if (c.kind === 'rest') {
+      const cfg = items[c.at]!.cfg
+      delete cfg.restSec
+      delete cfg.restOff
+      if (c.to === 0) cfg.restOff = true
+      else if (c.to != null) cfg.restSec = c.to
+    }
     else if (c.kind === 'reps') {
       const cfg = items[c.at]!.cfg
       for (const k of ['reps', 'repsMin', 'sec', 'm'] as const) {

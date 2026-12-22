@@ -6125,6 +6125,7 @@ export default {
   "Different from “{0}”": "Не так, как в «{0}»",
   "Keep any of it for next time? This workout stays as you logged it.": "Оставить что-то на следующий раз? Эта тренировка останется такой, как вы её записали.",
   "Keep {0} change": "Оставить {0} изменение",
+  "{0}: {1} → {2} rest": "{0}: отдых {1} → {2}",
   "Keep {0} changes": { one: "Оставить {0} изменение", few: "Оставить {0} изменения", many: "Оставить {0} изменений", other: "Оставить {0} изменения" },
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Ключевые упражнения",

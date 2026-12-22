@@ -6168,6 +6168,7 @@ export default {
   "Different from “{0}”": "Annorlunda än ”{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "Vill du behålla något till nästa gång? Det här passet blir kvar som du loggade det.",
   "Keep {0} change": "Behåll {0} ändring",
+  "{0}: {1} → {2} rest": "{0}: vila {1} → {2}",
   "Keep {0} changes": "Behåll {0} ändringar",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Nyckelövningar",

@@ -6114,6 +6114,7 @@ export default {
   "Different from “{0}”": "和「{0}」不一樣",
   "Keep any of it for next time? This workout stays as you logged it.": "要把哪些留到下次嗎？這次訓練會照你記錄的樣子保留。",
   "Keep {0} change": "保留 {0} 項修改",
+  "{0}: {1} → {2} rest": "{0}：休息 {1} → {2}",
   "Keep {0} changes": "保留 {0} 項修改",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "核心動作",

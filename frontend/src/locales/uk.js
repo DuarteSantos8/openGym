@@ -6118,6 +6118,7 @@ export default {
   "Different from “{0}”": "Не так, як у «{0}»",
   "Keep any of it for next time? This workout stays as you logged it.": "Залишити щось на наступний раз? Це тренування лишиться таким, як ви його записали.",
   "Keep {0} change": "Залишити {0} зміну",
+  "{0}: {1} → {2} rest": "{0}: відпочинок {1} → {2}",
   "Keep {0} changes": { one: "Залишити {0} зміну", few: "Залишити {0} зміни", many: "Залишити {0} змін", other: "Залишити {0} зміни" },
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Ключові вправи",

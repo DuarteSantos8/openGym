@@ -6121,6 +6121,7 @@ export default {
   "Different from “{0}”": "“{0}” rutininden farklı",
   "Keep any of it for next time? This workout stays as you logged it.": "Bir kısmını bir dahaki sefere saklayalım mı? Bu antrenman kaydettiğin gibi kalır.",
   "Keep {0} change": "{0} değişikliği sakla",
+  "{0}: {1} → {2} rest": "{0}: dinlenme {1} → {2}",
   "Keep {0} changes": "{0} değişikliği sakla",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Ana hareketler",

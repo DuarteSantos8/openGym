@@ -6117,6 +6117,7 @@ export default {
   "Different from “{0}”": "Kitaip nei „{0}“",
   "Keep any of it for next time? This workout stays as you logged it.": "Pasilikti ką nors kitam kartui? Ši treniruotė lieka tokia, kokią įrašei.",
   "Keep {0} change": "Palikti {0} pakeitimą",
+  "{0}: {1} → {2} rest": "{0}: poilsis {1} → {2}",
   "Keep {0} changes": { one: "Palikti {0} pakeitimą", few: "Palikti {0} pakeitimus", many: "Palikti {0} pakeitimo", other: "Palikti {0} pakeitimų" },
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Pagrindiniai pratimai",

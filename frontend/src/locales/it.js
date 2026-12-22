@@ -6131,6 +6131,7 @@ export default {
   "Different from “{0}”": "Diverso da «{0}»",
   "Keep any of it for next time? This workout stays as you logged it.": "Vuoi tenere qualcosa per la prossima volta? Questo allenamento resta come l’hai registrato.",
   "Keep {0} change": "Tieni {0} modifica",
+  "{0}: {1} → {2} rest": "{0}: recupero {1} → {2}",
   "Keep {0} changes": "Tieni {0} modifiche",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Esercizi chiave",

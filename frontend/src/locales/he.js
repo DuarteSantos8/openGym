@@ -6028,6 +6028,7 @@ export default {
   "Different from “{0}”": "שונה מ“{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "לשמור משהו מזה לפעם הבאה? האימון הזה נשאר כמו שרשמת אותו.",
   "Keep {0} change": "שמור שינוי {0}",
+  "{0}: {1} → {2} rest": "{0}: מנוחה {1} → {2}",
   "Keep {0} changes": "שמור {0} שינויים",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "תרגילי מפתח",

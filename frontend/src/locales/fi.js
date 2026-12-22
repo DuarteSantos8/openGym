@@ -6028,6 +6028,7 @@ export default {
   "Different from “{0}”": "Eri kuin ”{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "Pidetäänkö jotain tästä ensi kertaa varten? Tämä treeni jää sellaiseksi kuin kirjasit sen.",
   "Keep {0} change": "Pidä {0} muutos",
+  "{0}: {1} → {2} rest": "{0}: tauko {1} → {2}",
   "Keep {0} changes": "Pidä {0} muutosta",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Avainliikkeet",

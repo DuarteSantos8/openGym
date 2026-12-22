@@ -6086,6 +6086,7 @@ export default {
   "Different from “{0}”": "Berbeda dari “{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "Simpan sebagian untuk lain kali? Latihan ini tetap seperti yang kamu catat.",
   "Keep {0} change": "Simpan {0} perubahan",
+  "{0}: {1} → {2} rest": "{0}: istirahat {1} → {2}",
   "Keep {0} changes": "Simpan {0} perubahan",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Latihan utama",

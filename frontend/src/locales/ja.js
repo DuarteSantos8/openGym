@@ -6053,6 +6053,7 @@ export default {
   "Different from “{0}”": "「{0}」との違い",
   "Keep any of it for next time? This workout stays as you logged it.": "次回のために残しますか？このワークアウトは記録したとおりのままです。",
   "Keep {0} change": "{0}件の変更を残す",
+  "{0}: {1} → {2} rest": "{0}：休憩 {1} → {2}",
   "Keep {0} changes": "{0}件の変更を残す",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "主要種目",

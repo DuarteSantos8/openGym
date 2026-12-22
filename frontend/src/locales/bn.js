@@ -6200,6 +6200,7 @@ export default {
   "Different from “{0}”": "“{0}” থেকে আলাদা",
   "Keep any of it for next time? This workout stays as you logged it.": "এর কিছু পরের বারের জন্য রাখবেন? এই ওয়ার্কআউট যেমন লগ করেছেন তেমনই থাকবে।",
   "Keep {0} change": "{0}টি পরিবর্তন রাখুন",
+  "{0}: {1} → {2} rest": "{0}: বিশ্রাম {1} → {2}",
   "Keep {0} changes": "{0}টি পরিবর্তন রাখুন",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "মূল ব্যায়াম",

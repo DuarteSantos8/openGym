@@ -6087,6 +6087,7 @@ export default {
   "Different from “{0}”": "Jinak než „{0}“",
   "Keep any of it for next time? This workout stays as you logged it.": "Chceš si z toho něco nechat na příště? Tenhle trénink zůstane, jak jsi ho zapsal.",
   "Keep {0} change": "Ponechat {0} změnu",
+  "{0}: {1} → {2} rest": "{0}: pauza {1} → {2}",
   "Keep {0} changes": { one: "Ponechat {0} změnu", few: "Ponechat {0} změny", many: "Ponechat {0} změny", other: "Ponechat {0} změn" },
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Klíčové cviky",

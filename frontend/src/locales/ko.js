@@ -6121,6 +6121,7 @@ export default {
   "Different from “{0}”": "“{0}”와(과) 달라요",
   "Keep any of it for next time? This workout stays as you logged it.": "다음에도 쓰고 싶은 게 있나요? 이번 운동은 기록한 그대로 남아요.",
   "Keep {0} change": "변경 {0}개 유지",
+  "{0}: {1} → {2} rest": "{0}: 휴식 {1} → {2}",
   "Keep {0} changes": "변경 {0}개 유지",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "핵심 운동",

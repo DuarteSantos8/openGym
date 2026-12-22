@@ -4816,8 +4816,8 @@ function KeepInRoutine({ additions }) {
 }
 
 // "Update <routine>" (#1705): a workout started from a routine that ended up different from it
-// offers the differences to that routine (lib/routine-update.ts). Every part is ticked and can be
-// unticked; "Not now" or leaving the summary changes nothing, and the workout stays as logged.
+// offers the differences to that routine (lib/routine-update.ts). Every part but a rest is ticked
+// and can be unticked; "Not now" or leaving the summary changes nothing, and the workout stays as logged.
 const exNameOf = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : id)
 function routineChangeLine(st, c) {
   if (c.kind === 'swap') return t('Swap {0} for {1}', exNameOf(c.from), exNameOf(c.to))
@@ -4828,6 +4828,10 @@ function routineChangeLine(st, c) {
   if (c.kind === 'weight') {
     const w = v => fmtNum(shownWeight(st, c.id, v)) + ' ' + exUnitOf(st, c.id)
     return t('{0}: {1} → {2}', exNameOf(c.id), w(c.from), w(c.to))
+  }
+  if (c.kind === 'rest') {
+    const rest = v => (v == null ? t('Default ({0})', fmtRest(st.restSec)) : v > 0 ? fmtRest(v) : t('No timer'))
+    return t('{0}: {1} → {2} rest', exNameOf(c.id), rest(c.from), rest(c.to))
   }
   if (c.to.sec != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtSec(c.from.sec || 0), fmtSec(c.to.sec))
   if (c.to.m != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtMetres(c.from.m || 0), fmtMetres(c.to.m))
@@ -4844,7 +4848,8 @@ const offerSwap = (s, rid) => (slot, id) => (Array.isArray(slot.subs) && slot.su
 
 function UpdateRoutine({ offers }) {
   const st = useStore(s => s.S)
-  const [picked, setPicked] = useState(() => Object.fromEntries((offers || []).map(o => [o.routineId, o.changes.map(c => c.key)])))
+  // A rest is often only today's, so it waits for a tick of its own (#2057).
+  const [picked, setPicked] = useState(() => Object.fromEntries((offers || []).map(o => [o.routineId, o.changes.filter(c => c.kind !== 'rest').map(c => c.key)])))
   const [shut, setShut] = useState({})
   if (!offers?.length) return null
   const toggle = (rid, key) => setPicked(p => ({ ...p, [rid]: p[rid].includes(key) ? p[rid].filter(k => k !== key) : [...p[rid], key] }))
@@ -5048,7 +5053,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // What differs from the routines it was started from (#1705), read against the routines as
   // finishing left them. A routine offered there takes its additions along, so "New in this
   // workout" leaves that routine out.
-  const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
+  const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), restSec: st.restSec, addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
   const kept = additions.filter(a => !offers.some(o => o.routineId === a.routineId))
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} close={close} />, { kind: 'center', locked: true, wide: true })
 }

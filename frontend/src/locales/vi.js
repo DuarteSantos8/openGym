@@ -6087,6 +6087,7 @@ export default {
   "Different from “{0}”": "Khác với “{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "Giữ lại gì đó cho lần sau không? Buổi tập này vẫn giữ nguyên như bạn đã ghi.",
   "Keep {0} change": "Giữ {0} thay đổi",
+  "{0}: {1} → {2} rest": "{0}: nghỉ {1} → {2}",
   "Keep {0} changes": "Giữ {0} thay đổi",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Bài tập chính",

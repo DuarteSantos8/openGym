@@ -6061,6 +6061,7 @@ export default {
   "Different from “{0}”": "Anderledes end “{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "Vil du beholde noget af det til næste gang? Denne træning forbliver, som du loggede den.",
   "Keep {0} change": "Behold {0} ændring",
+  "{0}: {1} → {2} rest": "{0}: pause {1} → {2}",
   "Keep {0} changes": "Behold {0} ændringer",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Nøgleløft",

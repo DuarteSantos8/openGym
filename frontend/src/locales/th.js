@@ -6132,6 +6132,7 @@ export default {
   "Different from “{0}”": "ต่างจาก “{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "เก็บบางอย่างไว้ใช้ครั้งหน้าไหม? การฝึกนี้ยังคงเป็นแบบที่คุณบันทึกไว้",
   "Keep {0} change": "เก็บ {0} การเปลี่ยนแปลง",
+  "{0}: {1} → {2} rest": "{0}: พัก {1} → {2}",
   "Keep {0} changes": "เก็บ {0} การเปลี่ยนแปลง",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "ท่าหลัก",

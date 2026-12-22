@@ -6124,6 +6124,7 @@ export default {
   "Different from “{0}”": "Eltér ettől: „{0}”",
   "Keep any of it for next time? This workout stays as you logged it.": "Megtartasz belőle valamit a következő alkalomra? Ez az edzés úgy marad, ahogy rögzítetted.",
   "Keep {0} change": "{0} módosítás megtartása",
+  "{0}: {1} → {2} rest": "{0}: pihenő {1} → {2}",
   "Keep {0} changes": "{0} módosítás megtartása",
   // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
   "Key lifts": "Kulcsgyakorlatok",
