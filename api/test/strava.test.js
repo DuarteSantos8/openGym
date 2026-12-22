@@ -10,18 +10,22 @@ import os from 'node:os';
 import path from 'node:path';
 
 const { createIntegrations, OAUTH_STATE_MS } = await import('../integrations/index.js');
-const { activityFor, sportOf, localTime, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL } = await import('../integrations/providers/strava.js');
+const { activityFor, sportOf, localTime, fitFor, fitMessagesFor, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL, UPLOAD_URL } = await import('../integrations/providers/strava.js');
+const { MSG, CATEGORY } = await import('../integrations/fit.js');
 const { workoutPayload } = await import('../integrations/events.js');
+const { LIB_BY_ID } = await import('../coach/core/library.js');
 
 const SECRET = 'b'.repeat(64);
 const ENV = { INTEGRATIONS: 'strava', STRAVA_CLIENT_ID: '4242', STRAVA_CLIENT_SECRET: 'shh' };
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gym-strava-'));
 
-// A pretend Strava: the token endpoint and the activity endpoint, with switches for refusals.
+// A pretend Strava: the token endpoint, the activity endpoint and the uploads (a .fit file taken,
+// then processed by the first poll), with switches for refusals.
 function strava() {
-  const s = { calls: [], activities: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201 };
+  const s = { calls: [], activities: [], uploads: [], codes: new Map([['good', 'r1']]), refresh: new Map([['r1', true]]), access: new Set(), n: 0, activityStatus: 201, uploadStatus: 201, uploadBody: {}, uploadError: null, processing: false, pollStatus: 200, noId: false, onPoll: null, now: () => Date.now() };
   s.fetchFn = async (url, { method, headers, body }) => {
-    const form = Object.fromEntries(new URLSearchParams(body));
+    const multipart = body instanceof FormData;
+    const form = multipart ? Object.fromEntries([...body].filter(([, v]) => typeof v === 'string')) : Object.fromEntries(new URLSearchParams(body || ''));
     s.calls.push({ url, method, form, auth: headers.Authorization || null });
     const reply = (status, data) => ({ status, json: async () => data });
     if (url === TOKEN_URL) {
@@ -29,12 +33,13 @@ function strava() {
       if (form.grant_type === 'authorization_code') {
         if (!s.codes.has(form.code)) return reply(400, { message: 'Bad code' });
         const a = 'a' + (++s.n); s.access.add(a);
-        return reply(200, { access_token: a, refresh_token: s.codes.get(form.code), expires_at: Math.floor(Date.now() / 1000) + 21600, athlete: { id: 7, firstname: 'Ana', lastname: 'Lift' } });
+        return reply(200, { access_token: a, refresh_token: s.codes.get(form.code), expires_at: Math.floor(s.now() / 1000) + 21600, athlete: { id: 7, firstname: 'Ana', lastname: 'Lift' } });
       }
       if (form.grant_type === 'refresh_token') {
         if (!s.refresh.get(form.refresh_token)) return reply(400, { message: 'Bad refresh' });
+        s.onToken?.();
         const a = 'a' + (++s.n); s.access.add(a);
-        return reply(200, { access_token: a, refresh_token: form.refresh_token, expires_at: Math.floor(Date.now() / 1000) + 21600 });
+        return reply(200, { access_token: a, refresh_token: form.refresh_token, expires_at: Math.floor(s.now() / 1000) + 21600 });
       }
     }
     if (url === ACTIVITY_URL) {
@@ -44,13 +49,34 @@ function strava() {
       s.activities.push(form);
       return reply(201, { id: s.activities.length });
     }
+    if (url.startsWith(UPLOAD_URL)) {
+      const tok = (headers.Authorization || '').replace('Bearer ', '');
+      if (!s.access.has(tok)) return reply(401, { message: 'Authorization Error' });
+      if (method === 'GET') {
+        const u = s.uploads[Number(url.slice(UPLOAD_URL.length + 1)) - 1];
+        if (!u) return reply(404, {});
+        u.polls += 1;
+        s.onPoll?.(u);
+        if (s.pollStatus !== 200) return reply(s.pollStatus, {});
+        if (s.processing) return reply(200, { id: u.n, id_str: String(u.n), error: null, status: 'Your activity is still being processed.', activity_id: null });
+        return reply(200, s.uploadError
+          ? { id: u.n, id_str: String(u.n), error: s.uploadError, status: 'There was an error processing your activity.', activity_id: null }
+          : { id: u.n, id_str: String(u.n), error: null, status: 'Your activity is ready.', activity_id: 9000 + u.n });
+      }
+      if (s.uploadStatus !== 201) return reply(s.uploadStatus, s.uploadBody);
+      const file = body.get('file');
+      const u = { n: s.uploads.length + 1, form, bytes: new Uint8Array(await file.arrayBuffer()), polls: 0 };
+      s.uploads.push(u);
+      if (s.noId) return reply(201, { status: 'Your activity is still being processed.' });
+      return reply(201, { id: u.n, id_str: String(u.n), external_id: form.external_id, error: null, status: 'Your activity is still being processed.', activity_id: null });
+    }
     return reply(404, {});
   };
   return s;
 }
 
 function hub(env = ENV, s = strava(), now = Date.now) {
-  const h = createIntegrations({ dataDir: tmp(), secret: SECRET, env, fetchFn: s.fetchFn, now });
+  const h = createIntegrations({ dataDir: tmp(), secret: SECRET, env, fetchFn: s.fetchFn, now, sleep: async () => {} });
   return { h, s };
 }
 const stateOf = url => new URL(url).searchParams.get('state');
@@ -151,9 +177,77 @@ test('a finished workout goes up once; strength follows the switch; an expired t
   // the access token is refused once: the refresh is used and the upload goes again
   s.access.clear();
   await h._outbox().run();
-  assert.equal(s.activities.length, 2);
-  assert.equal(s.activities[1].sport_type, 'WeightTraining');
+  assert.equal(s.activities.length, 1, 'strength goes up as a .fit file, not as an activity');
+  assert.equal(s.uploads.length, 1);
+  assert.equal(s.uploads[0].form.sport_type, 'WeightTraining');
   assert.ok(s.calls.some(c => c.url === TOKEN_URL && c.form.grant_type === 'refresh_token'));
+});
+
+test('strength goes up as the .fit file: its sets for Strava’s Workout Log, polled until processed (#1517)', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.equal(s.activities.length, 0);
+  assert.equal(s.uploads.length, 1);
+  const u = s.uploads[0];
+  assert.equal(u.form.data_type, 'fit');
+  assert.equal(u.form.sport_type, 'WeightTraining');
+  assert.equal(u.form.trainer, '1');
+  assert.equal(u.form.name, 'Push');
+  assert.equal(u.form.external_id, 'opengym-w2.fit');
+  assert.ok(!/60 kg × 8/.test(u.form.description), 'the sets are in the file, not the description');
+  assert.match(u.form.description, /PRs: barbell bench press/);
+  assert.equal(String.fromCharCode(...u.bytes.slice(8, 12)), '.FIT');
+  assert.equal(u.polls, 1, 'asked once more, then it named its activity');
+  assert.equal(h.describe('u1').connections[0].lastError, null);
+});
+
+test('a .fit file Strava cannot read goes up as an activity; one it already has is left alone', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.uploadError = 'Improperly formatted data.';
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.equal(s.uploads.length, 1);
+  assert.equal(s.activities.length, 1, 'the fallback');
+  assert.equal(s.activities[0].sport_type, 'WeightTraining');
+  assert.match(s.activities[0].description, /60 kg × 8, 60 kg × 7/);
+
+  s.uploadError = 'activity.fit duplicate of <a href="/activities/9001">activity 9001</a>';
+  const again = { ...lifting, id: 'w4' };
+  h.onStateWrite('u1', { workouts: [lifting] }, { ...doc, workouts: [lifting, again] });
+  await h._outbox().run();
+  assert.equal(s.uploads.length, 2);
+  assert.equal(s.activities.length, 1, 'a duplicate is not posted again');
+  assert.equal(h.describe('u1').connections[0].lastError, null);
+
+  s.uploadError = null;
+  s.uploadStatus = 400;
+  h.onStateWrite('u1', { workouts: [lifting, again] }, { ...doc, workouts: [lifting, again, { ...lifting, id: 'w5' }] });
+  await h._outbox().run();
+  assert.equal(s.activities.length, 2, 'a refused upload goes up as an activity too');
+});
+
+test('the .fit file for a payload: a set per side and per set, kilograms, the exercise’s category', () => {
+  const w = workoutPayload({ ...lifting, entries: [
+    ...lifting.entries,
+    { id: 'my-row', sets: [{ sides: { L: { w: 10, r: 12, done: true }, R: { w: 10, r: 11, done: true } } }] },
+  ] }, { ...doc, unit: 'lb', customEx: [{ id: 'my-row', name: 'One-arm cable row' }] });
+  const msgs = fitMessagesFor(w);
+  const active = msgs.filter(m => m.global === MSG.set && m.fields.find(f => f[0] === 5)[2] === 1);
+  assert.equal(active.length, 5, 'warm-up, two work sets, two sides');
+  const field = (m, n) => m.fields.find(f => f[0] === n)[2];
+  assert.deepEqual(active.map(m => field(m, 3)), [10, 8, 7, 12, 11]);
+  assert.equal(field(active[1], 7), CATEGORY.benchPress);
+  assert.equal(field(active[3], 7), CATEGORY.row, 'one of their own, by its name');
+  assert.ok(Math.abs(field(active[1], 4) - 60 * 0.45359237 * 16) < 1e-9, 'pounds to kilograms, scale 16');
+  const session = msgs.find(m => m.global === MSG.session);
+  assert.equal(field(session, 7), 60 * 60000, 'the whole session');
+  assert.equal(fitMessagesFor(workoutPayload({ ...lifting, entries: [] }, doc)), null);
+  assert.ok(fitFor(w) instanceof Uint8Array);
 });
 
 test('a refresh Strava no longer takes asks for a reconnect and pauses, without retrying forever', async () => {
@@ -193,4 +287,118 @@ test('the start is the wall clock of the device that finished it, without an off
   assert.equal(activityFor(workoutPayload({ ...w, tz: 'Europe/Vilnius' }, doc)).start_date_local, '2026-11-27T09:07:46');
   const old = activityFor(workoutPayload(w, doc)).start_date_local;
   assert.match(old, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/, 'without a zone: the server zone, still without an offset');
+});
+
+test('a duplicate refused at upload (400) is done; one still processing or a failed poll is tried again', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.uploadStatus = 400;
+  s.uploadBody = { id: null, error: 'activity.fit duplicate of <a href="/activities/9001">activity 9001</a>', status: 'There was an error processing your activity.' };
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.equal(s.activities.length, 0, 'not posted a second time');
+  assert.equal(h.describe('u1').connections[0].lastError, null);
+
+  s.uploadStatus = 201;
+  s.processing = true;
+  const second = { ...lifting, id: 'w6' };
+  h.onStateWrite('u1', { workouts: [lifting] }, { ...doc, workouts: [lifting, second] });
+  await h._outbox().run();
+  const u = s.uploads.at(-1);
+  assert.equal(u.polls, 8, 'polled up to the limit');
+  assert.equal(s.activities.length, 0);
+  assert.match(h.describe('u1').connections[0].lastError?.msg || '', /still processing/, 'left to try again, not marked done');
+
+  s.processing = false;
+  s.pollStatus = 403;
+  const third = { ...lifting, id: 'w7' };
+  h.onStateWrite('u1', { workouts: [lifting, second] }, { ...doc, workouts: [lifting, second, third] });
+  await h._outbox().run();
+  assert.match(h.describe('u1').connections[0].lastError?.msg || '', /Reconnect Strava/, 'a refused poll asks to reconnect');
+});
+
+test('the .fit file: sets read off what was logged, and a day with no clock starts at noon where it was logged', () => {
+  // mountain climber is cardio in the catalogue; logged in reps it still has its sets
+  const lib = [...LIB_BY_ID.values()].find(e => e.bp === 'cardio' && e.n === 'mountain climber');
+  assert.ok(lib, 'catalogue has mountain climber');
+  const w = workoutPayload({ id: 'w9', d: '2026-12-14', tz: 'America/New_York', entries: [{ id: lib.id, sets: [{ r: 20, done: true }, { r: 20, done: true }] }] }, doc);
+  const msgs = fitMessagesFor(w);
+  const field = (m, n) => m.fields.find(f => f[0] === n)?.[2];
+  const active = msgs.filter(m => m.global === MSG.set && field(m, 5) === 1);
+  assert.deepEqual(active.map(m => field(m, 3)), [20, 20]);
+  const session = msgs.find(m => m.global === MSG.session);
+  const startUtc = (field(session, 2) + 631065600) * 1000;
+  assert.equal(new Date(startUtc).toISOString(), '2026-12-14T17:00:00.000Z', 'noon in New York');
+  assert.equal(activityFor(w, { strength: true }).start_date_local, '2026-12-14T12:00:00');
+});
+
+test('an exercise switched to another mode mid-workout keeps every row in the .fit file', () => {
+  const w = workoutPayload({ id: 'w10', d: '2026-12-14', start: Date.parse('2026-12-14T09:00:00Z'), end: Date.parse('2026-12-14T09:30:00Z'),
+    entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true }, { min: 2, done: true }, { sec: 30, done: true }] }] }, doc);
+  const field = (m, n) => m.fields.find(f => f[0] === n)?.[2];
+  const active = fitMessagesFor(w).filter(m => m.global === MSG.set && field(m, 5) === 1);
+  assert.equal(active.length, 3, 'the rep set, the minutes and the hold');
+  assert.deepEqual(active.slice(1).map(m => field(m, 0)), [120000, 30000], 'the minutes and the hold keep their own length');
+  assert.equal(field(active[0], 3), 8);
+});
+
+test('an upload Strava takes without an id is not counted as done; nothing more is written once the connection changed', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.noId = true;
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.match(h.describe('u1').connections[0].lastError?.msg || '', /without an upload id/);
+  assert.equal(s.activities.length, 0);
+
+  // Strength is turned off while the file is processed, and Strava then turns the file down:
+  // no fallback activity on settings that are no longer there.
+  s.noId = false;
+  s.uploadError = 'Improperly formatted data.';
+  s.onPoll = () => h.update('u1', connection.id, { strength: false });
+  const next = { ...lifting, id: 'w11' };
+  h.onStateWrite('u1', { workouts: [lifting] }, { ...doc, workouts: [lifting, next] });
+  await h._outbox().run();
+  assert.equal(s.activities.length, 0, 'no activity after strength was turned off');
+});
+
+test('a poll Strava answers 404 is tried again later, not failed', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.pollStatus = 404;
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  const c = h.describe('u1').connections[0];
+  assert.match(c.lastError?.msg || '', /answered 404 while processing/);
+  assert.deepEqual(h._outbox().counts('u1', connection.id), { queued: 1, failed: 0 }, 'still queued, not failed');
+});
+
+test('the fallback asks again after a token refresh: settings changed meanwhile, nothing is posted', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.uploadError = 'Improperly formatted data.';
+  // The access token is refused at the fallback; strength is turned off while it is renewed.
+  s.onPoll = () => { s.access.clear(); s.onToken = () => h.update('u1', connection.id, { strength: false }); };
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.ok(s.calls.some(c => c.url === TOKEN_URL && c.form.grant_type === 'refresh_token'), 'the token was renewed');
+  assert.equal(s.activities.length, 0, 'no activity once strength was off');
+});
+
+test('a delivery that renews its token uses the new one for the rest: one refresh, not one per request', async () => {
+  let clock = Date.now();
+  const s = strava();
+  s.now = () => clock;
+  const { h } = hub(ENV, s, () => clock);
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  clock += 21600_000 - 60_000;   // a minute before the token runs out
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.equal(s.uploads.at(-1).polls, 1);
+  assert.equal(s.calls.filter(c => c.url === TOKEN_URL && c.form.grant_type === 'refresh_token').length, 1);
 });
