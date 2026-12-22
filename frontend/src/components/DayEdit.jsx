@@ -40,7 +40,7 @@ export function editDay(iso, ids, close = null) {
       const e = dayEditOf(S, iso, r.id)
       return { icon: glyphOf(r.emoji), label: r.name, chevron: true,
         sub: exCount((e ? e.ex : r.ex || []).length) + (e ? ' · ' + editedLabel(iso) : ''),
-        onClick: () => nav(dayEditPath(iso, r.id)) }
+        to: dayEditPath(iso, r.id) }
     }),
   })
 }

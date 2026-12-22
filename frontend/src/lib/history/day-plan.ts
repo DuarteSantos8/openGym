@@ -5,6 +5,7 @@ import { queueNext, pinState, queueLiveOn, loopIds } from '../queue.ts'
 import { dayPick, dayPickList } from '../day-pick.ts'
 import type { ISODate, Routine, State, Weekday } from '../../types/model.ts'
 import type { NextTrainingDay } from '../../types/history.ts'
+import { routinesOnDay } from '../day-edit.ts'
 
 /**
  * The routines planned for a date, in merge order. Plural is the primary form now that a
@@ -87,7 +88,7 @@ export function nextTrainingDay(S: State, iso: ISODate): NextTrainingDay | null 
     const d = new Date(iso + 'T12:00:00')
     d.setDate(d.getDate() + i)
     const nextIso = isoOf(d)
-    const routines = effectiveRoutines(S, nextIso)
+    const routines = routinesOnDay(S, effectiveRoutines(S, nextIso), nextIso)
     if (routines.some(r => (r.ex || []).length)) {
       return { iso: nextIso, weekday: d.getDay(), routines, routine: routines[0] }
     }
