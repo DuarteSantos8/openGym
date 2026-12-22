@@ -3,7 +3,10 @@
 // screen's "taking too long to start" error. The boot screen gives up at 10 s (index.html).
 import { test, expect, click } from './fixtures.mjs'
 
-test.use({ serviceWorkers: 'block' })
+// This is a boot-budget test for the sign-in screen, not the optional First Rep
+// entrance (covered separately). Use the supported reduced-motion bypass so the
+// entrance cannot wait for an interaction while the server is held open.
+test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' })
 
 test('the app starts as usual when the server never answers', async ({ page }) => {
   await page.route('**/api/**', () => {})   // held open, never answered

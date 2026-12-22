@@ -2,6 +2,7 @@
 // and helpers for the guest flow. Clicks go through element.click() because the onboarding
 // tour's overlay sits over the page and would swallow a pointer click.
 import { test as base, expect } from '@playwright/test'
+import { startNavDiag, dumpNavDiag } from './nav-diag.mjs'
 
 const LOCAL = new Set(['localhost', '127.0.0.1'])
 
@@ -22,6 +23,23 @@ export const test = base.extend({
   answeredAge: [async ({ context, ageBand }, use) => {
     if (ageBand) await answerAge(context, ageBand)
     await use()
+  }, { auto: true }],
+  // Test-only navigation diagnostic (e2e/nav-diag.mjs): a bounded, text-only
+  // event ring buffer in the page, written next to error-context.md only when
+  // the test fails or times out, including timelines of pages the test closed
+  // itself (cloud journeys close their second device in `finally`). It never
+  // alters pass/fail: it only observes.
+  navDiag: [async ({ page, browser }, use, testInfo) => {
+    if (process.env.E2E_NAV_DIAG === '0') {
+      const noop = { collect: async () => ['(nav-diag: disabled)'], attachDirectly: async () => {}, restore: () => {}, contexts: [], snapshots: [] }
+      await use(noop)
+      return
+    }
+    const diag = startNavDiag(browser)
+    await diag.attachDirectly(page.context())
+    await use(diag)
+    diag.restore()
+    if (testInfo.status === 'failed' || testInfo.status === 'timedOut') await dumpNavDiag(testInfo, page, diag)
   }, { auto: true }],
   guard: [async ({ page }, use) => {
     const external = [], thrown = []
