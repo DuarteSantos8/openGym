@@ -1,6 +1,6 @@
 import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync, realpathSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { basename, dirname, join, resolve, sep } from 'node:path'
+import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -193,72 +193,59 @@ const httpsOrigin = raw => {
   return forms.includes(raw) ? u.origin : null
 }
 
-// The real path of a directory that may not exist yet: resolve the deepest ancestor that does
-// exist and re-attach the rest, so a symbolic link anywhere on the way cannot aim a later removal
-// at files somewhere else entirely.
-const realOf = path => {
-  const rest = []
-  let probe = path
-  for (;;) {
-    try { return join(realpathSync(probe), ...rest) }
-    catch {
-      const parent = dirname(probe)
-      if (parent === probe) return path
-      rest.unshift(basename(probe))
-      probe = parent
-    }
-  }
-}
-
-// Which output directory a failed production build may clear. The fail-closed promise is that a
-// rejected release leaves no earlier bundle sitting there for a deploy step to ship, and that
-// promise can only be kept for a directory this build owns outright: one Vite itself would
-// replace (`build.write` writes it, `build.emptyOutDir` does not preserve it) and one that is the
-// project's own — strictly inside the Vite root after resolving `build.outDir` against it (never
-// the root itself, never one of its parents), never a directory outside the root (a shared or
-// external output directory holds files this build never wrote), and never a symbolic link (its
-// target holds such files too, and removing the link would strand whatever the build last wrote
-// through it). Anything else is an incompatible production setting: refused up front, with
-// nothing deleted anywhere.
+// Production has one reserved output, <Vite root>/dist (also the Worker's assets directory).
+// Being somewhere inside root does not make a directory safe to delete. Vite can also replace
+// build.outDir via Rolldown, so reject that entire output configuration rather than guess which
+// destinations it will use. Check the path itself, not merely where a symlink ultimately leads.
 const disposableOutputDir = (root, build) => {
   if (build.write === false)
     return { refuse: 'build.write is false: the build writes no output of its own to clear' }
   if (build.emptyOutDir === false)
     return { refuse: 'build.emptyOutDir is false: what the output directory holds is preserved on purpose' }
+  if (build.rolldownOptions?.output != null || build.rollupOptions?.output != null)
+    return { refuse: 'Rolldown/Rollup output overrides (including arrays) are unsupported for production' }
   const out = resolve(root, build.outDir)
-  if (lstatSync(out, { throwIfNoEntry: false })?.isSymbolicLink())
-    return { refuse: `build.outDir is a symbolic link (${out}): its target holds files this build never wrote` }
-  const realRoot = realpathSync(root), realOut = realOf(out)
-  if (realOut === realRoot)
-    return { refuse: `build.outDir is the project root itself (${out})` }
-  if (realRoot.startsWith(realOut + sep))
-    return { refuse: `build.outDir is above the project root (${out}): clearing it would reach files this build never wrote` }
-  if (!realOut.startsWith(realRoot + sep))
-    return { refuse: `build.outDir resolves outside the project root (${out}): a shared or external output directory holds files this build never wrote` }
+  const below = relative(root, out)
+  if (!below) return { refuse: 'build.outDir is the project root itself' }
+  const parts = below.split(sep)
+  if (isAbsolute(below) || parts[0] === '..') {
+    const back = relative(out, root)
+    return { refuse: !isAbsolute(back) && back.split(sep)[0] !== '..'
+      ? 'build.outDir is above the project root' : 'build.outDir is outside the project root' }
+  }
+  let component = realpathSync(root)
+  for (const part of parts) {
+    component = join(component, part)
+    const stat = lstatSync(component, { throwIfNoEntry: false })
+    if (!stat) break
+    if (stat.isSymbolicLink()) return { refuse: 'build.outDir contains a symbolic link below the project root' }
+    if (!stat.isDirectory()) return { refuse: 'build.outDir contains a non-directory path below the project root' }
+  }
+  if (below !== 'dist') return { refuse: 'build.outDir must be the Vite root’s dist directory, reserved for build artifacts' }
   return { outDir: out }
 }
 
 const publicCloudConfig = {
   name: 'opengym-public-cloud-config',
   apply: 'build',
-  configResolved({ env, build, root }) {
+  configResolved({ env, build, root, environments = {} }) {
     const releaseFlag = process.env.OPENGYM_CLOUD_RELEASE
     if (releaseFlag !== undefined && releaseFlag !== 'production')
       throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
-    // A rejected production preflight must not leave the previous successful bundle sitting in
-    // the output directory, ready for a deploy step to ship by mistake. Fail closed on disk too —
-    // but only inside a dedicated, disposable output directory (see disposableOutputDir): the
-    // cleanup is exactly as destructive as the build it guards, never more. Settings that name
-    // any other directory are rejected before anything is deleted, so the stale-bundle guarantee
-    // and the preservation guarantee hold together. The directory is resolved against the Vite
-    // project root, not the working directory: resolving it against root removes the bundle the
-    // build would have replaced, while plain rmSync would instead remove an unrelated dist.
-    const output = releaseFlag === 'production' ? disposableOutputDir(root, build) : null
-    if (output && output.refuse)
-      throw new Error(`OPENGYM_CLOUD_RELEASE=production requires a dedicated disposable build output directory: ${output.refuse}; nothing was deleted, and this build refuses to write where a rejected preflight could not clear its own earlier bundle`)
+    let output
+    if (releaseFlag === 'production') {
+      // Vite uses per-environment build options when provided. Validate all destinations
+      // before a failed configuration can clear even the nominal one.
+      for (const options of [build, ...Object.values(environments).map(environment => environment.build)]) {
+        output = disposableOutputDir(root, options)
+        if (output.refuse)
+          throw new Error(`OPENGYM_CLOUD_RELEASE=production requires a dedicated disposable build output directory: ${output.refuse}; nothing was deleted`)
+      }
+    }
     const failClosed = message => {
-      if (output && output.outDir) {
-        try { rmSync(output.outDir, { recursive: true, force: true }) } catch { /* the build still fails */ }
+      if (output) {
+        try { rmSync(output.outDir, { recursive: true, force: true }) }
+        catch (cause) { throw new Error(`${message}; could not clear prior production output, do not package or deploy it`, { cause }) }
       }
       throw new Error(message)
     }
@@ -291,10 +278,9 @@ const publicCloudConfig = {
     // (cloudflare/ironvane-preview/README.md "Deploy production"): it fails closed and requires
     // the Cloud edition and the owner-approved pin, so an unpinned production build, a
     // default-edition artifact without sign-in or a build against an unverified origin cannot
-    // produce artifacts at all, and a rejected build removes any earlier bundle from the output
-    // directory so nothing stale is left deployable. No other flag value is accepted, so a
-    // typo'd or blank flag cannot silently downgrade the guard. Nothing here names or guesses a
-    // project.
+    // produce artifacts. A failed Cloud-configuration check also clears the reserved output.
+    // Refused output settings and an invalid flag leave existing files alone. No other flag
+    // value is accepted, so a typo or blank flag cannot silently downgrade the guard.
     const urlRaw = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL : ''
     const expectedRaw = process.env.OPENGYM_EXPECTED_SUPABASE_URL
     const expected = typeof expectedRaw === 'string' ? expectedRaw.trim() : ''
