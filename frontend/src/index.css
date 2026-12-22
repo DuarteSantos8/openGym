@@ -1477,6 +1477,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .whdr-gym .icon,.whdr-gym svg{width:13px;height:13px;flex:none}
 .gym-of-list .icon,.gym-of-list svg{width:13px;height:13px;vertical-align:-2px}
 .btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40%;position:relative}
+@media (max-width:359px){
+  /* the workout's name keeps more than its first letter beside a large "Finish" */
+  .hdr.whdr-bar{gap:6px}
+  .btn.pill.whdr-finish{padding-inline:12px;font-size:min(var(--fs-subhead), 15px)}
+}
 .btn.pill.whdr-finish::before{content:'';position:absolute;inset:-4px 0}   /* 38px pill, 46px target; vertical only so the ⋯ button keeps its edge */
 /* Animations set to Small: the picture beside the exercise name, with an expand badge. */
 .wthumb{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;padding:0}
@@ -2077,6 +2082,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    has 1.5 px to spare in a 77 px column and would wrap if the weight column paid instead).
    An L/R row in a superset in the list view has no −/+ to shrink below 430 px; the rule for it
    below is more specific and keeps the cell at 34 px. */
+/* The same two rows, an L/R one with an effort column and cardio with its incline, on a phone up to
+   390 px wide with the text at Larger or Largest: 4 to 10 px over (QA 1.4.8), out of the − and +. */
+@media (min-width:360px) and (max-width:389px){
+  .setrow-side .setrow.side.eff3 .stp.w:not(.plain),.setrow-side .setrow.side.eff3 .stp.r:not(.plain),.sethead.per-side.eff3:not(.plain) .w-sp,.sethead.per-side.eff3:not(.plain) .r-sp{--btn-floor:15px}
+  .setrow.eff3:has(.stp.inc) .stp:not(.plain),.sethead.eff3:not(.plain):has(.inc-sp) .w-sp,.sethead.eff3:not(.plain):has(.inc-sp) .r-sp{--btn-floor:16px}
+}
 @media (min-width:360px) and (max-width:365px){
   .setrow.side .effcell,.setrow.side .effcell-stp,.sethead.per-side .eff-sp{min-width:56px}
   .setrow.side .effcell-stp>button:not(.val){min-width:12px}
@@ -2121,6 +2132,14 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
      ("102.5") at the 14 px size and 16 px button floors, as an effort row does. Like an L/R row, the
      numbers and their fields grow with the text only up to Large (and never shrink below these):
      "102.5" needs 39 px at 14 px in SF Pro and was cut off at every size. The 6 px gap pays for it. */
+  /* Every effort row and cardio with its incline: at Larger and Largest the numbers grow (up to
+     Large) and the row was 3 px wider than its card (QA 1.4.8). The − and + give those up; with
+     the text at its default size they come out as wide as before. */
+  .setrow.eff3 .stp.w:not(.plain),.setrow.eff3 .stp.r:not(.plain):not(.inc),.sethead.eff3:not(.plain) .w-sp,.sethead.eff3:not(.plain) .r-sp:not(.inc-sp){--btn-floor:16px}
+  /* Cardio's first column is minutes: "120" needs less than "102.5" does. */
+  .setrow.eff3:has(.stp.inc) .stp.w,.sethead.eff3:has(.inc-sp) .w-sp{--num:calc(34px * var(--num-k))}
+  /* "RPE" at 29 px touched both edges of its cell once the text grew. */
+  .setrow .effcell.is-empty{font-size:min(var(--fs-caption), 11px);letter-spacing:0}
   .setrow.timed,.sethead.timed{gap:6px}
   .setrow.timed .stp .num{font-size:min(.875rem, calc(14px * var(--num-k)))}
   .setrow.timed .stp.w,.sethead.timed .w-sp{--num:calc(45px * max(var(--num-k), 1))}
@@ -2154,7 +2173,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    tucks a straight row's drops under its number would be paid twice — at 320 px both number
    fields of a per-side drop collapsed to 0 px (QA C3). The label starts under the badge instead. */
 .setrow-side .side-rows .subrow{padding-inline-start:0}
-.subrow .subn{font-size:var(--fs-caption2);color:var(--label-3);flex:none;width:46px}
+.subrow .subn{font-size:var(--fs-caption2);color:var(--label-2);flex:none;width:58px}
 /* the number outranks the buttons here as in the row above: room for "227.5" (a drop's weight)
    or "100" (the second mini is always reps) at 13 px, and the buttons shrink to 16 px first */
 .subrow .stp.mini{flex:1;--num:38px;min-width:calc(var(--num) + 32px)}
@@ -2174,6 +2193,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    whole row at 320 px. The label starts under the number circle's inner edge there instead. */
 @media (max-width:359px){
   .subrow,.plateline{padding-inline-start:24px}
+  .subrow .subn{width:46px}
 }
 /* Plate line under a set row (Workout.jsx loadLine): the stack for this row's weight, what is
    missing from the inventory, and what to strip/add from the row above. */
@@ -2423,11 +2443,12 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   #timer .acts .skip{min-width:0}
 }
 /* Timed holds that run themselves (lib/auto-holds.js): the chain's controls are a second row
-   under the clock (RestTimer.jsx AutoRow), three equal buttons a thumb finds mid-plank. Labels
+   under the clock (RestTimer.jsx AutoRow), three buttons a thumb finds mid-plank, each as wide as its
+   words need and the rest shared: three equal ones cut "Continue" beside room to spare. Labels
    give way before the buttons do, so a long language on a 320 px phone still gets three targets. */
 #timer.auto{flex-wrap:wrap;row-gap:10px}
 #timer .autorow{flex:1 0 100%;display:flex;gap:6px;min-width:0}
-#timer .autorow .btn{flex:1 1 0;min-width:0;min-height:44px;background:var(--surface-2);color:var(--label)}
+#timer .autorow .btn{flex:1 1 auto;min-width:0;min-height:44px;background:var(--surface-2);color:var(--label)}
 #timer .autorow .btn:active{background:var(--surface-3)}
 #timer .autorow .btn > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #timer .autorow.next{align-items:center}
@@ -2493,7 +2514,9 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sheet .grab{width:36px;height:5px;border-radius:99px;background:var(--label-4);margin:6px auto 14px}
 .sheet h3{font-size:var(--fs-title3);font-weight:600;letter-spacing:-.021em;margin-bottom:14px}
 .picker-search{
-  position:sticky;top:0;z-index:2;margin-bottom:0;padding-bottom:10px;
+  /* A sticky box stops at the sheet's own 8 px of padding: it reaches over them, or the list slid
+     past above it. */
+  position:sticky;top:-8px;z-index:2;margin:-8px 0 0;padding:8px 0 10px;
   background:var(--bg-el);
 }
 :root[data-theme="light"] .picker-search{background:var(--bg)}
@@ -3576,6 +3599,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .locker{margin-top:10px;padding-top:4px;border-top:var(--hair) solid var(--sep)}
 .locker:not(form){display:flex;align-items:center;gap:4px}
 .locker-line{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;text-align:start;color:var(--label-2);font-size:var(--fs-subhead)}
+.locker-line .grow{flex:1;min-width:0}
 .locker-line .icn{flex:none}
 .locker-line:active{opacity:.6}
 .locker-n{color:var(--label);font-size:var(--fs-title2);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:end}
@@ -4700,11 +4724,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cr-s.accent{color:var(--acc-ink)}
 /* Favourite routines (#327): the starred ones under their own quiet heading on Plan. */
 .plan-favs-h{display:flex;align-items:center;gap:2px;margin:4px 2px 8px}
+/* The routines after a heading's own, without one of theirs: a card's gap, as inside a list. */
+.plan-folder-sect+.routine-list{margin-top:8px}
 /* Stretching & mobility (lib/stretch-routines.ts): the same quiet heading, its icon in the accent ink. */
 .plan-stretch .plan-favs-h svg{color:var(--acc-ink);font-size:var(--fs-caption);margin-inline-end:5px}
 /* The skill ladder's next rung under the progression line (views/Workout.jsx LadderNext). */
 .ladder-next{display:flex;align-items:center;gap:10px;margin:6px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--acc-soft);color:var(--label)}
-.ladder-next .grow{display:grid;gap:1px;min-width:0}
+.ladder-next .grow{display:grid;gap:1px;flex:1;min-width:0}
 .ladder-next b{font-weight:600;font-size:var(--fs-callout);overflow-wrap:anywhere}
 .ladder-next-i{flex:none;color:var(--acc-ink);font-size:var(--fs-title3)}
 .ladder-next-ok{flex:none;color:var(--green)}

@@ -89,3 +89,14 @@ describe('routine folders in Plan', () => {
     expect(names()).toHaveLength(6)
   })
 })
+
+describe('the Archive and the stars in Plan', () => {
+  it('lists the Archive last wherever its first routine sits, in Edit too', () => {
+    useStore.setState(s => ({ S: { ...s.S, routines: [routine('c', 'Old legs', 'Archive'), routine('a', 'Push A', 'Block 2'), routine('b', 'Mobility')] } }))
+    mount()
+    const heads = () => [...host.querySelectorAll('.plan-folder .grow')].map(h => h.textContent)
+    expect(heads()).toEqual(['Block 2', 'Archive'])
+    click([...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Edit'))
+    expect(heads()).toEqual(['Block 2', 'Archive'])
+  })
+})

@@ -58,9 +58,11 @@ export function pickerGroups(routines) {
   const all = favRoutinesFirst(routines)
   const favs = all.filter(isFavRoutine)
   const groups = withStretchSection(groupRoutines(all.filter(r => !isFavRoutine(r))))
-  const used = [{ folder: '', fav: true, routines: favs }, ...groups].filter(g => g.routines.length)
-  return [...used.filter(g => !isArchive(g.folder)), ...used.filter(g => isArchive(g.folder))]
+  return archiveLast([{ folder: '', fav: true, routines: favs }, ...groups].filter(g => g.routines.length))
 }
+
+/** Sections in their order, the Archive after all the others. */
+export const archiveLast = groups => [...groups.filter(g => !isArchive(g.folder)), ...groups.filter(g => isArchive(g.folder))]
 
 const KEY = 'og_plan_folders'
 function readOpen() {

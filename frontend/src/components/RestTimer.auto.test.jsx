@@ -6,6 +6,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RestTimer from './RestTimer.jsx'
+import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -115,5 +116,22 @@ describe('for a screen reader', () => {
     expect(region.textContent).toBe('Go!')
     act(() => useUI.setState({ work: null, autoSay: '' }))
     expect(host.querySelector('[aria-live="polite"]')).toBe(region)
+  })
+})
+
+describe('a per-side hold', () => {
+  const active = side => useStore.setState(s => ({ S: { ...s.S, active: { id: 'a', entries: [{ id: 'plank', sets: [{ sec: 30, side: 'L' }, { sec: 30, ...(side ? { side } : {}) }] }] } } }))
+  afterEach(() => useStore.setState(s => ({ S: { ...s.S, active: null } })))
+  it('says which side in front of the name, in the count-in and while it runs', () => {
+    active('R')
+    show({ countIn: { owner, left: 2, total: 3, endsAt: Date.now() + 2000 } })
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Get ready: Right · Plank')
+    show({ work: { left: 20, total: 30, endsAt: Date.now() + 20000, label: 'Plank', owner } })
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Right · Plank')
+  })
+  it('says nothing about sides for a plain hold', () => {
+    active()
+    show({ work: { left: 20, total: 30, endsAt: Date.now() + 20000, label: 'Plank', owner } })
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Plank')
   })
 })

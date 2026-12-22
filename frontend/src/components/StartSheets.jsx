@@ -1,4 +1,3 @@
-import { isFavRoutine } from '../lib/routine-favs.js'
 import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -19,7 +18,7 @@ import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
 import { Thumb } from './Media.jsx'
 import { askGymFirst } from './AskGym.jsx'
-import RoutineGroups from './RoutineGroups.jsx'
+import RoutineGroups, { RoutineName } from './RoutineGroups.jsx'
 import { activitySheet } from './ActivitySheet.jsx'
 import { recoverySheet } from './RecoverySheet.jsx'
 import { anyDayEdited, editDay, editedLabel } from './DayEdit.jsx'
@@ -102,7 +101,7 @@ function StartPicker({ gymAsked, close }) {
     {/* Under their folders, as on Plan (#2091), with a search over all of them, today's too (#2108). */}
     {(st.routines || []).length > 0 && <RoutineGroups routines={others} searchIn={st.routines} listClass="list menu-list"
       heading={<h4 className="sec">{sessions.length ? t('Other routines') : t('Your routines')}</h4>}
-      row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={isFavRoutine(r) ? <><Icon name="starFill" className="fav-star" />{r.name}</> : r.name}
+      row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={<RoutineName r={r} />}
         subtitle={[exCount((r.ex || []).length), folder].filter(Boolean).join(' · ')} accessory="chevron" onClick={() => go([r.id])} />} />}
     <div className="list menu-list" style={{ marginBottom: 14 }}>
       <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startWith([], gymAsked) }} />

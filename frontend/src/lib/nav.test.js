@@ -50,3 +50,13 @@ describe('nav', () => {
     expect(calls).toEqual([['/workout']])
   })
 })
+
+describe('closeThenNav with router state', () => {
+  it('takes along what the sheet already asked (the gym, before the chooser)', () => {
+    history.pushState({ openGymSheet: true }, '')
+    closeThenNav(() => {}, '/workout', { gymAsked: true })
+    history.replaceState(null, '', '#/home')
+    closeThenNav(() => {}, '/workout', { gymAsked: true })
+    expect(calls).toEqual([['/workout', { replace: true, state: { gymAsked: true } }], ['/workout', { state: { gymAsked: true } }]])
+  })
+})

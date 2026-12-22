@@ -288,3 +288,44 @@ describe('Focus view cardio speed', () => {
     expect(stored()).toBe(8.5)
   })
 })
+
+describe('Focus: rest-pause rows, sides and a saved workout (QA 1.4.8)', () => {
+  const PLANK = '0463'
+  const set0 = () => useStore.getState().S.active.entries[0].sets[0]
+  it('takes a burst off, its reps off the total', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 14, type: 'restpause', done: false, clusters: [{ r: 4, restSec: 15 }, { r: 2, restSec: 15 }] }] })
+    const x = container.querySelectorAll('.focus-extra-x')
+    expect([...x].map(b => b.getAttribute('aria-label'))).toEqual(['Burst 1: Remove', 'Burst 2: Remove'])
+    act(() => x[0].click())
+    expect(set0().r).toBe(10)
+    expect(set0().clusters.map(c => c.r)).toEqual([2])
+  })
+  it('takes a drop off', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 8, done: false, drops: [{ w: 80, r: 8 }, { w: 60, r: 8 }] }] })
+    act(() => container.querySelector('.focus-extra-x').click())
+    expect(set0().drops.map(d => d.w)).toEqual([60])
+    expect(set0().r).toBe(8)
+  })
+  it('says which side of a per-side hold is up', () => {
+    mount({ id: PLANK, target: { sets: 1, sec: 30, mode: 'time', side: true }, sets: [{ sec: 30, side: 'L', done: true }, { sec: 30, side: 'R', done: false }] })
+    expect(container.querySelector('.focus-timed strong').textContent).toBe('Right · 30s hold')
+    expect(container.querySelector('.focus-tags').textContent).toContain('Per side')
+  })
+  it('opens the numbers of a saved workout for correcting, done as they are', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 8, done: true }] })
+    const load = () => container.querySelector('[data-testid="focus-set"] button[aria-label="Increase load"]')
+    expect(load().disabled).toBe(true)
+    act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, editingWorkoutId: 'w1' } } })))
+    expect(load().disabled).toBe(false)
+    act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: [{ id: PLANK, target: { sets: 1, sec: 30, mode: 'time' }, sets: [{ sec: 30, done: true }] }] } } })))
+    expect(container.querySelector('[data-testid="focus-set"] button[aria-label="Increase seconds"]').disabled).toBe(false)
+  })
+  it('names the session the list names: the routine’s own, not the newest anywhere', () => {
+    const past = (id, d, rid) => ({ id, d, start: new Date(d + 'T10:00').getTime(), routineIds: [rid], entries: [{ id: SQUAT, rid, target: { reps: 8 }, sets: [{ w: 100, r: 8, done: true }] }] })
+    mount({ id: SQUAT, rid: 'a', target: { sets: 1, reps: 8 }, sets: [{ w: 100, r: 8, done: false }] }, {
+      workouts: [past('w2', '2026-09-20', 'b'), past('w1', '2026-09-12', 'a')],
+      routines: [{ id: 'a', name: 'A', ex: [{ id: SQUAT }] }, { id: 'b', name: 'B', ex: [{ id: SQUAT }] }],
+    })
+    expect(container.querySelector('.focus-last').textContent).toContain('12')
+  })
+})
