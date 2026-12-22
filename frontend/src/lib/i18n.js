@@ -26,23 +26,47 @@ const descPacks = import.meta.glob('../exercise-desc/*.js')
 // the first time any screen asks for an exercise's details (i18n-core askDetails), and again for
 // the descriptions whenever the language changes after that.
 let detailsLoaded = false
+let descOnline = null
+const clearDescRetry = () => {
+  if (descOnline && typeof globalThis.removeEventListener === 'function') globalThis.removeEventListener('online', descOnline)
+  descOnline = null
+}
+const retryDescOnOnline = () => {
+  clearDescRetry()
+  if (typeof globalThis.addEventListener !== 'function') return
+  descOnline = () => { clearDescRetry(); loadDetails() }
+  globalThis.addEventListener('online', descOnline)
+}
 async function loadDetails() {
+  clearDescRetry()
   const l = getLang()
   const base = baseLang(l)
   const load = async (packs, key) => { try { return packs[key] ? (await packs[key]()).default : null } catch (e) { return null } }
-  const [en, enDesc, desc] = await Promise.all([
-    load(instrPacks, '../instr/en.js'),
-    load(descPacks, '../exercise-desc/en.js'),
-    base === 'en' ? null : load(descPacks, '../exercise-desc/' + base + '.js'),
-  ])
+  const loadOpt = async (packs, key) => {
+    try { return { ok: true, data: (await packs[key]()).default } } catch (e) { return { ok: false, data: null } }
+  }
+  const descKey = '../exercise-desc/' + base + '.js'
+  const enP = load(instrPacks, '../instr/en.js')
+  const enDescP = load(descPacks, '../exercise-desc/en.js')
+  const descP = base !== 'en' && descPacks[descKey] ? loadOpt(descPacks, descKey) : null
+  const [en, enDesc] = await Promise.all([enP, enDescP])
   // Either English pack missing is a failed load (both always exist): core asks again later.
   if (en && enDesc) detailsLoaded = true
   // The language changed while this loaded (setLang only reloads once a load has finished): the
   // descriptions are the old language's, so the new one's are loaded instead.
-  const current = _setDetails(en, enDesc, derivePack(l, desc), l)
+  const current = _setDetails(en, enDesc, null, l)
   if (!en || !enDesc) _detailsFailed()
   notify()
   if (!current) return loadDetails()
+  if (!descP) return
+  const descRes = await descP
+  if (l !== getLang()) return loadDetails()
+  if (!descRes.ok) { if (en && enDesc) retryDescOnOnline(); return }
+  if (descRes.data) {
+    const descCurrent = _setDetails(null, null, derivePack(l, descRes.data), l)
+    notify()
+    if (!descCurrent) return loadDetails()
+  }
 }
 _setDetailsLoader(loadDetails)
 
