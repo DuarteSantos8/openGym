@@ -520,6 +520,8 @@ export const getWorkout = {
           const ex = exerciseOf(id, S)
           return ex.missing ? id : ex.n
         }),
+        // The profile's revision: what update_workout and delete_workout take as expected_revision.
+        revision: typeof S._rev === 'number' ? S._rev : null,
         // The note on the whole session, when it has one.
         ...(noteOf(w.note) ? { note: noteOf(w.note) } : {}),
         entries: (w.entries || []).map(e => entryView(e, S)),
