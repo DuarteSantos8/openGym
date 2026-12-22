@@ -14,7 +14,7 @@ import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
-import { asksGym } from '../lib/gym-inventory.ts'
+import { asksGym, gymsOf, gymView } from '../lib/gym-inventory.ts'
 import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
@@ -46,8 +46,9 @@ const answered = left => useStore.getState().update(s => { s.leftoverSeen = left
 const leftFrom = left => t('From {0}, {1}', deriveSessionName(left.routines.map(r => r.name)), fmtDaysAgo(left.d))
 /** Starts the leftovers first, then `ids` (today's plan, or nothing). */
 export function startWithLeftovers(left, ids = []) {
-  answered(left)
-  startFlow(ids, { lead: left })
+  const go = more => { answered(left); startFlow(ids, { lead: left, ...more }) }
+  // The gym comes first (#2014): its sheet closed, nothing starts and they are offered again.
+  if (asksGym(S())) startGymSheet(gym => go({ gymAsked: true, gym })); else go()
 }
 function askLeftovers(left, ids) {
   const n = left.ex.length
@@ -148,7 +149,8 @@ function supersetOf(entries, i) {
 
 function Preview({ ids, gymAsked, gym, close }) {
   const st = useStore(s => s.S)
-  const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
+  // At the gym picked, where Start builds it too: another device may make another one active meanwhile.
+  const built = useMemo(() => buildCombinedEntries(gymsOf(st).some(p => p.id === gym) ? { ...gymView(st, gym), activeEquipId: gym } : st, ids), [st, ids, gym])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
   // A workout may have begun while the preview was open (the watch, another start): never replace it.
