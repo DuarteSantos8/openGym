@@ -14,6 +14,7 @@ import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
+import { moveSessionToGym } from '../lib/gym-move.ts'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
 import { inventoryFor, ownsPlates } from '../lib/plates.ts'
@@ -2019,13 +2020,23 @@ function EquipmentCard({ S, update }) {
     else s.bench = kind
   })
   // Each profile is a gym with its own plates, dumbbells, bars and stacks (#808, lib/gym-inventory.js);
-  // the rows below edit the active one's, and switching here switches all of it.
+  // the rows below edit the active one's, and switching here switches all of it, a running workout too.
   const gym = activeGym(S)
   const pickGym = id => {
     const g = profiles.find(p => p.id === id)
     if (!g || id === S.activeEquipId) return
-    update(s => { switchGym(s, id) })
-    toast(t('Using {0} equipment', gymLabel(g)))
+    const pick = () => {
+      update(s => { moveSessionToGym(s, id) })
+      toast(t('Using {0} equipment', gymLabel(g)))
+    }
+    // With a workout running its open sets move, so it asks first, as the workout's header does.
+    if (!S.active || S.active.editingWorkoutId || S.active.backfill) { pick(); return }
+    confirmSheet({
+      title: t('Switch to {0}?', gymLabel(g)),
+      message: t('Sets you haven’t done yet move onto the plates, dumbbells and stacks there.'),
+      confirmText: t('Switch'),
+      onConfirm: pick,
+    })
   }
   // Removing the active gym makes the next one active, with its own lists.
   const remove = p => confirmSheet({

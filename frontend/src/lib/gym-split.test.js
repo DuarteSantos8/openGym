@@ -2,6 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.js'
 import { lastEntryFor } from './history.ts'
 import { nextPrescription } from './progression.ts'
+import { buildPlannedEntry } from './session-start.js'
+import { finishCompare } from './finish-compare.js'
+import { lastTimeBefore } from './set-trend.js'
+import { replaceSlotExercise } from './routines.ts'
+import { addDeload } from './deload-cycle.js'
+import { todayISO, weekKey, weekStartOf } from './format.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
@@ -110,5 +116,67 @@ describe('gym split (#988)', () => {
     const m = mergeStates(local, remote)
     expect(m.exGym[EX].split).toBe(true)
     expect(m.exGym.a.split).toBe(true)
+  })
+})
+
+// 15 kg at gym A, then 10 at gym B, then 15 at A again: level with last time there, not up on B's.
+describe('a split exercise is held against its own gym everywhere', () => {
+  const again = () => base({ exGym: split(), workouts: [...base().workouts, workout('w3', '2026-10-09', 'a', 15)] })
+
+  it('on the finish summary', () => {
+    const S = again()
+    const row = st => finishCompare(st, st.workouts.at(-1)).find(r => r.id === EX)
+    expect(row(S).last.map(s => s.w)).toEqual([15, 15, 15])
+    expect(row(S).trend).toBe(0)
+    // Not split: the last session anywhere, as before.
+    expect(row({ ...S, exGym: {} }).last.map(s => s.w)).toEqual([10, 10, 10])
+    expect(row({ ...S, exGym: {} }).trend).toBe(1)
+  })
+
+  it('on the finish summary by brand, and with nothing from here a first time', () => {
+    const S = again()
+    S.workouts[2].entries[0].brand = 'Matrix'
+    S.workouts[3].entries[0].brand = 'Matrix'
+    expect(finishCompare(S, S.workouts[3])[0].last.map(s => s.w)).toEqual([10, 10, 10])
+    const first = base({ exGym: split(), workouts: [workout('w1', '2026-10-05', 'a', 15), workout('w2', '2026-10-07', 'b', 10)] })
+    expect(finishCompare(first, first.workouts[1])[0]).toMatchObject({ last: null, trend: null })
+  })
+
+  it('on History’s arrows, wherever you are when you look', () => {
+    for (const activeEquipId of ['a', 'b', null]) {
+      const S = { ...again(), activeEquipId }
+      const last = i => lastTimeBefore(S, S.workouts[i], S.workouts[i].entries[0])
+      expect(last(3).sets[0].w).toBe(15)
+      // The first one at B has only the session from before any gym to go by.
+      expect(last(2).sets[0].w).toBe(12)
+    }
+  })
+
+  it('in a deload week', () => {
+    const cfg = { id: EX, sets: 3, reps: 10, weight: 15, prog: 'linear', inc: 2.5 }
+    const r = { id: 'r1', name: 'Pull', ex: [cfg] }
+    const S = base({ exGym: split(), routines: [r] })
+    addDeload(S, weekKey(todayISO(), weekStartOf(S)))
+    const built = buildPlannedEntry(S, cfg, r)
+    expect(built.deload).toBe(true)
+    expect(built.target.weight).toBe(15)
+    expect(buildPlannedEntry({ ...S, activeEquipId: 'b' }, cfg, r).target.weight).toBe(10)
+  })
+
+  it('put into a routine: the weight is this gym’s', () => {
+    const slot = { id: '0025', sets: 3, reps: 10, weight: 60 }
+    expect(replaceSlotExercise(slot, EX, base({ exGym: split() })).weight).toBe(15)
+    expect(replaceSlotExercise(slot, EX, base({ exGym: split(), activeEquipId: 'b' })).weight).toBe(10)
+  })
+
+  it('a first visit opens at the plan, not at the working weight from another gym', () => {
+    const cfg = { id: EX, sets: 3, reps: 10, weight: 8, prog: 'linear', inc: 2.5 }
+    const S = base({ exWeights: { [EX]: { w: 15, d: '2026-10-05' } }, workouts: base().workouts.slice(1), activeEquipId: 'new' })
+    S.equipProfiles.push({ id: 'new', name: 'New gym', equipment: [] })
+    const opens = st => buildPlannedEntry(st, cfg, { id: 'r1', name: 'Pull', ex: [cfg] })
+    expect(opens({ ...S, exGym: split() }).sets.map(s => s.w)).toEqual([8, 8, 8])
+    expect(opens({ ...S, exGym: split(), workouts: [] }).target.weight).toBe(8)
+    // Not split and nothing logged: the working weight, as before.
+    expect(opens({ ...S, exGym: {}, workouts: [] }).sets.map(s => s.w)).toEqual([15, 15, 15])
   })
 })

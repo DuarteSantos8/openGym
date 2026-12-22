@@ -83,7 +83,8 @@ import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
-import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
+import { sessionGymView, gymsOf, activeGym, gymLabel } from '../lib/gym-inventory.ts'
+import { moveSessionToGym } from '../lib/gym-move.ts'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
@@ -2068,7 +2069,8 @@ function ActiveWorkout() {
   })
   // Which gym this session is at (#808): small in the header, one tap to switch, only with two gyms
   // or more. A saved workout being edited shows where it was done and does not switch. Switching
-  // mid-session asks first, then moves the sets not done yet onto that gym's plates and dumbbells.
+  // mid-session asks first, then moves the sets not done yet onto that gym's plates and dumbbells,
+  // and an exercise kept per gym onto its numbers there (lib/gym-move.ts).
   const gyms = gymsOf(S)
   const gymNow = activeGym(S)
   const gymSwitchable = !editing && !A.backfill && gyms.length > 1
@@ -2081,7 +2083,7 @@ function ActiveWorkout() {
       message: t('Sets you haven’t done yet move onto the plates, dumbbells and stacks there.'),
       confirmText: t('Switch'),
       onConfirm: () => {
-        update(s => { if (switchGym(s, g.id)) reRoundOpenSets(s) })
+        update(s => { moveSessionToGym(s, g.id) })
         useUI.getState().toast(t('Using {0} equipment', gymLabel(g)))
       },
     })

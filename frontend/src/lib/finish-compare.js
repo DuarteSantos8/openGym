@@ -6,6 +6,7 @@ import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf, burstRepsOf } from './history.ts'
 import { setBandsOf } from './bands.js'
+import { gymSplitView, entryContext } from './gym-split.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -69,8 +70,10 @@ export function finishCompare(st, w) {
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
     let last = null, lastHolds = null
-    for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
-      const prev = (workouts[i].entries || []).find(e => e?.id === entry.id)
+    // An exercise kept per gym (lib/gym-split.js) is held against the gym this workout was done at.
+    const before = gymSplitView({ ...st, workouts }, entry.id, entryContext(w, entry)).workouts
+    for (let i = before.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
+      const prev = (before[i].entries || []).find(e => e?.id === entry.id)
       if (!prev) continue
       if (today.length && !last) { const sets = workSets(prev); if (sets.length) last = sets }
       if (holds.length && !lastHolds) { const sets = holdSets(prev); if (sets.length) lastHolds = sets }

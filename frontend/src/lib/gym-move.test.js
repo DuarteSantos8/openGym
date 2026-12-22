@@ -1,0 +1,226 @@
+// @vitest-environment happy-dom
+/* A running session taken to another gym (lib/gym-move.ts): an exercise kept per gym (#988) opens
+   again at that gym's numbers, and what you did or typed stays. */
+import { describe, it, expect } from 'vitest'
+import { moveSessionToGym } from './gym-move.ts'
+import { applyAutoGym } from './gym-auto.js'
+import { buildCombinedEntries } from './session-merge.js'
+import { buildSessionEntry } from './session-start.js'
+import { freestyleConfig, pickedExerciseConfig } from './history.ts'
+import { goLighter } from './daily-form.js'
+import { syncGymInventory } from './gym-inventory.ts'
+import { ensureSetIds } from './watch-sync.ts'
+import { useStore } from '../store/useStore.js'
+
+const ROW = '0160'     // a cable row
+const BENCH = '0025'   // a barbell bench press
+const clone = v => JSON.parse(JSON.stringify(v))
+const cfg = (id, weight) => ({ id, sets: 3, reps: 10, weight, prog: 'linear', inc: 2.5 })
+const routine = { id: 'r1', name: 'Monday', ex: [cfg(ROW, 15), cfg(BENCH, 60)] }
+const did = (id, w) => ({ id, rid: 'r1', topW: w, sets: [0, 1, 2].map(() => ({ w, r: 10, done: true })), target: cfg(id, w), planned: { sets: 3, reps: 10, weight: id === ROW ? 15 : 60 } })
+const workout = (id, d, gym, row, bench) => ({
+  id, d, start: Date.parse(d + 'T10:00:00Z'), end: Date.parse(d + 'T11:00:00Z'), routineIds: ['r1'],
+  gym: { id: gym, name: gym }, entries: [did(ROW, row), did(BENCH, bench)],
+})
+const state = over => ({
+  unit: 'kg', routines: [clone(routine)], customEx: [], exWeights: { [ROW]: { w: 30, d: '2026-12-14' } },
+  equipProfiles: ['a', 'b', 'new'].map(id => ({ id, name: 'Gym ' + id, equipment: [] })), activeEquipId: 'b', invGym: 'b',
+  exGym: { [ROW]: { split: true, _ts: 1 } },
+  workouts: [workout('w1', '2026-12-07', 'a', 20, 60), workout('w2', '2026-12-14', 'b', 30, 62.5)], ...over,
+})
+// Started at S's gym, the way beginWorkout starts it, with the ids the store then gives the sets.
+const started = (S = state()) => {
+  S.active = { id: 'now', d: '2026-12-21', start: Date.parse('2026-12-21T10:00:00Z'), routineIds: ['r1'], cur: 0, gym: { id: S.activeEquipId, name: 'Gym ' + S.activeEquipId }, entries: buildCombinedEntries(S, ['r1']).entries }
+  ensureSetIds(S.active)
+  return S
+}
+const weights = (S, i = 0) => S.active.entries[i].sets.map(s => s.w)
+const startedAt = gym => started(state({ activeEquipId: gym, invGym: gym })).active.entries
+const ids = (S, i = 0) => S.active.entries[i].sets.map(s => s.sid)
+const noIds = e => ({ ...e, sets: e.sets.map(({ sid: _sid, ...s }) => s) })
+
+describe('a session moved to another gym', () => {
+  it('a split exercise opens as a session started there would, plan and all', () => {
+    const S = started()
+    expect(weights(S)).toEqual([32.5, 32.5, 32.5])
+    expect(moveSessionToGym(S, 'a')).toBe(true)
+    expect(S.active.gym).toEqual({ id: 'a', name: 'Gym a' })
+    expect(weights(S)).toEqual([22.5, 22.5, 22.5])
+    expect(noIds(S.active.entries[0])).toEqual(noIds(startedAt('a')[0]))
+  })
+
+  it('a set keeps the id the watch ticks it by', () => {
+    const S = started()
+    const were = ids(S)
+    expect(new Set(were).size).toBe(3)
+    moveSessionToGym(S, 'a')
+    expect(ids(S)).toEqual(were)
+    S.active.entries[0].sets[0].done = true
+    moveSessionToGym(S, 'b')
+    expect(weights(S)).toEqual([22.5, 32.5, 32.5])
+    expect(ids(S)).toEqual(were)
+  })
+
+  it('an exercise every gym shares keeps its weight', () => {
+    const S = started()
+    const bench = clone(S.active.entries[1])
+    moveSessionToGym(S, 'a')
+    expect(S.active.entries[1]).toEqual(bench)
+  })
+
+  it('there and back is where it was', () => {
+    const S = started()
+    const before = clone(S.active.entries)
+    moveSessionToGym(S, 'a')
+    moveSessionToGym(S, 'b')
+    expect(S.active.entries).toEqual(before)
+  })
+
+  it('there and back where the stack rounded the weights', () => {
+    const gyms = state().equipProfiles
+    gyms[0].stackWeights = { [ROW]: { unit: 'kg', weights: [5, 12, 19, 26], _ts: 5 } }
+    const S = started(syncGymInventory(state({ equipProfiles: gyms }), null, 10))
+    const before = clone(S.active.entries[0])
+    moveSessionToGym(S, 'a')
+    expect(weights(S).every(w => [12, 19, 26].includes(w))).toBe(true)
+    moveSessionToGym(S, 'b')
+    expect(S.active.entries[0]).toEqual(before)
+  })
+
+  it('a first visit starts from the plan, not from another gym’s working weight', () => {
+    const S = started()
+    moveSessionToGym(S, 'new')
+    expect(weights(S)).toEqual([15, 15, 15])
+  })
+
+  it('a set done stays as logged, the rest move', () => {
+    const S = started()
+    S.active.entries[0].sets[0] = { ...S.active.entries[0].sets[0], done: true, at: 1 }
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual([32.5, 22.5, 22.5])
+    expect(S.active.entries[0].sets[0].done).toBe(true)
+    expect(S.active.entries[0].target.weight).toBe(22.5)
+  })
+
+  it('a weight you typed stays, and so does a set you added', () => {
+    const S = started()
+    S.active.entries[0].sets[1] = { ...S.active.entries[0].sets[1], w: 27.5, weightOrigin: 'manual' }
+    S.active.entries[0].sets.push({ ...S.active.entries[0].sets[2] })
+    ensureSetIds(S.active)
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual([22.5, 27.5, 22.5, 22.5])
+  })
+
+  it('an exercise whose sets are all done, or set by a planner, is left alone', () => {
+    const S = started()
+    S.active.entries[0].sets = S.active.entries[0].sets.map(s => ({ ...s, done: true }))
+    const done = clone(S.active.entries[0])
+    moveSessionToGym(S, 'a')
+    expect(S.active.entries[0]).toEqual(done)
+
+    const P = started()
+    P.active.entries[0].sessionTarget = 't1'
+    moveSessionToGym(P, 'a')
+    expect(weights(P)).toEqual([32.5, 32.5, 32.5])
+  })
+
+  it('a setting changed for today is kept', () => {
+    const S = started()
+    S.active.entries[0].target.restSec = 200
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual([22.5, 22.5, 22.5])
+    expect(S.active.entries[0].target.restSec).toBe(200)
+  })
+
+  it('notes, supersets and the routine stay with the exercise', () => {
+    const S = started()
+    Object.assign(S.active.entries[0], { note: 'left shoulder', sg: 'x' })
+    moveSessionToGym(S, 'a')
+    expect(S.active.entries[0]).toMatchObject({ id: ROW, rid: 'r1', note: 'left shoulder', sg: 'x' })
+  })
+
+  it('a lighter day is lighter there too', () => {
+    const S = started()
+    expect(goLighter(S, 'load')).toBeGreaterThan(0)
+    expect(weights(S)[0]).toBeLessThan(32.5)
+    const T = started(state({ activeEquipId: 'a', invGym: 'a' }))
+    goLighter(T, 'load')
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual(weights(T))
+    expect(S.active.entries[0].noProg).toBe(true)
+  })
+
+  it('a freestyle exercise opens at last time there', () => {
+    const S = state()
+    const config = freestyleConfig(S, { id: ROW, ...pickedExerciseConfig(ROW, undefined, S) })
+    S.active = { id: 'f', d: '2026-12-21', start: 1, routineIds: [], cur: 0, gym: { id: 'b', name: 'Gym b' }, entries: [{ id: ROW, ...buildSessionEntry(S, ROW, config, null, null) }] }
+    expect(weights(S)).toEqual([30, 30, 30])
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual([20, 20, 20])
+  })
+
+  it('a saved workout being corrected and one logged into the past stay as they are', () => {
+    for (const mark of [{ editingWorkoutId: 'w2' }, { backfill: { durationMin: 60 } }]) {
+      const S = started()
+      Object.assign(S.active, mark)
+      moveSessionToGym(S, 'a')
+      expect(S.activeEquipId).toBe('a')
+      expect(weights(S)).toEqual([32.5, 32.5, 32.5])
+    }
+  })
+
+  it('no such gym, or the one you are at: nothing happens', () => {
+    const S = started()
+    const before = clone(S)
+    expect(moveSessionToGym(S, 'gone')).toBe(false)
+    expect(moveSessionToGym(S, 'b')).toBe(false)
+    expect(S).toEqual(before)
+  })
+
+  it('through the store, by the phone’s own place', () => {
+    const { S: was } = useStore.getState()
+    try {
+      useStore.setState({ S: { ...clone(was), ...started() } })
+      expect(applyAutoGym('a', { toast: () => {} })).toBe(true)
+      expect(weights(useStore.getState().S)).toEqual([22.5, 22.5, 22.5])
+    } finally { useStore.setState({ S: was }) }
+  })
+})
+
+describe('an exercise that came into the session later', () => {
+  // Put into a routine that has none of it, the way the workout's add and swap do.
+  const added = (S, weight, reps = 10) => {
+    const r = S.routines[0]
+    r.ex = r.ex.filter(c => c.id !== ROW)
+    S.active.entries = [{ id: ROW, ...buildSessionEntry(S, ROW, { ...cfg(ROW, weight), reps }, r, null), rid: 'r1', addedInSession: true }]
+    ensureSetIds(S.active)
+    return S
+  }
+
+  it('opens at the new gym’s numbers, not at the weight it was put in with', () => {
+    const S = added(started(), 30)
+    const before = weights(S)
+    moveSessionToGym(S, 'a')
+    expect(before[0]).toBeGreaterThanOrEqual(30)
+    expect(weights(S)).toEqual([22.5, 22.5, 22.5])
+  })
+
+  it('and when its reps are not the ones of last time there, which starts it from the plan', () => {
+    const S = started()
+    added(S, 30, 12)
+    expect(weights(S)).toEqual([30, 30, 30])
+    moveSessionToGym(S, 'a')
+    // Last time here: planned at 15, lifted 20.
+    expect(weights(S)[0]).toBeLessThanOrEqual(20)
+    expect(S.active.entries[0].target.weight).toBe(weights(S)[0])
+  })
+
+  it('moves too when it was added after “Go lighter”', () => {
+    const S = started()
+    goLighter(S, 'load')
+    added(S, 15)
+    expect(weights(S)).toEqual([32.5, 32.5, 32.5])
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual([22.5, 22.5, 22.5])
+  })
+})

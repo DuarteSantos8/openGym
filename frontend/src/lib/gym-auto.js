@@ -9,12 +9,14 @@ import { t } from './i18n-core.ts'
 import { MOBILE } from './mobile.js'
 import { hasCompletedWork } from './workout-model.ts'
 import { loadGymConfig, gymPermissions, currentPosition, equipAt } from './gym-reminder.js'
-import { gymsOf, gymLabel, switchGym, reRoundOpenSets } from './gym-inventory.ts'
+import { gymsOf, gymLabel } from './gym-inventory.ts'
+import { moveSessionToGym } from './gym-move.ts'
 
 /**
  * Makes gym `id` active because the phone is there. A running session with a set done already is
  * left alone: switching that one is the workout header's, with a question first. The sets not done
- * yet of a session just started move onto the new gym's plates. True when it switched.
+ * yet of a session just started move onto the new gym's plates, and its numbers for an exercise
+ * kept per gym (lib/gym-move.ts). True when it switched.
  */
 export function applyAutoGym(id, { store = useStore, toast = m => useUI.getState().toast(m) } = {}) {
   const S = store.getState().S
@@ -22,10 +24,7 @@ export function applyAutoGym(id, { store = useStore, toast = m => useUI.getState
   if (!g || S.activeEquipId === id) return false
   const a = S.active
   if (a && !a.editingWorkoutId && !a.backfill && (a.entries || []).some(e => (e?.sets || []).some(hasCompletedWork))) return false
-  store.getState().update(s => {
-    switchGym(s, id)
-    if (s.active && !s.active.editingWorkoutId && !s.active.backfill) reRoundOpenSets(s)
-  })
+  store.getState().update(s => { moveSessionToGym(s, id) })
   toast(t('Using {0} equipment', gymLabel(g)))
   return true
 }
