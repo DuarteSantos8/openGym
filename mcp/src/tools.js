@@ -97,6 +97,8 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       sec: Number(s.sec) || 0,
       min: Number(s.min) || 0,
       speed: Number(s.speed) || 0,
+      // A carry or a sled push logged by distance: its metres.
+      ...(Number(s.m) > 0 ? { distance_m: Number(s.m) } : {}),
       // The set's own note (set menu → Note in the app), when it has one.
       ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
@@ -113,8 +115,16 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
     ...(noteOf(e.note) ? { note: noteOf(e.note), ...(e.notePin ? { note_pinned: true } : {}) } : {}),
     // How many of its sets have a form video (frontend lib/set-videos.js) — the count only. The
     // videos themselves, their files and their refs never reach a client of this server.
-    ...(formVideos(e) ? { form_videos: formVideos(e) } : {})
+    ...(formVideos(e) ? { form_videos: formVideos(e) } : {}),
+    // When its first set was ticked (ISO). Entries keep the workout's own order: the routine's,
+    // changed only where an exercise was moved or added during the session. This says when each
+    // one was really started.
+    ...(firstDoneAt(e) ? { first_set_done_at: firstDoneAt(e) } : {})
   }
+}
+const firstDoneAt = e => {
+  const at = (Array.isArray(e?.sets) ? e.sets : []).filter(s => s && s.done && Number(s.at) > 0).map(s => Number(s.at))
+  return at.length ? new Date(Math.min(...at)).toISOString() : null
 }
 const noteOf = v => (typeof v === 'string' ? v.trim() : '')
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
@@ -872,6 +882,7 @@ export const previewSession = {
             reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
             sec: mode === 'time' ? (cfg.sec || 0) : undefined,
             min: mode === 'cardio' ? (cfg.min || 0) : undefined,
+            distance_m: mode === 'distance' ? (cfg.m || 20) : undefined,
             weight: cfg.weight != null ? cfg.weight : undefined,
             summary: exLine(cfg, unit, speedUnit)
           },

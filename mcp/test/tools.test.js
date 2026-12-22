@@ -551,6 +551,26 @@ describe('list_workouts', () => {
 /* ---------- get_workout ---------- */
 
 describe('get_workout', () => {
+  test('a carry set gives its metres, and each exercise when its first set was ticked', () => {
+    const keep = S.workouts
+    const at = Date.parse('2026-12-10T10:00:00Z')
+    S.workouts = [{ id: 'carry-w', d: '2026-12-10', name: 'Legs', start: at, end: at + 3600e3, entries: [
+      { id: '1452', sets: [{ w: 30, r: 15, done: true, at: at + 60e3 }, { w: 30, r: 12, done: true, at: at + 30e3 }] },
+      { id: '3576', target: { id: '3576', mode: 'distance', m: 90, sets: 3 }, sets: [{ w: 56, m: 90, done: true, at: at + 600e3 }, { w: 56, m: 90, done: false }] },
+    ] }]
+    _seedStateForTests(S)
+    try {
+      const r = call('get_workout', { workout_id: 'carry-w' })
+      expect(r.entries[0].first_set_done_at).toBe(new Date(at + 30e3).toISOString())
+      expect(r.entries[1].first_set_done_at).toBe(new Date(at + 600e3).toISOString())
+      expect(r.entries[1].sets[0]).toMatchObject({ distance_m: 90, w: 56, label: '90 m · 56' })
+      expect('distance_m' in r.entries[0].sets[0]).toBe(false)
+    } finally {
+      S.workouts = keep
+      _seedStateForTests(S)
+    }
+  })
+
   test('matches the newest workout from list_workouts, every set has a readable label', () => {
     const list = call('list_workouts', {}).workouts
     const w = call('get_workout', { date: list[0].date })
