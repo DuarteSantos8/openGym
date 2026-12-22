@@ -26,14 +26,18 @@ import type { Side } from '../../types/training.ts'
  * still holds that same weight is inherited and follows; a row with a load of its own (a pyramid's
  * 70/85/100/110, or each set's weight carried from last time) keeps it. Without it, every later
  * undone row follows, as before. Back-off rows always follow, since they hang off the edited one.
+ *
+ * `opts.only` names the rows that may follow by index instead (lib/weight-followers.ts, #2156), so a
+ * weight stepped past another set's does not take that set along.
  */
-export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: { prev?: unknown } | null = {}): SetRow[] {
+export function cascadeWeight(rows: SetRow[], from: number, value: number | null | undefined, side?: Side | null, backoffStep: number = 0, opts: { prev?: unknown; only?: number[] } | null = {}): SetRow[] {
   const source = rows[from]
   if (!source || isWarmupRow(source)) return rows.slice()
   const sides: Side[] | null = isSideSet(source) ? (side ? [side] : ['L', 'R']) : null
   const next = rows.slice()
   const stepDown = backoffStep > 0 && value != null
-  const byPrev = !stepDown && opts != null && Object.prototype.hasOwnProperty.call(opts, 'prev')
+  const only = !stepDown && Array.isArray(opts?.only) ? opts!.only! : null
+  const byPrev = !stepDown && !only && opts != null && Object.prototype.hasOwnProperty.call(opts, 'prev')
   const sameW = (a: unknown, b: unknown): boolean => (a == null || a === '' ? b == null || b === '' : Number(a) === Number(b))
   const inherits = (w: unknown): boolean => !byPrev || sameW(w, opts!.prev)
   let k = 0
@@ -52,6 +56,7 @@ export function cascadeWeight(rows: SetRow[], from: number, value: number | null
   for (let j = from + 1; j < next.length; j++) {
     const row = next[j]!
     if (isWarmupRow(row)) continue
+    if (only && !only.includes(j)) continue
     // How many work sets below the edited one this row sits, done or not: a logged set in
     // between still holds its place in the sequence.
     k++

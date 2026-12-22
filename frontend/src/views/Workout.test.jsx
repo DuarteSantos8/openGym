@@ -833,10 +833,11 @@ describe('active workout weight controls', () => {
       sets: [{ sec: 30, w: 60, done: false }],
     })])
 
+    // The load comes first, as on a set of reps, then the seconds (#2210).
     await press('Increase', '.setrow .stp.w')
-    expect(mocks.S.active.entries[0].sets[0].sec).toBe(35)
-    await press('Increase', '.setrow .stp.r')
     expect(mocks.S.active.entries[0].sets[0].w).toBe(62.5)
+    await press('Increase', '.setrow .stp.r')
+    expect(mocks.S.active.entries[0].sets[0].sec).toBe(35)
   })
 })
 
@@ -900,8 +901,8 @@ describe('a hold a rest displaced', () => {
     await handBack(3)
     expect(mocks.S.active.entries[0].sets[0].planSec).toBe(30)
 
-    // The seconds stepper on a timed row is the '.stp.w' one (the first column).
-    const button = [...container.querySelectorAll('.setrow .stp.w button')].find(b => stepName(b) === 'Increase')
+    // The seconds stepper on a timed row is the '.stp.r' one (the second column, after the load).
+    const button = [...container.querySelectorAll('.setrow .stp.r button')].find(b => stepName(b) === 'Increase')
     expect(button).toBeTruthy()
     await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
     await rerender()
@@ -2648,7 +2649,7 @@ describe('workout view header menu', () => {
     expect(mocks.renameWorkoutSheet).toHaveBeenCalled()
 
     const layout = await openLayout(menu)
-    expect(menuItemsOf(layout).map(it => it.label)).toEqual(['Cards', 'List', 'Compact', 'Focus', 'Collapse completed exercises'])
+    expect(menuItemsOf(layout).map(it => it.label)).toEqual(['Cards', 'List', 'Compact', 'Focus', 'Collapse completed exercises', 'Collapse all but the current one'])
     expect(item(layout, 'List').on).toBe(true)
     expect(item(layout, 'Cards').on).toBe(false)
   })

@@ -706,6 +706,22 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Collapse completed exercises')} checked={!!S.collapseCompleted}
             onChange={v => update(s => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
         </Row>
+        <Row icon="compact" iconTint="var(--teal)" title={t('Collapse all but the current one')}
+          subtitle={t('In List and Compact, what’s still to come folds too. A tap opens it.')}>
+          <Switch aria-label={t('Collapse all but the current one')} checked={!!S.collapseOthers}
+            onChange={v => update(s => { s.collapseOthers = v; if (s.active) delete s.active.collapseOthers })} />
+        </Row>
+        {/* How a set's numbers are changed: the wheel (#1722) and what a new weight takes along (#2156). */}
+        <Row icon="slider" iconTint="var(--blue)" title={t('Number wheel')}
+          subtitle={t('On a touch screen, tap a weight or reps to spin it. You can still type in there.')}>
+          <Switch aria-label={t('Number wheel')} checked={S.numberWheel === true}
+            onChange={v => update(s => { s.numberWheel = v })} />
+        </Row>
+        <Row icon="arrowDown" iconTint="var(--green)" title={t('Later sets follow a weight')}
+          subtitle={t('Change a set and the later ones at the same weight come along.')}>
+          <Switch aria-label={t('Later sets follow a weight')} checked={S.weightFollows !== false}
+            onChange={v => update(s => { s.weightFollows = v })} />
+        </Row>
         {/* Its counterpart for Cards and Focus (#523): Prev, Next and the swipe jump over an
             exercise whose every set is done. */}
         <Row icon="skipForward" iconTint="var(--teal)" title={t('Skip completed exercises')}

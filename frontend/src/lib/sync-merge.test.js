@@ -906,6 +906,14 @@ describe('settings and plan days keep the change made last', () => {
     expect(onA().edited).toEqual({ sound: 900 })   // a weigh-in has its own merge, no stamp
   })
 
+  it('the set logging switches (1.4.8) travel each on their own, the default-on one turned off too', () => {
+    const S0 = base({ _ts: 100, collapseOthers: false, numberWheel: false, weightFollows: true })
+    const b = clone(S0); b.weightFollows = false; b.numberWheel = true; b._ts = 500
+    const a = clone(S0); a.collapseOthers = true; a._ts = 900
+    const B = stampEdits(S0, b, 500), A = stampEdits(S0, a, 900)
+    for (const m of [mergeStates(A, B), mergeStates(B, A)]) expect(m).toMatchObject({ collapseOthers: true, numberWheel: true, weightFollows: false })
+  })
+
   it('takes each from the copy that changed it, whichever copy is newer', () => {
     for (const m of [mergeStates(onA(), onB()), mergeStates(onB(), onA())]) {
       expect(m.week).toEqual({ 1: ['r1'], 3: ['upperB'] })

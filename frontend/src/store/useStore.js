@@ -143,6 +143,12 @@ export const DEF = {
   // List and Compact fold a finished exercise into one line (Settings → Workout; #241). The
   // workout's Layout menu can flip it for the running session (s.active.collapseCompleted).
   collapseCompleted: false,
+  // And everything else but the exercise you are on (s.active.collapseOthers for one session).
+  collapseOthers: false,
+  // A tap on a set's weight or reps opens the number wheel on a touch screen (components/NumberWheel.jsx).
+  numberWheel: false,
+  // A changed weight carries on to the later sets that held the same one (lib/weight-followers.ts).
+  weightFollows: true,
   // How the Library, the exercise picker and the muscle explorer show exercises — 'list' (rows
   // with a small thumbnail) or 'cards' (a grid of pictures with the name underneath). Switched
   // by the button in those headers (ExerciseViewToggle); older profiles overlay onto the list.
