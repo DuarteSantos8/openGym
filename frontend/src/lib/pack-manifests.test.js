@@ -26,7 +26,9 @@ describe('the packs', () => {
     const male = new Set(drawingsFor(EXDB, 'male')), female = new Set(drawingsFor(EXDB, 'female'))
     let once = 0, twins = 0
     for (const ex of EXDB) {
-      if (!ex.fv && !ex.mv) { once++; expect(male.has(ex.id) && female.has(ex.id), ex.id).toBe(true) }
+      // by its drawing: a few show another entry's picture (catalogue "media", #2170)
+      const own = packDrawingId(ex, 'male')
+      if (!ex.fv && !ex.mv) { once++; expect(male.has(own) && female.has(own), ex.id).toBe(true) }
       if (ex.fv) { twins++; expect(female.has(ex.fv)).toBe(true); expect(male.has(ex.fv), ex.fv + ' is a female drawing').toBe(false) }
     }
     expect(once).toBeGreaterThan(4000)
