@@ -86,6 +86,14 @@ function applyProxiedSecurityHeaders(headers, { https }) {
   headers.set('x-content-type-options', 'nosniff')
   if (!headers.has('referrer-policy')) headers.set('referrer-policy', 'same-origin')
   if (!headers.has('content-security-policy')) headers.set('content-security-policy', PROXIED_CSP)
+  // Proxied HTML is still IronVane's own response: without no-transform the
+  // zone's edge rewrites it (the Web Analytics beacon injection). JSON and
+  // media pass through untouched. Appended to any upstream cache-control so
+  // upstream cache semantics are preserved.
+  if ((headers.get('content-type') || '').includes('text/html')) {
+    const cc = headers.get('cache-control') || 'no-store'
+    if (!cc.includes('no-transform')) headers.set('cache-control', `${cc}, no-transform`)
+  }
   return headers
 }
 
@@ -175,7 +183,13 @@ async function serveAssets(request, env) {
   }
   const res = withSecurityHeaders(indexRes, { html: true, https })
   const headers = new Headers(res.headers)
-  headers.set('cache-control', 'no-cache, must-revalidate')
+  // no-transform forbids the zone's edge from rewriting the payload, which is
+  // what injects the Cloudflare Web Analytics beacon into HTML. The charter
+  // is no telemetry (AGENTS.md); the CSP below blocks that beacon script
+  // too, and this keeps its markup out of IronVane pages entirely. The same
+  // opt-out lives in frontend/public/_headers for platform-served asset
+  // hits — keep the two in sync (../SECURITY-HEADERS.md).
+  headers.set('cache-control', 'no-cache, must-revalidate, no-transform')
   return new Response(res.body, { status: 200, headers })
 }
 

@@ -246,3 +246,57 @@ test('mutable photo and demo indexes must revalidate', () => {
     assert.ok(!headers.includes(`/${prefix}/*\n`))
   }
 })
+
+test('HTML opts out of edge payload rewrites: the zone Web Analytics beacon stays out', async () => {
+  // 2026-12-22: production HTML was observed carrying an edge-injected
+  // beacon.min.js + data-cf-beacon script (Cloudflare Web Analytics
+  // automatic setup on the zone) — never present in any commit. The
+  // enforcing CSP does not allow static.cloudflareinsights.com, so the
+  // script could not run, but the markup itself violates the no-telemetry
+  // charter. no-transform forbids the rewrite that injects it (Cloudflare
+  // Web Analytics FAQ), Worker-served HTML here and platform-served asset
+  // hits in _headers below.
+  const { env, fetchImpl } = rig()
+  for (const path of ['/', '/plan']) {
+    const res = await handle(new Request(`${HOST}${path}`), env, fetchImpl)
+    assert.equal(res.status, 200, path)
+    assert.match(res.headers.get('cache-control') || '', /^no-cache, must-revalidate, no-transform$/, path)
+    assert.doesNotMatch(res.headers.get('content-security-policy') || '', /cloudflareinsights\.com/)
+  }
+  const headers = readFileSync(new URL('../../frontend/public/_headers', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  for (const rule of ['/', '/index.html']) {
+    assert.ok(headers.includes(`${rule}\n  Cache-Control: no-cache, must-revalidate, no-transform`), rule)
+  }
+  // The CSP is the runtime boundary: it must not allow the beacon host in
+  // script-src (loading) either, and must not be empty or broad.
+  const csp = /Content-Security-Policy: (.+)/.exec(headers)?.[1] || ''
+  assert.ok(csp.length > 0, 'CSP is present')
+  const scriptSrc = /script-src ([^;]+)/.exec(csp)?.[1] || ''
+  assert.ok(scriptSrc.length > 0, 'script-src directive is present')
+  assert.doesNotMatch(scriptSrc, /cloudflareinsights\.com/)
+  // Broad script sources (https:, http:, *) would allow the beacon host and
+  // any future tracker; only explicit hosts and hashes are acceptable.
+  assert.doesNotMatch(scriptSrc, /(^|\s)(https?:|\*|\*\.)/)
+})
+
+test('proxied HTML also opts out of edge payload rewrites', async () => {
+  // An upstream that answers text/html through /api or /mcp is still served
+  // from IronVane's origin, so the zone would inject the Web Analytics
+  // beacon into it like into any other HTML. Upstream cache-control is
+  // preserved, no-transform appended.
+  const htmlHeaders = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' }
+  const { env, fetchImpl } = rig({ upstreamHeaders: htmlHeaders })
+  const res = await handle(new Request(`${HOST}/api/health`), env, fetchImpl)
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=60, no-transform')
+
+  const noCc = { 'content-type': 'text/html; charset=utf-8' }
+  const rig2 = rig({ upstreamHeaders: noCc })
+  const res2 = await handle(new Request(`${HOST}/mcp/health`), rig2.env, rig2.fetchImpl)
+  // discovery/mcp default to no-store when upstream sent nothing; HTML still opts out.
+  assert.equal(res2.headers.get('cache-control'), 'no-store, no-transform')
+
+  // JSON stays untouched — the proxy contract for /api is not altered.
+  const jsonRig = rig()
+  const jsonRes = await handle(new Request(`${HOST}/api/health`), jsonRig.env, jsonRig.fetchImpl)
+  assert.equal(jsonRes.headers.get('cache-control'), 'no-store')
+})
