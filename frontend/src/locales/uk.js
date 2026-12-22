@@ -340,6 +340,8 @@ export default {
   "Circuit": "Кругове",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Усі вправи в кожному інтервалі",
+  "Confirm once after all exercises.": "Підтвердь один раз після всіх вправ.",
   "{0} round": "{0} коло",
   "{0} rounds": { one: "{0} коло", few: "{0} кола", many: "{0} кіл", other: "{0} кола" },
   "Set by set, at your own pace. Supersets welcome.": "Підхід за підходом, у своєму темпі. Суперсети вітаються.",

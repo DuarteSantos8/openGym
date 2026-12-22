@@ -340,6 +340,8 @@ export default {
   "Circuit": "เซอร์กิต",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "ทุกท่าในแต่ละช่วง",
+  "Confirm once after all exercises.": "ยืนยันเพียงครั้งเดียวหลังทำครบทุกท่า",
   "{0} round": "{0} รอบ",
   "{0} rounds": "{0} รอบ",
   "Set by set, at your own pace. Supersets welcome.": "ทีละเซ็ต ตามจังหวะของคุณ ซูเปอร์เซ็ตก็ได้",

@@ -4821,7 +4821,7 @@ export const renameWorkoutSheet = () => ui().openSheet(close => <RenameWorkout c
 // A superset's own name and rest between rounds (#292), from the routine editor.
 // A group's settings: its name, and how it is done (lib/circuit.js). A superset at your own pace,
 // or on the clock: a circuit, an AMRAP, an EMOM, intervals or the run/walk program. Each type shows
-// only what it needs, so an EMOM asks for two numbers and nothing else.
+// only what it needs, including whether an EMOM rotates its exercises or runs them together.
 const CIRCUIT_TYPES = ['superset', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk']
 const typeOf = c => (!c ? 'superset' : c.program === 'runwalk' ? 'runwalk' : c.mode)
 function SupersetSettings({ meta, onSave, close, single = false }) {
@@ -4873,7 +4873,10 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
       </>}
       {type === 'circuit' && <>{countRow('repeat', t('Rounds'), 'rounds', 1, 50)}{timeRow('timer', t('Rest between stations'), 'gap', { max: 300, off: t('Off') })}{roundRest}</>}
       {type === 'amrap' && timeRow('stopwatch', t('Time cap'), 'cap', { min: 60, max: 3600 })}
-      {type === 'emom' && <>{timeRow('stopwatch', t('A new interval every'), 'every', { min: 10, max: 600 })}{countRow('repeat', t('Intervals'), 'count', 1, 99)}</>}
+      {type === 'emom' && <>{timeRow('stopwatch', t('A new interval every'), 'every', { min: 10, max: 600 })}{countRow('repeat', t('Intervals'), 'count', 1, 99)}
+        <Row icon="repeat" title={t('All exercises each interval')} subtitle={t('Confirm once after all exercises.')}>
+          <Switch checked={circuit.complex === true} onChange={v => patch({ complex: v })} aria-label={t('All exercises each interval')} />
+        </Row></>}
       {type === 'intervals' && <>{timeRow('bolt', t('Work'), 'work', { min: 5, max: 3600 })}{timeRow('timer', t('Rest'), 'rest', { max: 600, off: t('Off') })}{countRow('repeat', t('Rounds'), 'rounds', 1, 50)}{roundRest}</>}
       {type === 'runwalk' && <>{countRow('figureRun', t('Level'), 'level', 1, RUNWALK.length)}
         <Row icon="info" title={t('Run {0}, walk {1}, {2} times', fmtDuration(circuit.work), fmtDuration(circuit.rest), circuit.rounds)} subtitle={t('After a {0} warm-up walk.', fmtDuration(RUNWALK_WARM))} /></>}

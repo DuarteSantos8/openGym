@@ -56,6 +56,33 @@ describe('the circuit player\'s clock', () => {
     expect(w.circuits[0].mode).toBe('emom')
   })
 
+  it('logs all four movements independently in a complex, including after a reload and missed interval', () => {
+    const cfg = { mode: 'emom', every: 60, count: 3, complex: true }
+    const weights = [40, 35, 30, 25]
+    const reps = [5, 6, 7, 8]
+    seed(cfg, weights.map((w, i) => entry(`move${i}`, 'g', cfg, rows(3, { w, r: reps[i] }), { reps: reps[i] })))
+    const c = useCircuit.getState()
+    c.openAt(0); c.start()
+    const start = 1_000_000 + PREP_SEC * 1000
+    vi.setSystemTime(start + 30_000)
+    c.done()
+    expect(useStore.getState().S.active.entries.map(e => e.sets.filter(s => s.done).length)).toEqual([1, 1, 1, 1])
+    const saved = localStorage.getItem('gym_circuit_v1')
+    useCircuit.setState({ run: null })
+    localStorage.setItem('gym_circuit_v1', saved)
+    vi.setSystemTime(start + 130_000)
+    expect(restoreCircuit()).toBe(true)
+    expect(useStore.getState().S.active.entries.map(e => e.sets.filter(s => s.done).length)).toEqual([1, 1, 1, 1])
+    vi.setSystemTime(start + 155_000)
+    c.done()
+    vi.setSystemTime(start + 180_000)
+    c.tick()
+    const A = useStore.getState().S.active
+    expect(A.circuits[0]).toMatchObject({ mode: 'emom', rounds: 2, sec: 180, roundTimes: [30, 35], cfg })
+    const w = buildCompletedWorkout(A, { end: Date.now() })
+    expect(w.entries.map(e => e.sets.map(s => [s.r, s.w]))).toEqual(weights.map((w, i) => [[reps[i], w], [reps[i], w]]))
+  })
+
   it('asks for the reps of the station the AMRAP cap caught, then saves them', () => {
     const cfg = { mode: 'amrap', cap: 60 }
     seed(cfg, [entry('a', 'g', cfg, rows(1, { r: 5 }), { reps: 5 }), entry('b', 'g', cfg, rows(1, { r: 5 }), { reps: 5 })])

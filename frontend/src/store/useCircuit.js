@@ -191,9 +191,12 @@ export const useCircuit = create((set, get) => ({
   done() { const run = get().run; if (run) { unlock(sound()); get().apply(doneStep(run, Date.now())) } },
   skip() { const run = get().run; if (run) get().apply(skipStep(run, Date.now())) },
   pause() {
+    // Apply any boundaries reached before the tap, including their session writes.
+    const now = Date.now()
+    get().tick(now)
     const run = get().run
     if (!run || run.paused != null || run.ended) return
-    const next = pauseRun(run, Date.now())
+    const next = pauseRun(run, now)
     set({ run: next }); save(next)
     if (MOBILE) disarmRestAlert()
   },

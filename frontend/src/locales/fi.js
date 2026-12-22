@@ -329,6 +329,8 @@ export default {
   "Circuit": "Kuntopiiri",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Kaikki liikkeet jokaisella aikavälillä",
+  "Confirm once after all exercises.": "Vahvista kerran kaikkien liikkeiden jälkeen.",
   "{0} round": "{0} kierros",
   "{0} rounds": "{0} kierrosta",
   "Set by set, at your own pace. Supersets welcome.": "Sarja kerrallaan, omaan tahtiin. Supersarjat tervetulleita.",

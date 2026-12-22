@@ -102,6 +102,14 @@ describe('rest before the next exercise in shared plans', () => {
 })
 
 describe('what survives a shared plan', () => {
+  it('carries the complex EMOM config on every movement through export and import', () => {
+    const sgCircuit = { mode: 'emom', every: 60, count: 10, complex: true }
+    const source = stateWith({ sg: 'g', sgCircuit, sets: 10 })
+    source.routines[0].ex.push({ id: '0007', sg: 'g', sgCircuit, sets: 10, reps: 7, weight: 20 })
+    const parsed = parsePlan(JSON.stringify(buildPlanBundle(source, 'Plan')))
+    expect(parsed.routines[0].ex.map(e => e.sgCircuit)).toEqual([sgCircuit, sgCircuit])
+    expect(parsed.routines[0].ex.map(e => e.sets)).toEqual([10, 10])
+  })
   it('carries Per side on a timed hold, and on reps work; never on cardio', () => {
     const hold = roundTrip({ mode: 'time', sec: 30, sets: 2, reps: undefined, weight: undefined, side: true })
     expect(hold).toMatchObject({ mode: 'time', sec: 30, sets: 2, side: true })

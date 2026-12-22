@@ -3939,6 +3939,8 @@ export default {
   "Circuit": "サーキット",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "各インターバルですべての種目",
+  "Confirm once after all exercises.": "すべての種目が終わったら一度だけ確定します。",
   "{0} round": "{0}ラウンド",
   "{0} rounds": "{0}ラウンド",
   "Set by set, at your own pace. Supersets welcome.": "自分のペースで1セットずつ。スーパーセットもOK。",

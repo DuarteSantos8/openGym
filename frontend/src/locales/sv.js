@@ -340,6 +340,8 @@ export default {
   "Circuit": "Cirkel",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Alla övningar i varje intervall",
+  "Confirm once after all exercises.": "Bekräfta en gång efter alla övningar.",
   "{0} round": "{0} varv",
   "{0} rounds": "{0} varv",
   "Set by set, at your own pace. Supersets welcome.": "Set för set, i din egen takt. Supersets välkomna.",
