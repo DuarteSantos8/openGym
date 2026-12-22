@@ -7,6 +7,7 @@ import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { buildLiveActivity } from '../lib/live-activity.js'
 import { watchRestTimer } from '../lib/watch-sync.ts'
 import { PREP_SEC } from '../lib/circuit.js'
+import { workoutVolume } from '../lib/history.ts'
 
 const original = useStore.getState()
 const entry = (id, sg, cfg, sets, target = {}) => ({ id, sg, target: { mode: 'reps', reps: 10, sg, sgCircuit: cfg, ...target }, sets })
@@ -81,6 +82,48 @@ describe('the circuit player\'s clock', () => {
     expect(A.circuits[0]).toMatchObject({ mode: 'emom', rounds: 2, sec: 180, roundTimes: [30, 35], cfg })
     const w = buildCompletedWorkout(A, { end: Date.now() })
     expect(w.entries.map(e => e.sets.map(s => [s.r, s.w]))).toEqual(weights.map((w, i) => [[reps[i], w], [reps[i], w]]))
+    expect(workoutVolume(w)).toBe(1640)
+  })
+
+  it('a complex circuit logs each movement once per confirmed round and keeps the correct volume', () => {
+    const cfg = { mode: 'circuit', rounds: 3, gap: 15, complex: true }
+    seed(cfg, [entry('a', 'g', cfg, rows(3, { r: 5, w: 40 })), entry('b', 'g', cfg, rows(3, { r: 6, w: 30 }))])
+    const c = useCircuit.getState()
+    c.openAt(0); c.start()
+    const start = 1_000_000 + PREP_SEC * 1000
+    vi.setSystemTime(start + 25_000); c.done()
+    expect(workoutVolume(useStore.getState().S.active)).toBe(380)
+    vi.setSystemTime(start + 40_000); c.skip()
+    vi.setSystemTime(start + 65_000); c.done()
+    const A = useStore.getState().S.active
+    expect(A.circuits[0]).toMatchObject({ mode: 'circuit', rounds: 2, roundTimes: [25, 25], cfg })
+    expect(A.entries.map(e => e.sets.length)).toEqual([2, 2])
+    expect(workoutVolume(buildCompletedWorkout(A))).toBe(760)
+  })
+
+  it('a complex AMRAP lets the athlete log each movement of the unfinished round after the cap', () => {
+    const cfg = { mode: 'amrap', cap: 60, complex: true }
+    seed(cfg, [entry('a', 'g', cfg, rows(1, { r: 5, w: 40 })), entry('b', 'g', cfg, rows(1, { r: 6, w: 30 })), entry('c', 'g', cfg, rows(1, { r: 4, w: 20 }))])
+    const c = useCircuit.getState()
+    c.openAt(0); c.start()
+    const start = 1_000_000 + PREP_SEC * 1000
+    vi.setSystemTime(start + 24_000); c.done()
+    vi.setSystemTime(start + 48_000); c.done()
+    vi.setSystemTime(start + 60_000); c.tick()
+    expect(useCircuit.getState().ask).toEqual({ members: [0, 1, 2] })
+    // The pending reps can still be entered after closing or reloading the player.
+    c.close()
+    useCircuit.setState({ run: null, ask: null })
+    expect(restoreCircuit()).toBe(true)
+    c.openAt(0)
+    expect(useCircuit.getState().ask).toEqual({ members: [0, 1, 2] })
+    c.finish({ 0: 5, 1: 2, 2: 0 })
+    const A = useStore.getState().S.active
+    expect(A.circuits[0]).toMatchObject({ mode: 'amrap', rounds: 2, extra: 7, roundTimes: [24, 24], cfg })
+    expect(A.entries.map(e => e.sets.map(s => s.r))).toEqual([[5, 5, 5], [6, 6, 2], [4, 4]])
+    expect(workoutVolume(buildCompletedWorkout(A))).toBe(1180)
+    c.finish({ 0: 5, 1: 2 })
+    expect(useStore.getState().S.active.circuits).toHaveLength(1)
   })
 
   it('asks for the reps of the station the AMRAP cap caught, then saves them', () => {

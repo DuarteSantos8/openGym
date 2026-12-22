@@ -48,6 +48,23 @@ describe('the superset sheet\'s rest between exercises (#1656)', () => {
     act(() => saveButton(host).click())
     expect(onSave.mock.calls[0][0].gap).toBe(0)
   })
+  it.each([
+    { mode: 'amrap', cap: 60 },
+    { mode: 'circuit', rounds: 3, gap: 10 },
+  ])('turns on complexes for %j in the group settings', circuit => {
+    const onSave = vi.fn()
+    supersetSheet({ name: '', rest: 30, circuit }, onSave)
+    const host = renderTop()
+    const toggle = host.querySelector('[aria-label="All exercises"]')
+    expect(toggle).not.toBeNull()
+    act(() => toggle.click())
+    if (circuit.mode === 'circuit') {
+      expect(host.textContent).not.toContain('Rest between stations')
+      expect(host.textContent).toContain('Rest after each round')
+    }
+    act(() => saveButton(host).click())
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ rest: 30, circuit: { ...circuit, complex: true } }))
+  })
   // QA 1.4.7: the default round rest as the row's value left its title a word wide at 390.
   it('says the default round rest under the title, not beside it', () => {
     supersetSheet({ name: '', rest: 0 }, vi.fn())

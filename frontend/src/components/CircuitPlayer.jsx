@@ -18,7 +18,7 @@ import { stationsOf } from '../lib/circuit.js'
 import { modeOf, fmtMetres } from '../lib/history.ts'
 import Media, { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
-import { Button } from './ui.jsx'
+import { Button, Stepper } from './ui.jsx'
 
 const nameOf = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : String(id ?? ''))
 
@@ -118,6 +118,25 @@ function Ask({ S, run, m }) {
       <button type="button" className="cp-round-btn" aria-label={t('Fewer reps')} onClick={() => setReps(r => Math.max(0, r - 1))}><Icon name="minus" /></button>
       <button type="button" className="cp-round-btn" aria-label={t('More reps')} onClick={() => setReps(r => Math.min(999, r + 1))}><Icon name="plus" /></button>
     </div>
+    <Button variant="primary" onClick={() => useCircuit.getState().finish(reps)}>{t('Save')}</Button>
+  </div>
+}
+
+function AskComplex({ run, members }) {
+  const [reps, setReps] = useState({})
+  return <div className="cp-body cp-ask cp-complex">
+    <h2 className="cp-ready-h">{run.ended === 'cap' ? t('Time!') : t('Round {0}', run.partial.r + 1)}</h2>
+    <ul className="cp-stations">
+      {members.map(m => {
+        const name = nameOf(run.stations[m].id)
+        const question = t('How many reps of {0} did you get in?', name)
+        return <li key={m} className="cp-st">
+          <span className="cp-st-m">{question}</span>
+          <Stepper value={reps[m] || 0} min={0} max={999} decimal={false} ariaLabel={question}
+            onChange={value => setReps(r => ({ ...r, [m]: value }))} />
+        </li>
+      })}
+    </ul>
     <Button variant="primary" onClick={() => useCircuit.getState().finish(reps)}>{t('Save')}</Button>
   </div>
 }
@@ -282,7 +301,7 @@ export default function CircuitPlayer() {
   }, [open])
   if (!open || !S?.active && !result) return null
   return <div ref={box} className="cp-screen" role="dialog" aria-modal="true" aria-label={t('Circuit timer')} tabIndex={-1}>
-    {ask && run ? <Ask S={S} run={run} m={ask.m} />
+    {ask && run ? (ask.members ? <AskComplex run={run} members={ask.members} /> : <Ask S={S} run={run} m={ask.m} />)
       : result && run ? <Result S={S} run={run} result={result} close={close} />
       : run && !run.ended ? <Running S={S} run={run} close={close} />
       : <Ready S={S} close={close} />}

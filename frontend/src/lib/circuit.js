@@ -15,9 +15,9 @@
 //              full rounds plus the reps of the round you were in.
 //   emom       an interval every `every` seconds, `count` of them; interval n is station n mod
 //              the number of stations, so one exercise and an alternating EMOM are the same thing.
-//              With `complex: true`, every interval contains all the stations, confirmed together.
 //              Whatever is left of the interval after Done is the rest. No drift: interval n starts
 //              at start + n × every, whatever happened before.
+//   For circuits, AMRAP and EMOM, `complex: true` puts all stations in each round, confirmed together.
 //   intervals  work / rest × rounds over the stations (Tabata is 20/10 × 8). `program: 'runwalk'`
 //              is a run/walk ladder that moves up a level after every few finished sessions.
 //
@@ -58,9 +58,10 @@ const clampInt = (v, [lo, hi, def]) => {
 export function cleanCircuit(c) {
   if (!c || typeof c !== 'object' || !CIRCUIT_MODES.includes(c.mode)) return null
   const mode = c.mode
-  if (mode === 'circuit') return { mode, rounds: clampInt(c.rounds, LIMITS.rounds), gap: clampInt(c.gap, LIMITS.gap) }
-  if (mode === 'amrap') return { mode, cap: clampInt(c.cap, LIMITS.cap) }
-  if (mode === 'emom') return { mode, every: clampInt(c.every, LIMITS.every), count: clampInt(c.count, LIMITS.count), ...(c.complex === true ? { complex: true } : {}) }
+  const complex = c.complex === true ? { complex: true } : {}
+  if (mode === 'circuit') return { mode, rounds: clampInt(c.rounds, LIMITS.rounds), gap: clampInt(c.gap, LIMITS.gap), ...complex }
+  if (mode === 'amrap') return { mode, cap: clampInt(c.cap, LIMITS.cap), ...complex }
+  if (mode === 'emom') return { mode, every: clampInt(c.every, LIMITS.every), count: clampInt(c.count, LIMITS.count), ...complex }
   if (c.program === 'runwalk') {
     const level = clampInt(c.level, [1, RUNWALK.length, 1])
     const n = clampInt(c.n, [0, RUNWALK_SESSIONS - 1, 0])
@@ -198,6 +199,7 @@ function sideRestOf(target) {
  * between the sides of a hold, #1394), and the round rest at the end when the group has one.
  */
 function roundSegments(cfg, stations) {
+  if (cfg.complex) return [{ k: 'work', m: 0 }, ...(cfg.roundRest > 0 ? [{ k: 'rest', m: 0, sec: cfg.roundRest, round: true }] : [])]
   // A caller that only has the station count (a routine's rows before a run) still gets the
   // right shape: numbered stations with no per-side break, which only a station can carry.
   const list = Array.isArray(stations) ? stations : Array.from({ length: Math.max(0, stations || 0) }, () => ({}))
@@ -240,6 +242,7 @@ export function stepAt(cfg, stations, i) {
   let j = i - 1
   const own = m => { const s = stations[m]; return s && (s.mode === 'time' && s.sec > 0) ? s.sec : null }
   if (cfg.mode === 'amrap') {
+    if (cfg.complex) return { k: 'work', m: 0, r: j, sec: null, complex: true }
     const m = j % n
     return { k: 'work', m, r: Math.floor(j / n), sec: own(m) }
   }
@@ -250,6 +253,9 @@ export function stepAt(cfg, stations, i) {
     const segs = roundSegments(cfg, stations)
     const r = Math.floor(j / segs.length)
     const seg = segs[j % segs.length]
+    if (cfg.complex) return seg.k === 'work'
+      ? { k: 'work', m: 0, r, sec: null, complex: true }
+      : { ...seg, r: r + 1, complex: true }
     if (seg.k === 'work') return { k: 'work', m: seg.m, r, sec: own(seg.m), ...(stations[seg.m]?.side ? { side: stations[seg.m].side } : {}) }
     return seg.round
       ? { k: 'rest', m: seg.m, r: r + 1, sec: seg.sec, round: true }
@@ -355,6 +361,10 @@ function closeWork(run, at, events, { skipped = false } = {}) {
   }
 }
 
+// An unfinished complex has no current station: its members' actual reps can be entered together.
+const partialOf = step => step?.k === 'work' && !step.emom
+  ? (step.complex ? { r: step.r, complex: true } : { m: step.m, r: step.r }) : null
+
 /**
  * Moves the clock to `now`: every fixed step whose time ran out is closed at its own end and the
  * next one begins there, and the AMRAP cap ends the run at the cap. `{ run, events }`, run copied.
@@ -370,7 +380,7 @@ export function tickRun(prev, now = Date.now()) {
       // Time: an open station is the partial one (its reps are asked for afterwards).
       const step = runStep(run)
       run.ended = 'cap'; run.endedAt = cap
-      run.partial = step?.k === 'work' ? { m: step.m, r: step.r } : null
+      run.partial = partialOf(step)
       events.push({ type: 'end', reason: 'cap', at: cap })
       break
     }
@@ -411,7 +421,7 @@ export function skipStep(prev, now = Date.now()) {
   const events = [...ticked.events]
   const step = runStep(run)
   if (runStep(prev)?.complex && prev.i !== run.i) return ticked
-  if (step.complex) {
+  if (step.complex && step.emom) {
     if (!run.split) { run.split = now; closeWork(run, now, events, { skipped: true }) }
     return { run, events }
   }
@@ -447,7 +457,7 @@ export function stopRun(prev, now = Date.now()) {
   if (!run.ended) {
     const step = runStep(run)
     run.ended = 'stopped'; run.endedAt = t
-    run.partial = step?.k === 'work' && !step.emom ? { m: step.m, r: step.r } : null
+    run.partial = partialOf(step)
     // An EMOM interval you finished before stopping counts.
     if (step?.k === 'work' && step.emom && run.split) closeWork(run, t, events)
     events.push({ type: 'end', reason: 'stopped', at: t })
@@ -643,7 +653,10 @@ export function stationSuggestions(run, entries) {
   const out = []
   // Only a run that went the distance says anything about next time.
   if (!run || run.ended === 'stopped') return out
-  if (run.cfg.complex && runResult(run).rounds !== run.cfg.count) return out
+  if (run.cfg.complex) {
+    const rounds = runResult(run).rounds
+    if (!rounds || (run.cfg.mode !== 'amrap' && rounds !== (run.cfg.count ?? run.cfg.rounds))) return out
+  }
   run.stations.forEach((s, m) => {
     const rows = (entries?.[s.idx]?.sets || []).filter(x => !isWarmupRow(x) && x.done)
     if (!rows.length) return
