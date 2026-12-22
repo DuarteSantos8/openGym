@@ -402,8 +402,8 @@ export default function RoutineEdit() {
     if (!saved || !day) return saved
     const e = dayEditOf(S, day, id)
     return e ? { ...saved, ex: e.ex } : saved
-  }, [saved, day, rawDay]) // eslint-disable-line react-hooks/exhaustive-deps
-  const edited = !!(day && rawDay)
+  }, [saved, day, rawDay, S.unit]) // eslint-disable-line react-hooks/exhaustive-deps
+  const edited = !!(rawDay && dayEditOf(S, day, id))
   const leave = () => { if (!day) nav('/plan'); else if (pathBefore()) nav(-1); else nav('/home') }
   useEffect(() => { if (!r) nav(day ? '/home' : '/plan', { replace: !!day }) }, [!!r])
   // Editing here has no explicit "save" — every field change persists immediately. A single
@@ -426,14 +426,26 @@ export default function RoutineEdit() {
     update(s => { clearDayEdit(s, day, id, { today: todayISO() }) })
     toast(t('Back to the routine as saved.'))
   }
-  // Out for this day only, with an Undo that puts the day's list back as it was.
+  // Out for this day only, with an Undo that works like removeRoutineExercise's: the list as it was
+  // while nothing else changed it, else only this exercise back in its place.
   const removeForDay = i => {
     const before = liveEx()
     const slot = before?.[i]
     if (!slot) return false
     edit(ex => { ex.splice(i, 1); cleanupSg(ex) })
+    const after = JSON.stringify(liveEx())
     toast(t('“{0}” is out, just for this day.', exerciseNameText(exOr(slot.id))),
-      { action: t('Undo'), onAction: () => update(s => { setDayEdit(s, day, id, before, { today: todayISO() }) }) })
+      { action: t('Undo'), onAction: () => {
+        if (!useStore.getState().S.routines.some(x => x.id === id)) { toast(t('Too late, that one’s gone')); return }
+        update(s => {
+          let ex = dayEditBase(s, day, id)
+          if (JSON.stringify(ex) === after) ex = before
+          // Reset to routine since: the routine has it already.
+          else if (!dayEditOf(s, day, id) && ex.some(e => e.id === slot.id)) return
+          else { ex.splice(Math.min(i, ex.length), 0, structuredClone(slot)); cleanupSg(ex) }
+          setDayEdit(s, day, id, ex, { today: todayISO() })
+        })
+      } })
     return true
   }
   const reorder = useRoutineReorder(r, r?.ex || [], (sourceIndex, targetSlot) => {
@@ -505,7 +517,7 @@ export default function RoutineEdit() {
       edit(x => x.push({ id: ex.id, ...pickedExerciseConfig(ex.id, undefined, useStore.getState().S) }))
       toast(day ? t('“{0}” added, just for this day.', exerciseNameText(ex)) : t('“{0}” added to {1}', exerciseNameText(ex), r.name))
     } else {
-      exConfigSheet(ex, null, cfg => edit(x => { x.push({ id: ex.id, ...cfg }) }), null, r, null, null, undefined, { backups: true, elsewhere: true })
+      exConfigSheet(ex, null, cfg => edit(x => { x.push({ id: ex.id, ...cfg }) }), null, r, null, null, day ? t('Add for this day') : undefined, { backups: true, elsewhere: true })
     }
   })
 
@@ -604,7 +616,7 @@ export default function RoutineEdit() {
       // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
-      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
+      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true, ...(day ? { removeLabel: t('Remove for this day') } : {}) })
       const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
               long press stay the way in for a keyboard and a finger. */}

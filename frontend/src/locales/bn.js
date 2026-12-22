@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "সেভ করা রুটিনে ফিরে এলাম।",
   "“{0}” is out, just for this day.": "“{0}” বাদ, শুধু এই দিনের জন্য।",
   "“{0}” added, just for this day.": "“{0}” যোগ হলো, শুধু এই দিনের জন্য।",
+  "Remove for this day": "এই দিনের জন্য সরান",
+  "Add for this day": "এই দিনের জন্য যোগ করুন",
+  "{0} edited day": "{0}টি বদলানো দিন",
+  "{0} edited days": "{0}টি বদলানো দিন",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "কমিউনিটির কেউ এটা বানিয়েছেন, কোনো কোচ নন। নিজের সীমার মধ্যে থেকে ট্রেন করুন।",
   // --- Home: change today's plan in rotation mode (#1974) ---

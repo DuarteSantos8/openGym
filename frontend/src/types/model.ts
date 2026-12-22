@@ -161,7 +161,7 @@ export interface State {
   /** A date's whole pick when it holds two or more routines; its first id is dayPlan's (lib/day-pick.ts). */
   dayPlanIds?: Record<ISODate, string[]>
   /** A routine changed for one date only, per date and routine id (lib/day-edit.ts, 1.4.8). */
-  dayEdits?: Record<ISODate, Record<string, { ex: RoutineSlot[]; at: Millis }>>
+  dayEdits?: Record<ISODate, Record<string, { ex?: RoutineSlot[]; at: Millis; unit?: 'kg' | 'lb'; reset?: boolean }>>
   /** The running session, if any. */
   active?: Workout | null
   /** The week and month recap card (Settings → Look & Home); false switches it off. */

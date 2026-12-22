@@ -12,7 +12,7 @@
 // back over it on a 409.
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { beatsWeight } from './exercises.ts'
-import { bestWeightForEntry, workoutVolume } from './history.ts'
+import { bestWeightForEntry, workoutVolume, trainedApart } from './history.ts'
 import { hasCompletedWork } from './workout-model.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { legacySyncKey, rebuildPrHistory } from './workout-date.ts'
@@ -60,7 +60,8 @@ const comparable = w => {
 function bestIn(workout, id) {
   let best = 0
   for (const e of list(workout?.entries)) {
-    if (e?.id !== id) continue
+    // A day edited to other numbers never set the kept weight (sheets.jsx doFinishWorkout).
+    if (e?.id !== id || trainedApart(e)) continue
     const w = bestWeightForEntry(e)
     if (beatsWeight(id, w, best)) best = w
   }

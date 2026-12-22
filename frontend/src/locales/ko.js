@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "저장된 루틴으로 돌아왔어요.",
   "“{0}” is out, just for this day.": "\"{0}\" 빠짐, 이날만이에요.",
   "“{0}” added, just for this day.": "\"{0}\" 추가됨, 이날만이에요.",
+  "Remove for this day": "이날만 제거",
+  "Add for this day": "이날만 추가",
+  "{0} edited day": "수정한 날 {0}일",
+  "{0} edited days": "수정한 날 {0}일",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "코치가 아닌 커뮤니티의 누군가가 만들었어요. 무리하지 말고 자신의 한계 안에서 운동하세요.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "Tillbaka till rutinen som den är sparad.",
   "“{0}” is out, just for this day.": "”{0}” åker ut, bara den här dagen.",
   "“{0}” added, just for this day.": "”{0}” tillagd, bara den här dagen.",
+  "Remove for this day": "Ta bort för den här dagen",
+  "Add for this day": "Lägg till för den här dagen",
+  "{0} edited day": "{0} ändrad dag",
+  "{0} edited days": "{0} ändrade dagar",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Gjort av någon i communityn, inte av en tränare. Träna inom dina gränser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

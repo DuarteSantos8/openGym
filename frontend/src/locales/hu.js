@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "Vissza a rutinhoz, ahogy el van mentve.",
   "“{0}” is out, just for this day.": "„{0}” kimarad, csak erre a napra.",
   "“{0}” added, just for this day.": "„{0}” hozzáadva, csak erre a napra.",
+  "Remove for this day": "Eltávolítás erre a napra",
+  "Add for this day": "Hozzáadás erre a napra",
+  "{0} edited day": "{0} szerkesztett nap",
+  "{0} edited days": "{0} szerkesztett nap",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "A közösség egyik tagja készítette, nem edző. Edz a saját határaidon belül.",
   // --- Home: change today's plan in rotation mode (#1974) ---

@@ -70,6 +70,24 @@ describe('adoptProfile — sign-in takes the server profile', () => {
     expect(sync().rev).toBe(5)
   })
 
+  it('brings a day edited here along in the profile\'s unit (data-guest-lb-dayedit-becomes-kg)', async () => {
+    const day = '2999-01-01'
+    const edit = (weight, unit) => ({ ex: [{ id: '0025', sets: 3, reps: 8, weight }], at: 5, unit })
+    for (const [mine, theirs, w, want] of [['lb', 'kg', 100, 45.25], ['kg', 'lb', 45, 99]]) {
+      signedIn({ ...clone(guest), unit: mine, routines: [{ id: 'rg', name: 'G', ex: [{ id: '0025', sets: 3, reps: 8, weight: w }] }], dayEdits: { [day]: { rg: edit(w, mine) } } })
+      const srv = { ...clone(server), unit: theirs, dayEdits: { [day]: { r1: edit(60, theirs) } } }
+      api.mockResolvedValueOnce({ state: clone(srv), rev: 4 })
+      api.mockResolvedValueOnce({ state: clone(srv), rev: 4 })
+      api.mockResolvedValueOnce({ ok: true, rev: 5 })
+      await useStore.getState().adoptProfile(async () => true)
+      const S = useStore.getState().S
+      expect(S.dayEdits[day].rg).toMatchObject({ unit: theirs, ex: [{ weight: want }] })
+      expect(S.routines.find(r => r.id === 'rg').ex[0].weight).toBe(want)
+      expect(S.dayEdits[day].r1.ex[0].weight).toBe(60)
+      expect(puts().at(-1).state.dayEdits).toEqual(S.dayEdits)
+    }
+  })
+
   it('does not ask when the device has nothing the profile lacks', async () => {
     signedIn({ ...clone(DEF), _ts: 900, unit: 'kg' })
     api.mockResolvedValueOnce({ state: clone(server), rev: 4 })

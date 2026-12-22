@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "Grįžta išsaugota programa.",
   "“{0}” is out, just for this day.": "„{0}“ išimtas, tik šiai dienai.",
   "“{0}” added, just for this day.": "„{0}“ pridėtas, tik šiai dienai.",
+  "Remove for this day": "Pašalinti šiai dienai",
+  "Add for this day": "Pridėti šiai dienai",
+  "{0} edited day": "{0} pakeista diena",
+  "{0} edited days": {"one": "{0} pakeista diena", "few": "{0} pakeistos dienos", "many": "{0} pakeistos dienos", "other": "{0} pakeistų dienų"},
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Sukūrė kažkas iš bendruomenės, ne treneris. Treniruokis neperžengdamas savo ribų.",
   // --- Home: change today's plan in rotation mode (#1974) ---

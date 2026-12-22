@@ -15,7 +15,7 @@ import { EXIDX, canonicalExId, beatsWeight, isCardio, allExercises } from './exe
 import { ALL_EQUIPMENT } from './equipment.js'
 import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
-import { bestWeightForEntry, workoutVolume, EFFORT, entryExcluded } from './history.ts'
+import { bestWeightForEntry, workoutVolume, EFFORT, entryExcluded, trainedApart } from './history.ts'
 import { buildCompletedWorkout, sessionPrs } from './finish-workout.ts'
 import { withMeaning } from './dumbbells.ts'
 import { insertChronological, backfillStart } from './backfill.js'
@@ -555,7 +555,7 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
     w.prs = sessionPrs(S as State, w.entries.filter(e => !entryExcluded(w, e))).prs
     S.exWeights = S.exWeights && typeof S.exWeights === 'object' ? S.exWeights : {}
     w.entries.forEach(e => {
-      const mx = bestWeightForEntry(e)
+      const mx = trainedApart(e) ? 0 : bestWeightForEntry(e)
       if (mx > 0 && beatsWeight(e.id, mx, (S.exWeights![e.id] || {}).w || 0)) S.exWeights![e.id] = { w: mx, d: w.d }
     })
     S.workouts = insertChronological(S.workouts, w)

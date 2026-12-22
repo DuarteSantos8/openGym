@@ -12,6 +12,10 @@ export default {
   "Back to the routine as saved.": "Di nuovo la routine com’era salvata.",
   "“{0}” is out, just for this day.": "«{0}» fuori, solo per questo giorno.",
   "“{0}” added, just for this day.": "«{0}» aggiunto, solo per questo giorno.",
+  "Remove for this day": "Rimuovi per questo giorno",
+  "Add for this day": "Aggiungi per questo giorno",
+  "{0} edited day": "{0} giorno modificato",
+  "{0} edited days": "{0} giorni modificati",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Creato da qualcuno della community, non da un coach. Allenati entro i tuoi limiti.",
   // --- Home: change today's plan in rotation mode (#1974) ---
