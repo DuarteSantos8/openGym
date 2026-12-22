@@ -6,7 +6,8 @@ import {
   plannedLength, nextWorkAfter, PREP_SEC, RUNWALK, RUNWALK_WARM, rememberRegular, restoreRegular,
 } from './circuit.js'
 import { setSupersetMeta } from './superset-meta.js'
-import { cleanupSg } from './history.ts'
+import { cleanupSg, workoutVolume } from './history.ts'
+import { makeSideSet, syncSideAggregate } from './workout-model.ts'
 
 const S = (id, mode = 'reps', extra = {}) => ({ idx: Number(id), id: String(id), mode, reps: 10, w: 0, sec: 0, ...extra })
 const steps = (cfg, st) => Array.from({ length: Math.min(60, stepCount(cfg, st.length, st)) }, (_, i) => stepAt(cfg, st, i))
@@ -57,6 +58,13 @@ describe('group storage', () => {
     const st = stationsOf(entries, [0, 1], c => c.mode)
     expect(st[0]).toMatchObject({ idx: 0, reps: 10, w: 22, mode: 'reps' })
     expect(st[1]).toMatchObject({ mode: 'time', sec: 40 })
+  })
+  it('keeps the independent targets of a unilateral reps station in one exercise', () => {
+    const row = syncSideAggregate({ sides: { L: { r: 5, w: 20, done: false }, R: { r: 7, w: 16, done: false } } })
+    const entries = [{ id: 'x', target: { mode: 'reps', side: true }, sets: [row] }]
+    const st = stationsOf(entries, [0])
+    expect(st).toHaveLength(1)
+    expect(st[0]).toMatchObject({ reps: 12, w: 20, sides: { L: { r: 5, w: 20 }, R: { r: 7, w: 16 } } })
   })
 })
 
@@ -314,6 +322,26 @@ describe('the session', () => {
     logStation(entries, { idx: 1, mode: 'cardio' }, 0, { sec: 90, at: 1 })
     expect(entries[0].sets[0].sec).toBe(30)
     expect(entries[1].sets[0].min).toBe(1.5)
+  })
+  it('logs both sides for an older station carrying only their aggregate targets', () => {
+    const row = syncSideAggregate({ sides: { L: { r: 5, w: 20, done: false }, R: { r: 7, w: 16, done: false } } })
+    const entries = [{ id: 'x', target: { side: true }, sets: [row] }]
+    logStation(entries, { idx: 0, mode: 'reps', reps: 12, w: 20 }, 0, { reps: 12, w: 20, at: 5 })
+    expect(entries[0].sets[0]).toMatchObject({ done: true, sides: { L: { r: 5, w: 20, done: true }, R: { r: 7, w: 16, done: true } } })
+    expect(workoutVolume({ entries })).toBe(212)
+  })
+  it('does not overwrite previously logged sides or count the gaps when extending unilateral rows', () => {
+    const manual = syncSideAggregate({ sides: { L: { r: 4, w: 20, done: true }, R: { r: 5, w: 16, done: false } } })
+    const entries = [{ id: 'x', target: { mode: 'reps', side: true }, sets: [manual, makeSideSet({ r: 10, w: 20 })] }]
+    const [st] = stationsOf(entries, [0])
+    expect(st.base).toBe(1)
+    logStation(entries, st, 0, { sides: st.sides, at: 6 })
+    logStation(entries, st, 2, { sides: st.sides, at: 7 })
+    expect(entries[0].sets[2]).toMatchObject({ done: false, sides: { L: { done: false }, R: { done: false } } })
+    trimUnlogged(entries, [0])
+    expect(entries[0].sets).toHaveLength(3)
+    expect(entries[0].sets[0]).toEqual(manual)
+    expect(workoutVolume({ entries })).toBe(480)
   })
 })
 

@@ -7,11 +7,13 @@ import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { buildLiveActivity } from '../lib/live-activity.js'
 import { watchRestTimer } from '../lib/watch-sync.ts'
 import { PREP_SEC } from '../lib/circuit.js'
-import { workoutVolume } from '../lib/history.ts'
+import { workoutVolume, sessionVolume, workSetsDone } from '../lib/history.ts'
+import { syncSideAggregate } from '../lib/workout-model.ts'
 
 const original = useStore.getState()
 const entry = (id, sg, cfg, sets, target = {}) => ({ id, sg, target: { mode: 'reps', reps: 10, sg, sgCircuit: cfg, ...target }, sets })
 const rows = (n, extra = {}) => Array.from({ length: n }, () => ({ w: 0, r: 10, done: false, ...extra }))
+const sideRow = () => syncSideAggregate({ sides: { L: { r: 5, w: 20, done: false }, R: { r: 7, w: 16, done: false } } })
 
 function seed(cfg, entries) {
   useStore.setState({ S: { ...original.S, sound: false, spokenCues: false, workouts: [], active: { id: 'w1', name: 'Burner', start: Date.now(), d: '2026-11-06', cur: 0, entries } } })
@@ -124,6 +126,73 @@ describe('the circuit player\'s clock', () => {
     expect(workoutVolume(buildCompletedWorkout(A))).toBe(1180)
     c.finish({ 0: 5, 1: 2 })
     expect(useStore.getState().S.active.circuits).toHaveLength(1)
+  })
+
+  it.each([false, true].flatMap(complex => [
+    { mode: 'emom', every: 60, count: 1, complex },
+    { mode: 'amrap', cap: 60, complex },
+    { mode: 'circuit', rounds: 1, gap: 10, complex },
+  ]))('counts left and right independently in %j', cfg => {
+    seed(cfg, [entry('a', 'g', cfg, [sideRow()], { side: true })])
+    const c = useCircuit.getState()
+    c.openAt(0); c.start()
+    const start = 1_000_000 + PREP_SEC * 1000
+    vi.setSystemTime(start + 20_000)
+    c.adjust(0, { side: 'L', reps: 6 })
+    c.adjust(0, { side: 'R', w: 18 })
+    c.done()
+    const A = useStore.getState().S.active
+    const row = A.entries[0].sets[0]
+    expect(row).toMatchObject({ done: true, r: 13, w: 20, sides: { L: { r: 6, w: 20, done: true }, R: { r: 7, w: 18, done: true } } })
+    expect(sessionVolume(A, useStore.getState().S)).toBe(246)
+    // End EMOM/AMRAP at their clock boundary; the conventional circuit already ended.
+    if (cfg.mode !== 'circuit') {
+      vi.setSystemTime(start + 60_000); c.tick()
+      if (useCircuit.getState().ask) c.finish({})
+    }
+    const w = buildCompletedWorkout(useStore.getState().S.active)
+    expect(workoutVolume(w)).toBe(246)
+    expect(workSetsDone(w)).toBe(2)
+  })
+
+  it.each([false, true])('retains only the completed side of the final AMRAP round (complex: %s)', complex => {
+    const cfg = { mode: 'amrap', cap: 60, complex }
+    seed(cfg, [entry('a', 'g', cfg, [sideRow()], { side: true })])
+    const c = useCircuit.getState()
+    c.openAt(0); c.start()
+    const start = 1_000_000 + PREP_SEC * 1000
+    vi.setSystemTime(start + 25_000); c.done()
+    vi.setSystemTime(start + 60_000); c.tick()
+    expect(useCircuit.getState().ask).toEqual({ members: [0] })
+    c.finish({ 0: { L: 3, R: 0 } })
+    const A = useStore.getState().S.active
+    expect(A.circuits[0]).toMatchObject({ rounds: 1, extra: 3 })
+    expect(A.entries[0].sets[1]).toMatchObject({ done: false, sides: { L: { r: 3, w: 20, done: true }, R: { r: 0, w: 16, done: false } } })
+    const w = buildCompletedWorkout(A)
+    expect(workoutVolume(w)).toBe(272)
+    expect(workSetsDone(w)).toBe(3)
+  })
+
+  it('restores an older unilateral clock without losing independent side targets', () => {
+    const cfg = { mode: 'emom', every: 60, count: 2, complex: true }
+    seed(cfg, [entry('a', 'g', cfg, [sideRow(), sideRow()], { side: true })])
+    const c = useCircuit.getState()
+    c.openAt(0); c.start()
+    const start = 1_000_000 + PREP_SEC * 1000
+    vi.setSystemTime(start + 20_000); c.done()
+    const saved = JSON.parse(localStorage.getItem('gym_circuit_v1'))
+    delete saved.stations[0].sides
+    delete saved.log[0].sides
+    // Reproduce the old clock's inconsistent first row: the wrapper was ticked, the sides weren't.
+    useStore.getState().update(s => { s.active.entries[0].sets[0] = { ...sideRow(), done: true } })
+    localStorage.setItem('gym_circuit_v1', JSON.stringify(saved))
+    useCircuit.setState({ run: null })
+    vi.setSystemTime(start + 65_000)
+    expect(restoreCircuit()).toBe(true)
+    expect(workoutVolume(useStore.getState().S.active)).toBe(212)
+    vi.setSystemTime(start + 80_000)
+    c.done()
+    expect(workoutVolume(useStore.getState().S.active)).toBe(424)
   })
 
   it('asks for the reps of the station the AMRAP cap caught, then saves them', () => {

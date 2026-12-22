@@ -61,6 +61,25 @@ function VoiceToggle() {
   </button>
 }
 
+const sideName = side => side === 'L' ? t('Left') : t('Right')
+
+function SideTargets({ S, st, adjust }) {
+  const name = nameOf(st.id)
+  return <div className="cp-side-targets">
+    {['L', 'R'].map(side => {
+      const sd = st.sides[side]
+      const label = `${name} · ${sideName(side)}`
+      return <div key={side} className="cp-side-target">
+        <span className="cp-st-s">{sideName(side)} · {targetLine(S, st, { reps: sd.r, w: sd.w })}</span>
+        {adjust && <div className="cp-st-adjust">
+          <button type="button" className="cp-round-btn" aria-label={`${label}: ${t('Fewer reps')}`} onClick={() => adjust({ side, reps: sd.r - 1 })}><Icon name="minus" /></button>
+          <button type="button" className="cp-round-btn" aria-label={`${label}: ${t('More reps')}`} onClick={() => adjust({ side, reps: sd.r + 1 })}><Icon name="plus" /></button>
+        </div>}
+      </div>
+    })}
+  </div>
+}
+
 function StationList({ S, stations, cfg, run, adjust }) {
   return <ol className="cp-stations" aria-label={t('All exercises')}>
     {stations.map((st, m) => {
@@ -70,9 +89,10 @@ function StationList({ S, stations, cfg, run, adjust }) {
       const hideTime = !cfg.complex && st.mode === 'time' && ['intervals', 'emom'].includes(cfg.mode)
       return <li key={m} className="cp-st">
         <Thumb ex={EXIDX[st.id] || { id: st.id, n: st.id }} />
-        <span className="cp-st-m"><span className="cp-st-n">{name}{side}</span>
-          <span className="cp-st-s">{hideTime ? '' : targetLine(S, st, now)}</span></span>
-        {adjust && st.mode === 'reps' && <div className="cp-st-adjust">
+        <div className="cp-st-m"><span className="cp-st-n">{name}{side}</span>
+          {now.sides ? <SideTargets S={S} st={now} adjust={adjust ? patch => adjust(m, patch) : null} />
+            : <span className="cp-st-s">{hideTime ? '' : targetLine(S, st, now)}</span>}</div>
+        {adjust && st.mode === 'reps' && !now.sides && <div className="cp-st-adjust">
           <button type="button" className="cp-round-btn" aria-label={`${name}: ${t('Fewer reps')}`} onClick={() => adjust(m, { reps: now.reps - 1 })}><Icon name="minus" /></button>
           <button type="button" className="cp-round-btn" aria-label={`${name}: ${t('More reps')}`} onClick={() => adjust(m, { reps: now.reps + 1 })}><Icon name="plus" /></button>
         </div>}
@@ -124,16 +144,17 @@ function Ask({ S, run, m }) {
 
 function AskComplex({ run, members }) {
   const [reps, setReps] = useState({})
+  const fields = members.flatMap(m => run.stations[m].sides ? [{ m, side: 'L' }, { m, side: 'R' }] : [{ m }])
   return <div className="cp-body cp-ask cp-complex">
     <h2 className="cp-ready-h">{run.ended === 'cap' ? t('Time!') : t('Round {0}', run.partial.r + 1)}</h2>
     <ul className="cp-stations">
-      {members.map(m => {
-        const name = nameOf(run.stations[m].id)
+      {fields.map(({ m, side }) => {
+        const name = nameOf(run.stations[m].id) + (side ? ` · ${sideName(side)}` : '')
         const question = t('How many reps of {0} did you get in?', name)
-        return <li key={m} className="cp-st">
+        return <li key={`${m}-${side || ''}`} className="cp-st">
           <span className="cp-st-m">{question}</span>
-          <Stepper value={reps[m] || 0} min={0} max={999} decimal={false} ariaLabel={question}
-            onChange={value => setReps(r => ({ ...r, [m]: value }))} />
+          <Stepper value={(side ? reps[m]?.[side] : reps[m]) || 0} min={0} max={999} decimal={false} ariaLabel={question}
+            onChange={value => setReps(r => ({ ...r, [m]: side ? { ...r[m], [side]: value } : value }))} />
         </li>
       })}
     </ul>
@@ -249,7 +270,8 @@ function Running({ S, run, close }) {
       {focusSt?.side && <span className="cp-kicker">{focusSt.side === 'L' ? t('Left') : t('Right')}</span>}
       {ex && <div className="cp-media"><Media ex={ex} compact /></div>}
       <h2 className="cp-name">{nameOf(focusSt?.id)}</h2>
-      {repsStation ? <div className="cp-reps">
+      {focusSt?.sides ? <SideTargets S={S} st={focusSt} adjust={repsStation && run.paused == null ? patch => c.adjust(step.m, patch) : null} />
+        : repsStation ? <div className="cp-reps">
         <button type="button" className="cp-round-btn" aria-label={t('Fewer reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) - 1 })}><Icon name="minus" /></button>
         <span className="cp-target">{targetLine(S, base, st)}</span>
         <button type="button" className="cp-round-btn" aria-label={t('More reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) + 1 })}><Icon name="plus" /></button>

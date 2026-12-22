@@ -4552,6 +4552,11 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-complex .cp-st-m{flex:1;overflow-wrap:anywhere}
 .cp-st-adjust{display:flex;gap:4px;flex:none}
 .cp-st-adjust .cp-round-btn{width:44px;height:44px;background:var(--surface-raised)}
+.cp-side-targets{display:flex;flex-direction:column;gap:4px;width:100%}
+.cp-side-target{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;text-align:start}
+.cp-side-target .cp-st-s{overflow-wrap:anywhere}
+.cp-st .cp-side-targets{margin-top:4px}
+.cp-st-m:has(.cp-side-targets){flex:1}
 .cp-ready-go{width:100%;margin-top:auto;padding-top:12px}
 .cp-ready-go .btn,.cp-result>.btn,.cp-ask>.btn{width:100%;min-height:56px}
 .cp-ask{justify-content:center}
