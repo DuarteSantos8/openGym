@@ -4,6 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cloudConfig } from '../src/lib/cloud/auth.js'
 
 const frontend = fileURLToPath(new URL('../', import.meta.url))
 const vite = join(frontend, 'node_modules/vite/bin/vite.js')
@@ -90,6 +91,31 @@ describe('the Cloud build’s public configuration', () => {
     }, opts)
   }, 60_000)
 
+  it.each([
+    ['an empty query delimiter', { url: 'https://right-project.supabase.co?' }],
+    ['an empty fragment delimiter', { url: 'https://right-project.supabase.co#' }],
+    ['a trailing slash followed by a space', { url: 'https://right-project.supabase.co/ ' }],
+  ])('rejects a pinned origin with %s: the raw text, not the parsed URL, is what ships', (_kind, opts) => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('VITE_SUPABASE_URL must be a bare HTTPS origin')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { expected: 'https://right-project.supabase.co', ...opts })
+  }, 60_000)
+
+  it.each([
+    ['dot segments the parser collapses', { url: 'https://right-project.supabase.co/fixture/..' }],
+    ['a backslash the parser rewrites', { url: 'https://right-project.supabase.co\\auth' }],
+    ['leading whitespace', { url: ' https://right-project.supabase.co' }],
+    ['a repeated trailing slash', { url: 'https://right-project.supabase.co//' }],
+  ])('rejects a pinned origin with %s', (_kind, opts) => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('bare HTTPS origin')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { expected: 'https://right-project.supabase.co', ...opts })
+  }, 60_000)
+
   it('refuses a pinned build with a blank publishable key', () => {
     cloudBuild('', (result, out) => {
       expect(result.status).toBe(1)
@@ -100,12 +126,28 @@ describe('the Cloud build’s public configuration', () => {
   }, 60_000)
 
   it('builds when the origin matches the expected one, and never inlines the pin', () => {
+    const raw = 'https://right-project.supabase.co/'
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(0)
       const js = readdirSync(out, { recursive: true }).filter(file => file.endsWith('.js'))
         .map(file => readFileSync(join(out, file), 'utf8')).join('\n')
       expect(js.includes('https://right-project.supabase.co')).toBe(true)
       expect(js.includes('OPENGYM_EXPECTED_SUPABASE_URL')).toBe(false)
-    }, { url: 'https://right-project.supabase.co/', expected: 'https://right-project.supabase.co' })
+    }, { url: raw, expected: 'https://right-project.supabase.co' })
+    // The bundle ships the raw text, so the runtime Cloud config must normalize that exact raw
+    // value to the same bare origin and concatenate the auth endpoint onto it.
+    const config = cloudConfig({ VITE_SUPABASE_URL: raw, VITE_SUPABASE_PUBLISHABLE_KEY: publishable })
+    expect(config.url).toBe('https://right-project.supabase.co')
+    expect(`${config.url}/auth/v1`).toBe('https://right-project.supabase.co/auth/v1')
+  }, 60_000)
+
+  it('builds a pinned origin with the default port spelled out', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(0)
+      const js = readdirSync(out, { recursive: true }).filter(file => file.endsWith('.js'))
+        .map(file => readFileSync(join(out, file), 'utf8')).join('\n')
+      expect(js.includes('https://right-project.supabase.co:443')).toBe(true)
+      expect(js.includes('OPENGYM_EXPECTED_SUPABASE_URL')).toBe(false)
+    }, { url: 'https://right-project.supabase.co:443', expected: 'https://right-project.supabase.co' })
   }, 60_000)
 })

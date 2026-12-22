@@ -160,14 +160,21 @@ const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUIL
 // Vite inlines public env at build time, before the runtime Cloud config can reject a key.
 // Check resolved env (including .env files) before any public assets can be written.
 
-// A Cloud origin pin is an origin and nothing else: HTTPS, no credentials, path, query or
-// fragment. A lone trailing slash is accepted (VITE_SUPABASE_URL has always allowed one).
+// A Cloud origin pin is a bare HTTPS origin exactly as written: scheme, host, optional port and
+// at most one trailing slash. WHATWG URL silently drops empty '?' and '#' delimiters, trims
+// whitespace, rewrites '\' as '/', collapses dot segments and removes the default port, while
+// the runtime Cloud config ships the raw text and builds its auth endpoints onto it. Accept
+// only raw text the parser would not change at all; the default port may be spelled out,
+// because the runtime keeps it as written.
 const httpsOrigin = raw => {
+  if (typeof raw !== 'string' || !raw) return null
   let u
   try { u = new URL(raw) } catch { return null }
-  if (u.protocol !== 'https:' || u.username || u.password || (u.pathname !== '/' && u.pathname !== '')) return null
-  if (u.search || u.hash) return null
-  return u.origin
+  if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) return null
+  if (u.pathname !== '/' && u.pathname !== '') return null
+  const forms = [`https://${u.hostname}`, `https://${u.hostname}/`, `https://${u.hostname}:443`, `https://${u.hostname}:443/`]
+  if (u.port) forms.push(`https://${u.hostname}:${u.port}`, `https://${u.hostname}:${u.port}/`)
+  return forms.includes(raw) ? u.origin : null
 }
 
 const publicCloudConfig = {
@@ -191,29 +198,32 @@ const publicCloudConfig = {
     // (docs/release/RELEASE-GATE-EVIDENCE-2026-12-21.md). Known placeholder origins fail
     // outright. A pinned build (OPENGYM_EXPECTED_SUPABASE_URL, process env only, never inlined)
     // must carry exactly that bare HTTPS origin and a public key to sign in with, so a build
-    // against the wrong project, a malformed value or a sign-in-less bundle cannot ship.
-    // Staging and default builds set no pin and are unaffected: an unpinned build's malformed
-    // origin stays the runtime Cloud config's to reject, as before.
-    const url = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim() : ''
+    // against the wrong project, a malformed value or a sign-in-less bundle cannot ship. The
+    // bare-origin contract is on the raw text, not the parsed URL: the runtime ships the raw
+    // string, and a URL parser silently rewrites empty delimiters, whitespace, dot segments and
+    // backslashes that break the concatenated auth endpoints. Staging and default builds set
+    // no pin and are unaffected; an unpinned build's malformed origin stays the runtime Cloud
+    // config's to reject, as before.
+    const urlRaw = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL : ''
     const expectedRaw = process.env.OPENGYM_EXPECTED_SUPABASE_URL
     const expected = typeof expectedRaw === 'string' ? expectedRaw.trim() : ''
     const key = typeof env.VITE_SUPABASE_PUBLISHABLE_KEY === 'string' ? env.VITE_SUPABASE_PUBLISHABLE_KEY.trim() : ''
-    if (url) {
+    if (urlRaw.trim()) {
       let host = null
-      try { host = new URL(url).hostname } catch { /* an unpinned build's malformed origin is the runtime Cloud config's to reject */ }
+      try { host = new URL(urlRaw.trim()).hostname } catch { /* an unpinned build's malformed origin is the runtime Cloud config's to reject */ }
       if (host === 'preview-placeholder.supabase.co')
         throw new Error('Known placeholder Supabase origin in VITE_SUPABASE_URL (preview-placeholder.supabase.co does not resolve); build with a real project origin')
     }
     if (expectedRaw !== undefined && !expected)
       throw new Error('OPENGYM_EXPECTED_SUPABASE_URL is set but blank; supply the expected HTTPS origin or unset it')
     if (expected) {
-      const expectedOrigin = httpsOrigin(expected)
+      const expectedOrigin = httpsOrigin(expectedRaw)
       if (!expectedOrigin)
-        throw new Error('OPENGYM_EXPECTED_SUPABASE_URL must be a bare HTTPS origin (no credentials, path, query or fragment)')
-      const urlOrigin = url ? httpsOrigin(url) : null
+        throw new Error('OPENGYM_EXPECTED_SUPABASE_URL must be a bare HTTPS origin exactly as written: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites')
+      const urlOrigin = urlRaw.trim() ? httpsOrigin(urlRaw) : null
       if (!urlOrigin)
-        throw new Error(url
-          ? 'VITE_SUPABASE_URL must be a bare HTTPS origin when a build is pinned (no credentials, path, query or fragment)'
+        throw new Error(urlRaw.trim()
+          ? 'VITE_SUPABASE_URL must be a bare HTTPS origin exactly as written when a build is pinned: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites'
           : 'OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_URL is missing; a pinned build must carry the expected origin')
       if (urlOrigin !== expectedOrigin)
         throw new Error('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL; refusing to build against the wrong project')
