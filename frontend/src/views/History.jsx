@@ -68,11 +68,11 @@ export default function History() {
     return () => io.disconnect()
   }, [more, shown])
   return <>
-    <div className="hdr"><button className="iconbtn" data-back="/stats" data-tour="history-back" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('History')}</h1><div className="sub" aria-live="polite">{tn('{0} workout', '{0} workouts', filtered ? rows.filter(r => r.w).length : S.workouts.length)}</div></div>
+    <div className="hdr hdr-wrap"><button className="iconbtn" data-back="/stats" data-tour="history-back" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
+      <div className="hdr-main"><h1>{t('History')}</h1><div className="sub" aria-live="polite">{tn('{0} workout', '{0} workouts', filtered ? rows.filter(r => r.w).length : S.workouts.length)}</div></div>
       {/* A sauna, an ice bath (components/RecoverySheet.jsx): logged from here, listed below with the workouts. */}
-      {all.length > 0 && <button className="iconbtn" onClick={() => recoverySheet()} aria-label={t('Log recovery')} title={t('Log recovery')} style={{ marginInlineEnd: 8 }}><Icon name="sparkles" /></button>}
-      {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>
+      {all.length > 0 && <div className="hdr-actions"><button className="iconbtn" onClick={() => recoverySheet()} aria-label={t('Log recovery')} title={t('Log recovery')}><Icon name="sparkles" /></button>
+        {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>}</div>
     {all.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
     {all.length > 0 && <div className="chips jn-filters" role="toolbar" aria-label={t('Filter')} style={{ marginBottom: 8 }}>
       {logged.length > 0 && <button type="button" className={'chip nocap ichip' + (filter.exId ? ' on' : '')} aria-haspopup="dialog" onClick={pickExercise}>

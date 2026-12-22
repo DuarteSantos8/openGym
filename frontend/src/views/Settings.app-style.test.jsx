@@ -94,6 +94,16 @@ describe('Settings → Look & Home → Style', () => {
   })
 })
 
+describe('Settings → Workout → Next exercise comes up', () => {
+  it('says what the choice does and gives a long choice its own line', () => {
+    act(() => root.render(<Settings page="workout" />))
+    const row = rowOf('Next exercise comes up')
+    expect(row.querySelector('.lrow-v').textContent).toBe('When the rest ends')
+    expect(row.querySelector('.lrow-s').textContent).toContain('Once the rest after the last set runs out.')
+    expect(row.classList.contains('lrow-vlong')).toBe(true)
+  })
+})
+
 describe('Settings → Look & Home → Dark animations', () => {
   it('is Off by default and stores only a choice that is not Off', () => {
     mount()

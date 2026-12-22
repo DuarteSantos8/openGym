@@ -155,6 +155,14 @@ describe('DateField', () => {
     expect([...p.querySelectorAll('button')].some(b => b.textContent === 'Heute')).toBe(true)
   })
 
+  it('heads the columns with one letter where a language has no short weekday (Arabic, 320 px)', async () => {
+    await setLang('ar')
+    const p = openPicker(mount(<Harness initial="2026-08-25" />))
+    const heads = [...p.querySelectorAll('.cal-h')].map(h => h.textContent)
+    expect(new Set(heads).size).toBeGreaterThanOrEqual(6)
+    for (const h of heads) expect(h.length).toBeLessThanOrEqual(4)
+  })
+
   it('moves by keyboard: arrows by day and week, PageDown by month, clamped to max', () => {
     const host = mount(<Harness initial="2026-08-25" max="2026-09-02" />)
     const p = openPicker(host)

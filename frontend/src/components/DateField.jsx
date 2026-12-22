@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtDate, todayISO, DAYS, MONTHS, monthLong, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
+import { fmtDate, todayISO, dayHead, MONTHS, monthLong, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
 
@@ -122,7 +122,7 @@ export function DatePicker({ value, min, max, label, onPick, close }) {
         outM(y, m - 1), outM(y, m + 1),
         monthLong(m) + ' ' + y, t('Pick a month'), () => setView('months'))}
       <div className="cal-grid datep-grid" role="group" aria-label={monthLong(m) + ' ' + y} ref={grid} onKeyDown={onKey}>
-        {weekOrder(ws).map(d => <div key={d} className="cal-h" aria-hidden="true">{t(DAYS[d])}</div>)}
+        {weekOrder(ws).map(d => <div key={d} className="cal-h" aria-hidden="true">{dayHead(d)}</div>)}
         {cells}
       </div>
     </>

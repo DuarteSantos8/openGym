@@ -441,6 +441,12 @@ button.conn:active{filter:brightness(1.12)}
    a box this tight, and that is what turned "Упражнения" into "Упра / жнен / ия". */
 .hdr>div{min-width:0}
 .hdr>.btn{flex:none}
+/* Back, the title and two buttons (History): where a small phone or large text leaves the title less
+   than its longest word, the buttons take the next line instead of breaking it ("Истори / я"). */
+.hdr.hdr-wrap{flex-wrap:wrap;row-gap:10px}
+.hdr.hdr-wrap>.hdr-actions{gap:20px}
+.hdr.hdr-wrap>.hdr-main{flex:1 1 0;min-width:min-content;margin-inline-start:12px}
+.hdr.hdr-wrap>.hdr-actions{margin-inline-start:auto}
 .hdr>.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
 .hdr h1{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);overflow-wrap:break-word}
 /* the page title drops a step on phone widths (the Library's header leaves it the least room) */
@@ -938,7 +944,7 @@ h4.sec{
   display:flex;align-items:center;justify-content:center;font-size:1.3125rem;
   background:var(--surface-2);color:var(--label-2);
 }
-.item .tt{font-size:var(--fs-callout);font-weight:400;line-height:1.25;letter-spacing:-.009em}
+.item .tt{overflow-wrap:break-word;font-size:var(--fs-callout);font-weight:400;line-height:1.25;letter-spacing:-.009em}
 /* A row's subtitle wherever it sits: outside an .item it had no rule and came out as a second
    17px title (Home's rest day, a past workout's sets, the exercise history). */
 .ss{color:var(--label-2);font-size:var(--fs-footnote);margin-top:2px}
@@ -1305,6 +1311,15 @@ body.chips-dragging *{cursor:inherit}
 .seg-inline{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 .seg-inline button{padding:5px 12px;font-size:var(--fs-footnote);min-height:28px}
 .seg-inline button span{white-space:nowrap}
+/* A label too wide for its share of a phone's row takes a second line inside its own segment; on
+   one line it ran under the chosen one ("In dark mode", "В тёмной теме" at 320 px). */
+@media (max-width:480px){
+  .seg-inline button span{white-space:normal;text-align:center;text-wrap:balance}
+  /* three long choices that fill the row anyway: the width goes to the words, not to padding */
+  .seg-inline.seg-full{width:100%}
+  .seg-inline.seg-full button{padding-inline:2px}
+}
+@media (max-width:359px){.seg-inline button{padding-inline:6px}.seg-inline button span{line-height:1.2}.seg-inline.seg-full button{font-size:var(--fs-caption)}}
 .seg-inline button .icn{font-size:.875rem}
 
 /* native time input, restyled to sit in a row like a value label */
@@ -1629,6 +1644,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .cmf-sub{display:inline-flex;align-items:center;gap:4px}
 .cmf-sub .icn{font-size:var(--fs-footnote)}
 .cmf-note{margin:0 4px 6px;line-height:1.35}
+/* in the exercise sheet it stands inside the card, so it keeps the row's own side padding */
+.own-media>.cmf-note{margin:0 14px 12px}
 .cmf-link{margin-top:4px}
 /* A logged workout's photos and videos (WorkoutMedia.jsx): a grid of posters with an Add tile,
    and the full-screen viewer they open in. Logical properties only, so RTL mirrors by itself. */
@@ -1652,6 +1669,20 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wmedia-add:disabled{opacity:.5;cursor:default}
 .wmedia-note{margin:6px 2px 0;line-height:1.35}
 .wrow-media{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);color:var(--label-2);flex:none}
+/* A workout's photos and records at the end of its row. On a small phone, or with large text, they go
+   under the date: beside it, a longer word than "PR" (Arabic, Hebrew, Swedish) left the date a
+   column a word wide. */
+.wrow-tags{display:contents}
+@media (max-width:359px){
+  .item.wrow-tagged{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:6px}
+  .wrow-tagged>.wrow-tags{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .wrow-tagged>.lrow-i,.wrow-tagged>.chev{grid-row:1 / span 2}
+  .wrow-tagged>.chev{grid-column:3}
+}
+.text-big .item.wrow-tagged{display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:6px}
+.text-big .wrow-tagged>.wrow-tags{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.text-big .wrow-tagged>.lrow-i,.text-big .wrow-tagged>.chev{grid-row:1 / span 2}
+.text-big .wrow-tagged>.chev{grid-column:3}
 .wrow-gym{display:flex;align-items:center;gap:4px;min-width:0}
 .wrow-gym .icn{flex:none;font-size:var(--fs-caption)}
 /* A set's own form video (SetVideo.jsx): the film sheet, the badge under a set row, the player
@@ -1769,6 +1800,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .pcmp-row{display:flex;justify-content:center}
 .pcmp-cell{position:relative;border-radius:12px;overflow:hidden;background:#1c1c1e;touch-action:none;cursor:grab}
 .pcmp-cell:active{cursor:grabbing}
+/* The day's values stand under the photo, not on it: on a third of a phone's width the box covered
+   half the body, and with large text more than the photo is tall (QA 1.4.8). */
+.pcmp-fig{display:flex;flex-direction:column;margin:0}
+.pcmp-cap{padding:6px 2px 0;font-size:var(--fs-caption);line-height:1.35;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:break-word;text-align:center}
+.pcmp-cap b{display:block;font-weight:600}
 .pcmp-cell img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-select:none;user-select:none;pointer-events:none}
 .pcmp-cell .pp-pill{inset-inline-start:8px;bottom:8px;font-size:var(--fs-caption)}
 .pcmp-slider{flex:none;border-radius:16px}
@@ -1786,6 +1822,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .pcmp-slider:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .pcmp-foot{flex:none;padding:8px 16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .pcmp-foot .seg{width:min(100%,320px)}
+/* The viewer is black in either theme, so its switch wears the dark theme's colours in both: in the
+   light one the option not chosen was dark grey on black, 1.5:1. */
+.mviewer .pcmp-foot .seg.seg{background:rgba(118,118,128,.36)}
+.mviewer .pcmp-foot .seg.seg .seg-sel{background:#636366}
+.mviewer .pcmp-foot .seg.seg button{color:#fff}
+.mviewer .pcmp-foot .seg.seg button:not(.on){color:rgba(255,255,255,.75)}
 /* The progress-photo camera: the live view with the earlier photo over it (components/PhotoCamera.jsx). */
 .pp-cam-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#000;display:flex;align-items:center;justify-content:center;container-type:size}
 /* The frame has the shape of the video frame (--r, width over height), as large as fits the stage: the
@@ -2264,6 +2306,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .menu-group.grouped+.menu-group.grouped{margin-top:14px}
 .menu-group.grouped .menu-list{gap:0;background:var(--panel);border-radius:var(--r-card);overflow:hidden}
 .menu-group.grouped .menu-item{border-radius:0;position:relative}
+:where(.menu-group.grouped) .menu-item:not(:active){background:var(--row-fill)}
 .menu-group.grouped .menu-item+.menu-item::before{
   content:'';position:absolute;top:0;inset-inline-start:56px;inset-inline-end:0;height:var(--hair);background:var(--sep-op);
 }
@@ -2306,7 +2349,6 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .prog-bar span{display:block;height:100%;background:var(--acc);border-radius:2px}
 .prog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .prog-actions.col{flex-direction:column;margin-top:16px}
-:where(.menu-group.grouped) .menu-item:not(:active){background:var(--row-fill)}
 .prog-lift .lrow-t{font-size:var(--fs-subhead)}
 .prog-pct{flex:none;display:flex;align-items:baseline;gap:3px;background:var(--surface-2);border-radius:10px;padding:0 10px}
 .prog-pct .num{width:4ch;min-height:40px;text-align:end;background:none;border:none;outline:none;font-size:var(--fs-body);font-weight:500}
@@ -2951,6 +2993,9 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
   /* Red as words (a form's problem line, Integrations pass): the system red in the dark theme;
      in the light one #ff3b30 is 3.3:1 on the sheet, so the red preset's readable shade. */
   --red-ink:var(--red);
+  /* Red on its own tint and on a row (Delete, Remove, Stop): the system red in both themes; an app
+     style whose fills would swallow it sets a lighter one (lib/themes styleInks). */
+  --danger-ink:var(--red);
   /* Teal as words (a gym pin, a recovery row's glyph): #30b0c7 is 2.4:1 on white in the light theme. */
   --teal-ink:var(--teal);
   /* Blue as words (an activity row's glyph, gm-hooks): #0a84ff is 3.6:1 on white in the light theme. */
@@ -2993,9 +3038,6 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .streak-num .flame{font-size:.92em;vertical-align:0}
 .streak-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:end}
 
-  /* Red on its own tint and on a row (Delete, Remove, Stop): the system red in both themes; an app
-     style whose fills would swallow it sets a lighter one (lib/themes styleInks). */
-  --danger-ink:var(--red);
 /* Freezes: a snowflake in a round chip, filled when banked, outlined while still to earn. */
 .streak-meta{display:inline-flex;align-items:center;gap:8px}
 .streak-freezes{display:inline-flex;gap:3px;vertical-align:middle;font-size:var(--fs-caption2)}
@@ -3229,7 +3271,7 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 .steps-list::marker{color:var(--label-3)}
 
 /* --- month calendar --- */
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}
 .cal-h{text-align:center;font-size:var(--fs-caption);color:var(--label-2);font-weight:500;padding:2px 0}
 .cal-d{
   aspect-ratio:1;border-radius:10px;background:var(--surface);
@@ -3282,12 +3324,13 @@ button.wk-rnote{cursor:pointer}
 .cal-d.sel-day{box-shadow:inset 0 0 0 1.5px var(--label-3)}
 .wk-ring.miss{width:.5em;height:.5em;box-shadow:inset 0 0 0 1.5px var(--label-2)}
 .wk-note-a{display:block;margin-top:6px;padding:0;border:0;background:none;color:var(--acc-ink);font:inherit;font-weight:500;cursor:pointer;min-height:24px}
-.cal-legend{display:flex;gap:14px;justify-content:center;margin-top:12px;font-size:var(--fs-caption);color:var(--label-3)}
+/* It wraps: five or more words in German or Russian are wider than a phone, and were cut off at both ends. */
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:12px;font-size:var(--fs-caption);color:var(--label-2)}
 .cal-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:5px}
 /* The streak in the calendar (components/StreakCalendar.jsx): an eighth column with each week's
    mark, a frozen week washed in the freeze's colour, one line on the tapped week. The marks are
    shapes as well as colours (flame, freeze, ring, dashed ring), so they read without colour. */
-.cal-grid.with-wk{grid-template-columns:repeat(7,1fr) 26px}
+.cal-grid.with-wk{grid-template-columns:repeat(7,minmax(0,1fr)) 26px}
 .cal-style{width:min(100%,220px);margin:10px auto 0}
 /* The workouts by name (#1713): taller cells, the number on top, the name under it in up to two lines
    that components/CalendarNames.jsx has measured to fit; the clip is only for a font that lies. */
