@@ -17,20 +17,20 @@ const serviceRole = [
   'not-a-real-signature',
 ].join('.')
 
+// The real path: the guard refuses a root reached through a link, and macOS keeps its temp directory behind one.
+const sandbox = (prefix = 'og-outdir-guard-') => realpathSync(mkdtempSync(join(tmpdir(), prefix)))
+
 function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release, edition = 'cloud', stale, besideCwd, out: customOut } = {}) {
   // Production can only clear root/dist. Use a disposable Vite project for flagged tests, never
   // the real checkout’s dist. The unflagged tests still build and inspect the full frontend.
-  const fixture = release === undefined ? null : mkdtempSync(join(tmpdir(), 'og-release-guard-'))
+  const fixture = release === undefined ? null : sandbox('og-release-guard-')
   const root = fixture ? join(fixture, 'proj') : frontend
   const out = customOut ?? (fixture ? join(root, 'dist') : mkdtempSync(join(frontend, 'tmp-cloud-bundle-')))
   try {
     if (fixture) {
       fixtureApp(root)
       mkdirSync(out, { recursive: true })
-      writeFileSync(join(root, 'vite.config.mjs'), `
-        import app from ${JSON.stringify(new URL('../vite.config.js', import.meta.url).href)};
-        export default { plugins: app.plugins.filter(p => p.name === 'opengym-public-cloud-config') };
-      `)
+      fixtureConfig(root)
     }
     if (besideCwd) sentinel(join(fixture, 'dist'), 'unrelated.txt')
     // A test that does not name a release or Cloud variable must not inherit one from the
@@ -303,8 +303,6 @@ describe('the Cloud build’s public configuration', () => {
 const { default: viteConfig } = await import('../vite.config.js')
 const guard = viteConfig.plugins.find(plugin => plugin.name === 'opengym-public-cloud-config')
 
-// The real path: the guard refuses a root reached through a link, and macOS keeps its temp directory behind one.
-const sandbox = () => realpathSync(mkdtempSync(join(tmpdir(), 'og-outdir-guard-')))
 const sentinel = (dir, name = 'sentinel.txt') => {
   mkdirSync(dir, { recursive: true })
   const file = join(dir, name)
@@ -353,6 +351,14 @@ function fixtureApp(root) {
   mkdirSync(root, { recursive: true })
   writeFileSync(join(root, 'index.html'), '<!doctype html><script type="module" src="/entry.js"></script>')
   writeFileSync(join(root, 'entry.js'), 'document.body.dataset.origin = import.meta.env.VITE_SUPABASE_URL')
+}
+
+// A config file with only the guard in it, for a fixture built by the vite command.
+function fixtureConfig(root) {
+  writeFileSync(join(root, 'vite.config.mjs'), `
+    import app from ${JSON.stringify(new URL('../vite.config.js', import.meta.url).href)};
+    export default { plugins: app.plugins.filter(p => p.name === 'opengym-public-cloud-config') };
+  `)
 }
 
 describe('the production cleanup may only clear a dedicated, disposable output directory', () => {
@@ -452,6 +458,26 @@ describe('the production cleanup may only clear a dedicated, disposable output d
       expect(failure.message).toContain('reached through a symbolic link')
     } finally { vi.unstubAllEnvs(); rmSync(base, { recursive: true, force: true }) }
   })
+
+  it('refuses a build run from inside a linked checkout, sparing its dist', () => {
+    const base = sandbox()
+    try {
+      const project = join(base, 'proj'), alias = join(base, 'linked-proj')
+      fixtureApp(project)
+      fixtureConfig(project)
+      const kept = sentinel(join(project, 'dist'))
+      symlinkSync(project, alias, 'junction')
+      // As `cd linked-proj && npm run build` starts it: no root argument, a working directory the
+      // system has already resolved, and the link's name only in PWD.
+      const result = spawnSync(process.execPath, [vite, 'build', '--logLevel', 'error', '--configLoader', 'native'], {
+        cwd: alias, encoding: 'utf8',
+        env: { ...process.env, NODE_ENV: 'production', PWD: alias, OPENGYM_CLOUD_RELEASE: 'production', OPENGYM_EXPECTED_SUPABASE_URL: '' },
+      })
+      expect(existsSync(kept)).toBe(true)
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain('reached through a symbolic link')
+    } finally { rmSync(base, { recursive: true, force: true }) }
+  }, 20_000)
 
   it.each(['src', 'data', 'shared', 'nested/dist'])('refuses an arbitrary in-root %s instead of treating it as disposable', outDir => {
     const base = sandbox()
