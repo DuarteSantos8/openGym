@@ -10910,13 +10910,13 @@
   },
   "1987": {
     "name": "Kiertäjäkalvosimen venytys käsi alhaalla",
-    "description": "Kiertäjäkalvosimen venytys käsi matalalla vartalon takana.",
+    "description": "Kiertäjäkalvosimen venytys pitkän kepin avulla: kyynärvarsi osoittaa alas ja toinen käsi vetää keppiä eteenpäin.",
     "instructions": [
-      "Seiso ryhdikkäästi ja vie toinen käsi selän taakse kyynärpää koukussa.",
-      "Tartu ranteesta kiinni toisella kädellä.",
-      "Vedä kättä varovasti poispäin vartalosta ja hieman ylöspäin.",
-      "Pidä olkapäät rentoina.",
-      "Pidä asento 20–30 sekuntia ja vaihda sitten puolta."
+      "Nosta toinen kyynärpää sivulle hartian korkeudelle ja anna kyynärvarren roikkua alaspäin.",
+      "Pidä siinä kädessä pitkää keppiä niin, että se kulkee ylös olkavarren takaa.",
+      "Tartu kepin yläpäähän toisella kädellä.",
+      "Vedä kepin yläpäätä kevyesti eteenpäin, kunnes tunnet venytyksen olkapäässä.",
+      "Pidä 20-30 sekuntia ja vaihda sitten puolta."
     ]
   },
   "1988": {
@@ -11925,15 +11925,14 @@
   },
   "2202": {
     "name": "Lonkan venytys rullalla",
-    "description": "Putkirullan avulla tehtävä lonkan avaus pakaroille. Auttaa avaamaan kireitä lonkkia hallitulla rullaavalla liikkeellä.",
+    "description": "Päinmakuulla kyynärvarsiin nojaten rullaat toista reittä hitaasti putkirullan päällä. Auttaa rentouttamaan lonkkia ja reisiä.",
     "instructions": [
-      "Aloita istumalla lattialla jalat suorina edessäsi.",
-      "Aseta rulla pakaroiden alle, hieman polvien yläpuolelle.",
-      "Nojaa taaksepäin ja aseta kädet lattialle taaksesi tueksi.",
-      "Jännitä pakarat ja rullaa putkirullaa hitaasti eteenpäin koukistamalla polvia ja tuoden niitä kohti rintakehää.",
-      "Pysähdy hetkeksi liikkeen lopussa ja tunne venytys pakaroissa.",
-      "Rullaa putkirulla hitaasti takaisin aloitusasentoon ojentamalla jalat.",
-      "Tee haluamasi määrä toistoja."
+      "Asetu päinmakuulle ja nojaa kyynärvarsiin.",
+      "Aseta putkirulla toisen reiden alle, juuri lonkan alapuolelle.",
+      "Jännitä keskivartalo, jotta alaselkä ei notkahda.",
+      "Rullaa kyynärvarsien avulla hitaasti lonkasta kohti polvea ja takaisin.",
+      "Pysähdy kireään kohtaan ja hengitä, kunnes se hellittää.",
+      "Tee haluamasi määrä toistoja ja vaihda sitten jalkaa."
     ]
   },
   "2203": {
@@ -59008,7 +59007,7 @@
     "description": "Tangossa roikkuessasi nostat jalkoja edessäsi. Se kuormittaa alavatsaa ja lonkankoukistajia.",
     "instructions": [
       "Riipu leuanvetotangossa kädet suorina ja kämmenet poispäin sinusta.",
-      "Jännitä keskivartalo ja nosta jalkasi suorina ylös eteesi.",
+      "Jännitä keskivartalo ja nosta jalkasi suorina ylös eteesi. Kuvassa on helpompi versio polvet koukussa.",
       "Jatka nostamista, kunnes jalkasi ovat lattian suuntaiset tai niin ylös kuin pystyt mukavasti.",
       "Pysäytä liike hetkeksi ylhäällä ja laske sitten jalkasi hitaasti takaisin alas aloitusasentoon.",
       "Tee haluamasi määrä toistoja."

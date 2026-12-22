@@ -4,6 +4,9 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- One English word, two meanings: a key for each (#2042) ---
+  "More to explore": "Mais para explorar",
+  "Deeper": "Mais grave",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Editar para hoje",
   "Edit for this day": "Editar para este dia",
@@ -1707,6 +1710,7 @@ export const PT_BR_OVERRIDES = {
   'You': 'Você',
   'Median': 'Mediana',
   'No exercise is trained by three or more people yet.': 'Nenhum exercício é treinado por três ou mais pessoas ainda.',
+  "The workout you are doing now has the swap too.": "A troca também entrou no treino que você está fazendo.",
   'Applied {0} change to your plan.': '{0} mudança aplicada ao seu plano.',
   'Applied {0} changes to your plan.': '{0} mudanças aplicadas ao seu plano.',
   '{0} change applied': '{0} mudança aplicada',
@@ -4472,7 +4476,7 @@ export const PT_BR_OVERRIDES = {
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Mostre o que você usa, recolha o que abre raramente e oculte o resto. Toque e segure um cartão para movê-lo.",
   "Shows up when there is something to show": "Aparece quando houver algo para mostrar",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Estagnado há {0} sessões. Mantenha {1} {2} e faça {3} repetições.",
-  "Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.": "Estagnado há {0} sessões. Deload pelo Epley para {1} {2} com {3} repetições.",
+  "Stuck for {0} sessions. Going lighter: {1} {2} for {3} reps.": "Estagnado há {0} sessões. Agora mais leve: {1} {2} com {3} repetições.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
@@ -4620,6 +4624,17 @@ export const PT_BR_OVERRIDES = {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
   // --- Look & Home: app styles and dark animations (1.4.8) ---
   "Colors for the whole app. Your accent stays yours.": "Cores para o aplicativo inteiro. Sua cor de destaque continua sendo sua.",
+  "Search routines": "Buscar rotinas",
+  "Where are you training?": "Onde você vai treinar?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Pesos, anilhas e halteres seguem a academia que você escolher.",
+  "Ask which gym when I start": "Perguntar a academia ao começar",
+  "Before the workout, so its weights fit the gym you are in.": "Antes do treino, para os pesos combinarem com a academia onde você está.",
+  "Locker number": "Número do armário",
+  "Stays on this device and clears itself tomorrow.": "Fica neste aparelho e some sozinho amanhã.",
+  "Add to another routine": "Adicionar a outra rotina",
+  "Weight and body fat": "Peso e gordura corporal",
+  "Dots": "Pontos",
+  "Names": "Nomes",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

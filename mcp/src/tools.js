@@ -10,9 +10,11 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
+  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, pinnedNoteFor, exNoteFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.ts'
 import { isGymSplit } from '../../frontend/src/lib/gym-split.js'
+import { activeGym, gymsOf } from '../../frontend/src/lib/gym-inventory.ts'
+import { gymNoteText } from '../../frontend/src/lib/journal.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { dayPick } from '../../frontend/src/lib/day-pick.ts'
 import { dayEditedIds, routineOnDay } from '../../frontend/src/lib/day-edit.ts'
@@ -89,6 +91,8 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
     body_part: ex.bp || null,
     mode,
     target: e.target || null,
+    // The superset it was done in: neighbouring entries with the same value are one.
+    ...(e.sg ? { superset_group: e.sg } : {}),
     sets: (e.sets || []).map(s => ({
       done: !!s.done,
       // Cardio in the profile's speed unit (mph on an lb profile that never chose), as the app shows it.
@@ -130,6 +134,17 @@ const firstDoneAt = e => {
   return at.length ? new Date(Math.min(...at)).toISOString() : null
 }
 const noteOf = v => (typeof v === 'string' ? v.trim() : '')
+// What the app keeps to be read before the exercise is trained (#2209): the note that always holds,
+// the one pinned last time for this time, and the ones that hold at one gym only.
+const notesFor = (exId, S) => {
+  const standing = exNoteFor(S, exId), next = pinnedNoteFor(S, exId), active = activeGym(S)
+  const atGyms = gymsOf(S).map(g => ({ gym: noteOf(g.name) || null, note: gymNoteText(S, g.id, exId), ...(active && active.id === g.id ? { current: true } : {}) })).filter(x => x.note)
+  return {
+    ...(standing ? { standing_note: standing } : {}),
+    ...(next ? { next_time_note: { note: next.note, date: next.d } } : {}),
+    ...(atGyms.length ? { gym_notes: atGyms } : {})
+  }
+}
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
@@ -342,7 +357,8 @@ export const getRoutine = {
           policy_override: cfg.prog || null,
           ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
-          summary: exLine(cfg, S.unit || 'kg')
+          summary: exLine(cfg, S.unit || 'kg'),
+          ...notesFor(cfg.id, S)
         }
       })
     }))
@@ -901,6 +917,7 @@ export const previewSession = {
             weight: cfg.weight != null ? cfg.weight : undefined,
             summary: exLine(cfg, unit, speedUnit)
           },
+          ...notesFor(cfg.id, S),
           prescription: {
             kind: plan.kind,
             weight: plan.weight != null ? plan.weight : undefined,

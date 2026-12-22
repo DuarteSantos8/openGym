@@ -34,7 +34,7 @@ export const NEEDS = list('bench, pull-up bar')
 export const MACHINE_EQUIPMENT = list('leverage machine, sled machine, smith machine, assisted')
 export const MACHINE_KINDS = list('leg-press, hack-squat, squat-machine, belt-squat, leg-extension, leg-curl, calf-raise, hip-thrust, hip-abduction, glute-machine, chest-press, pec-deck, shoulder-press, lateral-raise, triceps-machine, lat-pulldown, seated-row, t-bar-row, biceps-curl, back-extension, smith, assisted-pullup, ab-machine, push-sled, cardio, pilates, other, none')
 export const LANGS = list('ar, bn, ca, cs, da, de, es, fa, fi, fr, hi, hu, it, ja, ko, pl, pt, pt-BR, ru, sv, th, tr, uk, zh, zh-TW')
-const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'hold', 'side', 'assisted', 'track', 'needs', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']
+const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'hold', 'side', 'assisted', 'track', 'needs', 'media', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']
 const I18N_KEYS = ['name', 'description', 'instructions']
 
 export function validateCatalogue(dir) {
@@ -98,6 +98,14 @@ export function validateCatalogue(dir) {
     if (e.femaleVariant && fem?.variantOf !== e.id && fem?.maleVariant !== e.id) say(file, `"femaleVariant" ${e.femaleVariant} must be an entry with "variantOf": "${e.id}" or "maleVariant": "${e.id}"`)
     if (e.maleVariant && ids.get(e.maleVariant)?.femaleVariant !== e.id) say(file, `"maleVariant" ${e.maleVariant} must name this entry as its "femaleVariant"`)
     if (e.variantOf && ids.get(e.variantOf)?.femaleVariant !== e.id) say(file, `"variantOf" ${e.variantOf} must name this entry as its "femaleVariant"`)
+  }
+  // "media": the picture and clip of another entry (1.4.8). The files keep the ids they were licensed
+  // and packed under, in every quality, so a wrong pairing is put right here and never by renaming.
+  for (const e of exercises) {
+    if (e.media == null) continue
+    const file = `catalogue/exercises/${e.id}.json`
+    if (e.variantOf) say(file, '"media" belongs on the exercise, not on a drawing of it')
+    else if (e.media === e.id || !ids.has(e.media)) say(file, `"media" ${e.media} must be the id of another entry, whose picture and animation this one shows`)
   }
   const seen = new Map()
   for (const e of exercises) {

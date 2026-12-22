@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import RoutineGroups from '../components/RoutineGroups.jsx'
+import { tappable } from '../lib/use-sheet-keyboard.js'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
@@ -16,7 +17,7 @@ import { usesBar } from '../lib/bar.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume, exLine } from '../lib/history.ts'
-import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst } from '../lib/format.ts'
+import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst, setCount } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
@@ -112,32 +113,14 @@ import { isoDir } from '../lib/bidi.js'
 const HOLD_KEY_GRACE_MS = 1500
 
 /* ---------- start chooser (no active workout) ---------- */
-// The routines not on today, under their folders the way Plan shows them (#1347): two "Leg Day"s
-// in different blocks are told apart, and a folder folds away here as it does on Plan (the same
-// remembered state, lib/routine-folders.js, so the Archive starts folded on both). Starred
-// routines lead, out of their folders, as on the Start sheet and Plan (lib/routine-favs.js, #327).
-function OtherRoutines({ routines }) {
-  const [openFolders, setOpenFolders] = useState({})
-  const toggle = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
-  const rows = list => <div className="list">{list.map(r => <div key={r.id} className="item" onClick={() => startOrPreview([r.id])}>
-    <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-    <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-    <span className="tag acc">{t('Start')}</span></div>)}</div>
-  const favs = routines.filter(isFavRoutine)
-  return <><h4 className="sec">{t('Other routines')}</h4>
-    {favs.length > 0 && <Fragment key="favs">{rows(favs)}</Fragment>}
-    {groupRoutines(routines.filter(r => !isFavRoutine(r))).map(g => {
-      if (!g.routines.length) return null
-      if (!g.folder) return <Fragment key="loose">{rows(g.routines)}</Fragment>
-      const open = openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder)
-      return <div key={'f' + g.folder} className="plan-folder-sect" data-folder={g.folder}>
-        <button type="button" className="plan-folder" aria-expanded={open} onClick={() => toggle(g.folder, !open)}>
-          <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
-          <Icon name="chevronRight" className="chev" />
-        </button>
-        {open && rows(g.routines)}
-      </div>
-    })}</>
+// The routines not on today, under their folders the way Plan shows them (#1347), and a search over
+// all of them (#2108): the same list as the Start sheet's (components/RoutineGroups.jsx).
+function OtherRoutines({ routines, all }) {
+  return <RoutineGroups sheet={false} routines={routines} searchIn={all} heading={<h4 className="sec">{t('Other routines')}</h4>}
+    row={(r, folder) => <div key={r.id} className="item" {...tappable(() => startOrPreview([r.id]))}>
+      <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+      <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+      <span className="tag acc">{t('Start')}</span></div>} />
 }
 
 function StartChooser() {
@@ -159,7 +142,7 @@ function StartChooser() {
       </div>
       <Button variant="primary" icon="play" onClick={() => startOrPreview(todayIds)}>{t('Start {0}', todayName)}</Button>
     </div>}
-    {others.length > 0 && <OtherRoutines routines={others} />}
+    {S.routines.length > 0 && <OtherRoutines routines={others} all={S.routines} />}
     <div style={{ height: 14 }} />
     <Button icon="shuffle" onClick={() => startFlow([])}>{t('Freestyle workout (pick as you go)')}</Button>
     {!S.routines.length && <><div style={{ height: 10 }} /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
@@ -1009,7 +992,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
   const plainRow = (s, i) => (
     <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (!col3 && eff ? ' effort-on' : '')}>
-      <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
+      <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More options')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
           after them line up (#322). */}
@@ -1057,7 +1040,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <div className="row" style={{ gap: 2, flex: 'none' }}>
         {entry.note && <button className="iconbtn" aria-label={inEx(t('Note'))} title={t('Note')} style={{ color: 'var(--acc-ink)' }}
           onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="note" /></button>}
-        <button className="iconbtn" aria-label={inEx(t('More'))} title={t('More')} onClick={openMore}><Icon name="more" /></button>
+        <button className="iconbtn" aria-label={inEx(t('More options'))} title={t('More options')} onClick={openMore}><Icon name="more" /></button>
       </div>
     </div>
     {/* Kept out of progression: by hand for this session (the ⋯ menu, with its undo right here),
@@ -1151,7 +1134,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             // ticked on its own (issue #60). Warm-ups split the same way as the work sets they
             // ramp toward, so a warm-up side set shows L/R too (#388).
             <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>
-              <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
+              <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More options')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
               <div className="side-rows">
                 {sideRow(s, i, 'L', col1, col2, col3)}
                 {sideExtras(s, i, 'L')}
@@ -2133,7 +2116,7 @@ function ActiveWorkout() {
     // who wants to set sets/reps first.
     if (quick) { commit(seed || pickedExerciseConfig(ex.id, undefined, S)); useUI.getState().toast(t('“{0}” added to {1}', exerciseNameText(ex), routine ? routine.name : t('Freestyle'))) }
     // The confirm names what it changes: this workout, never the routine behind it.
-    else exConfigSheet(ex, null, commit, null, routine, seed, null, t('Add to this workout'), { freestyle: freestyle ? 'add' : false })
+    else exConfigSheet(ex, null, commit, null, routine, seed, null, t('Add to this workout'), { freestyle: freestyle ? 'add' : false, elsewhere: true })
   })
   // Ending the session without saving it, from the Finish sheet. It used to end the header ⋯ as a
   // red trash too, right where the exercise ⋯ keeps Remove exercise, and after a hard session the
@@ -3027,7 +3010,7 @@ function ActiveWorkout() {
       {editing
         ? <button className="iconbtn" aria-label={t('Close editor')} title={t('Close editor')} onClick={() => exitWorkoutEdit()}><Icon name="xmark" /></button>
         : <button className="iconbtn" aria-label={t('Minimize')} title={t('Minimize')} onClick={() => nav('/home')}><Icon name="chevronDown" /></button>}
-      <div className="whdr-mid"><div className="whdr-name"><span className="whdr-title">{A.name}</span></div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <>{paused && <span className="whdr-paused">{t('Paused')} </span>}<Elapsed start={A.start} pausedAt={A.pausedAt} /></>} · {t('{0} sets', done + '/' + total)}{!(A.backfill || editing) && isOn(S, 'health') && <LiveHeartRate />}</div>{gymShown && (gymSwitchable
+      <div className="whdr-mid"><div className="whdr-name"><span className="whdr-title">{A.name}</span></div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <>{paused && <span className="whdr-paused">{t('Paused')} </span>}<Elapsed start={A.start} pausedAt={A.pausedAt} /></>} · {setCount(total, done + '/' + total)}{!(A.backfill || editing) && isOn(S, 'health') && <LiveHeartRate />}</div>{gymShown && (gymSwitchable
         ? <button type="button" className="whdr-gym" onClick={openGymMenu} aria-label={t('Gym: {0}', gymShown)}><Icon name="house" />{gymShown}</button>
         : <span className="whdr-gym"><Icon name="house" />{gymShown}</span>)}</div>
       {!chipRow && sessionMap}
@@ -3106,7 +3089,7 @@ function ActiveWorkout() {
                   {!finished([idx]) && <span className="small dim">{foldedTarget(idx)}</span>}
                 </span>
                 {finished([idx])
-                  ? <span className="tag acc nocap"><Icon name="check" />{t('{0} sets', A.entries[idx].sets.length)}</span>
+                  ? <span className="tag acc nocap"><Icon name="check" />{setCount(A.entries[idx].sets.length)}</span>
                   : <span className="tag nocap">{t('{0} sets', setsDoneActive({ entries: [A.entries[idx]] }) + '/' + setUnitsTotal([A.entries[idx]]))}</span>}
               </span>)}
             </button> : multi ? (

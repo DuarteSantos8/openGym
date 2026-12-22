@@ -101,7 +101,7 @@ export default function RestTimer() {
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, resumeWork, goNow, stopAuto } = useUI()
   const on = countIn || work || timer
   const actsRef = useRef(null)
-  const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
+  const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Close')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
   // the Finish button can scroll clear of it.
   useEffect(() => {
@@ -196,12 +196,12 @@ export default function RestTimer() {
             aria-label={t(timer.paused ? 'Resume' : 'Pause')} aria-pressed={!!timer.paused}
             onClick={timer.paused ? resumeRest : pauseRest} />}
         <button type="button" className={'btn primary sm skip' + (skipFits ? '' : ' icon-only')} onClick={() => skipRest()}
-          aria-label={skipFits ? undefined : t(timer.ready ? 'Dismiss' : 'Skip')}>
+          aria-label={skipFits ? undefined : t(timer.ready ? 'Close' : 'Skip')}>
           {skipFits
-            ? <span><span className="on">{t(timer.ready ? 'Dismiss' : 'Skip')}</span>
-              <span className="off" aria-hidden="true">{t(timer.ready ? 'Skip' : 'Dismiss')}</span></span>
+            ? <span><span className="on">{t(timer.ready ? 'Close' : 'Skip')}</span>
+              <span className="off" aria-hidden="true">{t(timer.ready ? 'Skip' : 'Close')}</span></span>
             : <Icon name={timer.ready ? 'xmark' : 'skipForward'} />}
-          <span className="skip-probe" aria-hidden="true"><span>{t('Skip')}</span><span>{t('Dismiss')}</span></span>
+          <span className="skip-probe" aria-hidden="true"><span>{t('Skip')}</span><span>{t('Close')}</span></span>
         </button>
       </div>
       {autoNext && (

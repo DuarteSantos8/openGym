@@ -13,6 +13,7 @@ import { compareRows, cellAspect, panBy, pinchZoom, clampZoom, daysApart } from 
 import { useMediaUrl } from './CustomMedia.jsx'
 import { Segmented } from './ui.jsx'
 import Icon from './Icon.jsx'
+import { DatePill, usePhotoStats } from './PhotoStats.jsx'
 
 const GAP = 6
 const posCss = p => `${((p?.x ?? 0.5) * 100).toFixed(1)}% ${((p?.y ?? 0.5) * 100).toFixed(1)}%`
@@ -40,7 +41,7 @@ function zoomedStyle(p, size, pos) {
 
 // One finger drags the photo, two fingers pinch it bigger or smaller (the wheel does the same with
 // a mouse or a trackpad). Pointers are tracked by hand: touch-action is none on the cell.
-function Cell({ p, size, pos, onPos, urls }) {
+function Cell({ p, size, pos, onPos, urls, lines }) {
   const { url } = useMediaUrl(p.m)
   urls.current[p.key] = url
   const fingers = useRef(new Map())
@@ -79,11 +80,11 @@ function Cell({ p, size, pos, onPos, urls }) {
   return <div className="pcmp-cell" style={{ width: size.w, height: size.h }}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
     {url && <img src={url} alt="" draggable={false} style={zoomedStyle(p, size, pos)} />}
-    <span className="pp-pill">{fmtDate(p.d, true)}</span>
+    <DatePill date={fmtDate(p.d, true)} lines={lines(p.d)} />
   </div>
 }
 
-function Slider({ a, b, size, pos, pct, setPct, urls }) {
+function Slider({ a, b, size, pos, pct, setPct, urls, lines }) {
   const before = useMediaUrl(a.m), after = useMediaUrl(b.m)
   urls.current[a.key] = before.url
   urls.current[b.key] = after.url
@@ -107,8 +108,8 @@ function Slider({ a, b, size, pos, pct, setPct, urls }) {
     {before.url && <img className="pp-img" src={before.url} alt="" draggable={false}
       style={{ objectPosition: posCss(pos[a.key]), clipPath: `inset(0 ${100 - pct}% 0 0)` }} />}
     <div className="pp-handle" style={{ left: pct + '%' }}><div className="pp-grip" /></div>
-    <span className="pp-pill pp-label-before">{fmtDate(a.d, true)}</span>
-    <span className="pp-pill pp-label-after">{fmtDate(b.d, true)}</span>
+    <DatePill className="pp-label-before" date={fmtDate(a.d, true)} lines={lines(a.d)} />
+    <DatePill className="pp-label-after" date={fmtDate(b.d, true)} lines={lines(b.d)} />
   </div>
 }
 
@@ -121,6 +122,7 @@ export default function PhotoCompare({ photos, close, toast }) {
   const [box, setBox] = useState({ w: 0, h: 0 })
   const [sharing, setSharing] = useState(false)
   const stageRef = useRef(null)
+  const { lines, toggle } = usePhotoStats(photos.map(p => p.d))
   const urls = useRef({})
   useLayoutEffect(() => {
     const el = stageRef.current
@@ -146,6 +148,7 @@ export default function PhotoCompare({ photos, close, toast }) {
     setSharing(true)
     try {
       const [{ renderCompare }, { shareImage, saveImage }] = await Promise.all([import('../lib/compare-image.js'), import('../lib/share-image.js')])
+      // The dates and nothing else: a weight must not leave with a picture by accident (#2015).
       // The slider shows each photo without its zoom, so the picture does too: it is what is on the screen.
       const items = photos.map(p => ({ url: urls.current[p.key], label: fmtDate(p.d, true, true), pos: slider && pos[p.key] ? { ...pos[p.key], z: 1 } : pos[p.key] }))
       if (items.some(it => !it.url)) { toast?.(t('Still loading the photos. Try again in a second.')); return }
@@ -161,6 +164,7 @@ export default function PhotoCompare({ photos, close, toast }) {
       <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
       <span className="mviewer-count">{span}</span>
       <span className="mviewer-acts">
+        {toggle}
         <button type="button" className="iconbtn" aria-label={t(MOBILE ? 'Save to Photos' : 'Save image')} disabled={sharing} onClick={() => share(true)}><Icon name="download" /></button>
         <button type="button" className="iconbtn" aria-label={t('Share as image')} disabled={sharing} onClick={() => share()}><Icon name="share" /></button>
       </span>
@@ -168,10 +172,10 @@ export default function PhotoCompare({ photos, close, toast }) {
     {/* A photo has no reading direction: before stays on the left in Arabic too. */}
     <div className="pcmp-stage" dir="ltr" ref={stageRef} data-swipe-ignore>
       {size.w > 0 && (slider
-        ? <Slider a={first} b={last} size={size} pos={pos} pct={pct} setPct={setPct} urls={urls} />
+        ? <Slider a={first} b={last} size={size} pos={pos} pct={pct} setPct={setPct} urls={urls} lines={lines} />
         : <div className="pcmp-rows">
             {rows.map((n, r) => <div key={r} className="pcmp-row" style={{ gap: GAP }}>
-              {photos.slice(k, k += n).map(p => <Cell key={p.key} p={p} size={size} pos={pos[p.key]} urls={urls}
+              {photos.slice(k, k += n).map(p => <Cell key={p.key} p={p} size={size} pos={pos[p.key]} urls={urls} lines={lines}
                 onPos={v => setPos(cur => ({ ...cur, [p.key]: v }))} />)}
             </div>)}
           </div>)}

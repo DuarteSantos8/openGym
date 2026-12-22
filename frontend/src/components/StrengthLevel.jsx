@@ -17,7 +17,7 @@ import { Button, Segmented, Stepper } from './ui.jsx'
 import { isOn } from '../lib/modules.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 
-const weightOf = (lv, w, unit) => (lv.perBell ? t('{0} each', fmtNum(w)) : fmtNum(w)) + ' ' + unit
+const weightOf = (lv, w, unit) => { const v = fmtNum(w) + ' ' + unit; return lv.perBell ? t('{0} each', v) : v }
 
 /** Five steps, the reached ones filled. */
 function LevelBar({ level }) {

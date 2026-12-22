@@ -4,6 +4,8 @@
 // No new model: a routine without the key is in no folder, and an older app keeps the key as it
 // keeps any other it does not know. Which folders are open is this device's own (localStorage).
 import { t } from './i18n-core.ts'
+import { favRoutinesFirst, isFavRoutine } from './routine-favs.js'
+import { withStretchSection } from './stretch-routines.ts'
 
 export const FOLDER_MAX = 40
 
@@ -46,6 +48,18 @@ export function groupRoutines(routines) {
 export const isArchive = name => {
   const n = cleanFolder(name).toLowerCase()
   return !!n && (n === 'archive' || n === String(t('Archive')).toLowerCase())
+}
+
+/**
+ * The sections of a list that offers routines (components/RoutineGroups.jsx), empty ones left out:
+ * the starred routines (`fav: true`, out of their folders, as on Plan); the loose ones; the stretching routines (`stretch: true`); each folder; the Archive last.
+ */
+export function pickerGroups(routines) {
+  const all = favRoutinesFirst(routines)
+  const favs = all.filter(isFavRoutine)
+  const groups = withStretchSection(groupRoutines(all.filter(r => !isFavRoutine(r))))
+  const used = [{ folder: '', fav: true, routines: favs }, ...groups].filter(g => g.routines.length)
+  return [...used.filter(g => !isArchive(g.folder)), ...used.filter(g => isArchive(g.folder))]
 }
 
 const KEY = 'og_plan_folders'

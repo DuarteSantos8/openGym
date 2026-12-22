@@ -21,6 +21,30 @@ const bench = (d, w, prs = []) => ({
   entries: [{ id: '0025', sets: [{ w, r: 5, done: true }], topW: w, target: null }],
 })
 
+describe('supersets (#2082)', () => {
+  const ex = (exercise, superset) => ({ exercise, ...(superset !== undefined ? { superset } : {}), sets: [{ reps: 10, weight: 20 }] })
+  const said = (...exercises) => ({ date: TODAY, exercises })
+  it('neighbours with one label are one superset, each group its own, a lone label none', () => {
+    const r = build(profile(), said(ex('bench press', 'A'), ex('barbell row', ' a '), ex('dumbbell curl'), ex('squat', 'B'), ex('deadlift', 'b'), ex('push-up', 'C')))
+    expect(r.problems).toBeUndefined()
+    expect(r.workout.entries.map(e => e.sg ?? null)).toEqual(['sg-0', 'sg-0', null, 'sg-3', 'sg-3', null])
+    // kept when it is filed
+    const S = profile()
+    expect(appendLoggedWorkout(S, r, { now: NOW }).added).toBe(true)
+    expect(S.workouts[0].entries.map(e => e.sg ?? null)).toEqual(['sg-0', 'sg-0', null, 'sg-3', 'sg-3', null])
+  })
+  it('a label that comes back after another exercise is a problem', () => {
+    const r = build(profile(), said(ex('bench press', 'A'), ex('dumbbell curl'), ex('barbell row', 'A')))
+    expect(r.problems).toEqual([{ field: 'exercises[2].superset', input: 'A', problem: 'the exercises of one superset go next to each other' }])
+  })
+  it('the same session with or without its labels is the same workout, and one without them has no sg', () => {
+    const plain = build(profile(), said(ex('bench press'), ex('barbell row'))).workout
+    const paired = build(profile(), said(ex('bench press', 'A'), ex('barbell row', 'A'))).workout
+    expect(paired.id).toBe(plain.id)
+    expect(plain.entries.some(e => 'sg' in e)).toBe(false)
+  })
+})
+
 describe('what the user said becomes the workout Finish would have saved', () => {
   it('"dumbbell curls, 12 kg, 12/12/10": three rows, the catalogue curl, the volume Finish stores', () => {
     const r = build(profile(), curls())

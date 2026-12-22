@@ -294,7 +294,7 @@ Every state says what to do next (`garminView`, each with a test):
 
 A watch that is out of reach cannot say whether it has the app: it is never told "openGym isn't on
 it yet" on a guess. The watch itself, before it ever heard from the phone, says "Not synced yet.
-In openGym on your phone, open Settings, then Garmin." (opening the app alone is not enough on
+In openGym on your phone, open Settings, Watches, then Garmin." (opening the app alone is not enough on
 Android: the link only starts once that page was opened).
 
 **The native half (done in v1.4.5).**

@@ -256,7 +256,7 @@ export default function CoachChat() {
         <h1>{t('Coach')}</h1>
         <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>
       </div>
-      <button className="iconbtn" onClick={menu} aria-label={t('More')}><Icon name="more" /></button>
+      <button className="iconbtn" onClick={menu} aria-label={t('More options')}><Icon name="more" /></button>
     </div>
 
     <div className="msgs">
@@ -464,7 +464,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
     try {
       update(s => {
         const res = applyChangeSet(s, marked, ids)
-        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) })
+        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) + (res.today ? ' ' + t('The workout you are doing now has the swap too.') : '') })
       })
       resolvePending({ id: p.id, accepted: ids, rejected: marked.changes.filter(c => !ids.includes(c.id)).map(c => c.id) }).catch(() => {}).finally(refresh)
       toast(tn('{0} change applied', '{0} changes applied', ids.length))
@@ -540,7 +540,7 @@ const Notes = ({ notes }) => !!notes?.length && <div className="pcard-notes">
 
 /* ---------------------------------- insights ---------------------------------- */
 
-const BP_LABEL = { back: 'Back muscles', cardio: 'Cardio', chest: 'Chest', 'lower arms': 'Forearms', 'lower legs': 'Calves', neck: 'Neck', shoulders: 'Shoulders', 'upper arms': 'Arms', 'upper legs': 'Legs', waist: 'Core', other: 'Other' }
+const BP_LABEL = { back: 'Back muscles', cardio: 'Cardio', chest: 'Chest', 'lower arms': 'Forearms', 'lower legs': 'Calves', neck: 'Neck muscles', shoulders: 'Shoulders', 'upper arms': 'Arms', 'upper legs': 'Legs', waist: 'Core', other: 'Other' }
 const bpLabel = bp => t(BP_LABEL[bp] || bp)
 
 /**

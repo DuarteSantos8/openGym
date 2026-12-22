@@ -16,10 +16,12 @@ import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { autoGymHere } from './lib/gym-auto.js'
+import { askGymFirst } from './components/AskGym.jsx'
 import { withDayApart } from './lib/day-sessions.js'
+import RoutineGroups from './components/RoutineGroups.jsx'
 import { isoRun, ltrRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
-import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
+import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, monthLong, weekdayInText, setCount, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, restPauseWhole, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres, entryExcluded } from './lib/history.ts'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.ts'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.ts'
@@ -143,6 +145,8 @@ import { recoverySheet, RecoveryRow } from './components/RecoverySheet.jsx'
 import { activityDays, activitiesOn } from './lib/activities.js'
 import { activitySheet, ActivityRow } from './components/ActivitySheet.jsx'
 import { StreakSummary, StreakLegend, WeekMark, WeekNote } from './components/StreakCalendar.jsx'
+import { DayNames, dayWorkoutsLabel, useDayRoom } from './components/CalendarNames.jsx'
+import { calendarNames, setCalendarNames } from './lib/calendar-names.ts'
 import { copyText } from './lib/clipboard.js'
 import { queueRemaining } from './lib/queue.ts'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, withDayNote } from './lib/day-notes.js'
@@ -236,7 +240,7 @@ function MenuSheet({ title, titleClass = '', subtitle, items, sections, close })
     if (!all.length) continue
     if (all.length === 1) { groups.push({ items: all }); continue }
     if (open) { inner.forEach((x, i) => groups.push({ ...x, first: i === 0 })); continue }
-    groups.push({ items: [{ icon: 'more', label: g.label || t('More'), sub: all.map(x => x.label).join(', '),
+    groups.push({ items: [{ icon: 'more', label: g.label || t('More options'), sub: all.map(x => x.label).join(', '),
       fold: true, expanded: false, onClick: () => setOpen(true) }] })
   }
   return <>
@@ -311,7 +315,7 @@ export function loadStarterPlan(planId, profile) {
 }
 
 // Intl joins the days the way each language does it — "and" vs "und", "、" in Chinese.
-const dayList = days => new Intl.ListFormat(dateLocale()).format(days.map(d => t(DAYN[d])))
+const dayList = days => new Intl.ListFormat(dateLocale()).format(days.map(weekdayInText))
 
 function StarterPlanChooser({ close }) {
   const week = useStore(s => s.S.week)
@@ -1251,7 +1255,7 @@ function FavButton({ id }) {
   </button>
 }
 
-function ExerciseDetail({ ex, close }) {
+function ExerciseDetail({ ex, stay, close }) {
   useLang() // the description and steps arrive in their own chunk the first time a sheet asks
   // The best and last time in the exercise's own weight unit (#657).
   const st = exView(useStore(s => s.S), ex.id)
@@ -1290,7 +1294,7 @@ function ExerciseDetail({ ex, close }) {
     {/* One line of text that wraps as a sentence: as a flex row, the last session became a
         separate column beside "Best: 105 kg" once it wrapped (design review 1.4.5). */}
     {best > 0 && <div className="small ex-best"><Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />{t('Best:')} <b className="accent" style={{ whiteSpace: 'nowrap' }}>{fmtWeight(best, st.unit)}</b>{last ? <span className="muted">{` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target, speedUnitOf(st))).join(', ')}`}</span> : ''}</div>}
-    <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex)}>{t('Add to my plan')}</Button>
+    <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex, { stay })}>{t('Add to my plan')}</Button>
     {last && <Button icon="history" style={{ marginTop: 4 }} onClick={() => exerciseHistorySheet(ex.id)}>{t('History')}</Button>}
     <FormVideosSection exId={ex.id} />
     {/* A sticker on the machine that jumps to this exercise in a workout (components/Nfc.jsx). */}
@@ -1351,7 +1355,9 @@ function ExerciseDetail({ ex, close }) {
     </div>}
   </>
 }
-export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
+// `stay`: opened over a picker (#123). Adding the exercise to a routine from here leaves the picker,
+// and what it is picking for, where they are.
+export const exerciseDetailSheet = (ex, opts) => ui().openSheet(close => <ExerciseDetail ex={ex} stay={opts?.stay === true} close={close} />)
 
 /** A copy of `ex` among your own exercises (lib/exercise-copy.ts), then its edit form to name it. */
 export function duplicateExercise(ex) {
@@ -1492,7 +1498,7 @@ export const exerciseHistorySheet = exId => ui().openSheet(close => <ExerciseHis
 // One routine or several (#1466, thanks @devcoons, whose #1134 had the idea of copying an
 // exercise between routines): tap the routines to tick them, then one settings sheet, and the
 // same sets, reps and weight go into each. New routine still starts one straight away.
-function AddToRoutine({ ex, close }) {
+function AddToRoutine({ ex, stay, close }) {
   const st = useStore(s => s.S)
   const [picked, setPicked] = useState([])
   const toggle = id => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]))
@@ -1502,7 +1508,7 @@ function AddToRoutine({ ex, close }) {
       const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [{ id: ex.id, ...cfg }] }
       update(s => { s.routines.push(r) })
       toast(t('“{0}” added to {1}', exerciseNameText(ex), r.name))
-      nav('/plan/r/' + r.id)
+      if (!stay) nav('/plan/r/' + r.id)
     }, null, null)
   }
   const next = () => {
@@ -1519,16 +1525,16 @@ function AddToRoutine({ ex, close }) {
   return <>
     <h3 className={exerciseNameClass(ex)}>{t('Add “{0}”', exerciseNameFor(ex))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Pick one routine or more. Sets, reps and weight come next.')}</div>
+    <RoutineGroups routines={st.routines} row={(r, folder) => {
+      const on = picked.includes(r.id)
+      return <div key={r.id} className="item" {...tappable(() => toggle(r.id))} role="checkbox" aria-checked={on}>
+        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+        {r.ex.some(e => e.id === ex.id) && <span className="tag">{capFirst(t('already in'))}</span>}
+        <Icon name={on ? 'checkCircle' : 'plus'} className="chev" style={on ? { color: 'var(--acc)' } : undefined} />
+      </div>
+    }} />
     <div className="list">
-      {st.routines.map(r => {
-        const on = picked.includes(r.id)
-        return <div key={r.id} className="item" {...tappable(() => toggle(r.id))} role="checkbox" aria-checked={on}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          {r.ex.some(e => e.id === ex.id) && <span className="tag">{capFirst(t('already in'))}</span>}
-          <Icon name={on ? 'checkCircle' : 'plus'} className="chev" style={on ? { color: 'var(--acc)' } : undefined} />
-        </div>
-      })}
       <div className="item" {...tappable(addNew)}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="plusCircle" /></span>
         <div className="grow"><div className="tt">{t('New routine')}</div><div className="ss">{t('Create one and start with this exercise')}</div></div><Icon name="plus" className="chev" /></div>
     </div>
@@ -1536,7 +1542,7 @@ function AddToRoutine({ ex, close }) {
     {st.routines.length > 0 && <div className="mk-foot"><Button variant="primary" disabled={!picked.length} onClick={next}>{t('Next')}</Button></div>}
   </>
 }
-export const addToRoutineSheet = ex => ui().openSheet(close => <AddToRoutine ex={ex} close={close} />)
+export const addToRoutineSheet = (ex, opts) => ui().openSheet(close => <AddToRoutine ex={ex} stay={opts?.stay === true} close={close} />)
 
 /* ============================ custom exercises (issue #11) ============================ */
 // Name + body part is all it takes — the exercise then behaves like any built-in one
@@ -1845,7 +1851,10 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     : []
   // The name opens the config sheet, stretched over the row; the quick add is its sibling (card dismiss pass).
   const pickRow = e => <div key={e.id} className="item tap-host">
-        <Thumb ex={e} /><button type="button" className="grow item-open tap-main" onClick={() => onPick(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(st, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss capitalize">{t(MUSCLE_NAME[e.tg] || e.tg || e.bp)} · {t(e.eq)}</span></button>
+        {/* The picture is its own button for the exercise's details (#123), as in a saved workout: what
+            it trains, how it goes, and Add to my plan for another routine. The search stays as it is. */}
+        <button type="button" className="wd-thumb" aria-label={nameIn(exerciseNameText(e), t('Details'))} aria-haspopup="dialog" onClick={() => exerciseDetailSheet(e, { stay: true })}><Thumb ex={e} /></button>
+        <button type="button" className="grow item-open tap-main" onClick={() => onPick(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(st, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss">{capFirst(t(MUSCLE_NAME[e.tg] || e.tg || e.bp))} · {capFirst(t(e.eq))}</span></button>
         {/* Accent tag = already in a routine/log ("Chosen"); the yellow star by the name = favourite. */}
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}
         {/* "Not at my gym" (#923): takes this machine out of the gym the list is filtered for. */}
@@ -2303,7 +2312,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
       </div>
       {active === 'accumulation' && <>
         <Button size="sm" variant="ghost" trailingIcon={moreTm ? 'chevronUp' : 'chevronDown'} aria-expanded={moreTm}
-          style={{ marginBottom: moreTm ? 8 : 18 }} onClick={() => setMoreTm(v => !v)}>{t('More')}</Button>
+          style={{ marginBottom: moreTm ? 8 : 18 }} onClick={() => setMoreTm(v => !v)}>{t('More options')}</Button>
         {moreTm && <div className="row cfgrow cfgrow-4" style={{ marginBottom: 18 }}>
           <Stepper label={t('Light (% of TM)')} value={c.accPct ?? TM_DEFAULTS.accPct} step={5} min={30} max={100} decimal={false}
             onChange={v => setC(x => ({ ...x, accPct: v }))} />
@@ -2439,7 +2448,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
 // anyway (lib/log-workout.js LOG_LIMITS). Typing more settles on the limit when the field is left.
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
-function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose }) {
+function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose, elsewhere }) {
   // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.js); the
   // config it opened with and the one it saves are in the profile's.
   const live = useStore(s => s.S)
@@ -3193,6 +3202,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         Replace (#110) seeds this sheet with the slot it replaces, and saving puts the exercise
         into that slot. */}
     <Button variant="primary" disabled={progressionStepInvalid} onClick={save}>{saveLabel || (keepOnClose ? t('Done') : existing ? t('Save') : t('Add to routine'))}</Button>
+    {/* Found while picking for this routine, wanted in another one (#123): back to the picker after. */}
+    {elsewhere && live.routines.some(r => r.id !== routine?.id) && <><div style={{ height: 8 }} /><Button icon="plusCircle" onClick={() => { done.current = true; close(); addToRoutineSheet(ex, { stay: true }) }}>{t('Add to another routine')}</Button></>}
     {isCustomEx(ex) && <><div style={{ height: 8 }} /><Button icon="pencil" onClick={() => { done.current = true; close(); customExSheet(ex) }}>{t('Edit or delete this exercise')}</Button></>}
     {/* The routine editor's counterpart to a workout's Swap (#110): another exercise in this
         slot, with the slot's sets, reps, weight, rule and note kept (lib/routines.js). What was
@@ -3202,8 +3213,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   </>
 }
 // `opts.backups`: the routine editor's sheet, where the slot's planned substitutes are picked.
+// `opts.elsewhere`: an exercise being added, which can go into another routine instead (#123).
 // `opts.keepOnClose`: the live workout's, which saves a changed draft however it is closed (#1079).
-export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts = {}) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} onReplace={onReplace} routine={routine} saveLabel={saveLabel} backupsEditable={!!opts.backups} freestyle={opts.freestyle === 'add' || opts.freestyle === 'edit' ? opts.freestyle : false} keepOnClose={!!opts.keepOnClose} close={close} />)
+export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts = {}) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} onReplace={onReplace} routine={routine} saveLabel={saveLabel} backupsEditable={!!opts.backups} freestyle={opts.freestyle === 'add' || opts.freestyle === 'edit' ? opts.freestyle : false} keepOnClose={!!opts.keepOnClose} elsewhere={!!opts.elsewhere} close={close} />)
 
 /* ============================ glyph picker ============================ */
 // Grouped by what the glyph means for a training day, so picking one is a scan
@@ -3456,9 +3468,9 @@ function DayOverride({ iso, close }) {
     const names = ids.map(id => now.routines.find(r => r.id === id)?.name).filter(Boolean)
     toast(!dayOverridden(now, iso) ? t('Back to weekly plan') : !names.length ? t('{0} set to rest', fmtDate(iso)) : t('{0} planned for {1}', deriveSessionName(names), fmtDate(iso)))
   }
-  const row = r => <div key={r.id} className="item" aria-pressed={effIds.includes(r.id)} {...tappable(() => toggle(r.id))}>
+  const row = (r, folder = '') => <div key={r.id} className="item" aria-pressed={effIds.includes(r.id)} {...tappable(() => toggle(r.id))}>
     <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-    <div className="grow"><div className="tt">{r.name}</div><div className="ss">{pinnedOn[r.id] && pinnedOn[r.id] !== iso ? fmtDate(pinnedOn[r.id], true) : exCount(r.ex.length)}</div></div>
+    <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[pinnedOn[r.id] && pinnedOn[r.id] !== iso ? fmtDate(pinnedOn[r.id], true) : exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
     {effIds.includes(r.id) && <Icon name="check" className="accent" />}</div>
   return <>
     <h3>{fmtDate(iso, true)}</h3>
@@ -3513,13 +3525,13 @@ function DayOverride({ iso, close }) {
     </div>}
     {coach.length > 0 && <>
       <h4 className="sec" style={{ marginTop: 0 }}>{ownLoop ? t('Your loop') : t('Coach week')}</h4>
-      <div className="list" style={{ marginBottom: 8 }}>{coach.map(row)}</div>
+      <div className="list" style={{ marginBottom: 8 }}>{coach.map(r => row(r))}</div>
     </>}
     {/* The routines outside the loop (or the coach's week) under a heading of their own, not as
         if they were part of it. */}
-    {coach.length > 0 && st.routines.some(r => !remaining.includes(r.id)) && <h4 className="sec day-other-h">{t('Other routines')}</h4>}
+    <RoutineGroups routines={st.routines.filter(r => !remaining.includes(r.id))} searchIn={st.routines} chosen={effIds} row={row}
+      heading={coach.length > 0 && <h4 className="sec day-other-h">{t('Other routines')}</h4>} />
     <div className="list">
-      {st.routines.filter(r => !remaining.includes(r.id)).map(row)}
       <div className="item" {...tappable(() => set('rest'))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effIds.length === 0 && <Icon name="check" className="accent" />}</div>
       {hasOvr && <div className="item" {...tappable(() => set(''))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="reset" /></span><div className="grow"><div className="tt">{t('Back to weekly plan')}</div></div></div>}
     </div>
@@ -3584,15 +3596,15 @@ function DayAssign({ day, close }) {
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Pick one routine, or more to train them together.')}</div>
     <div className="list menu-list">
       <div className="item menu-item" {...tappable(rest)}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest day')}</div></div><span className={'menu-on' + (!cur.length ? ' is-on' : '')}><Icon name="check" /></span></div>
-      {st.routines.map(r => {
-        const on = cur.includes(r.id)
-        return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
-        </div>
-      })}
     </div>
+    <RoutineGroups routines={st.routines} chosen={cur} listClass="list menu-list" row={(r, folder) => {
+      const on = cur.includes(r.id)
+      return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
+        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+        <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
+      </div>
+    }} />
     {/* Two or more on one day (#908): one combined session, or each its own session with its own
         Start on Home (a run in the morning, the ankle work at night). */}
     {cur.length > 1 && <div style={{ marginTop: 14 }}>
@@ -3889,7 +3901,7 @@ function WorkoutDetail({ w, close, again }) {
           <div className="row" style={{ gap: 7, fontWeight: 600 }}>
             {r && <Icon name={glyphOf(r.emoji)} />}{r ? r.name : t('Freestyle')}
           </div>
-          <div className="small dim">{t('{0} sets', setN)} · {fmtVol(vol, st.unit)}</div>
+          <div className="small dim">{setCount(setN)} · {fmtVol(vol, st.unit)}</div>
         </div>
         {entryRows(g.units)}
       </div>
@@ -3969,6 +3981,8 @@ function Calendar({ start, close, help = false }) {
   // A tapped missed planned day (its line in WeekNote); a week and a day are never both picked.
   const [selDay, setSelDay] = useState(null)
   const setSelWk = wk => { setSelDay(null); setSelWkRaw(wk) }
+  // Dots, or each workout's name on its day (#1713): a choice of this device.
+  const [names, setNames] = useState(calendarNames)
   const today = todayISO()
   // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is
   // still August west of UTC, so a tap on the 1st in Stats opened the month before (found by the
@@ -3987,6 +4001,7 @@ function Calendar({ start, close, help = false }) {
   const monthWs = st.workouts.filter(w => workoutDay(w)?.startsWith(y + '-' + String(mo + 1).padStart(2, '0')))
   const monthVol = monthWs.reduce((a, w) => a + sessionVolume(w, st), 0)
   const monthMs = monthWs.reduce((a, w) => a + Math.max(0, (w.end || w.start) - w.start), 0)
+  const [grid, room] = useDayRoom(names, y + '-' + mo)
   const cells = []
   for (let i = 0; i < startOffset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
@@ -4008,14 +4023,14 @@ function Calendar({ start, close, help = false }) {
     const frozenDay = !!wkOf && weeks.log.get(wkOf)?.s === 'frozen'
     const excusedDay = !!wkOf && weeks.log.get(wkOf)?.s === 'excused'
     cells.push(<button key={d} className={'cal-d' + (ws ? ' has' : '') + (note ? ' noted' : '') + (missed ? ' missed' : '') + (selDay === iso ? ' sel-day' : '') + (frozenDay ? ' wk-frozen' : '') + (excusedDay ? ' wk-excused' : '') + (iso === today ? ' today' : '')}
-      title={note ? dayNoteLine(note, t) : undefined} aria-pressed={missed && weeks ? selDay === iso : undefined}
-      aria-label={missed ? fmtDate(iso, true) + ': ' + t('Missed plan') : undefined} onClick={() => {
+      title={note ? dayNoteLine(note, t) : ws && names ? dayWorkoutsLabel(iso, ws, st) : undefined} aria-pressed={missed && weeks ? selDay === iso : undefined}
+      aria-label={missed ? fmtDate(iso, true) + ': ' + t('Missed plan') : ws && names ? dayWorkoutsLabel(iso, ws, st) : undefined} onClick={() => {
       // With the streak shown, a missed planned day first says what it meant; its line has the way in.
       if (missed && weeks) { setSelWkRaw(null); setSelDay(selDay === iso ? null : iso); return }
       if (!ws) { close(); dayOverrideSheet(iso); return }
       if (ws.length === 1) { close(); workoutDetailSheet(ws[0]); return }
       close(); ui().openSheet(c2 => <><h3>{fmtDate(iso, true)}</h3><div className="list">{ws.map(w => <WorkoutRow key={w.id} w={w} onClick={() => { c2(); workoutDetailSheet(w) }} />)}</div></>)
-    }}><span>{d}</span><i className={dotCls} /></button>)
+    }}><span>{d}</span>{ws && names && <DayNames ws={ws} {...room} />}{(!ws || !names || moved) && <i className={dotCls} />}</button>)
     // The week's mark closes its row (the last row too, short as it may be: it sits in column 8).
     if (weeks && ((startOffset + d) % 7 === 0 || d === daysIn)) {
       cells.push(<WeekMark key={'w' + wkOf} wk={wkOf} entry={weeks.log.get(wkOf)} selected={selWk === wkOf} onSelect={setSelWk} />)
@@ -4025,11 +4040,13 @@ function Calendar({ start, close, help = false }) {
     {weeks && <StreakSummary info={weeks.info} help={help} />}
     <div className="row between" style={{ marginBottom: 2 }}>
       <button className="iconbtn" onClick={() => setCur(new Date(y, mo - 1, 1))} aria-label={t('Previous month')}><Icon name="chevronLeft" /></button>
-      <h3 style={{ margin: 0 }}>{t(MONTHS_LONG[mo])} {y}</h3>
+      <h3 style={{ margin: 0 }}>{monthLong(mo)} {y}</h3>
       <button className="iconbtn" onClick={() => setCur(new Date(y, mo + 1, 1))} aria-label={t('Next month')}><Icon name="chevronRight" /></button>
     </div>
     <div className="small muted" style={{ textAlign: 'center' }}>{monthWs.length ? `${tn('{0} workout', '{0} workouts', monthWs.length)} · ${fmtDur(monthMs)} · ${fmtVol(monthVol, st.unit)}` : t('No workouts this month')}</div>
-    <div className={'cal-grid' + (weeks ? ' with-wk' : '')}>{weekOrder(ws).map(d => <div key={d} className="cal-h">{t(DAYS[d])}</div>)}{weeks && <div className="cal-h" aria-hidden="true" />}{cells}</div>
+    {st.workouts.length > 0 && <Segmented className="cal-style" value={names ? 'names' : 'dots'} onChange={v => { setCalendarNames(v === 'names'); setNames(v === 'names') }}
+      options={[{ value: 'dots', label: t('Dots') }, { value: 'names', label: t('Names') }]} />}
+    <div ref={grid} className={'cal-grid' + (weeks ? ' with-wk' : '') + (names ? ' names' : '')}>{weekOrder(ws).map(d => <div key={d} className="cal-h">{t(DAYS[d])}</div>)}{weeks && <div className="cal-h" aria-hidden="true" />}{cells}</div>
     <div className="cal-legend">
       <span><i style={{ background: 'var(--acc)' }} />{t('Trained')}</span>
       <span><i style={{ background: 'var(--label-3)' }} />{t('Planned')}</span>
@@ -4064,7 +4081,7 @@ export function WorkoutRow({ w, onClick, tour }) {
       <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), tn('{0} set', '{0} sets', setsDone(w)), fmtVol(sessionVolume(w, st), st.unit)].join(' · ')}</div>
       {gym && <div className="ss wrow-gym"><Icon name="house" />{gym}</div>}</div>
     {mediaN > 0 && <span className="wrow-media" title={tn('{0} photo or video', '{0} photos or videos', mediaN)} aria-label={tn('{0} photo or video', '{0} photos or videos', mediaN)}><Icon name="image" />{mediaN}</span>}
-    {countedPrs(w).length > 0 && <span className="pr"><Icon name="trophy" />{countedPrs(w).length} PR</span>}
+    {countedPrs(w).length > 0 && <span className="pr"><Icon name="trophy" />{tn('{0} PR', '{0} PRs', countedPrs(w).length)}</span>}
     <Icon name="chevronRight" className="chev" />
   </div>
 }
@@ -4083,7 +4100,9 @@ export function DayNoteRow({ iso, note }) {
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 // `opts.lead`: exercises a last session did not get to (lib/leftovers.js, #985), done first.
+// `opts.gymAsked`: the gym was picked already (components/AskGym.jsx, #2014).
 export function startFlow(routineIds, opts = {}) {
+  if (!opts.gymAsked && askGymFirst(() => startFlow(routineIds, { ...opts, gymAsked: true }))) return
   // The daily-form check-in comes first (v1.4.5, lib/daily-form.js): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
@@ -4114,7 +4133,7 @@ function dailyCheckinSheet(routineIds, opts) {
 }
 // `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
-export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null } = {}) {
+export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null, gymAsked = false } = {}) {
   const st = S()
   // A start from the preview, the check-in or the weigh-in can land after another one began (the
   // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
@@ -4149,8 +4168,9 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   }
   useUI.getState().stopRest()
   navToWorkout()
-  // Started inside a gym reminder place linked to an equipment profile: that gym's (#808).
-  autoGymHere()
+  // Started inside a gym reminder place linked to an equipment profile: that gym's (#808), unless
+  // you just said where you are.
+  if (!gymAsked) autoGymHere()
   // Today's rows from a coach or planner that did not fit this routine (#972): said, not applied.
   const refused = refusalsFor(st, routines, todayISO(), { modeOf, isPerSide })
   if (refused.length) toast(t('Today’s planned rows for {0} didn’t fit, so the routine’s own are up: {1}', refused[0].routine, refused[0].errors[0]))
@@ -4159,9 +4179,10 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
 // "Repeat today" (#58): a saved workout's exercises as a new freestyle session dated today, each
 // seeded from what that workout logged (lib/session-repeat.js). The weigh-in asks first, the
 // way starting any workout does.
-export function repeatWorkout(w, close) {
+export function repeatWorkout(w, close, { gymAsked = false } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
+  if (!gymAsked && askGymFirst(() => repeatWorkout(w, close, { gymAsked: true }))) return
   const { entries, skipped } = repeatSessionEntries(st, w)
   if (!entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
   const go = bw => {
@@ -4175,7 +4196,7 @@ export function repeatWorkout(w, close) {
     })
     useUI.getState().stopRest()
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
-    autoGymHere()
+    if (!gymAsked) autoGymHere()
     if (skipped) toast(tn('{0} exercise no longer exists and was left out.', '{0} exercises no longer exist and were left out.', skipped))
   }
   if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
@@ -4186,9 +4207,10 @@ export function repeatWorkout(w, close) {
 // A built session (components/SessionBuilder.jsx, lib/session-builder.js) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
-export function startBuiltSession(cfgs, name, close) {
+export function startBuiltSession(cfgs, name, close, { gymAsked = false } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
+  if (!gymAsked && askGymFirst(() => startBuiltSession(cfgs, name, close, { gymAsked: true }))) return
   const go = bw => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
     const now = S()
@@ -4202,7 +4224,7 @@ export function startBuiltSession(cfgs, name, close) {
     })
     useUI.getState().stopRest()
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
-    autoGymHere()
+    if (!gymAsked) autoGymHere()
   }
   if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
   if (close) close()
@@ -4354,19 +4376,17 @@ function AddRoutineToSession({ close, stretch = false }) {
   return <>
     <h3>{stretch ? t('Add a stretch block') : t('Add routine')}</h3>
     {stretch && <p className="muted small">{t('Its holds go after your last exercise.')}</p>}
-    <div className="list">
-      {shown.map(r => {
-        const already = inSession.has(r.id)
-        const empty = !(r.ex || []).length
-        const disabled = already || empty
-        return <div key={r.id} className={'item' + (disabled ? ' disabled' : '')} aria-disabled={disabled || undefined}
-          {...tappable(disabled ? null : () => add(r))}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          {already ? <span className="tag">{capFirst(t('already added'))}</span> : empty ? <span className="tag">{capFirst(t('no exercises'))}</span> : <Icon name="chevronRight" className="chev" />}
-        </div>
-      })}
-    </div>
+    <RoutineGroups routines={shown} row={(r, folder) => {
+      const already = inSession.has(r.id)
+      const empty = !(r.ex || []).length
+      const disabled = already || empty
+      return <div key={r.id} className={'item' + (disabled ? ' disabled' : '')} aria-disabled={disabled || undefined}
+        {...tappable(disabled ? null : () => add(r))}>
+        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount((r.ex || []).length), folder].filter(Boolean).join(' · ')}</div></div>
+        {already ? <span className="tag">{capFirst(t('already added'))}</span> : empty ? <span className="tag">{capFirst(t('no exercises'))}</span> : <Icon name="chevronRight" className="chev" />}
+      </div>
+    }} />
   </>
 }
 export function addRoutineToSessionSheet() {

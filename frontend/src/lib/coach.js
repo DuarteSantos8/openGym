@@ -27,6 +27,7 @@ import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.ts'
 import { dayPickList } from './day-pick.ts'
+import { swapInActive, unswapInActive } from './coach-adapt.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
@@ -298,7 +299,8 @@ export function pushSnapshot(s, proposalId, label) {
 /**
  * Put the plan back the way it was before the last applied change-set.
  *
- * Workouts are untouched, and that is not an oversight: the log is what happened. Reverting a
+ * Logged workouts are untouched, and that is not an oversight: the log is what happened. (A swap
+ * that also went into the running workout comes back out of it while nothing is logged there.) Reverting a
  * plan re-derives every future target from that same history, which is exactly what the
  * progression engine does anyway.
  */
@@ -308,6 +310,7 @@ export function revertLast(s) {
   if (!snap) return false
   s.routines = clone(snap.routines)
   s.week = clone(snap.week)
+  unswapInActive(s, snap.activeRestore)
   // Snapshots taken before this field existed have nothing to put back.
   if (snap.dayPlanRestore) Object.assign(s.dayPlan, snap.dayPlanRestore)
   if (snap.dayPlanIdsRestore) s.dayPlanIds = { ...(s.dayPlanIds || {}), ...snap.dayPlanIdsRestore }
@@ -677,6 +680,11 @@ export function applyChangeSet(s, proposal, acceptedIds) {
     CHANGE_APPLY[c.type](s, c)
     applied.push(decisionOf(c, 'accepted'))
   }
+  // After all of them, so the running workout gets the sets and reps the plan ended up with (#1930).
+  const today = changes.filter(c => c.type === 'swap-exercise')
+    .map(c => swapInActive(s, c.target.routineId, c.target.exId, canonicalExId(c.after.id))).filter(Boolean)
+  const snap = coachOf(s).snapshots.at(-1)
+  if (today.length && snap) snap.activeRestore = { id: today[0].id, rows: today.flatMap(x => x.rows) }
   // Turned-down changes keep their before/after too: the chat shows the whole proposal back
   // later, and "you declined something about sets" is not a memory anyone can use.
   const rejected = (proposal.changes || [])
@@ -689,7 +697,7 @@ export function applyChangeSet(s, proposal, acceptedIds) {
     notes: proposal.notes || [], decisions: [...applied, ...rejected]
   })
   coachOf(s).lastReview = { at: Date.now() }
-  return { applied: applied.length, rejected: rejected.length, logId }
+  return { applied: applied.length, rejected: rejected.length, logId, today: today.length > 0 }
 }
 
 /** Turned down whole, or expired: recorded so a later review knows not to re-propose it. */

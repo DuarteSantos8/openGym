@@ -11,7 +11,7 @@ import { todayISO } from '../lib/format.ts'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
-vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
+vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : opts?.gymAsked ? { ids, gymAsked: true } : ids), menuSheet: m => menus.push(m) }))
 const logged = vi.hoisted(() => [])
 vi.mock('./ActivitySheet.jsx', () => ({ activitySheet: o => logged.push(['activity', o]) }))
 vi.mock('./RecoverySheet.jsx', () => ({ recoverySheet: o => logged.push(['recovery', o]) }))
@@ -227,4 +227,60 @@ describe('the exercises you didn’t get to (#985)', () => {
     click('Start with the 2 exercises you didn’t get to')
     expect(started).toEqual([{ ids: ['push'], lead: ['0029', '0031'] }])
   })
+})
+
+describe('ask which gym when I start (#2014)', () => {
+  const gyms = (n = 2) => act(() => useStore.getState().update(s => {
+    s.askGym = true
+    s.equipProfiles = [{ id: 'g1', name: 'Home', equipment: [], plates: {} }, { id: 'g2', name: 'Big gym', equipment: [], plates: { kg: { 25: 3 } } }].slice(0, n)
+    s.activeEquipId = 'g1'; s.invGym = 'g1'
+  }))
+  const gymRow = name => [...host.querySelectorAll('.ask-gym')].find(b => b.textContent === name)
+
+  it('asks before the preview, switches to the answer and goes on, once', () => {
+    gyms()
+    act(() => useStore.getState().update(s => { s.previewStart = true }))
+    startOrPreview(['push'])
+    renderTop()
+    expect(host.querySelector('h3').textContent).toBe('Where are you training?')
+    expect(gymRow('Home').getAttribute('aria-current')).toBe('true')
+    act(() => gymRow('Big gym').click())
+    expect(useStore.getState().S.activeEquipId).toBe('g2')
+    expect(useStore.getState().S.plates.kg[25]).toBe(3)
+    expect(started).toEqual([])
+    renderTop()                                                // the preview, built for that gym
+    click('Start Push')
+    expect(started).toEqual([{ ids: ['push'], gymAsked: true }])
+  })
+  it('"Choose a different workout" on the preview does not ask again', () => {
+    gyms()
+    act(() => useStore.getState().update(s => { s.previewStart = true }))
+    previewSheet(['push'], { gymAsked: true }); renderTop()
+    click('Choose a different workout'); renderTop()
+    click('Freestyle workout (pick as you go)')
+    expect(started).toEqual([{ ids: [], gymAsked: true }])
+  })
+  it('Cancel starts nothing and changes nothing', () => {
+    gyms()
+    startOrPreview(['push']); renderTop()
+    click('Cancel')
+    expect(started).toEqual([])
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(useStore.getState().S.activeEquipId).toBe('g1')
+  })
+  it('stays out of the way with one gym, or with the switch off', () => {
+    gyms(1)
+    startOrPreview(['push'])
+    gyms()
+    act(() => useStore.getState().update(s => { delete s.askGym }))
+    startOrPreview(['pull'])
+    expect(started).toEqual([['push'], ['pull']])
+  })
+})
+
+it('the start picker keeps folders together, the archive last and folded (#2091)', () => {
+  act(() => useStore.getState().update(s => { s.routines[1].folder = 'Archive'; s.routines[2].folder = 'Feel good' }))
+  startPickerSheet(); renderTop()
+  expect([...host.querySelectorAll('.plan-folder .grow')].map(e => e.textContent)).toEqual(['Feel good', 'Archive'])
+  expect(rowTitles('.rgroups')).toEqual(['Morning mobility'])
 })

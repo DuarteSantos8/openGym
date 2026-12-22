@@ -827,7 +827,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
       deloadFactor: candidate.factor,
       why: held
         ? ['Stuck for {0} sessions. Hold {1} {2} and use {3} reps.', stalls, candidate.weight, unit, candidate.reps]
-        : ['Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.', stalls, candidate.weight, unit, candidate.reps]
+        : ['Stuck for {0} sessions. Going lighter: {1} {2} for {3} reps.', stalls, candidate.weight, unit, candidate.reps]
     }
   }
 

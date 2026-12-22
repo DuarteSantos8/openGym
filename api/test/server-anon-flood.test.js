@@ -23,7 +23,7 @@ function mintSession(uid) {
 }
 const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
 
-async function startServer(t) {
+async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-flood-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -31,7 +31,7 @@ async function startServer(t) {
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', AUDIT_LOG: '1' }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', AUDIT_LOG: '1', ...env }
   });
   const h = { api: '', dataDir, log: '' };
   child.stdout.on('data', d => h.log += d);
@@ -72,6 +72,14 @@ test('junk passkey sign-ins and sign-ups are answered but not each written to th
   const rows = h.audit();
   assert.equal(rows.filter(r => r.ev === 'auth.login.fail').length, 10);
   assert.equal(rows.filter(r => r.ev === 'auth.register.fail').length, 10);
+});
+
+test('sign-ups without a valid invite are all refused, but only a few reach the audit log (#1798)', async t => {
+  const h = await startServer(t, { INVITE_ONLY: '1' });
+  for (let i = 0; i < 25; i++) assert.equal((await h.post('/api/register/options', { name: 'N' + i, code: 'NOPE' + i })).status, 403);
+  const rows = h.audit().filter(r => r.ev === 'auth.register.denied');
+  assert.equal(rows.length, 10);
+  assert.equal(rows[0].msg, 'invite-rejected');
 });
 
 test('minting a pairing code retires the profile\'s previous one', async t => {

@@ -6,7 +6,7 @@
 import { EXIDX } from './exercises.ts'
 import { sidedSetLabel, sessionSections, workoutVolume, bandCountOf, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
-import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
+import { fmtNum, fmtVol, fmtDur, fmtDate, setCount, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
 import { t, tn, dateLocale } from './i18n-core.ts'
 import { speedUnitOf } from './speed.js'
 import { printedName } from './plan-share.js'
@@ -319,7 +319,7 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
   const exHTML = e => {
     const v = entryVolume(e, S)
     const done = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).length
-    const sum = [t('{0} sets', done), v > 0 ? fmtVol(v, unit) : ''].filter(Boolean).join(' · ')
+    const sum = [setCount(done), v > 0 ? fmtVol(v, unit) : ''].filter(Boolean).join(' · ')
     return `<div class="wx"><div class="wx-h"><div class="wx-num">${++num}</div><div class="wx-main">${nameHTML(e, { pr: prs.has(e.id) })}</div><div class="wx-sum">${esc(sum)}</div></div>`
       + setsHTML(viewEntry(S, e), speedUnit, exUnitOf(S, e.id))
       + (e.note ? `<div class="wx-note">${esc(e.note)}</div>` : '') + '</div>'
@@ -424,7 +424,7 @@ function musclesHTML(R, m) {
   const list = R.muscles.worked
   if (!list.length) return `<div class="keep panel"><h3 class="sec-h">${esc(t('Sets per muscle'))}</h3><p class="none">${esc(t('No muscle work in this period.'))}</p></div>`
   const max = list[0].sets || 1
-  const rows = list.map((x, i) => `<tr><td class="m">${m.s('mus' + i)}${esc(t(x.name))}${m.e('mus' + i)}</td><td><div class="hbar${i === 0 ? ' top' : ''}" style="width:${Math.max(2, Math.round(x.sets / max * 100))}%"></div></td><td class="v">${esc(t('{0} sets', x.sets >= 0.5 ? fmtNum(Math.round(x.sets)) : '<1'))}</td></tr>`).join('')
+  const rows = list.map((x, i) => `<tr><td class="m">${m.s('mus' + i)}${esc(t(x.name))}${m.e('mus' + i)}</td><td><div class="hbar${i === 0 ? ' top' : ''}" style="width:${Math.max(2, Math.round(x.sets / max * 100))}%"></div></td><td class="v">${esc(x.sets >= 0.5 ? setCount(Math.round(x.sets)) : setCount(x.sets, '<1'))}</td></tr>`).join('')
   const missed = R.muscles.missed.length ? `<div class="note-line">${esc(t('Not trained:'))} ${esc(R.muscles.missed.map(x => t(x.name)).join(', '))}</div>` : ''
   return `<table class="mus">${headRow(t('Sets per muscle'), 3, 'mus0', m)}<tbody>${rows}</tbody></table>${missed}<div class="note-line">${esc(t('Rounded to whole sets. A set counts fully for its main muscle and partly for the ones that help, so the muscles add up to more than your work sets.'))}</div>`
 }
@@ -461,7 +461,7 @@ function prsHTML(R, unit, m) {
 function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
   const prs = new Set(w.prs || [])
   const ms = workoutDuration(w)
-  const facts = [ms >= 60000 ? fmtDur(ms) : '', fmtVol(sessionVolume(w, S), unit), t('{0} sets', workSetsOf(w))].filter(Boolean).join(' · ')
+  const facts = [ms >= 60000 ? fmtDur(ms) : '', fmtVol(sessionVolume(w, S), unit), setCount(workSetsOf(w))].filter(Boolean).join(' · ')
   const rows = workoutUnits(w).flat().map((e, j) => {
     // Written the way "Copy as text" writes it ("100 kg × 5"); these are stored weights, which are in
     // the profile's unit.

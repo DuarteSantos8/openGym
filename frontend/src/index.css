@@ -1750,6 +1750,15 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .pcmp-slider{flex:none;border-radius:16px}
 .pcmp-slider .pp-img{object-fit:cover}
 .pcmp-slider .pp-pill{bottom:12px;font-size:var(--fs-caption)}
+.pcmp-cell .pp-pill,.pcmp-slider .pp-pill{max-width:calc(100% - 16px)}
+.pcmp-slider .pp-pill{max-width:calc(50% - 16px)}
+/* The day's weight and body fat (#2015): lines under the date in the comparison, and one line under a
+   photo seen on its own, off the picture. The button in the bar hides them. */
+.pp-pill-more{border-radius:10px;padding:4px 8px}
+.pp-pill-more,.pp-stat{white-space:normal;overflow-wrap:anywhere}
+.pp-stat{display:block;font-weight:500;opacity:.9}
+.pp-stats{flex:none;padding:10px 16px 12px;text-align:center;font-size:var(--fs-subhead);font-variant-numeric:tabular-nums;color:#fff}
+.mviewer .pp-stats-btn.on{background:#fff;color:#000}
 .pcmp-slider:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .pcmp-foot{flex:none;padding:8px 16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .pcmp-foot .seg{width:min(100%,320px)}
@@ -3066,15 +3075,16 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .ch-list{display:flex;flex-direction:column;gap:14px;margin-top:14px}
 .ch-row{display:flex;align-items:center;gap:12px}
 .ch-ic{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--surface-2);color:var(--label-2);font-size:var(--fs-body)}
-.ch-row.done .ch-ic{background:rgba(48,209,88,0.18);background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--win-ink)}
+/* done wears the accent, like a ticked set and a trained day in the calendar (#1628) */
+.ch-row.done .ch-ic{background:var(--acc-soft);color:var(--acc-ink)}
 .ch-body{flex:1;min-width:0}
 .ch-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:var(--fs-subhead);font-weight:500;letter-spacing:-.01em;line-height:1.3}
 .ch-name{min-width:0;text-wrap:pretty}
 .ch-n{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-footnote);font-weight:500;color:var(--label-2)}
-.ch-row.done .ch-n{color:var(--win-ink)}
+.ch-row.done .ch-n{color:var(--acc-ink)}
 .ch-ok{font-size:var(--fs-caption);--icon-stroke:2.6}
 .ch-bar{margin-top:7px}
-.ch-row.done .pbar i,.ch-mini .done i{background:var(--win-ink)}
+.ch-row.done .pbar i,.ch-mini .done i{background:var(--acc-ink)}
 .ch-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
 .ch-mini .pbar{height:5px}
 .ch-note{display:flex;align-items:center;gap:6px;margin-top:14px}
@@ -3250,6 +3260,14 @@ button.wk-rnote{cursor:pointer}
    mark, a frozen week washed in the freeze's colour, one line on the tapped week. The marks are
    shapes as well as colours (flame, freeze, ring, dashed ring), so they read without colour. */
 .cal-grid.with-wk{grid-template-columns:repeat(7,1fr) 26px}
+.cal-style{width:min(100%,220px);margin:10px auto 0}
+/* The workouts by name (#1713): taller cells, the number on top, the name under it in up to two lines
+   that components/CalendarNames.jsx has measured to fit; the clip is only for a font that lies. */
+.cal-grid.names{gap:3px;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-grid.names.with-wk{grid-template-columns:repeat(7,minmax(0,1fr)) 22px}
+.cal-grid.names .cal-d{aspect-ratio:auto;min-height:54px;min-width:0;padding:5px 1px 4px;gap:1px;justify-content:flex-start;font-size:var(--fs-footnote);overflow:hidden}
+.cal-grid.names .cal-d i{margin-top:3px;flex:none}
+.cal-n{display:block;max-width:100%;overflow:hidden;white-space:nowrap;font-size:var(--fs-caption2);font-weight:500;line-height:1.2;color:var(--label)}
 .cal-wk{grid-column:8;align-self:stretch;display:grid;place-items:center;min-height:24px;padding:0;border:0;border-radius:9px;background:none;color:inherit;font-size:var(--fs-subhead);cursor:pointer;touch-action:manipulation;transition:background var(--fast)}
 button.cal-wk:active{background:var(--press-fill)}
 .cal-wk.sel{background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--label-3)}
@@ -3544,14 +3562,24 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:background var(--fast);width:100%;text-align: start;cursor:pointer;
 }
 .today-row:active{background:var(--surface-3)}
-.today-row .today-done-tag{color:var(--label);background:color-mix(in srgb,var(--green) 16%,transparent)}
-@supports not (color: color-mix(in srgb, red 50%, blue)){.today-row .today-done-tag{background:rgba(48,209,88,.16)}}
+.today-row .today-done-tag{color:var(--label);background:color-mix(in srgb,var(--acc) 16%,transparent)}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.today-row .today-done-tag{background:var(--acc-soft)}}
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
    sentence case and the readable grey, one rule for all of them: the check-in and recovery cards
    never had one, so "At the gym" / "Check in" rendered as two equal 17px titles. The rest-day line under the title is a subtitle, not a second title. */
 .lbl2{font-size:var(--fs-footnote);color:var(--label-2);letter-spacing:var(--ls-small)}
 .today-row .ss{font-size:var(--fs-footnote);line-height:1.3;color:var(--label-2);margin-top:2px}
 .checkin-card .ttl{font-weight:500;font-size:var(--fs-body);line-height:1.25;letter-spacing:-.012em;margin-top:1px}
+/* Today's locker number (components/LockerLine.jsx) under Check in: quiet until there is one, then
+   big enough to read on the way out. */
+.locker{margin-top:10px;padding-top:4px;border-top:var(--hair) solid var(--sep)}
+.locker:not(form){display:flex;align-items:center;gap:4px}
+.locker-line{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;text-align:start;color:var(--label-2);font-size:var(--fs-subhead)}
+.locker-line .icn{flex:none}
+.locker-line:active{opacity:.6}
+.locker-n{color:var(--label);font-size:var(--fs-title2);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:end}
+.locker-edit{display:flex;align-items:center;gap:8px;margin:8px 0 6px}
+.locker-edit .input{position:relative;flex:1;min-width:0}
 .today-row .ttl{
   /* As typed and as translated, never capitalised by CSS: it turned a routine called "Beine und
      Po" into "Beine Und Po (Erledigt)" and "iPhone workout" into "IPhone Workout" (QA 1.4.5). */
@@ -4125,7 +4153,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Motivation off (Settings → Modules): the line is a card of its own, no streak above to divide from. */
 .wsets-solo{padding-block:6px}
 .wsets-solo .wsets-home{margin-top:0;border-top:0}
-.wsets-home .icn:first-child{color:var(--green-ink);flex:none}
+.wsets-home .icn:first-child{color:var(--acc-ink);flex:none}
 .wsets-home span{flex:1;min-width:0}
 /* the ranges sheet: the name, then low and high; the steppers go under the name when the two
    do not fit beside it (a 320px phone, a long name, a large text size) */
@@ -4212,6 +4240,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .effort-foot{margin-top:12px;line-height:var(--lh-small)}
 .card h2 .dim{text-transform:none;letter-spacing:0}
 .stats-list-h{margin-bottom:10px}
+/* a list among the cards keeps their distance, wherever it was moved to (#2027) */
+.stats-recent{margin-bottom:12px}
 .stats-links{margin-bottom:12px}
 .effort-card h4.sec{margin:16px 0 6px;padding:0}
 /* A phone under 360px: three cells of about 90px; the figure a step smaller so "-1.6 kg" stays on
@@ -4449,6 +4479,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .plan-folder.is-static{padding-inline:4px;cursor:default}
 [dir="rtl"] .plan-folder[aria-expanded="false"] .chev{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.plan-folder .chev{transition:none}}
+/* The routines to pick from (components/RoutineGroups.jsx): the same folders in a sheet and on the
+   Start screen, and the search over them from six routines on. */
+.rgroups{margin-bottom:8px}
+.list+.rgroups,.rgroups>.list+.list{margin-top:8px}
+.rgroups .plan-folder{min-height:44px}
+.rgroups>.list+.plan-stretch,.rgroups>.sec+.plan-stretch{margin-top:14px}
+.rg-search{margin-bottom:10px}
+.picker-search.rg-search{margin-bottom:0}
 
 /* Tempo (#572, components/Tempo.jsx): the tag on an exercise, the picker's big readout and the
    guide's stage. The phase tints the stage so a glance from the bench says lower or lift. */
@@ -5028,8 +5066,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lp-card{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:6px;background:var(--surface);border:1px solid var(--sep)}
 .lp-card s{display:block;height:5px;width:55%;border-radius:3px;background:var(--label-3);text-decoration:none}
 .lp-card i{display:block;height:7px;border-radius:3px;background:var(--surface-3);position:relative}
-.lp-card i.on{background:rgba(48,209,88,.28);background:color-mix(in srgb,var(--green) 28%,var(--surface-3))}
-.lp-card i.on::after{content:'';position:absolute;inset-inline-end:3px;top:1.5px;width:4px;height:2px;border:solid var(--green);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg)}
+.lp-card i.on{background:var(--acc-soft);background:color-mix(in srgb,var(--acc) 28%,var(--surface-3))}
+.lp-card i.on::after{content:'';position:absolute;inset-inline-end:3px;top:1.5px;width:4px;height:2px;border:solid var(--acc-ink);border-width:0 0 1.5px 1.5px;transform:rotate(-45deg)}
 .lp-cards .lp-card:first-child{flex:1;margin-inline-end:18px}
 .lp-cards .lp-card{gap:7px}
 .lp-cards .lp-card i{height:9px}

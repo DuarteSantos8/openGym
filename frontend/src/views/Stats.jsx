@@ -6,7 +6,7 @@ import { countedS } from '../lib/counted-log.js'
 import { dayPhotosOf, serverTakesDayPhotos } from '../lib/day-photos.js'
 import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.ts'
-import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.ts'
+import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText, setCount, rangeLabel } from '../lib/format.ts'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
@@ -66,7 +66,7 @@ const SET_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--purpl
 
 // The date range buttons under Body weight, and since issue #511 under Exercise progress too.
 // In days, 0 = everything; a function because the labels follow the current language.
-const rangeOptions = () => [{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]
+const rangeOptions = () => [{ value: 30, label: rangeLabel(1, 'month') }, { value: 90, label: rangeLabel(3, 'month') }, { value: 365, label: rangeLabel(1, 'year') }, { value: 0, label: t('All') }]
 // Where a range starts, in ms. Worked out once per pick rather than from each render's clock, so
 // the memoised chart arrays below keep their identity (LineChart drops its hover on a new one).
 const rangeStart = days => (days ? Date.now() - days * 86400000 : 0)
@@ -281,9 +281,9 @@ function MusclesCard({ S, planFocus = false }) {
   const barRow = r => {
     const name = t(MUSCLE_NAME[r.m])
     const status = r.range ? statusOf(r.v, r.range) : null
-    const label = [name + ': ' + t('{0} sets', fmtNum(r.v))]
+    const label = [name + ': ' + setCount(r.v)]
     if (r.range) label.push(t('Target range') + ' ' + r.range[0] + '–' + r.range[1], SET_STATUS[status]())
-    if (r.plan != null) label.push(t('Planned') + ' ' + t('{0} sets', fmtNum(r.plan)))
+    if (r.plan != null) label.push(t('Planned') + ' ' + setCount(r.plan))
     return <BarRow key={r.m} data-muscle-volume={r.m} className={sel === r.m ? 'on' : ''}
       label={name} tone={status || 'neutral'} fill={r.v / top}
       band={r.range ? [r.range[0] / top, r.range[1] / top] : null}
@@ -291,7 +291,7 @@ function MusclesCard({ S, planFocus = false }) {
       value={<><b>{fmtNum(r.v)}</b>{r.range && <span className="sbar-of"> / {r.range[0]}–{r.range[1]}</span>}</>}
       ariaLabel={label.join(', ')} />
   }
-  const periodOpts = [{ value: 7, label: t('Week') }, { value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 0, label: t('All') }]
+  const periodOpts = [{ value: 7, label: t('Week') }, { value: 30, label: rangeLabel(30, 'day') }, { value: 90, label: rangeLabel(90, 'day') }, { value: 0, label: t('All') }]
 
   return <div className="card muscles-card" id="weekly-volume" data-tour="stats-body" data-muscles>
     <h2>{t('Muscles')}</h2>
@@ -406,7 +406,7 @@ function detrainedRows(strength, workouts, now, strengthHint) {
     const sets90 = round1(vol90[slug])
     return <BarRow key={slug} className={sets90 ? 'sbar-2l' : ''} fill={strength[slug]}
       label={t(MUSCLE_NAME[slug])}
-      value={<>{sets90 ? <b>{t('{0} sets', fmtNum(sets90))}</b> : strengthHint(slug)}{sets90 ? <span className="sbar-l2">{strengthHint(slug)}</span> : null}</>} />
+      value={<>{sets90 ? <b>{setCount(sets90)}</b> : strengthHint(slug)}{sets90 ? <span className="sbar-l2">{strengthHint(slug)}</span> : null}</>} />
   })}</div>
 }
 
@@ -455,7 +455,7 @@ function EffortCard({ S }) {
   const estimated = !enoughRated && sum.est > 0
   // The week's set count rides along in the tooltip, because the pair is the reading:
   // volume up with effort up is fatigue piling up, volume up with effort flat is adaptation.
-  const pts = weeks.map(w => ({ t: w.t, y: toScale(kind, w.rir), note: t('{0} sets', w.sets) }))
+  const pts = weeks.map(w => ({ t: w.t, y: toScale(kind, w.rir), note: setCount(w.sets) }))
   // Bins run hardest-first in both scales: RIR 0 and RPE 10 are the same set.
   const binLabel = b => kind === 'rpe' ? (b.tail ? '≤ 6' : String(10 - b.rir)) : (b.tail ? b.rir + '+' : String(b.rir))
   const parts = hist.map((b, i) => b.rir <= HARD_RIR
@@ -465,7 +465,7 @@ function EffortCard({ S }) {
   return <div className="card effort-card">
     <h2>{t('Effort')} <span className="dim">· {t('how close to failure')}{estimated ? ' · ' + t('estimated') : ''}</span></h2>
     <Segmented className="seg-range" of={t('Effort')} value={win} onChange={setWin}
-      options={[{ value: 30, label: '30d' }, { value: 90, label: '90d' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+      options={[{ value: 30, label: rangeLabel(30, 'day') }, { value: 90, label: rangeLabel(90, 'day') }, { value: 365, label: rangeLabel(1, 'year') }, { value: 0, label: t('All') }]} />
     {sum.rated === 0 && sum.est === 0 ? <div className="muted small">{t('No rated sets in this period.')}</div> : <>
       {/* One figure leads (the average); the share of hard sets is its sentence, in ink, not a
           second headline in yellow competing with it. */}
@@ -967,7 +967,7 @@ export default function Stats() {
       className="stats-link" onClick={() => openWrapped(y)} />),
   ].filter(Boolean)
   const statsLinks = linkRows.length > 0 && <div>
-    <h4 className="sec">{t('More')}</h4>
+    <h4 className="sec">{t('More to explore')}</h4>
     <div className="sect-b stats-links" data-stats-links>{linkRows}</div>
   </div>
 
@@ -1123,7 +1123,7 @@ export default function Stats() {
         onDay={iso => { const ws = logged.filter(w => workoutDay(w) === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso); else dayOverrideSheet(iso) }}
       />
     </div> },
-      { id: 'recent', node: logged.length > 0 && <div>
+      { id: 'recent', node: logged.length > 0 && <div className="stats-recent">
       <div className="row between stats-list-h">
         <h4 className="sec" style={{ margin: 0 }}>{t('Recent workouts')}</h4>
         <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {logged.length}</Button>

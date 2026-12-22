@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.ts'
-import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
+import { fmtDate, uid } from '../lib/format.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import {
   collectNotes, filterNotes, normFilter, filterIsEmpty, kindCounts, notedExercises, foldersOf, withFolder,
@@ -16,7 +16,7 @@ import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import DateField from '../components/DateField.jsx'
+import { DatesSheet, datesLabel } from '../components/DatesSheet.jsx'
 import { Button, SearchField, TextField } from '../components/ui.jsx'
 import { recoverySheet } from '../components/RecoverySheet.jsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.jsx'
@@ -113,31 +113,6 @@ export const noteSheet = n => ui().openSheet(close => <NoteView n={n} close={clo
 
 /* ---------------- filter sheets ---------------- */
 
-function DatesSheet({ filter, onChange, close }) {
-  const [from, setFrom] = useState(filter.from || '')
-  const [to, setTo] = useState(filter.to || '')
-  const today = todayISO()
-  const back = days => { const d = new Date(); d.setDate(d.getDate() - days); return isoOf(d) }
-  const pick = (f, tt) => { onChange({ ...filter, from: f || undefined, to: tt || undefined }); close() }
-  const presets = [
-    { label: t('Last 30 days'), f: back(30) },
-    { label: t('Last 3 months'), f: back(91) },
-    { label: t('This year'), f: today.slice(0, 4) + '-01-01' },
-  ]
-  return <>
-    <h3>{t('Dates')}</h3>
-    <div className="chips" style={{ flexWrap: 'wrap', margin: '0 0 14px' }}>
-      {presets.map(p => <button key={p.label} type="button" className={'chip nocap' + (filter.from === p.f && !filter.to ? ' on' : '')}
-        onClick={() => pick(p.f, null)}>{p.label}</button>)}
-    </div>
-    <label className="measure-date"><span>{t('From')}</span><DateField value={from} max={to || today} onChange={setFrom} label={t('From')} /></label>
-    <label className="measure-date"><span>{t('To')}</span><DateField value={to} max={today} onChange={setTo} label={t('To')} /></label>
-    <div style={{ height: 8 }} />
-    <Button variant="primary" onClick={() => pick(from, to)}>{t('Show these days')}</Button>
-    {(filter.from || filter.to) && <><div style={{ height: 8 }} /><Button variant="ghost" onClick={() => pick(null, null)}>{t('Any day')}</Button></>}
-  </>
-}
-
 function FolderName({ initial = '', title, onSave, close }) {
   const [name, setName] = useState(initial)
   const ref = useRef(null)
@@ -216,9 +191,7 @@ export default function Journal() {
     ],
   })
   const pickDates = () => ui().openSheet(close => <DatesSheet filter={f} onChange={setFilter} close={close} />)
-  const dateChip = f.from || f.to
-    ? (f.from && f.to ? t('{0} to {1}', fmtDate(f.from), fmtDate(f.to)) : f.from ? t('Since {0}', fmtDate(f.from)) : t('Until {0}', fmtDate(f.to)))
-    : t('Any day')
+  const dateChip = datesLabel(f)
   const unsaved = !filterIsEmpty(f) && (!folder || !sameFilter(folder.filter, f))
 
   // Dated notes by month, then the ones that are true every time.

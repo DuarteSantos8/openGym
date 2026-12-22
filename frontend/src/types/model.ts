@@ -148,6 +148,8 @@ export interface State {
   unit?: WeightUnit
   /** First day of the week: 1 (Monday, the default) or 0 (Sunday). */
   weekStart?: number
+  /** "Ask which gym when I start" (#2014), written only when on. */
+  askGym?: boolean
   workouts: Workout[]
   routines: Routine[]
   /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number

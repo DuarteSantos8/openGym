@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { fmtNum } from '../lib/format.ts'
+import { fmtNum, setCount } from '../lib/format.ts'
 import { sessionLoad, sessionLoadKey, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.ts'
 import BodyMap from './BodyMap.jsx'
 import { Button } from './ui.jsx'
@@ -67,7 +67,7 @@ export function SessionMuscles({ close }) {
       return <div className="mrow" key={m} data-muscle-session={m}>
         <span className="nm">{t(MUSCLE_NAME[m])}</span>
         <span className="bar"><i style={{ width: Math.round(Math.min(d / p, 1) * 100) + '%' }} /></span>
-        <span className="v sess" aria-label={`${t('Completed')} ${t('{0} sets', sets(d))} · ${t('Planned')} ${t('{0} sets', sets(p))}`}>
+        <span className="v sess" aria-label={`${t('Completed')} ${setCount(d, sets(d))} · ${t('Planned')} ${setCount(p, sets(p))}`}>
           {sets(d)}/{sets(p)}
         </span>
       </div>

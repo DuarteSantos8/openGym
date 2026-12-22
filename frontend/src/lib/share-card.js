@@ -85,7 +85,7 @@ function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
     const top = flatSets(sets).reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
     if (!top || !(Number(top.r) > 0)) return null
     const r = Math.round(Number(top.r))
-    return Number(top.w) > 0 ? (bw ? `+${fmtNum(top.w)} ${unit} × ${r}` : `${fmtNum(top.w)} ${unit} × ${r}`) : t('{0} reps', r)
+    return Number(top.w) > 0 ? (bw ? `+${fmtNum(top.w)} ${unit} × ${r}` : `${fmtNum(top.w)} ${unit} × ${r}`) : tn('{0} rep', '{0} reps', r)
   }
   const score = s => (mode === 'time' ? Number(s.sec) || 0 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
   const top = sets.reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)

@@ -168,6 +168,28 @@ describe('the web boot', () => {
     expect(useStore.getState().sync).toMatchObject({ status: 'error', lastError: { status: 200, code: 'bad-response' } })
   })
 
+  // #2078: only openGym's own refusal ends a session. A 401 or 403 from a firewall, a forward-auth
+  // or the reverse proxy (lib/api.js: 'bad-response', or 'cf-access') keeps the account and the copy.
+  it.each([[401, 'bad-response'], [403, 'bad-response'], [401, 'cf-access'], [403, 'cf-access']])('a %i from a proxy in front (%s) never signs anyone out', async (status, code) => {
+    const front = () => { throw Object.assign(new Error('from the proxy'), { status, code, data: {} }) }
+    useStore.setState({ S: { ...clone(DEF), _ts: 100, workouts: [workout('w1')] } })
+    await boot(front)
+    expect(useStore.getState().user).toEqual(USER)
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    expect(useStore.getState().sync).toMatchObject({ status: 'error', auth: false, lastError: { status, code } })
+
+    // while the app runs: a push, a pull and the background check
+    signedIn({ ...clone(DEF), _ts: 500, workouts: [workout('w1')] })
+    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
+    api.mockReset(); api.mockImplementation(async () => front())
+    await useStore.getState().pushState()
+    await useStore.getState().pullState()
+    window.dispatchEvent(new Event('online'))
+    await new Promise(r => setTimeout(r, 10))
+    expect(useStore.getState().user).toEqual(USER)
+    expect(useStore.getState().sync).toMatchObject({ status: 'error', auth: false, pending: true, lastError: { status, code } })
+  })
+
   // Every guest start printed "GET /api/me 401" in the browser console (round 1.4.5, P5): the
   // session cookie is HttpOnly, so the app had to ask to learn nobody is signed in. A server from
   // v1.4.5 says so in /api/config (`signed_in`), the request boot makes first anyway.

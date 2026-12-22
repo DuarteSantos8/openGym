@@ -38,6 +38,7 @@ import Icon from '../components/Icon.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import PhotoCamera from '../components/PhotoCamera.jsx'
 import PhotoCompare from '../components/PhotoCompare.jsx'
+import { usePhotoStats } from '../components/PhotoStats.jsx'
 
 const toast = m => useUI.getState().toast(m)
 
@@ -93,6 +94,8 @@ export function daysBetween(a, b) {
 // moveProgressPhoto), and the viewer closes, since the photo may now be another entry.
 export function PhotoView({ p, close }) {
   const [asking, setAsking] = useState(false)
+  const { lines, toggle } = usePhotoStats([p.d])
+  const stats = lines(p.d)
   const remove = () => {
     const st = useStore.getState()
     if (p.day) {
@@ -135,9 +138,13 @@ export function PhotoView({ p, close }) {
       <button type="button" className="mviewer-count pp-redate" aria-label={t('Change the day')} onClick={redate}>
         {fmtDate(p.d, true, true)} <Icon name="pencil" />
       </button>
-      <button type="button" className="iconbtn" aria-label={t('Remove')} onClick={() => setAsking(a => !a)}><Icon name="trash" /></button>
+      <span className="mviewer-acts">
+        {toggle}
+        <button type="button" className="iconbtn" aria-label={t('Remove')} onClick={() => setAsking(a => !a)}><Icon name="trash" /></button>
+      </span>
     </div>
     <div className="mviewer-stage"><MediaView m={p.m} cls="exmedia viewer" /></div>
+    {stats.length > 0 && <div className="pp-stats">{stats.join(' · ')}</div>}
     {asking && <div className="mviewer-ask">
       <div className="mviewer-ask-t">{t('Remove this photo or video?')}</div>
       <div className="mviewer-ask-b">

@@ -243,7 +243,7 @@ describe('Library filters, several picks', () => {
     const clears = () => [...host.querySelectorAll('.lib-filters .chip.on.ichip:not(.lib-fbtn)')].map(b => b.getAttribute('aria-label'))
     expect(clears()).toEqual(['Clear: dumbbell', 'Clear: cable'])
     const eqs = new Set([...host.querySelectorAll('.item .ss')].slice(1).map(x => x.textContent.split(' · ').at(-1)))
-    expect([...eqs].sort()).toEqual(['cable', 'dumbbell'])
+    expect([...eqs].sort()).toEqual(['Cable', 'Dumbbell'])
     act(() => { host.querySelector('.lib-filters .chip.on.ichip:not(.lib-fbtn)').click() })
     expect(clears()).toEqual(['Clear: cable'])
   })

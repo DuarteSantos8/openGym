@@ -552,8 +552,10 @@ export const useStore = create((set, get) => {
     if (Object.keys(next).some(k => (k === 'lastError' ? !sameError(next[k], cur[k]) : next[k] !== cur[k]))) set({ sync: next })
   }
   const isNetworkError = e => e && e.status == null   // fetch itself failed, or gave up: no response at all
-  // Cloudflare Access saying no is not the server refusing this device: the pairing is fine (#1529).
-  const refused = e => (e?.status === 401 && e?.code !== 'cf-access') || e?.code === 'not-paired'
+  // Cloudflare Access or a proxy saying no is not the server refusing this device: the session and
+  // the pairing are fine (#1529, #2078).
+  const foreign = e => e?.code === 'cf-access' || e?.code === 'bad-response'
+  const refused = e => (e?.status === 401 && !foreign(e)) || e?.code === 'not-paired'
   // The server answered: whatever was wrong with the connection is over.
   const reached = (extra = {}) => setSync({ offline: false, auth: false, lastError: null, ...extra })
   // What a failed request says about the connection. A refused token and a phone without a
@@ -2405,7 +2407,7 @@ export const useStore = create((set, get) => {
         // same account merges it (adoptProfile). A later reload still says so while that copy
         // owes its account changes — the user is gone by then, the owner and the copy are not —
         // unless whoever is here chose to go on as a guest.
-        if (e.status === 401 && e.code !== 'cf-access') {
+        if (e.status === 401 && !foreign(e)) {
           const kept = !!get().user || (!get().isGuest() && !!localStorage.getItem('gym_owner') && owes())
           get().setUser(null)
           if (kept) failed(e, { pending: owes() })

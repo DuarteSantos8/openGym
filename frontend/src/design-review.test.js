@@ -42,6 +42,30 @@ describe('design review 1.4.5: text inks', () => {
   })
 })
 
+// #1628: with an orange accent the finished things on Home stayed green, two colours for one state.
+describe('what is done wears the accent, what went well stays green', () => {
+  it('Home, the challenges and the weekly sets line follow the accent', () => {
+    const home = readFileSync(resolve(process.cwd(), 'src/views/Home.jsx'), 'utf8')
+    expect(home).not.toMatch(/--green/)
+    for (const sel of ['.today-row .today-done-tag', '.ch-row.done .ch-ic', '.ch-row.done .ch-n', '.ch-row.done .pbar i,.ch-mini .done i', '.wsets-home .icn:first-child']) {
+      expect(rule(sel), sel).toMatch(/var\(--acc/)
+      expect(rule(sel), sel).not.toMatch(/--green|--win-ink|48,209,88/)
+    }
+  })
+  it('a gain, a goal met and a finished exercise beside a half-done one keep their green', () => {
+    expect(rule('.settrend.up')).toMatch(/--green-ink/)
+    expect(rule('.cardio-week .cardio-done')).toMatch(/--win-ink/)
+    expect(rule('.wchip.done::before')).toMatch(/--green/)
+  })
+})
+
+describe('the Stats list among the cards', () => {
+  it('keeps the gap of a card below it, wherever it was moved to (#2027)', () => {
+    expect(rule('.stats-recent')).toMatch(/margin-bottom:12px/)
+    expect(readFileSync(resolve(process.cwd(), 'src/views/Stats.jsx'), 'utf8')).toMatch(/id: 'recent'[^\n]*className="stats-recent"/)
+  })
+})
+
 describe('Home Done badge contrast', () => {
   it('uses the same readable badge for all three completed-workout branches', () => {
     const home = readFileSync(resolve(process.cwd(), 'src/views/Home.jsx'), 'utf8')
@@ -58,10 +82,13 @@ describe('Home Done badge contrast', () => {
       const themeDecls = theme === 'light' ? light : dark
       const hover = rule(theme === 'light' ? ':root[data-theme="light"] .today-row:hover' : '.today-row:hover')
       const hoverPct = Number(hover.match(/var\(--surface-3\) (\d+)%\)/)[1]) / 100
-      for (const accent of ['brand', 'orange']) {
+      for (const accent of ['brand', 'lime', 'sky', 'orange', 'violet', 'pink', 'red', 'teal', 'gold']) {
         const accentDecls = rule(`:root[data-accent="${accent}"]`)
         const exactDecls = theme === 'light' ? rule(`:root[data-theme="light"][data-accent="${accent}"]`) : ''
-        const value = name => [exactDecls, accentDecls, themeDecls, dark].map(r => token(r, name)).find(Boolean)
+        const value = name => {
+          const v = [exactDecls, accentDecls, themeDecls, dark].map(r => token(r, name)).find(Boolean)
+          return v?.startsWith('var(') ? value(v.slice(4, -1)) : v
+        }
         const normal = hex(value('--surface-2')), pressed = hex(value('--surface-3'))
         const hovered = over({ rgb: pressed, a: hoverPct }, normal)
         for (const background of [normal, pressed, hovered]) {
@@ -121,7 +148,7 @@ describe('1.4.5 features pass', () => {
     expect(rule('.sbar-row.above .sbar-f')).toMatch(/var\(--orange-ink\)/)
     expect(rule('.sbar-f')).toMatch(/var\(--label-2\)/)
     expect(rule('.slevel-about')).toMatch(/var\(--acc-ink\)/)
-    expect(rule('.wsets-home .icn:first-child')).toMatch(/var\(--green-ink\)/)
+    expect(rule('.wsets-home .icn:first-child')).toMatch(/var\(--acc-ink\)/)
     const feature = [...css.matchAll(/(\.(?:settrend|setnote|wsets|slevel|recap|sbar|slegend|sstack)[^{]*)\{([^}]*)\}/g)]
     expect(feature.length).toBeGreaterThan(20)
     for (const [, sel, decls] of feature) expect(decls, sel).not.toMatch(/(^|;)color:var\(--(green|orange|blue|acc)\)/)

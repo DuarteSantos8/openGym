@@ -167,6 +167,13 @@ describe('progress, per challenge', () => {
     expect(pr.done).toBe(true)
   })
 
+  it('counts a cardio-only workout logged by distance by its length, never one with lifting in it (#2196)', () => {
+    const at = Date.UTC(2026, 10, 5, 10, 0)
+    const row = { id: '1161', sets: [{ done: true, m: 5000, w: 0 }] }
+    const w = entries => ({ workouts: [{ id: 'r', d: '2026-11-05', start: at, end: at + 20 * 60000, entries }] })
+    expect(factsFor(w([row]), ['2026-11'])['2026-11'].cardioMin).toBe(20)
+    expect(factsFor(w([row, { id: '0025', sets: [{ done: true, w: 60, r: 5 }] }]), ['2026-11'])['2026-11'].cardioMin).toBe(0)
+  })
   it('counts records, pull-ups, push-ups and cardio minutes', () => {
     const S = state({
       workouts: [

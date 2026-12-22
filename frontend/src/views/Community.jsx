@@ -203,7 +203,7 @@ function Card({ item, onOpen, onChanged }) {
     <Preview item={item} />
     <button type="button" className="com-main tap-main" aria-haspopup="dialog" onClick={onOpen}>
       <span className="tt">{item.title}</span>
-      {line && <span className={'ss' + (item.type === 'exercise' || item.type === 'tip' ? ' capitalize' : '')}>{line}</span>}
+      {line && <span className={'ss' + (item.type === 'tip' ? ' capitalize' : '')}>{line}</span>}
       <Byline item={item} />
     </button>
     <div className="com-side">
@@ -322,8 +322,8 @@ function Detail({ item }) {
       return <>
         {p.media?.kind === 'video' && <SharedVideo m={p.media} />}
         <ul className="com-detail">
-          {ex.bp && <li><Icon name="figureStrength" /><span className="grow">{t('Body part')}</span><span className="capitalize">{t(ex.bp)}</span></li>}
-          {ex.eq && <li><Icon name="kettlebell" /><span className="grow">{t('Equipment')}</span><span className="capitalize">{t(ex.eq)}</span></li>}
+          {ex.bp && <li><Icon name="figureStrength" /><span className="grow">{t('Body part')}</span><span>{capFirst(t(ex.bp))}</span></li>}
+          {ex.eq && <li><Icon name="kettlebell" /><span className="grow">{t('Equipment')}</span><span>{capFirst(t(ex.eq))}</span></li>}
         </ul>
         {ex.desc && <p className="com-desc">{ex.desc}</p>}
       </>
