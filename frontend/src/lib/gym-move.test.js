@@ -111,6 +111,51 @@ describe('a session moved to another gym', () => {
     expect(weights(S)).toEqual([22.5, 27.5, 22.5, 22.5])
   })
 
+  it('a weight you typed goes to one the new gym can load, as for every lift', () => {
+    const gyms = state().equipProfiles
+    gyms[0].stackWeights = { [ROW]: { unit: 'kg', weights: [5, 12, 19, 26], _ts: 5 } }
+    const S = started(syncGymInventory(state({ equipProfiles: gyms }), null, 10))
+    S.active.entries[0].sets[1] = { ...S.active.entries[0].sets[1], w: 27.5, weightOrigin: 'manual' }
+    moveSessionToGym(S, 'a')
+    expect(weights(S)[1]).toBe(26)
+    expect(S.active.entries[0].sets[1].weightOrigin).toBe('manual')
+  })
+
+  it('the set a hold is running on stays, and so does every row, whatever this gym opens with', () => {
+    const plank = '1001'
+    const held = (id, d, gym, sets, sec) => ({ ...workout(id, d, gym, 1, 1), entries: [{ id: plank, target: { mode: 'time', sets, sec }, sets: Array.from({ length: sets }, () => ({ sec, w: 0, done: true })) }] })
+    const S = { ...state(), exGym: { [plank]: { split: true, _ts: 1 } }, workouts: [held('p1', '2026-12-07', 'a', 1, 20), held('p2', '2026-12-14', 'b', 3, 40)] }
+    const config = freestyleConfig(S, { id: plank, ...pickedExerciseConfig(plank, undefined, S) })
+    S.active = { id: 'h', d: '2026-12-21', start: 1, routineIds: [], cur: 0, gym: { id: 'b', name: 'Gym b' }, entries: [{ id: plank, ...buildSessionEntry(S, plank, config, null, null) }] }
+    const secs = s => s.active.entries[0].sets.map(x => x.sec)
+    const T = clone(S), T0 = clone(S)
+    expect(secs(S)).toEqual([40, 40, 40])
+    moveSessionToGym(S, 'a')
+    expect(secs(S)).toEqual([20])
+    moveSessionToGym(T, 'a', { holding: { idx: 0, i: 2 } })
+    expect(secs(T)).toEqual([20, 20, 40])
+    // Nothing but the held set left open: nothing moves, so what it is held against does not either.
+    const U = clone(T0)
+    U.active.entries[0].sets.slice(0, 2).forEach(s => { s.done = true })
+    const { target } = U.active.entries[0]
+    moveSessionToGym(U, 'a', { holding: { idx: 0, i: 2 } })
+    expect(secs(U)).toEqual([40, 40, 40])
+    expect(U.active.entries[0].target).toEqual(target)
+  })
+
+  it('a per-side hold keeps its left and its right rows', () => {
+    const plank = '1001'
+    const sides = (sets, sec) => Array.from({ length: sets }, () => ['L', 'R'].map(side => ({ sec, w: 0, side, done: true }))).flat()
+    const held = (id, d, gym, sets, sec) => ({ ...workout(id, d, gym, 1, 1), entries: [{ id: plank, target: { mode: 'time', sets, sec, side: true }, sets: sides(sets, sec) }] })
+    const S = { ...state(), exGym: { [plank]: { split: true, _ts: 1 } }, workouts: [held('p1', '2026-12-07', 'a', 1, 20), held('p2', '2026-12-14', 'b', 2, 40)] }
+    const config = freestyleConfig(S, { id: plank, ...pickedExerciseConfig(plank, undefined, S) })
+    S.active = { id: 'h', d: '2026-12-21', start: 1, routineIds: [], cur: 0, gym: { id: 'b', name: 'Gym b' }, entries: [{ id: plank, ...buildSessionEntry(S, plank, config, null, null) }] }
+    const rows = () => S.active.entries[0].sets.map(x => x.side + x.sec)
+    expect(rows()).toEqual(['L40', 'R40', 'L40', 'R40'])
+    moveSessionToGym(S, 'a', { holding: { idx: 0, i: 3 } })
+    expect(rows()).toEqual(['L20', 'R20', 'L20', 'R40'])
+  })
+
   it('an exercise whose sets are all done, or set by a planner, is left alone', () => {
     const S = started()
     S.active.entries[0].sets = S.active.entries[0].sets.map(s => ({ ...s, done: true }))

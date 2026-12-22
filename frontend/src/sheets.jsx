@@ -14,7 +14,7 @@ import { exerciseCopy } from './lib/exercise-copy.ts'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
-import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
+import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel, pastGym } from './lib/gym-inventory.ts'
 import { autoGymHere } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
 import { isoRun, ltrRun } from './lib/bidi.js'
@@ -5240,11 +5240,12 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // Finish had been tapped here at that moment, never before its last set.
   const lastTick = Math.max(0, ...(A.entries || []).flatMap(e => e.sets || []).map(x => (x && x.done && Number.isFinite(x.at) ? x.at : 0)))
   const tappedAt = !past && !auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, lastTick, Math.min(Date.now(), Number(endAt))) : null
-  const w = buildCompletedWorkout(A, {
+  const gym = past ? pastGym(st) : null
+  const w = buildCompletedWorkout(gym ? { ...A, gym } : A, {
     end: past ? backfillEnd(A) : autoEnd || (tappedAt ? sessionEnd(A, tappedAt) : sessionEnd(A)),
     prs,
     snapshotFor: e => isCustomEx(EXIDX[e.id]) ? exerciseMuscleSnapshot(EXIDX[e.id]) : null,
-    brandFor: id => (isGymSplit(st, id) ? brandAt(st, id, A.gym?.id) : ''),
+    brandFor: id => (isGymSplit(st, id) ? brandAt(st, id, (gym || A.gym)?.id) : ''),
     tz: deviceZone(),
     nameFor: ids => deriveSessionName(ids.map(id => (st.routines || []).find(r => r && r.id === id)?.name).filter(Boolean)),
   })

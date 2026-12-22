@@ -33,6 +33,7 @@ import { t } from './i18n-core.ts'
 import { dropGrid } from './plates.ts'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.ts'
+import { isGymSplit } from './gym-split.js'
 import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
 import type { Bag, Gym, GymDoc, GymSlot, MarkedEntry, SidedSet } from '../types/sync.ts'
 import type { State } from '../types/model.ts'
@@ -425,6 +426,21 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
   })
   if (moved) S!.active = { ...a, entries }
   return moved
+}
+
+/**
+ * The gym a workout logged into the past is saved with, or null to name none: only when an exercise
+ * in it is kept per gym, whose rows and "last time" were the active gym's. Without one, those
+ * numbers would count at no gym. Logged over a workout that names its gym, it keeps that gym.
+ */
+export function pastGym(S: GymDoc): { id: unknown; name: string } | null {
+  const a = S.active
+  if (!isMap(a) || !isMap(a.backfill) || !(a.entries || []).some(e => isGymSplit(S, e?.id))) return null
+  const { replaceId } = a.backfill
+  const was = replaceId != null ? (list(S.workouts) as Bag[]).find(w => w?.id === replaceId)?.gym : null
+  if (isMap(was) && was.id != null) return { id: was.id, name: String(was.name || '') }
+  const g = activeGym(S)
+  return g ? { id: g.id, name: gymLabel(g) } : null
 }
 
 /** The gym a saved workout was done at, by name, or null (one from before 1.4.4, or no gyms). */

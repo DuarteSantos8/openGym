@@ -9,7 +9,9 @@
 //
 // Only what you left alone moves. What the exercise opened with at the old gym is built once more
 // and held against what is on the screen: a set done, a number you typed, a row the Coach set or
-// settings changed for today are not what the session opened with, and stay.
+// settings changed for today are not what the session opened with, and stay. So does the set a hold
+// is running on. A number you typed still ends on a weight the new gym can load, as it does for
+// every lift: 27.5 kg on a stack that goes 19, 26 is 26.
 import { switchGym, reRoundOpenSets } from './gym-inventory.ts'
 import { isGymSplit, currentGymId } from './gym-split.js'
 import { buildSessionEntry, plannedConfigOf } from './session-start.js'
@@ -82,17 +84,17 @@ function configsOf(S: State, e: Entry, i: number, routine: Routine | null): ((S:
   return slot ? [() => ({ ...slot }), () => own] : [carriedConfig(S, e, own)]
 }
 
-/** The row of `rows` in the place `list[i]` has: the same warm-up or work set, else the last one. */
+/** The row of `rows` in the place `list[i]` has: the same warm-up or work set, a hold's own side, else the last such. */
 function rowAt(rows: SetRow[], list: SetRow[], i: number): SetRow | undefined {
-  const warm = isWarmupRow(list[i])
-  const kind = rows.filter(r => isWarmupRow(r) === warm)
-  return kind[list.slice(0, i).filter(r => isWarmupRow(r) === warm).length] ?? kind.at(-1)
+  const alike = (r: SetRow) => isWarmupRow(r) === isWarmupRow(list[i]) && r.side === list[i]?.side
+  const kind = rows.filter(alike)
+  return kind[list.slice(0, i).filter(alike).length] ?? kind.at(-1)
 }
 
-const untouched = (o: Opening, sets: SetRow[], i: number): boolean => !hasCompletedWork(sets[i]) && o.rows.some(rows => same(bare(rowAt(rows, sets, i)), bare(sets[i])))
+const untouched = (o: Opening, sets: SetRow[], i: number, held?: number): boolean => i !== held && !hasCompletedWork(sets[i]) && o.rows.some(rows => same(bare(rowAt(rows, sets, i)), bare(sets[i])))
 
 /** How a split exercise was opened at the gym S is at, or null when none of its sets is as it was. */
-function openingOf(S: State, e: Entry, i: number): Opening | null {
+function openingOf(S: State, e: Entry, i: number, held?: number): Opening | null {
   if (!e || !Array.isArray(e.sets) || e.sessionTarget || !isGymSplit(S, e.id)) return null
   const routine = (e.rid && (S.routines || []).find(r => r.id === e.rid)) || null
   for (const config of configsOf(S, e, i, routine)) {
@@ -101,18 +103,21 @@ function openingOf(S: State, e: Entry, i: number): Opening | null {
       const was = openAt(S, e, routine, config(S), lighter)
       if (!same(was.target, e.target)) continue
       const o: Opening = { routine, config, lighter, rows: [was.sets, rounded(S, was)] }
-      if (e.sets.some((_, k) => untouched(o, e.sets, k))) return o
+      if (e.sets.some((_, k) => untouched(o, e.sets, k, held))) return o
     }
   }
   return null
 }
 
-/** The entry with the sets left alone, its target and its plan as they open at S's gym. */
-function reopen(S: State, e: Entry, o: Opening): Entry {
+/**
+ * The entry with the sets left alone, its target and its plan as they open at S's gym. `held`: the
+ * row a hold is running on. Its timer writes to that row when it ends, so no row may go from under it.
+ */
+function reopen(S: State, e: Entry, o: Opening, held?: number): Entry {
   const { sets: rows, target, plan, planned, carried } = openAt(S, e, o.routine, o.config(S), o.lighter)
-  const whole = o.rows.some(old => old.length === e.sets.length) && e.sets.every((_, i) => untouched(o, e.sets, i))
+  const whole = o.rows.some(old => old.length === e.sets.length) && e.sets.every((_, i) => untouched(o, e.sets, i, held))
   const sets = whole ? rows.map((row, i) => keepId(row, e.sets[i]))
-    : e.sets.map((s, i) => { const row = untouched(o, e.sets, i) ? rowAt(rows, e.sets, i) : null; return row ? keepId(row, s) : s })
+    : e.sets.map((s, i) => { const row = untouched(o, e.sets, i, held) ? rowAt(rows, e.sets, i) : null; return row ? keepId(row, s) : s })
   const { planned: _planned, carried: _carried, ...rest } = e
   return { ...rest, target, plan, sets, ...(planned ? { planned } : {}), ...(carried ? { carried } : {}) }
 }
@@ -122,15 +127,17 @@ function reopen(S: State, e: Entry, o: Opening): Entry {
  * onto its plates, dumbbells and stacks, and an exercise kept per gym onto its numbers there. A
  * saved workout being corrected, or one logged into the past, stays as it is. Mutates S (inside
  * an update). False when there is no such gym or it is active already.
+ * `holding`: the set a hold is running on (useUI `work.owner`), which stays as it is.
  */
-export function moveSessionToGym(S: GymDoc, id: unknown, now: number = Date.now()): boolean {
+export function moveSessionToGym(S: GymDoc, id: unknown, { now = Date.now(), holding = null }: { now?: number; holding?: { idx: number; i: number } | null } = {}): boolean {
   const a = S.active
+  const heldIn = (i: number) => (holding?.idx === i ? holding.i : undefined)
   const live = isMap(a) && Array.isArray(a.entries) && !a.editingWorkoutId && !a.backfill
-  const openings = live ? a.entries.map((e, i) => openingOf(S as unknown as State, e, i)) : []
+  const openings = live ? a.entries.map((e, i) => openingOf(S as unknown as State, e, i, heldIn(i))) : []
   if (!switchGym(S, id, now)) return false
   if (!live) return true
   const st = S as unknown as State
-  if (openings.some(Boolean)) S.active = { ...S.active!, entries: S.active!.entries.map((e, i) => (openings[i] ? reopen(st, e, openings[i]!) : e)) }
+  if (openings.some(Boolean)) S.active = { ...S.active!, entries: S.active!.entries.map((e, i) => (openings[i] ? reopen(st, e, openings[i]!, heldIn(i)) : e)) }
   reRoundOpenSets(S)
   return true
 }

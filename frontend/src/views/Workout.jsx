@@ -84,7 +84,7 @@ import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel } from '../lib/gym-inventory.ts'
-import { moveSessionToGym } from '../lib/gym-move.ts'
+import { switchToGym } from '../lib/gym-auto.js'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
@@ -2082,10 +2082,7 @@ function ActiveWorkout() {
       title: t('Switch to {0}?', gymLabel(g)),
       message: t('Sets you haven’t done yet move onto the plates, dumbbells and stacks there.'),
       confirmText: t('Switch'),
-      onConfirm: () => {
-        update(s => { moveSessionToGym(s, g.id) })
-        useUI.getState().toast(t('Using {0} equipment', gymLabel(g)))
-      },
+      onConfirm: () => switchToGym(g.id),
     })
   }
   const openGymMenu = () => menuSheet({

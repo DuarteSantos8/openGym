@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { logPastWorkoutSheet } from './sheets.jsx'
+import { finishWorkout, logPastWorkoutSheet } from './sheets.jsx'
+import { finishCompare } from './lib/finish-compare.js'
+import { lastTimeBefore } from './lib/set-trend.js'
 import { todayISO } from './lib/format.ts'
 import { pickDate } from './components/DateField.test-util.js'
 
@@ -119,6 +121,26 @@ describe('log a past workout', () => {
     act(() => { type(field, '45') })
     act(() => { button(host, 'Continue').click() })
     expect(useStore.getState().S.active.backfill.durationMin).toBe(45)
+  })
+
+  // An exercise kept per gym counts at the gym its rows were built for, so the summary and History
+  // hold the same workout against the same last time.
+  it('with an exercise kept per gym, it is saved at the active gym', () => {
+    const row = '0160'
+    const done = (id, d, gym, w) => ({ id, d, start: Date.parse(d + 'T10:00:00Z'), end: Date.parse(d + 'T11:00:00Z'), name: 'Row', prs: [], gym: { id: gym, name: 'Gym ' + gym },
+      entries: [{ id: row, target: { sets: 1, reps: 10, weight: w }, sets: [{ w, r: 10, done: true }] }] })
+    useStore.setState(s => ({ S: { ...s.S, equipProfiles: ['a', 'b'].map(id => ({ id, name: 'Gym ' + id, equipment: [] })), activeEquipId: 'a', invGym: 'a',
+      exGym: { [row]: { split: true, _ts: 1 } }, workouts: [done('w1', '2026-08-03', 'a', 20), done('w2', '2026-08-05', 'b', 30)] } }))
+    logPastWorkoutSheet()
+    const host = mountTopSheet()
+    pickDate(host.querySelector('[data-datefield]'), '2026-08-10')
+    act(() => { button(host, 'Continue').click() })
+    act(() => useStore.getState().update(s => { s.active.entries = [{ id: row, target: { sets: 1, reps: 10, weight: 22.5 }, sets: [{ w: 22.5, r: 10, done: true }] }] }))
+    act(() => finishWorkout())
+    const S = useStore.getState().S, w = S.workouts.at(-1)
+    expect(w).toMatchObject({ d: '2026-08-10', gym: { id: 'a', name: 'Gym a' } })
+    expect(finishCompare(S, w)[0].last.map(s => s.w)).toEqual([20])
+    expect(lastTimeBefore(S, w, w.entries[0]).sets[0].w).toBe(20)
   })
 
   // An emptied duration is neither the default hour nor a silent minute (QA 1.3.9): nothing

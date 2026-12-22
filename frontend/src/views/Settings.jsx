@@ -14,7 +14,7 @@ import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
 import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
-import { moveSessionToGym } from '../lib/gym-move.ts'
+import { switchToGym } from '../lib/gym-auto.js'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
 import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
 import { inventoryFor, ownsPlates } from '../lib/plates.ts'
@@ -2011,7 +2011,6 @@ function profileLine(p) {
 }
 
 function EquipmentCard({ S, update }) {
-  const toast = useUI(s => s.toast)
   const profiles = S.equipProfiles || []
   const setBench = kind => update(s => {
     const p = s.equipFilterOn ? (s.equipProfiles || []).find(x => x.id === s.activeEquipId) : null
@@ -2025,10 +2024,7 @@ function EquipmentCard({ S, update }) {
   const pickGym = id => {
     const g = profiles.find(p => p.id === id)
     if (!g || id === S.activeEquipId) return
-    const pick = () => {
-      update(s => { moveSessionToGym(s, id) })
-      toast(t('Using {0} equipment', gymLabel(g)))
-    }
+    const pick = () => switchToGym(id)
     // With a workout running its open sets move, so it asks first, as the workout's header does.
     if (!S.active || S.active.editingWorkoutId || S.active.backfill) { pick(); return }
     confirmSheet({
