@@ -4701,7 +4701,19 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
 // Elsewhere isoRun and ltrRun hand the text back as it is.
 // A rest-pause set reads as its bursts, "60 kg × 8+4+2+1+1", and a drop set with its drops,
 // "100 kg × 8 ↘ 80×6", the way the set labels write them (finish-compare.js `rt` and `drops`).
+// Per-side sets say what one side did (#2065): "20 kg × 10, 10 · per side" while both sides were the
+// same, else each side by itself, "L 20 kg × 10, 10  ·  R 20 kg × 9, 8", as per-side holds do.
 export function setsLine(sets, unit) {
+  const sided = sets.filter(s => s.sides)
+  if (sided.length) {
+    const even = sided.every(({ sides: { L, R } }) => L.done && R.done && JSON.stringify(L) === JSON.stringify(R))
+    const plain = sets.filter(s => !s.sides)
+    return [
+      ...(plain.length ? [setsLine(plain, unit)] : []),
+      ...(even ? [isoRun(setsLine(sided.map(s => s.sides.L), unit) + ' · ' + t('per side'))]
+        : ['L', 'R'].map(k => [k, sided.map(s => s.sides[k]).filter(x => x.done)]).filter(g => g[1].length).map(([k, list]) => isoRun(t(k) + ' ' + setsLine(list, unit)))),
+    ].join('  ·  ')
+  }
   const ws = new Set(sets.map(s => s.w))
   const tail = s => (s.drops?.length ? s.drops.map(d => ' ↘ ' + (d.w > 0 ? fmtNum(d.w) + '×' : '') + d.r).join('') : '')
     + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
@@ -4724,6 +4736,19 @@ export function holdsLine(sets, unit) {
   const groups = [['', sets.filter(s => !s.side)], ['L', sets.filter(s => s.side === 'L')], ['R', sets.filter(s => s.side === 'R')]].filter(g => g[1].length)
   return groups.map(([k, list]) => isoRun((k ? t(k) + ' ' : '') + one(list))).join('  ·  ')
 }
+// What the next session opens at: "62.5 kg × 5", "3 × 8" when a set is added, "60 kg × 5 · 2 sets" in a
+// deload week, "20 kg × 10 · per side", or both sides where they differ. `shown` turns a stored
+// weight into the exercise's own unit.
+export function nextLine(next, unit, shown = w => w) {
+  const { L, R } = next.sides || {}
+  const uneven = !!L && (L.r !== R.r || (next.w != null && L.w !== R.w))
+  const inline = next.showSets && next.w == null && !uneven
+  const one = (w, r) => (w != null ? fmtNum(shown(w)) + ' ' + unit : '') + (w != null && r != null ? ' × ' : '')
+    + (r != null ? (inline ? next.sets + ' × ' : '') + r + (next.amrap ? '+' : '') : '') + (next.bands ? ' × ' + bandText(next.bands) : '')
+  const side = (k, s) => isoRun(t(k) + ' ' + one(next.w != null ? s.w : null, s.r))
+  return (uneven ? side('L', L) + '  ·  ' + side('R', R) : isoRun(one(next.w, L ? L.r : next.r)) + (L ? ' · ' + t('per side') : ''))
+    + (next.showSets && !inline ? ' · ' + tn('{0} set', '{0} sets', next.sets) : '')
+}
 const TREND = { 1: ['arrowUp', 'var(--green)'], 0: ['minus', 'var(--text-2)'], [-1]: ['arrowDown', 'var(--orange)'] }
 function LastAndNext({ st, w }) {
   const rows = finishCompare(st, w)
@@ -4740,11 +4765,11 @@ function LastAndNext({ st, w }) {
         <div className="row between" style={{ gap: 8 }}>
           <span className={'tt ' + exerciseNameClass(ex)} style={{ fontWeight: 600 }}>{ex ? exerciseNameFor(ex) : row.id}</span>
           {tr ? <span style={{ color: tr[1], display: 'inline-flex' }} aria-label={row.trend > 0 ? t('Up on last time') : row.trend < 0 ? t('Down on last time') : t('Same as last time')}><Icon name={tr[0]} /></span>
-            : <span className="tag nocap">{t('First time')}</span>}
+            : !row.last && !row.lastHolds && <span className="tag nocap">{t('First time')}</span>}
         </div>
         <div className="small">{t('Today')}: {line(row.id, row.today, row.holds)}</div>
         {(row.last || row.lastHolds) && <div className="small dim">{t('Last time')}: {line(row.id, row.last, row.lastHolds)}</div>}
-        {row.next && <div className="small accent">{t('Next time')}: {isoRun((row.next.w != null ? fmtNum(shownWeight(st, row.id, row.next.w)) + ' ' + exUnitOf(st, row.id) : '') + (row.next.w != null && row.next.r != null ? ' × ' : '') + (row.next.r != null ? row.next.r + (row.next.amrap ? '+' : '') : '') + (row.next.bands ? ' × ' + bandText(row.next.bands) : ''))} · {nextWord[row.next.kind]}</div>}
+        {row.next && <div className="small accent">{t('Next time')}: {nextLine(row.next, exUnitOf(st, row.id), v => shownWeight(st, row.id, v))} · {nextWord[row.next.kind]}</div>}
         {row.nextHold && <div className="small accent">{t('Next time')}: {isoRun((row.nextHold.w != null ? fmtNum(shownWeight(st, row.id, row.nextHold.w)) + ' ' + exUnitOf(st, row.id) + ' × ' : '') + fmtSec(row.nextHold.sec))}{row.nextHold.side ? ' · ' + t('per side') : ''} · {nextWord[row.nextHold.kind]}</div>}
       </div>
     })}</div>

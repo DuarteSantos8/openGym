@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { finishCompare, trendOf, holdTrendOf } from './finish-compare.js'
 
 const set = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
@@ -224,5 +224,114 @@ describe('bands with a resistance in the summary trend (#1852)', () => {
     const now = of(2, 'g', 10)
     const [row] = finishCompare({ unit: 'kg', bands, routines: [], workouts: [of(1, 'r', 15), now] }, now)
     expect(row.trend).toBe(1)
+  })
+})
+
+// An assistance machine's kilos are help (#2066): 0017 is the assisted pull-up.
+describe('assisted exercises', () => {
+  const cfg = { id: '0017', sets: 1, reps: 10, weight: 30, inc: 5, mode: 'reps' }
+  const r = { id: 'r1', name: 'A', prog: 'linear', ex: [cfg] }
+  const mk = (id, d, sets) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), entries: [{ id: '0017', rid: 'r1', target: { ...cfg, weight: sets[0].w }, sets }] })
+  it('less help is up, and the next step down in kilos is the step up', () => {
+    const prev = mk('w1', '2026-10-01', [set(30, 10)]), now = mk('w2', '2026-10-03', [set(25, 10)])
+    const st = { unit: 'kg', routines: [r], workouts: [prev, now], exWeights: {} }
+    const [row] = finishCompare(st, now)
+    expect(row.trend).toBe(1)
+    expect(row.next).toMatchObject({ w: 20, r: 10, kind: 'up' })
+    const back = mk('w3', '2026-10-05', [set(35, 10)])
+    expect(finishCompare({ ...st, workouts: [prev, now, back] }, back)[0].trend).toBe(-1)
+  })
+  it('the least help stands for the session, and a 0 beside other weights is a row left empty', () => {
+    expect(trendOf([set(30, 8), set(20, 8)], [set(25, 8), set(25, 8)], { assisted: true })).toBe(1)
+    expect(trendOf([set(0, 8), set(30, 8)], [set(25, 8)], { assisted: true })).toBe(-1)
+    expect(trendOf([set(25, 9)], [set(25, 8)], { assisted: true })).toBe(1)
+  })
+  it('bands on an assistance machine are more help, not turned round twice', () => {
+    const bands = [{ id: 'r', name: 'Red', kg: 10 }]
+    const opts = { bands, helps: true, assisted: true }
+    expect(trendOf([set(20, 8, { bands: ['r'] })], [set(20, 8)], opts)).toBe(-1)
+    expect(trendOf([set(20, 8)], [set(20, 8, { bands: ['r'] })], opts)).toBe(1)
+  })
+  it('a hold with help reads the same way', () => {
+    expect(holdTrendOf([{ sec: 30, w: 10 }], [{ sec: 30, w: 20 }], { assisted: true })).toBe(1)
+    expect(holdTrendOf([{ sec: 30, w: 10 }], [{ sec: 30, w: 20 }])).toBe(-1)
+  })
+})
+
+describe('per-side lifts say what one side did (#2065)', () => {
+  const cfg = { id: '0297', sets: 1, reps: 20, weight: 10, mode: 'reps', side: true, prog: 'off' }
+  const r = { id: 'r1', name: 'A', ex: [cfg] }
+  const pair = (l, rr) => ({ w: Math.max(l.w, rr.w), r: l.r + rr.r, done: l.done !== false && rr.done !== false, sides: { L: { done: true, ...l }, R: { done: true, ...rr } } })
+  const mk = (id, d, sets) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), entries: [{ id: '0297', rid: 'r1', target: { ...cfg }, sets }] })
+  const run = (...ws) => finishCompare({ unit: 'kg', routines: [r], workouts: ws, exWeights: {} }, ws.at(-1))[0]
+  it('keeps both sides on today, last time and next time', () => {
+    const row = run(mk('w1', '2026-10-01', [pair({ w: 10, r: 9 }, { w: 10, r: 8 })]), mk('w2', '2026-10-03', [pair({ w: 10, r: 10 }, { w: 10, r: 10 })]))
+    expect(row.today[0]).toMatchObject({ w: 10, r: 20, sides: { L: { w: 10, r: 10 }, R: { w: 10, r: 10 } } })
+    expect(row.last[0].sides.R.r).toBe(8)
+    expect(row.trend).toBe(1)
+    expect(row.next).toMatchObject({ w: 10, r: 20, kind: 'hold', sides: { L: { r: 10 }, R: { r: 10 } } })
+  })
+  it('counts one ticked side and not the draft in the other', () => {
+    const row = run(mk('w1', '2026-10-03', [pair({ w: 10, r: 10 }, { w: 40, r: 12, done: false })]))
+    expect(row.today[0]).toMatchObject({ w: 10, r: 10, sides: { R: { done: false, r: 0 } } })
+  })
+})
+
+describe('which session is last time (#2095)', () => {
+  const mk = (id, d, rid, sets, more = {}) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), entries: [{ id: 'bench', rid, target: { mode: 'reps' }, sets }], ...more })
+  const ws = [mk('w1', '2026-10-01', 'A', [set(80, 8)]), mk('w2', '2026-10-02', 'B', [set(60, 8)]), mk('w3', '2026-10-03', 'A', [set(75, 8)])]
+  const row = (over = {}, now = ws[2], list = ws) => finishCompare({ unit: 'kg', routines: [], workouts: list, exWeights: {}, ...over }, now)[0]
+  it('this routine first, any workout when Settings says so', () => {
+    expect(row()).toMatchObject({ last: [{ w: 80, r: 8 }], trend: -1 })
+    expect(row({ lastFrom: 'any' })).toMatchObject({ last: [{ w: 60, r: 8 }], trend: 1 })
+  })
+  it('a routine that never had it falls back to the newest session', () => {
+    const now = mk('w4', '2026-10-04', 'C', [set(70, 8)])
+    expect(row({}, now, [...ws, now]).last).toEqual([{ w: 75, r: 8 }])
+  })
+  it('holds too', () => {
+    const h = (id, d, rid, sec) => ({ ...mk(id, d, rid, [{ sec, w: 0, done: true }]), entries: [{ id: 'plank-x', rid, target: { mode: 'time' }, sets: [{ sec, w: 0, done: true }] }] })
+    const list = [h('h1', '2026-10-01', 'A', 40), h('h2', '2026-10-02', 'B', 25), h('h3', '2026-10-03', 'A', 35)]
+    expect(row({}, list[2], list)).toMatchObject({ lastHolds: [{ sec: 40 }], trend: -1 })
+  })
+  it('an exercise kept per gym is held against the gym it was done at (#2235)', () => {
+    const at = (w, gym) => ({ ...w, gym: { id: gym, name: gym } })
+    const list = [at(ws[0], 'a'), at(mk('w2', '2026-10-02', 'A', [set(60, 8)]), 'b'), at(ws[2], 'a')]
+    const st = { exGym: { bench: { split: true, _ts: 1 } }, activeEquipId: 'b', equipProfiles: [{ id: 'a' }, { id: 'b' }] }
+    expect(row(st, list[2], list)).toMatchObject({ last: [{ w: 80, r: 8 }], trend: -1 })
+    expect(row({ ...st, exGym: {} }, list[2], list).last).toEqual([{ w: 60, r: 8 }])
+  })
+  it('a dumbbell weight that can be read two ways gives no arrow', () => {
+    const db = (id, d, w, dbLoad) => ({ ...mk(id, d, 'A', []), entries: [{ id: '0289', rid: 'A', target: { mode: 'reps', ...(dbLoad ? { dbLoad } : {}) }, sets: [set(w, 8)] }] })
+    const list = [db('d1', '2026-10-01', 30), db('d2', '2026-10-03', 15, 'each')]
+    expect(row({}, list[1], list)).toMatchObject({ last: [{ w: 30, r: 8 }], trend: null })
+    // Total last time, Each today: in today's terms, as the set arrows do (#1657)
+    const known = [db('d1', '2026-10-01', 30, 'total'), list[1]]
+    expect(row({}, known[1], known)).toMatchObject({ last: [{ w: 15, r: 8 }], trend: 0 })
+  })
+})
+
+describe('next time on the day it is planned for', () => {
+  afterEach(() => vi.useRealTimers())
+  const cfg = { id: '0025', sets: 3, reps: 5, weight: 60, inc: 2.5, mode: 'reps' }
+  const r = { id: 'A', name: 'A', prog: 'linear', ex: [cfg] }
+  const w = { id: 'w1', d: '2026-11-22', start: Date.parse('2026-11-22T10:00:00'), end: Date.parse('2026-11-22T11:00:00'), entries: [{ id: '0025', rid: 'A', target: { ...cfg }, sets: [set(60, 5), set(60, 5), set(60, 5)] }] }
+  const st = { unit: 'kg', weekStart: 1, routines: [r], workouts: [w], exWeights: {}, dayPlan: {}, week: { 1: ['A'] }, deloadCycle: { every: 4, from: '2026-11-02' } }
+  it('says deload when that day is in a deload week, with its fewer sets (#2098)', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-22T18:00:00') })
+    expect(finishCompare(st, w)[0].next).toMatchObject({ w: 60, r: 5, sets: 2, showSets: true, kind: 'deload' })
+    // no deload week: the step up it always was, and no sets to point at
+    const { next } = finishCompare({ ...st, deloadCycle: undefined }, w)[0]
+    expect(next).toMatchObject({ w: 62.5, r: 5, kind: 'up' })
+    expect(next.showSets).toBeUndefined()
+    // no day planned: as of today
+    expect(finishCompare({ ...st, week: {} }, w)[0].next).toMatchObject({ w: 62.5, kind: 'up' })
+  })
+  it('a set added is the step up, not lighter (#2099)', () => {
+    const pull = { id: '0652', sets: 2, reps: 8, repsMax: 9, weight: 0, mode: 'reps', bodyweight: true }
+    const mk = (id, d, n) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), entries: [{ id: '0652', rid: 'A', target: { ...pull, reps: n }, planned: { sets: 2, reps: 8 }, sets: [set(0, n), set(0, n)] }] })
+    const ws = [mk('p1', '2026-11-18', 8), mk('p2', '2026-11-20', 9)]
+    const [row] = finishCompare({ unit: 'kg', routines: [{ ...r, ex: [pull] }], workouts: ws, exWeights: {} }, ws[1])
+    expect(row.next).toMatchObject({ w: null, r: 8, sets: 3, showSets: true, kind: 'up' })
   })
 })
