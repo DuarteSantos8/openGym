@@ -10,7 +10,7 @@ import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
-import { applyDarkMedia, applyStyle, barColor, modeFor, styleOf } from './lib/themes/index.ts'
+import { applyDarkMedia, applyStyle, barColor, fillsOf, modeFor, styleOf } from './lib/themes/index.ts'
 import { seasonAccent } from './lib/seasonal.js'
 import { setLang, useLang, baseLang, t } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
@@ -145,7 +145,7 @@ function applyPrefs(theme, accent, prefs) {
   const mode = modeFor(style, resolveTheme(theme))
   de.dataset.theme = mode
   applyStyle(de, style)
-  applyAccent(de, accent, mode)
+  applyAccent(de, accent, mode, fillsOf(style))
   // Dark animations: the catalogue's pictures drawn on dark (index.css html[data-media]).
   applyDarkMedia(de, prefs, mode)
   const meta = document.querySelector('meta[name="theme-color"]')

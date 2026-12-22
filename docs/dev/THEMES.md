@@ -26,7 +26,9 @@ From the bottom up:
    `:root[data-style="<id>"][data-theme="<base>"]`, so the rest timer's screen flash (which flips
    `data-theme` for a moment) still blinks.
 4. The accent: the user's colour, or a seasonal theme's colours while those are switched on.
-   **A style never sets `--acc`, `--acc-2`, `--acc-ink` or `--on-acc`.**
+   **A style never sets `--acc`, `--acc-2`, `--acc-ink` or `--on-acc`.** The registry works out
+   lighter or darker shades of the accent and status words by itself where the style's fills need
+   them (`styleInks`), so small text and tinted buttons keep 4.5:1.
 5. Seasonal decorations (`html[data-season]`) on top of everything.
 
 Dark animations (`darkMedia`, `html[data-media="dark"]`) is separate: it inverts the catalogue's
@@ -60,10 +62,17 @@ is dark. Your own photos and videos never get the class.
 
    - Tokens are the custom properties `index.css` already draws with (`TokenName` lists them):
      surfaces, text, lines and corner radii. Values are plain colours or lengths.
+   - **Edges and panels are tokens, not deco.** `index.css` keeps the lists of what is a surface, so
+     every row, chip, button and sheet follows: `--panel` is the fill of cards, list rows and grouped
+     lists (a gradient is fine), `--edge` their box-shadow (a frame, a fine line, a lift),
+     `--edge-row` the same for single list rows when they should differ, `--edge-small` for chips,
+     round buttons, fields and tiles (a fine line in `--sep` if you set none), `--edge-sheet` for an
+     open sheet. `--seg-on` is the chosen part of a segmented control in a dark style. If cards and
+     page have the same colour, set `--edge`.
    - `deco` is for colours, borders, shadows and type: no layout changes, nothing that moves a tap
      target. Start every selector with `:style`.
-   - If the deco paints a gradient on cards, list its stops in `textOn` so the contrast test
-     checks the text on them. `swatch` is an optional background for the bottom bar of the style's
+   - Stops of a gradient in `--panel` are checked for contrast by themselves. If the deco paints
+     another one that text stands on, list its stops in `textOn`. `swatch` is an optional background for the bottom bar of the style's
      picture in Settings; `vars` holds extra variables the deco reads.
    - Your own names only: no franchise names, logos, fonts or trademarks.
 
@@ -76,9 +85,12 @@ is dark. Your own photos and videos never get the class.
 4. **The test**: `PATH=/opt/node22/bin:$PATH npx vitest run src/lib/themes` in `frontend/`.
    `themes.test.js` runs over every style in `STYLES` and checks, among other things:
    - `--label` at 7:1 and `--label-2` and `--label-dim` at 4.5:1 (WCAG AA for body text) on the
-     page, a card, a raised fill and every `textOn` stop;
-   - every accent preset at 3:1 on the page and a card (light styles: the light theme's text-grade
-     accent inks at 4.5:1);
+     page, a card, a raised fill and every stop of the panel;
+   - every accent preset, a custom accent and the status colours at 4.5:1 as small text, plain and
+     on their own tint (tinted buttons, tags, list rows, sheets);
+   - cards stand out from the page, by their fill or an edge, and every surface in `index.css` is on
+     an edge list (a new component with a `--surface` fill goes on one, or on the test's list of
+     exceptions);
    - every rule of the style's CSS sits inside its scope, and the name is in every language pack.
 
    If a check fails, change the colour, not the test.

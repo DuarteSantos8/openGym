@@ -170,6 +170,29 @@ export const INK_TEXT = 4.5
 /** The text shade of the user's colour in `theme`: 4.5:1 or better on that theme's page and card. */
 export const inkIn = (hex, theme) => readableIn(readableIn(hex, theme), theme, INK_TEXT)
 
+// --- text on an app style's fills (lib/themes) ---
+// The shades above are picked for Classic's page and card. A style brings fills of its own, and an
+// accent that reads on #1c1c1e may not on a blue panel, least of all on its own tint (.btn.tinted,
+// 16 % of the accent over the fill). So for a style the text shade is worked out from its fills.
+export const TINT = 0.16
+/** The lowest contrast of `ink` on any of `bgs`, and on a tint of `fill` over any of `tinted`. */
+export const inkContrast = (ink, { fill, bgs, tinted }) =>
+  Math.min(...bgs.map(b => contrast(ink, b)), ...tinted.map(b => contrast(ink, mix(b, fill, TINT))))
+/**
+ * `ink` made lighter (dark `theme`) or darker (light) in its own hue until it holds 4.5:1 on all of
+ * them; unchanged when it already does.
+ */
+export function inkOver(ink, theme, on) {
+  if (inkContrast(ink, on) >= INK_TEXT) return ink
+  const up = theme !== 'light'
+  const [h, s, l] = toHsl(ink)
+  for (let i = 1; i <= 100; i++) {
+    const c = fromHsl([h < 0 ? h + 360 : h, s, up ? Math.min(1, l + i * 0.01) : Math.max(0, l - i * 0.01)])
+    if (inkContrast(c, on) >= INK_TEXT) return c
+  }
+  return up ? '#ffffff' : '#000000'
+}
+
 /** Whether `hex` is drawn differently from itself in `theme` (Settings says so). */
 export const adjustedIn = (hex, theme) => readableIn(hex, theme) !== hex
 
@@ -195,16 +218,18 @@ const KNOB_RING = 'rgba(0,0,0,.28)'
  * The CSS custom properties for the user's colour in `theme`, the same set a preset defines in
  * index.css: the accent, its pressed shade, the text on it, the accent as text (4.5:1, inkIn) and
  * the switch knob's ring. The soft
- * and line tints are mixed from --acc in index.css and follow on their own. null for anything
+ * and line tints are mixed from --acc in index.css and follow on their own. `fills` are an app
+ * style's ({ bgs, tinted }, lib/themes fillsOf), so the text reads on those too. null for anything
  * but a valid hex.
  */
-export function customAccentVars(hex, theme) {
+export function customAccentVars(hex, theme, fills = null) {
   const c = cleanHex(hex)
   if (!c) return null
   const acc = readableIn(c, theme)
+  const ink = inkIn(acc, theme)
   const acc2 = mix(acc, '#000000', 0.25)
   return {
-    '--acc': acc, '--acc-2': acc2, '--on-acc': inkOnBoth(acc, acc2), '--acc-ink': inkIn(acc, theme),
+    '--acc': acc, '--acc-2': acc2, '--on-acc': inkOnBoth(acc, acc2), '--acc-ink': fills ? inkOver(ink, theme, { ...fills, fill: acc }) : ink,
     '--knob-ring': contrast('#ffffff', acc) < 1.5 ? KNOB_RING : 'transparent',
   }
 }
@@ -221,10 +246,11 @@ const CUSTOM_VARS = ['--acc', '--acc-2', '--on-acc', '--acc-ink', '--knob-ring']
 
 /**
  * Puts the accent on the page root: a preset by `data-accent` (index.css does the rest), the
- * user's colour as inline custom properties for the resolved `theme`. `value` is accentValue's.
+ * user's colour as inline custom properties for the resolved `theme`. `value` is accentValue's,
+ * `fills` the app style's (a preset's text shade comes with the style's own CSS, lib/themes).
  */
-export function applyAccent(el, value, theme) {
-  const vars = customAccentVars(value, theme)
+export function applyAccent(el, value, theme, fills = null) {
+  const vars = customAccentVars(value, theme, fills)
   if (vars) {
     el.dataset.accent = CUSTOM
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v)

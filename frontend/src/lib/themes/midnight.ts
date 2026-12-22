@@ -1,8 +1,8 @@
 import type { AppStyle } from './types.ts'
 
 // Midnight: true black for OLED screens, and the most contrast of any style. Text is full white
-// and the second voice is firmer than Classic's; cards lose their grey fill and keep only a fine
-// edge, so on an OLED panel almost every pixel stays off.
+// and the second voice is firmer than Classic's; cards, rows, chips and sheets lose their
+// grey fill and keep only a fine edge, so on an OLED panel almost every pixel stays off.
 const midnight: AppStyle = {
   id: 'midnight',
   name: 'Midnight',
@@ -22,9 +22,11 @@ const midnight: AppStyle = {
     '--label-dim': 'rgba(255,255,255,.74)',
     '--sep': 'rgba(255,255,255,.26)',
     '--sep-op': 'rgba(255,255,255,.20)',
+    '--edge': 'inset 0 0 0 1px rgba(255,255,255,.18)',
+    '--edge-small': 'inset 0 0 0 1px rgba(255,255,255,.18)',
+    '--edge-sheet': '0 0 0 1px rgba(255,255,255,.28)',
   },
   deco: `
-:style :is(.card,.sect-b,.fold-h){box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 :style #tabbar{background:#000;-webkit-backdrop-filter:none;backdrop-filter:none;border-top-color:rgba(255,255,255,.22)}
 `,
 }

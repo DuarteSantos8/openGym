@@ -3,7 +3,7 @@ import type { AppStyle } from './types.ts'
 // Quest: the menu windows of an old console RPG. Deep blue panels that fade down to navy, framed
 // by a light double border, on a night-sky page. White text with a hard little shadow, like a
 // pixel font that has grown up.
-const TOP = '#1f2d8f', BOTTOM = '#0f1859'
+const TOP = '#1b2880', BOTTOM = '#0f1859'
 const quest: AppStyle = {
   id: 'quest',
   name: 'Quest',
@@ -23,15 +23,17 @@ const quest: AppStyle = {
     '--label-dim': 'rgba(222,228,255,.76)',
     '--sep': 'rgba(200,212,255,.34)',
     '--sep-op': 'rgba(200,212,255,.24)',
+    // The windows: one gradient and one double frame, on every panel and row alike.
+    '--panel': `linear-gradient(180deg,${TOP},${BOTTOM})`,
+    '--edge': 'inset 0 0 0 2px #e4e9ff,inset 0 0 0 4px #070b2a',
+    '--seg-on': '#4353c4',
+    '--edge-sheet': '0 0 0 2px #e4e9ff',
     '--r-card': '10px',
     '--r-lg': '12px',
   },
-  textOn: [TOP, BOTTOM],
   swatch: `linear-gradient(180deg,${TOP},${BOTTOM})`,
   vars: { '--qs-top': TOP, '--qs-bottom': BOTTOM, '--qs-frame': '#e4e9ff' },
   deco: `
-:style :is(.card,.sect-b,.fold-h){background:linear-gradient(180deg,var(--qs-top),var(--qs-bottom));
-  box-shadow:inset 0 0 0 2px var(--qs-frame),inset 0 0 0 4px #070b2a}
 :style :is(.card-head-title,.hdr h1,.lrow-t){text-shadow:0 1px 0 rgba(0,0,0,.55)}
 :style #tabbar{background:linear-gradient(180deg,var(--qs-top),var(--qs-bottom));border-top:2px solid var(--qs-frame)}
 `,

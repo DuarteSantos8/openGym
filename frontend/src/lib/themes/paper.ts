@@ -21,10 +21,11 @@ const paper: AppStyle = {
     '--label-dim': 'rgba(56,45,31,.78)',
     '--sep': 'rgba(74,60,40,.26)',
     '--sep-op': 'rgba(74,60,40,.18)',
+    '--edge': '0 1px 0 rgba(74,60,40,.10),0 0 0 .5px rgba(74,60,40,.10)',
+    '--edge-small': '0 0 0 .5px rgba(74,60,40,.14)',
   },
   deco: `
 :style #tabbar{background:#f8f6f2;background:color-mix(in srgb,var(--bg-el) 94%,transparent)}
-:style :is(.card,.sect-b,.fold-h){box-shadow:0 1px 0 rgba(74,60,40,.10),0 0 0 .5px rgba(74,60,40,.10)}
 `,
 }
 export default paper

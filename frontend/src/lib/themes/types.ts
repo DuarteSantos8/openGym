@@ -8,12 +8,23 @@
 /** The light/dark base a style is drawn on. */
 export type StyleBase = 'dark' | 'light'
 
-/** The index.css custom properties a style may set. Nothing else is written. */
+/**
+ * The index.css custom properties a style may set. Nothing else is written.
+ *
+ * `--panel` fills cards, grouped lists and rows (a gradient is fine; plain `--surface` without it).
+ * The edges are box-shadows drawn on every surface of the app: `--edge` on panels, `--edge-row` on
+ * a row that is its own card (as `--edge` without it), `--edge-small` on chips, round buttons,
+ * tiles, fields and anything inside a panel, `--edge-sheet` on an open sheet. The last two are a
+ * fine line in the style's own `--sep` when it sets none (styleCss). `--seg-on` is the chosen part of
+ * a segmented control in a dark style (a neutral grey without it).
+ */
 export type TokenName =
   | '--bg' | '--bg-el'
   | '--surface' | '--surface-2' | '--surface-3' | '--surface-raised' | '--raised-line'
   | '--label' | '--label-2' | '--label-3' | '--label-4' | '--label-dim'
   | '--sep' | '--sep-op'
+  | '--panel' | '--edge' | '--edge-row' | '--edge-small' | '--edge-sheet'
+  | '--seg-on'
   | '--r-sm' | '--r' | '--r-lg' | '--r-xl' | '--r-card'
 
 export type Tokens = Partial<Record<TokenName, string>>
@@ -34,8 +45,8 @@ export interface AppStyle {
    */
   deco?: string
   /**
-   * Fills text sits on that are not tokens (the stops of a gradient the deco paints on cards).
-   * The contrast test checks the text tokens against these as well.
+   * Fills text sits on that no token names (a gradient the deco paints somewhere). The stops of
+   * `--panel` are known already. The contrast test and the text shades (styleInks) count these in.
    */
   textOn?: string[]
   /** A CSS background for the bar at the foot of the style's picture in Settings (its tab bar). */
