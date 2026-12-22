@@ -1918,6 +1918,11 @@ describe('get_routine says a slot\'s warm-ups in the shape the routine tools tak
     delete cfg.pyramid
     const read = () => { _seedStateForTests(S); return call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups }
     expect(read()).toEqual({ mode: 'own', sets: [{ bar: true, reps: 10 }, { percent: 50, reps: 5, about: 50 }, { percent: 75, reps: 3, about: 75 }], summary: 'Bar × 10 · 50% × 5 · 75% × 3' })
+    // An assistance machine's weight is help: a warm-up has more of it, and no bar.
+    const { id, weight } = cfg
+    Object.assign(cfg, { id: '1431', weight: 28 })
+    expect(read().sets).toEqual([{ percent: 50, reps: 5, about: 42 }, { percent: 75, reps: 3, about: 35 }])
+    Object.assign(cfg, { id, weight })
     cfg.warmup = 'auto'
     expect(read()).toEqual({ mode: 'auto' })
     delete cfg.warmup; cfg.warmupRows = []; cfg.warmupSets = 2
