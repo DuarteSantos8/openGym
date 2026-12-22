@@ -43,9 +43,20 @@ export function addBodyweight(S, p, now) {
     return { problems: [{ field: 'weight', problem: `${n} ${profileUnit} is more than ${Math.round(WEIGH_IN_OFF * 100)}% off the last weigh-in, ${last.w} ${profileUnit} on ${last.d}. Ask the user whether that is right (a slip like 7.8 for 78?), then call again with confirmed: true, or with the right weight.` }] }
   }
   const before = days.find(b => b && b.d === d)
-  const corrected = !!before && readingsOf(before).some(r => r.at === at && !r.src)
-  const reading = addWeighIn(S, { d, at, w: n, t: now })
+  const existing = before && readingsOf(before).find(r => r.at === at && !r.src)
+  const corrected = !!existing
+  // A same-time correction keeps the reading's id. If a device with a fast clock tombstoned that
+  // id after this clock, stamp the correction past the tombstone so settleDay keeps the reading.
+  const goneAt = existing && before.gone ? Number(before.gone[existing.id]) || 0 : 0
+  // Past the tombstone and past this reading's last stamp, so two corrections from the same
+  // clock still get strictly increasing timestamps.
+  const t = goneAt >= now ? Math.max(now, goneAt, Number(existing?.t) || 0) + 1 : now
+  const reading = addWeighIn(S, { d, at, w: n, t })
   if (!reading) return { problems: [{ field: 'weight', problem: 'not a weight the log takes' }] }
+  const day = (S.bodyweight || []).find(b => b && b.d === d)
+  if (!readingsOf(day).some(x => x.id === reading.id)) {
+    return { problems: [{ field: 'weight', problem: 'the weigh-in did not survive the save; nothing was saved' }] }
+  }
   return { reading, d, unit: profileUnit, corrected, what: `weigh-in ${d} ${at}` }
 }
 
@@ -73,7 +84,7 @@ export const logBodyweight = {
       view: (S, out) => {
         const day = (S.bodyweight || []).find(b => b && b.d === out.d)
         return {
-          weigh_in: { date: out.d, time: out.reading.at, weight: out.reading.w, unit: out.unit, ...(out.corrected ? { corrected: true } : {}) },
+          weigh_in: { date: out.d, time: out.reading.at, weight: out.reading.w, unit: out.unit, reading_id: out.reading.id, ...(out.corrected ? { corrected: true } : {}) },
           day: { date: out.d, weight: day?.w ?? out.reading.w, daily_value: dailyModeOf(S), readings: readingsOf(day).map(r => ({ time: r.at || null, weight: r.w })) },
         }
       },

@@ -67,6 +67,54 @@ describe('log_bodyweight (#1736)', () => {
     expect(s.puts).toHaveLength(0)
   })
 
+  test('returns reading_id and keeps the same id when correcting at the same time', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', bodyweight: [] })
+    const a = await logBodyweight.handler({ weight: 77.9, date: '2026-12-08', time: '08:00' }, { env, fetchImpl })
+    const stored = () => s.doc.bodyweight.find(b => b.d === '2026-12-08').ins
+    expect(a.weigh_in.reading_id).toBe(stored()[0].id)
+    const b = await logBodyweight.handler({ weight: 77.7, date: '2026-12-08', time: '08:00' }, { env, fetchImpl })
+    expect(b.weigh_in.corrected).toBe(true)
+    expect(b.weigh_in.reading_id).toBe(a.weigh_in.reading_id)
+    expect(b.weigh_in.reading_id).toBe(stored()[0].id)
+    expect(stored()).toHaveLength(1)
+  })
+
+  test('a same-time correction survives a tombstone stamped ahead of this clock', () => {
+    const S = {
+      unit: 'kg',
+      bodyweight: [{
+        d: '2026-12-08', w: 78, t: 1000,
+        ins: [{ id: 'abc123', at: '08:00', w: 78, t: 1000 }],
+        gone: { abc123: NOW + 60_000 },
+      }],
+    }
+    const out = addBodyweight(S, { weight: 77.5, date: '2026-12-08', time: '08:00' }, NOW)
+    expect(out.problems).toBeUndefined()
+    expect(out.reading.id).toBe('abc123')
+    expect(S.bodyweight[0].ins).toEqual([expect.objectContaining({ id: 'abc123', w: 77.5 })])
+    const firstT = S.bodyweight[0].ins[0].t
+    const again = addBodyweight(S, { weight: 77.2, date: '2026-12-08', time: '08:00' }, NOW)
+    expect(again.problems).toBeUndefined()
+    expect(S.bodyweight[0].ins[0].t).toBeGreaterThan(firstT)
+    expect(S.bodyweight[0].ins[0].w).toBe(77.2)
+  })
+
+  test('a same-time correction survives a tombstone stamped at this clock', () => {
+    const S = {
+      unit: 'kg',
+      bodyweight: [{
+        d: '2026-12-08', w: 78, t: 1000,
+        ins: [{ id: 'abc123', at: '08:00', w: 78, t: 1000 }],
+        gone: { abc123: NOW },
+      }],
+    }
+    const out = addBodyweight(S, { weight: 77.5, date: '2026-12-08', time: '08:00' }, NOW)
+    expect(out.problems).toBeUndefined()
+    expect(out.reading.id).toBe('abc123')
+    expect(S.bodyweight[0].ins[0]).toMatchObject({ id: 'abc123', w: 77.5 })
+    expect(S.bodyweight[0].ins[0].t).toBeGreaterThan(NOW)
+  })
+
   test('only a token with Body weight at Change directly gets it', () => {
     expect(toolAllowed('log_bodyweight', { bodyweight: 'apply' })).toBe(true)
     expect(toolAllowed('log_bodyweight', { bodyweight: 'view', workouts: 'apply', plans: 'apply' })).toBe(false)

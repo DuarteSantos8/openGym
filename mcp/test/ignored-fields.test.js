@@ -2,7 +2,7 @@ import { describe, test, expect } from 'vitest'
 import { z } from 'zod'
 import { ignoredFields, withIgnored } from '../src/ignored-fields.js'
 import { createRoutineTool, updateRoutineTool } from '../src/routine-tools.js'
-import { logWorkout } from '../src/write-tools.js'
+import { logWorkout, logWorkouts } from '../src/write-tools.js'
 
 describe('unknown fields on a write are named, not dropped (#1613)', () => {
   test('a slot key the routine tools do not know, and a typo, by path', () => {
@@ -13,6 +13,12 @@ describe('unknown fields on a write are named, not dropped (#1613)', () => {
   test('log_workout: exercise and set keys', () => {
     const p = { exercises: [{ exercise: 'curl', bodypart: 'arms', sets: [{ reps: 10, weight: 12, tempo: '3010' }] }] }
     expect(ignoredFields(logWorkout.schema, p)).toEqual(['exercises[0].bodypart', 'exercises[0].sets[0].tempo'])
+  })
+  test('log_workouts keeps an unknown key on each item so it can be named', () => {
+    const raw = { workouts: [{ date: '2026-11-01', duration_mins: 40, exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] }] }
+    const parsed = z.looseObject(logWorkouts.schema).parse(raw)
+    expect(parsed.workouts[0].duration_mins).toBe(40)
+    expect(ignoredFields(logWorkouts.schema, parsed)).toEqual(['workouts[0].duration_mins'])
   })
   test('known keys only: nothing', () => {
     expect(ignoredFields(createRoutineTool.schema, { name: 'A', exercises: [{ exercise: 'squat', sets: 3, reps: 5 }] })).toEqual([])

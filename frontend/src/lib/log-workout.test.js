@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate } from './log-workout.ts'
-import { setLabel, workoutVolume, setsDone } from './history.ts'
+import { setLabel, workoutVolume, setsDone, lastEntryFor, setsFromRows } from './history.ts'
+import { routineFromSession } from './session-routines.js'
 import { best1RM } from './onerm.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
 
@@ -476,5 +477,55 @@ describe('the user\'s own exercises (#1595, #1596)', () => {
     const S = profile({ customEx: [{ ...custom, n: 'Frob row' }] })
     const r = createCustomExercise(S, { name: 'Frobnicator', body_part: 'back' })
     expect(r.problems[0].candidates[0]).toEqual({ id: custom.id, name: 'Frob row' })
+  })
+})
+
+describe('supersets (group) and unilateral (perSide)', () => {
+  it('sets sg on grouped exercises and target.side on perSide exercises', () => {
+    const S = profile()
+    const out = build(S, {
+      date: TODAY,
+      name: 'Superset Session',
+      exercises: [
+        { exercise: '0652', group: 'a', sets: [{ reps: 6 }, { reps: 6 }] },
+        { exercise: '0201', group: 'a', sets: [{ reps: 12, weight: 25 }] },
+        { exercise: '0334', perSide: true, sets: [{ reps: 12, weight: 7.5 }] },
+      ],
+    })
+    expect(out.problems).toBeUndefined()
+    expect(out.workout.entries[0].sg).toBe('a')
+    expect(out.workout.entries[1].sg).toBe('a')
+    expect(out.workout.entries[2].sg).toBeUndefined()
+    expect(out.workout.entries[2].target.side).toBe(true)
+  })
+
+  it('keeps deterministic ids unchanged when group and perSide are omitted, and differentiates when set', () => {
+    const S = profile()
+    const plain = build(S, {
+      date: TODAY,
+      exercises: [{ exercise: '0334', sets: [{ reps: 12, weight: 7.5 }] }],
+    })
+    const uni = build(S, {
+      date: TODAY,
+      exercises: [{ exercise: '0334', perSide: true, sets: [{ reps: 12, weight: 7.5 }] }],
+    })
+    expect(plain.workout.id).not.toBe(uni.workout.id)
+  })
+
+  it('stores a timed per-side hold as left and right rows, so set counts agree', () => {
+    const S = profile()
+    const out = build(S, {
+      date: TODAY,
+      exercises: [{ exercise: '0715', perSide: true, sets: [{ seconds: 30 }, { seconds: 40 }] }],
+    })
+    expect(out.problems).toBeUndefined()
+    const entry = out.workout.entries[0]
+    expect(entry.target).toMatchObject({ mode: 'time', side: true })
+    expect(entry.sets.map(s => [s.side, s.sec])).toEqual([['L', 30], ['R', 30], ['L', 40], ['R', 40]])
+    S.workouts = [out.workout]
+    const last = lastEntryFor(S, '0715')
+    expect(last.sideTimeSets).toBe(2)
+    expect(setsFromRows(entry.target, entry.sets.length)).toBe(2)
+    expect(routineFromSession(out.workout, 'Core').ex[0].sets).toBe(2)
   })
 })

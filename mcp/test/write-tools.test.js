@@ -267,6 +267,37 @@ describe('limits and the trail a write leaves', () => {
     expect(api.puts).toHaveLength(WRITE_LIMIT)
   })
 
+  test('two overlapping saves cannot both take the last hourly slot', async () => {
+    for (let i = 1; i < WRITE_LIMIT; i++) expect((await call(day(i))).logged).toBe(true)
+    const [a, b] = await Promise.all([
+      call(day(WRITE_LIMIT)).catch(e => e),
+      call(day(WRITE_LIMIT + 1)).catch(e => e),
+    ])
+    const logged = [a, b].filter(r => r.logged)
+    const limited = [a, b].filter(r => r.code === 'ERATE')
+    expect(logged).toHaveLength(1)
+    expect(limited).toHaveLength(1)
+    expect(api.puts).toHaveLength(WRITE_LIMIT)
+  })
+
+  test('a failed PUT gives the reserved hourly slot back', async () => {
+    api.script.put = [send => send(500, { error: 'nope' })]
+    await expect(call(CURLS)).rejects.toMatchObject({ code: 'EAPI' })
+    api.script.put = []
+    expect((await call(CURLS)).logged).toBe(true)
+  })
+
+  test('a 409 retry keeps one reserved slot, not two', async () => {
+    for (let i = 1; i < WRITE_LIMIT; i++) expect((await call(day(i))).logged).toBe(true)
+    api.script.put = [(send, s) => {
+      s.rev++
+      send(409, { error: 'conflict', rev: s.rev, state: s.doc })
+    }]
+    expect((await call(day(WRITE_LIMIT))).logged).toBe(true)
+    const err = await call(day(WRITE_LIMIT + 1)).catch(e => e)
+    expect(err.code).toBe('ERATE')
+  })
+
   test('dry runs and duplicates are not saves and do not use the budget up', async () => {
     for (let i = 0; i < WRITE_LIMIT + 2; i++) await call({ ...CURLS, dry_run: true })
     expect((await call(CURLS)).logged).toBe(true)
