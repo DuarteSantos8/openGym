@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// Friends leaderboard. Security model, in one breath:
+// - No sign-in screen, but every install has an anonymous uid.
+// - The invite code IS the secret: a league doc can be get() by code, never listed.
+// - A signed-in user writes only their own member doc, with sane fields.
+// - A user reads a league's members only once they are one of them.
+// Tested against the emulator in src/lib/leaderboard.rules.test.js.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // A member doc for the signed-in user exists in this league.
+    function isLeagueMember(leagueId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/leagues/$(leagueId)/members/$(request.auth.uid));
+    }
+
+    // Field types and sizes, per docs/LEADERBOARD.md's data model. No calories
+    // field: that board was decided off (openGym does not store calories).
+    // request.resource.data is the doc being written (create/update); resource.data
+    // would be the old doc (null on create).
+    function isValidMember() {
+      return request.resource.data.name is string
+        && request.resource.data.name != ''
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.weekKey is string
+        && request.resource.data.weekKey.size() <= 16
+        && request.resource.data.streak is number
+        && request.resource.data.streak >= 0
+        && request.resource.data.streak <= 100000
+        && request.resource.data.workoutsWeek is number
+        && request.resource.data.workoutsWeek >= 0
+        && request.resource.data.workoutsWeek <= 10000
+        && request.resource.data.volumeLbsWeek is number
+        && request.resource.data.volumeLbsWeek >= 0
+        && request.resource.data.volumeLbsWeek <= 100000000
+        && (request.resource.data.lastWorkoutDate == null || (request.resource.data.lastWorkoutDate is string && request.resource.data.lastWorkoutDate.size() <= 32))
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidLeague() {
+      return request.resource.data.name is string
+        && request.resource.data.name != ''
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.createdAt is timestamp;
+    }
+
+    match /leagues/{code} {
+      // Knowing the code is the secret: get by id, never list. Creation is open
+      // to any signed-in user with a valid doc (the code is the secret, and a
+      // 10-char random code is not guessable enough to squat usefully).
+      // Once created, the doc is immutable here: no update, no delete.
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isValidLeague();
+      allow list, update, delete: if false;
+
+      match /members/{uid} {
+        // Reading the board: only for users who are members of this league.
+        allow get, list, query: if isLeagueMember(code);
+        // Writing: only your own member doc, only under an existing league,
+        // and only with valid fields.
+        allow create, update: if isSignedIn() && uid == request.auth.uid
+          && exists(/databases/$(database)/documents/leagues/$(code))
+          && isValidMember();
+        // Leaving: remove your own doc.
+        allow delete: if isSignedIn() && uid == request.auth.uid;
+      }
+    }
+
+    // Nothing else in this database is reachable.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

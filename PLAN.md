@@ -73,9 +73,9 @@ Branch: `leaderboard`. One PR per phase. Never push to main.
   `caloriesBurned` only from third-party imports (test fixtures), not stored.
 - Per the rules ("first check whether openGym actually stores calories; if it
   doesn't, SKIP that board"), **Phase 1–3 ship without the Calories board.**
-- Open question for Evan: `workoutKcal` is existing, reviewed app logic (not an
-  invented estimate). If approved, the calories board could upload
-  `caloriesWeek` computed with it. Default: skip.
+- **DECIDED (Evan, after Phase 0): no calorie board.** The `workoutKcal` estimate
+  was offered as an option and declined; `caloriesWeek` is not part of the data
+  model and the field is not uploaded.
 
 ### i18n and CI constraints
 - New user-facing strings go through `t()` and must be added to **all 29 locale
@@ -114,7 +114,7 @@ leagues/{inviteCode}                      // doc id = the invite code (the secre
     volumeLbsWeek: number   // tonnage in lbs (canonical), converted on display
     lastWorkoutDate: string // ISO date
     updatedAt: timestamp    // when the member doc was written (client clock)
-    // caloriesWeek omitted unless the calorie decision is approved
+    // no caloriesWeek: decided off (openGym does not store calories)
 ```
 
 - Invite code: >= 8 chars from a non-guessable alphabet
@@ -229,8 +229,9 @@ leagues/{inviteCode}                      // doc id = the invite code (the secre
 
 ## 5. Open questions (answered defaults unless Evan says otherwise)
 
-- Calories board: **skipped** by default (not stored). Option: reuse the existing
-  `workoutKcal` estimate — needs Evan's approval.
+- Calories board: **OFF by decision** (Evan, after Phase 0): openGym does not store
+  calories and the `workoutKcal` estimate option was declined. No `caloriesWeek`
+  anywhere in the feature.
 - Volume canonical unit: lbs stored, converted per viewer. (Alternative: member's
   own unit.)
 - weekKey: ISO week per spec; Sunday-week profiles will differ from their own Stats
