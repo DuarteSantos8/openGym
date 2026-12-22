@@ -704,7 +704,7 @@ describe('the equipment page with two gyms', () => {
       ],
     }
     mount('equipment')
-    expect(titles().slice(0, 2)).toEqual(['Active gym', 'Plates'])
+    expect(titles().slice(0, 3)).toEqual(['Active gym', 'Ask which gym when I start', 'Plates'])
     expect(rowTitled('Active gym').querySelector('.lrow-v').textContent).toBe('Home')
     expect([...host.querySelectorAll('.sect-h, h2, .sect-t')].map(e => e.textContent)).toContain('Equipment at Home')
     act(() => rowTitled('Active gym').click())
@@ -718,5 +718,21 @@ describe('the equipment page with two gyms', () => {
     expect(mocks.S.equipProfiles[0].plates).toEqual(homePlates)
     expect(mocks.toast).toHaveBeenCalledWith('Using Big gym equipment')
     act(() => r.unmount()); h.remove()
+  })
+  // #2014: Start can ask which gym; with one gym there is nothing to ask.
+  it('offers to ask which gym on Start with two gyms, off until switched on', () => {
+    const gymAt = (id, name) => ({ id, name, equipment: [] })
+    const ASK = 'Ask which gym when I start'
+    mount('equipment')
+    expect(titles()).toContain('Active gym')
+    expect(titles()).not.toContain(ASK)
+    expect(searchSettings('which gym', guestWeb, s => s).map(h => h.title)).not.toContain(ASK)
+    mocks.S = { ...mocks.S, equipProfiles: [gymAt('p1', 'Home'), gymAt('p2', 'Big gym')] }
+    mount('equipment')
+    const sw = rowTitled(ASK).querySelector('[role="switch"], input[type="checkbox"], button')
+    expect(sw.getAttribute('aria-checked') ?? String(sw.checked)).toBe('false')
+    act(() => sw.click())
+    expect(mocks.S.askGym).toBe(true)
+    expect(searchSettings('which gym', { ...guestWeb, gyms: true }, s => s).map(h => h.title)).toContain(ASK)
   })
 })

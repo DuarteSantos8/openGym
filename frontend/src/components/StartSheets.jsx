@@ -3,7 +3,7 @@ import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { startFlow, menuSheet } from '../sheets.jsx'
+import { startFlow, startGymSheet, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
 import { setLabel, setsFromRows } from '../lib/history.ts'
@@ -14,6 +14,7 @@ import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
+import { asksGym } from '../lib/gym-inventory.ts'
 import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
@@ -33,7 +34,11 @@ export function startOrPreview(routineIds) {
   // answer is remembered (S.leftoverSeen) and Start goes back to one tap.
   const left = ids.length ? leftoversBefore(S(), todayISO(), ids) : null
   if (left) return askLeftovers(left, ids)
-  if (S().previewStart === true && ids.length) { previewSheet(ids); return }
+  if (S().previewStart === true && ids.length) {
+    // The gym comes first (#2014), so the preview shows the weights you will get there.
+    if (asksGym(S())) startGymSheet(() => previewSheet(ids, { gymAsked: true })); else previewSheet(ids)
+    return
+  }
   startFlow(ids)
 }
 
@@ -141,13 +146,13 @@ function supersetOf(entries, i) {
   return entries[i].target?.sgName || t('Superset')
 }
 
-function Preview({ ids, close }) {
+function Preview({ ids, gymAsked, close }) {
   const st = useStore(s => s.S)
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
   // A workout may have begun while the preview was open (the watch, another start): never replace it.
-  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds) }
+  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds, { gymAsked }) }
   const other = () => { close(); startPickerSheet() }
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
@@ -178,4 +183,4 @@ function Preview({ ids, close }) {
     <Button variant="ghost" className="dim" icon="swap" onClick={other}>{t('Choose a different workout')}</Button>
   </>
 }
-export const previewSheet = ids => ui().openSheet(close => <Preview ids={[].concat(ids || [])} close={close} />)
+export const previewSheet = (ids, { gymAsked = false } = {}) => ui().openSheet(close => <Preview ids={[].concat(ids || [])} gymAsked={gymAsked} close={close} />)

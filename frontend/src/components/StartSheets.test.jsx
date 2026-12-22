@@ -11,7 +11,12 @@ import { todayISO } from '../lib/format.ts'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
-vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
+const gymAsks = vi.hoisted(() => [])
+const startOpts = vi.hoisted(() => [])
+vi.mock('../sheets.jsx', () => ({
+  startFlow: (ids, opts) => { startOpts.push(opts); started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids) },
+  startGymSheet: go => gymAsks.push(go), menuSheet: m => menus.push(m),
+}))
 const logged = vi.hoisted(() => [])
 vi.mock('./ActivitySheet.jsx', () => ({ activitySheet: o => logged.push(['activity', o]) }))
 vi.mock('./RecoverySheet.jsx', () => ({ recoverySheet: o => logged.push(['recovery', o]) }))
@@ -28,6 +33,8 @@ let host, root
 const wd = new Date(todayISO() + 'T12:00:00').getDay()
 beforeEach(() => {
   started.length = 0
+  startOpts.length = 0
+  gymAsks.length = 0
   menus.length = 0
   logged.length = 0
   const S = structuredClone(DEF)
@@ -106,6 +113,22 @@ describe('the preview (#976)', () => {
     expect(items[0].querySelector('.lrow-s').textContent).toMatch(/^3 sets · /)
     click('Start Push')
     expect(started).toEqual([['push'], ['push']])
+  })
+  // #2014: the weights in the preview are the ones of the gym you say you are at.
+  it('asks which gym before it opens, and Start does not ask again', () => {
+    act(() => useStore.getState().update(s => {
+      s.previewStart = true; s.askGym = true
+      s.equipProfiles = [{ id: 'a', name: 'Home', equipment: [] }, { id: 'b', name: 'Big gym', equipment: [] }]
+      s.activeEquipId = 'a'
+    }))
+    startOrPreview(['push'])
+    expect(gymAsks).toHaveLength(1)
+    expect(useUI.getState().sheets).toHaveLength(0)
+    act(() => gymAsks[0]())
+    renderTop()
+    click('Start Push')
+    expect(started).toEqual([['push']])
+    expect(startOpts).toEqual([{ gymAsked: true }])
   })
   // #1856: each exercise with its picture, as the library shows it; an unknown one the plain tile.
   it('shows each exercise’s picture beside it, and the plain tile for one without', () => {

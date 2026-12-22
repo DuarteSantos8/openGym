@@ -3,7 +3,7 @@
    a check-in sticker, a workout started there. Only with location allowed already, never asked. */
 import { describe, expect, it, vi } from 'vitest'
 import { equipAt, normGym } from './gym-reminder.js'
-import { applyAutoGym, autoGymHere } from './gym-auto.js'
+import { applyAutoGym, autoGymHere, gymSaid } from './gym-auto.js'
 import { syncGymInventory } from './gym-inventory.ts'
 import { dumbbellsOf } from './dumbbells.ts'
 import { EXDB } from './exercises-data.js'
@@ -83,6 +83,19 @@ describe('switching on arrival', () => {
     const d = deps(state(), { locate: async () => near(HOME) })
     expect(await autoGymHere(d)).toBe(false)
     expect(d.toast).not.toHaveBeenCalled()
+  })
+
+  it('a gym you picked on Start stands against a position still on its way (#2014)', async () => {
+    let found
+    const d = deps(state(), { locate: () => new Promise(resolve => { found = resolve }) })
+    const looking = autoGymHere(d)
+    await vi.waitFor(() => expect(found).toBeTypeOf('function'))
+    gymSaid()
+    found(near(BIG))
+    expect(await looking).toBe(false)
+    expect(d.store.getState().S.activeEquipId).toBe('home')
+    // Only that one: the next arrival switches as ever.
+    expect(await autoGymHere(deps(state()))).toBe(true)
   })
 
   it('a workout just started moves onto the new gym’s dumbbells; one under way is left alone', async () => {

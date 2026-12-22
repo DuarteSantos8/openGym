@@ -56,6 +56,11 @@ export const gymsOf = (S: GymDoc | null | undefined): Gym[] => list(S?.equipProf
 /** The gym whose inventory is in use: the active equipment profile, filter on or off. */
 export const activeGym = (S: GymDoc | null | undefined): Gym | null => gymsOf(S).find(p => p.id === S?.activeEquipId) || null
 export const gymLabel = (p: GymSlot): string => (p && String(p.name || '').trim()) || t('My gym')
+/**
+ * Whether Start asks which gym first (#2014): switched on (Settings → Equipment), two gyms or more to
+ * pick from, and no session running, since that one switches gyms in its own header.
+ */
+export const asksGym = (S: GymDoc | null | undefined): boolean => S?.askGym === true && !S.active && gymsOf(S).length > 1
 
 // What the top-level field holds, ready to compare (absent bars = the built-in ones = {}).
 const topOf = (S: GymDoc, k: string): Bag => norm(S[k])

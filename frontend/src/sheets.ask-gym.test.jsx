@@ -1,0 +1,168 @@
+// @vitest-environment happy-dom
+// "Ask which gym when I start" (#2014): the gym is asked before the session is built, so its weights
+// are the ones for that place. Off by default; the answer is asked once and stands.
+import { act } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createRoot } from 'react-dom/client'
+import { DEF, useStore } from './store/useStore.js'
+import { useUI } from './store/useUI.js'
+import { bindUI } from './components/ui.jsx'
+import { EXDB } from './lib/exercises.ts'
+import { setNav } from './lib/nav.js'
+
+const auto = vi.hoisted(() => vi.fn())
+const said = vi.hoisted(() => vi.fn())
+vi.mock('./lib/gym-auto.js', () => ({ autoGymHere: auto, gymSaid: said }))
+import { beginWorkout, repeatWorkout, startBuiltSession, startFlow } from './sheets.jsx'
+
+const CURL = EXDB.find(e => e.eq === 'dumbbell' && /curl/.test(e.n)).id
+const clone = v => JSON.parse(JSON.stringify(v))
+const S = () => useStore.getState().S
+const sheets = () => useUI.getState().sheets
+const mounted = []
+function mountTopSheet() {
+  const sheet = sheets().at(-1)
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  mounted.push(root)
+  act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+  return host
+}
+const rows = host => [...host.querySelectorAll('.menu-item')]
+const pick = (host, name) => act(() => rows(host).find(r => r.querySelector('.tt').textContent === name).click())
+const weights = () => S().active.entries[0].sets.map(r => r.w)
+
+// Two gyms with other dumbbells: 12 kg is there at home, the big gym steps from 10 to 15.
+const bells = weights => ({ kg: { weights, _ts: 1 } })
+const gym = (id, name, own) => ({ id, name, equipment: ['dumbbell'], plates: {}, dumbbells: bells(own), barDefaults: {}, stackWeights: {} })
+const HOME = [6, 8, 10, 12, 14], BIG = [5, 10, 15, 20]
+function install(extra = {}) {
+  useStore.setState({ user: null, S: { ...clone(DEF),
+    routines: [{ id: 'A', name: 'Arms', emoji: 'dumbbell', ex: [{ id: CURL, sets: 2, reps: 8, weight: 12, warmup: 0 }] }],
+    week: {}, dayPlan: {}, active: null, workouts: [], weighIn: false,
+    equipProfiles: [gym('home', 'Home', HOME), gym('big', 'Big gym', BIG)],
+    activeEquipId: 'home', invGym: 'home', dumbbells: bells(HOME), askGym: true, ...extra } })
+}
+
+beforeEach(() => {
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  bindUI(useUI)
+  setNav(() => {})
+  auto.mockClear()
+  said.mockClear()
+  useUI.setState({ sheets: [], toasts: [] })
+})
+afterEach(() => {
+  mounted.splice(0).forEach(r => act(() => r.unmount()))
+  document.body.innerHTML = ''
+})
+
+describe('asking which gym on Start', () => {
+  it('is off until switched on, and has nothing to ask with one gym', () => {
+    install({ askGym: undefined })
+    act(() => startFlow(['A']))
+    expect(sheets()).toHaveLength(0)
+    expect(S().active).not.toBeNull()
+    expect(auto).toHaveBeenCalledTimes(1)
+    install({ equipProfiles: [gym('home', 'Home', HOME)] })
+    act(() => startFlow(['A']))
+    expect(sheets()).toHaveLength(0)
+    expect(S().active).not.toBeNull()
+  })
+
+  it('lists the gyms with the active one ticked, and starts nothing until one is picked', () => {
+    install()
+    act(() => startFlow(['A']))
+    expect(S().active).toBeNull()
+    const host = mountTopSheet()
+    expect(host.querySelector('h3').textContent).toBe('Where are we training?')
+    expect(rows(host).map(r => r.querySelector('.tt').textContent)).toEqual(['Home', 'Big gym'])
+    expect(rows(host).map(r => !!r.querySelector('.is-on'))).toEqual([true, false])
+    act(() => useUI.getState().closeSheet(sheets().at(-1).id))
+    expect(S().active).toBeNull()
+    expect(S().activeEquipId).toBe('home')
+  })
+
+  it('builds the session with the dumbbells of the gym picked', () => {
+    install()
+    act(() => startFlow(['A']))
+    pick(mountTopSheet(), 'Home')
+    expect(weights()).toEqual([12, 12])
+    expect(S().active.gym).toMatchObject({ id: 'home' })
+    install()
+    act(() => startFlow(['A']))
+    pick(mountTopSheet(), 'Big gym')
+    expect(S().activeEquipId).toBe('big')
+    expect(S().active.gym).toMatchObject({ id: 'big' })
+    expect(weights().every(w => BIG.includes(w))).toBe(true)
+  })
+
+  it('the answer stands: the phone’s location does not switch it back', () => {
+    install()
+    act(() => startFlow(['A']))
+    pick(mountTopSheet(), 'Big gym')
+    expect(auto).not.toHaveBeenCalled()
+    expect(said).toHaveBeenCalledTimes(1)
+  })
+
+  it('comes before the check-in and the weigh-in, and is asked once', () => {
+    install({ dailyForm: true, weighIn: true })
+    act(() => startFlow(['A']))
+    pick(mountTopSheet(), 'Big gym')
+    expect(sheets()).toHaveLength(1)
+    const checkin = mountTopSheet()
+    expect(checkin.querySelector('h3').textContent).toBe('How are you today?')
+    act(() => [...checkin.querySelectorAll('button')].find(b => b.textContent.trim() === 'Skip for today').click())
+    expect(sheets()).toHaveLength(1)
+    const weigh = mountTopSheet()
+    expect(weigh.textContent).not.toContain('Where are we training?')
+    act(() => [...weigh.querySelectorAll('button')].find(b => b.textContent.trim() === 'Start without weighing in').click())
+    expect(S().active.gym).toMatchObject({ id: 'big' })
+    expect(auto).not.toHaveBeenCalled()
+  })
+
+  it('a workout that began on the watch meanwhile keeps its gym', () => {
+    install()
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => beginWorkout(['A'], null, { id: 'watch' }))
+    pick(host, 'Big gym')
+    expect(S().active.id).toBe('watch')
+    expect(S().activeEquipId).toBe('home')
+    expect(S().active.gym).toMatchObject({ id: 'home' })
+  })
+
+  it('a start from the watch is never asked', () => {
+    install()
+    act(() => beginWorkout(['A'], null, { id: 'watch' }))
+    expect(sheets()).toHaveLength(0)
+    expect(S().active.gym).toMatchObject({ id: 'home' })
+    expect(auto).toHaveBeenCalledTimes(1)
+  })
+
+  it('"Repeat today" asks too, and does not when there is nothing to repeat', () => {
+    install()
+    const done = { id: 'w', d: '2026-09-10', start: 1, end: 2, name: 'Arms', routineIds: [], prs: [],
+      entries: [{ id: CURL, target: { mode: 'reps', reps: 8, weight: 12 }, sets: [{ w: 12, r: 8, done: true }] }] }
+    act(() => repeatWorkout(done))
+    expect(S().active).toBeNull()
+    pick(mountTopSheet(), 'Big gym')
+    expect(S().active).toMatchObject({ name: 'Arms', gym: { id: 'big' } })
+    expect(weights().every(w => BIG.includes(w))).toBe(true)
+    expect(auto).not.toHaveBeenCalled()
+    install()
+    useUI.setState({ sheets: [] })
+    act(() => repeatWorkout({ ...done, entries: [{ id: 'deleted-custom', target: {}, sets: [{ w: 1, r: 1, done: true }] }] }))
+    expect(sheets()).toHaveLength(0)
+  })
+
+  it('a session put together by the builder or the Coach asks too', () => {
+    install()
+    act(() => startBuiltSession([{ id: CURL, sets: 2, mode: 'reps', reps: 8, weight: 12 }], 'Quick arms'))
+    expect(S().active).toBeNull()
+    pick(mountTopSheet(), 'Big gym')
+    expect(S().active).toMatchObject({ name: 'Quick arms', gym: { id: 'big' } })
+    expect(auto).not.toHaveBeenCalled()
+  })
+})
