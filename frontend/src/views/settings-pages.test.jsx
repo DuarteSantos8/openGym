@@ -245,7 +245,6 @@ describe('the search lands on a row', () => {
     'account: gym.example', // the server's address, as the person typed it
     'account: Passkeys not supported in this browser.', 'reminders: Not supported in this browser.', // a note, not a row to change
     'equipment: Home', // the name of this test's equipment profile
-    'about: Buy me a coffee', 'about: Ko-fi', 'about: GitHub Sponsors', // links out of the app
     'voice: Try it', // plays a sample
     'integrations: Strava', 'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
   ])

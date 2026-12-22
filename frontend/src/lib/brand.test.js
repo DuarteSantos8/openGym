@@ -31,8 +31,8 @@ describe('brand: the app reads as Ironvane, data and upstream names stay openGym
 })
 
 describe('brand: what still points at openGym keeps its name', () => {
-  it('donations are openGym’s, and say so', () => {
-    expect(t('Support openGym')).toContain('openGym')
+  it('the credit names openGym', () => {
+    expect(t('Based on openGym')).toBe('Based on openGym')
   })
 })
 

@@ -87,11 +87,16 @@ describe('Settings → About: the version row', () => {
   })
 })
 
-describe('Settings: support links', () => {
-  const row = text => [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes(text))
-  it('the web keeps the donation links', async () => {
+describe('Settings → About: credits and links', () => {
+  it('asks for no donations, credits openGym and links the source', async () => {
     await mount()
-    expect(row('Buy me a coffee')).toBeTruthy()
-    expect(row('Rate openGym on Google Play')).toBeUndefined()
+    for (const gone of ['Buy me a coffee', 'Ko-fi', 'GitHub Sponsors', 'Support openGym']) expect(host.textContent).not.toContain(gone)
+    expect(host.textContent).toContain('Based on openGym, © 2026 Duarte Santos')
+    expect(host.textContent).toContain('Open source (AGPL v3), provided without warranty')
+    expect([...host.querySelectorAll('.sp-version a')].map(a => a.textContent)).toContain('Source code')
+  })
+  it('a server of one’s own shows none of the hosted service’s pages or contact', async () => {
+    await mount()
+    for (const hosted of ['About IronVane', 'Privacy policy', '@']) expect(host.textContent).not.toContain(hosted)
   })
 })

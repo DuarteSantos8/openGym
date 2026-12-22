@@ -5,7 +5,7 @@ import { hasData } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { guestAllowed } from '../lib/guest.js'
-import { useState, useRef, useEffect } from 'react'
+import { Suspense, lazy, useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo.jsx'
 import { Button, Segmented } from '../components/ui.jsx'
@@ -18,6 +18,9 @@ import { isCloud } from '../lib/edition.js'
 import { AgeQuestion, AgePage, YoungNoAccount } from '../components/AgeQuestion.jsx'
 import { APP_NAME } from '../lib/brand.js'
 import './first-screen.css'
+
+// The hosted service's legal pages are linked from its first screen (views/cloud/LegalLinks.jsx).
+const LegalLinks = import.meta.env.VITE_EDITION === 'cloud' && import.meta.env.VITE_LEGAL_EFFECTIVE ? lazy(() => import('./cloud/LegalLinks.jsx')) : null
 
 function RegisterSheet({ close }) {
   const { setUser, pushState, pullState, loadConfig } = useStore()
@@ -229,6 +232,7 @@ export default function Login() {
       {ssoOnly && sso && webauthnOK() && (adminWay
         ? <Button icon="fingerprint" onClick={signIn}>{t('Sign in with passkey')}</Button>
         : <Button variant="ghost" className="dim" onClick={() => setAdminWay(true)}>{t('Admin? Use your passkey')}</Button>)}
+      {LegalLinks && <Suspense fallback={null}><LegalLinks /></Suspense>}
     </div>
   )
 
@@ -285,6 +289,7 @@ export default function Login() {
       {/* A real button, not grey small print: trying the app on this device is a full way in. */}
       {canGuest && <Button onClick={guestGo}>{t('Continue without account')}</Button>}
       <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>{pwOn ? t('Passkeys use {0}. A password works too, where passkeys do not.', bio()) : t('Passkeys use {0}. No passwords to remember.', bio())}<br />{t('Each profile keeps its own plan, workouts & body weight.')}</div>
+      {LegalLinks && <Suspense fallback={null}><LegalLinks /></Suspense>}
     </div>
   )
 }
