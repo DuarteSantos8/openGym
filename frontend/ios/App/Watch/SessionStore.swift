@@ -729,6 +729,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             if let h = self.holdFor, !SessionCore.holdOpen(self.state, entry: h.entry, set: h.set, side: h.side, sid: h.sid) {
                 self.stopHold()
             }
+            // The newest of them is the set the rest's chips (and ‹ on the rest) are about now, not the one
+            // ticked here before it: a tap would have rated that one (#2090, Wear's followPhoneTick).
+            if let last = ticks.last {
+                self.lastLogged = SetRef(entry: last.entryIdx, set: last.setIdx)
+                self.lastSide = last.side
+                self.lastRated = nil
+            }
             // The newest of them takes the watch to the set after it, on whichever exercise (#1101,
             // the twin of Wear's #1165): not while a set is open to be fixed or a hold runs here.
             if let last = ticks.last, self.viewing == nil, self.holdEndsAt == nil, self.holdCountFrom == nil,

@@ -21,6 +21,16 @@ const WEAR = '../../android/wear/src/main/java/ch/duartesantos/opengym/wear/'
 const GARMIN = '../../garmin/source/'
 const list = s => s.split(',').map(Number)
 
+describe('Apple Watch: a set ticked on the phone is the one the rest rates (#2090)', () => {
+  const store = code('../../ios/App/Watch/SessionStore.swift')
+  it('moves the chips to it before anything can leave early, with no rating of the set before', () => {
+    expect(store).toMatch(/if let last = ticks\.last \{\s*self\.lastLogged = SetRef\(entry: last\.entryIdx, set: last\.setIdx\)\s*self\.lastSide = last\.side\s*self\.lastRated = nil\s*\}/)
+  })
+  it('as Wear OS does', () => {
+    expect(between(code(WEAR + 'WearStore.kt'), 'private fun followPhoneTick', 'if (fix.value')).toMatch(/lastLogged\.value = SetRef\(t\.entryIdx, t\.setIdx\)\s*lastSide = t\.side\s*lastRated\.value = null/)
+  })
+})
+
 describe('no RIR question after a timed set (#1582)', () => {
   it('Apple Watch and Wear OS: one rule, on the rest, the done panel and the set being fixed', () => {
     expect(code(CORE + 'RestMath.swift')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)

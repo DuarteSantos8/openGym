@@ -418,6 +418,8 @@ enum SessionCore {
         var at: Double
         /// The set's id (protocol 2), for the setHr that names it.
         var sid: String? = nil
+        /// On a per-side set, the side ticked (the later one, R, when both were); nil on a plain set.
+        var side: String? = nil
     }
 
     /// The sets done in `after` and not in `before`, the same workout on both sides, oldest tick
@@ -433,8 +435,10 @@ enum SessionCore {
             for (si, row) in e.sets.enumerated() {
                 guard let at = row.at, old.indices.contains(si) else { continue }
                 let was = old[si]
-                let newSide = ["L", "R"].contains { row.sides?[$0].done == true && was.sides?[$0].done != true }
-                if (row.done && !was.done) || newSide { out.append(PhoneTick(exId: e.id, entryIdx: ei, setIdx: si, at: at, sid: row.sid)) }
+                let newSides = ["L", "R"].filter { row.sides?[$0].done == true && was.sides?[$0].done != true }
+                guard (row.done && !was.done) || !newSides.isEmpty else { continue }
+                let side = newSides.count == 1 ? newSides[0] : (row.sides != nil ? "R" : nil)
+                out.append(PhoneTick(exId: e.id, entryIdx: ei, setIdx: si, at: at, sid: row.sid, side: side))
             }
         }
         return out.sorted { $0.at < $1.at }

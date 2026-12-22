@@ -205,7 +205,13 @@ final class SessionCoreTests: XCTestCase {
         let before = SessionCore.applySnapshot(SessionState(), snap(w)).workout
         var after = w
         after.entries[0].sets[0] = SessionCore.markSide(w.entries[0].sets[0], "L", w: 20, r: 10, at: 2000)
-        XCTAssertEqual(SessionCore.phoneTicks(before, after).map(\.at), [2000])
+        let left = SessionCore.phoneTicks(before, after)
+        XCTAssertEqual(left.map(\.at), [2000])
+        XCTAssertEqual(left.map(\.side), ["L"], "the side the rest's effort chips rate (#2090)")
+        var both = after
+        both.entries[0].sets[0] = SessionCore.markSide(after.entries[0].sets[0], "R", w: 20, r: 10, at: 3000)
+        XCTAssertEqual(SessionCore.phoneTicks(after, both).map(\.side), ["R"])
+        XCTAssertEqual(SessionCore.phoneTicks(before, both).map(\.side), ["R"], "both at once: the later one")
     }
     // Discord Mircuz (Garmin #1403): with "Timed holds start by themselves" the phone and the watch each run
     // the hold. The phone's ends first and logs set 0; the watch's hold must then end unlogged, not log set 1.
