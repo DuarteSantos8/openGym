@@ -24,6 +24,8 @@ import { ageBandOf } from '../../lib/use-age-band.js'
 import { APP_NAME } from '../../lib/brand.js'
 import { canHaveAccount, canPay } from '../../lib/age-policy.js'
 import { AgeQuestion, AgePage } from '../../components/AgeQuestion.jsx'
+import { legalState } from '../../lib/cloud/legal.js'
+import LegalLinks from './LegalLinks.jsx'
 import './account.css'
 
 export const MIN_PASSWORD = 8
@@ -94,6 +96,7 @@ export default function Account({ client = cloud(), go = url => { location.assig
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
+  const [inUS, setInUS] = useState(false)   // said to live in the United States: the only place accounts are offered at launch
   const [word, setWord] = useState('')
   const [error, setError] = useState(() => (linkFailure ? wordFor(linkFailure) : ''))
   const [left, setLeft] = useState(null)   // what the training server could not remove with the profile
@@ -429,13 +432,21 @@ export default function Account({ client = cloud(), go = url => { location.assig
     : t('One account for your plan and purchases. Your training stays where it is.'), <>
     <form className="iv-acct-form" onSubmit={e => { e.preventDefault(); run(async () => {
       if (!signup) { await client.auth.signIn(email, password); setPassword(''); return }
+      if (!inUS) return
       const out = await client.auth.signUp(email, password, { redirectTo: here() })
       setPassword('')
       if (out.needsConfirmation) { setSentAfter('signup'); setMode('sent') }
     }) }}>
       {emailField}
       {passwordField(signup ? 'new-password' : 'current-password', signup)}
-      <div className="iv-acct-actions"><Button variant="primary" type="submit" disabled={busy || !email.trim() || password.length < (signup ? MIN_PASSWORD : 1)} data-submit="">{signup ? t('Create account') : t('Sign in')}</Button></div>
+      {/* The person's own word, as with the age range. Nothing is looked up from their address. */}
+      {signup && <div className="iv-acct-field">
+        <button type="button" role="checkbox" aria-checked={inUS} aria-describedby="iv-acct-us" className="iv-acct-check" data-us="" onClick={() => setInUS(v => !v)}>
+          <span className={'chk' + (inUS ? ' on' : '')} aria-hidden="true"><Icon name="check" /></span>{t('I live in the United States')}</button>
+        <small id="iv-acct-us">{t('Accounts are only available in the United States for now. You can use the app on this device without one.')}</small>
+      </div>}
+      {signup && legalState() && <p className="iv-acct-hint" data-legal="">{t('By creating an account you agree to the Terms of service. The Privacy policy explains how we use your data.')}</p>}
+      <div className="iv-acct-actions"><Button variant="primary" type="submit" disabled={busy || !email.trim() || password.length < (signup ? MIN_PASSWORD : 1) || (signup && !inUS)} data-submit="">{signup ? t('Create account') : t('Sign in')}</Button></div>
     </form>
     <div className="iv-acct-links">
       {swap(signup ? 'signin' : 'signup', signup ? t('Sign in') : t('Create account'))}
@@ -444,5 +455,6 @@ export default function Account({ client = cloud(), go = url => { location.assig
           browser back, and the first screen is where "Continue without account" is. */}
       <button type="button" className="btn ghost sm" data-back="" onClick={leave}>{t('Back')}</button>
     </div>
+    <LegalLinks newTab />
   </>)
 }

@@ -18,6 +18,8 @@
 .iv-acct-field{display:flex;flex-direction:column;gap:6px}
 .iv-acct-field>span{font-size:var(--fs-footnote);font-weight:600;color:var(--label-2)}
 .iv-acct-field small{color:var(--label-dim);font-size:var(--fs-caption)}
+.iv-acct-check{display:flex;align-items:center;gap:12px;min-height:44px;padding:0;border:0;background:none;color:var(--label);font:inherit;text-align:start;cursor:pointer}
+.iv-acct-check:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:var(--r-sm)}
 .iv-acct-error{margin:0 0 14px;padding:10px 12px;border-radius:var(--r);background:rgba(255,69,58,.14);background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--label);font-size:var(--fs-subhead);line-height:var(--lh-small);box-shadow:inset 0 0 0 var(--hair) rgba(255,69,58,.45);box-shadow:inset 0 0 0 var(--hair) color-mix(in srgb,var(--red) 45%,transparent)}
 .iv-acct-actions{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .iv-acct-actions .btn{width:100%;justify-content:center}

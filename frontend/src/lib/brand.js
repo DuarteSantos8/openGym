@@ -17,9 +17,6 @@ export const UPSTREAM_NAME = 'openGym'
 /** Source strings shown as translated, name and all (i18n-core t() checks the key). */
 export const KEEP_KEYS = new Set([
   'openGym green',
-  // These point at openGym itself: its author's donation pages. Ironvane must not borrow them.
-  'Support openGym',
-  'openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.',
   // The credit, in every language (the translation does not say "Based on").
   'Based on openGym',
   // The exercise media are licensed to openGym (catalogue/media/NOTICE.md).

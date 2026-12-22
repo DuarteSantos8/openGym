@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react'
 import { bootAssets, lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
 import { noMediapipeTelemetry } from './scripts/vite-no-mediapipe-telemetry.mjs'
 import { picturesFor } from './src/lib/exercise-pictures.js'
+import { legalProblem } from './src/lib/cloud/legal.js'
 
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // The API refuses a state-changing request that a browser sent from anywhere other than its own
@@ -275,6 +276,10 @@ const publicCloudConfig = {
       }
       if (privileged) failClosed(`Privileged Supabase credential in ${name}; use only publishable config in a browser build`)
     }
+    // The legal pages go in force only with a date, and only once nothing in them is still open
+    // for the lawyer or the owner (src/lib/cloud/legal.js).
+    const legal = env.VITE_EDITION === 'cloud' ? legalProblem(env.VITE_LEGAL_EFFECTIVE, { production: releaseFlag === 'production' }) : null
+    if (legal) failClosed('VITE_LEGAL_EFFECTIVE: ' + legal)
     // A Cloud build's Supabase origin must be a real project. The deployed production bundle of
     // 2026-12-21 inlined https://preview-placeholder.supabase.co, a host that does not resolve,
     // because nothing compared the build environment against the deployment target
