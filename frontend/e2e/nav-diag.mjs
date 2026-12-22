@@ -4,7 +4,7 @@
 //
 // What it records, in one bounded text-only ring buffer per browser context:
 //   - startup stages with per-document monotonic timestamps (performance.now),
-//   - the initial hash, history length and history.state,
+//   - the initial route shape, history length and numeric history index,
 //   - native hashchange/popstate events (capture phase, so they are seen even if
 //     the app stops them),
 //   - navigation listener subscriptions and unsubscriptions (window.addEventListener
@@ -15,7 +15,7 @@
 //   - committed routes: .page[data-path] additions/removals and data-path,
 //     class and data-promoted attribute changes (the swipe-back shell's
 //     under/promoted transitions), only on elements that carry data-path,
-//   - lazy chunk loads (script resource entries, name and duration).
+//   - lazy chunk loads (script resource timings, without URLs).
 //
 // Guarantees:
 //   - Never alters pass/fail: no waits, no retries, no force clicks, no event
@@ -29,8 +29,8 @@
 //     closes its second device before fixture teardown runs, and that page is
 //     the one the failure usually sits on.
 //   - Text only, bounded (400 lines per buffer, snapshot count capped), synthetic
-//     fixtures only: route paths, same-origin URLs with query strings redacted,
-//     event names and counters. No state dumps, no user content, no secrets.
+//     fixtures only: allowlisted route shapes, event names and counters. No raw
+//     URLs, state dumps, user content or secrets.
 //   - Survives reloads within a context (sessionStorage carry-over), not
 //     contexts: each context starts clean, like the app's own storage.
 //
@@ -39,12 +39,31 @@
 // a tested contract: disabled leaves no recorder in the page.
 import { writeFileSync } from 'node:fs'
 
+// Only literal app routes and fixed placeholders may enter the recorder. Used in
+// both realms so artifact headings and in-page events enforce the same policy.
+function routeShape(value) {
+  if (value === '' || value == null) return '(none)'
+  if (value === '(same)') return '(same)'
+  try {
+    const parsed = new URL(value, 'http://localhost/')
+    const path = parsed.hash ? parsed.hash.slice(1).split('?')[0] : parsed.pathname
+    if (path === '/' || /^\/(?:home|checkin|forge(?:\/enable)?|plan(?:\/programmes)?|workout|stats|history|replacements|library|muscles|community|structural-balance|tools|start|learn|journal|progress-photos|measurements|nutrition|addons|assistants|settings|app-help|admin|trainer|account|login)$/.test(path)) return path
+    if (/^\/plan\/r\/[^/]+$/.test(path)) return '/plan/r/:id'
+    if (/^\/plan\/prog\/[^/]+$/.test(path)) return '/plan/prog/:id'
+    if (/^\/connect\/[^/]+$/.test(path)) return '/connect/:id'
+    if (/^\/settings\/[^/]+$/.test(path)) return '/settings/:page'
+    if (/^\/trainer\/m\/[^/]+$/.test(path)) return '/trainer/m/:id'
+  } catch { /* Ignore non-URLs. */ }
+  return '(other)'
+}
+
 export const NAV_DIAG_SCRIPT = `
 ;(() => {
   try {
     if (window.__ogNavDiag) return
-    var KEY = 'og-e2e-nav-diag'
-    var DOC_KEY = 'og-e2e-nav-diag-doc'
+    var clean = ${routeShape.toString()}
+    var KEY = 'og-e2e-nav-diag-routes'
+    var DOC_KEY = 'og-e2e-nav-diag-routes-doc'
     var CAP = 400
     var CHUNK_CAP = 60
     var mem = []
@@ -67,25 +86,13 @@ export const NAV_DIAG_SCRIPT = `
         if ((mem.length & 15) === 0) persist()
       } catch (e) {}
     }
-    // Same-origin route URLs only; a query string is redacted so nothing that
-    // could carry a credential or user content reaches the artifact.
-    function clean(u) {
-      try {
-        var s = String(u), q = s.indexOf('?'), h = s.indexOf('#')
-        if (q >= 0 && (h < 0 || q < h)) s = s.slice(0, q + 1) + '…' + (h >= 0 ? s.slice(h) : '')
-        return s
-      } catch (e) { return '?' }
-    }
-    function h() { try { return location.hash || '(none)' } catch (e) { return '?' } }
-    function st(s) {
-      try {
-        var v = JSON.stringify(s)
-        if (v === undefined) return 'null'
-        return v.length > 120 ? v.slice(0, 120) + '…' : v
-      } catch (e) { return '?' }
+    function h() { try { return clean(location.hash) } catch (e) { return '?' } }
+    function idx(state) {
+      try { return state && Number.isSafeInteger(state.idx) ? state.idx : '?' }
+      catch (e) { return '?' }
     }
 
-    push('init', 'rs=' + document.readyState + ' hash=' + h() + ' len=' + history.length + ' state=' + st(history.state))
+    push('init', 'rs=' + document.readyState + ' hash=' + h() + ' len=' + history.length + ' idx=' + idx(history.state))
     document.addEventListener('readystatechange', function () { push('readystatechange', 'rs=' + document.readyState) })
     document.addEventListener('DOMContentLoaded', function () { push('DOMContentLoaded', 'rs=' + document.readyState + ' hash=' + h()) })
     window.addEventListener('load', function () { push('load', 'hash=' + h() + ' len=' + history.length) })
@@ -93,8 +100,8 @@ export const NAV_DIAG_SCRIPT = `
 
     function navEvent(ev) {
       return function (e) {
-        push(ev, 'from=' + clean(e && e.oldURL ? e.oldURL : h()) + ' to=' + clean(e && e.newURL ? e.newURL : h())
-          + ' len=' + history.length + ' state=' + st(e && e.state))
+        push(ev, 'from=' + (e && e.oldURL ? clean(e.oldURL) : h()) + ' to=' + (e && e.newURL ? clean(e.newURL) : h())
+          + ' len=' + history.length + ' idx=' + idx(e && e.state))
       }
     }
     window.addEventListener('hashchange', navEvent('hashchange'), true)
@@ -116,11 +123,11 @@ export const NAV_DIAG_SCRIPT = `
     var pushStateOrig = history.pushState
     var replaceStateOrig = history.replaceState
     history.pushState = function (s, t, u) {
-      try { push('pushState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' state=' + st(s)) } catch (e) {}
+      try { push('pushState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' idx=' + idx(s)) } catch (e) {}
       return pushStateOrig.apply(history, arguments)
     }
     history.replaceState = function (s, t, u) {
-      try { push('replaceState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' state=' + st(s)) } catch (e) {}
+      try { push('replaceState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' idx=' + idx(s)) } catch (e) {}
       return replaceStateOrig.apply(history, arguments)
     }
 
@@ -133,7 +140,7 @@ export const NAV_DIAG_SCRIPT = `
     // app's deferred module scripts execute.
     function pageInfo(el) {
       try {
-        return 'path=' + el.getAttribute('data-path')
+        return 'path=' + clean(el.getAttribute('data-path'))
           + (el.classList && el.classList.contains('under') ? ' under' : '')
           + (el.hasAttribute && el.hasAttribute('data-promoted') ? ' promoted' : '')
       } catch (e) { return 'path=?' }
@@ -178,8 +185,7 @@ export const NAV_DIAG_SCRIPT = `
             var n = e.name || ''
             if (n.slice(-3) !== '.js' || chunks >= CHUNK_CAP) return
             chunks++
-            var slash = n.lastIndexOf('/')
-            push('chunk', (slash >= 0 ? n.slice(slash + 1) : n) + ' ' + Math.round(e.duration) + 'ms')
+            push('chunk', '#' + chunks + ' ' + Math.round(e.duration) + 'ms')
           } catch (e2) {}
         })
       }).observe({ type: 'resource', buffered: true })
@@ -188,7 +194,7 @@ export const NAV_DIAG_SCRIPT = `
     persist()
     window.__ogNavDiag = function () { persist(); return mem.length ? mem.join('\\n') : '(nav-diag: no events)' }
   } catch (e) {
-    try { window.__ogNavDiag = function () { return '(nav-diag failed: ' + e + ')' } } catch (e2) {}
+    try { window.__ogNavDiag = function () { return '(nav-diag: setup failed)' } } catch (e2) {}
   }
 })()
 `
@@ -199,18 +205,11 @@ const patched = new WeakSet()
 // so the failure dump can read their pages too.
 let current = null
 
-// The same URL hygiene as the in-page recorder, for page.url() headers.
-const cleanUrl = url => {
-  const s = String(url), q = s.indexOf('?'), h = s.indexOf('#')
-  if (q >= 0 && (h < 0 || q < h)) return s.slice(0, q + 1) + '…' + (h >= 0 ? s.slice(h) : '')
-  return s
-}
-
 const readRecorder = async page => {
   try {
     return await page.evaluate(() => (window.__ogNavDiag ? String(window.__ogNavDiag()) : '(nav-diag: recorder absent)'))
-  } catch (e) {
-    return '(dump failed: ' + String(e && e.message).split('\n')[0] + ')'
+  } catch {
+    return '(nav-diag: dump failed)'
   }
 }
 
@@ -221,7 +220,7 @@ const captureClosedPage = async (page, label) => {
   try {
     if (!current) return
     if (current.snapshots.length >= 8) current.snapshots.shift()
-    current.snapshots.push(`=== ${label} (${cleanUrl(page.url())}) ===\n${await readRecorder(page)}`)
+    current.snapshots.push(`=== ${label} (${routeShape(page.url())}) ===\n${await readRecorder(page)}`)
   } catch { /* the diagnostic must never add its own failure */ }
 }
 
@@ -277,13 +276,13 @@ export function startNavDiag(browser) {
       let index = 0
       for (const p of page.context().pages()) {
         seen.add(p)
-        sections.push(`=== page ${++index} (${cleanUrl(p.url())}) ===\n${await readRecorder(p)}`)
+        sections.push(`=== page ${++index} (${routeShape(p.url())}) ===\n${await readRecorder(p)}`)
       }
       for (const c of contexts) {
         for (const p of c.pages()) {
           if (seen.has(p)) continue
           seen.add(p)
-          sections.push(`=== page ${++index} (${cleanUrl(p.url())}) ===\n${await readRecorder(p)}`)
+          sections.push(`=== page ${++index} (${routeShape(p.url())}) ===\n${await readRecorder(p)}`)
         }
       }
       return [...snapshots, ...sections]
