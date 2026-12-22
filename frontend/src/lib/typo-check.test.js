@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestsFor, lastRowFor, oddValues } from './typo-check.js'
+import { bestsFor, lastRowFor, oddValues, plannedLongReps } from './typo-check.js'
 import { makeSideSet } from './workout-model.ts'
 import { lastEntryFor } from './history.ts'
 
@@ -72,6 +72,33 @@ describe('typo check', () => {
     expect(oddValues({ w: 25, r: 4 }, best, { last: { w: 60, r: 8 } })).toEqual([])
     // A third of a small number is a small gap: 1 rep after 3 is a hard set, not a typo.
     expect(oddValues({ w: 60, r: 1 }, best, { last: { w: 60, r: 3 } })).toEqual([])
+  })
+
+  it('takes a rest-pause set at its planned total as typed on purpose, and still asks above it (QA 1.4.8)', () => {
+    const target = { reps: 10, intensifier: { type: 'restpause', totalReps: 16, restSec: 15 } }
+    const row = { w: 65, r: 26, type: 'restpause', clusters: [{ r: 8 }, { r: 4 }, { r: 2 }, { r: 2 }] }
+    const best = { w: 65, r: 10 }
+    const ask = r => oddValues({ ...row, r }, best, { planned: plannedLongReps(target, [row], 0) })
+    expect(plannedLongReps(target, [row], 0)).toBe(26)
+    expect(ask(26)).toEqual([])
+    expect(ask(24)).toEqual([])
+    expect(ask(126)).toEqual([{ f: 'r', typed: 126, ref: 10 }])
+    // The weight of the same set is checked as ever.
+    expect(oddValues({ ...row, w: 650 }, best, { planned: 26 })).toMatchObject([{ f: 'w', typed: 650 }])
+    // A straight set of that exercise, a cluster set and an exercise without rest-pause plan none.
+    expect(plannedLongReps(target, [{ w: 65, r: 26, type: 'straight' }], 0)).toBe(0)
+    expect(plannedLongReps(target, [{ ...row, cluster: true }], 0)).toBe(0)
+    expect(plannedLongReps({ reps: 10 }, [row], 0)).toBe(0)
+    // One side's share, the odd rep on the left.
+    const side = { sides: { L: row, R: row } }
+    expect(plannedLongReps({ reps: 9, intensifier: { type: 'restpause', totalReps: 7 } }, [side], 0, 'L')).toBe(9)
+    expect(plannedLongReps({ reps: 9, intensifier: { type: 'restpause', totalReps: 7 } }, [side], 0, 'R')).toBe(7)
+  })
+
+  it('holds a straight set against the first part of a rest-pause one last time', () => {
+    const last = { w: 60, r: 26, type: 'restpause', clusters: [{ r: 8 }, { r: 8 }] }
+    expect(oddValues({ w: 60, r: 8 }, { w: 60, r: 26 }, { last })).toEqual([])
+    expect(oddValues({ w: 60, r: 1 }, { w: 60, r: 26 }, { last })).toMatchObject([{ f: 'r', ref: 10, low: true }])
   })
 
   it('leaves an assisted exercise’s weight and a first time alone', () => {
