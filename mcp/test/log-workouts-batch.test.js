@@ -72,7 +72,45 @@ describe('log_workouts batch staging, supersets, and per_side', () => {
     expect(out.logged).toBe(false)
     expect(out.dry_run).toBe(true)
     expect(out.would_log).toHaveLength(1)
+    expect(out.would_log[0].prs).toEqual(['barbell deadlift'])
     expect(S.workouts).toHaveLength(0)
+  })
+
+  test('a later item can use a custom exercise an earlier item created', () => {
+    const S = fresh()
+    const out = stageWorkouts(S, [
+      { date: '2026-11-01', exercises: [{ exercise: 'Frobnicator row', create_custom: true, body_part: 'back', sets: [{ reps: 8, weight: 20 }] }] },
+      { date: '2026-11-02', exercises: [{ exercise: 'Frobnicator row', sets: [{ reps: 8, weight: 22 }] }] },
+    ], { now: NOW })
+    expect(out.logged).toBe(true)
+    expect(out.count).toBe(2)
+    expect(S.customEx).toHaveLength(1)
+    expect(S.workouts[1].entries[0].id).toBe(S.customEx[0].id)
+  })
+
+  test('a failed later item does not keep an earlier custom exercise on the profile', () => {
+    const S = fresh()
+    const out = stageWorkouts(S, [
+      { date: '2026-11-01', exercises: [{ exercise: 'Frobnicator row', create_custom: true, body_part: 'back', sets: [{ reps: 8, weight: 20 }] }] },
+      { date: '2026-11-02', exercises: [{ exercise: 'press', sets: [{ reps: 5, weight: 40 }] }] },
+    ], { now: NOW })
+    expect(out.logged).toBe(false)
+    expect(S.customEx).toHaveLength(0)
+    expect(S.workouts).toHaveLength(0)
+  })
+
+  test('response PRs match the saved history after an earlier heavier session is filed later in the batch', () => {
+    const S = fresh()
+    const out = stageWorkouts(S, [
+      { date: '2026-11-02', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 90 }] }] },
+      { date: '2026-11-01', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] },
+    ], { now: NOW })
+    expect(out.logged).toBe(true)
+    const saved = Object.fromEntries(S.workouts.map(w => [w.d, w.prs]))
+    expect(saved['2026-11-01']).toEqual(['0032'])
+    expect(saved['2026-11-02']).toEqual([])
+    expect(out.workouts.find(w => w.date === '2026-11-02').prs).toEqual([])
+    expect(out.workouts.find(w => w.date === '2026-11-01').prs).toEqual(['barbell deadlift'])
   })
 
   test('log_workouts is registered once and allowed for workouts:apply scope', () => {
@@ -110,5 +148,65 @@ describe('log_workouts batch staging, supersets, and per_side', () => {
     expect(res.revision).toBe(2)
     expect(puts).toBe(1)
     expect(st.doc.workouts).toHaveLength(2)
+  })
+
+  test('a 409 after the profile switched to lb keeps the unit first read', async () => {
+    _resetWriteWindow()
+    const st = { doc: fresh(), rev: 1, puts: [] }
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      if (new URL(url).pathname === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') {
+        const body = JSON.parse(opts.body)
+        st.puts.push(body)
+        if (st.puts.length === 1) {
+          st.doc = { ...st.doc, unit: 'lb' }
+          st.rev = 2
+          return json(409, { error: 'conflict', rev: st.rev, state: st.doc })
+        }
+        st.doc = body.state
+        st.rev++
+        return json(200, { ok: true, rev: st.rev })
+      }
+      return json(200, { state: st.doc, rev: st.rev })
+    }
+    const env = { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }
+    const res = await logWorkouts.handler({
+      workouts: [{ date: '2026-11-01', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] }],
+    }, { env, fetchImpl })
+    expect(res.logged).toBe(true)
+    expect(st.puts).toHaveLength(2)
+    expect(st.puts[0].state.workouts[0].entries[0].sets[0].w).toBe(100)
+    expect(st.puts[1].state.workouts[0].entries[0].sets[0].w).toBe(220.5)
+    expect(st.puts[1].state.unit).toBe('lb')
+  })
+
+  test('a 409 after a dumbbell default changed keeps the meaning first read', async () => {
+    _resetWriteWindow()
+    const st = { doc: { ...fresh(), dbLoad: { '0289': { mode: 'each', _ts: 1 } } }, rev: 1, puts: [] }
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      if (new URL(url).pathname === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') {
+        const body = JSON.parse(opts.body)
+        st.puts.push(body)
+        if (st.puts.length === 1) {
+          st.doc = { ...st.doc, dbLoad: { '0289': { mode: 'total', _ts: 2 } } }
+          st.rev = 2
+          return json(409, { error: 'conflict', rev: st.rev, state: st.doc })
+        }
+        st.doc = body.state
+        st.rev++
+        return json(200, { ok: true, rev: st.rev })
+      }
+      return json(200, { state: st.doc, rev: st.rev })
+    }
+    const env = { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }
+    const res = await logWorkouts.handler({
+      workouts: [{ date: '2026-11-01', exercises: [{ exercise: '0289', sets: [{ reps: 10, weight: 20 }] }] }],
+    }, { env, fetchImpl })
+    expect(res.logged).toBe(true)
+    expect(st.puts[1].state.workouts[0].entries[0].target.dbLoad).toBe('each')
+    expect(st.doc.dbLoad['0289'].mode).toBe('total')
   })
 })

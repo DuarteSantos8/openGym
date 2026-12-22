@@ -71,7 +71,7 @@ export interface LoggedExerciseInput {
   sets: LoggedSetInput[]
   /** Superset id; adjacent exercises with the same group are one superset (Entry.sg). */
   group?: string | number | null
-  /** Unilateral exercise; reps are the total of both sides (target.side). */
+  /** Unilateral exercise (target.side). Reps are the total of both sides. A timed hold is one set per described row, stored as a left and a right row. */
   perSide?: boolean
 }
 
@@ -427,8 +427,13 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     const fixed = meanings && Object.hasOwn(meanings, hit.id!) ? meanings[hit.id!] : null
     const target: { id: string; mode?: string; dbLoad?: string; side?: boolean } = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id!)
     if (ex.perSide === true) target.side = true
+    // A timed per-side hold is one plain row per limb (lib/history/build-sets.ts). Each described
+    // set is one set: left then right, so lastEntryFor and setsFromRows count the same sets.
+    const stored = ex.perSide === true && mode === 'time'
+      ? rows.flatMap(row => [{ ...row, side: 'L' }, { ...row, side: 'R' }])
+      : rows
     const note = String(ex.note ?? '').trim().slice(0, 280)
-    entries.push({ id: hit.id!, sets: rows, target, ...(ex.group ? { sg: String(ex.group) } : {}), ...(note ? { note } : {}) })
+    entries.push({ id: hit.id!, sets: stored, target, ...(ex.group ? { sg: String(ex.group) } : {}), ...(note ? { note } : {}) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
   if (problems.length) return { problems }
