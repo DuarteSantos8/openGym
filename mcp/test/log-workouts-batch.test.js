@@ -1,0 +1,114 @@
+import { describe, expect, test } from 'vitest'
+import { stageWorkouts, logWorkouts, _resetWriteWindow } from '../src/write-tools.js'
+import { ALL_TOOLS, buildServer, toolAllowed } from '../src/server.js'
+
+const NOW = Date.parse('2026-11-15T12:00:00')
+const fresh = () => ({ unit: 'kg', workouts: [], customEx: [], routines: [] })
+
+describe('log_workouts batch staging, supersets, and per_side', () => {
+  test('logs cardio, supersets, and per_side exercises in one batch', () => {
+    const S = fresh()
+    const out = stageWorkouts(S, [
+      { date: '2026-11-12', start: '16:00', duration_min: 61, exercises: [{ exercise: '2258', sets: [{ minutes: 61, speed: 4.57, incline: 10 }] }] },
+      { date: '2026-11-14', exercises: [{ exercise: '0685', sets: [{ minutes: 30, distance: 5.06 }] }] },
+      {
+        date: '2026-11-14',
+        name: 'Small',
+        exercises: [
+          { exercise: '0652', group: 'a', sets: [{ reps: 6 }, { reps: 6 }] },
+          { exercise: '0201', group: 'a', sets: [{ reps: 12, weight: 25 }, { reps: 12, weight: 25 }] },
+          { exercise: '0334', per_side: true, sets: [{ reps: 12, weight: 7.5 }] },
+        ],
+      },
+    ], { now: NOW })
+    expect(out.logged).toBe(true)
+    expect(out.count).toBe(3)
+    const walk = S.workouts.find(w => w.d === '2026-11-12').entries[0]
+    expect(walk.target.mode).toBe('cardio')
+    expect(walk.sets[0]).toMatchObject({ min: 61, speed: 4.57, incline: 10 })
+    const run = S.workouts.find(w => w.d === '2026-11-14' && w.entries[0].id === '0685').entries[0]
+    expect(run.sets[0].min).toBe(30)
+    expect(run.sets[0].speed).toBeCloseTo(10.12, 2)
+    const small = S.workouts.find(w => w.name === 'Small')
+    expect(small.entries[0].sg).toBe('a')
+    expect(small.entries[1].sg).toBe('a')
+    expect(small.entries[2].target.side).toBe(true)
+  })
+
+  test('skips workouts already in history and reports duplicate when all are present', () => {
+    const S = fresh()
+    const one = { date: '2026-11-01', start: '18:00', name: 'Pull', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] }
+    const two = { date: '2026-11-02', start: '18:00', name: 'Pull', exercises: [{ exercise: '0032', sets: [{ reps: 3, weight: 90 }] }] }
+    const first = stageWorkouts(S, [one, two], { now: NOW })
+    expect(first.logged).toBe(true)
+    expect(first.count).toBe(2)
+    expect(S.workouts).toHaveLength(2)
+    const again = stageWorkouts(S, [one, two], { now: NOW })
+    expect(again.logged).toBe(false)
+    expect(again.duplicate).toBe(true)
+    expect(S.workouts).toHaveLength(2)
+  })
+
+  test('saves nothing when any exercise in the batch is ambiguous or invalid', () => {
+    const S = fresh()
+    const ambig = stageWorkouts(S, [
+      { date: '2026-11-01', exercises: [{ exercise: 'press', sets: [{ reps: 5, weight: 40 }] }] },
+    ], { now: NOW })
+    expect(ambig.logged).toBe(false)
+    expect(ambig.problems.length).toBeGreaterThan(0)
+    expect(S.workouts).toHaveLength(0)
+
+    const bike = stageWorkouts(S, [{ date: '2026-11-13', exercises: [{ exercise: '2138', sets: [{ minutes: 75, speed: 23.3, incline: 2 }] }] }], { now: NOW })
+    expect(bike.logged).toBe(false)
+    const reps = stageWorkouts(S, [{ date: '2026-11-13', exercises: [{ exercise: '2138', sets: [{ reps: 10 }] }] }], { now: NOW })
+    expect(reps.logged).toBe(false)
+  })
+
+  test('dry_run previews every workout without mutating state', () => {
+    const S = fresh()
+    const out = stageWorkouts(S, [
+      { date: '2026-11-01', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] },
+    ], { now: NOW, apply: false })
+    expect(out.logged).toBe(false)
+    expect(out.dry_run).toBe(true)
+    expect(out.would_log).toHaveLength(1)
+    expect(S.workouts).toHaveLength(0)
+  })
+
+  test('log_workouts is registered once and allowed for workouts:apply scope', () => {
+    const names = ALL_TOOLS.map(t => t.name)
+    expect(names.filter(n => n === 'log_workouts')).toHaveLength(1)
+    expect(toolAllowed('log_workouts', { workouts: 'apply' })).toBe(true)
+    expect(toolAllowed('log_workouts', { workouts: 'view' })).toBe(false)
+    expect(() => buildServer()).not.toThrow()
+  })
+
+  test('log_workouts handler saves a batch via PUT /api/data', async () => {
+    _resetWriteWindow()
+    const st = { doc: fresh(), rev: 1 }
+    let puts = 0
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      if (new URL(url).pathname === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') {
+        puts++
+        st.doc = JSON.parse(opts.body).state
+        st.rev++
+        return json(200, { ok: true, rev: st.rev })
+      }
+      return json(200, { state: st.doc, rev: st.rev })
+    }
+    const env = { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }
+    const res = await logWorkouts.handler({
+      workouts: [
+        { date: '2026-11-01', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] },
+        { date: '2026-11-02', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 102.5 }] }] },
+      ],
+    }, { env, fetchImpl })
+    expect(res.logged).toBe(true)
+    expect(res.count).toBe(2)
+    expect(res.revision).toBe(2)
+    expect(puts).toBe(1)
+    expect(st.doc.workouts).toHaveLength(2)
+  })
+})

@@ -56,6 +56,8 @@ const inputOf = p => ({
     createCustom: ex.create_custom,
     bodyPart: ex.body_part,
     note: ex.note,
+    group: ex.group,
+    perSide: ex.per_side,
     sets: (ex.sets || []).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline })),
   })),
 })
@@ -133,7 +135,7 @@ export const logWorkout = {
     'Only set create_custom for an exercise the user confirms is not in the library.',
     'Call with dry_run: true first when you had to interpret anything, show the user the preview, and log it once they agree.',
     'Cardio is minutes per set plus speed or distance and an optional incline: "20 min treadmill walk at 3.5 mph, incline 7" is {exercise: "treadmill", sets: [{minutes: 20, speed: 3.5, incline: 7}]} with speed_unit "mph".',
-    'Calling again with the same description does not log it twice. Supersets are not supported here.',
+    'Calling again with the same description does not log it twice. Exercises that share a group, and sit next to each other, are one superset. per_side marks a unilateral exercise; the reps are the total of both sides.',
   ].join(' '),
   schema: {
     date: isoDate().optional().describe('YYYY-MM-DD the session was done; defaults to today. Not in the future.'),
@@ -148,6 +150,8 @@ export const logWorkout = {
       create_custom: z.boolean().optional().describe('Create this as the user\'s own exercise when the library has nothing matching. Only after the user confirms.'),
       body_part: z.enum(BODY_PARTS).optional().describe('Body part of a new custom exercise, when its name does not say.'),
       note: z.string().max(280).optional().describe('A note on this exercise today.'),
+      group: z.string().min(1).max(40).optional().describe('Superset id. Adjacent exercises with the same group are one superset.'),
+      per_side: z.boolean().optional().describe('Unilateral. Reps are the total of both sides.'),
       sets: z.array(setSchema).min(1).max(LOG_LIMITS.maxSets),
     })).min(1).max(LOG_LIMITS.maxExercises),
     dry_run: z.boolean().optional().describe('Build and return the preview without saving anything.'),
@@ -239,4 +243,97 @@ export const logWorkout = {
   },
 }
 
-export const WRITE_TOOLS = [logWorkout]
+// Batch backfill of up to BATCH_LIMIT past sessions in one PUT. It uses the
+// same build as log_workout (same set fields, cardio included) and one of log_workout's hourly saves.
+export const BATCH_LIMIT = 30
+
+export function stageWorkouts(S, inputs, { now = Date.now(), apply = true, speedUnit } = {}) {
+  if (!Array.isArray(inputs) || inputs.length < 1 || inputs.length > BATCH_LIMIT) {
+    throw fail('EINVAL', `log_workouts takes 1 to ${BATCH_LIMIT} workouts`)
+  }
+  const unit = S.unit === 'lb' ? 'lb' : 'kg'
+  const su = speedUnit || speedUnitOf(S)
+  const problems = []
+  const ready = []
+  inputs.forEach((params, index) => {
+    if (!params?.date) {
+      problems.push({ index, problems: [{ problem: 'each workout needs a date (YYYY-MM-DD)' }] })
+      return
+    }
+    const input = inputOf({ ...params, speed_unit: params.speed_unit || speedUnit })
+    const one = withCustomsIndexed(S, () => buildLoggedWorkout(S, input, { now, unit }))
+    if (one.problems) problems.push({ index, date: params.date, problems: one.problems })
+    else ready.push({ params, one })
+  })
+  if (problems.length) return { logged: false, problems, next: 'Nothing was saved. Settle these and call again.' }
+  if (!apply) return { logged: false, dry_run: true, would_log: ready.map(({ params, one }) => viewOf(one.workout, S, one, params.speed_unit || su)) }
+  const workouts = []
+  const duplicates = []
+  for (const { params, one } of ready) {
+    const added = withCustomsIndexed(
+      { customEx: [...(S.customEx || []), ...(one.customEx || [])] },
+      () => appendLoggedWorkout(S, one, { now, allowDuplicate: params.allow_duplicate === true }),
+    )
+    if (!added.added) duplicates.push({ workout_id: added.workout.id, date: added.workout.d })
+    else workouts.push(viewOf(added.workout, S, one, params.speed_unit || su))
+  }
+  if (!workouts.length) {
+    return { logged: false, duplicate: true, duplicates, message: 'Every workout in this batch is already in the history. Nothing was saved.' }
+  }
+  return { logged: true, count: workouts.length, workouts, ...(duplicates.length ? { duplicates } : {}) }
+}
+
+// log_workout's own fields, with the date required.
+const { dry_run: _dry, date: _date, ...oneShape } = logWorkout.schema
+const sessionShape = { ...oneShape, date: isoDate().describe('YYYY-MM-DD the session was done. Required here, so a batch cannot file every row as today.') }
+
+export const logWorkouts = {
+  name: 'log_workouts',
+  description: `Log up to ${BATCH_LIMIT} past workouts in one save. Each item uses the same exercise and set fields as log_workout (cardio, supersets and per_side included), and each needs its own date. One call counts as one of the ${WRITE_LIMIT} saves allowed per hour, shared with log_workout. If any exercise is ambiguous, nothing is saved. A workout already in the history is skipped. Needs OPENGYM_URL and OPENGYM_TOKEN.`,
+  schema: {
+    workouts: z.array(z.object(sessionShape)).min(1).max(BATCH_LIMIT),
+    dry_run: z.boolean().optional().describe('Preview every workout and save nothing.'),
+  },
+  handler: async (params, { env = process.env, fetchImpl } = {}) => {
+    const cfg = apiConfig(env)
+    const opts = fetchImpl ? { fetchImpl } : {}
+    const now = Date.now()
+    const paths = profilePaths(cfg)
+    const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
+    if (!params.dry_run && saves.length >= WRITE_LIMIT) {
+      throw fail('ERATE', `workout saves already used ${WRITE_LIMIT} of ${WRITE_LIMIT} this hour (log_workout and log_workouts share that cap); nothing was saved`)
+    }
+    const me = await apiFetch(cfg, paths.me, opts)
+    const uid = me.body?.user?.id
+    if (typeof uid !== 'string' || !uid) throw fail('EAPI', `the openGym server did not say which profile the token belongs to (GET ${paths.me}); nothing was saved`)
+    const local = localUid()
+    if (local && local !== uid) {
+      console.error(`[opengym-mcp] OPENGYM_TOKEN is for profile ${uid}, this server reads ${local}`)
+      throw fail('EPROFILE', 'OPENGYM_TOKEN belongs to another profile than the one this server reads: pair again from the right profile, or set OPENGYM_UID to match (the ids are on the server\'s stderr)')
+    }
+    let got = await apiFetch(cfg, paths.data, opts)
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const doc = got.body?.state
+      if (!doc || typeof doc !== 'object') {
+        throw fail('ENOSTATE', 'this profile has no synced data on the server yet: open openGym and sign in on a device once, then try again')
+      }
+      const S = structuredClone(doc)
+      const summary = stageWorkouts(S, params.workouts, { now, apply: params.dry_run !== true })
+      if (!summary.logged) return summary
+      const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0, ...(typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
+      if (put.status !== 409) {
+        invalidate()
+        saves.push(now)
+        console.error(`[opengym-mcp] log_workouts saved ${summary.count} for rev ${put.body?.rev ?? '?'}`)
+        return { ...summary, revision: put.body?.rev ?? null }
+      }
+      if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number') {
+        throw fail('EAPI', 'the openGym server answered 409 without the current profile; nothing was saved')
+      }
+      got = { status: 200, body: { state: put.body.state, rev: put.body.rev } }
+    }
+    throw fail('ECONFLICT', `the profile kept changing on the server (${MAX_ATTEMPTS} attempts); nothing was saved, try again in a moment`)
+  },
+}
+
+export const WRITE_TOOLS = [logWorkout, logWorkouts]

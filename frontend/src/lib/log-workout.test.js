@@ -478,3 +478,36 @@ describe('the user\'s own exercises (#1595, #1596)', () => {
     expect(r.problems[0].candidates[0]).toEqual({ id: custom.id, name: 'Frob row' })
   })
 })
+
+describe('supersets (group) and unilateral (perSide)', () => {
+  it('sets sg on grouped exercises and target.side on perSide exercises', () => {
+    const S = profile()
+    const out = build(S, {
+      date: TODAY,
+      name: 'Superset Session',
+      exercises: [
+        { exercise: '0652', group: 'a', sets: [{ reps: 6 }, { reps: 6 }] },
+        { exercise: '0201', group: 'a', sets: [{ reps: 12, weight: 25 }] },
+        { exercise: '0334', perSide: true, sets: [{ reps: 12, weight: 7.5 }] },
+      ],
+    })
+    expect(out.problems).toBeUndefined()
+    expect(out.workout.entries[0].sg).toBe('a')
+    expect(out.workout.entries[1].sg).toBe('a')
+    expect(out.workout.entries[2].sg).toBeUndefined()
+    expect(out.workout.entries[2].target.side).toBe(true)
+  })
+
+  it('keeps deterministic ids unchanged when group and perSide are omitted, and differentiates when set', () => {
+    const S = profile()
+    const plain = build(S, {
+      date: TODAY,
+      exercises: [{ exercise: '0334', sets: [{ reps: 12, weight: 7.5 }] }],
+    })
+    const uni = build(S, {
+      date: TODAY,
+      exercises: [{ exercise: '0334', perSide: true, sets: [{ reps: 12, weight: 7.5 }] }],
+    })
+    expect(plain.workout.id).not.toBe(uni.workout.id)
+  })
+})

@@ -73,7 +73,7 @@ export const logBodyweight = {
       view: (S, out) => {
         const day = (S.bodyweight || []).find(b => b && b.d === out.d)
         return {
-          weigh_in: { date: out.d, time: out.reading.at, weight: out.reading.w, unit: out.unit, ...(out.corrected ? { corrected: true } : {}) },
+          weigh_in: { date: out.d, time: out.reading.at, weight: out.reading.w, unit: out.unit, reading_id: out.reading.id, ...(out.corrected ? { corrected: true } : {}) },
           day: { date: out.d, weight: day?.w ?? out.reading.w, daily_value: dailyModeOf(S), readings: readingsOf(day).map(r => ({ time: r.at || null, weight: r.w })) },
         }
       },

@@ -69,6 +69,10 @@ export interface LoggedExerciseInput {
   bodyPart?: string | null
   note?: string | null
   sets: LoggedSetInput[]
+  /** Superset id; adjacent exercises with the same group are one superset (Entry.sg). */
+  group?: string | number | null
+  /** Unilateral exercise; reps are the total of both sides (target.side). */
+  perSide?: boolean
 }
 
 /** A described session (buildLoggedWorkout). */
@@ -388,7 +392,7 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
       const rows = cardioRows(sets, at, own || EXI[hit.id!], speedUnit, problems)
       if (!rows) return
       const note = String(ex.note ?? '').trim().slice(0, 280)
-      entries.push({ id: hit.id!, sets: rows, target: { id: hit.id!, mode: 'cardio' }, ...(note ? { note } : {}) })
+      entries.push({ id: hit.id!, sets: rows, target: { id: hit.id!, mode: 'cardio' }, ...(ex.group ? { sg: String(ex.group) } : {}), ...(note ? { note } : {}) })
       resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode: 'cardio', ...(hit.created ? { created: true } : {}) })
       return
     }
@@ -421,9 +425,10 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     // swapActiveWorkoutExercise): the exercise's own default, so "20 each" stays 20 each.
     const cfg: { id: string; mode?: string } = mode === 'time' ? { id: hit.id!, mode: 'time' } : { id: hit.id! }
     const fixed = meanings && Object.hasOwn(meanings, hit.id!) ? meanings[hit.id!] : null
-    const target: { id: string; mode?: string; dbLoad?: string } = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id!)
+    const target: { id: string; mode?: string; dbLoad?: string; side?: boolean } = fixed === 'each' || fixed === 'total' ? { ...cfg, dbLoad: fixed } : fixed === 'as' ? cfg : withMeaning(S, cfg, hit.id!)
+    if (ex.perSide === true) target.side = true
     const note = String(ex.note ?? '').trim().slice(0, 280)
-    entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}) })
+    entries.push({ id: hit.id!, sets: rows, target, ...(ex.group ? { sg: String(ex.group) } : {}), ...(note ? { note } : {}) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
   if (problems.length) return { problems }
@@ -477,6 +482,8 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   const id = importId('mw', JSON.stringify([
     date, input!.start ?? null, dur ?? null, input!.name ?? null, input!.note ?? null, input!.unit ?? null,
     exercises.map(ex => [ex.exercise, ex.createCustom === true, ex.note ?? null,
+      // Superset group and perSide join only when given, so every other id stays unchanged.
+      ...(ex.group != null || ex.perSide === true ? [ex.group ?? null, ex.perSide === true] : []),
       ex.sets.map(s => {
         const row = [s.reps ?? null, s.seconds ?? null, s.weight ?? null, s.warmup === true, s.failure === true, s.rir ?? null, s.rpe ?? null]
         // Cardio's fields join only when there are any: every lifting description keeps the id it

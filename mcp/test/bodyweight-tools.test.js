@@ -67,6 +67,16 @@ describe('log_bodyweight (#1736)', () => {
     expect(s.puts).toHaveLength(0)
   })
 
+  test('returns reading_id and keeps the same id when correcting at the same time', async () => {
+    const { env, fetchImpl } = stub({ unit: 'kg', bodyweight: [] })
+    const a = await logBodyweight.handler({ weight: 77.9, date: '2026-12-08', time: '08:00' }, { env, fetchImpl })
+    expect(typeof a.weigh_in.reading_id).toBe('string')
+    expect(a.weigh_in.reading_id.length).toBeGreaterThan(0)
+    const b = await logBodyweight.handler({ weight: 77.7, date: '2026-12-08', time: '08:00' }, { env, fetchImpl })
+    expect(b.weigh_in.corrected).toBe(true)
+    expect(b.weigh_in.reading_id).toBe(a.weigh_in.reading_id)
+  })
+
   test('only a token with Body weight at Change directly gets it', () => {
     expect(toolAllowed('log_bodyweight', { bodyweight: 'apply' })).toBe(true)
     expect(toolAllowed('log_bodyweight', { bodyweight: 'view', workouts: 'apply', plans: 'apply' })).toBe(false)
