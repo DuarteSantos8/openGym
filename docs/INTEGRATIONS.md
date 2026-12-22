@@ -232,9 +232,10 @@ A strength session goes up as a .fit file, the same one *Export as .fit file* wr
 fills its Workout Log (exercises, sets, reps, weight, the muscle map) as it does for that file
 imported by hand (#1517). The exercises are Garmin's FIT categories (bench press, row, curl and
 so on), which Strava maps to its own. The sets share the session evenly, since the server does
-not see when each was ticked. If Strava cannot read the file, the session goes up as before, an
-activity with every exercise and set in the description. One Strava already has (the same file
-imported by hand first) is not sent again.
+not see when each was ticked. The description is the same as before: every exercise and set, the
+volume, PRs and the workout's note. If Strava cannot read the file, the session goes up as an
+activity with that description, as it always did. One Strava already has (the same file imported
+by hand first) is not sent again.
 
 An activity starts at the wall clock time of the device that finished the workout. A workout
 from an older app, which does not say its zone, starts at the server's (`TZ`, UTC when unset).

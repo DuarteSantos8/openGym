@@ -197,7 +197,8 @@ test('strength goes up as the .fit file: its sets for Strava’s Workout Log, po
   assert.equal(u.form.trainer, '1');
   assert.equal(u.form.name, 'Push');
   assert.equal(u.form.external_id, 'opengym-w2.fit');
-  assert.ok(!/60 kg × 8/.test(u.form.description), 'the sets are in the file, not the description');
+  assert.match(u.form.description, /60 kg × 8, 60 kg × 7/, 'the description keeps every set, as before');
+  assert.match(u.form.description, /Logged with openGym$/);
   assert.match(u.form.description, /PRs: barbell bench press/);
   assert.equal(String.fromCharCode(...u.bytes.slice(8, 12)), '.FIT');
   assert.equal(u.polls, 1, 'asked once more, then it named its activity');

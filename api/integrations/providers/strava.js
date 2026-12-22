@@ -86,7 +86,7 @@ function setText(s, unit) {
  * The activity for a workout (events.js workoutPayload), or null when there is nothing to send:
  * a strength-only workout with strength uploads off.
  */
-export function activityFor(w, { strength = false, sets = true } = {}) {
+export function activityFor(w, { strength = false } = {}) {
   if (!w || typeof w !== 'object') return null;
   const exercises = Array.isArray(w.exercises) ? w.exercises : [];
   const cardio = exercises.filter(e => cardioOf(e).length);
@@ -104,18 +104,14 @@ export function activityFor(w, { strength = false, sets = true } = {}) {
     : Math.round(cardioMin * 60);
   const unit = w.unit === 'lb' ? ' lb' : ' kg';
   const lines = [];
-  // Without the sets (`sets: false`): they go up in the .fit file and Strava shows them itself.
-  if (sets) {
-    for (const e of asStrength ? exercises : cardio) {
-      const done = (e.sets || []).filter(s => !s.warmup && (asStrength || isCardioSet(s)));
-      if (done.length) lines.push(`${e.name}: ${done.map(s => setText(s, unit)).join(', ')}`);
-    }
-    if (asStrength && w.totals?.volume) lines.push('', `Volume ${fmt(w.totals.volume)}${unit}, ${w.totals.sets} sets`);
+  for (const e of asStrength ? exercises : cardio) {
+    const sets = (e.sets || []).filter(s => !s.warmup && (asStrength || isCardioSet(s)));
+    if (sets.length) lines.push(`${e.name}: ${sets.map(s => setText(s, unit)).join(', ')}`);
   }
+  if (asStrength && w.totals?.volume) lines.push('', `Volume ${fmt(w.totals.volume)}${unit}, ${w.totals.sets} sets`);
   if (Array.isArray(w.records) && w.records.length) lines.push(`PRs: ${w.records.map(r => r.name).join(', ')}`);
   if (w.note) lines.push('', w.note);
   lines.push('', 'Logged with openGym');
-  while (lines[0] === '') lines.shift();
   const name = (w.name || (asStrength ? 'Strength training' : main?.name) || 'Workout').slice(0, 120);
   return {
     name,
@@ -355,7 +351,8 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
         body.append('sport_type', 'WeightTraining');
         body.append('trainer', '1');
         body.append('name', a.name);
-        body.append('description', activityFor(wk, { strength: true, sets: false })?.description || '');
+        // The same description as the activity: every exercise and set, the volume, PRs and note.
+        body.append('description', a.description || '');
         // The same workout sent twice (a retry after a lost answer) is the same upload to Strava.
         body.append('external_id', `opengym-${String(wk.id || a.start_date_local).slice(0, 80)}.fit`);
         const sent = await send(UPLOAD_URL, body);
