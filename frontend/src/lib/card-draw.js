@@ -5,12 +5,14 @@
 // on a card (the licence keeps those inside the app, NOTICE.md).
 
 import { inkIn } from './accent.js'
+import { cardSite } from './card-site.js'
 
 // 9:16 for Stories and Reels, 1:1 for a feed or a chat.
 export const FORMATS = { story: { width: 1080, height: 1920 }, square: { width: 1080, height: 1080 } }
 export const FORMAT_IDS = Object.keys(FORMATS)
 export const STYLE_IDS = ['dark', 'light']
-export const SITE = 'opengym.ch'
+// The address in the corner: this instance's, or opengym.ch (lib/card-site.js, #2087).
+export { DEFAULT_SITE as SITE } from './card-site.js'
 
 /**
  * The colours of a card, the app's own (index.css) in a fixed light or dark look, whatever the
@@ -140,11 +142,26 @@ export function drawBrand(ctx, { x, y, width, colors, family, size = 40, badge: 
   ctx.fillStyle = BRAND.green
   ctx.fillText('Gym', tx, y)
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'
-  ctx.font = `600 ${Math.round(size * 0.72)}px ${family}`
   ctx.fillStyle = colors.label2
   ctx.textAlign = 'right'
-  ctx.fillText(SITE, x + width, y)
+  // A server's address can be long (#2087): it fits in the room right of the logo, smaller down to
+  // half the size, and past that cut short with an ellipsis, never over the logo or off the card.
+  const room = x + width - (lx + lockW + (badge ? size * 0.5 : 0) + size)
+  ctx.fillText(fitLabel(ctx, cardSite(), room, size * 0.72, family), x + width, y)
   ctx.textAlign = 'left'
+}
+
+/** `text` at the largest of `px` down to half of it that fits `room`, else cut with "…"; sets ctx.font. */
+export function fitLabel(ctx, text, room, px, family) {
+  let size = Math.round(px)
+  const min = Math.round(px / 2)
+  const font = n => { ctx.font = `600 ${n}px ${family}` }
+  font(size)
+  while (size > min && ctx.measureText(text).width > room) font(--size)
+  if (ctx.measureText(text).width <= room) return text
+  let cut = text
+  while (cut.length > 1 && ctx.measureText(cut + '…').width > room) cut = cut.slice(0, -1)
+  return cut + '…'
 }
 
 /** The box the lockup's badge covers for a baseline at `y` and type `size` (as drawBrand draws
