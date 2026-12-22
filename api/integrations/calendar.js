@@ -73,6 +73,14 @@ function exerciseNames(doc) {
   };
 }
 
+// The exercises routine `id` was given for `iso` alone, or null (frontend lib/day-edit.ts dayEditOf).
+function dayEditEx(S, iso, id) {
+  const days = S?.dayEdits;
+  const day = days && typeof days === 'object' && Object.hasOwn(days, iso) ? days[iso] : null;
+  const e = day && typeof day === 'object' && Object.hasOwn(day, id) ? day[id] : null;
+  return e && Array.isArray(e.ex) ? list(e.ex).filter(x => typeof x.id === 'string' && x.id) : null;
+}
+
 /** The routine ids a day holds, in the reminder's order of precedence. */
 export function dayRoutines(S, iso, today) {
   const routines = list(S?.routines);
@@ -157,8 +165,11 @@ export function buildIcs(S, { uid = 'u', now = Date.now(), tz = S?.reminder?.tz,
       if (n >= MAX_EVENTS) break;
       const r = routines.get(id);
       if (!r) continue;
-      if (!planNames.has(r)) planNames.set(r, list(r.ex).slice(0, 40).map(e => exerciseName(e.id)));
-      const exNames = planNames.get(r);
+      // A date whose exercises were edited on their own ("Edit for this day", frontend
+      // lib/day-edit.ts): the workout that day starts with those, so the event names those.
+      const edited = dayEditEx(S, iso, id);
+      if (!edited && !planNames.has(r)) planNames.set(r, list(r.ex).slice(0, 40).map(e => exerciseName(e.id)));
+      const exNames = edited ? edited.slice(0, 40).map(e => exerciseName(e.id)) : planNames.get(r);
       const icon = r.emoji ? routineEmoji(String(r.emoji).slice(0, ICON_MAX)).slice(0, ICON_MAX) : '';
       event([
         'UID:' + icsText(`plan-${iso}-${String(id).slice(0, 60)}-${uid}@opengym`),

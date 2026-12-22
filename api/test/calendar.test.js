@@ -127,6 +127,23 @@ test('an exercise is named by the person\'s own one with its id, the first of th
   assert.equal(ev[0].DESCRIPTION, ['My press', 'Old style', catalogue, 'nobody', 'Nine'].join('\\n'));
 });
 
+test('a date whose exercises were edited on their own names those, every other date the routine\'s', () => {
+  const own = {
+    customEx: [{ id: 'p', n: 'Press' }, { id: 'q', n: 'Row' }],
+    routines: [{ id: 'a', name: 'Push', ex: [{ id: 'p' }] }], week: { 3: ['a'] },
+  };
+  const at = dayEdits => events(buildIcs({ ...own, dayEdits }, { uid: 'u1', now: NOW, tz: 'UTC' })).filter(e => e.UID.startsWith('plan-')).map(e => e.DESCRIPTION);
+  const plain = at(undefined);
+  assert.ok(plain.length > 1 && plain.every(d => d === 'Press'));
+  const days = events(buildIcs(own, { uid: 'u1', now: NOW, tz: 'UTC' })).map(e => e.UID.slice(5, 15));
+  const edited = at({ [days[1]]: { a: { ex: [{ id: 'q' }, null, { id: 'p' }], at: 1 } } });
+  assert.equal(edited[1], 'Row\\nPress');
+  assert.ok(edited.every((d, i) => i === 1 || d === 'Press'));
+  // taken out to nothing, and copies nobody can read
+  assert.equal(at({ [days[1]]: { a: { ex: [], at: 1 } } })[1], undefined);
+  for (const bad of [[], 'x', { [days[1]]: 1 }, { [days[1]]: { a: { ex: 'x' } } }]) assert.deepEqual(at(bad), plain);
+});
+
 // A calendar app fetches the feed on its own, every hour, and anyone with the address can fetch it
 // as often as the token's limit lets them; it is built in the one thread that answers every
 // request. A list walked inside a walk of another (the person's own exercises once per exercise

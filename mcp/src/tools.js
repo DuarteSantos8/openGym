@@ -832,6 +832,8 @@ function sourceOf(S, cfg, plan, field, routine) {
   // Except progression off under "start from your last session" (#217): there both the weight and
   // the reps are last time's, when there is a last time. A deload routine keeps its own numbers.
   if (!plan) return 'routine_plan'
+  // A number typed in for this one day ("Edit for this day") opens as typed, whatever was due.
+  if (plan.typed?.includes(field)) return 'routine_plan'
   // A running programme's %1RM set the weight (lib/programmes.js); its reps are the routine's.
   if (plan.kind === 'programme') {
     if (field === 'weight' && plan.prog?.pct != null && plan.weight != null) return 'programme'
@@ -891,7 +893,7 @@ export const previewSession = {
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const exercises = withCustomsIndexed(S, () => {
-      const built = buildSessionEntries(S, r)
+      const built = buildSessionEntries(S, saved, { day: iso })
       return (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf({ ...cfg, id: cfg.id })

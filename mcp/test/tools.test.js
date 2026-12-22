@@ -1216,6 +1216,23 @@ describe('preview_session', () => {
     }
   })
 
+  test('a weight typed for this date only opens as typed, not at what progression has due', () => {
+    only({ id: '0025', sets: 3, reps: 8, weight: 60 }, { prog: 'linear' })
+    S.dayEdits = { [FAKE_TODAY_ISO]: { 'r-preview': { ex: [{ id: '0025', sets: 3, reps: 8, weight: 42.5 }], at: 1 } } }
+    const had = S.workouts
+    S.workouts = [{ id: 'w1', d: '2026-07-20', start: 1, routineIds: ['r-preview'], entries: [{ id: '0025', rid: 'r-preview', target: { sets: 3, reps: 8, weight: 100, mode: 'reps' }, planned: { sets: 3, reps: 8, weight: 60 }, sets: [1, 2, 3].map(() => ({ w: 100, r: 8, done: true })) }] }]
+    try {
+      const [e] = call('preview_session').exercises
+      expect(e.opening_sets.filter(x => x.phase !== 'warmup').map(x => x.w)).toEqual([42.5, 42.5, 42.5])
+      expect(e.weight_source).toBe('routine_plan')
+      expect(call('preview_session', { routine_id: 'r-preview', date: '2026-07-30' }).exercises[0].opening_sets.at(-1).w).toBe(102.5)
+    } finally {
+      S.workouts = had
+      delete S.dayEdits
+      _seedStateForTests(S)
+    }
+  })
+
   test('triple progression previews its per-set aims and failure plan', () => {
     only({ id: '0025', sets: 3, setsMax: 5, reps: 12, repsMin: 8, weight: 50, lastToFailure: true }, { prog: 'triple' })
     const e = call('preview_session').exercises[0]
