@@ -88,6 +88,8 @@ const Learn = lazyView(() => import('./views/Learn.jsx'))
 // scripts/check-bundle-budget.mjs holds it to that.
 const CLOUD = import.meta.env.VITE_EDITION === 'cloud'
 const CloudAccount = CLOUD ? lazyView(() => import('./views/cloud/Account.jsx')) : null
+// Its legal pages, only in a build that puts them out (lib/cloud/legal.js).
+const CloudLegal = CLOUD && import.meta.env.VITE_LEGAL_EFFECTIVE ? lazyView(() => import('./views/cloud/Legal.jsx')) : null
 const Journal = lazyView(() => import('./views/Journal.jsx'))
 const ProgressPhotos = lazyView(() => import('./views/ProgressPhotos.jsx'))
 // The trainer dashboard (docs/TRAINERS.md): only for sessions that train someone or lead a gym.
@@ -466,7 +468,8 @@ function Shell() {
     </div>
   )
 
-  const view = l => (ageStopped ? <AgePage><AgeQuestion key="stopped" stopped onAnswer={stopAnswer} /></AgePage>
+  // The legal pages come before every gate: they are for reading before anything is answered.
+  const view = l => (CloudLegal && l.pathname.startsWith('/legal/') ? <CloudLegal page={l.pathname.slice(7)} /> : ageStopped ? <AgePage><AgeQuestion key="stopped" stopped onAnswer={stopAnswer} /></AgePage>
     : CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? (entrance && !owned ? <FirstRep><Login /></FirstRep> : <Login />) : ageAsk && !(l.pathname === '/workout' && S.active)
     ? <AgePage><AgeQuestion onAnswer={ageAnswer} onUnder13={() => useUI.getState().setAgeStop(true)} onBack={ageAgain ? () => setAgeAgain(false) : undefined} /></AgePage>
     : youngAccount && l.pathname !== '/settings/account' && !(l.pathname === '/workout' && S.active) ? <AgePage><YoungAccountNotice onReask={() => setAgeAgain(true)} /></AgePage> : (

@@ -46,8 +46,11 @@ In the GitHub repository, under **Settings**:
    | `STAGING_SUPABASE_URL`, `PRODUCTION_SUPABASE_URL` | `https://<project-ref>.supabase.co`, nothing after it |
    | `STAGING_SUPABASE_PUBLISHABLE_KEY`, `PRODUCTION_SUPABASE_PUBLISHABLE_KEY` | the `sb_publishable_…` key, never a secret key |
    | `STAGING_ENTITLEMENT_PUBLIC_JWK` | the public key that turns the paid plan on in staging |
+   | `STAGING_LEGAL_EFFECTIVE` | `draft`: staging shows the legal pages, marked as not in force |
 
    Leave `PRODUCTION_ENTITLEMENT_PUBLIC_JWK` unset while payments are off.
+   Leave `PRODUCTION_LEGAL_EFFECTIVE` unset until a lawyer has approved the legal pages, then set the
+   date they take effect (`2027-01-31`). See [HOSTED-LEGAL-PAGES.md](../legal/HOSTED-LEGAL-PAGES.md).
 
 ## What a run checks
 

@@ -109,6 +109,8 @@ jobs:
       SUPABASE_PUBLISHABLE_KEY: ${{ vars[format('{0}_SUPABASE_PUBLISHABLE_KEY', needs.plan.outputs.target)] }}
       # Turns the paid plan on. Leave the production one unset while payments are off.
       ENTITLEMENT_PUBLIC_JWK: ${{ vars[format('{0}_ENTITLEMENT_PUBLIC_JWK', needs.plan.outputs.target)] }}
+      # The legal pages: draft (staging only), or the date they take effect. Unset: no pages.
+      LEGAL_EFFECTIVE: ${{ vars[format('{0}_LEGAL_EFFECTIVE', needs.plan.outputs.target)] }}
     steps:
       - name: The checks, from this workflow's commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -138,6 +140,7 @@ jobs:
           export OPENGYM_EXPECTED_SUPABASE_URL="$SUPABASE_URL"
           # An empty value would still be written into the bundle.
           if [ -n "$ENTITLEMENT_PUBLIC_JWK" ]; then export VITE_ENTITLEMENT_PUBLIC_JWK="$ENTITLEMENT_PUBLIC_JWK"; fi
+          if [ -n "$LEGAL_EFFECTIVE" ]; then export VITE_LEGAL_EFFECTIVE="$LEGAL_EFFECTIVE"; fi
           if [ "$TARGET" = production ]; then export OPENGYM_CLOUD_RELEASE=production; else export APP_BUILD="$REF"; fi
           cd source/frontend
           npm ci
