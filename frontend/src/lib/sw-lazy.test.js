@@ -75,7 +75,8 @@ describe('the worker keeps the on-demand code too', () => {
 
   it('the build stamps the worker with both', () => {
     const vite = readFileSync(fileURLToPath(new URL('../../vite.config.js', import.meta.url)), 'utf8')
-    expect(vite).toMatch(/generateBundle\(_, bundle\) \{ lazy = lazyAssets\(bundle\); boot = bootAssets\(bundle\) \}/)
+    // order 'post': after Vite has removed its CSS-only chunks, or the lists name files that are not there
+    expect(vite).toMatch(/generateBundle: \{ order: 'post', handler\(_, bundle\) \{ lazy = lazyAssets\(bundle\); boot = bootAssets\(bundle\) \}/)
     expect(vite).toMatch(/stampSw\(readFileSync\(sw, 'utf8'\), \{ stamp, lazy, boot \}\)/)
     const sw = stampSw(source, { stamp: 'abc', lazy: ["./assets/it's.js"], boot: ['./assets/App-1.js'] })
     expect(sw).toContain("const CACHE = 'opengym-rt-abc'")
