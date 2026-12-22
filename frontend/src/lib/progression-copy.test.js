@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { _setLangState } from './i18n-core.ts'
 import { progressionGuidance } from './progression-copy.js'
 
 describe('policy-labelled progression guidance', () => {
@@ -6,7 +7,7 @@ describe('policy-labelled progression guidance', () => {
     const why = ['Every rep last time. {0} {1} more.', 2.5, 'kg']
 
     expect(progressionGuidance({ policy: 'linear', kind: 'up', weight: 62.5, why }))
-      .toEqual({ policyLabel: 'Linear progression', why })
+      .toEqual({ policyLabel: 'Linear progression', why: [why[0], '2.5', 'kg'] })
   })
 
   it('labels hold and deload outcomes without changing their calculated reasons', () => {
@@ -37,5 +38,15 @@ describe('policy-labelled progression guidance', () => {
     expect(progressionGuidance({ policy: 'accumulation', kind: 'hold', why: int })).toMatchObject({ named: true })
     const missed = ['Not every set made it. Same {0} reps at {1} {2} again.', 9, 65, 'kg']
     expect(progressionGuidance({ policy: 'accumulation', kind: 'hold', why: missed })).toEqual({ policyLabel: 'Accumulation / intensification', why: missed })
+  })
+
+  it('writes a fraction the way the language does, and leaves whole numbers alone', () => {
+    const plan = { policy: 'linear', kind: 'up', why: ['Clean session! Up by {0} {1}.', 2.5, 'kg', 5] }
+    expect(progressionGuidance(plan).why).toEqual(['Clean session! Up by {0} {1}.', '2.5', 'kg', 5])
+    _setLangState('es', {}, null, null)
+    try { expect(progressionGuidance(plan).why).toEqual(['Clean session! Up by {0} {1}.', '2,5', 'kg', 5]) }
+    finally { _setLangState('en', {}, null, null) }
+    // the plan itself keeps its number
+    expect(plan.why[1]).toBe(2.5)
   })
 })
