@@ -50,6 +50,17 @@ describe('a logged set\'s rating shows when you step back to it (#1603)', () => 
   })
 })
 
+describe('Apple Watch: the exercise-done panel (#1639)', () => {
+  const panel = between(code('../../ios/App/Watch/SetPage.swift'), 'struct ExerciseDonePanel', '\nstruct ')
+  it('says so in the body size, white, and centres Overview between the arrows', () => {
+    expect(panel).toMatch(/"All sets done"\)\)\s*\.font\(\.system\(\.body[^\n]*\n\s*\.foregroundStyle\(dimmed \? Theme\.label2 : Color\.white\)/)
+    expect(panel).toMatch(/Text\("Overview"\)[^\n]*\n\s*\.buttonStyle\(RowButtonStyle\(alignment: \.center\)\)/)
+  })
+  it('a list\'s rows keep their leading edge', () => {
+    expect(code('../../ios/App/Watch/Theme.swift')).toMatch(/var alignment: Alignment = \.leading/)
+  })
+})
+
 describe('no RIR question after a timed set (#1582)', () => {
   it('Apple Watch and Wear OS: one rule, on the rest, the done panel and the set being fixed', () => {
     expect(code(CORE + 'RestMath.swift')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)

@@ -133,6 +133,8 @@ struct PressStyle: ButtonStyle {
 /// A quieter choice: a grey row, like a row in the app's grouped lists.
 struct RowButtonStyle: ButtonStyle {
     var tint: Color = .white
+    /// `.center` for a button between two others; a row of a list reads from its leading edge.
+    var alignment: Alignment = .leading
     @Environment(\.isLuminanceReduced) private var dimmed
     @Environment(\.isEnabled) private var enabled
 
@@ -141,7 +143,7 @@ struct RowButtonStyle: ButtonStyle {
             .font(.system(.body, design: .rounded))
             .foregroundStyle(tint.opacity(dimmed ? 0.7 : 1))
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: Theme.tap, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: Theme.tap, alignment: alignment)
             .glass(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous),
                    fill: dimmed ? Color.clear : (configuration.isPressed ? Theme.surface2 : Theme.surface), dimmed: dimmed)
             .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))
