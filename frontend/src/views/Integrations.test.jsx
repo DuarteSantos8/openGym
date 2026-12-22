@@ -283,4 +283,39 @@ describe('the Settings search', () => {
     await act(async () => { sheetHost.querySelector('[aria-label="Strength workouts too"]').click() })
     expect(mocks.calls.find(c => c[0] === '/api/integrations/update')[1]).toEqual({ id: 'c_s', strength: true })
   })
+
+  it('Intervals.icu: the key is tried at once, a refused one is not kept, then the sheet switches the fallback', async () => {
+    mocks.user = { id: 'u1' }
+    mocks.config = { integrations: { providers: ['intervals'] } }
+    mocks.answers['/api/integrations'] = { providers: [{ id: 'intervals', kind: 'apikey', max: 1 }], connections: [] }
+    const icu = { id: 'c_i', provider: 'intervals', label: 'Intervals.icu', info: { athleteId: '0', fallback: 'on', rename: 'on' }, events: ['workout.finished', 'workout.updated'], status: 'connected', paused: false }
+    mocks.answers['/api/integrations/connect'] = { connection: icu }
+    mocks.answers['/api/integrations/test'] = { ok: false, msg: 'Intervals.icu refused the API key. Add the connection again with a new key.', connection: icu }
+    closeSheet.mockClear()
+    await mount()
+    expect(pill('intervals')).toBe('Off')
+    act(() => action('intervals').click())
+    await showSheet()
+    expect(sheetHost.textContent).toContain('Paste your API key from intervals.icu, under Settings, Developer Settings.')
+    type(sheetHost.querySelector('#intg-icu-key'), 'wrongkey1234567890')
+    await act(async () => { sheetBtn('Connect').click() })
+    await act(async () => { await Promise.resolve() })
+    expect(sheetHost.querySelector('[role="alert"]').textContent).toBe('Intervals.icu refused the API key. Add the connection again with a new key.')
+    expect(mocks.calls.find(c => c[0] === '/api/integrations/connect')[1]).toEqual({ provider: 'intervals', apiKey: 'wrongkey1234567890', athleteId: '' })
+    expect(mocks.calls.find(c => c[0] === '/api/integrations/disconnect')[1]).toEqual({ id: 'c_i' })
+    expect(closeSheet).not.toHaveBeenCalled()
+
+    mocks.answers['/api/integrations/test'] = { ok: true, connection: icu }
+    mocks.answers['/api/integrations/update'] = b => ({ connection: { ...icu, info: { ...icu.info, fallback: b.fallback ? 'on' : 'off' } } })
+    const before = mocks.sheets.length
+    await act(async () => { sheetBtn('Connect').click() })
+    await act(async () => { await Promise.resolve() })
+    expect(mocks.toast).toHaveBeenCalledWith('Intervals.icu is listening')
+    expect(closeSheet).toHaveBeenCalled()
+    expect(mocks.sheets.length).toBe(before + 1)
+    await showSheet()
+    expect(sheetHost.textContent).toContain('Sets go onto the watch recording of the session.')
+    await act(async () => { sheetHost.querySelector('[aria-label="An activity of its own without a recording"]').click() })
+    expect(mocks.calls.find(c => c[0] === '/api/integrations/update')[1]).toEqual({ id: 'c_i', fallback: false })
+  })
 })

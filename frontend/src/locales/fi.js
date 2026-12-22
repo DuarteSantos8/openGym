@@ -6079,4 +6079,18 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Sarjasi, painosi ja lihaksesi menevät vastaavaan Intervals.icu-aktiviteettiin.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Jokainen liike ja sarja kellosi tallenteeseen, kuten Hevy-treenissä.",
+  "Edits you make later are sent again.": "Myöhemmin tekemäsi muutokset lähetetään uudelleen.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Lataukset Intervals.icuun tulevat omalta openGym-palvelimeltasi, joten tarvitset sellaisen. Yhdistä tämä laite siihen kohdassa Tili.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu on pois päältä tällä palvelimella. Lisää intervals sen .env-tiedoston INTEGRATIONS-kohtaan ja käynnistä se uudelleen.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Liitä intervals.icun API-avaimesi kohdasta Settings, Developer Settings.",
+  "Athlete ID (optional)": "Urheilijan tunnus (valinnainen)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Sarjat menevät kellon tallenteeseen treenistä. Jos sellaista ei ilmesty 12 tunnin sisällä, openGym luo oman aktiviteetin.",
+  "An activity of its own without a recording": "Oma aktiviteetti ilman tallennetta",
+  "Disconnect Intervals.icu?": "Katkaistaanko Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Palvelimesi unohtaa API-avaimen eikä lähetä enää mitään. Intervals.icussa oleva säilyy.",
+  "Intervals.icu disconnected": "Intervals.icu katkaistu",
+  "Intervals.icu is listening": "Intervals.icu kuuntelee",
 }

@@ -6192,4 +6192,18 @@ export default {
   "Hold each rep (s)": "Jede Wdh. halten (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Jede Wiederholung: in Position, {0} s halten, zurück in die Ruhe. Im Training zählt eine Anleitung für dich mit.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Für Reha und kontrollierte Übungen: bei jeder Wiederholung in der Position bleiben. 0 ist aus.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Deine Sätze, Gewichte und Muskeln landen auf der passenden Intervals.icu-Aktivität.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Jede Übung und jeder Satz auf deiner Uhr-Aufzeichnung, wie bei einer Hevy-Einheit.",
+  "Edits you make later are sent again.": "Spätere Änderungen werden erneut gesendet.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Uploads zu Intervals.icu kommen von deinem eigenen openGym-Server, also brauchen sie einen. Verbinde dieses Gerät unter Konto damit.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu ist auf diesem Server aus. Füge intervals zu INTEGRATIONS in seiner .env hinzu und starte ihn neu.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Füge deinen API-Schlüssel von intervals.icu ein, zu finden unter Settings, Developer Settings.",
+  "Athlete ID (optional)": "Athleten-ID (optional)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Die Sätze kommen auf die Uhr-Aufzeichnung der Einheit. Taucht innerhalb von 12 Stunden keine auf, legt openGym eine eigene Aktivität an.",
+  "An activity of its own without a recording": "Eigene Aktivität ohne Aufzeichnung",
+  "Disconnect Intervals.icu?": "Intervals.icu trennen?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Dein Server vergisst den API-Schlüssel und sendet nichts mehr. Was auf Intervals.icu ist, bleibt.",
+  "Intervals.icu disconnected": "Intervals.icu getrennt",
+  "Intervals.icu is listening": "Intervals.icu hört zu",
 }

@@ -14,6 +14,7 @@ you switch it on.
 | **WebDAV backup** | everywhere | A copy of your data every day in your own Nextcloud or WebDAV folder, and restore on a new phone ([details](WEBDAV_BACKUP.md)). |
 | **Calendar feed** | needs your own server | Your planned sessions (and finished workouts) in Apple, Google or Outlook calendar ([details](CALENDAR.md)). |
 | **Strava** | needs your own server, with a Strava app of its own | Finished cardio workouts, and strength ones if you like, go up to Strava (below). |
+| **Intervals.icu** | needs your own server | Every exercise and set goes onto your watch recording on Intervals.icu, with the muscles it works, like a Hevy session (below). |
 | **Webhooks** | needs your own server | A signed message to Home Assistant, n8n, ntfy, Node-RED and friends when you finish a workout, set a record or weigh in. |
 | **AI Coach** | phone app, or a server with the Coach on | A link to the Coach's own setup ([AI coach](AI_COACH.md)). |
 | **MCP server** | needs your own server | A link to setting up the MCP server ([mcp/README.md](../mcp/README.md)). |
@@ -136,7 +137,8 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
     "bodyweight": 80.4,
     "totals": { "exercises": 5, "sets": 17, "reps": 140, "volume": 8420 },
     "exercises": [
-      { "id": "0025", "name": "barbell bench press", "sets": [
+      { "id": "0025", "name": "barbell bench press",
+        "bodyPart": "chest", "target": "pectorals", "equipment": "barbell", "sets": [
         { "weight": 40, "reps": 10, "warmup": true },
         { "weight": 80, "reps": 6, "rir": 2 }
       ] }
@@ -148,8 +150,11 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
 ```
 
 Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a timed set),
-`minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`, or `sides` with
-`left` and `right` for per-side sets. `totals` counts work sets only. Weights are in `unit`.
+`minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`,
+`failure: true`, `drop: true` (a drop set), or `sides` with `left` and `right` for per-side sets. An exercise
+carries `bodyPart`, `target` and `equipment` in the catalogue's words (your own for a custom exercise), when
+it has them, `superset` (the group it shares with the exercises next to it) and `assisted: true` for an
+assisted lift, where the weight helps you. `totals` counts work sets only. Weights are in `unit`.
 `timeZone` is the zone of the device that finished the workout, when it said (apps from 1.4.7).
 Exercise names are the catalogue's English names, or your own for custom exercises. At most 60
 exercises with 50 sets each; `note` is cut at 500 characters.
@@ -263,6 +268,68 @@ on the app page). For a family server, ask Strava to raise it. openGym asks for 
 `activity:write` scope only, never reads activities, and has no webhook subscription (an app gets
 one, and yours may already use it).
 
+## Intervals.icu
+
+Your watch records the session, openGym knows what you lifted: this puts the two together on
+Intervals.icu, the way its own Hevy connection does. Every exercise, set, rep and weight goes onto
+the watch's recording of the workout, so the activity keeps its heart rate, its training load and
+its pairing with the planned workout on your calendar, and Intervals.icu shows the sets with the
+muscle map and the total lifted. A coach who follows you there sees the same.
+
+1. Record the workout on your watch as a strength session: the openGym watch app does (it saves
+   it to Apple Health or Health Connect), and so does the watch's own workout app. Whatever brings
+   your workouts into Intervals.icu today (Intervals.icu Companion, Garmin Connect, a Health
+   Connect sync) brings this one in too, with its heart rate.
+2. Finish the workout in openGym. Your server looks for the recording: a *Weight Training* or
+   *Workout* activity that started within 10 minutes of it, or covers most of it. Another logging
+   app's own copy of the session (Hevy's) does not count: the watch's upload can come hours later.
+3. Found: the sets go onto it. A watch's generic name ("Strength Training") becomes the workout's
+   name; a name you gave it yourself stays. An activity that already has sets from another app
+   (Hevy) is left alone.
+4. Not there yet: your server looks again every 2 minutes for the first half hour, then every
+   10 minutes for up to 12 hours (the phone may not have synced, the uploader may not have run).
+   After that it adds an activity of its own with the sets, unless you switched that off. If the
+   recording turns up later after all, the sets move onto it and openGym deletes its own activity,
+   so the session is there once.
+
+Edit a workout afterwards (a set fixed, an exercise added) and the sets are sent again:
+Intervals.icu replaces the whole list, so the activity shows the workout as it is now. Only
+workouts finished after connecting and in the last seven days are sent.
+
+How openGym's exercises come out there:
+
+- The exercise's body part and muscles become Intervals.icu's category and muscles (the catalogue's
+  *upper legs* and *quads* become *legs* and *quads*), so the muscle map fills in.
+- Warm-up, failure and drop sets keep their kind, and RPE comes along (from RIR as 10 minus RIR).
+- Weights are sent in kilograms whatever your unit; Intervals.icu shows them in yours. Body-weight
+  and weighted exercises, assisted ones (where the weight helps you), timed holds and cardio get
+  the measure that fits.
+- Per-side sets are sent once, marked per side, with the left side's reps and the heavier weight.
+- Supersets stay grouped.
+
+Setting it up:
+
+- On intervals.icu, Settings → **Developer Settings**: copy the API key.
+- In openGym, Settings → Integrations → Intervals.icu → **Connect**, and paste it. The athlete ID
+  can stay empty (it means you); a coach connecting an athlete's account puts that athlete's ID,
+  like `i123456`, there.
+- The key is sealed on your server and only ever sent to intervals.icu. **Disconnect** forgets it;
+  to cut it off everywhere, make a new key on intervals.icu.
+- If Intervals.icu stops taking the key, the card says *Needs attention*: connect again with a new
+  one.
+
+openGym writes only to the activity of the workout (and to its own activity when there was no
+recording), and never touches your calendar, your planned workouts or other activities.
+
+### Turning Intervals.icu on (self-hosters)
+
+Everyone brings their own API key, so there is nothing to register. Add `intervals` to
+`INTEGRATIONS` and restart the api container:
+
+```
+INTEGRATIONS=webhook,intervals
+```
+
 ## For self-hosters
 
 Integrations are **off by default**. With nothing set, the server answers exactly as before, the
@@ -273,7 +340,7 @@ written to disk. Switch providers on in `.env`:
 INTEGRATIONS=webhook
 ```
 
-Comma-separated: `webhook`, `strava` (see Strava above). Restart the api
+Comma-separated: `webhook`, `strava`, `intervals` (see Strava and Intervals.icu above). Restart the api
 container after changing it.
 
 ### Webhooks to your home network (`INTEGRATIONS_ALLOW_LAN`)

@@ -168,6 +168,11 @@ export default function IntegrationsPage({ android = false, ios = false }) {
         if (action === 'open') return infoSheet(card, t('Strava is off on this server. Register a Strava API app, then add strava to INTEGRATIONS and its STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET to the .env, and restart.'), INTEGRATIONS_DOCS + '#strava')
         if (action === 'connect') return startStrava(card)
         return stravaSheet((server.data?.connections || []).find(c => c.provider === 'strava'), webhookCtx)
+      case 'intervals':
+        if (status === 'server') return infoSheet(card, t('Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.'))
+        if (action === 'open') return infoSheet(card, t('Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.'), INTEGRATIONS_DOCS + '#intervalsicu')
+        if (action === 'connect') return sheet(close => <AddIntervals close={close} {...webhookCtx} />)
+        return intervalsSheet((server.data?.connections || []).find(c => c.provider === 'intervals'), webhookCtx)
       case 'webdav': return webdavSheet()
       case 'calendar':
         if (status === 'server') return infoSheet(card, t('The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.'))
@@ -187,6 +192,7 @@ export default function IntegrationsPage({ android = false, ios = false }) {
     if (card.state.status === 'device' || card.state.status === 'server' || card.state.action === 'open' && card.id === 'webhook') return act(card)
     if (card.id === 'webhook') return card.state.action === 'connect' ? detailSheet(card, { act: () => act(card) }) : webhookListSheet(webhookCtx)
     if (card.id === 'strava' && card.state.action === 'manage') return act(card)
+    if (card.id === 'intervals' && card.state.action === 'manage') return act(card)
     if (card.id === 'webdav' && card.state.action === 'manage') return webdavSheet()
     if (card.id === 'calendar' && card.state.action === 'manage') return calendarSheet(setCalendarState)
     if (card.id === 'opennutrition' && card.state.action === 'manage') return nutritionSheet()
@@ -552,6 +558,109 @@ function StravaDetail({ close, conn: initial, server, toast }) {
     <div className="sect-b intg-acts">
       <ActRow icon="bolt" label={t('Check the connection')} disabled={busy} onClick={() => call('/api/integrations/test', {}, r => toast?.(r?.ok ? t('Strava is listening') : t('Test failed: {0}', r?.msg || '')))} />
       {trouble && <ActRow icon="reset" label={t('Reconnect')} disabled={busy} onClick={() => startStrava({ icon: 'figureRun', name: 'Strava', state: {} })} />}
+    </div>
+    <DangerRow label={t('Disconnect')} disabled={busy} onClick={disconnect} />
+  </>
+}
+
+/* ---------------- Intervals.icu ---------------- */
+
+const INTERVALS_KEYS = 'https://intervals.icu/settings'
+
+// The person's own API key, from intervals.icu (Settings, Developer Settings). Nothing is sent
+// until a workout is finished; Check the connection on the next sheet tries the key at once.
+function AddIntervals({ close, server, toast }) {
+  const [key, setKey] = useState('')
+  const [athlete, setAthlete] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState(null)
+  const keyRef = useRef(null)
+  const add = async () => {
+    if (!key.trim()) { keyRef.current?.focus(); return }
+    setBusy(true); setProblem(null)
+    try {
+      const r = await api('/api/integrations/connect', { method: 'POST', body: JSON.stringify({ provider: 'intervals', apiKey: key.trim(), athleteId: athlete.trim() }) })
+      const id = r?.connection?.id
+      // The key is tried on Intervals.icu at once, so a wrong one is found here, not after a workout.
+      const check = id ? await api('/api/integrations/test', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => null) : null
+      if (id && !check?.ok) {
+        await api('/api/integrations/disconnect', { method: 'POST', body: JSON.stringify({ id }) }).catch(() => {})
+        await server.load()
+        setProblem(check?.msg || t('Something went wrong'))
+        keyRef.current?.focus()
+        setBusy(false)
+        return
+      }
+      await server.load()
+      close()
+      toast?.(t('Intervals.icu is listening'))
+      if (check?.connection || r?.connection) intervalsSheet(check?.connection || r.connection, { server, toast })
+    } catch (e) {
+      setProblem(errText(e, t('Something went wrong')))
+      keyRef.current?.focus()
+    }
+    setBusy(false)
+  }
+  return <>
+    <SheetHead icon="chartLine" title="Intervals.icu" />
+    <p className="intg-lead">{t('Paste your API key from intervals.icu, under Settings, Developer Settings.')}</p>
+    <div className="intg-field">
+      <label className="intg-label" htmlFor="intg-icu-key">{t('API key')}</label>
+      <TextField ref={keyRef} id="intg-icu-key" name="intervals-key" value={key} onChange={e => { setKey(e.target.value); setProblem(null) }} type="password" autoComplete="off" autoCapitalize="off" spellCheck={false}
+        aria-label={t('API key')} aria-invalid={problem ? true : undefined} aria-describedby={problem ? 'intg-icu-problem' : undefined} maxLength={100} />
+      {problem && <div className="intg-problem" id="intg-icu-problem" role="alert">{problem}</div>}
+    </div>
+    <div className="intg-field">
+      <label className="intg-label" htmlFor="intg-icu-athlete">{t('Athlete ID (optional)')}</label>
+      <TextField id="intg-icu-athlete" name="intervals-athlete" placeholder="i123456" value={athlete} onChange={e => setAthlete(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={14} aria-label={t('Athlete ID (optional)')} />
+    </div>
+    <div className="intg-btns">
+      <Button variant="primary" disabled={busy} onClick={add}>{busy ? t('Adding…') : t('Connect')}</Button>
+      <Button variant="plain" onClick={() => window.open(INTERVALS_KEYS, '_blank', 'noopener')}>{t('How to set it up')}</Button>
+    </div>
+  </>
+}
+
+function intervalsSheet(conn, ctx) {
+  if (!conn) return
+  sheet(close => <IntervalsDetail close={close} conn={conn} {...ctx} />)
+}
+
+function IntervalsDetail({ close, conn: initial, server, toast }) {
+  const [c, setC] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const call = async (path, body, after) => {
+    setBusy(true)
+    try {
+      const r = await api(path, { method: 'POST', body: JSON.stringify({ id: c.id, ...body }) })
+      if (r?.connection) setC(r.connection)
+      after?.(r)
+      server.load()
+    } catch (e) { toast?.(errText(e, t('Something went wrong'))) }
+    setBusy(false)
+  }
+  const disconnect = () => confirmSheet({
+    title: t('Disconnect Intervals.icu?'),
+    message: t('Your server forgets the API key and stops sending. What is on Intervals.icu stays.'),
+    confirmText: t('Disconnect'), danger: true,
+    onConfirm: () => call('/api/integrations/disconnect', {}, () => { close(); toast?.(t('Intervals.icu disconnected')) }),
+  })
+  return <>
+    <SheetHead icon="chartLine" title="Intervals.icu" status={statusOf(c)} />
+    <p className="intg-lead" translate="no">{c.label}</p>
+    <Section footer={t('Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.')}>
+      <Row icon="plusCircle" iconTint="var(--red)" title={t('An activity of its own without a recording')}>
+        <Switch aria-label={t('An activity of its own without a recording')} checked={c.info?.fallback !== 'off'} disabled={busy} onChange={v => call('/api/integrations/update', { fallback: v })} />
+      </Row>
+      <Row icon="play" iconTint="var(--green)" title={t('Uploading')} subtitle={c.paused ? t('Paused. Nothing is sent until you switch it back on.') : null}>
+        <Switch aria-label={t('Uploading')} checked={!c.paused} disabled={busy} onChange={v => call('/api/integrations/update', { paused: !v })} />
+      </Row>
+      <Row icon="clock" iconTint="var(--blue)" title={t('Last upload')} value={c.lastOk ? fmtAgo(c.lastOk) : t('Not yet')} />
+      {c.lastError && <Row icon="warning" iconTint={c.status === 'attention' ? 'var(--orange)' : 'var(--grey)'} title={<span className="intg-line">{c.lastError.msg}</span>}
+        subtitle={c.lastError.at ? fmtAgo(c.lastError.at) : null} />}
+    </Section>
+    <div className="sect-b intg-acts">
+      <ActRow icon="bolt" label={t('Check the connection')} disabled={busy} onClick={() => call('/api/integrations/test', {}, r => toast?.(r?.ok ? t('Intervals.icu is listening') : t('Test failed: {0}', r?.msg || '')))} />
     </div>
     <DangerRow label={t('Disconnect')} disabled={busy} onClick={disconnect} />
   </>

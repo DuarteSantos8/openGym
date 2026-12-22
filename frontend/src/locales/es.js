@@ -6172,4 +6172,18 @@ export default {
   "Hold each rep (s)": "Mantener cada repetición (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetición: a la posición, mantén {0} s, vuelve al reposo. En el entrenamiento, una guía lo cuenta por ti.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para rehabilitación y trabajo controlado: quédate en la posición en cada repetición. 0 es desactivado.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Tus series, pesos y músculos van a la actividad de Intervals.icu que corresponde.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Cada ejercicio y cada serie en la grabación de tu reloj, como una sesión de Hevy.",
+  "Edits you make later are sent again.": "Los cambios que hagas después se vuelven a enviar.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Las subidas a Intervals.icu salen de tu propio servidor openGym, así que necesitan uno. Conecta este dispositivo a él en Cuenta.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu está desactivado en este servidor. Añade intervals a INTEGRATIONS en su .env y reinícialo.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Pega tu clave API de intervals.icu, en Settings, Developer Settings.",
+  "Athlete ID (optional)": "ID de atleta (opcional)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Las series van a la grabación de la sesión de tu reloj. Si no aparece ninguna en 12 horas, openGym crea una actividad propia.",
+  "An activity of its own without a recording": "Una actividad propia sin grabación",
+  "Disconnect Intervals.icu?": "¿Desconectar Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Tu servidor olvida la clave API y deja de enviar. Lo que está en Intervals.icu se queda.",
+  "Intervals.icu disconnected": "Intervals.icu desconectado",
+  "Intervals.icu is listening": "Intervals.icu está escuchando",
 }
