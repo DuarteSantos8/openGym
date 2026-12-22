@@ -4603,6 +4603,9 @@ export const PT_BR_OVERRIDES = {
   "Locker number": "Número do armário",
   "Stays on this device and clears itself tomorrow.": "Fica neste aparelho e some sozinho amanhã.",
   "Add to another routine": "Adicionar a outra rotina",
+  "Weight and body fat": "Peso e gordura corporal",
+  "Dots": "Pontos",
+  "Names": "Nomes",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

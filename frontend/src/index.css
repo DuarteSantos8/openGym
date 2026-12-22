@@ -1750,6 +1750,15 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .pcmp-slider{flex:none;border-radius:16px}
 .pcmp-slider .pp-img{object-fit:cover}
 .pcmp-slider .pp-pill{bottom:12px;font-size:var(--fs-caption)}
+.pcmp-cell .pp-pill,.pcmp-slider .pp-pill{max-width:calc(100% - 16px)}
+.pcmp-slider .pp-pill{max-width:calc(50% - 16px)}
+/* The day's weight and body fat (#2015): lines under the date in the comparison, and one line under a
+   photo seen on its own, off the picture. The button in the bar hides them. */
+.pp-pill-more{border-radius:10px;padding:4px 8px}
+.pp-pill-more,.pp-stat{white-space:normal;overflow-wrap:anywhere}
+.pp-stat{display:block;font-weight:500;opacity:.9}
+.pp-stats{flex:none;padding:10px 16px 12px;text-align:center;font-size:var(--fs-subhead);font-variant-numeric:tabular-nums;color:#fff}
+.mviewer .pp-stats-btn.on{background:#fff;color:#000}
 .pcmp-slider:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .pcmp-foot{flex:none;padding:8px 16px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .pcmp-foot .seg{width:min(100%,320px)}
@@ -3246,6 +3255,14 @@ button.wk-rnote{cursor:pointer}
    mark, a frozen week washed in the freeze's colour, one line on the tapped week. The marks are
    shapes as well as colours (flame, freeze, ring, dashed ring), so they read without colour. */
 .cal-grid.with-wk{grid-template-columns:repeat(7,1fr) 26px}
+.cal-style{width:min(100%,220px);margin:10px auto 0}
+/* The workouts by name (#1713): taller cells, the number on top, the name under it in up to two lines
+   that components/CalendarNames.jsx has measured to fit; the clip is only for a font that lies. */
+.cal-grid.names{gap:3px;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-grid.names.with-wk{grid-template-columns:repeat(7,minmax(0,1fr)) 22px}
+.cal-grid.names .cal-d{aspect-ratio:auto;min-height:54px;min-width:0;padding:5px 1px 4px;gap:1px;justify-content:flex-start;font-size:var(--fs-footnote);overflow:hidden}
+.cal-grid.names .cal-d i{margin-top:3px;flex:none}
+.cal-n{display:block;max-width:100%;overflow:hidden;white-space:nowrap;font-size:var(--fs-caption2);font-weight:500;line-height:1.2;color:var(--label)}
 .cal-wk{grid-column:8;align-self:stretch;display:grid;place-items:center;min-height:24px;padding:0;border:0;border-radius:9px;background:none;color:inherit;font-size:var(--fs-subhead);cursor:pointer;touch-action:manipulation;transition:background var(--fast)}
 button.cal-wk:active{background:var(--press-fill)}
 .cal-wk.sel{background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--label-3)}
