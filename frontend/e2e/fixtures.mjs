@@ -25,15 +25,21 @@ export const test = base.extend({
     await use()
   }, { auto: true }],
   // Test-only navigation diagnostic (e2e/nav-diag.mjs): a bounded, text-only
-  // event ring buffer in the page, attached only when the test fails or times
-  // out. It never alters pass/fail: it only observes.
+  // event ring buffer in the page, written next to error-context.md only when
+  // the test fails or times out, including timelines of pages the test closed
+  // itself (cloud journeys close their second device in `finally`). It never
+  // alters pass/fail: it only observes.
   navDiag: [async ({ page, browser }, use, testInfo) => {
-    if (process.env.E2E_NAV_DIAG === '0') { await use(); return }
+    if (process.env.E2E_NAV_DIAG === '0') {
+      const noop = { collect: async () => ['(nav-diag: disabled)'], attachDirectly: async () => {}, restore: () => {}, contexts: [], snapshots: [] }
+      await use(noop)
+      return
+    }
     const diag = startNavDiag(browser)
     await diag.attachDirectly(page.context())
-    await use()
+    await use(diag)
     diag.restore()
-    if (testInfo.status === 'failed' || testInfo.status === 'timedOut') await dumpNavDiag(testInfo, page, diag.contexts)
+    if (testInfo.status === 'failed' || testInfo.status === 'timedOut') await dumpNavDiag(testInfo, page, diag)
   }, { auto: true }],
   guard: [async ({ page }, use) => {
     const external = [], thrown = []
