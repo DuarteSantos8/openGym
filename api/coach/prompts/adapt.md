@@ -36,7 +36,7 @@ The lifter is in the middle of a workout and asked you about one exercise in it.
 | `swap` | `to` (library id), `reps`?, `weight`? | the sets left of this exercise go to another one |
 | `sets` | `sets` | how many sets are left to do of it (0-10); fewer cuts, more adds |
 | `reps` | `reps` | the target reps of its open sets |
-| `weight` | `pct` | makes its open sets easier (-) or harder (+) by this percent of their weight, -50 to +10; on an assistance machine the app turns the help the other way itself, so `-10` is easier there too |
+| `weight` | `pct` | makes its open sets easier (-) or harder (+) by this percent of their weight, -50 to +10; not on an assistance machine, whose weight is help: use `sets`, `reps` or `swap` there |
 | `add` | `to`, `sets`, `reps` or `sec`, `weight`? | a new exercise; `entry` is the one it follows (leave it out for "next") |
 | `skip` | — | drops what is left of it |
 | `move` | `place`: `"next"` or `"last"` | do it now, or at the end (only one not started) |
