@@ -53,6 +53,41 @@ export function routineOnDay<R extends Routine>(S: DayEditBag | null | undefined
   return e ? { ...r, ex: e.ex } : r
 }
 
+/** Several routines of one date, each as it starts that day. */
+export const routinesOnDay = <R extends Routine>(S: DayEditBag | null | undefined, routines: R[], iso: ISODate | null | undefined): R[] =>
+  routines.map(r => routineOnDay(S, r, iso))
+
+/** Every slot of every readable day edit: what the media prefetch and the library's sweeps look at. */
+export function dayEditSlots(S: DayEditBag | null | undefined): RoutineSlot[] {
+  if (!isMap(S?.dayEdits)) return []
+  return Object.keys(S!.dayEdits!).flatMap(iso => dayEditedIds(S, iso).flatMap(rid => dayEditOf(S, iso, rid)!.ex))
+}
+
+/**
+ * `S.dayEdits` with every edit's exercises run through `fn`: what a change of all routines at once
+ * (an exercise deleted or merged, the step of every exercise) does to the dates edited on their
+ * own. `fn` gets the slots and returns the new ones, or the same list for "nothing to do". Only a
+ * date something changed on gets a new object, so only that one is stamped for the sync. Returns
+ * the same value when nothing changed at all.
+ */
+export function mapDayEdits<T extends DayEditBag['dayEdits']>(dayEdits: T, fn: (ex: RoutineSlot[]) => RoutineSlot[]): T {
+  if (!isMap(dayEdits)) return dayEdits
+  let touched = false
+  const out: Record<string, unknown> = {}
+  for (const [iso, day] of Object.entries(dayEdits)) {
+    out[iso] = day
+    if (!isMap(day)) continue
+    for (const [rid, e] of Object.entries(day)) {
+      if (!isMap(e) || !Array.isArray(e.ex)) continue
+      const ex = fn(e.ex as RoutineSlot[])
+      if (ex === e.ex) continue
+      out[iso] = { ...(out[iso] as Record<string, unknown>), [rid]: { ...e, ex } }
+      touched = true
+    }
+  }
+  return touched ? out as T : dayEdits
+}
+
 /** Drops every date older than KEEP_DAYS before `today`, and empty dates. Mutates `s`. */
 export function pruneDayEdits(s: DayEditBag, today: ISODate): void {
   if (!isMap(s.dayEdits)) { if ('dayEdits' in s) delete s.dayEdits; return }

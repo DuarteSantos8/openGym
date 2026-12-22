@@ -28,6 +28,7 @@ import { MB, BG_UPLOAD_METERED_MAX_MB, LOCAL_CACHE_MAX_MB, LOCAL_GC_GRACE_MS, li
 import { MOBILE, nativeLoad } from './mobile.js'
 import { registerMediaRunner, publishMediaStatus, pendingRefCount, loadPending } from './media-owed.js'
 import { t } from './i18n-core.ts'
+import { dayEditSlots } from './day-edit.ts'
 
 const MIN = 60000
 const DEDUPE_MS = 10 * MIN
@@ -399,6 +400,8 @@ export function createMediaSync(deps = {}) {
       const S = store.getState().S
       const ids = new Set()
       ;(S?.routines || []).forEach(r => (r?.ex || []).forEach(e => { if (e?.id) ids.add(e.id) }))
+      // An exercise put in for one date only is planned too.
+      dayEditSlots(S).forEach(e => ids.add(e.id))
       ;(S?.active?.entries || []).forEach(en => { if (en?.id) ids.add(en.id) })
       const used = {
         customEx: (S?.customEx || []).filter(c => c && ids.has(c.id)),
@@ -427,7 +430,7 @@ export function createMediaSync(deps = {}) {
     const schedule = () => { clearTimeout(timer); timer = setTimeout(runPrefetch, delay) }
     let seen = store.getState().S
     const unsub = store.subscribe(s => {
-      if (s.S?.routines === seen?.routines && s.S?.active === seen?.active && s.S?.customEx === seen?.customEx && s.S?.exMedia === seen?.exMedia && s.S?.workouts === seen?.workouts) return
+      if (s.S?.routines === seen?.routines && s.S?.dayEdits === seen?.dayEdits && s.S?.active === seen?.active && s.S?.customEx === seen?.customEx && s.S?.exMedia === seen?.exMedia && s.S?.workouts === seen?.workouts) return
       seen = s.S
       schedule()
     })

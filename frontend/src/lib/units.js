@@ -2,6 +2,7 @@
 // (60 kg became "60 lb", issue #22); this walks every stored weight once. Rounded to what a gym
 // can load: lb to the nearest 0.5, kg to the nearest 0.25 — enough that a value converted there
 // and back lands where it started for any plate-loadable number.
+import { mapDayEdits } from './day-edit.ts'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
@@ -107,6 +108,8 @@ export const mapEntryWeights = (e, c, prev, cInc = c, units = null) => {
     ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc, units) } : {}),
     // The plan the entry was built from (lib/session-start.js) carries the routine's weight too.
     ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc, units) } : {}),
+    // And the day's own, when the routine was edited for that date only (lib/day-entry.ts).
+    ...(e.dayEdit?.plan ? { dayEdit: { ...e.dayEdit, plan: mapTargetWeights(e.dayEdit.plan, c, p.dayEdit?.plan, cInc, units) } } : {}),
     ...(Array.isArray(e.sets) ? { sets: e.sets.map((s, i) => mapSetWeights(s, c, p.sets?.[i])) } : {}),
   }
 }
@@ -179,6 +182,8 @@ export function convertStateUnit(S, to) {
   // bars (S.barDefaults) are kept per unit the same way. The load kinds (S.loadKind) and what a
   // dumbbell weight means (S.dbLoad) hold no weight.
   if (Array.isArray(S.routines)) out.routines = S.routines.map(r => ({ ...r, ex: (r.ex || []).map(convTarget) }))
+  // The exercises of a date edited on its own (lib/day-edit.ts) are routine slots too.
+  if (S.dayEdits) out.dayEdits = mapDayEdits(S.dayEdits, ex => ex.map(convTarget))
   if (Array.isArray(S.workouts)) out.workouts = S.workouts.map(convSession)
   if (S.active) out.active = convSession(S.active)
   return out

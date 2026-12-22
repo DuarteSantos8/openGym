@@ -23,6 +23,7 @@
 // when the two copies meet (sync-merge.js mergeStates → applyExerciseMerges), and the MCP bridge
 // reads it the same way (mcp/src/state.js). Undo clears the record (`into: null`, stamped) and puts
 // everything back as it was.
+import { mapDayEdits } from './day-edit.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { betterWeight, isCustomEx, EXIDX } from './exercises.ts'
 import { exerciseMuscleSnapshot } from './muscles.ts'
@@ -36,7 +37,7 @@ const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
 // Per-exercise settings maps: the target keeps its own, the source's moves only where it has none.
 const MOVE_MAPS = ['barWeights', 'loadKind', 'dbLoad', 'stackWeights', 'exUnit']
 // What an Undo puts back whole.
-const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'keyLifts', 'balanceOverrides', ...MOVE_MAPS]
+const RESTORE = ['routines', 'dayEdits', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'keyLifts', 'balanceOverrides', ...MOVE_MAPS]
 
 /** Where `id` went, following merges of merges; `id` itself when it was never merged. */
 export function mergedInto(S, id) {
@@ -122,26 +123,26 @@ function redirect(S, fromId, toId, { stamp = false, now = Date.now() } = {}) {
     if (stamp) stampWorkout(w, now)
     changed.push(w.id != null ? w.id : `${w.d}|${w.start}`)
   }
-  for (const r of list(S.routines)) {
-    if (!routineHas(r, fromId)) continue
-    r.ex = list(r.ex).map(c => {
-      if (!c) return c
-      const next = c.id === fromId ? { ...c, id: toId } : { ...c }
-      if (Array.isArray(next.subs)) {
-        const subs = [...new Set(next.subs.map(id => (id === fromId ? toId : id)))].filter(id => id !== next.id)
-        if (subs.length) next.subs = subs; else delete next.subs
-        // A backup's own plan (#978) follows it to its new id, unless the target has one already.
-        if (isMap(next.subCfg)) {
-          const cfg = { ...next.subCfg }
-          if (cfg[fromId] && !cfg[toId]) cfg[toId] = cfg[fromId]
-          delete cfg[fromId]
-          for (const k of Object.keys(cfg)) if (!subs.includes(k)) delete cfg[k]
-          if (Object.keys(cfg).length) next.subCfg = cfg; else delete next.subCfg
-        }
+  const moved = ex => list(ex).map(c => {
+    if (!c) return c
+    const next = c.id === fromId ? { ...c, id: toId } : { ...c }
+    if (Array.isArray(next.subs)) {
+      const subs = [...new Set(next.subs.map(id => (id === fromId ? toId : id)))].filter(id => id !== next.id)
+      if (subs.length) next.subs = subs; else delete next.subs
+      // A backup's own plan (#978) follows it to its new id, unless the target has one already.
+      if (isMap(next.subCfg)) {
+        const cfg = { ...next.subCfg }
+        if (cfg[fromId] && !cfg[toId]) cfg[toId] = cfg[fromId]
+        delete cfg[fromId]
+        for (const k of Object.keys(cfg)) if (!subs.includes(k)) delete cfg[k]
+        if (Object.keys(cfg).length) next.subCfg = cfg; else delete next.subCfg
       }
-      return next
-    })
-  }
+    }
+    return next
+  })
+  for (const r of list(S.routines)) if (routineHas(r, fromId)) r.ex = moved(r.ex)
+  // The dates edited on their own hold copies of those slots (lib/day-edit.ts).
+  if (isMap(S.dayEdits)) S.dayEdits = mapDayEdits(S.dayEdits, ex => (routineHas({ ex }, fromId) ? moved(ex) : ex))
   if (isMap(S.programmes)) {
     for (const [pid, p] of Object.entries(S.programmes)) {
       if (!programmeHas(p, fromId)) continue

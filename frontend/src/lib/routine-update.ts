@@ -30,6 +30,7 @@
 // slot) as functions, so the diff can be tested without a store or React.
 import { modeOf, isPerSide, setsFromRows, cleanupSg, restPauseWhole } from './history.ts'
 import { plannedOf } from './progression.ts'
+import { dayPlanOf, ownSlotIndexes } from './day-entry.ts'
 import { isPyramid } from './pyramid.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest, ownSetRest } from './supersetFlow.js'
@@ -68,6 +69,12 @@ export interface OfferContext {
   restSec?: number
   /** How an exercise added in the session is set up as a slot (session-routines.js, as Save as routine copies it). */
   addedSlot?: (entry: Entry, routine: Routine) => RoutineSlot | null
+  /**
+   * The edit of a routine for the session's day (day-edit.ts dayEditOf). A session started from one
+   * is read against that day's exercises, so only what changed in the workout itself is offered:
+   * what the day changed was for that day.
+   */
+  dayEdit?: (routineId: string) => { ex: RoutineSlot[]; at: number } | null
 }
 
 const MAX_SETS = 20
@@ -121,7 +128,7 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
   const out: RoutineChange[] = []
   const plan = plannedOf(slot)
   const planSets = plan.sets ?? 1
-  const planned = obj(e.planned)
+  const planned = obj(dayPlanOf(e))
   const work = (e.sets || []).filter(r => !isWarmupRow(r))
   const doneWork = work.filter(hasCompletedWork)
 
@@ -195,6 +202,60 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
  * either, and neither is a change that would leave a routine empty.
  */
 export function routineOffers(active: { entries?: Entry[]; routineIds?: string[] | null; routineId?: string | null; start?: number } | null | undefined, routines: Routine[] | null | undefined, ctx: OfferContext = {}): RoutineOffer[] {
+  const out: RoutineOffer[] = []
+  for (const routine of Array.isArray(routines) ? routines : []) {
+    if (!routine || !Array.isArray(routine.ex)) continue
+    const from = (Array.isArray(active?.entries) ? active.entries : []).find(e => e?.rid === routine.id && obj(e.dayEdit)?.at != null)
+    if (!from) { out.push(...offersAgainst(active, [routine], ctx)); continue }
+    // Built from an edit that is not there any more (reset or edited again meanwhile): nothing
+    // says what the day looked like, so nothing is offered.
+    const day = ctx.dayEdit?.(routine.id)
+    if (!day || day.at !== obj(from.dayEdit)!.at) continue
+    for (const offer of offersAgainst(active, [{ ...routine, ex: day.ex }], ctx)) {
+      const saved = forSaved(offer, routine, day.ex)
+      if (saved) out.push(saved)
+    }
+  }
+  const order = ([] as unknown[]).concat(active?.routineIds ?? active?.routineId ?? [])
+  return out.sort((a, b) => order.indexOf(a.routineId) - order.indexOf(b.routineId))
+}
+
+// An offer read against a day's exercises, said about the routine itself: each change on the slot
+// it was made from. Left out: a change of a slot the routine does not have, of a number the day had
+// changed already (it was put on top of a number for that day), and of an order that was the day's.
+function forSaved(offer: RoutineOffer, routine: Routine, dayEx: RoutineSlot[]): RoutineOffer | null {
+  const ownAt = ownSlotIndexes(routine.ex, dayEx)
+  const sameNumber = (kind: string, own: RoutineSlot, day: RoutineSlot): boolean => {
+    const a = plannedOf(own), b = plannedOf(day)
+    if (kind === 'sets') return a.sets === b.sets
+    if (kind === 'weight') return sameW(own.weight, day.weight)
+    if (kind === 'rest') return ownExerciseRest(own) === ownExerciseRest(day)
+    const mode = modeOf(own)
+    return mode === modeOf(day) && sameReps(repsPlanOf(a as Record<string, unknown>, mode), repsPlanOf(b as Record<string, unknown>, mode))
+  }
+  const changes: RoutineChange[] = []
+  for (const c of offer.changes) {
+    if (c.kind === 'add') { if (!routine.ex.some(s => s?.id === c.id)) changes.push(c); continue }
+    if (c.kind === 'order') {
+      const at = ownAt.filter(k => k >= 0)
+      if (at.every((k, i) => i === 0 || k > at[i - 1]!)) changes.push(c)
+      continue
+    }
+    const k = ownAt[c.at] ?? -1
+    if (k < 0) continue
+    if (c.kind !== 'remove' && c.kind !== 'swap' && !sameNumber(c.kind, routine.ex[k]!, dayEx[c.at]!)) continue
+    changes.push({ ...c, at: k, key: `${c.kind}:${k}` })
+  }
+  const slotPos = routine.ex.map((_, k) => { const j = ownAt.indexOf(k); return j < 0 ? null : offer.slotPos[j] ?? null })
+  // The order means something only between two slots both lists have.
+  const held = slotPos.filter((p): p is number => p != null)
+  const kept = changes.filter(c => c.kind !== 'order' || held.some((p, i) => i > 0 && p < held[i - 1]!))
+  if (!kept.length) return null
+  if (kept.filter(c => c.kind === 'remove').length === routine.ex.length && !kept.some(c => c.kind === 'add')) return null
+  return { ...offer, base: routineBase(routine), slotPos, changes: kept }
+}
+
+function offersAgainst(active: { entries?: Entry[]; routineIds?: string[] | null; routineId?: string | null; start?: number } | null | undefined, routines: Routine[] | null | undefined, ctx: OfferContext = {}): RoutineOffer[] {
   const entries = Array.isArray(active?.entries) ? active.entries : []
   const ids = ([] as unknown[]).concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : [])).filter((x): x is string => typeof x === 'string' && !!x)
   const out: RoutineOffer[] = []

@@ -19,6 +19,7 @@
 //
 // Not in the phone app: it has no service worker, and its media comes from the CDN.
 import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf, mediaSourceOf } from './exercises.ts'
+import { dayEditSlots } from './day-edit.ts'
 
 // The worker's media cache, public/sw.js MEDIA. Duplicated because the worker is not bundled;
 // sw-media.test.js pins the two together.
@@ -35,6 +36,8 @@ export function planMediaUrls(S, base = globalThis.location?.href, index = EXIDX
   if (!base) return []
   const ids = new Set()
   ;(S?.routines || []).forEach(r => (r?.ex || []).forEach(e => { if (e?.id) ids.add(e.id) }))
+  // An exercise put in for one date only is planned too.
+  dayEditSlots(S).forEach(e => ids.add(e.id))
   ;(S?.active?.entries || []).forEach(en => { if (en?.id) ids.add(en.id) })
   const origin = new URL(base).origin
   const urls = new Set()
@@ -155,7 +158,7 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   const unsubscribe = store.subscribe(st => {
     const S = st.S
     // customEx too: a copy's own media decides whether it borrows a catalogue animation (mediaFrom).
-    if (S?.routines === seen?.routines && S?.active === seen?.active && S?.customEx === seen?.customEx) return
+    if (S?.routines === seen?.routines && S?.dayEdits === seen?.dayEdits && S?.active === seen?.active && S?.customEx === seen?.customEx) return
     seen = S
     schedule()
   })

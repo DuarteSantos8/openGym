@@ -120,11 +120,12 @@ import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.js'
 import { useAutoMore } from './lib/use-auto-more.js'
 import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.js'
-import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfigOf, startsFromLast } from './lib/session-start.js'
+import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, startsFromLast } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
 import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
+import { dayEditOf, mapDayEdits, routineOnDay } from './lib/day-edit.ts'
 import { editDay, editedLabel, anyDayEdited } from './components/DayEdit.jsx'
 import { stretchBlockChoices, canAddStretchBlock } from './lib/stretch-routines.ts'
 import { dayPicks, setDayPick } from './lib/day-pick.ts'
@@ -253,7 +254,7 @@ function MenuSheet({ title, titleClass = '', subtitle, items, sections, close })
           className={'item menu-item' + (it.danger ? ' danger' : '') + (it.disabled ? ' disabled' : '') + (it.accent ? ' accent' : '') + (it.fold ? ' menu-more' : '')}
           aria-disabled={it.disabled || undefined}
           aria-expanded={it.fold ? false : undefined}
-          {...tappable(it.disabled ? null : it.fold ? it.onClick : () => { close(); it.onClick && it.onClick() })}>
+          {...tappable(it.disabled ? null : it.fold ? it.onClick : it.to ? () => closeThenNav(close, it.to) : () => { close(); it.onClick && it.onClick() })}>
           {it.lead ? <span className="lrow-i" aria-hidden="true">{it.lead}</span> : it.icon && <span className="lrow-i"><Icon name={it.icon} /></span>}
           <div className="grow"><div className="tt">{it.label}</div>{it.sub && <div className="ss">{it.sub}</div>}</div>
           {it.on != null && <span className={'menu-on' + (it.on ? ' is-on' : '')}><Icon name="check" /></span>}
@@ -1707,6 +1708,15 @@ export function deleteCustomEx(ex, afterDelete) {
         }))
         s.customEx = (s.customEx || []).filter(x => x.id !== ex.id)
         s.routines.forEach(r => { r.ex = r.ex.filter(e => e.id !== ex.id); cleanupSg(r.ex) })
+        // And the dates edited on their own, which hold copies of those slots (lib/day-edit.ts).
+        if (s.dayEdits) {
+          s.dayEdits = mapDayEdits(s.dayEdits, list => {
+            if (!list.some(e => e?.id === ex.id)) return list
+            const kept = list.filter(e => e?.id !== ex.id).map(e => ({ ...e }))
+            cleanupSg(kept)
+            return kept
+          })
+        }
         delete s.exWeights[ex.id]
         s.favEx = (s.favEx || []).filter(id => id !== ex.id)
       })
@@ -4371,7 +4381,8 @@ function AddRoutineToSession({ close, stretch = false }) {
   const inSession = new Set([].concat(active.routineIds || []))
   const shown = stretch ? stretchBlockChoices(st.routines, active.routineIds) : st.routines
   const add = r => {
-    const entries = buildSessionEntries(sessionHistory(st), r).map(e => ({ ...e, rid: r.id }))
+    // As edited for the session's day, when it was (lib/day-edit.ts), like every other start.
+    const { entries } = buildCombinedEntries(sessionHistory(st), [r.id], { day: active.d })
     update(s => {
       if (!s.active) return
       // A session kept out of progression as a whole (the header ⋮) keeps the routine's
@@ -4383,19 +4394,20 @@ function AddRoutineToSession({ close, stretch = false }) {
       }
     })
     close()
-    toast(t('{0} added ({1})', r.name, exCount(r.ex.length)))
+    toast(t('{0} added ({1})', r.name, exCount(entries.length)))
   }
   return <>
     <h3>{stretch ? t('Add a stretch block') : t('Add routine')}</h3>
     {stretch && <p className="muted small">{t('Its holds go after your last exercise.')}</p>}
     <RoutineGroups routines={shown} row={(r, folder) => {
       const already = inSession.has(r.id)
-      const empty = !(r.ex || []).length
+      const count = (routineOnDay(st, r, active.d).ex || []).length
+      const empty = !count
       const disabled = already || empty
       return <div key={r.id} className={'item' + (disabled ? ' disabled' : '')} aria-disabled={disabled || undefined}
         {...tappable(disabled ? null : () => add(r))}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount((r.ex || []).length), folder].filter(Boolean).join(' · ')}</div></div>
+        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(count), folder].filter(Boolean).join(' · ')}</div></div>
         {already ? <span className="tag">{capFirst(t('already added'))}</span> : empty ? <span className="tag">{capFirst(t('no exercises'))}</span> : <Icon name="chevronRight" className="chev" />}
       </div>
     }} />
@@ -5110,7 +5122,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // What differs from the routines it was started from (#1705), read against the routines as
   // finishing left them. A routine offered there takes its additions along, so "New in this
   // workout" leaves that routine out.
-  const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), restSec: st.restSec, addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
+  const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), restSec: st.restSec, addedSlot: slotFromEntry, dayEdit: rid => dayEditOf(st, A.d, rid) }).filter(offersMoreThanAdditions)
   const kept = additions.filter(a => !offers.some(o => o.routineId === a.routineId))
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} close={close} />, { kind: 'center', locked: true, wide: true })
 }

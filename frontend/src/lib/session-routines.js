@@ -1,6 +1,7 @@
 import { uid } from './format.ts'
 import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.ts'
 import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf, activationReps } from './workout-model.ts'
+import { dayPlanOf } from './day-entry.ts'
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.
@@ -134,7 +135,9 @@ function copiedEntry(entry, source) {
   // "Plan changed", a range narrowed to the reps of one day, the climb started again. The copy
   // takes the plan's sets and reps instead, so it continues from where the source routine
   // stands. The weight is still the one lifted — history decides it either way.
-  const planned = entry?.planned && typeof entry.planned === 'object' ? entry.planned : null
+  // A day edited on its own (day-entry.ts) is copied as it was trained that day.
+  const own = dayPlanOf(entry)
+  const planned = own && typeof own === 'object' ? own : null
   if (planned) {
     cfg.sets = Math.max(1, positive(planned.sets) || 1)
     if (mode === 'reps' && positive(planned.reps) != null) {
@@ -169,7 +172,7 @@ function copiedEntry(entry, source) {
 }
 
 // `rowReps` is one session's per-set aim under triple progression (progression.js), not a plan.
-const SESSION_ONLY = ['planned', 'plan', 'carried', 'rid', 'noProg', 'muscleSnapshot', 'rowReps']
+const SESSION_ONLY = ['planned', 'plan', 'carried', 'dayEdit', 'rid', 'noProg', 'muscleSnapshot', 'rowReps']
 
 // `routines` are the ones the session was built from, when they still exist: the rule each copied
 // exercise is read under comes from there (see copiedEntry).

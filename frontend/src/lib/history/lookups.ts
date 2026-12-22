@@ -40,6 +40,16 @@ export function entryExcluded(w: Partial<Workout> | null | undefined, entry: Par
 }
 
 /**
+ * Trained at other numbers than its routine asks for, on a day edited on its own ("Edit for this
+ * day", lib/day-entry.ts). The sets count as history and for records; only the next session does
+ * not start from them, so a light day leaves the routine's progression where it stood.
+ */
+export function trainedApart(entry: Partial<Entry> | null | undefined): boolean {
+  const mark = entry?.dayEdit as { apart?: unknown } | null | undefined
+  return mark?.apart === true
+}
+
+/**
  * Which routine a saved entry was planned by — the "slot" its numbers belong to (issue #216).
  *
  * Every entry of a session started since combined days carries its own `rid`. A session saved
@@ -96,7 +106,8 @@ function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefin
     // A session that does not count — a planned deload, or a rehab block merged into a real
     // session — is not "last time" for the next regular prescription: its reps and durations
     // must not seed the rows any more than its weight seeds the progression.
-    if (entryExcluded(w, en)) continue
+    // Nor is a day edited to other numbers (trainedApart).
+    if (entryExcluded(w, en) || trainedApart(en)) continue
     // Work sets only. Every caller asks the same question — "what did you actually lift last
     // time" — to seed the next session's rows, to size a freestyle config, and to print "Last
     // time" on the card. A warm-up answers none of them: seeding position 0 from a 50% ramp row

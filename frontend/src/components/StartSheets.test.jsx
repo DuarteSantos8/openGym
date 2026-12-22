@@ -182,8 +182,8 @@ describe('Edit for today from the preview (1.4.8, lib/day-edit.ts)', () => {
     expect(menus).toHaveLength(1)
     expect(menus[0].items.map(i => i.label)).toEqual(['Push', 'Pull'])
     expect(menus[0].items[1].sub).toContain('edited for today')
-    menus[0].items[1].onClick()
-    expect(navs).toEqual([`/plan/r/pull/day/${todayISO()}`])
+    // `to` rather than a nav of its own: the menu closes and hands its history entry over (ui-3).
+    expect(menus[0].items[1].to).toBe(`/plan/r/pull/day/${todayISO()}`)
   })
 })
 
