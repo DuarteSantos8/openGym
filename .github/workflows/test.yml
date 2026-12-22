@@ -192,6 +192,8 @@ jobs:
             worker:
               - '.github/workflows/test.yml'
               - 'cloudflare/ironvane-preview/**'
+              # release.test.mjs checks the deploy workflow's rules.
+              - '.github/workflows/cloudflare-deploy.yml'
               - 'frontend/public/robots.txt'
               - 'frontend/public/_headers'
 
@@ -694,6 +696,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Preview Worker routing contract
         run: node --test cloudflare/ironvane-preview/worker.test.mjs
+      - name: Deploy checks and workflow rules
+        run: node --test cloudflare/ironvane-preview/release.test.mjs
 
   # One summary of the numbers of every suite that ran.
   report:

@@ -7,6 +7,12 @@
 A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
 The pinned PulsoIcon dependency’s full license and accompanying notices are emitted unchanged by the
 frontend build, with byte-for-byte assertions in the default and Cloud build integration tests.
+### 2026-12-22 · Cloudflare deploys through GitHub Actions
+
+[CLOUDFLARE-RELEASES.md](../deployment/CLOUDFLARE-RELEASES.md) has the setup, the rollback and the
+checks after a deploy. The token stays in GitHub. The owner still has to create the two GitHub
+environments, their secrets and the variables. No production deploy has been made with it.
+
 ### 2026-12-22 · Release checks
 
 [RELEASE-CHECKS.md](../release/RELEASE-CHECKS.md) has the steps and pass conditions for staging, backup
