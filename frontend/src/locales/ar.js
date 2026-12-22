@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "تاريخ واحد وعدة روتينات. أرجل في الصباح وجري في المساء، وكلاهما في الخطة.",
   "The new All sets share picture puts every set of your workout on one long image.": "صورة المشاركة الجديدة «كل المجموعات» تضع كل مجموعة من تمرينك في صورة طويلة واحدة.",
   "Forgot to log a workout? Tap any past day and add it there.": "نسيت تسجيل تمرين؟ اضغط على أي يوم سابق وأضفه هناك.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "أربعة أساليب جديدة للتطبيق كله، ورسوم التمارين المتحركة يمكن أن تصبح داكنة. عيناك في السادسة صباحًا تشكرانك.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "كتفك يزعجك؟ عدّل تمرين اليوم فقط. روتينك لن يعرف شيئًا.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "للإطالة والمرونة روتينات خاصة بها الآن. أضف واحدًا إلى نهاية أي تمرين للتهدئة.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "يمكن أن يسألك openGym في أي نادٍ أنت عند البدء. وللروتينات الآن بحث، لأن القائمة تطول.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "أدر عجلة الأرقام للوزن والتكرارات إن أحببت. وزرّا الزائد والناقص أكبر أيضًا، من أجل الأصابع المتعبة.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "هزّ هاتفك في ديسمبر وسيجنّ الثلج، تمامًا مثل كرة الثلج.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "تبدأ التمارين بالدمبلز التي تملكها فعلًا. لا مزيد من 30 كغ عندما يتوقف حاملك عند 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "سجّل تمرينًا سابقًا بكتابته كما هو في ملاحظاتك.",

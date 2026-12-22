@@ -22,6 +22,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Én dato, flere rutiner. Ben om morgenen, løb om aftenen, begge i planen.",
   "The new All sets share picture puts every set of your workout on one long image.": "Det nye delebillede Alle sæt samler hvert sæt fra din træning i ét langt billede.",
   "Forgot to log a workout? Tap any past day and add it there.": "Glemt at logge en træning? Tryk på en hvilken som helst tidligere dag, og tilføj den dér.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Fire nye stilarter til hele appen, og øvelsesanimationer, der kan blive mørke. Dine øjne kl. 6 om morgenen siger tak.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Driller skulderen? Ret kun dagens træning. Rutinen opdager ingenting.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Udstrækning og mobilitet har fået deres egne rutiner. Sæt en på efter enhver træning som nedkøling.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym kan spørge, hvilket center du er i, når du starter. Og rutinerne har fået en søgning, til når listen bliver lang.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Drej på et talhjul til vægt og reps, hvis du har lyst. Plus- og minusknapperne er også større, til trætte tommelfingre.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Ryst telefonen i december, og sneen går amok, som i en snekugle.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Træningen starter med de håndvægte, du rent faktisk har. Ingen 30 kg, når dit stativ stopper ved 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Log en tidligere træning ved at skrive den, som den står i dine noter.",

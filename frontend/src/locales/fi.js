@@ -20,6 +20,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Yksi päivä, monta ohjelmaa. Jalat aamulla, juoksu illalla, molemmat suunnitelmassa.",
   "The new All sets share picture puts every set of your workout on one long image.": "Uusi Kaikki sarjat -jakokuva kokoaa treenisi jokaisen sarjan yhteen pitkään kuvaan.",
   "Forgot to log a workout? Tap any past day and add it there.": "Unohditko kirjata treenin? Napauta mitä tahansa mennyttä päivää ja lisää se sinne.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Neljä uutta tyyliä koko sovellukseen, ja liikeanimaatiot saa nyt myös tummina. Silmäsi kiittävät aamukuudelta.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Olkapää kiukuttelee? Muokkaa vain tämän päivän treeniä. Ohjelma ei saa tietää mitään.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Venyttelyllä ja liikkuvuudella on nyt omat ohjelmansa. Lisää sellainen minkä tahansa treenin loppuun jäähdyttelyksi.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym voi kysyä aloittaessa, millä salilla olet. Ja ohjelmissa on haku, kun lista venähtää pitkäksi.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Pyöritä paino ja toistot numerorullalla, jos haluat. Plus- ja miinuspainikkeetkin ovat isommat, väsyneille peukaloille.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Ravista puhelinta joulukuussa, niin lumi pöllyää kuin lumisadepallossa.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Treenit käyttävät omia käsipainojasi. Ei enää 30 kg, kun telineesi loppuu 28 kiloon.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Kirjaa mennyt treeni kirjoittamalla se samaan tapaan kuin muistiinpanoissasi.",

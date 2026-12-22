@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Ett datum, flera rutiner. Ben på morgonen, löpning på kvällen, båda i planen.",
   "The new All sets share picture puts every set of your workout on one long image.": "Den nya delningsbilden Alla set lägger varje set från ditt pass i en enda lång bild.",
   "Forgot to log a workout? Tap any past day and add it there.": "Glömt att logga ett pass? Tryck på valfri tidigare dag och lägg till det där.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Fyra nya stilar för hela appen, och övningsanimationer som kan bli mörka. Dina ögon klockan 6 på morgonen tackar.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Bråkar axeln? Ändra bara dagens pass. Rutinen får aldrig veta något.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Stretching och rörlighet har fått egna rutiner. Häng på en efter vilket pass som helst som nedvarvning.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym kan fråga vilket gym du är på när du startar. Och rutinerna har en sökning, för när listan blir lång.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Snurra på ett sifferhjul för vikt och reps, om du vill. Plus- och minusknapparna är också större, för trötta tummar.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Skaka telefonen i december så går snön bananas, som i en snöglob.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Passen börjar med hantlarna du faktiskt har. Inga 30 kg när ditt ställ slutar på 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Logga ett tidigare pass genom att skriva det som det står i dina anteckningar.",

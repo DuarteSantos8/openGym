@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "하루에 루틴 여러 개. 아침엔 하체, 저녁엔 러닝, 둘 다 계획에 넣을 수 있어요.",
   "The new All sets share picture puts every set of your workout on one long image.": "새 공유 이미지 '모든 세트'는 운동의 모든 세트를 긴 이미지 한 장에 담아요.",
   "Forgot to log a workout? Tap any past day and add it there.": "운동 기록을 깜빡했나요? 지난 날짜를 탭해서 거기에 추가하세요.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "앱 전체를 바꾸는 새 스타일 네 가지, 그리고 어둡게 볼 수 있는 운동 애니메이션. 아침 6시의 눈이 고마워해요.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "어깨가 말썽인가요? 오늘 운동만 수정하세요. 루틴은 전혀 모를 거예요.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "스트레칭과 가동성에도 전용 루틴이 생겼어요. 어떤 운동이든 끝에 쿨다운으로 붙여 보세요.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "시작할 때 어느 헬스장인지 openGym이 물어볼 수 있어요. 목록이 길어져도 루틴 검색이 있으니 걱정 없어요.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "원하면 숫자 휠을 돌려 무게와 횟수를 입력하세요. 플러스와 마이너스 버튼도 커졌어요, 지친 엄지를 위해.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12월에 휴대폰을 흔들면 스노볼처럼 눈이 휘몰아쳐요.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "운동이 실제로 가진 덤벨로 시작돼요. 랙이 28 kg까지면 이제 30 kg은 없어요.",
   "Log a past workout by typing it out, the way it sits in your notes.": "지난 운동을 메모에 적힌 그대로 입력해서 기록하세요.",

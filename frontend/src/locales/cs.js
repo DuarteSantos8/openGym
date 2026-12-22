@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Jedno datum, víc sestav. Nohy ráno, běh večer, obojí v plánu.",
   "The new All sets share picture puts every set of your workout on one long image.": "Nový obrázek Všechny série dá každou sérii tvého tréninku do jednoho dlouhého obrázku.",
   "Forgot to log a workout? Tap any past day and add it there.": "Zapomněl jsi zapsat trénink? Klepni na kterýkoli minulý den a přidej ho tam.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Čtyři nové styly pro celou aplikaci a animace cviků, které umí ztmavnout. Tvoje oči v 6 ráno děkují.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Zlobí rameno? Uprav jen dnešní trénink. Sestava se o tom nedozví.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Strečink a mobilita mají vlastní sestavy. Přidej jednu na konec kteréhokoli tréninku na zklidnění.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym se na startu umí zeptat, ve které jsi posilovně. A v sestavách se dá hledat, až bude seznam dlouhý.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Jestli chceš, vytoč váhu a opakování na kolečku s čísly. Tlačítka plus a minus jsou taky větší, pro unavené palce.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Zatřes v prosinci telefonem a sníh se rozběsní jako ve sněžítku.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Tréninky začínají s jednoručkami, které opravdu máš. Žádných 30 kg, když tvůj stojan končí na 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Zapiš starší trénink tak, že ho napíšeš, jak ho máš v poznámkách.",

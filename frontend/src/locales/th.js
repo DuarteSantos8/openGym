@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "วันเดียว หลายรูทีน ขาตอนเช้า วิ่งตอนเย็น อยู่ในแผนทั้งคู่",
   "The new All sets share picture puts every set of your workout on one long image.": "รูปแชร์แบบใหม่ \"ทุกเซ็ต\" รวมทุกเซ็ตของการฝึกไว้ในรูปยาวรูปเดียว",
   "Forgot to log a workout? Tap any past day and add it there.": "ลืมบันทึกการฝึก? แตะวันไหนก็ได้ที่ผ่านมาแล้วเพิ่มได้เลย",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "สไตล์ใหม่สี่แบบสำหรับทั้งแอป และแอนิเมชันท่าฝึกที่ปรับเป็นโทนมืดได้ ดวงตาตอนหกโมงเช้าฝากขอบคุณ",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "ไหล่งอแงอยู่ใช่ไหม? แก้เฉพาะการฝึกของวันนี้ก็พอ รูทีนไม่มีวันรู้",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "การยืดเหยียดและการเคลื่อนไหวมีรูทีนของตัวเองแล้ว เพิ่มต่อท้ายการฝึกไหนก็ได้เป็นช่วงคูลดาวน์",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym ถามได้ว่าคุณอยู่ยิมไหนตอนเริ่ม และรูทีนมีช่องค้นหาแล้ว เผื่อรายการยาวขึ้นเรื่อย ๆ",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "หมุนวงล้อตัวเลขเพื่อใส่น้ำหนักและจำนวนครั้งได้ถ้าชอบ ปุ่มบวกและลบก็ใหญ่ขึ้นด้วย เพื่อนิ้วโป้งที่ล้าแล้ว",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "เขย่ามือถือในเดือนธันวาคม แล้วหิมะจะหมุนวนเหมือนในลูกแก้วหิมะ",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "การฝึกเริ่มด้วยดัมเบลที่คุณมีจริง ไม่มี 30 กก. อีกแล้วเมื่อชั้นวางของคุณมีถึงแค่ 28",
   "Log a past workout by typing it out, the way it sits in your notes.": "บันทึกการฝึกที่ผ่านมาโดยพิมพ์ตามที่จดไว้ในโน้ต",

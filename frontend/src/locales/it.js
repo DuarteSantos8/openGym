@@ -23,6 +23,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una data, più routine. Gambe al mattino, corsa la sera, tutte e due nel piano.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nuova immagine Tutte le serie mette ogni serie del tuo allenamento in un’unica immagine lunga.",
   "Forgot to log a workout? Tap any past day and add it there.": "Ti sei scordato di registrare un allenamento? Tocca un giorno passato qualsiasi e aggiungilo lì.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quattro nuovi stili per tutta l’app, e animazioni degli esercizi che possono diventare scure. I tuoi occhi alle 6 del mattino ringraziano.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "La spalla fa i capricci? Modifica solo l’allenamento di oggi. La tua routine non ne saprà nulla.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Stretching e mobilità hanno le loro routine. Aggiungine una alla fine di qualsiasi allenamento come defaticamento.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym può chiederti in quale palestra sei quando inizi. E le routine hanno una ricerca, per quando la lista si allunga.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Gira una rotella dei numeri per peso e ripetizioni, se ti va. Anche i pulsanti più e meno sono più grandi, per pollici stanchi.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Scuoti il telefono a dicembre e la neve impazzisce, come in una palla di neve.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Gli allenamenti partono con i manubri che hai davvero. Niente più 30 kg se la tua rastrelliera arriva a 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Registra un allenamento passato scrivendolo così com’è nei tuoi appunti.",

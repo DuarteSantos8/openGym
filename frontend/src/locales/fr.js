@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Une date, plusieurs routines. Jambes le matin, course le soir, les deux au programme.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nouvelle image Toutes les séries met chaque série de ta séance sur une seule longue image.",
   "Forgot to log a workout? Tap any past day and add it there.": "Oublié d’enregistrer une séance ? Touche n’importe quel jour passé et ajoute-la là.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quatre nouveaux styles pour toute l’appli, et des animations d’exercices qui peuvent passer en sombre. Tes yeux à 6 h du matin te remercient.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "L’épaule fait des siennes ? Modifie seulement la séance du jour. Ta routine n’en saura rien.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Les étirements et la mobilité ont leurs propres routines. Ajoute-en une à la fin de n’importe quelle séance pour le retour au calme.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym peut te demander dans quelle salle tu es au démarrage. Et les routines ont une recherche, pour quand la liste s’allonge.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Fais tourner une molette de chiffres pour le poids et les répétitions, si tu veux. Les boutons plus et moins sont aussi plus grands, pour les pouces fatigués.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Secoue ton téléphone en décembre et la neige s’affole, comme dans une boule à neige.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Les séances démarrent avec les haltères que tu as vraiment. Fini les 30 kg quand ton rack s’arrête à 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Ajoute une séance passée en la tapant, telle qu’elle est dans tes notes.",

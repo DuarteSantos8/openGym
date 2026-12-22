@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una fecha, varias rutinas. Pierna por la mañana, carrera por la noche, las dos en el plan.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nueva imagen Todas las series pone cada serie de tu entreno en una sola imagen larga.",
   "Forgot to log a workout? Tap any past day and add it there.": "¿Se te olvidó registrar un entreno? Toca cualquier día pasado y añádelo ahí.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Cuatro estilos nuevos para toda la app, y animaciones de ejercicios que pueden ser oscuras. Tus ojos a las 6 de la mañana lo agradecen.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "¿El hombro se queja? Edita solo el entreno de hoy. Tu rutina ni se entera.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Los estiramientos y la movilidad ya tienen sus propias rutinas. Añade una al final de cualquier entreno como vuelta a la calma.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym puede preguntarte en qué gimnasio estás al empezar. Y las rutinas tienen buscador, para cuando la lista se alarga.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Gira una rueda de números para el peso y las repeticiones, si te apetece. Los botones de más y menos también son más grandes, para pulgares cansados.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Agita el móvil en diciembre y la nieve se vuelve loca, como en una bola de nieve.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Los entrenos empiezan con las mancuernas que tienes. Se acabaron los 30 kg cuando tu rack llega a 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Registra un entreno pasado escribiéndolo tal cual está en tus notas.",

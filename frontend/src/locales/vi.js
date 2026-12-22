@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Một ngày, nhiều lịch tập. Sáng tập chân, tối chạy bộ, cả hai đều trong kế hoạch.",
   "The new All sets share picture puts every set of your workout on one long image.": "Ảnh chia sẻ mới Tất cả các hiệp đặt mọi hiệp của buổi tập vào một ảnh dài.",
   "Forgot to log a workout? Tap any past day and add it there.": "Quên ghi một buổi tập? Chạm vào bất kỳ ngày nào đã qua và thêm vào đó.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Bốn phong cách mới cho cả ứng dụng, và ảnh động bài tập có thể chuyển sang tối. Đôi mắt lúc 6 giờ sáng xin cảm ơn.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Vai đang khó chịu? Chỉ sửa buổi tập hôm nay thôi. Lịch tập sẽ không hay biết gì.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Giãn cơ và linh hoạt giờ có lịch tập riêng. Thêm một lịch vào cuối bất kỳ buổi tập nào để thả lỏng.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym có thể hỏi bạn đang ở phòng tập nào khi bắt đầu. Lịch tập cũng có ô tìm kiếm, phòng khi danh sách dài ra.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Xoay vòng số để chọn mức tạ và số reps, nếu bạn thích. Nút cộng và trừ cũng to hơn, dành cho ngón cái đã mỏi.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Lắc điện thoại vào tháng Mười Hai và tuyết sẽ quay cuồng như trong quả cầu tuyết.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Buổi tập mở bằng đúng những quả tạ đơn bạn có. Không còn 30 kg khi giá tạ của bạn chỉ tới 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Ghi lại một buổi tập cũ bằng cách gõ đúng như trong ghi chú của bạn.",

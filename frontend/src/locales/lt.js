@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Viena data, kelios programos. Kojos ryte, bėgimas vakare, abi plane.",
   "The new All sets share picture puts every set of your workout on one long image.": "Naujas bendrinimo paveikslėlis Visos serijos sudeda kiekvieną treniruotės seriją į vieną ilgą vaizdą.",
   "Forgot to log a workout? Tap any past day and add it there.": "Pamiršai įrašyti treniruotę? Bakstelėk bet kurią praėjusią dieną ir pridėk ją ten.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Keturi nauji stiliai visai programėlei, o pratimų animacijos gali būti ir tamsios. Tavo akys 6 ryto dėkoja.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Petys išdykauja? Redaguok tik šiandienos treniruotę. Programa nieko nesužinos.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Tempimas ir judrumas turi savo programas. Pridėk vieną bet kurios treniruotės pabaigoje atvėsimui.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym gali paklausti, kurioje sporto salėje esi, kai pradedi. O programos turi paiešką, kai sąrašas pailgėja.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Jei nori, svorį ir pakartojimus suk skaičių ratuku. Pliuso ir minuso mygtukai irgi didesni, pavargusiems nykščiams.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Gruodį pakratyk telefoną ir sniegas pasiutiškai sukasi, kaip sniego rutulyje.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Treniruotės prasideda nuo hantelių, kuriuos tikrai turi. Jokių 30 kg, kai tavo stovas baigiasi ties 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Įrašyk buvusią treniruotę tiesiog ją surašydamas, kaip ji parašyta tavo užrašuose.",

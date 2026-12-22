@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Egy nap, több rutin. Reggel láb, este futás, mindkettő a tervben.",
   "The new All sets share picture puts every set of your workout on one long image.": "Az új Minden sorozat megosztókép az edzésed minden sorozatát egyetlen hosszú képre teszi.",
   "Forgot to log a workout? Tap any past day and add it there.": "Elfelejtettél rögzíteni egy edzést? Koppints bármelyik elmúlt napra, és add hozzá ott.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Négy új stílus az egész apphoz, és a gyakorlatok animációi sötétek is lehetnek. A reggel 6 órás szemed hálás érte.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Rakoncátlankodik a vállad? Csak a mai edzést szerkeszd. A rutinod meg sem tudja.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "A nyújtásnak és a mobilitásnak saját rutinjai vannak. Tegyél egyet bármelyik edzés végére levezetésnek.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "Az openGym induláskor megkérdezheti, melyik teremben vagy. A rutinok között pedig keresni is lehet, ha hosszúra nyúlik a lista.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Pörgesd be a súlyt és az ismétlést a számkeréken, ha tetszik. A plusz és mínusz gomb is nagyobb lett, fáradt hüvelykujjakhoz.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Rázd meg decemberben a telefonod, és megvadul a hó, mint egy hógömbben.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Az edzés azokkal a kézisúlyzókkal indul, amik tényleg megvannak. Nincs több 30 kg, ha az állványod 28-nál véget ér.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Rögzíts egy korábbi edzést úgy, hogy begépeled, ahogy a jegyzeteidben áll.",

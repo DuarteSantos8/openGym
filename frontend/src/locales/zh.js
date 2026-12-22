@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "一天可以排多个训练计划。早上练腿，晚上跑步，都在计划里。",
   "The new All sets share picture puts every set of your workout on one long image.": "新的「所有组」分享图把这次训练的每一组都放进一张长图。",
   "Forgot to log a workout? Tap any past day and add it there.": "忘了记录训练？点任意过去的日子，在那里补上。",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "整个应用新增四种风格，动作动画也可以变成深色。早上六点的眼睛表示感谢。",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "肩膀闹脾气？只改今天的训练就好，训练计划毫不知情。",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "拉伸与灵活性有了自己的训练计划。任何训练结束后都可以加一个，当作放松。",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "开始时，openGym 可以问你在哪个健身房。训练计划也能搜索了，列表再长也不怕。",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "喜欢的话，可以转动数字滚轮来设置重量和次数。加减按钮也变大了，照顾疲惫的拇指。",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "十二月摇一摇手机，雪花就会像水晶球里一样狂舞。",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "训练会用你真正拥有的哑铃开始。哑铃架只到 28 公斤，就不会再出现 30 公斤。",
   "Log a past workout by typing it out, the way it sits in your notes.": "按笔记里的样子直接输入，记录过去的训练。",

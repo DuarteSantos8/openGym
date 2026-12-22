@@ -25,6 +25,12 @@ describe('What\'s new', () => {
     for (const r of rows) { expect(ICONS).toContain(r.icon); expect(r.text.length).toBeGreaterThan(10) }
   })
 
+  it('1.4.8 has five rows, every icon one the icon set draws, and no em dash', () => {
+    const rows = notesFor('1.4.8')
+    expect(rows).toHaveLength(5)
+    for (const r of rows) { expect(ICONS).toContain(r.icon); expect(r.text.length).toBeGreaterThan(10); expect(r.text).not.toContain('\u2014') }
+  })
+
   it('an upgrade from before this existed (workouts, nothing seen) shows it once', () => {
     const st = mem()
     expect(takeWhatsNew(withData, '1.4.6', st)).toBe(true)
@@ -43,11 +49,11 @@ describe('What\'s new', () => {
   })
 
   it('a version without notes is noted silently; going back a version shows nothing', () => {
-    const st = mem({ gym_seen_version: '1.4.7' })
-    expect(NOTES['1.4.8']).toBeUndefined()
+    const st = mem({ gym_seen_version: '1.4.8' })
+    expect(NOTES['1.4.9']).toBeUndefined()
+    expect(takeWhatsNew(withData, '1.4.9', st)).toBe(false)
+    expect(st.m.get('gym_seen_version')).toBe('1.4.9')
     expect(takeWhatsNew(withData, '1.4.8', st)).toBe(false)
-    expect(st.m.get('gym_seen_version')).toBe('1.4.8')
-    expect(takeWhatsNew(withData, '1.4.7', st)).toBe(false)
   })
 
   it('storage that throws never breaks the start', () => {
@@ -81,7 +87,8 @@ describe('Settings → About', () => {
     expect(latestNoted('1.4.6')).toBe('1.4.6')
     expect(latestNoted('1.4.6.1')).toBe('1.4.6')
     expect(latestNoted('1.4.7')).toBe('1.4.7')
-    expect(latestNoted('1.4.8')).toBe('1.4.7')
-    expect(latestNoted('test')).toBe('1.4.7')
+    expect(latestNoted('1.4.8')).toBe('1.4.8')
+    expect(latestNoted('1.4.8.1')).toBe('1.4.8')
+    expect(latestNoted('test')).toBe('1.4.8')
   })
 })

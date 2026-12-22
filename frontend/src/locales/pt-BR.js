@@ -41,6 +41,12 @@ export const PT_BR_OVERRIDES = {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Uma data, várias rotinas. Perna de manhã, corrida à noite, as duas no plano.",
   "The new All sets share picture puts every set of your workout on one long image.": "A nova imagem Todas as séries coloca cada série do seu treino em uma só imagem comprida.",
   "Forgot to log a workout? Tap any past day and add it there.": "Esqueceu de registrar um treino? Toque em qualquer dia passado e adicione lá.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quatro estilos novos para o aplicativo todo, e animações de exercícios que podem ficar escuras. Seus olhos às 6 da manhã agradecem.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "O ombro está reclamando? Edite só o treino de hoje. Sua rotina nem fica sabendo.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Alongamento e mobilidade agora têm rotinas próprias. Coloque uma no fim de qualquer treino como desaquecimento.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "O openGym pode perguntar em qual academia você está ao começar. E as rotinas têm busca, para quando a lista crescer.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Gire uma roda de números para o peso e as repetições, se quiser. Os botões de mais e menos também estão maiores, para polegares cansados.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Chacoalhe o celular em dezembro e a neve fica louca, como num globo de neve.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Os treinos abrem com os halteres que você tem. Nada de 30 kg quando seu suporte para nos 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Registre um treino passado digitando do jeito que está nas suas anotações.",
