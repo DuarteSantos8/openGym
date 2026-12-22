@@ -3,7 +3,7 @@
  * before it crosses this interface; callers never need to know a provider's schema.
  *
  *   source.status(memberId) -> 'not-linked' | 'ok' | 'error'
- *   source.getHeartRateSamples(memberId, { from, to }) -> null | {
+ *   source.getHeartRateSamples(memberId, { from, to }) -> null | {  // from/to are epoch ms
  *     source, samples: [[timestampMs, bpm]], coverage
  *   }
  */
@@ -23,7 +23,8 @@ const MAX_RECORDS = 10_000;
 const httpBase = value => {
   try {
     const url = new URL(String(value || ''));
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href.replace(/\/+$/, '') : '';
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return '';
+    return url.href.replace(/\/+$/, '');
   } catch {
     return '';
   }
@@ -36,7 +37,10 @@ const gapsOf = samples => {
 };
 
 /** Open Wearables' raw heart-rate time series, reduced to the one shape openGym consumes. */
-export function openWearablesSource({ url, tokenFor = () => null, userFor = () => null, fetchImpl = globalThis.fetch } = {}) {
+export function openWearablesSource({
+  url, tokenFor = () => null, userFor = () => null, fetchImpl = globalThis.fetch,
+  timeoutFor = ms => AbortSignal.timeout?.(ms),
+} = {}) {
   const base = httpBase(url);
   const errors = new Set();
   const linked = memberId => base && tokenFor(memberId) && userFor(memberId);
@@ -63,12 +67,14 @@ export function openWearablesSource({ url, tokenFor = () => null, userFor = () =
           if (cursor) pageUrl.searchParams.set('cursor', cursor);
           const response = await fetchImpl(pageUrl, {
             headers: { 'X-Open-Wearables-API-Key': token, Accept: 'application/json' },
-            signal: AbortSignal.timeout?.(5000),
+            signal: timeoutFor(5000),
           });
           if (!response.ok) { errors.add(memberId); return null; }
           const body = await response.json();
           const data = Array.isArray(body?.data) ? body.data : [];
-          records.push(...data.slice(0, MAX_RECORDS - records.length));
+          const remaining = MAX_RECORDS - records.length;
+          if (data.length > remaining) truncated = true;
+          records.push(...data.slice(0, remaining));
           cursor = body?.pagination?.next_cursor || null;
           if (!cursor) break;
           if (records.length >= MAX_RECORDS || page === MAX_PAGES - 1) { truncated = true; break; }

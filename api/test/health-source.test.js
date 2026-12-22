@@ -9,6 +9,9 @@ test('health source: absent or incomplete configuration changes nothing', async 
   assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'openwearables' }), nullSource);
   assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'unknown', HEALTH_URL: 'https://health.test' }), nullSource);
   assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'openwearables', HEALTH_URL: 'file:///etc' }), nullSource);
+  assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'openwearables', HEALTH_URL: 'https://user:pass@health.test' }), nullSource);
+  assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'openwearables', HEALTH_URL: 'https://health.test?token=secret' }), nullSource);
+  assert.equal(healthSourceFrom({ HEALTH_SOURCE: 'openwearables', HEALTH_URL: 'https://health.test/#fragment' }), nullSource);
 });
 
 test('health source: configured OpenWearables selects its adapter', () => {
@@ -121,4 +124,46 @@ test('OpenWearables source fails closed and reports a transient source error', a
   fail = false;
   assert.deepEqual((await source.getHeartRateSamples('u', { from, to: from + 60_000 })).samples, []);
   assert.equal(source.status('u'), 'ok');
+});
+
+test('OpenWearables source enforces its record and page ceilings and marks both truncated', async () => {
+  const from = Date.parse('2026-12-21T10:00:00Z');
+  const records = Array.from({ length: 10_001 }, (_, i) => ({
+    timestamp: new Date(from + i).toISOString(), type: 'heart_rate', value: 100, unit: 'bpm', source: 'suunto',
+  }));
+  const recordSource = openWearablesSource({
+    url: 'https://wearables.test', tokenFor: () => 'token', userFor: () => 'ow-user',
+    fetchImpl: async () => ({ ok: true, json: async () => ({ data: records, pagination: {} }) }),
+  });
+  const capped = await recordSource.getHeartRateSamples('u', { from, to: from + 60_000 });
+  assert.equal(capped.samples.length, 10_000);
+  assert.equal(capped.coverage.truncated, true);
+
+  let pages = 0;
+  const pageSource = openWearablesSource({
+    url: 'https://wearables.test', tokenFor: () => 'token', userFor: () => 'ow-user',
+    fetchImpl: async () => {
+      pages++;
+      return { ok: true, json: async () => ({ data: [], pagination: { next_cursor: `page-${pages + 1}` } }) };
+    },
+  });
+  const pageCapped = await pageSource.getHeartRateSamples('u', { from, to: from + 60_000 });
+  assert.equal(pages, 100);
+  assert.equal(pageCapped.coverage.truncated, true);
+});
+
+test('OpenWearables source applies a five-second timeout signal to every request', async () => {
+  const from = Date.parse('2026-12-21T10:00:00Z');
+  const timeouts = [];
+  const signal = new AbortController().signal;
+  const source = openWearablesSource({
+    url: 'https://wearables.test', tokenFor: () => 'token', userFor: () => 'ow-user',
+    timeoutFor: ms => { timeouts.push(ms); return signal; },
+    fetchImpl: async (_url, init) => {
+      assert.equal(init.signal, signal);
+      return { ok: true, json: async () => ({ data: [], pagination: {} }) };
+    },
+  });
+  await source.getHeartRateSamples('u', { from, to: from + 60_000 });
+  assert.deepEqual(timeouts, [5000]);
 });
