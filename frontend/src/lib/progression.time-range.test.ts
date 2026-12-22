@@ -64,6 +64,36 @@ describe('add time, then weight', () => {
     train(st, () => 40, (w, k) => (k ? 5 : w))
     expect(next(st)).toMatchObject({ kind: 'hold', weight: 10, sec: 30 })
   })
+  it('keeps the weight of each side of a per-side hold, and moves both by the same step', () => {
+    const st = fresh({ ...cfg, side: true })
+    // Every L at 7.5, every R at 10, all held for the full time.
+    const uneven = () => { train(st, g => g, (w, k) => (k % 2 ? w : 7.5)); return next(st) }
+    const open = () => (buildSessionEntries as Any)(st, st.routines[0])[0].sets.map((s: Any) => [s.side, s.w, s.sec])
+    expect(uneven()).toMatchObject({ kind: 'up', weight: 10, sec: 35 })
+    expect(open()).toEqual([['L', 7.5, 35], ['R', 10, 35], ['L', 7.5, 35], ['R', 10, 35]])
+    train(st); train(st)
+    expect(next(st)).toMatchObject({ kind: 'up', weight: 12.5, sec: 30 })
+    expect(open()).toEqual([['L', 10, 30], ['R', 12.5, 30], ['L', 10, 30], ['R', 12.5, 30]])
+    // One set of a side taken lighter than that side's others is still not clean.
+    train(st, g => g, (w, k) => (k === 2 ? w - 2.5 : w))
+    expect(next(st)).toMatchObject({ kind: 'hold', weight: 12.5, sec: 30 })
+  })
+  it('opens at the bottom with a weight the plan got after a history without one', () => {
+    // The rule and the weight at once.
+    const a = fresh({ ...cfg, sec: 45, secMin: undefined, weight: 0, prog: 'time' })
+    train(a)
+    a.routines = [routineOf({ ...cfg, sec: 45 })]
+    expect(next(a)).toMatchObject({ kind: 'hold', weight: 10, sec: 30 })
+    // The weight later, on the rule already.
+    const b = fresh({ ...cfg, weight: 0 })
+    train(b); train(b)
+    b.routines = [routineOf(cfg)]
+    expect(next(b)).toMatchObject({ kind: 'hold', weight: 10, sec: 30 })
+    // In the plan all along, and the session logged at 0.
+    const c = fresh()
+    train(c, g => g, () => 0)
+    expect(next(c)).toMatchObject({ kind: 'hold', weight: 10, sec: 30 })
+  })
   it('without a weight it is plain "Add time"', () => {
     const plain = fresh({ ...cfg, weight: 0, secMin: undefined, prog: 'time' })
     const st = fresh({ ...cfg, weight: 0 })
