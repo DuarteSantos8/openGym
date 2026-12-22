@@ -2,7 +2,7 @@
 // ideas'): something to paste into a chat, a coach's spreadsheet or a notes app. The sets are the
 // same labels the history shows, so a drop-set or a rest-pause set reads the same in both.
 // i18n-core rather than i18n, like history.js: nothing here needs the React half.
-import { setLabel, sessionSections, workoutVolume } from './history.ts'
+import { sidedSetLabel, sessionSections, workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
@@ -37,7 +37,7 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
     // The unit goes next to each weight, so a pasted "60×8" is not left guessing which is which:
     // the exercise's own when it is pinned to one (#657), else the profile's.
     const wUnit = state ? exUnitOf(state, entry.id) : unit
-    return [exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, sets.map(s => setLabel(entry.id, s, entry.target, speedUnit, wUnit)).join(', '), ...(entry.note ? [entry.note] : [])]
+    return [exerciseNameClass(EXIDX[entry.id]) ? capWords(name) : name, sets.map(s => sidedSetLabel(entry.id, s, entry.target, speedUnit, wUnit)).join(', '), ...(entry.note ? [entry.note] : [])]
   }
   // Grouped the way the detail sheet groups it (sessionSections): per routine first, so a
   // superset is only ever paired inside one routine's section, in the order the sheet lists them.

@@ -155,3 +155,15 @@ describe('workoutText exercise names per language', () => {
     expect(nameLine()).toBe('Barbell Bench Press')
   })
 })
+
+// #2105: a per-side hold is one row per side, and the text has to say which.
+describe('a per-side hold', () => {
+  const hold = (side, extra = {}) => ({ sec: 39, w: 0, done: true, side, ...extra })
+  const text = sets => workoutText({ d: '2026-09-03', name: 'Core', entries: [{ id: '0715', target: { mode: 'time', side: true }, sets }] }, { unit: 'kg', nameOf: () => 'side plank' }).split('\n').at(-1)
+  it('names its side', () => {
+    expect(text([hold('L')])).toBe('L 0:39')
+    expect(text([hold('R')])).toBe('R 0:39')
+    expect(text([hold('L'), hold('R', { w: 5 })])).toBe('L 0:39, R 0:39 · 5 kg')
+    expect(text([{ sec: 39, w: 0, done: true }])).toBe('0:39')
+  })
+})

@@ -38,6 +38,13 @@ const EXPLICIT_MODES: Set<string | undefined> = new Set(['reps', 'time', 'cardio
 export function setLabel(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
   return isoRun(setLabelText(id, s, cfg, speedUnit, wUnit))
 }
+/** The side ('L' or 'R') of a per-side hold, which is logged as one row per side; '' for any other set. */
+export const holdSideOf = (s: SetRow): string => ((s.side === 'L' || s.side === 'R') && Number(s.sec) > 0 && !(Number(s.r) > 0) && !isSideSet(s) ? s.side : '')
+/** setLabel for a list of finished sets: a per-side hold says which side it was, "L 0:39" (#2105). */
+export function sidedSetLabel(...args: Parameters<typeof setLabel>): string {
+  const side = holdSideOf(args[1])
+  return side ? isoRun(t(side) + ' ' + setLabel(...args)) : setLabel(...args)
+}
 function setLabelText(id: string | undefined, s: SetRow, cfg?: ExerciseCfg | null, speedUnit?: string | null, wUnit?: string | null): string {
   // The id is the caller's when the config does not carry one: a freestyle target is built
   // without it, and modeOf would then fall back to 'reps' and print a run as "0×0".
