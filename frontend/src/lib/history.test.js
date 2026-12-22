@@ -387,6 +387,11 @@ describe('pickedExerciseConfig', () => {
     expect(pickedExerciseConfig(LIFT, undefined, sided)).toMatchObject({ mode: 'reps', side: true, reps: 20 })
     const both = last([{ sec: 30, done: true, sides: { L: { sec: 30 }, R: { sec: 30 } } }])
     expect(pickedExerciseConfig(LIFT, undefined, both)).toMatchObject({ mode: 'time', side: true, sec: 45 })
+    // As the workout logs a per-side hold: a row for each side (#2100). Quick Add builds L, R again.
+    const rows = last([{ sec: 25, side: 'L', done: true }, { sec: 30, side: 'R', done: true }])
+    const cfg = pickedExerciseConfig(LIFT, undefined, rows)
+    expect(cfg).toMatchObject({ mode: 'time', side: true })
+    expect(buildSets({}, { ...cfg, id: LIFT, sets: 2 }).map(r => r.side)).toEqual(['L', 'R', 'L', 'R'])
   })
   it('reads only the work sets, and lets a named mode win', () => {
     const S = { workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 20, r: 10, phase: 'warmup', warmup: true, done: true }, { sec: 40, done: true }] }] }] }
@@ -1430,6 +1435,16 @@ describe('pinnedNoteFor', () => {
     // a workout logged before ids is keyed by day and start
     const legacy = [{ d: '2026-08-15', start: 1000, entries: [{ id: '0025', note: 'its own pin', notePin: true }] }]
     expect(pinnedNoteFor({ workouts: legacy, active: { editingWorkoutId: '2026-08-15|1000' } }, '0025')).toBeNull()
+  })
+
+  it('finds a pin its exercise left on the slot it was swapped away from (#2093)', () => {
+    const swapped = { d: '2026-08-29', entries: [{ id: '0289', swapPins: [{ id: '0025', note: 'narrower on the bar' }] }] }
+    expect(pinnedNoteFor({ workouts: [...S.workouts, swapped] }, '0025')).toEqual({ note: 'narrower on the bar', d: '2026-08-29' })
+    expect(pinnedNoteFor({ workouts: [...S.workouts, swapped] }, '0289')).toBeNull()
+    // Done again later in that same workout, its own pin leads; done in a later one, the reminder is used up.
+    const again = { ...swapped, entries: [...swapped.entries, { id: '0025', note: 'own', notePin: true }] }
+    expect(pinnedNoteFor({ workouts: [again] }, '0025')?.note).toBe('own')
+    expect(pinnedNoteFor({ workouts: [swapped, { d: '2026-09-01', entries: [{ id: '0025' }] }] }, '0025')).toBeNull()
   })
 
   it('is null for an exercise with no notes, and safe on empty state', () => {
