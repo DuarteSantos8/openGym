@@ -1395,6 +1395,7 @@ export default {
   'You': 'Ти',
   'Median': 'Медіана',
   'No exercise is trained by three or more people yet.': 'Поки жодну вправу не роблять троє чи більше.',
+  "The workout you are doing now has the swap too.": "У поточному тренуванні вправу теж замінено.",
   'Applied {0} change to your plan.': 'У план внесено {0} зміну.',
   'Applied {0} changes to your plan.': { one: 'У план внесено {0} зміну.', few: 'У план внесено {0} зміни.', many: 'У план внесено {0} змін.' },
   '{0} change applied': '{0} зміну застосовано',

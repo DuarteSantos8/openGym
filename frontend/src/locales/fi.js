@@ -1643,6 +1643,7 @@ export default {
   "You": "Sinä",
   "Median": "Mediaani",
   "No exercise is trained by three or more people yet.": "Vielä ei ole liikettä, jota treenaisi vähintään kolme henkilöä.",
+  "The workout you are doing now has the swap too.": "Vaihto tehtiin myös käynnissä olevaan treeniin.",
   "Applied {0} change to your plan.": "Suunnitelmaasi tehtiin {0} muutos.",
   "Applied {0} changes to your plan.": "Suunnitelmaasi tehtiin {0} muutosta.",
   "{0} change applied": "{0} muutos tehty",

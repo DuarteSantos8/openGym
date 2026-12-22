@@ -1702,6 +1702,7 @@ export const PT_BR_OVERRIDES = {
   'You': 'Você',
   'Median': 'Mediana',
   'No exercise is trained by three or more people yet.': 'Nenhum exercício é treinado por três ou mais pessoas ainda.',
+  "The workout you are doing now has the swap too.": "A troca também entrou no treino que você está fazendo.",
   'Applied {0} change to your plan.': '{0} mudança aplicada ao seu plano.',
   'Applied {0} changes to your plan.': '{0} mudanças aplicadas ao seu plano.',
   '{0} change applied': '{0} mudança aplicada',

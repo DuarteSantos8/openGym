@@ -1650,6 +1650,7 @@ export default {
   "You": "Dig",
   "Median": "Median",
   "No exercise is trained by three or more people yet.": "Ingen øvelse trænes af tre eller flere personer endnu.",
+  "The workout you are doing now has the swap too.": "Træningen, du er i gang med, har også fået byttet.",
   "Applied {0} change to your plan.": "{0} ændring anvendt på din plan.",
   "Applied {0} changes to your plan.": "{0} ændringer anvendt på din plan.",
   "{0} change applied": "{0} ændring anvendt",

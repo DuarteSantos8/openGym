@@ -1609,6 +1609,7 @@ export default {
   'You': 'Ty',
   'Median': 'Medián',
   'No exercise is trained by three or more people yet.': 'Zatím žádný cvik netrénují aspoň tři lidé.',
+  "The workout you are doing now has the swap too.": "Výměna platí i v tréninku, který právě běží.",
   'Applied {0} change to your plan.': 'V plánu byla použita {0} změna.',
   'Applied {0} changes to your plan.': { one: 'V plánu byla použita {0} změna.', few: 'V plánu byly použity {0} změny.', other: 'V plánu bylo použito {0} změn.' },
   '{0} change applied': 'Použita {0} změna',

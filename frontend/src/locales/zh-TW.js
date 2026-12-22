@@ -1584,6 +1584,7 @@ export default {
   'You': '你',
   'Median': '中位數',
   'No exercise is trained by three or more people yet.': '目前尚無被三人以上記錄過的動作。',
+  "The workout you are doing now has the swap too.": "正在進行的訓練也已替換。",
   'Applied {0} change to your plan.': '已將 {0} 項修改套用至你的課表。',
   'Applied {0} changes to your plan.': '已將 {0} 項修改套用至你的課表。',
   '{0} change applied': '已套用 {0} 項變更',

@@ -1592,6 +1592,7 @@ export default {
   'You': 'Tú',
   'Median': 'Mediana',
   'No exercise is trained by three or more people yet.': 'Ningún ejercicio lo entrenan tres o más personas todavía.',
+  "The workout you are doing now has the swap too.": "El entrenamiento que estás haciendo ahora también tiene el cambio.",
   'Applied {0} change to your plan.': '{0} cambio aplicado a tu plan.',
   'Applied {0} changes to your plan.': '{0} cambios aplicados a tu plan.',
   '{0} change applied': '{0} cambio aplicado',

@@ -1592,6 +1592,7 @@ export default {
   'You': '나',
   'Median': '중앙값',
   'No exercise is trained by three or more people yet.': '아직 세 명 이상이 하는 종목이 없습니다.',
+  "The workout you are doing now has the swap too.": "지금 하고 있는 운동에도 교체를 반영했어요.",
   'Applied {0} change to your plan.': '플랜에 {0}개 변경을 적용했습니다.',
   'Applied {0} changes to your plan.': '플랜에 {0}개 변경을 적용했습니다.',
   '{0} change applied': '{0}개 변경 적용됨',

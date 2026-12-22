@@ -464,7 +464,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
     try {
       update(s => {
         const res = applyChangeSet(s, marked, ids)
-        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) })
+        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) + (res.today ? ' ' + t('The workout you are doing now has the swap too.') : '') })
       })
       resolvePending({ id: p.id, accepted: ids, rejected: marked.changes.filter(c => !ids.includes(c.id)).map(c => c.id) }).catch(() => {}).finally(refresh)
       toast(tn('{0} change applied', '{0} changes applied', ids.length))

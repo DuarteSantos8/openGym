@@ -1659,6 +1659,7 @@ export default {
   'You': 'আপনি',
   'Median': 'মধ্যমা',
   'No exercise is trained by three or more people yet.': 'এখনও কোনো ব্যায়াম তিন বা তার বেশি জন ট্রেন করেন না।',
+  "The workout you are doing now has the swap too.": "এখন যে ওয়ার্কআউট চলছে, তাতেও বদলটা হয়েছে।",
   'Applied {0} change to your plan.': 'আপনার প্ল্যানে {0}টি পরিবর্তন প্রয়োগ হয়েছে।',
   'Applied {0} changes to your plan.': 'আপনার প্ল্যানে {0}টি পরিবর্তন প্রয়োগ হয়েছে।',
   '{0} change applied': '{0}টি পরিবর্তন প্রয়োগ হয়েছে',

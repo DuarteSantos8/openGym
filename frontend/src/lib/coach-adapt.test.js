@@ -399,3 +399,44 @@ describe('a review that sets warm-ups or writes a programme', () => {
     expect(changeMeaning({ type: 'sets', after: 4 })).toBeNull()
   })
 })
+
+// #1930: "swap this exercise", asked in the Coach chat with a workout running, changed the plan only.
+describe('a swap in the plan reaches the workout running from it', () => {
+  const swap = (after = {}, extra = []) => ({
+    id: 'r1', kind: 'review', summary: 'x', notes: [],
+    changes: [{ id: 'c1', type: 'swap-exercise', target: { routineId: 'push', exId: CURL }, before: { id: CURL }, after: { id: ROW, ...after }, why: 'y' }, ...extra],
+  })
+  it('swaps what has nothing logged, with the plan’s sets, and Undo takes it back', () => {
+    const S = session()
+    const was = JSON.parse(JSON.stringify(S.active))
+    const res = applyChangeSet(S, swap({ sets: 4, reps: 8 }), ['c1'])
+    expect(res.today).toBe(true)
+    const e = S.active.entries[1]
+    expect([e.id, e.rid, e.swapFrom]).toEqual([ROW, 'push', [CURL]])
+    expect(e.sets.filter(r => !isWarmupRow(r))).toHaveLength(4)
+    expect(e.sets.every(r => !r.done)).toBe(true)
+    expect(S.active.cur).toBe(0)
+    expect([S.active.entries[0], S.active.entries[2]]).toEqual([was.entries[0], was.entries[2]])
+    expect(revertLast(S)).toBe(true)
+    expect(S.active).toEqual(was)
+    expect(S.routines[0].ex[1].id).toBe(CURL)
+  })
+  it('leaves one under way, another routine’s entry and a past workout as they are', () => {
+    for (const change of [S => { S.active.entries[1].sets[0].done = true }, S => { S.active.entries[1].rid = 'legs' }, S => { S.active.backfill = true }, S => { S.active.editingWorkoutId = 'w1' }, S => { S.active = null }]) {
+      const S = session()
+      change(S)
+      const was = JSON.parse(JSON.stringify(S.active))
+      expect(applyChangeSet(S, swap(), ['c1']).today).toBe(false)
+      expect(S.active).toEqual(was)
+      expect(S.routines[0].ex[1].id).toBe(ROW)
+    }
+  })
+  it('Undo keeps the new exercise once a set of it is logged', () => {
+    const S = session()
+    applyChangeSet(S, swap(), ['c1'])
+    S.active.entries[1].sets[0].done = true
+    revertLast(S)
+    expect(S.active.entries[1].id).toBe(ROW)
+    expect(S.routines[0].ex[1].id).toBe(CURL)
+  })
+})

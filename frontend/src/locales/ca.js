@@ -1242,6 +1242,7 @@ export default {
   'You': 'Tu',
   'Median': 'Mediana',
   'No exercise is trained by three or more people yet.': 'Encara no hi ha cap exercici que entrenin tres o més persones.',
+  "The workout you are doing now has the swap too.": "L’entrenament que estàs fent ara també té el canvi.",
   'Applied {0} change to your plan.': 'S\'ha aplicat {0} canvi al pla.',
   'Applied {0} changes to your plan.': 'S\'han aplicat {0} canvis al pla.',
   '{0} change applied': '{0} canvi aplicat',

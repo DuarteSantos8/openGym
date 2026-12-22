@@ -1653,6 +1653,7 @@ export default {
   "You": "Kamu",
   "Median": "Median",
   "No exercise is trained by three or more people yet.": "Belum ada latihan yang dilakukan oleh 3 orang atau lebih.",
+  "The workout you are doing now has the swap too.": "Latihan yang sedang kamu jalani juga ikut diganti.",
   "Applied {0} change to your plan.": "Menerapkan {0} perubahan ke rencana latihanmu.",
   "Applied {0} changes to your plan.": "Menerapkan {0} perubahan ke rencana latihanmu.",
   "{0} change applied": "{0} perubahan diterapkan",

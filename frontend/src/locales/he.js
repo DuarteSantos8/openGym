@@ -1451,6 +1451,7 @@ export default {
   "You": "את/ה",
   "Median": "חציון",
   "No exercise is trained by three or more people yet.": "עדיין אין תרגיל ששלושה אנשים או יותר מתאמנים בו.",
+  "The workout you are doing now has the swap too.": "ההחלפה נכנסה גם לאימון שרץ עכשיו.",
   "Applied {0} change to your plan.": "הוחל {0} שינוי בתוכנית.",
   "Applied {0} changes to your plan.": "הוחלו {0} שינויים בתוכנית.",
   "{0} change applied": "הוחל {0} שינוי",

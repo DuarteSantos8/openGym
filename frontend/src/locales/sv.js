@@ -1613,6 +1613,7 @@ export default {
   'You': 'Du',
   'Median': 'Median',
   'No exercise is trained by three or more people yet.': 'Ingen övning tränas av tre eller fler personer än.',
+  "The workout you are doing now has the swap too.": "Passet du kör nu har också fått bytet.",
   'Applied {0} change to your plan.': '{0} ändring genomförd i din plan.',
   'Applied {0} changes to your plan.': '{0} ändringar genomförda i din plan.',
   '{0} change applied': '{0} ändring genomförd',

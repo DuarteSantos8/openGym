@@ -1610,6 +1610,7 @@ export default {
   "You": "Jūs",
   "Median": "Mediana",
   "No exercise is trained by three or more people yet.": "Dar nėra treniruojamų pratimų, kuriuos atliktų trys ar daugiau žmonių.",
+  "The workout you are doing now has the swap too.": "Pratimas pakeistas ir dabar vykstančioje treniruotėje.",
   "Applied {0} change to your plan.": "Pritaikytas {0} pakeitimas jūsų planui.",
   "Applied {0} changes to your plan.": { one: "Pritaikytas {0} pakeitimas jūsų planui.", few: "Pritaikyti {0} pakeitimai jūsų planui.", many: "Pritaikyta {0} pakeitimo jūsų planui.", other: "Pritaikyta {0} pakeitimų jūsų planui." },
   "{0} change applied": "Pritaikytas {0} pakeitimas",

@@ -1440,6 +1440,7 @@ export default {
   "You": "شما",
   "Median": "میانه",
   "No exercise is trained by three or more people yet.": "هنوز هیچ تمرینی توسط سه نفر یا بیشتر انجام نشده است.",
+  "The workout you are doing now has the swap too.": "تمرینی که الان انجام می‌دهی هم همین جایگزینی را گرفت.",
   "Applied {0} change to your plan.": "{0} تغییر در برنامه شما اعمال شد.",
   "Applied {0} changes to your plan.": "{0} تغییر در برنامه شما اعمال شد.",
   "{0} change applied": "{0} تغییر اعمال شد",

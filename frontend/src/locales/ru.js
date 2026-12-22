@@ -2100,6 +2100,7 @@ export default {
   'Added {0} routine to your plan': 'В ваш план добавлена {0} программа',
   '{0} session': '{0} сессия',
   '1 day a week': '1 день в неделю',
+  "The workout you are doing now has the swap too.": "В текущей тренировке упражнение тоже заменено.",
   'Applied {0} change to your plan.': 'В план внесено {0} изменение.',
   '{0} change applied': '{0} изменение применено',
   '{0} suggestion': '{0} предложение',

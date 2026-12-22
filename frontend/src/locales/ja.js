@@ -1308,6 +1308,7 @@ export default {
   "You": "あなた",
   "Median": "中央値",
   "No exercise is trained by three or more people yet.": "まだ3人以上が取り組んでいる種目がありません。",
+  "The workout you are doing now has the swap too.": "進行中のワークアウトでも入れ替えました。",
   "Applied {0} change to your plan.": "プランに{0}件の変更を適用しました。",
   "Applied {0} changes to your plan.": "プランに{0}件の変更を適用しました。",
   "{0} change applied": "{0}件の変更を適用しました",

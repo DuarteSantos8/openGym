@@ -245,6 +245,41 @@ export function applyAdapt(s, p, acceptedIds) {
   return { applied }
 }
 
+/**
+ * An exercise the Coach swapped in the plan, swapped in the workout running from that plan too
+ * (#1930): every entry of that routine that has nothing logged, built as if the workout had been
+ * started with the new plan. Asked mid-workout, "swap this" means today as well. One under way
+ * stays (that is Ask the Coach on the exercise), and so does a past workout open for editing.
+ * Returns what Undo needs (unswapInActive), or null when the workout did not change.
+ */
+export function swapInActive(s, routineId, from, to) {
+  const active = s.active
+  const routine = (s.routines || []).find(r => r.id === routineId)
+  const cfg = routine?.ex?.find(e => e.id === to)
+  if (!active?.entries || !cfg || active.editingWorkoutId || active.backfill) return null
+  const cur = active.cur
+  const rows = []
+  active.entries.forEach((entry, i) => {
+    if (entry.rid !== routineId || entry.id !== from || hasLogged(entry)) return
+    const built = joinSessionNoProg(active, { id: to, ...buildSessionEntry(s, to, cfg, routine, entry) })
+    swapActiveExercise(active, i, built)
+    rows.push({ to, entry: JSON.parse(JSON.stringify(entry)) })
+  })
+  active.cur = cur   // the exercise you were on stays the one you are on
+  return rows.length ? { id: active.id, rows } : null
+}
+
+/** Takes swapInActive back, for each exercise that still has nothing logged. */
+export function unswapInActive(s, was) {
+  if (!was || s.active?.id !== was.id) return
+  for (const { to, entry } of was.rows || []) {
+    const i = s.active.entries.findIndex(e => e.id === to && e.rid === entry.rid && !hasLogged(e) && e.swapFrom?.at(-1) === entry.id)
+    if (i < 0) continue
+    const { sg: _sg, ...back } = entry
+    s.active.entries[i] = { ...back, ...(s.active.entries[i].sg ? { sg: s.active.entries[i].sg } : {}) }
+  }
+}
+
 /** The log line an applied (or dismissed) workout proposal leaves in the Coach's history. */
 export function adaptLogEntry(p, acceptedIds, { dismissed = false } = {}) {
   const accepted = new Set(acceptedIds || [])

@@ -1592,6 +1592,7 @@ export default {
   'You': 'Sen',
   'Median': 'Medyan',
   'No exercise is trained by three or more people yet.': 'Henüz üç veya daha fazla kişinin yaptığı bir egzersiz yok.',
+  "The workout you are doing now has the swap too.": "Şu an yaptığın antrenmanda da değiştirildi.",
   'Applied {0} change to your plan.': 'Planına {0} değişiklik uygulandı.',
   'Applied {0} changes to your plan.': 'Planına {0} değişiklik uygulandı.',
   '{0} change applied': '{0} değişiklik uygulandı',

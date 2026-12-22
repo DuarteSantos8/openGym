@@ -1609,6 +1609,7 @@ export default {
   'You': 'Bạn',
   'Median': 'Trung vị',
   'No exercise is trained by three or more people yet.': 'Chưa có bài tập nào được tập bởi 3 người trở lên.',
+  "The workout you are doing now has the swap too.": "Buổi tập đang diễn ra cũng đã được đổi theo.",
   'Applied {0} change to your plan.': 'Đã áp dụng {0} thay đổi vào lịch tập của bạn.',
   'Applied {0} changes to your plan.': 'Đã áp dụng {0} thay đổi vào lịch tập của bạn.',
   '{0} change applied': 'Đã áp dụng {0} thay đổi',

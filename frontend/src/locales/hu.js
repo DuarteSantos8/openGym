@@ -1670,6 +1670,7 @@ export default {
   'You': 'Te',
   'Median': 'Medián',
   'No exercise is trained by three or more people yet.': 'Még egyetlen gyakorlatot sem edz három vagy több ember.',
+  "The workout you are doing now has the swap too.": "A csere a most futó edzésedbe is bekerült.",
   'Applied {0} change to your plan.': '{0} módosítás alkalmazva a tervedre.',
   'Applied {0} changes to your plan.': '{0} módosítás alkalmazva a tervedre.',
   '{0} change applied': '{0} módosítás alkalmazva',

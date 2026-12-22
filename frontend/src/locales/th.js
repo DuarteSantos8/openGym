@@ -1678,6 +1678,7 @@ export default {
   'You': 'คุณ',
   'Median': 'มัธยฐาน',
   'No exercise is trained by three or more people yet.': 'ยังไม่มีท่าใดที่มีคนฝึกตั้งแต่สามคนขึ้นไป',
+  "The workout you are doing now has the swap too.": "เวิร์กเอาต์ที่กำลังทำอยู่ก็เปลี่ยนตามแล้ว",
   'Applied {0} change to your plan.': 'นำ {0} การเปลี่ยนแปลงไปใช้กับแผนของคุณแล้ว',
   'Applied {0} changes to your plan.': 'นำ {0} การเปลี่ยนแปลงไปใช้กับแผนของคุณแล้ว',
   '{0} change applied': 'นำไปใช้ {0} การเปลี่ยนแปลง',

@@ -1461,6 +1461,7 @@ export default {
   'You': 'أنت',
   'Median': 'الوسيط',
   'No exercise is trained by three or more people yet.': 'لا يوجد تمرين يتدرب عليه ثلاثة أشخاص أو أكثر بعد.',
+  "The workout you are doing now has the swap too.": "وطُبّق التبديل على تمرينك الحالي أيضًا.",
   'Applied {0} change to your plan.': 'طُبّق {0} تغيير على خطتك.',
   'Applied {0} changes to your plan.': 'طُبّقت {0} تغييرات على خطتك.',
   '{0} change applied': 'طُبّق {0} تغيير',
