@@ -71,7 +71,9 @@ staging.
 
 First rehearsal, 2026-12-22, [run 51144748367](https://github.com/sorensadrgit-art/openGym/actions/runs/51144748367),
 commit `4e0c39ce`: deployed as `f58e581c`, every public file matched, then `0fa5c803` was put back.
-Production did not change.
+Production did not change. After the change to `versions upload` and `versions deploy`, a second one the
+same day also passed: [run 51196571151](https://github.com/sorensadrgit-art/openGym/actions/runs/51196571151),
+commit `f2d05cea`, deployed as `97efd2c5`.
 
 ## Deploy production
 
