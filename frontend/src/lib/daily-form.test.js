@@ -1,6 +1,6 @@
 // The daily-form check-in (lib/daily-form.js): what it stores, when it asks, and going lighter.
 import { describe, it, expect } from 'vitest'
-import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.js'
+import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, lighterToday, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.js'
 import { isWarmupRow } from './workout-model.ts'
 import { STAMPED_MAPS, mergeStates } from './sync-merge.ts'
 
@@ -80,6 +80,23 @@ describe('when the check-in shows', () => {
   it('never with the Health module off, and not twice a day', () => {
     expect(checkinMode({ dailyForm: true, modules: { health: false } }, today)).toBeNull()
     expect(checkinMode({ dailyForm: true, dayForm: { [today]: { energy: 3, _ts: 1 } } }, today)).toBeNull()
+  })
+})
+
+describe('a lighter day picked for a start that was given up on', () => {
+  const today = '2026-11-06'
+  const S = over => ({ dailyForm: true, dayForm: { [today]: { sleep: 1, energy: 2, lighter: 'load', _ts: 1 } }, workouts: [{ d: '2026-11-05' }], ...over })
+  it('stands until a workout of that day is saved', () => {
+    expect(lighterToday(S(), today)).toBe('load')
+    expect(lighterToday(S({ workouts: undefined }), today)).toBe('load')
+    expect(lighterToday(S({ workouts: [{ d: today }] }), today)).toBeNull()
+    expect(lighterToday(S(), '2026-11-07')).toBeNull()
+  })
+  it('is nothing when none was picked, or with the check-in or the Health module off', () => {
+    expect(lighterToday(S({ dayForm: { [today]: { energy: 3, _ts: 1 } } }), today)).toBeNull()
+    expect(lighterToday(S({ dailyForm: false }), today)).toBeNull()
+    expect(lighterToday(S({ modules: { health: false } }), today)).toBeNull()
+    expect(lighterToday(null, today)).toBeNull()
   })
 })
 

@@ -84,6 +84,16 @@ export function checkinMode(S, today) {
   return formOf(S, today) ? null : 'ask'
 }
 
+/**
+ * The way of going lighter picked in today's check-in, for a start that was given up on before the
+ * workout began, or null. The check-in is not asked twice a day, so the next start takes it from
+ * here. Once a workout of today is saved it has had its session: a second one goes as planned.
+ */
+export function lighterToday(S, today) {
+  if (!S || !isOn(S, 'health') || S.dailyForm !== true || (S.workouts || []).some(w => w?.d === today)) return null
+  return formOf(S, today)?.lighter ?? null
+}
+
 /** Whether the Daily form card asks once whether to switch the check-in on: never asked, and training. */
 export const offerCheckin = S => !!S && isOn(S, 'health') && S.dailyForm == null && (S.workouts || []).length >= 3
 

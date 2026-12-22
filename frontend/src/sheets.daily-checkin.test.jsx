@@ -104,6 +104,24 @@ describe('the daily check-in on Start', () => {
     expect(S().active).not.toBeNull()
   })
 
+  it('a lighter day picked for a start given up on is still lighter at the next one', () => {
+    install({ dailyForm: true, weighIn: true })
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => pip(host, 0, 1).click())
+    act(() => pip(host, 1, 2).click())
+    act(() => button(host.querySelector('.dfc-light'), 'One set fewer').click())
+    act(() => button(host, 'Start workout').click())
+    // The weigh-in is up; "Choose a different workout" leaves it.
+    act(() => useUI.getState().closeAll())
+    expect(S().active).toBeNull()
+    act(() => useStore.getState().update(s => { s.weighIn = false }))
+    act(() => startFlow(['A']))
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(S().active.lighter).toBe('sets')
+    expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(2)
+  })
+
   it('never with the Health module off', () => {
     install({ dailyForm: true, modules: { health: false } })
     act(() => startFlow(['A']))
