@@ -21,7 +21,7 @@ In the GitHub repository, under **Settings**:
 
    | Environment | Deployment branches | Required reviewers |
    |---|---|---|
-   | `cloudflare-staging` | `main`, and a branch only while it is rehearsing | none |
+   | `cloudflare-staging` | `main` | none |
    | `cloudflare-production` | `main` only | the owner, with "Prevent self-review" off |
 
 2. **Environment secrets**, in each of the two: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
@@ -69,6 +69,10 @@ SHA. It deploys, verifies, and puts back the version that was there. Use `deploy
 A commit from before 2026-12-12 has no staging environment in its `wrangler.toml`, so it cannot go to
 staging. That includes the sign-in fix below: staging proves the route, not that build.
 
+First rehearsal, 2026-12-22, [run 51144748367](https://github.com/sorensadrgit-art/openGym/actions/runs/51144748367),
+commit `4e0c39ce`: deployed as `f58e581c`, every public file matched, then `0fa5c803` was put back.
+Production did not change.
+
 ## Deploy production
 
 1. Get the owner's go for one commit SHA and one live version id. The version id is in the last run's
@@ -89,7 +93,7 @@ It rebuilds the commit that is live today with a real Supabase address and key, 
 | Entry script after | `assets/index-C1C9DGvJ.js` |
 | Expected build digest | `15810b12ae00f5d0cae36742c496abc99239da8f81aad25f10608412ccb62834` |
 
-The digest comes from a build outside GitHub, on Node 22. If the run shows another one, do not approve
+The digest comes from two builds outside GitHub, on Node 22 and on Node 26.15.1. If the run shows another one, do not approve
 until the difference is explained.
 
 This build does not repair opening the app offline. The live Worker redirects `/index.html` to `/`, the

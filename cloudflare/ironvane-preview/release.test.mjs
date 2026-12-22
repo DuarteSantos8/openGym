@@ -92,7 +92,8 @@ test('the workflow keeps production behind main, an approved version and its own
   assert.match(workflow, /environment: cloudflare-\$\{\{ env\.|environment: cloudflare-\$\{\{ needs\.plan\.outputs\.target \}\}/)
   assert.match(workflow, /"\$GITHUB_REF" = refs\/heads\/main/)
   assert.match(workflow, /EXPECTED_LIVE_VERSION/)
-  assert.doesNotMatch(workflow, /pull_request/)
+  // Only a person starts it.
+  assert.match(workflow, /^on:\n {2}workflow_dispatch:\n(?: {4,}.*\n)+\npermissions:/m)
   // Inputs reach the shell through env only, where they cannot become code.
   for (const [, script] of workflow.matchAll(/^ +run: \|\n((?: {10,}.*\n|\n)+)/gm)) assert.doesNotMatch(script, /\$\{\{/)
   // The staging token is limited to the staging Worker, so nothing may ask the API about production.

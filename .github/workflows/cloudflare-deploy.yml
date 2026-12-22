@@ -32,17 +32,13 @@ on:
       version:
         description: 'Cloudflare version id. Production deploy: the version live now. Rollback: the version to put back'
         required: false
-  # TEMPORARY, remove before merging: a workflow can only be started by hand once it is on main, so
-  # this branch rehearses on staging when a commit message asks for it.
-  push:
-    branches: [claude/project-thread-ksr282]
 
 permissions:
   contents: read
 
 concurrency:
   # One at a time per site, and a deploy that has started is never cut off.
-  group: cloudflare-${{ inputs.target || 'staging' }}
+  group: cloudflare-${{ inputs.target }}
   cancel-in-progress: false
 
 env:
@@ -52,7 +48,6 @@ env:
 
 jobs:
   plan:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[rehearse staging]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -68,9 +63,9 @@ jobs:
       - name: Check the request
         id: plan
         env:
-          TARGET: ${{ inputs.target || 'staging' }}
-          OPERATION: ${{ inputs.operation || 'rehearse' }}
-          REF: ${{ inputs.ref || (github.event_name == 'push' && github.sha) || '' }}
+          TARGET: ${{ inputs.target }}
+          OPERATION: ${{ inputs.operation }}
+          REF: ${{ inputs.ref }}
           VERSION: ${{ inputs.version }}
         run: |
           fail() { echo "::error::$1"; exit 1; }
