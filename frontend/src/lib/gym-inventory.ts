@@ -55,6 +55,8 @@ const stampOf = (v: unknown): number => (isMap(v) ? Number(v._ts) || 0 : 0)
 export const gymsOf = (S: GymDoc | null | undefined): Gym[] => list(S?.equipProfiles).filter(p => p && p.id != null)
 /** The gym whose inventory is in use: the active equipment profile, filter on or off. */
 export const activeGym = (S: GymDoc | null | undefined): Gym | null => gymsOf(S).find(p => p.id === S?.activeEquipId) || null
+/** Whether a start asks which gym first (S.askGym, off by default): only with two gyms or more to pick from. */
+export const asksGym = (S: GymDoc | null | undefined): boolean => S?.askGym === true && gymsOf(S).length > 1
 export const gymLabel = (p: GymSlot): string => (p && String(p.name || '').trim()) || t('My gym')
 
 // What the top-level field holds, ready to compare (absent bars = the built-in ones = {}).

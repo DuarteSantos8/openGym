@@ -704,7 +704,11 @@ describe('the equipment page with two gyms', () => {
       ],
     }
     mount('equipment')
-    expect(titles().slice(0, 2)).toEqual(['Active gym', 'Plates'])
+    expect(titles().slice(0, 2)).toEqual(['Active gym', 'Ask which gym when I start'])
+    // Two gyms: a start can ask which one (#2014), off until switched on, written only when on.
+    const ask = rowTitled('Ask which gym when I start').querySelector('[role="switch"], input')
+    act(() => ask.click())
+    expect(mocks.S.askGym).toBe(true)
     expect(rowTitled('Active gym').querySelector('.lrow-v').textContent).toBe('Home')
     expect([...host.querySelectorAll('.sect-h, h2, .sect-t')].map(e => e.textContent)).toContain('Equipment at Home')
     act(() => rowTitled('Active gym').click())

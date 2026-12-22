@@ -46,6 +46,20 @@ describe('WorkoutDetail — repeat today', () => {
   })
   afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
+  it('asks which gym first when that is on, then starts there (#2014)', () => {
+    const saved = workout()
+    useStore.setState(s => ({ S: { ...s.S, workouts: [saved], askGym: true, activeEquipId: 'g1', invGym: 'g1', equipProfiles: [{ id: 'g1', name: 'Home', equipment: [] }, { id: 'g2', name: 'Big gym', equipment: [] }] } }))
+    const host = (workoutDetailSheet(saved), renderTop())
+    act(() => { button(host, 'Repeat today').click() })
+    expect(useStore.getState().S.active).toBeNull()
+    const ask = renderTop()
+    act(() => { button(ask, 'Big gym').click() })
+    expect(useStore.getState().S.activeEquipId).toBe('g2')
+    expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual([A, B])
+    expect(useUI.getState().sheets).toHaveLength(0)
+    useStore.setState(s => ({ S: { ...s.S, askGym: undefined, equipProfiles: [], activeEquipId: null, invGym: undefined } }))
+  })
+
   it('starts a freestyle session today from this workout and leaves the record alone', () => {
     const saved = workout()
     useStore.setState(s => ({ S: { ...s.S, workouts: [saved] } }))

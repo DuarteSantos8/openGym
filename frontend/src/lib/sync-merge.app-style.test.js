@@ -47,3 +47,15 @@ describe('app style and Dark animations across two devices', () => {
     expect(styleOf(m).id).toBe('classic')
   })
 })
+
+// 1.4.8 (#2014): "Ask which gym when I start" (`askGym`), kept only while on.
+describe('Ask which gym when I start across two devices', () => {
+  it('goes along with a change made elsewhere, and switching it off wins over the older on', () => {
+    const phone = edit(base(), s => { s.askGym = true }, 3000)
+    const laptop = edit(base(), s => { s.accent = 'sky' }, 5000)
+    for (const [a, b] of [[phone, laptop], [laptop, phone]]) expect(mergeStates(a, b)).toMatchObject({ askGym: true, accent: 'sky' })
+    const off = edit(phone, s => { delete s.askGym }, 6000)
+    const other = edit(phone, s => { s.accent = 'sky' }, 7000)
+    for (const [a, b] of [[off, other], [other, off]]) expect(mergeStates(a, b).askGym).not.toBe(true)
+  })
+})
