@@ -73,7 +73,7 @@ describe('exercise list or cards', () => {
     expect(first.classList.contains('ex-new')).toBe(true)
   })
 
-  it('picker: follows the same setting and switches it beside its own search, by muscle too', () => {
+  it('picker: follows the same setting and switches it beside its own search, by muscle too', async () => {
     exercisePicker(vi.fn())
     const host = renderTop()
     expect(isCards(host)).toBe(false)
@@ -82,6 +82,7 @@ describe('exercise list or cards', () => {
     expect(view()).toBe('cards')
     expect(isCards(host)).toBe(true)
     act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'By muscle').click())
+    await vi.waitFor(() => expect(host.querySelector('.chip[aria-pressed]')).not.toBeNull(), { timeout: 5000 })
     pickMuscle(host)
     expect(isCards(host)).toBe(true)
     expect(besideSearch(toggle(host))).toBe(true)
