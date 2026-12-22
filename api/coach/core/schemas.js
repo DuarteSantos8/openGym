@@ -49,7 +49,7 @@ const EX_SCHEMA = {
   type: 'object',
   properties: {
     id: STR, sets: { type: 'integer' }, mode: STR,
-    reps: { type: 'integer' }, sec: { type: 'integer' },
+    reps: { type: 'integer' }, sec: { type: 'integer' }, secMin: { type: 'integer' },
     min: { type: 'integer' }, speed: { type: 'number' },
     weight: { type: 'number' }, prog: STR, inc: { type: 'number' },
     repsMin: { type: 'integer' }, repsMax: { type: 'integer' },

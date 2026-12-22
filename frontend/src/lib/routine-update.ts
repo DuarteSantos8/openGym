@@ -33,7 +33,7 @@ import { uid } from './format.ts'
 import type { Entry, Routine, RoutineSlot, SetRow } from '../types/model.ts'
 
 /** A plan's numbers that a change of reps writes: the reps and range, a hold's seconds, a carry's metres. */
-export interface RepsPlan { reps?: number; repsMin?: number; sec?: number; m?: number }
+export interface RepsPlan { reps?: number; repsMin?: number; sec?: number; secMin?: number; m?: number }
 
 interface Base { key: string }
 export interface AddChange extends Base { kind: 'add'; id: string; pos: number; cfg: RoutineSlot; /** Added with Add exercise (#592), which "New in this workout" offers on its own. */ flagged: boolean }
@@ -91,10 +91,11 @@ const repsPlanOf = (p: Record<string, unknown> | null | undefined, mode: string)
   }
   const sec = pos(p?.sec), m = pos(p?.m)
   if (mode === 'time' && sec != null) out.sec = sec
+  if (mode === 'time' && pos(p?.secMin) != null) out.secMin = pos(p?.secMin)!
   if (mode === 'distance' && m != null) out.m = m
   return out
 }
-const sameReps = (a: RepsPlan, b: RepsPlan): boolean => a.reps === b.reps && a.repsMin === b.repsMin && a.sec === b.sec && a.m === b.m
+const sameReps = (a: RepsPlan, b: RepsPlan): boolean => a.reps === b.reps && a.repsMin === b.repsMin && a.sec === b.sec && a.secMin === b.secMin && a.m === b.m
 
 const manual = (row: SetRow): boolean => row.weightOrigin != null || (isSideSet(row) && (row.sides?.L?.weightOrigin != null || row.sides?.R?.weightOrigin != null))
 
@@ -285,10 +286,11 @@ export function updatedRoutineEx(routine: Routine | null | undefined, offer: Rou
     else if (c.kind === 'weight') items[c.at]!.cfg.weight = c.to
     else if (c.kind === 'reps') {
       const cfg = items[c.at]!.cfg
-      for (const k of ['reps', 'repsMin', 'sec', 'm'] as const) {
+      for (const k of ['reps', 'repsMin', 'sec', 'secMin', 'm'] as const) {
         if (c.to[k] != null) cfg[k] = c.to[k]
         // A plan with no range has no bottom to keep (plannedConfigOf).
         else if (k === 'repsMin' && c.to.reps != null) delete cfg.repsMin
+        else if (k === 'secMin' && c.to.sec != null) delete cfg.secMin
       }
     }
   }

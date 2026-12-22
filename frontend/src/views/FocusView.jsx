@@ -114,7 +114,7 @@ function PlanBadge({ entry, mode, unit }) {
   const plan = entryPlan(planned, today, mode, unit)
   const todaySets = today.sets || planned.sets || 1
   const inPlan = plan.tm || (mode === 'time'
-    ? today.sec == null || today.sec === planned.sec
+    ? today.sec == null || (planned.secMin > 0 ? today.sec >= planned.secMin && today.sec <= planned.sec : today.sec === planned.sec)
     : today.reps == null || (planned.repsMin > 0 ? today.reps >= planned.repsMin && today.reps <= planned.reps : today.reps === planned.reps))
   if (todaySets === plan.sets && inPlan)
     return entry.carried ? <span className="focus-badge plan">{t('reps from your last session')}</span> : null

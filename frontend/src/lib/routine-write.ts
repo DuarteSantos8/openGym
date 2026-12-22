@@ -156,7 +156,7 @@ export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday',
 export const RANGE_POLICIES = ['double', 'steady', 'triple', 'accumulation']
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
 // follows its routine, the routine follows the profile).
-export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'default']
+export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'timeDouble', 'default']
 const SG_LABEL_MAX = 20
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -224,7 +224,7 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   const reps = check('reps', ex?.reps, 1, ROUTINE_LIMITS.maxReps)
   if (reps != null) { slot.reps = Math.round(reps); if (slot.repsMin! >= slot.reps) delete slot.repsMin }
   const sec = check('seconds', ex?.seconds, 1, ROUTINE_LIMITS.maxSec)
-  if (sec != null) slot.sec = Math.round(sec)
+  if (sec != null) { slot.sec = Math.round(sec); if (Number(slot.secMin) >= slot.sec) delete slot.secMin }
   // Per side and bodyweight, the editor's two switches (#1614). Per side keeps `reps` the total of
   // both sides, as the app logs it, rounded up to even the way the switch rounds it: half of an
   // odd total is a rep one side does not get. On a hold it means the whole hold once per side.
@@ -270,6 +270,7 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     if (ex.policy === 'default') slot.prog = ''
     else if (!allowed.includes(ex.policy!)) problems.push({ field: `${at}.policy`, problem: `not a rule for a ${mode} exercise; one of ${allowed.join(', ')}, or default` })
     else slot.prog = ex.policy!
+    if (slot.prog !== 'timeDouble') delete slot.secMin
   }
   // A rep range, the editor's "Reps from" (reps is "Reps up to"): only where the rule climbs one.
   if (ex?.reps_min != null) {

@@ -84,7 +84,7 @@ function swapConfig(s, entry, c, open) {
   // Movement-specific shape and setup belong to the exercise being left behind, not the slot.
   const {
     side: _side, bodyweight: _bw, assisted: _assisted, dbLoad: _dbLoad,
-    mode: _mode, sec: _sec, min: _min, speed: _speed, incline: _incline, level: _level, m: _m,
+    mode: _mode, sec: _sec, secMin: _secMin, min: _min, speed: _speed, incline: _incline, level: _level, m: _m,
     pyramid: _pyr, pyramidRest: _pyrRest, pyramidWeight: _pyrW,
     intensifier: _int, warmup: _wu, warmupRows: _wuRows,
     bands: _bands, lastToFailure: _fail, subs: _subs, subCfg: _subCfg,

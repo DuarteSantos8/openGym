@@ -8,7 +8,7 @@
 /** Every slot field the exercise sheet writes, or clears by leaving it out. */
 export const EDITOR_KEYS: readonly string[] = [
   // what is planned
-  'sets', 'reps', 'repsMin', 'repsMax', 'setsMax', 'sec', 'm', 'min', 'speed', 'incline', 'level',
+  'sets', 'reps', 'repsMin', 'repsMax', 'setsMax', 'sec', 'secMin', 'm', 'min', 'speed', 'incline', 'level',
   'weight', 'mode', 'bodyweight', 'side', 'dbLoad', 'bands', 'tempo', 'repHold',
   'pyramid', 'pyramidRest', 'pyramidWeight', 'pyramidDraft', 'intensifier', 'backoff', 'lastToFailure',
   // progression
