@@ -34,10 +34,10 @@ In the GitHub repository, under **Settings**:
    | `cloudflare-staging` | Editor | the Worker `ironvane-staging` only |
    | `cloudflare-production` | Editor | the Worker `ironvane-preview` only |
 
-   Neither needs Account Settings Read, because the account id is given. A commit from 2026-12-12 or
-   later declares the custom domain in `wrangler.toml`, so deploying one to production also needs
-   Workers Routes Write on `sorensadr.com`. Cloudflare says Custom Domains do not support per-Worker
-   roles yet, so test that before relying on it. The sign-in fix below declares no domain.
+   Neither needs Account Settings Read, because the account id is given, nor Workers Routes Write. The
+   workflow uploads a version and moves traffic to it. It does not apply the `routes` in
+   `wrangler.toml`: the custom domain is already attached. To change routes or the domain, a person
+   signed in to Cloudflare does it separately.
 3. **Secrets and variables > Actions > Variables**. These values are public: every visitor's browser
    gets them.
 
@@ -70,11 +70,13 @@ The build runs in a job of its own that has no token.
 SHA. It deploys, verifies, and puts back the version that was there. Use `deploy` to leave it there.
 
 A commit from before 2026-12-12 has no staging environment in its `wrangler.toml`, so it cannot go to
-staging. That includes the sign-in fix below: staging proves the route, not that build.
+staging.
 
 First rehearsal, 2026-12-22, [run 51144748367](https://github.com/sorensadrgit-art/openGym/actions/runs/51144748367),
 commit `4e0c39ce`: deployed as `f58e581c`, every public file matched, then `0fa5c803` was put back.
-Production did not change.
+Production did not change. After the change to `versions upload` and `versions deploy`, a second one the
+same day also passed: [run 51196571151](https://github.com/sorensadrgit-art/openGym/actions/runs/51196571151),
+commit `f2d05cea`, deployed as `97efd2c5`.
 
 ## Deploy production
 
@@ -84,36 +86,52 @@ Production did not change.
 3. The run builds, prints the build digest, and waits. Compare the digest, then approve.
 4. Do the checks below. The run's summary has the values for a rollback.
 
-### The sign-in fix
+### The first release from `main`
 
-It rebuilds the commit that is live today with a real Supabase address and key, and changes nothing else.
+The owner chose on 2026-12-22 to release the latest `main`, with the legal pages and a working sign-in,
+instead of rebuilding the live commit. That choice is not a go to deploy.
+
+The web app is the last part. With the old API or the old Supabase functions it would fail, for
+example when someone deletes an account. The full order, with its stop points, is in the
+[promotion order](../acceptance/RELEASE-READINESS-2026-12-15.md#promotion-order). What is new since it
+was written:
+
+- **Four migrations are pending, not two:** `20261213094500_billing_operation_guard`,
+  `20261213120000_billing_review`, `20261216130000_stripe_snapshot`,
+  `20261218151000_billing_reservation_confirmation`, in that order. Read production's list again first.
+- **Step 10 is this workflow**, not a deploy by hand.
+
+Before asking for the go, all of these are done:
+
+- [ ] A lawyer has reviewed the legal pages, they are on `main`, and the variable
+      `PRODUCTION_LEGAL_EFFECTIVE` is set. Without it a build hides them.
+- [ ] A Supabase backup and a copy of the API's `/data` were each restored and compared.
+- [ ] The candidate passed the [release checks](../release/RELEASE-CHECKS.md) on staging and on real phones.
+- [ ] CI is green on the exact commit, and `rehearse` passed on staging for it.
 
 | | |
 |---|---|
-| Commit | `30dba6623e4b86191be1e2f26d4a90c1b4ebffac` |
+| Commit | the final `main` commit, chosen after the list above |
 | Live version before, and the rollback target | `20f08d6f-f212-46ee-b638-2b7a74086931` |
 | Live entry script before | `assets/index-BEAib7ZS.js` |
-| Entry script after | `assets/index-C1C9DGvJ.js` |
-| Expected build digest | `15810b12ae00f5d0cae36742c496abc99239da8f81aad25f10608412ccb62834` |
+| Expected digest and entry script | build the chosen commit outside GitHub and record both |
 
-The digest comes from two builds outside GitHub, on Node 22 and on Node 26.15.1. If the run shows another one, do not approve
-until the difference is explained.
+Trial on 2026-12-22: `main` at `b3908dd7` built with the production address and key passes every build
+check. That is a check of the settings, not the release candidate.
 
-This build does not repair opening the app offline. The live Worker redirects `/index.html` to `/`, the
-service worker refuses redirected files, and so it never installs. That fault is older than this fix
-and stays until a release with `html_handling = "none"` in `wrangler.toml`.
+This release also repairs opening the app offline, which the live version cannot do.
 
 ## Roll back
 
 Roll back if a check below fails and the cause is the web app, or if the verify step fails.
 
 1. Run the workflow from `main`: target `production`, operation `rollback`, and the version id to put
-   back. For the sign-in fix that is `20f08d6f-f212-46ee-b638-2b7a74086931`. Approve it.
+   back. For the first release from `main` that is `20f08d6f-f212-46ee-b638-2b7a74086931`. Approve it.
 2. Without GitHub: Cloudflare > Workers > `ironvane-preview` > Deployments > that version > Rollback. Or, on a
    computer signed in to Cloudflare:
 
    ```sh
-   npx wrangler@4.177.0 rollback 20f08d6f-f212-46ee-b638-2b7a74086931 --name ironvane-preview --message "Undo the sign-in fix"
+   npx wrangler@4.177.0 rollback 20f08d6f-f212-46ee-b638-2b7a74086931 --name ironvane-preview --message "Undo the release"
    ```
 
 3. Check it:
@@ -124,7 +142,9 @@ Roll back if a check below fails and the cause is the web app, or if the verify 
    ```
 
 A rollback changes the web app and Worker only. Accounts and workouts made in the meantime stay in
-Supabase and on the API. Going back to `20f08d6f` also brings the broken sign-in form back.
+Supabase and on the API. Going back to `20f08d6f` also brings the broken sign-in form back, and removes
+the legal pages. It does not undo the migrations, functions, API or MCP: see
+[Rollback and recovery](../next/HOSTED-RELEASE-OPERATIONS.md#rollback-and-recovery).
 
 ## After a production deploy
 
@@ -144,7 +164,9 @@ Use one new test account with an inbox you can open, in a private window. Stop a
 | 10 | Sign out, then sign in again | Signed out shows no training; signed in shows the workout |
 | 11 | Sign in with a wrong password | "That email or password is not right." |
 | 12 | Open the site as a guest in a fresh window | It works without an account |
-| 13 | In Settings, delete the test account's training, then delete the account on `/#/account` | Both finish, and signing in no longer works |
+| 13 | On a phone, open the site once, turn on flight mode, open it again | The app opens |
+| 14 | Open the privacy policy, terms and health data policy, signed out | Each page opens and shows the approved text |
+| 15 | In Settings, delete the test account's training, then delete the account on `/#/account` | Both finish, and signing in no longer works |
 
 If the email in step 4 does not arrive, the web app is not the cause: check the Supabase project's
 SMTP settings and auth logs. Rolling back would not help. Decide whether to leave sign-up open.
