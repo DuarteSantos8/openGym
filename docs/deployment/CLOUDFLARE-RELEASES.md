@@ -98,7 +98,8 @@ was written:
 
 Before asking for the go, all of these are done:
 
-- [ ] A lawyer has reviewed the legal pages, and they are on `main`.
+- [ ] A lawyer has reviewed the legal pages, they are on `main`, and the variable
+      `PRODUCTION_LEGAL_EFFECTIVE` is set. Without it a build hides them.
 - [ ] A Supabase backup and a copy of the API's `/data` were each restored and compared.
 - [ ] The candidate passed the [release checks](../release/RELEASE-CHECKS.md) on staging and on real phones.
 - [ ] CI is green on the exact commit, and `rehearse` passed on staging for it.
