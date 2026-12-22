@@ -50,7 +50,7 @@ export function addBodyweight(S, p, now) {
   const goneAt = existing && before.gone ? Number(before.gone[existing.id]) || 0 : 0
   // Past the tombstone and past this reading's last stamp, so two corrections from the same
   // clock still get strictly increasing timestamps.
-  const t = goneAt > now ? Math.max(now, goneAt, Number(existing?.t) || 0) + 1 : now
+  const t = goneAt >= now ? Math.max(now, goneAt, Number(existing?.t) || 0) + 1 : now
   const reading = addWeighIn(S, { d, at, w: n, t })
   if (!reading) return { problems: [{ field: 'weight', problem: 'not a weight the log takes' }] }
   const day = (S.bodyweight || []).find(b => b && b.d === d)

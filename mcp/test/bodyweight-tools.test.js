@@ -99,6 +99,22 @@ describe('log_bodyweight (#1736)', () => {
     expect(S.bodyweight[0].ins[0].w).toBe(77.2)
   })
 
+  test('a same-time correction survives a tombstone stamped at this clock', () => {
+    const S = {
+      unit: 'kg',
+      bodyweight: [{
+        d: '2026-12-08', w: 78, t: 1000,
+        ins: [{ id: 'abc123', at: '08:00', w: 78, t: 1000 }],
+        gone: { abc123: NOW },
+      }],
+    }
+    const out = addBodyweight(S, { weight: 77.5, date: '2026-12-08', time: '08:00' }, NOW)
+    expect(out.problems).toBeUndefined()
+    expect(out.reading.id).toBe('abc123')
+    expect(S.bodyweight[0].ins[0]).toMatchObject({ id: 'abc123', w: 77.5 })
+    expect(S.bodyweight[0].ins[0].t).toBeGreaterThan(NOW)
+  })
+
   test('only a token with Body weight at Change directly gets it', () => {
     expect(toolAllowed('log_bodyweight', { bodyweight: 'apply' })).toBe(true)
     expect(toolAllowed('log_bodyweight', { bodyweight: 'view', workouts: 'apply', plans: 'apply' })).toBe(false)

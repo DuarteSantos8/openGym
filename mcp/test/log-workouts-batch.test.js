@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { stageWorkouts, logWorkouts, _resetWriteWindow } from '../src/write-tools.js'
+import { stageWorkouts, logWorkouts, logWorkout, WRITE_LIMIT, _resetWriteWindow } from '../src/write-tools.js'
 import { ALL_TOOLS, buildServer, toolAllowed } from '../src/server.js'
 
 const NOW = Date.parse('2026-11-15T12:00:00')
@@ -107,6 +107,16 @@ describe('log_workouts batch staging, supersets, and per_side', () => {
       { date: '2026-11-02', exercises: [{ exercise: 'Frobnicator row', sets: [{ reps: 8, weight: 22 }] }] },
     ], { now: NOW, apply: false })
     expect(preview.would_log.find(w => w.date === '2026-11-02').exercises[0].name).toBe('Frobnicator row')
+    const twice = { ...fresh(), workouts: seeded.workouts, customEx: [] }
+    const again = stageWorkouts(twice, [
+      first,
+      { date: '2026-11-03', exercises: [
+        { exercise: 'Frobnicator row', sets: [{ reps: 8, weight: 22 }] },
+        { exercise: 'Frobnicator row', sets: [{ reps: 6, weight: 24 }] },
+      ] },
+    ], { now: NOW })
+    expect(again.logged).toBe(true)
+    expect(twice.customEx).toHaveLength(1)
   })
 
   test('a skipped creator does not keep a staged custom exercise that no accepted item uses', () => {
@@ -304,5 +314,32 @@ describe('log_workouts batch staging, supersets, and per_side', () => {
     expect(res.logged).toBe(true)
     expect(st.puts[1].state.workouts[0].entries[0].sets[0].speed).toBe(16.09)
     expect(res.workouts[0].exercises[0].sets[0].speed_unit).toBe('mph')
+  })
+
+  test('log_workouts shares the hourly cap and releases the slot when nothing is saved', async () => {
+    _resetWriteWindow()
+    const st = { doc: fresh(), rev: 1 }
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      if (new URL(url).pathname === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') {
+        st.doc = JSON.parse(opts.body).state
+        st.rev++
+        return json(200, { ok: true, rev: st.rev })
+      }
+      return json(200, { state: st.doc, rev: st.rev })
+    }
+    const env = { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }
+    const day = n => `2026-11-${String(n).padStart(2, '0')}`
+    for (let i = 1; i < WRITE_LIMIT; i++) {
+      expect((await logWorkout.handler({ date: day(i), start: '07:00', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] }, { env, fetchImpl })).logged).toBe(true)
+    }
+    const preview = await logWorkouts.handler({ dry_run: true, workouts: [{ date: '2026-11-20', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 90 }] }] }] }, { env, fetchImpl })
+    expect(preview.dry_run).toBe(true)
+    const dup = await logWorkouts.handler({ workouts: [{ date: day(1), start: '07:00', exercises: [{ exercise: '0032', sets: [{ reps: 5, weight: 100 }] }] }] }, { env, fetchImpl })
+    expect(dup.duplicate).toBe(true)
+    const saved = await logWorkouts.handler({ workouts: [{ date: '2026-11-21', exercises: [{ exercise: '0032', sets: [{ reps: 3, weight: 80 }] }] }] }, { env, fetchImpl })
+    expect(saved.logged).toBe(true)
+    await expect(logWorkouts.handler({ workouts: [{ date: '2026-11-22', exercises: [{ exercise: '0032', sets: [{ reps: 3, weight: 70 }] }] }] }, { env, fetchImpl })).rejects.toMatchObject({ code: 'ERATE' })
   })
 })

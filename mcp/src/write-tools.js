@@ -167,6 +167,17 @@ export const logWorkout = {
     if (!params.dry_run && saves.length >= WRITE_LIMIT) {
       throw fail('ERATE', `log_workout already saved ${WRITE_LIMIT} workouts in the last hour, the most it takes in one go; nothing was saved. Wait a bit, or log the rest in the app.`)
     }
+    // Hold the slot before the first await, so two overlapping calls cannot both pass the cap.
+    // A preview never takes one; a call that does not save gives it back.
+    let held = false
+    if (!params.dry_run) { saves.push(now); held = true }
+    const release = () => {
+      if (!held) return
+      const i = saves.indexOf(now)
+      if (i >= 0) saves.splice(i, 1)
+      held = false
+    }
+    try {
     const input = inputOf({ ...params, date: params.date || localIso(new Date(now)) })
 
     const me = await apiFetch(cfg, paths.me, opts)
@@ -224,7 +235,7 @@ export const logWorkout = {
       const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0, ...(typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
       if (put.status !== 409) {
         invalidate()
-        saves.push(now)
+        held = false
         // The operator's trail (stderr, as the profile guard's): which workout went in, for what
         // day and at which revision. Never the token, and nothing the model sees.
         const sets = added.workout.entries.reduce((n, e) => n + e.sets.length, 0)
@@ -240,6 +251,9 @@ export const logWorkout = {
       got = { status: 200, body: { state: put.body.state, rev: put.body.rev } }
     }
     throw fail('ECONFLICT', `the profile kept changing on the server (${MAX_ATTEMPTS} attempts); nothing was saved, try again in a moment`)
+    } finally {
+      release()
+    }
   },
 }
 
@@ -292,7 +306,14 @@ export function stageWorkouts(S, inputs, { now = Date.now(), apply = true, speed
   const stagedById = new Map((staging.customEx || []).filter(c => c?.id).map(c => [c.id, c]))
   const customsFor = one => {
     const have = new Set((one.customEx || []).map(c => c.id))
-    const extra = (one.workout.entries || []).map(e => stagedById.get(e.id)).filter(c => c && !have.has(c.id))
+    const extra = []
+    const seen = new Set(have)
+    for (const e of one.workout.entries || []) {
+      const c = stagedById.get(e.id)
+      if (!c || seen.has(c.id)) continue
+      seen.add(c.id)
+      extra.push(c)
+    }
     return [...(one.customEx || []), ...extra]
   }
   if (!apply) {
@@ -353,6 +374,15 @@ export const logWorkouts = {
     if (!params.dry_run && saves.length >= WRITE_LIMIT) {
       throw fail('ERATE', `workout saves already used ${WRITE_LIMIT} of ${WRITE_LIMIT} this hour (log_workout and log_workouts share that cap); nothing was saved`)
     }
+    let held = false
+    if (!params.dry_run) { saves.push(now); held = true }
+    const release = () => {
+      if (!held) return
+      const i = saves.indexOf(now)
+      if (i >= 0) saves.splice(i, 1)
+      held = false
+    }
+    try {
     const me = await apiFetch(cfg, paths.me, opts)
     const uid = me.body?.user?.id
     if (typeof uid !== 'string' || !uid) throw fail('EAPI', `the openGym server did not say which profile the token belongs to (GET ${paths.me}); nothing was saved`)
@@ -381,7 +411,7 @@ export const logWorkouts = {
       const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: got.body.rev ?? 0, ...(typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
       if (put.status !== 409) {
         invalidate()
-        saves.push(now)
+        held = false
         console.error(`[opengym-mcp] log_workouts saved ${shown.count} for rev ${put.body?.rev ?? '?'}`)
         return { ...shown, revision: put.body?.rev ?? null }
       }
@@ -391,6 +421,9 @@ export const logWorkouts = {
       got = { status: 200, body: { state: put.body.state, rev: put.body.rev } }
     }
     throw fail('ECONFLICT', `the profile kept changing on the server (${MAX_ATTEMPTS} attempts); nothing was saved, try again in a moment`)
+    } finally {
+      release()
+    }
   },
 }
 
