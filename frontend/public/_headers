@@ -9,6 +9,9 @@
 # place headers on them can be set; the Worker sets the same set
 # (incl. the same HSTS value) on proxied and Worker-served responses —
 # keep the two in sync (cloudflare/ironvane-preview/SECURITY-HEADERS.md).
+# no-transform on the HTML rules opts out of edge payload rewrites, which
+# is what injects the zone's Web Analytics beacon (no-telemetry charter);
+# the Worker sends the same opt-out on the HTML it serves.
 
 /*
   Strict-Transport-Security: max-age=86400; includeSubDomains
@@ -20,8 +23,17 @@
 https://:version.:subdomain.workers.dev/*
   X-Robots-Tag: noindex
 
+/
+  Cache-Control: no-cache, must-revalidate, no-transform
+
 /index.html
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: no-cache, must-revalidate, no-transform
+
+# Secondary shipped HTML pages get the same opt-out (the entry above
+# does not cover them); check-privacy-headers.test.mjs enumerates every
+# HTML page shipped here, so a page added without this rule fails CI.
+/forge/index.html
+  Cache-Control: no-cache, must-revalidate, no-transform
 
 /sw.js
   Cache-Control: no-cache, must-revalidate
