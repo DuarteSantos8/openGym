@@ -239,7 +239,7 @@ export function fitItem(row, { ex, mode, at = null, chained = false }) {
   if (!(len > 0)) return null
   const category = fitCategory(ex, mode)
   // Which exercise it was, in Garmin's names: Strava lists a set without one as "Unknown".
-  const named = mode === 'cardio' ? null : fitExercise(ex?.n, category)
+  const named = mode === 'cardio' ? null : fitExercise(ex?.n, category, ex?.tg)
   return {
     ex, mode, category: named ? named.category : category, subtype: named ? named.subtype : null,
     len, chained, at: Number.isFinite(at) ? at : null, hr: fitHr(row?.hr), restHr: fitHr(row?.restHr),

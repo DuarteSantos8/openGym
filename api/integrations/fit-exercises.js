@@ -48,7 +48,7 @@ const STOP = new Set(['with', 'on', 'the', 'a', 'to', 'and', 'of', 'in', 'into',
 const JOIN = [['pull', 'down', 'pulldown'], ['push', 'down', 'pressdown'], ['pull', 'up', 'pullup'], ['push', 'up', 'pushup'],
   ['chin', 'up', 'chinup'], ['sit', 'up', 'situp'], ['step', 'up', 'stepup'], ['pull', 'over', 'pullover'],
   ['kick', 'back', 'kickback'], ['ez', 'bar', 'ezbar'], ['press', 'down', 'pressdown']]
-const SAME = { db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', flys: 'fly', flyes: 'fly', flye: 'fly', pushdown: 'pressdown',
+const SAME = { db: 'dumbbell', bb: 'barbell', kb: 'kettlebell', flys: 'fly', flyes: 'fly', flye: 'fly', pushdown: 'pressdown', glute: 'glute', glutes: 'glute',
   triceps: 'tricep', biceps: 'bicep', presses: 'press', crunches: 'crunch', lunges: 'lunge', thrusts: 'thrust', thrusters: 'thruster',
   single: 'one', alternate: 'alternating', inclined: 'incline', declined: 'decline' }
 // Words a name can leave out without saying a different exercise ("cable pushdown" is a triceps pressdown).
@@ -57,6 +57,32 @@ const MILD = new Set(['tricep', 'bicep', 'standing', 'exercise', 'hold'])
 const GEAR = new Set(['barbell', 'dumbbell', 'cable', 'kettlebell', 'band', 'smith', 'lever', 'machine', 'ezbar', 'plate', 'weighted'])
 // Categories that hold stretches, drills and warm-ups: a lift goes elsewhere when it can.
 const LOW = new Set([2, 11, 25, 31, 32])
+
+// The muscle an exercise targets (the catalogue's, or the app's muscle picker's for one of their
+// own), in a few groups, and the groups each category works. A name match in a category that
+// does not work the target is a different exercise with similar words ("bent leg kickback" is a
+// glute exercise, not the triceps kickback): it costs, so a fitting one wins, or none.
+const GROUP = {
+  pectorals: 'chest', chest: 'chest', 'front delts': 'delts', 'side delts': 'delts', 'rear delts': 'delts', delts: 'delts',
+  shoulders: 'delts', 'front-delts': 'delts', 'side-delts': 'delts', 'rear-delts': 'delts', triceps: 'triceps',
+  biceps: 'biceps', forearms: 'forearms', forearm: 'forearms', lats: 'lats', 'upper back': 'upper', 'upper-back': 'upper',
+  traps: 'upper', trapezius: 'upper', 'levator scapulae': 'neck', neck: 'neck', spine: 'lower', 'lower back': 'lower',
+  'lower-back': 'lower', abs: 'abs', obliques: 'abs', 'hip flexors': 'hipflex', 'hip-flexors': 'hipflex', glutes: 'glutes',
+  gluteal: 'glutes', abductors: 'glutes', adductors: 'adductors', quads: 'quads', quadriceps: 'quads', hamstrings: 'hams',
+  hamstring: 'hams', calves: 'calves', shins: 'calves', 'serratus anterior': 'serratus', serratus: 'serratus',
+}
+const WORKS = {
+  0: 'chest triceps delts', 1: 'calves', 4: 'abs', 5: 'abs lower glutes hipflex', 6: 'abs hipflex', 7: 'biceps forearms',
+  8: 'glutes hams lower quads upper', 9: 'chest delts upper', 10: 'glutes hams adductors lower', 11: 'glutes adductors hipflex abs',
+  12: 'glutes hams lower', 13: 'lower glutes hams', 14: 'delts upper lats', 15: 'hams', 16: 'abs hipflex', 17: 'quads glutes hams adductors',
+  19: 'abs lower glutes serratus delts', 21: 'lats biceps upper delts', 22: 'chest triceps delts serratus', 23: 'upper lats delts biceps',
+  24: 'delts triceps upper', 25: 'delts upper serratus neck', 26: 'upper neck delts', 27: 'abs hipflex', 28: 'quads glutes hams adductors',
+  30: 'triceps',
+}
+const WORKS_SET = Object.fromEntries(Object.entries(WORKS).map(([c, g]) => [c, new Set(g.split(' '))]))
+// Words that say how many limbs: "two legs" is not "single leg".
+const ONE = new Set(['one', 'unilateral'])
+const BOTH = new Set(['two', 'both', 'double'])
 
 const one = w => SAME[w] || (w.length > 3 && /[^s]s$/.test(w) ? w.slice(0, -1) : w)
 function words(list) {
@@ -92,16 +118,29 @@ function entries() {
  * none fits. Every word of Garmin's name present scores; a word it has that the name lacks costs
  * (little for words like "triceps" that only say the muscle); equipment counts for less than
  * the movement, and the movement itself has to be
- * there. `guess` (fit.js fitCategory) breaks ties toward the category the name already suggests.
+ * there. `guess` (fit.js fitCategory) breaks ties toward the category the name already suggests;
+ * `target`, the muscle the exercise works, keeps it out of categories that work another one.
  */
-export function fitExercise(name, guess) {
+export function fitExercise(name, guess, target = null) {
   const have = new Set(words(String(name || '').split(/[^a-zA-Z0-9]+/)))
   if (!have.size) return null
+  // Gym names Garmin spells another way: a glute bridge is a hip raise, a kickback on the knees
+  // (a leg or glute kickback, a donkey kick) a quadruped hip extension, a bird dog an arm and
+  // leg extension on the knees.
+  const group = GROUP[String(target || '').toLowerCase()] || null
+  if (have.has('bridge')) { have.add('hip'); have.add('raise') }
+  if (have.has('kickback') && group !== 'triceps' && ['leg', 'glute', 'kneeling', 'donkey', 'hip'].some(w => have.has(w))) {
+    have.delete('kickback'); for (const w of ['quadruped', 'hip', 'extension']) have.add(w)
+  }
+  if (have.has('bird') && have.has('dog')) for (const w of ['arm', 'leg', 'extension', 'knee']) have.add(w)
+  const both = [...have].some(w => BOTH.has(w))
   let best = null
   for (const e of entries()) {
     if (!have.has(e.head)) continue
     let score = 0
     for (const w of e.words) score += have.has(w) ? (GEAR.has(w) ? 6 : 10) : MILD.has(w) ? -2 : -5
+    if (both && e.words.some(w => ONE.has(w))) score -= 15
+    if (group && WORKS_SET[e.category] && !WORKS_SET[e.category].has(group)) score -= 30
     if (e.category === guess) score += 5
     if (LOW.has(e.category)) score -= 3
     if (score < 8) continue

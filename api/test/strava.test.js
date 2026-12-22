@@ -261,6 +261,13 @@ test('each set names its exercise in Garmin’s words, so Strava does not list i
   assert.equal(fitExercise('barbell romanian deadlift', CATEGORY.deadlift).name, 'romanianDeadlift', 'the movement before the equipment');
   assert.equal(fitExercise('band pull apart', 65534), null, 'nothing close: no name rather than a wrong one');
   assert.equal(fitExercise('', 0), null);
+  // The muscle it works keeps it out of categories that work another one.
+  assert.equal(fitExercise('glute bridge two legs on floor', CATEGORY.hipRaise, 'glutes').name, 'hipRaise', 'a glute bridge is a hip raise, two legs not one');
+  assert.equal(fitExercise('single leg glute bridge', CATEGORY.hipRaise, 'glutes').name, 'singleLegHipRaise');
+  assert.equal(fitExercise('resistance band bent leg kickback (kneeling)', CATEGORY.tricepsExtension, 'glutes').name, 'quadrupedHipExtension', 'a glute kickback, not the triceps one');
+  assert.equal(fitExercise('dumbbell kneeling kickback', CATEGORY.tricepsExtension, 'triceps').name, 'dumbbellKickback');
+  assert.equal(fitExercise('bird dog', 65534, 'spine').name, 'armAndLegExtensionOnKnees');
+  assert.equal(fitExercise('lever single leg extension (plate loaded)', CATEGORY.squat, 'quads'), null, 'not a back extension: Garmin has no machine leg extension');
 
   const w = workoutPayload({ ...lifting, entries: [
     ...lifting.entries,
