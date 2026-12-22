@@ -786,17 +786,19 @@ class SessionView extends WatchUi.View {
         Ui.inset = 0;
     }
 
-    //! The effort for the set just done: four chips (touch), or the capsule once given.
+    //! The effort for the set just done: a chip for each rating (touch), or the capsule once given.
     (:big)
     function effortRow(dc, y, chipH, kind, chips, capsule) {
         var w = dc.getWidth();
         var xt = Graphics.FONT_XTINY;
         if (chips) {
             var cs = Core.chips(kind);
-            var cw = (Ui.widthFor(dc, y + chipH / 2, chipH) - 6 * 3) / 4;
+            var n = cs.size();
+            var gaps = 6 * (n - 1);
+            var cw = (Ui.widthFor(dc, y + chipH / 2, chipH) - gaps) / n;
             if (cw > 48) { cw = 48; }
-            var x = w / 2 - (cw * 4 + 18) / 2;
-            for (var i = 0; i < 4; i += 1) {
+            var x = w / 2 - (cw * n + gaps) / 2;
+            for (var i = 0; i < n; i += 1) {
                 dc.setColor(Ui.accent(), Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(2);
                 dc.drawRoundedRectangle(x, y, cw, chipH, chipH / 2);

@@ -561,7 +561,7 @@ module Menus {
     (:small)
     function effort() {
     }
-    //! "How hard was that set?": RIR 0 / 1 / 2 / 3+ (or RPE 10 / 9 / 8 / <8, by the phone's profile).
+    //! "How hard was that set?": RIR 0 / 1 / 2 / 3 / 4+ (or RPE 10 / 9 / 8 / 7 / <7, by the phone's profile).
     (:big)
     function effort() {
         var st = Core.dictOf(G.state["set"]);

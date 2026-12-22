@@ -320,13 +320,13 @@ object Effort {
 
     fun name(kind: String) = if (kind == "rpe") "RPE" else "RIR"
 
-    /** The quick ratings during the rest, hardest first. */
-    fun chips(kind: String): List<Double> = if (kind == "rpe") listOf(10.0, 9.0, 8.0, 7.0) else listOf(0.0, 1.0, 2.0, 3.0)
+    /** The quick ratings during the rest, hardest first: the phone's own steps, its last one open too (#1864). */
+    fun chips(kind: String): List<Double> = if (kind == "rpe") listOf(10.0, 9.0, 8.0, 7.0, 6.0) else listOf(0.0, 1.0, 2.0, 3.0, 4.0)
 
-    /** "3+" and "≤7" for the open ends, the number itself otherwise. */
+    /** "4+" and "≤6" for the open ends, the number itself otherwise. */
     fun chipLabel(kind: String, v: Double): String {
-        if (kind == "rpe" && v <= 7) return "≤7"
-        if (kind == "rir" && v >= 3) return "3+"
+        if (kind == "rpe" && v <= 6) return "≤6"
+        if (kind == "rir" && v >= 4) return "4+"
         return if (v == floor(v)) v.toLong().toString() else v.toString()
     }
 

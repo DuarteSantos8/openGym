@@ -1171,15 +1171,16 @@ module Core {
         return n < 0 ? 0 : n;
     }
 
-    //! The quick effort ratings during the rest, hardest first: RIR 0/1/2/3+ or RPE 10/9/8/<8.
+    //! The quick effort ratings during the rest, hardest first: RIR 0/1/2/3/4+ or RPE 10/9/8/7/<7
+    //! (the phone's own steps, #1864).
     (:big)
     function chips(kind) {
-        return same(kind, "rpe") ? [10, 9, 8, 7] : [0, 1, 2, 3];
+        return same(kind, "rpe") ? [10, 9, 8, 7, 6] : [0, 1, 2, 3, 4];
     }
     (:big)
     function chipLabel(kind, v) {
-        if (same(kind, "rpe") && v <= 7) { return "<8"; }
-        if (!same(kind, "rpe") && v >= 3) { return "3+"; }
+        if (same(kind, "rpe") && v <= 6) { return "<7"; }
+        if (!same(kind, "rpe") && v >= 4) { return "4+"; }
         return v.toString();
     }
 

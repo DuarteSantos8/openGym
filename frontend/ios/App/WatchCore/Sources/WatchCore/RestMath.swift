@@ -9,7 +9,8 @@ import Foundation
  *             rest back
  *   left      how much of the rest is left, 1 at its start, 0 at its end (the bar under the time)
  *   shift     the net change of this rest made with −15 and +15, as the circle right of the countdown reads it
- *   chips     the four quick effort ratings during the rest: RIR 0, 1, 2, 3+ or RPE 10, 9, 8, ≤7
+ *   chips     the five quick effort ratings during the rest: RIR 0, 1, 2, 3, 4+ or RPE 10, 9, 8, 7, ≤6,
+ *             the phone's own steps (its last one is "4+" too, #1864)
  */
 enum RestMath {
     static let step: TimeInterval = 15
@@ -94,13 +95,13 @@ enum RestMath {
 extension Effort {
     /// The quick ratings, hardest first.
     static func chips(_ kind: String) -> [Double] {
-        kind == "rpe" ? [10, 9, 8, 7] : [0, 1, 2, 3]
+        kind == "rpe" ? [10, 9, 8, 7, 6] : [0, 1, 2, 3, 4]
     }
 
-    /// "3+" and "≤7" for the open ends, the number itself otherwise.
+    /// "4+" and "≤6" for the open ends, the number itself otherwise.
     static func chipLabel(_ kind: String, _ v: Double) -> String {
-        if kind == "rpe" && v <= 7 { return "≤7" }
-        if kind == "rir" && v >= 3 { return "3+" }
+        if kind == "rpe" && v <= 6 { return "≤6" }
+        if kind == "rir" && v >= 4 { return "4+" }
         return v.rounded() == v ? String(SafeNum.int(v)) : String(v)
     }
 }

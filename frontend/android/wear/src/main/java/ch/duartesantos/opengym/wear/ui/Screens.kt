@@ -1134,7 +1134,7 @@ private fun UpNext(roomy: Boolean) {
     }
 }
 
-/** "RIR · How hard was that set?" and four chips; once rated, the rating in a small capsule that opens the chips again. */
+/** "RIR · How hard was that set?" and five chips; once rated, the rating in a small capsule that opens the chips again. */
 @Composable
 private fun EffortChips(roomy: Boolean) {
     val s by WearStore.state.collectAsState()
@@ -1156,7 +1156,8 @@ private fun EffortChips(roomy: Boolean) {
         }
     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (roomy) Quiet("${Effort.name(kind)} · " + stringResource(R.string.how_hard), 12.sp, lines = 1)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Five chips on a 40 mm watch: the row takes the width it can get, 3 dp between them.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (v in Effort.chips(kind)) {
                 val c = Og.effortColor(Effort.band(kind, v), a.accent)
                 Box(
@@ -1164,7 +1165,7 @@ private fun EffortChips(roomy: Boolean) {
                         .combinedClickable(role = Role.Button) { WearStore.rateLast(v); again = false }
                         .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v)}" },
                     contentAlignment = Alignment.Center,
-                ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number) }
+                ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number, maxLines = 1, softWrap = false) }
             }
         }
     }

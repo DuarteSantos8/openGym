@@ -285,8 +285,10 @@ module CoreTest {
         Test.assert(!ev.hasKey("rpe"));
         // the tick the phone has not confirmed yet is still one set, not two and not none
         Test.assertEqual(Core.progress(s)[0], 2);
-        Test.assertEqual(Core.chipLabel("rir", 3), "3+");
-        Test.assertEqual(Core.chipLabel("rpe", 7), "<8");
+        Test.assertEqual(Core.chipLabel("rir", 3), "3");
+        Test.assertEqual(Core.chipLabel("rir", 4), "4+");
+        Test.assertEqual(Core.chipLabel("rpe", 7), "7");
+        Test.assertEqual(Core.chipLabel("rpe", 6), "<7");
         Test.assertEqual(Core.chips("rpe")[0], 10);
         return true;
     }

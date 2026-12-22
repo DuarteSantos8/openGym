@@ -292,12 +292,16 @@ class WatchLogicTest {
     }
 
     @Test fun chipsAreRatingsThePhoneLogs() {
-        assertEquals(listOf(0.0, 1.0, 2.0, 3.0), Effort.chips("rir"))
-        assertEquals(listOf(10.0, 9.0, 8.0, 7.0), Effort.chips("rpe"))
+        assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0), Effort.chips("rir"))
+        assertEquals(listOf(10.0, 9.0, 8.0, 7.0, 6.0), Effort.chips("rpe"))
         for (kind in listOf("rir", "rpe")) for (v in Effort.chips(kind)) assertTrue("$kind $v", Effort.notches(kind)!!.contains(v))
-        assertEquals("3+", Effort.chipLabel("rir", 3.0))
+        // #1864: a 3 is a plain 3, the open end starts at 4 as on the phone
+        assertEquals("3", Effort.chipLabel("rir", 3.0))
+        assertEquals("4+", Effort.chipLabel("rir", 4.0))
+        assertEquals("4+", Effort.chipLabel("rir", 5.0))
         assertEquals("1", Effort.chipLabel("rir", 1.0))
-        assertEquals("≤7", Effort.chipLabel("rpe", 7.0))
+        assertEquals("7", Effort.chipLabel("rpe", 7.0))
+        assertEquals("≤6", Effort.chipLabel("rpe", 6.0))
         assertEquals("9", Effort.chipLabel("rpe", 9.0))
         assertEquals("8.5", Effort.chipLabel("rpe", 8.5))
         // the phone's colour bands: failure, then easier
