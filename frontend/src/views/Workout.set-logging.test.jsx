@@ -97,6 +97,17 @@ describe('a rest-pause set (#2129, #2071)', () => {
   })
 })
 
+describe('+ Burst in Focus (#2071)', () => {
+  it('is on the card of a rest-pause set only', () => {
+    mount([entry([set(80, 10, { type: 'restpause', clusters: [] })])], { workoutView: 'focus' })
+    click(host.querySelector('.focus-burst'))
+    expect(sets()[0]).toMatchObject({ r: 15, clusters: [{ r: 5 }] })
+    act(() => root.unmount())
+    mount([entry([set(80)])], { workoutView: 'focus' })
+    expect(host.querySelector('.focus-burst')).toBeNull()
+  })
+})
+
 describe('a distance typed from 0', () => {
   it('takes 0.5 digit by digit, and clears', () => {
     mount([{ id: BIKE, target: { sets: 1, min: 30, speed: 8 }, sets: [{ min: 30, speed: 8, done: false }] }], { cardioBy: { [BIKE]: 'distance' } })
