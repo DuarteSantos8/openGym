@@ -43,22 +43,25 @@ The repo's `scripts/acceptance/two-account-isolation.mjs --spawn api` is **loopb
 ## 4. Backup, disposable restore, and code rollback
 
 1. Record point-in-time and expected fixture counts, revisions and representative workouts independently, before copying. Pause synthetic writes for the capture. Follow the [staging snapshot procedure](../next/HOSTED-RELEASE-OPERATIONS.md#encrypted-staging-volume-snapshots) for the staging-only provider/archive; protect the manifest and key custody. The manifest can contain identifiers in paths. Store only sanitized counts and comparisons in the acceptance record. If the selected method uses KV, measure the actual upload value with `wc -c` on the final encoded file, not the raw tar; stop if it exceeds the [25 MiB per-value limit](https://developers.cloudflare.com/kv/platform/limits/) or the account lacks current quota. Check that the receiving and restore operators can recover the key before writing a backup.
-2. Use the pinned manifest tool in an authorized staging API shell or on isolated fixture volumes. `SOURCE_DATA`, `RESTORED_DATA`, and `PRIVATE_EVIDENCE` below are operator-supplied paths. `RESTORED_DATA` is an empty disposable target **before** verified extraction and never an active volume. Capture `before.json` before snapshot and `after.json` after it; capture `restored.json` after verified extraction but **before boot**. `PRIVATE_EVIDENCE` is a private off-volume directory with no shared access.
+2. Run the pinned manifest tool from a checkout of the candidate SHA on the operator's computer. The API image does not contain `api/scripts`, so the live volume is read by piping the tool into the container, where only Node is needed. Save the block below as a script outside the checkout, run it from the repository root, and pass the phase first. For `before` and `after`, follow it with the provider command that runs a program in the staging API container and passes standard input through; prove that command with the first `before` run. `restored` reads a local copy and takes no command. `SOURCE_DATA`, `RESTORED_DATA`, and `PRIVATE_EVIDENCE` are operator-supplied paths; `SOURCE_DATA` is the path inside the container, such as `/data`. `RESTORED_DATA` is an empty disposable target **before** verified extraction and never an active volume. Capture `before.json` before snapshot and `after.json` after it; capture `restored.json` after verified extraction but **before boot**. `PRIVATE_EVIDENCE` is a private directory on the operator's computer with no shared access.
 
    ```bash
    set -euo pipefail
    umask 077
    phase=${1:?use before, after, or restored}
+   shift
+   tool=api/scripts/data-manifest.mjs
+   receipt=${PRIVATE_EVIDENCE:?use a private off-volume directory}/$phase.json
    case "$phase" in
-     before|after) data=${SOURCE_DATA:?use the verified staging-only volume} ;;
-     restored) data=${RESTORED_DATA:?use the extracted disposable copy} ;;
+     before|after)
+       : "${1:?add the provider command that runs a program in the staging API container}"
+       "$@" node --input-type=module - "${SOURCE_DATA:?use the verified staging-only volume}" < "$tool" > "$receipt" ;;
+     restored) node "$tool" "${RESTORED_DATA:?use the extracted disposable copy}" > "$receipt" ;;
      *) exit 2 ;;
    esac
-   receipt=${PRIVATE_EVIDENCE:?use a private off-volume directory}/$phase.json
-   node api/scripts/data-manifest.mjs "$data" > "$receipt"
    node -e 'const m = JSON.parse(require("node:fs").readFileSync(process.argv[1])); if (m.dbReadable !== true || !m.counts?.stateFiles) process.exit(1); console.log(JSON.stringify(m.counts))' "$receipt"
    if [ "$phase" != before ]; then
-     node api/scripts/data-manifest.mjs --compare "$PRIVATE_EVIDENCE/before.json" "$receipt" > "$PRIVATE_EVIDENCE/compare-$phase.json"
+     node "$tool" --compare "$PRIVATE_EVIDENCE/before.json" "$receipt" > "$PRIVATE_EVIDENCE/compare-$phase.json"
    fi
    ```
 
