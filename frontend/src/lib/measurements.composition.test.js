@@ -127,6 +127,8 @@ describe('the scan values hold up whichever way they come in', () => {
     expect(e.visceralFat).toBeNull()
     const csv = 'date,weight_kg,bmr_kcal,skeletal_muscle_kg\n2026-11-01,,7000,35\n'
     expect(parseBodyweight(csv, 'kg').measurements[0].values).toEqual({ skeletalMuscle: 35 })
+    // A rate that rounds into range is taken, the way the form takes it.
+    expect(parseBodyweight('date,weight_kg,bmr_kcal\n2026-11-01,,6000.4\n', 'kg').measurements[0].values).toEqual({ bmr: 6000.4 })
   })
 
   it('a custom field named like a built-in column keeps its own readings through a CSV', () => {

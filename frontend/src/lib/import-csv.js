@@ -1218,7 +1218,8 @@ function bodyCsvMeasurements(rows, head, hevy) {
       const v = parseFloat(raw.replace(',', '.'))
       if (raw === '' || !Number.isFinite(v)) continue
       // A scan level or rate outside what a person can have is not imported (lib/measurements.js RANGE).
-      if (c.key && /^(visceralFat|compScore|bmr)$/.test(c.key) && !inMeasurementRange(c.key, v)) continue
+      // Checked as stored: the rate to the kcal, a level to a tenth, as the form rounds them.
+      if (c.key && /^(visceralFat|compScore|bmr)$/.test(c.key) && !inMeasurementRange(c.key, c.key === 'bmr' ? Math.round(v) : Math.round(v * 10) / 10)) continue
       if (c.key) values[c.key] = fromCsvUnit(v, c.unit); else other.push({ name: c.name, unit: c.unit, value: v })
     }
     if (Object.keys(values).length || other.length) days.push({ d: when.d, values, other })

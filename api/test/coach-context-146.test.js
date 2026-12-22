@@ -56,6 +56,14 @@ test('measurements: a visceral fat level of 0 is the latest reading, not a gap',
   assert.equal(m.find(x => x.key === 'compScore').last, 70);
 });
 
+test('measurements: a day with every built-in keeps them all for the Coach', () => {
+  const keys = ['neck','shoulders','chest','waist','hips','abdomen','upperArmLeft','upperArmRight','forearmLeft','forearmRight','wristLeft','wristRight','thighLeft','thighRight','calfLeft','calfRight','ankleLeft','ankleRight','bodyFat','fatMass','skeletalMuscle','leanMass','bodyWater','protein','minerals','visceralFat','bmr','compScore','leanArmLeft','leanArmRight','leanLegLeft','leanLegRight','leanTrunk','fatArmLeft','fatArmRight','fatLegLeft','fatLegRight','fatTrunk'];
+  const S = { measurements: [{ d: day(3), ...Object.fromEntries(keys.map(k => [k, k === 'bmr' ? 1650 : 10])) }] };
+  const got = measurementsOf(S, NOW).map(x => x.key);
+  assert.equal(got.length, 38);
+  assert.ok(got.includes('waist'));
+});
+
 test('measurements: a scan level or rate no one has is left out', () => {
   const S = { measurements: [{ d: day(3), bmr: 7000, visceralFat: 99, compScore: 151, skeletalMuscle: 35 }] };
   assert.deepEqual(measurementsOf(S, NOW).map(x => x.key), ['skeletalMuscle']);

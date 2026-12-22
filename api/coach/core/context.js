@@ -159,8 +159,8 @@ export function recordsOf(S, now) {
     }));
 }
 
-// Room for the tape and a body composition scan (about 20 values) together.
-export const MAX_MEASURES = 32;
+// Room for every built-in (the tape, body fat and a full scan: 38) and a few custom fields.
+export const MAX_MEASURES = 48;
 const HEALTH_KEYS = new Set(['bpSys', 'bpDia', 'pulse']);
 const ZERO_IS_READING = new Set(['visceralFat', 'compScore']);
 // A scan's level or rate outside what a person can have (frontend lib/measurements.js RANGE) is left out.
