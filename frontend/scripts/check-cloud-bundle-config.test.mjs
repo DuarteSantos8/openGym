@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpath
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { openPoints } from '../src/lib/cloud/legal.js'
 
 const frontend = fileURLToPath(new URL('../', import.meta.url))
 const vite = join(frontend, 'node_modules/vite/bin/vite.js')
@@ -20,7 +21,7 @@ const serviceRole = [
 // The real path: the guard refuses a root reached through a link, and macOS keeps its temp directory behind one.
 const sandbox = (prefix = 'og-outdir-guard-') => realpathSync(mkdtempSync(join(tmpdir(), prefix)))
 
-function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release, edition = 'cloud', stale, besideCwd, out: customOut } = {}) {
+function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release, edition = 'cloud', stale, legal, besideCwd, out: customOut } = {}) {
   // Production can only clear root/dist. Use a disposable Vite project for flagged tests, never
   // the real checkout’s dist. The unflagged tests still build and inspect the full frontend.
   const fixture = release === undefined ? null : sandbox('og-release-guard-')
@@ -39,6 +40,7 @@ function cloudBuild(key, inspect, { url = 'https://public-config.example', expec
     delete inherited.OPENGYM_CLOUD_RELEASE
     delete inherited.OPENGYM_EXPECTED_SUPABASE_URL
     delete inherited.VITE_EDITION
+    delete inherited.VITE_LEGAL_EFFECTIVE
     delete inherited.VITE_SUPABASE_URL
     delete inherited.VITE_SUPABASE_PUBLISHABLE_KEY
     // Rehearses the release hazard: a rejected preflight must not leave an earlier bundle in
@@ -57,6 +59,7 @@ function cloudBuild(key, inspect, { url = 'https://public-config.example', expec
       env: {
         ...inherited, NODE_ENV: 'production',
         ...(edition !== null ? { VITE_EDITION: edition } : {}),
+        ...(legal !== undefined ? { VITE_LEGAL_EFFECTIVE: legal } : {}),
         VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key,
         SUPABASE_SECRET_KEY: privileged, SUPABASE_SERVICE_ROLE_KEY: serviceRole,
         ...(expected !== undefined ? { OPENGYM_EXPECTED_SUPABASE_URL: expected } : {}),
@@ -652,4 +655,20 @@ describe('the production cleanup may only clear a dedicated, disposable output d
       })
     } finally { rmSync(shared, { recursive: true, force: true }) }
   }, 60_000)
+})
+
+describe('the legal pages in a build', () => {
+  const text = out => readdirSync(join(out, 'assets')).filter(f => f.endsWith('.js')).map(f => readFileSync(join(out, 'assets', f), 'utf8')).join('\n')
+  it('are not in a build that does not ask for them', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(0)
+      expect(text(out)).not.toContain('Effective date: ')
+    })
+  }, 120000)
+  it('are refused as a draft in production, with a bad date, and while a point is open', () => {
+    const url = 'https://public-config.example'
+    cloudBuild(publishable, r => { expect(r.status).not.toBe(0); expect(r.stderr).toContain('draft legal pages') }, { legal: 'draft', release: 'production', expected: url })
+    cloudBuild(publishable, r => { expect(r.status).not.toBe(0); expect(r.stderr).toContain('YYYY-MM-DD') }, { legal: 'soon' })
+    if (openPoints().length) cloudBuild(publishable, r => { expect(r.status).not.toBe(0); expect(r.stderr).toContain('open points') }, { legal: '2027-01-31' })
+  }, 120000)
 })

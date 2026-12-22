@@ -1,0 +1,24 @@
+/* The hosted service's legal pages (Legal.jsx) and the links to them (LegalLinks.jsx). */
+.iv-legal{max-width:720px;margin:0 auto;padding:8px var(--pad) 48px;line-height:1.55;overflow-wrap:anywhere}
+.iv-legal h1{margin:14px 0 4px;font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:800;text-wrap:balance}
+.iv-legal h2{margin:30px 0 8px;font-size:var(--fs-title2);line-height:var(--lh-tight)}
+.iv-legal p,.iv-legal li,.iv-legal td{color:var(--label-2)}
+.iv-legal p{margin:0 0 12px}
+.iv-legal ul:not(.iv-legal-links){margin:0 0 14px;padding-inline-start:20px;list-style:disc}
+.iv-legal ul:not(.iv-legal-links) li{margin:0 0 6px}
+.iv-legal strong{color:var(--label)}
+.iv-legal a{color:var(--acc-ink);text-decoration:underline;text-underline-offset:3px}
+.iv-legal mark{background:var(--surface-2);color:var(--label);font-weight:600;padding:1px 4px;border-radius:4px}
+.iv-legal .iv-legal-date{font-weight:600;color:var(--label)}
+.iv-legal table{width:100%;margin:0 0 16px;border-collapse:collapse}
+.iv-legal th,.iv-legal td{padding:10px 12px 10px 0;text-align:start;vertical-align:top;border-bottom:var(--hair) solid var(--sep)}
+.iv-legal th{color:var(--label);font-weight:600}
+@media (max-width:560px){
+  .iv-legal table,.iv-legal tbody,.iv-legal tr,.iv-legal td{display:block}
+  .iv-legal thead{display:none}
+  .iv-legal tr{padding:10px 0;border-bottom:var(--hair) solid var(--sep)}
+  .iv-legal td{padding:2px 0;border:0}
+  .iv-legal td::before{content:attr(data-label) ": ";font-weight:600;color:var(--label)}
+}
+.iv-legal-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px;margin:18px 0 0;padding:0;list-style:none}
+.iv-legal-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--label-2);font-size:var(--fs-subhead);text-decoration:underline;text-underline-offset:3px}

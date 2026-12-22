@@ -1,7 +1,7 @@
 import { showsDashboard } from '../lib/trainer-api.js'
 import { recordHintsOn } from '../lib/set-records.js'
 import { setRecoveryHint } from '../lib/recovery-hint.js'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -106,6 +106,8 @@ import { exportBackupJson } from '../lib/backup-export.js'
 import { useAgeBand } from '../lib/use-age-band.js'
 import { canHaveAccount } from '../lib/age-policy.js'
 import { ageQuestionSheet, bandLabel } from '../components/AgeQuestion.jsx'
+
+const AboutLinks = import.meta.env.VITE_EDITION === 'cloud' ? lazy(() => import('./cloud/AboutLinks.jsx')) : null
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
    (/settings/<page>), and a search over every row. Rare things live one level further down
@@ -1123,15 +1125,11 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
             onClick={() => (useStore.getState().S.active ? toast(t('Finish your workout first, then the tour is all yours.')) : startTour(null, f))} />
         })}
       </Section>
-      {/* Support: the project's own donation pages. Plain links, no pop-up asking for anything. */}
-      <Section title={t('Support openGym')} footer={t('openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.')}>
-        <Row icon="heart" iconTint="var(--pink)" title={t('Buy me a coffee')} subtitle="Buy Me a Coffee" accessory="chevron"
-          onClick={() => window.open('https://buymeacoffee.com/duartesantos', '_blank', 'noopener')} />
-        <Row icon="heart" iconTint="var(--blue)" title="Ko-fi" accessory="chevron"
-          onClick={() => window.open('https://ko-fi.com/opengym', '_blank', 'noopener')} />
-        <Row icon="heart" iconTint="var(--purple)" title="GitHub Sponsors" accessory="chevron"
-          onClick={() => window.open('https://github.com/sponsors/DuarteSantos8', '_blank', 'noopener')} />
-      </Section>
+      {/* The hosted service's legal pages and contact. A server of one's own has its own operator,
+          so a default build has neither (ADR 0008). */}
+      {AboutLinks && <Section title={t('About IronVane')} footer={t('IronVane is free to use. No ads and no analytics in the app.')}>
+        <Suspense fallback={null}><AboutLinks nav={nav} /></Suspense>
+      </Section>}
       {/* "Add to Home screen": not inside the phone app, and not once it is installed. Safari's
           Share menu only on Apple (an iPad says Macintosh too); Windows and Linux get Chrome's
           install icon instead of an iPhone tip. */}
@@ -1144,8 +1142,8 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
           build there is no address bar and no about box, so without this there is no way to tell
           which build you are running, or whether an update actually installed. */}
       <div className="dim small sp-version">
-        {APP_NAME} v{__APP_VERSION__} · {t('free & open source (AGPL v3)')}<br />
-        <a href={UPSTREAM_URL} target="_blank" rel="noopener"><span>{t('Based on openGym')}</span></a><br />
+        {APP_NAME} v{__APP_VERSION__} · {t('Open source (AGPL v3), provided without warranty')}<br />
+        <a href={UPSTREAM_URL} target="_blank" rel="noopener"><span>{t('Based on openGym')}, © 2026 Duarte Santos</span></a><br />
         <a href={SOURCE_URL} target="_blank" rel="noopener"><span>{t('Source code')}</span></a><br />
         {/* Attribution the media licence asks for word for word (agreement §8c), so it is not translated.
             The spans keep each link's words above its neighbours' 44 px tap targets (index.css). */}
