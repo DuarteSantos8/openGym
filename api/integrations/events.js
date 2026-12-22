@@ -122,6 +122,13 @@ function exerciseInfo(e, doc) {
   return o;
 }
 
+// A heart rate ({ avg, max }, the app's lib/heart-rate.js) in whole beats, or null.
+function hrOut(v) {
+  if (!v || typeof v !== 'object') return null;
+  const avg = Math.round(Number(v.avg)), max = Math.round(Number(v.max));
+  return avg >= 25 && avg <= 250 && max >= avg && max <= 250 ? { avg, max } : null;
+}
+
 const isWarmup = s => (s?.phase != null && s.phase !== '' ? s.phase === 'warmup' : s?.warmup === true);
 
 function setOut(s) {
@@ -142,6 +149,10 @@ function setOut(s) {
   if (isWarmup(s)) o.warmup = true;
   if (s.failure === true) o.failure = true;
   if (s.type === 'dropset') o.drop = true;
+  // When the set was ticked, and the heart rate the watch or the health hub measured.
+  if (num(s.at) != null && s.at > 0) o.doneAt = new Date(s.at).toISOString();
+  if (hrOut(s.hr)) o.heartRate = hrOut(s.hr);
+  if (hrOut(s.restHr)) o.restHeartRate = hrOut(s.restHr);
   return o;
 }
 const done = s => (s?.sides ? s.sides.L?.done === true || s.sides.R?.done === true : s?.done === true);
@@ -171,6 +182,7 @@ export function workoutPayload(w, doc) {
     ...(zoneOf(w.tz) ? { timeZone: zoneOf(w.tz) } : {}),
     unit: doc?.unit === 'lb' ? 'lb' : 'kg',
     bodyweight: num(w.bw),
+    ...(hrOut(w.hr) ? { heartRate: hrOut(w.hr) } : {}),
     totals: { exercises: exercises.length, sets, reps, volume: Math.round(volume * 10) / 10 },
     exercises,
     records: (Array.isArray(w.prs) ? w.prs : []).slice(0, MAX_EXERCISES).map(id => ({ id: String(id).slice(0, 40), name: exerciseName(id, doc) })),

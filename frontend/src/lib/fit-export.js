@@ -6,7 +6,8 @@
 // openGym keeps a tick time per set (`at`, since v1.3.x), not a start and an end, so when a set
 // started is estimated from how long it lasts: its minutes or seconds when it has them, a few
 // seconds a rep when it does not. Workouts from before the tick was kept spread their sets over
-// the session. No heart rate, no calories: openGym never had them.
+// the session. The heart rate goes in when the watch or the health hub measured one (per set
+// and for the session, lib/heart-rate.js); no calories, openGym never had them.
 import { exOr } from './exercises.ts'
 import { modeOf, workoutAt } from './history.ts'
 import { isSideSet, dropsOf } from './workout-model.ts'
@@ -47,7 +48,7 @@ function itemsOf(w, exOf) {
 export function workoutFitMessages(w, { unit = 'kg', version = '', exOf = exOr } = {}) {
   const startMs = workoutAt(w)
   if (!Number.isFinite(startMs)) throw new Error('This workout has no date')
-  return activityFitMessages(itemsOf(w, exOf), { startMs, endMs: w?.end, unit, version, serial: fitSerial(w?.id ?? startMs) })
+  return activityFitMessages(itemsOf(w, exOf), { startMs, endMs: w?.end, unit, version, serial: fitSerial(w?.id ?? startMs), hr: w?.hr })
 }
 
 /** The finished workout `w` as the bytes of a .fit file. Options as workoutFitMessages. */

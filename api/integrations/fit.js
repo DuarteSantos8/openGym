@@ -6,12 +6,15 @@
 // ../../../api/integrations/fit.js (web/Dockerfile copies it beside api/coach/core).
 //
 // What goes in: file_id, file_creator, device_info, a timer start and stop, the session's sets
-// (FIT "set" messages: active sets with reps, weight and an exercise category, and the rests
-// between them), one lap, the session and the activity. A workout of nothing but cardio becomes
+// (FIT "set" messages: active sets with reps, weight and the exercise as Garmin names it, its
+// category and category_subtype from fit-exercises.js, and the rests between them), the heart
+// rate when the watch or the health hub measured one, one lap, the session and the activity. A workout of nothing but cardio becomes
 // a run, a ride, a row and so on, with a lap per cardio set instead of strength sets.
 //
 // The callers turn their own workout into "items", one per thing that was done (fitItem), and
-// hand them to activityFitMessages. Pure, no imports: it runs in the browser, the phones and node.
+// hand them to activityFitMessages. Pure, and its one import (the exercise names) is pure too:
+// it runs in the browser, the phones and node.
+import { fitExercise } from './fit-exercises.js'
 
 /* ------------------------------------------------------------- the container -- */
 
@@ -124,7 +127,7 @@ export function encodeFit(messages) {
 
 /* ------------------------------------------------------- the FIT profile bits -- */
 
-export const MSG = { fileId: 0, session: 18, lap: 19, event: 21, deviceInfo: 23, activity: 34, fileCreator: 49, set: 225 }
+export const MSG = { fileId: 0, session: 18, lap: 19, record: 20, event: 21, deviceInfo: 23, activity: 34, fileCreator: 49, set: 225 }
 export const SPORT = { generic: 0, running: 1, cycling: 2, fitnessEquipment: 4, training: 10, walking: 11, rowing: 15 }
 export const SUB_SPORT = { generic: 0, treadmill: 1, indoorCycling: 6, indoorRowing: 14, elliptical: 15, stairClimbing: 16, strengthTraining: 20, cardioTraining: 26 }
 const MANUFACTURER_DEVELOPMENT = 255
@@ -206,15 +209,25 @@ export function cardioSport(ex) {
 
 const LB_TO_KG = 0.45359237
 
+// A heart rate ({ avg, max } in beats per minute, lib/heart-rate.js) as whole beats, or null for
+// anything that is not a plausible reading.
+export function fitHr(v) {
+  if (!v || typeof v !== 'object') return null
+  const avg = Math.round(Number(v.avg)), max = Math.round(Number(v.max))
+  if (!(avg >= 25 && avg <= 250 && max >= avg && max <= 250)) return null
+  return { avg, max }
+}
+
 // How long one rep takes, for a rep set that has no clock of its own, and the bounds of a set.
 const REP_MS = 3000
 const SET_MIN_MS = 15000
 const SET_MAX_MS = 120000
 
 /**
- * One item to place: `row` is a logged set in the app's own fields (r, w, sec, min, km, speed),
- * `ex` the exercise ({ n, tg, bp, eq }), `mode` 'reps' | 'time' | 'cardio', `at` the tick (ms)
- * if there is one, `chained` for a drop that follows its set at once. Null when it lasted nothing.
+ * One item to place: `row` is a logged set in the app's own fields (r, w, sec, min, km, speed,
+ * and hr / restHr when they were measured), `ex` the exercise ({ n, tg, bp, eq }), `mode`
+ * 'reps' | 'time' | 'cardio', `at` the tick (ms) if there is one, `chained` for a drop that
+ * follows its set at once. Null when it lasted nothing.
  */
 export function fitItem(row, { ex, mode, at = null, chained = false }) {
   const reps = Math.round(Number(row?.r) || 0)
@@ -224,8 +237,12 @@ export function fitItem(row, { ex, mode, at = null, chained = false }) {
     : mode === 'time' ? sec * 1000
       : Math.min(SET_MAX_MS, Math.max(SET_MIN_MS, reps * REP_MS))
   if (!(len > 0)) return null
+  const category = fitCategory(ex, mode)
+  // Which exercise it was, in Garmin's names: Strava lists a set without one as "Unknown".
+  const named = mode === 'cardio' ? null : fitExercise(ex?.n, category)
   return {
-    ex, mode, category: fitCategory(ex, mode), len, chained, at: Number.isFinite(at) ? at : null,
+    ex, mode, category: named ? named.category : category, subtype: named ? named.subtype : null,
+    len, chained, at: Number.isFinite(at) ? at : null, hr: fitHr(row?.hr), restHr: fitHr(row?.restHr),
     reps: mode === 'reps' && reps > 0 ? reps : null,
     w: mode === 'cardio' ? null : Number(row.w) || 0,
     // a set logged by its distance (#887) keeps it as typed
@@ -294,9 +311,9 @@ export function fitSerial(key) {
  * when it began and ended (no end: as long as its sets), `unit` the weight unit the items are in
  * (FIT wants kilograms), `version` the app's ("1.4.0"), `serial` a stable number for the workout
  * (fitSerial), `utcOffsetSec` the offset of the wall clock where it happened (default: this
- * runtime's own zone).
+ * runtime's own zone), `hr` the session's heart rate ({ avg, max }) when there is one.
  */
-export function activityFitMessages(items, { startMs, endMs: end = null, unit = 'kg', version = '', serial = 1, utcOffsetSec = null } = {}) {
+export function activityFitMessages(items, { startMs, endMs: end = null, unit = 'kg', version = '', serial = 1, utcOffsetSec = null, hr = null } = {}) {
   if (!Number.isFinite(startMs)) throw new Error('This workout has no date')
   let endMs = Number.isFinite(end) && end > startMs ? end : startMs
   const cardioOnly = items.length > 0 && items.every(x => x.mode === 'cardio')
@@ -351,6 +368,7 @@ export function activityFitMessages(items, { startMs, endMs: end = null, unit = 
       [5, 'uint8', type],                   // set_type: 0 rest, 1 active
       [6, 'uint32', fitTime(s)],            // start_time
       [7, 'uint16', x ? x.category : undefined],
+      [8, 'uint16', x && x.subtype != null ? x.subtype : undefined],   // category_subtype: the exercise
       [9, 'uint16', x && x.w != null ? (unit === 'lb' ? 2 : 1) : undefined],   // weight_display_unit
       [10, 'uint16', index++],              // message_index
     ] })
@@ -363,12 +381,34 @@ export function activityFitMessages(items, { startMs, endMs: end = null, unit = 
     laps.push({ start: startMs, end: endMs, ms: elapsedMs, meters, speed: undefined })
   }
 
+  // The heart rate as records: a set's average when it began and its peak when it ended, the
+  // rest's average halfway through it. Only the session's (a band that saves one reading a
+  // minute, lib/heart-rate.js): that average at the start and the end. Nothing invented beyond.
+  const beats = []
+  placed.forEach((x, i) => {
+    if (x.hr) beats.push([x.start, x.hr.avg], [x.end, x.hr.max])
+    const nextStart = placed[i + 1]?.start
+    if (x.restHr && nextStart > x.end) beats.push([Math.round((x.end + nextStart) / 2), x.restHr.avg])
+  })
+  const session = fitHr(hr) || (() => {
+    const timed = placed.filter(x => x.hr)
+    if (!timed.length) return null
+    const ms = timed.reduce((n, x) => n + (x.end - x.start), 0)
+    const avg = ms > 0 ? timed.reduce((n, x) => n + x.hr.avg * (x.end - x.start), 0) / ms : timed[0].hr.avg
+    return fitHr({ avg, max: Math.max(...timed.map(x => x.hr.max)) })
+  })()
+  if (!beats.length && session) beats.push([startMs, session.avg], [endMs, session.avg])
+  beats.sort((a, b) => a[0] - b[0])
+  for (const [t, bpm] of beats) msgs.push({ global: MSG.record, fields: [[253, 'uint32', fitTime(t)], [3, 'uint8', bpm]] })
+
   msgs.push({ global: MSG.event, fields: [[253, 'uint32', T1], [0, 'enum', 0], [1, 'enum', 4]] })   // timer stop_all
   laps.forEach((l, i) => msgs.push({ global: MSG.lap, fields: [
     [254, 'uint16', i], [253, 'uint32', fitTime(l.end)], [0, 'enum', 9], [1, 'enum', 1],   // event lap, stop
     [2, 'uint32', fitTime(l.start)], [7, 'uint32', l.ms], [8, 'uint32', l.ms],
     [9, 'uint32', l.meters != null && l.meters > 0 ? l.meters * 100 : undefined],          // total_distance, cm
     [13, 'uint16', l.speed > 0 ? l.speed * 1000 : undefined],                              // avg_speed, mm/s
+    [15, 'uint8', laps.length === 1 && session ? session.avg : undefined],                  // avg_heart_rate
+    [16, 'uint8', laps.length === 1 && session ? session.max : undefined],                  // max_heart_rate
     [25, 'enum', sport[0]], [39, 'enum', sport[1]],
   ] }))
   msgs.push({ global: MSG.session, fields: [
@@ -377,6 +417,7 @@ export function activityFitMessages(items, { startMs, endMs: end = null, unit = 
     [7, 'uint32', elapsedMs], [8, 'uint32', elapsedMs],
     [9, 'uint32', meters != null ? meters * 100 : undefined],
     [14, 'uint16', cardioOnly && meters && elapsedMs > 0 ? meters / (elapsedMs / 1000) * 1000 : undefined],
+    [16, 'uint8', session ? session.avg : undefined], [17, 'uint8', session ? session.max : undefined],   // heart rate
     [25, 'uint16', 0], [26, 'uint16', laps.length],
   ] })
   // local_timestamp: the same moment on the wall clock where the workout happened.
