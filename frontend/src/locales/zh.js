@@ -6202,4 +6202,12 @@ export default {
   "Dark animations": "深色动画",
   "Exercise animations on dark instead of white.": "动作动画用深色底，不用白底。",
   "In dark mode": "深色模式下",
+  "Search routines": "搜索训练日",
+  "Where are you training?": "在哪里训练？",
+  "Weights, plates and dumbbells follow the gym you pick.": "重量、杠铃片和哑铃会跟随你选择的健身房。",
+  "Ask which gym when I start": "开始时询问在哪个健身房",
+  "Before the workout, so its weights fit the gym you are in.": "在训练开始前询问，让重量适合你所在的健身房。",
+  "Locker number": "储物柜号码",
+  "Stays on this device and clears itself tomorrow.": "只保存在这台设备上，明天自动清除。",
+  "Add to another routine": "添加到其他训练日",
 }

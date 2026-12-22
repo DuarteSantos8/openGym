@@ -6202,4 +6202,12 @@ export default {
   "Dark animations": "Koyu animasyonlar",
   "Exercise animations on dark instead of white.": "Egzersiz animasyonları beyaz yerine koyu zeminde.",
   "In dark mode": "Karanlık modda",
+  "Search routines": "Rutin ara",
+  "Where are you training?": "Nerede antrenman yapıyorsun?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Ağırlıklar, plakalar ve dambıllar seçtiğin salona göre ayarlanır.",
+  "Ask which gym when I start": "Başlarken hangi salon diye sor",
+  "Before the workout, so its weights fit the gym you are in.": "Antrenmandan önce sorar, ağırlıklar bulunduğun salona uysun diye.",
+  "Locker number": "Dolap numarası",
+  "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
+  "Add to another routine": "Başka bir rutine ekle",
 }

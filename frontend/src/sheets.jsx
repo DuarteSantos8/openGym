@@ -17,6 +17,7 @@ import { machinePickerSheet, NotHereButton } from './components/MachinePicker.js
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { autoGymHere } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
+import RoutineGroups from './components/RoutineGroups.jsx'
 import { isoRun, ltrRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
@@ -1516,16 +1517,16 @@ function AddToRoutine({ ex, close }) {
   return <>
     <h3 className={exerciseNameClass(ex)}>{t('Add “{0}”', exerciseNameFor(ex))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Pick one routine or more. Sets, reps and weight come next.')}</div>
+    <RoutineGroups routines={st.routines} row={(r, folder) => {
+      const on = picked.includes(r.id)
+      return <div key={r.id} className="item" {...tappable(() => toggle(r.id))} role="checkbox" aria-checked={on}>
+        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+        {r.ex.some(e => e.id === ex.id) && <span className="tag">{capFirst(t('already in'))}</span>}
+        <Icon name={on ? 'checkCircle' : 'plus'} className="chev" style={on ? { color: 'var(--acc)' } : undefined} />
+      </div>
+    }} />
     <div className="list">
-      {st.routines.map(r => {
-        const on = picked.includes(r.id)
-        return <div key={r.id} className="item" {...tappable(() => toggle(r.id))} role="checkbox" aria-checked={on}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          {r.ex.some(e => e.id === ex.id) && <span className="tag">{capFirst(t('already in'))}</span>}
-          <Icon name={on ? 'checkCircle' : 'plus'} className="chev" style={on ? { color: 'var(--acc)' } : undefined} />
-        </div>
-      })}
       <div className="item" {...tappable(addNew)}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="plusCircle" /></span>
         <div className="grow"><div className="tt">{t('New routine')}</div><div className="ss">{t('Create one and start with this exercise')}</div></div><Icon name="plus" className="chev" /></div>
     </div>
@@ -3428,9 +3429,9 @@ function DayOverride({ iso, close }) {
     const names = ids.map(id => now.routines.find(r => r.id === id)?.name).filter(Boolean)
     toast(!dayOverridden(now, iso) ? t('Back to weekly plan') : !names.length ? t('{0} set to rest', fmtDate(iso)) : t('{0} planned for {1}', deriveSessionName(names), fmtDate(iso)))
   }
-  const row = r => <div key={r.id} className="item" aria-pressed={effIds.includes(r.id)} {...tappable(() => toggle(r.id))}>
+  const row = (r, folder = '') => <div key={r.id} className="item" aria-pressed={effIds.includes(r.id)} {...tappable(() => toggle(r.id))}>
     <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-    <div className="grow"><div className="tt">{r.name}</div><div className="ss">{pinnedOn[r.id] && pinnedOn[r.id] !== iso ? fmtDate(pinnedOn[r.id], true) : exCount(r.ex.length)}</div></div>
+    <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[pinnedOn[r.id] && pinnedOn[r.id] !== iso ? fmtDate(pinnedOn[r.id], true) : exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
     {effIds.includes(r.id) && <Icon name="check" className="accent" />}</div>
   return <>
     <h3>{fmtDate(iso, true)}</h3>
@@ -3485,13 +3486,13 @@ function DayOverride({ iso, close }) {
     </div>}
     {coach.length > 0 && <>
       <h4 className="sec" style={{ marginTop: 0 }}>{ownLoop ? t('Your loop') : t('Coach week')}</h4>
-      <div className="list" style={{ marginBottom: 8 }}>{coach.map(row)}</div>
+      <div className="list" style={{ marginBottom: 8 }}>{coach.map(r => row(r))}</div>
     </>}
     {/* The routines outside the loop (or the coach's week) under a heading of their own, not as
         if they were part of it. */}
-    {coach.length > 0 && st.routines.some(r => !remaining.includes(r.id)) && <h4 className="sec day-other-h">{t('Other routines')}</h4>}
+    <RoutineGroups routines={st.routines.filter(r => !remaining.includes(r.id))} searchIn={st.routines} chosen={effIds} row={row}
+      heading={coach.length > 0 && <h4 className="sec day-other-h">{t('Other routines')}</h4>} />
     <div className="list">
-      {st.routines.filter(r => !remaining.includes(r.id)).map(row)}
       <div className="item" {...tappable(() => set('rest'))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest / skip this day')}</div></div>{effIds.length === 0 && <Icon name="check" className="accent" />}</div>
       {hasOvr && <div className="item" {...tappable(() => set(''))}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="reset" /></span><div className="grow"><div className="tt">{t('Back to weekly plan')}</div></div></div>}
     </div>
@@ -3556,15 +3557,15 @@ function DayAssign({ day, close }) {
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Pick one routine, or more to train them together.')}</div>
     <div className="list menu-list">
       <div className="item menu-item" {...tappable(rest)}><span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="moon" /></span><div className="grow"><div className="tt">{t('Rest day')}</div></div><span className={'menu-on' + (!cur.length ? ' is-on' : '')}><Icon name="check" /></span></div>
-      {st.routines.map(r => {
-        const on = cur.includes(r.id)
-        return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
-        </div>
-      })}
     </div>
+    <RoutineGroups routines={st.routines} chosen={cur} listClass="list menu-list" row={(r, folder) => {
+      const on = cur.includes(r.id)
+      return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
+        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+        <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
+      </div>
+    }} />
     {/* Two or more on one day (#908): one combined session, or each its own session with its own
         Start on Home (a run in the morning, the ankle work at night). */}
     {cur.length > 1 && <div style={{ marginTop: 14 }}>
@@ -4326,19 +4327,17 @@ function AddRoutineToSession({ close, stretch = false }) {
   return <>
     <h3>{stretch ? t('Add a stretch block') : t('Add routine')}</h3>
     {stretch && <p className="muted small">{t('Its holds go after your last exercise.')}</p>}
-    <div className="list">
-      {shown.map(r => {
-        const already = inSession.has(r.id)
-        const empty = !(r.ex || []).length
-        const disabled = already || empty
-        return <div key={r.id} className={'item' + (disabled ? ' disabled' : '')} aria-disabled={disabled || undefined}
-          {...tappable(disabled ? null : () => add(r))}>
-          <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-          <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-          {already ? <span className="tag">{capFirst(t('already added'))}</span> : empty ? <span className="tag">{capFirst(t('no exercises'))}</span> : <Icon name="chevronRight" className="chev" />}
-        </div>
-      })}
-    </div>
+    <RoutineGroups routines={shown} row={(r, folder) => {
+      const already = inSession.has(r.id)
+      const empty = !(r.ex || []).length
+      const disabled = already || empty
+      return <div key={r.id} className={'item' + (disabled ? ' disabled' : '')} aria-disabled={disabled || undefined}
+        {...tappable(disabled ? null : () => add(r))}>
+        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount((r.ex || []).length), folder].filter(Boolean).join(' · ')}</div></div>
+        {already ? <span className="tag">{capFirst(t('already added'))}</span> : empty ? <span className="tag">{capFirst(t('no exercises'))}</span> : <Icon name="chevronRight" className="chev" />}
+      </div>
+    }} />
   </>
 }
 export function addRoutineToSessionSheet() {

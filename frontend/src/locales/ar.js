@@ -6257,4 +6257,12 @@ export default {
   "Dark animations": "رسوم متحركة داكنة",
   "Exercise animations on dark instead of white.": "رسوم التمارين على خلفية داكنة بدل الأبيض.",
   "In dark mode": "في الوضع الداكن",
+  "Search routines": "ابحث في الروتينات",
+  "Where are you training?": "أين تتمرن اليوم؟",
+  "Weights, plates and dumbbells follow the gym you pick.": "الأوزان والأقراص والدمبلز تتبع النادي الذي تختاره.",
+  "Ask which gym when I start": "اسألني عن النادي عند البدء",
+  "Before the workout, so its weights fit the gym you are in.": "قبل التمرين، لتناسب أوزانه النادي الذي أنت فيه.",
+  "Locker number": "رقم الخزانة",
+  "Stays on this device and clears itself tomorrow.": "يبقى على هذا الجهاز ويُمحى غدًا من تلقاء نفسه.",
+  "Add to another routine": "أضف إلى روتين آخر",
 }

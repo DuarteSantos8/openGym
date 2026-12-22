@@ -6281,4 +6281,12 @@ export default {
   "Dark animations": "ডার্ক অ্যানিমেশন",
   "Exercise animations on dark instead of white.": "ব্যায়ামের অ্যানিমেশন সাদার বদলে গাঢ় পটভূমিতে।",
   "In dark mode": "ডার্ক মোডে",
+  "Search routines": "রুটিন খুঁজুন",
+  "Where are you training?": "কোথায় ট্রেনিং করছেন?",
+  "Weights, plates and dumbbells follow the gym you pick.": "ওজন, প্লেট আর ডাম্বেল আপনার বেছে নেওয়া জিম অনুযায়ী হয়।",
+  "Ask which gym when I start": "শুরুতে কোন জিম তা জিজ্ঞেস করুন",
+  "Before the workout, so its weights fit the gym you are in.": "ওয়ার্কআউটের আগে, যাতে ওজনগুলো আপনার বর্তমান জিমের সঙ্গে মেলে।",
+  "Locker number": "লকার নম্বর",
+  "Stays on this device and clears itself tomorrow.": "শুধু এই ডিভাইসে থাকে, আগামীকাল নিজে থেকেই মুছে যায়।",
+  "Add to another routine": "অন্য রুটিনে যোগ করুন",
 }

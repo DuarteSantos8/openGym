@@ -6134,4 +6134,12 @@ export default {
   "Dark animations": "アニメーションをダークに",
   "Exercise animations on dark instead of white.": "エクササイズのアニメーションを白ではなく暗い背景で表示します。",
   "In dark mode": "ダークモードのとき",
+  "Search routines": "ルーティンを検索",
+  "Where are you training?": "どこでトレーニングしますか？",
+  "Weights, plates and dumbbells follow the gym you pick.": "重量、プレート、ダンベルは選んだジムに合わせて変わります。",
+  "Ask which gym when I start": "開始時にどのジムか確認する",
+  "Before the workout, so its weights fit the gym you are in.": "ワークアウトの前に確認し、いまいるジムに重量を合わせます。",
+  "Locker number": "ロッカー番号",
+  "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
+  "Add to another routine": "別のルーティンに追加",
 }

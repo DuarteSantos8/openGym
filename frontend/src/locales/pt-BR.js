@@ -4595,6 +4595,14 @@ export const PT_BR_OVERRIDES = {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
   // --- Look & Home: app styles and dark animations (1.4.8) ---
   "Colors for the whole app. Your accent stays yours.": "Cores para o aplicativo inteiro. Sua cor de destaque continua sendo sua.",
+  "Search routines": "Buscar rotinas",
+  "Where are you training?": "Onde você vai treinar?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Pesos, anilhas e halteres seguem a academia que você escolher.",
+  "Ask which gym when I start": "Perguntar a academia ao começar",
+  "Before the workout, so its weights fit the gym you are in.": "Antes do treino, para os pesos combinarem com a academia onde você está.",
+  "Locker number": "Número do armário",
+  "Stays on this device and clears itself tomorrow.": "Fica neste aparelho e some sozinho amanhã.",
+  "Add to another routine": "Adicionar a outra rotina",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

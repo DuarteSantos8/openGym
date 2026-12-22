@@ -6205,4 +6205,12 @@ export default {
   "Dark animations": "Sötét animációk",
   "Exercise animations on dark instead of white.": "A gyakorlatok animációi sötét alapon fehér helyett.",
   "In dark mode": "Sötét módban",
+  "Search routines": "Rutinok keresése",
+  "Where are you training?": "Hol edzel?",
+  "Weights, plates and dumbbells follow the gym you pick.": "A súlyok, tárcsák és kézisúlyzók a választott teremhez igazodnak.",
+  "Ask which gym when I start": "Kérdezze meg a termet induláskor",
+  "Before the workout, so its weights fit the gym you are in.": "Az edzés előtt, hogy a súlyok ahhoz a teremhez illjenek, ahol épp vagy.",
+  "Locker number": "Szekrényszám",
+  "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
+  "Add to another routine": "Hozzáadás egy másik rutinhoz",
 }

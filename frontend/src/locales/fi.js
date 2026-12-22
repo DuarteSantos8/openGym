@@ -6109,4 +6109,12 @@ export default {
   "Dark animations": "Tummat animaatiot",
   "Exercise animations on dark instead of white.": "Liikeanimaatiot tummalla pohjalla valkoisen sijaan.",
   "In dark mode": "Tummassa tilassa",
+  "Search routines": "Hae ohjelmia",
+  "Where are you training?": "Missä treenaat?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Painot, levyt ja käsipainot tulevat valitsemasi salin mukaan.",
+  "Ask which gym when I start": "Kysy salia aloittaessa",
+  "Before the workout, so its weights fit the gym you are in.": "Ennen treeniä, jotta painot sopivat siihen saliin, jossa olet.",
+  "Locker number": "Lokeron numero",
+  "Stays on this device and clears itself tomorrow.": "Pysyy tällä laitteella ja katoaa huomenna itsestään.",
+  "Add to another routine": "Lisää toiseen ohjelmaan",
 }

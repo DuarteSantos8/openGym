@@ -6202,4 +6202,12 @@ export default {
   "Dark animations": "डार्क ऐनिमेशन",
   "Exercise animations on dark instead of white.": "एक्सरसाइज़ ऐनिमेशन सफ़ेद की जगह गहरे बैकग्राउंड पर।",
   "In dark mode": "डार्क मोड में",
+  "Search routines": "रूटीन खोजें",
+  "Where are you training?": "आप कहाँ ट्रेनिंग कर रहे हैं?",
+  "Weights, plates and dumbbells follow the gym you pick.": "वज़न, प्लेट्स और डम्बल आपके चुने हुए जिम के हिसाब से होते हैं।",
+  "Ask which gym when I start": "शुरू करते समय जिम पूछें",
+  "Before the workout, so its weights fit the gym you are in.": "वर्कआउट से पहले, ताकि वज़न उसी जिम के हिसाब से हों जहाँ आप हैं।",
+  "Locker number": "लॉकर नंबर",
+  "Stays on this device and clears itself tomorrow.": "सिर्फ़ इसी डिवाइस पर रहता है और कल अपने आप मिट जाता है।",
+  "Add to another routine": "किसी और रूटीन में जोड़ें",
 }

@@ -6168,4 +6168,12 @@ export default {
   "Dark animations": "Tmavé animace",
   "Exercise animations on dark instead of white.": "Animace cviků na tmavém pozadí místo bílého.",
   "In dark mode": "V tmavém motivu",
+  "Search routines": "Hledat sestavy",
+  "Where are you training?": "Kde dnes cvičíš?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Váhy, kotouče a jednoručky se řídí posilovnou, kterou vybereš.",
+  "Ask which gym when I start": "Při startu se zeptat na posilovnu",
+  "Before the workout, so its weights fit the gym you are in.": "Ještě před tréninkem, aby váhy seděly k posilovně, kde právě jsi.",
+  "Locker number": "Číslo skříňky",
+  "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
+  "Add to another routine": "Přidat do jiné sestavy",
 }

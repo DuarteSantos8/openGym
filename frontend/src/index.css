@@ -4445,6 +4445,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .tag.tempo-tag::after{content:"";position:absolute;inset:50% -4px auto;height:44px;transform:translateY(-50%)}
 .tempo-big{font-size:2.125rem;font-weight:700;letter-spacing:.04em;text-align:center;margin:4px 0 12px;font-variant-numeric:tabular-nums;color:var(--label)}
 .tempo-stage{display:grid;place-items:center;gap:2px;min-height:168px;margin:6px 0 14px;padding:18px 12px;border-radius:18px;
+/* The routines to pick from (components/RoutineGroups.jsx): the same folders in a sheet and on the
+   Start screen, and the search over them from six routines on. */
+.rgroups{margin-bottom:8px}
+.list+.rgroups,.rgroups>.list+.list{margin-top:8px}
+.rgroups .plan-folder{min-height:44px}
+.rgroups>.list+.plan-stretch,.rgroups>.sec+.plan-stretch{margin-top:14px}
+.rg-search{margin-bottom:10px}
+.picker-search.rg-search{margin-bottom:0}
   background:var(--surface-2);text-align:center;transition:background-color .25s ease}
 .tempo-stage.ph-down,.tempo-stage.ph-back{background:var(--surface-2);background:color-mix(in srgb,var(--blue) 18%,var(--surface-2))}
 .tempo-stage.ph-up{background:var(--surface-2);background:color-mix(in srgb,var(--green) 20%,var(--surface-2))}

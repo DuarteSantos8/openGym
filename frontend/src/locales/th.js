@@ -6213,4 +6213,12 @@ export default {
   "Dark animations": "แอนิเมชันโทนมืด",
   "Exercise animations on dark instead of white.": "แอนิเมชันท่าออกกำลังกายบนพื้นมืดแทนพื้นขาว",
   "In dark mode": "ในโหมดมืด",
+  "Search routines": "ค้นหารูทีน",
+  "Where are you training?": "วันนี้ฝึกที่ไหน?",
+  "Weights, plates and dumbbells follow the gym you pick.": "น้ำหนัก แผ่นน้ำหนัก และดัมเบลจะตรงกับยิมที่คุณเลือก",
+  "Ask which gym when I start": "ถามว่ายิมไหนตอนเริ่ม",
+  "Before the workout, so its weights fit the gym you are in.": "ถามก่อนเริ่มฝึก เพื่อให้น้ำหนักตรงกับยิมที่คุณอยู่",
+  "Locker number": "หมายเลขล็อกเกอร์",
+  "Stays on this device and clears itself tomorrow.": "อยู่ในเครื่องนี้เท่านั้น และจะลบตัวเองพรุ่งนี้",
+  "Add to another routine": "เพิ่มในรูทีนอื่น",
 }

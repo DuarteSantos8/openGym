@@ -6195,4 +6195,12 @@ export default {
   "Dark animations": "深色動畫",
   "Exercise animations on dark instead of white.": "動作動畫用深色底，不用白底。",
   "In dark mode": "深色模式下",
+  "Search routines": "搜尋課表",
+  "Where are you training?": "在哪裡訓練？",
+  "Weights, plates and dumbbells follow the gym you pick.": "重量、槓片和啞鈴會依你選的健身房調整。",
+  "Ask which gym when I start": "開始時詢問在哪間健身房",
+  "Before the workout, so its weights fit the gym you are in.": "在訓練開始前詢問，讓重量符合你所在的健身房。",
+  "Locker number": "置物櫃號碼",
+  "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
+  "Add to another routine": "加入其他課表",
 }

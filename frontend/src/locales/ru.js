@@ -6206,4 +6206,12 @@ export default {
   "Dark animations": "Тёмные анимации",
   "Exercise animations on dark instead of white.": "Анимации упражнений на тёмном фоне вместо белого.",
   "In dark mode": "В тёмной теме",
+  "Search routines": "Поиск программ",
+  "Where are you training?": "Где тренируешься?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Веса, блины и гантели подстроятся под выбранный зал.",
+  "Ask which gym when I start": "Спрашивать зал на старте",
+  "Before the workout, so its weights fit the gym you are in.": "Перед тренировкой, чтобы веса подходили к залу, в котором ты сейчас.",
+  "Locker number": "Номер шкафчика",
+  "Stays on this device and clears itself tomorrow.": "Остаётся на этом устройстве и завтра исчезнет сам.",
+  "Add to another routine": "Добавить в другую программу",
 }

@@ -6231,4 +6231,12 @@ export default {
   "Dark animations": "Animacions fosques",
   "Exercise animations on dark instead of white.": "Animacions dels exercicis sobre fons fosc en lloc de blanc.",
   "In dark mode": "En mode fosc",
+  "Search routines": "Cerca rutines",
+  "Where are you training?": "On entrenes?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Els pesos, els discos i les manuelles segueixen el gimnàs que triïs.",
+  "Ask which gym when I start": "Pregunta'm el gimnàs en començar",
+  "Before the workout, so its weights fit the gym you are in.": "Abans de l'entrenament, perquè els pesos encaixin amb el gimnàs on ets.",
+  "Locker number": "Número de taquilla",
+  "Stays on this device and clears itself tomorrow.": "Es queda en aquest dispositiu i demà s'esborra sol.",
+  "Add to another routine": "Afegeix a una altra rutina",
 }

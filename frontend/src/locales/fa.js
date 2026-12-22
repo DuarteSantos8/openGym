@@ -6168,4 +6168,12 @@ export default {
   "Dark animations": "انیمیشن‌های تیره",
   "Exercise animations on dark instead of white.": "انیمیشن تمرین‌ها روی زمینه تیره به جای سفید.",
   "In dark mode": "در حالت تیره",
+  "Search routines": "جستجوی روتین‌ها",
+  "Where are you training?": "کجا تمرین می‌کنید؟",
+  "Weights, plates and dumbbells follow the gym you pick.": "وزنه‌ها، صفحه‌ها و دمبل‌ها با باشگاهی که انتخاب می‌کنید هماهنگ می‌شوند.",
+  "Ask which gym when I start": "هنگام شروع بپرس کدام باشگاه",
+  "Before the workout, so its weights fit the gym you are in.": "پیش از تمرین، تا وزنه‌ها با باشگاهی که در آن هستید جور باشند.",
+  "Locker number": "شماره کمد",
+  "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
+  "Add to another routine": "افزودن به روتین دیگر",
 }

@@ -6202,4 +6202,12 @@ export default {
   "Dark animations": "어두운 애니메이션",
   "Exercise animations on dark instead of white.": "운동 애니메이션을 흰색 대신 어두운 배경에 보여 줘요.",
   "In dark mode": "다크 모드일 때",
+  "Search routines": "루틴 검색",
+  "Where are you training?": "어디서 운동하나요?",
+  "Weights, plates and dumbbells follow the gym you pick.": "중량, 원판, 덤벨이 선택한 헬스장에 맞춰져요.",
+  "Ask which gym when I start": "시작할 때 어느 헬스장인지 묻기",
+  "Before the workout, so its weights fit the gym you are in.": "운동 전에 물어봐서 지금 있는 헬스장에 맞는 중량을 보여줘요.",
+  "Locker number": "사물함 번호",
+  "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
+  "Add to another routine": "다른 루틴에 추가",
 }

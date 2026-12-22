@@ -6249,4 +6249,12 @@ export default {
   "Dark animations": "Mörka animationer",
   "Exercise animations on dark instead of white.": "Övningsanimationer på mörk bakgrund i stället för vit.",
   "In dark mode": "I mörkt läge",
+  "Search routines": "Sök rutiner",
+  "Where are you training?": "Var tränar du?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Vikter, skivor och hantlar följer gymmet du väljer.",
+  "Ask which gym when I start": "Fråga vilket gym när jag startar",
+  "Before the workout, so its weights fit the gym you are in.": "Före passet, så att vikterna passar gymmet du är på.",
+  "Locker number": "Skåpnummer",
+  "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
+  "Add to another routine": "Lägg till i en annan rutin",
 }

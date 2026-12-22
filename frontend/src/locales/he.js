@@ -6109,4 +6109,12 @@ export default {
   "Dark animations": "אנימציות כהות",
   "Exercise animations on dark instead of white.": "אנימציות התרגילים על רקע כהה במקום לבן.",
   "In dark mode": "במצב כהה",
+  "Search routines": "חיפוש שגרות",
+  "Where are you training?": "איפה מתאמנים?",
+  "Weights, plates and dumbbells follow the gym you pick.": "המשקלים, הצלחות ומשקולות היד מתאימים לחדר הכושר שבוחרים.",
+  "Ask which gym when I start": "לשאול באיזה חדר כושר כשמתחילים",
+  "Before the workout, so its weights fit the gym you are in.": "לפני האימון, כדי שהמשקלים יתאימו לחדר הכושר שבו נמצאים.",
+  "Locker number": "מספר לוקר",
+  "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
+  "Add to another routine": "הוספה לשגרה אחרת",
 }

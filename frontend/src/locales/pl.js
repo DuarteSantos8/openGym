@@ -6202,4 +6202,12 @@ export default {
   "Dark animations": "Ciemne animacje",
   "Exercise animations on dark instead of white.": "Animacje ćwiczeń na ciemnym tle zamiast białego.",
   "In dark mode": "W trybie ciemnym",
+  "Search routines": "Szukaj planów",
+  "Where are you training?": "Gdzie trenujesz?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Ciężary, talerze i hantle dopasują się do wybranej siłowni.",
+  "Ask which gym when I start": "Pytaj o siłownię na starcie",
+  "Before the workout, so its weights fit the gym you are in.": "Przed treningiem, żeby ciężary pasowały do siłowni, w której jesteś.",
+  "Locker number": "Numer szafki",
+  "Stays on this device and clears itself tomorrow.": "Zostaje na tym urządzeniu i jutro sam znika.",
+  "Add to another routine": "Dodaj do innego planu",
 }

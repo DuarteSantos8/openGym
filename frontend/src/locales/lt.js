@@ -6198,4 +6198,12 @@ export default {
   "Dark animations": "Tamsios animacijos",
   "Exercise animations on dark instead of white.": "Pratimų animacijos tamsiame, o ne baltame fone.",
   "In dark mode": "Tamsiuoju režimu",
+  "Search routines": "Ieškoti programų",
+  "Where are you training?": "Kur treniruojatės?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Svoriai, diskai ir hanteliai atitinka jūsų pasirinktą sporto salę.",
+  "Ask which gym when I start": "Pradedant klausti, kuri sporto salė",
+  "Before the workout, so its weights fit the gym you are in.": "Prieš treniruotę, kad svoriai tiktų salei, kurioje esate.",
+  "Locker number": "Spintelės numeris",
+  "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
+  "Add to another routine": "Pridėti į kitą programą",
 }

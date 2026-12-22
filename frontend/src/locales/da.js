@@ -6142,4 +6142,12 @@ export default {
   "Dark animations": "Mørke animationer",
   "Exercise animations on dark instead of white.": "Øvelsesanimationer på mørk baggrund i stedet for hvid.",
   "In dark mode": "I mørk tilstand",
+  "Search routines": "Søg i rutiner",
+  "Where are you training?": "Hvor træner du?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Vægte, skiver og håndvægte følger det center, du vælger.",
+  "Ask which gym when I start": "Spørg om center, når jeg starter",
+  "Before the workout, so its weights fit the gym you are in.": "Før træningen, så vægtene passer til det center, du er i.",
+  "Locker number": "Skabsnummer",
+  "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
+  "Add to another routine": "Føj til en anden rutine",
 }

@@ -111,9 +111,11 @@ describe('Day sheet list in a coach week', () => {
     dayOverrideSheet(todayISO())
     const host = renderTop()
     expect(heading(host)).toBe('Coach week')
-    const [coach, plain] = lists(host)
+    // The rest row is a list of its own since the routines come in their folders (#2091).
+    const [coach, plain, rest] = lists(host)
     expect(coach).toEqual(['US W1 D2'])
-    expect(plain).toEqual(['US W1 D1', 'Core', 'Rest / skip this day'])
+    expect(plain).toEqual(['US W1 D1', 'Core'])
+    expect(rest).toEqual(['Rest / skip this day'])
   })
 
   it('your own loop is headed Your loop, not Coach week', () => {
@@ -164,6 +166,6 @@ describe('Day sheet list in a coach week', () => {
     dayOverrideSheet(todayISO())
     const host = renderTop()
     expect(heading(host)).toBeUndefined()
-    expect(lists(host)).toEqual([['US W1 D1', 'US W1 D2', 'Core', 'Rest / skip this day']])
+    expect(lists(host)).toEqual([['US W1 D1', 'US W1 D2', 'Core'], ['Rest / skip this day']])
   })
 })

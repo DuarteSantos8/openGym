@@ -6168,4 +6168,12 @@ export default {
   "Dark animations": "Ảnh động tối",
   "Exercise animations on dark instead of white.": "Ảnh động bài tập trên nền tối thay vì nền trắng.",
   "In dark mode": "Ở chế độ tối",
+  "Search routines": "Tìm lịch tập",
+  "Where are you training?": "Bạn tập ở đâu?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Mức tạ, bánh tạ và tạ đơn theo phòng tập bạn chọn.",
+  "Ask which gym when I start": "Hỏi phòng tập khi bắt đầu",
+  "Before the workout, so its weights fit the gym you are in.": "Hỏi trước buổi tập, để mức tạ hợp với phòng tập bạn đang ở.",
+  "Locker number": "Số tủ đồ",
+  "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
+  "Add to another routine": "Thêm vào lịch tập khác",
 };

@@ -6167,4 +6167,12 @@ export default {
   "Dark animations": "Animasi gelap",
   "Exercise animations on dark instead of white.": "Animasi latihan di latar gelap, bukan putih.",
   "In dark mode": "Dalam mode gelap",
+  "Search routines": "Cari rutinitas",
+  "Where are you training?": "Latihan di mana?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Beban, plat, dan dumbbell mengikuti gym yang kamu pilih.",
+  "Ask which gym when I start": "Tanya gym mana saat mulai",
+  "Before the workout, so its weights fit the gym you are in.": "Sebelum latihan, supaya bebannya pas dengan gym tempat kamu berada.",
+  "Locker number": "Nomor loker",
+  "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
+  "Add to another routine": "Tambahkan ke rutinitas lain",
 };

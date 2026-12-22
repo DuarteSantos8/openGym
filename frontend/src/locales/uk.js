@@ -6199,4 +6199,12 @@ export default {
   "Dark animations": "Темні анімації",
   "Exercise animations on dark instead of white.": "Анімації вправ на темному тлі замість білого.",
   "In dark mode": "У темній темі",
+  "Search routines": "Пошук програм",
+  "Where are you training?": "Де тренуєшся?",
+  "Weights, plates and dumbbells follow the gym you pick.": "Ваги, млинці й гантелі підлаштуються під обраний зал.",
+  "Ask which gym when I start": "Питати зал на старті",
+  "Before the workout, so its weights fit the gym you are in.": "Перед тренуванням, щоб ваги підходили до залу, де ти зараз.",
+  "Locker number": "Номер шафки",
+  "Stays on this device and clears itself tomorrow.": "Лишається на цьому пристрої й завтра зникне сам.",
+  "Add to another routine": "Додати до іншої програми",
 }
