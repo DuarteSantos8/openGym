@@ -47,7 +47,8 @@ const notDone = s => !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : 
  * The set that comes after a rest started by entry `forIdx`: in a superset the next exercise of
  * the group that still has a set to do (round and round), else the same exercise, else the next
  * exercise down the list with one. `{ idx, i }` or null when the workout is done. `forSet`, the row
- * that started the rest: a superset's warm-up goes on up its own ramp first (supersetFlowStep).
+ * that started the rest: a superset's warm-up goes on up its own ramp first, and one side of a hold
+ * to its other side (supersetFlowStep).
  */
 export function nextSetAfter(active, forIdx, forSet = null) {
   const entries = active?.entries || []
@@ -58,7 +59,7 @@ export function nextSetAfter(active, forIdx, forSet = null) {
   if (unit.length > 1) {
     const k = unit.indexOf(at)
     const flow = supersetFlowStep(entries, unit, at, forSet)
-    if (flow?.warmup && flow.nextIdx != null) return firstOpen(flow.nextIdx)
+    if ((flow?.warmup || flow?.side) && flow.nextIdx != null) return firstOpen(flow.nextIdx)
     for (let j = 1; j <= unit.length; j++) { const hit = firstOpen(unit[(k + j) % unit.length]); if (hit) return hit }
   } else {
     const hit = firstOpen(at)

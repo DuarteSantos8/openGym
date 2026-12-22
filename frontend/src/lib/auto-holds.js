@@ -14,7 +14,7 @@
 // rest is as far along as it would have been.
 import { nextOpenSet } from './workout-keys.js'
 import { isWarmupRow } from './workout-model.ts'
-import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.js'
+import { openSideOf, ownSetRest, restSecFor, sideRestFor, SWITCH_SIDES_SEC, warmupRestSecFor } from './supersetFlow.js'
 import { pyramidRestFor } from './pyramid.js'
 import { supersetUnits } from './history.ts'
 
@@ -66,18 +66,6 @@ export function nextAutoHold (S, isTimed) {
   const e = A.entries[next.idx]
   if (!e || !isTimed(next.idx) || !autoHoldsFor(S, e.target)) return null
   return { idx: next.idx, i: next.i, id: e.id, plan: holdPlanSec(e.sets[next.i]), current: !!next.current }
-}
-
-/**
- * The other side of the timed per-side set row `i` is half of (its L and R rows sit next to each
- * other): that row's index while it is still to do, else -1.
- */
-export function openSideOf (rows, i) {
-  const row = rows?.[i]
-  if (!row || isWarmupRow(row)) return -1
-  const j = row.side === 'L' ? i + 1 : row.side === 'R' ? i - 1 : -1
-  const other = rows[j]
-  return other && !other.done && !isWarmupRow(other) && other.side === (row.side === 'L' ? 'R' : 'L') ? j : -1
 }
 
 /**
@@ -159,7 +147,7 @@ const restAfterRow = (S, entries, idx, i) => {
  * get ready and when to stop. Kept to one plain exercise: a superset, another exercise or a set
  * that is not a timed one ends the forecast (the page books again as soon as it runs).
  */
-export function forecastHolds (S, from, { isTimed, switchSec = 10, max = 4 } = {}) {
+export function forecastHolds (S, from, { isTimed, switchSec = SWITCH_SIDES_SEC, max = 4 } = {}) {
   const A = S && S.active
   if (!A || !from || !Array.isArray(A.entries)) return []
   const entries = A.entries

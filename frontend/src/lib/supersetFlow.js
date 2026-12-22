@@ -202,6 +202,21 @@ export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null
   return null
 }
 
+/** The pause to switch sides between the two halves of a timed per-side set, in seconds. */
+export const SWITCH_SIDES_SEC = 10
+
+/**
+ * The other side of the timed per-side set row `i` is half of (its L and R rows sit next to each
+ * other): that row's index while it is still to do, else -1.
+ */
+export function openSideOf(rows, i) {
+  const row = rows?.[i]
+  if (!row || isWarmupRow(row)) return -1
+  const j = row.side === 'L' ? i + 1 : row.side === 'R' ? i - 1 : -1
+  const other = rows[j]
+  return other && !other.done && !isWarmupRow(other) && other.side === (row.side === 'L' ? 'R' : 'L') ? j : -1
+}
+
 // Where a superset goes after a warm-up of member `fromIdx`: on up its own ramp, then a partner's,
 // then the first member that has not done a work set yet (the round's opener, or the one whose ramp
 // held the round up), else the member itself, else whoever has work left.
@@ -221,6 +236,9 @@ function afterWarmup(entries, unit, fromIdx, wrapped) {
 // next warm-up of its own exercise, then to a partner's, then into the rounds, and rests after each
 // (`warmup: true`, the rest warmupRestSecFor says): it used to alternate with the partner's sets and
 // get no rest at all. The watches follow the same steps (SessionCore.swift and SessionCore.kt next).
+//
+// One side of a timed per-side hold leads to its other side (`side: true`) before the partner: the
+// two rows are one set, and the pause between them is sideRestFor's.
 export function supersetFlowStep(entries, unit, fromIdx, fromSet = null) {
   if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length <= 1) return null
   const pos = unit.indexOf(fromIdx)
@@ -232,6 +250,7 @@ export function supersetFlowStep(entries, unit, fromIdx, fromSet = null) {
   const wrapped = [...unit.slice(pos + 1), ...unit.slice(0, pos + 1)]
   const row = fromSet == null ? null : entries[fromIdx]?.sets?.[fromSet]
   if (row && isWarmupRow(row)) return { unitDone: false, roundDone: false, warmup: true, nextIdx: afterWarmup(entries, unit, fromIdx, wrapped) }
+  if (fromSet != null && openSideOf(entries[fromIdx]?.sets, fromSet) >= 0) return { unitDone: false, roundDone: false, side: true, nextIdx: fromIdx }
   const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null
   const roundDone = !unit.slice(pos + 1).some(idx => hasWork(entries, idx))
   return { unitDone: false, roundDone, nextIdx }
@@ -256,7 +275,7 @@ export function supersetGapFor(entries, unit) {
  */
 export function supersetGapRest(entries, unit, fromIdx, fromSet = null) {
   const step = supersetFlowStep(entries, unit, fromIdx, fromSet)
-  if (!step || step.unitDone || step.warmup || step.roundDone || step.nextIdx == null) return 0
+  if (!step || step.unitDone || step.warmup || step.side || step.roundDone || step.nextIdx == null) return 0
   return supersetGapFor(entries, unit)
 }
 

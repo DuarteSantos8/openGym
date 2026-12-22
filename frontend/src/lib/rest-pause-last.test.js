@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest'
 import { applyIntensifierPlan, restPauseOnLast, restPauseWhole } from './history.ts'
 import { readSession } from './progression.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { isWarmupRow, isRestPauseSet, activationReps, makeSideSet } from './workout-model.ts'
+import { restPauseParts, isWarmupRow, isRestPauseSet, activationReps, makeSideSet } from './workout-model.ts'
 import { mergeSlotEdit } from './slot-edit.ts'
 import { routineOffers } from './routine-update.ts'
 import { routineFromSession } from './session-routines.js'
@@ -141,6 +141,16 @@ describe('the routine, the sheet and older apps', () => {
     const whole = { ...mixed, target: cfg({ intensifier: RP_WHOLE }), sets: [mixed.sets[3]] }
     const none = routineOffers({ routineIds: ['r1'], entries: [whole] }, [wr], {})[0]
     expect((none?.changes || []).find(c => c.kind === 'sets')).toBeUndefined()
+  })
+})
+
+describe('the first part of a rest-pause row', () => {
+  const rp = (r, over = {}) => ({ w: 60, r, done: true, type: 'restpause', clusters: [{ r: 5 }, { r: 5 }], ...over })
+  it('is asked for where it is missing, and not in a row that never held it', () => {
+    expect(restPauseParts(rp(10))).toBeNull()              // planned before 1.4.6: the bursts alone
+    expect(restPauseParts(rp(10, { act: true }))).toMatchObject({ first: 0, short: true })
+    expect(restPauseParts(rp(8))).toMatchObject({ short: true })
+    expect(restPauseParts(rp(18))).toMatchObject({ first: 8, bursts: 10, short: false })
   })
 })
 

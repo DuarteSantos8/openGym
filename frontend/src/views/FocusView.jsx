@@ -48,14 +48,21 @@ const firstIncomplete = entry => {
 const clampSet = (entry, index) => Math.min(Math.max(index, 0), Math.max(0, (entry?.sets?.length || 0) - 1))
 
 // The order the arrows walk a superset in: each exercise's warm-ups, then round by round, the order
-// it is done in (supersetFlowStep, #2051).
+// it is done in (supersetFlowStep, #2051). The two sides of a timed hold are one set of a round.
 const supersetSequence = (entries, unit) => {
   const rows = unit.map(entryIdx => (entries[entryIdx]?.sets || []).map((set, setIdx) => ({ entryIdx, setIdx, warm: isWarmupRow(set) })))
-  const work = rows.map(list => list.filter(item => !item.warm))
+  const work = rows.map((list, k) => {
+    const sets = entries[unit[k]]?.sets || []
+    return list.filter(item => !item.warm).reduce((out, item) => {
+      const pair = sets[item.setIdx].side === 'R' && sets[item.setIdx - 1]?.side === 'L' && out.length
+      if (pair) out.at(-1).push(item); else out.push([item])
+      return out
+    }, [])
+  })
   const rounds = Math.max(0, ...work.map(list => list.length))
   return [
     ...rows.flatMap(list => list.filter(item => item.warm)),
-    ...Array.from({ length: rounds }, (_, round) => work.map(list => list[round]).filter(Boolean)).flat(),
+    ...Array.from({ length: rounds }, (_, round) => work.flatMap(list => list[round] || [])).flat(),
   ]
 }
 
@@ -211,6 +218,9 @@ export default function FocusView({
     })
     onSelectEntry(item.entryIdx)
   }
+  // The round this set is of: warm-ups are none, and both sides of a timed hold are the same one.
+  const round = !set || isWarmupRow(set) ? 0
+    : entry.sets.slice(0, setIdx + 1).filter((s, i, list) => !isWarmupRow(s) && !(s.side === 'R' && list[i - 1]?.side === 'L')).length
   const drops = set ? (dropsOf(set).length ? dropsOf(set) : Array.isArray(set.drops) ? set.drops : []) : []
   const bursts = set ? (clustersOf(set).length ? clustersOf(set) : Array.isArray(set.clusters) ? set.clusters : []) : []
 
@@ -277,7 +287,10 @@ export default function FocusView({
     </section>
   }
 
-  const onProgress = ({ unitDone }) => {
+  // `side`: one side of a timed per-side hold is done and its other side (`setIdx`, when it is up
+  // right away) comes before anything else, in a superset too.
+  const onProgress = ({ unitDone, side = false, setIdx: other = null }) => {
+    if (side) { if (other != null) selectSet(other); else clearPointer(entryIdx); return }
     const active = useStore.getState().S.active
     if (!active) return
     if (unitDone) {
@@ -366,7 +379,7 @@ export default function FocusView({
       {unit.length > 1 && <div className="focus-superset-inline">
         <Icon name="reset" />
         <strong>{t('Superset:')} {unit.map(index => exerciseNameFor(exOr(S.active.entries[index].id))).join(' + ')}</strong>
-        <span>{set ? `${t('Round {0}', setIdx + 1)} · ` : ''}{t('Exercise {0} of {1}', unit.indexOf(entryIdx) + 1, unit.length)}</span>
+        <span>{round ? `${t('Round {0}', round)} · ` : ''}{t('Exercise {0} of {1}', unit.indexOf(entryIdx) + 1, unit.length)}</span>
         <Button size="xs" variant="ghost" icon="link" aria-label={t('Unpair')} onClick={onUnpair}>{t('Unpair')}</Button>
         <div className="focus-superset-nav">
           <button aria-label={t('Previous superset set')} disabled={sequenceIdx <= 0} onClick={() => selectSequence(sequenceIdx - 1)}><Icon name="chevronLeft" /></button>

@@ -1,6 +1,6 @@
 // Editing a session's rows: a weight edit cascading down the later sets, and taking a set out,
 // copying it, or putting it back.
-import { isWarmupRow, syncSideAggregate, isSideSet, WEIGHT_ORIGIN_MANUAL } from '../workout-model.ts'
+import { isWarmupRow, isRestPauseSet, firstPartReps, syncSideAggregate, isSideSet, WEIGHT_ORIGIN_MANUAL } from '../workout-model.ts'
 import { backoffAt } from '../backoff.js'
 import type { SetRow } from '../../types/model.ts'
 import type { Side } from '../../types/training.ts'
@@ -86,12 +86,14 @@ export function setSpanAt(rows: SetRow[], i: number): [number, number] {
 // What a copied set leaves behind (v1.3.11, swipe right or "Copy this set"): the tick and when it
 // happened, a hold's set-aside plan, the manual-weight marker (the copy follows a weight change
 // above it like any inherited row) and the drop/burst sub-rows, which belong to the set that was
-// actually done, and so does the set's form video (lib/set-videos.js). Weight, reps, time,
+// actually done, a rest-pause set's burst reps with them, and so does the set's form video
+// (lib/set-videos.js). Weight, reps, time,
 // speed, effort, the warm-up phase, a pyramid's Max and the side layout all come along.
-const NOT_COPIED = ['done', 'at', 'planSec', 'weightOrigin', 'type', 'drops', 'clusters', 'media']
+const NOT_COPIED = ['done', 'at', 'planSec', 'weightOrigin', 'type', 'drops', 'clusters', 'act', 'cluster', 'media']
 const bare = (src: SetRow): SetRow => {
   const out = { ...src }
   for (const k of NOT_COPIED) delete out[k]
+  if (isRestPauseSet(src) && out.r != null) out.r = firstPartReps(src)
   return out
 }
 function copyOfRow(src: SetRow): SetRow {

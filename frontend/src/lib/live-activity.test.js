@@ -26,6 +26,22 @@ describe('upcomingSets', () => {
     expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]])
     expect(up.map(x => x.restAfter > 0)).toEqual([false, true, false, true])
   })
+  // The rows of the partners stop lining up once warm-ups are done: a round is one work set each.
+  it('keeps the rounds of a superset whose warm-ups are done', () => {
+    const w = { w: 20, r: 10, done: true, phase: 'warmup' }
+    const A = { id: 'a', cur: 0, entries: [entry('0025', [w, w, set(), set(), set()], { sg: 'g' }), entry('0043', [set(), set(), set()], { sg: 'g' })] }
+    const up = L.upcomingSets(S(A))
+    expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 2], [1, 0], [0, 3], [1, 1], [0, 4], [1, 2]])
+    expect(up.map(x => x.restAfter > 0)).toEqual([false, true, false, true, false, true])
+  })
+  it('holds both sides of a timed set before the partner, with the pause to switch between them', () => {
+    const hold = side => ({ sec: 30, w: 0, side, done: false })
+    const A = { id: 'a', cur: 0, entries: [entry('1001', [hold('L'), hold('R'), hold('L'), hold('R')], { sg: 'g', target: { mode: 'time', side: true, restSec: 90 } }), entry('0043', [set(), set()], { sg: 'g' })] }
+    const up = L.upcomingSets(S(A))
+    expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 0], [0, 1], [1, 0], [0, 2], [0, 3], [1, 1]])
+    expect(up.map(x => x.restAfter)).toEqual([10, 0, expect.any(Number), 10, 0, expect.any(Number)])
+    expect(up[2].restAfter).toBeGreaterThan(10)
+  })
   it('is empty without a workout', () => {
     expect(L.upcomingSets(S(null))).toEqual([])
   })

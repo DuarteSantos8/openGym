@@ -76,6 +76,13 @@ describe('unilateral sets across session boundaries', () => {
       })
     })
 
+    it('leaves a rest-pause side’s bursts and their reps behind', () => {
+      const s = makeSideSet({ w: 20, r: 28 })
+      const burst = { type: 'restpause', act: true, clusters: [{ r: 4, restSec: 15 }] }
+      const next = nextSideSet({ ...s, sides: { L: { ...s.sides.L, ...burst }, R: { ...s.sides.R, ...burst } } })
+      expect(next).toEqual({ w: 20, r: 20, done: false, sides: { L: { w: 20, r: 10, done: false }, R: { w: 20, r: 10, done: false } } })
+    })
+
     it('keeps the gap on back-off sets', () => {
       expect(weights(applyBackoff([uneven(95, 75), uneven(95, 75)], 5))).toEqual([[95, 75], [90, 70]])
     })

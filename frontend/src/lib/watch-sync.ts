@@ -44,7 +44,7 @@ import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 import { modeOf, setLabel, lastEntryFor, supersetUnits, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf } from './history.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { firstPartReps, isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { joinSessionNoProg } from './session-noprog.js'
 import { bestSetFor, bestTickedLoad } from './exercise-history.js'
 import { weightIncrement } from './progression.ts'
@@ -1646,15 +1646,15 @@ export function ensureWatchSet (s: WatchProfile | null | undefined, where: SetWh
 }
 
 // One more row after `l`, as the workout screen's "add set" makes one: the same plan, not done,
-// nothing of what was logged on `l` (its time, heart rate, effort, note).
+// nothing of what was logged on `l` (its time, heart rate, effort, note, a rest-pause set's bursts).
 function rowLike (l: LiveSetRow | null | undefined): LiveSetRow {
   if (!l) return { w: null, r: null, done: false }
   if (l.min != null) return { min: l.min, ...(l.speed != null ? { speed: l.speed } : {}), done: false }
   if (isSideSet(l)) {
-    const side = (v: SideHalf | null | undefined) => ({ w: v?.w ?? null, r: v?.r ?? null, done: false })
-    return { w: l.w ?? null, r: l.r ?? null, done: false, sides: { L: side(l.sides!.L), R: side(l.sides!.R) } }
+    const side = (v: SideHalf | null | undefined) => ({ w: v?.w ?? null, r: v?.r == null ? null : firstPartReps(v), done: false })
+    return { w: l.w ?? null, r: l.r == null ? null : firstPartReps(l), done: false, sides: { L: side(l.sides!.L), R: side(l.sides!.R) } }
   }
-  return { w: l.w ?? null, r: l.r ?? null, ...(l.sec != null ? { sec: l.sec } : {}), done: false }
+  return { w: l.w ?? null, r: l.r == null ? null : firstPartReps(l), ...(l.sec != null ? { sec: l.sec } : {}), done: false }
 }
 
 /** The row for set `setIdx` of `exId` in saved workout `w`, made with its entry when missing. */

@@ -87,6 +87,19 @@ export function activationReps(set: unknown): number {
   return Math.max(0, r - bursts)
 }
 
+/**
+ * The reps before the first short rest of a rest-pause row (or one side of a per-side one), for a
+ * plain set copied from it: the bursts stay behind, so their reps do too, added live or planned. A
+ * cluster set's mini-sets are the set itself, and a row from before 1.4.6 holds its bursts alone:
+ * both keep their `r`, like any other row.
+ */
+export function firstPartReps(set: unknown): number {
+  const source = objectOf(set)
+  if (isSideSet(source)) return firstPartReps(source.sides.L) + firstPartReps(source.sides.R)
+  const parts = restPauseParts(source)
+  return parts && parts.first > 0 ? parts.first : Number(source.r) || 0
+}
+
 /** A rest-pause set's short-rest bursts, oldest first; empty for anything else. */
 export function clustersOf(set: unknown): Cluster[] {
   const source = objectOf(set)
@@ -95,9 +108,10 @@ export function clustersOf(set: unknown): Cluster[] {
 
 /**
  * What a rest-pause row's `r` is made of (#2129): the reps before the first short rest and the bursts
- * after it. `short` when the bursts alone make more than `r`, so the first part went missing. Pass a
- * straight row or one side of a per-side one. Null for a row without bursts, and for a cluster set,
- * whose mini-sets are all alike.
+ * after it. `short` when the bursts alone make up `r` or more, so the first part went missing. Pass a
+ * straight row or one side of a per-side one. Null for a row without bursts, for a cluster set, whose
+ * mini-sets are all alike, and for a row planned before 1.4.6 (no `act`) that holds exactly its bursts:
+ * its first part was a row of its own (history/build-sets.ts), so nothing is missing.
  */
 export function restPauseParts(set: unknown): { total: number; first: number; bursts: number; short: boolean } | null {
   const list = clustersOf(set)
@@ -105,6 +119,7 @@ export function restPauseParts(set: unknown): { total: number; first: number; bu
   if (!list.length || source.cluster === true) return null
   const total = Number(source.r) || 0
   const bursts = list.reduce((n, c) => n + (Number(c?.r) || 0), 0)
+  if (source.act !== true && bursts > 0 && total === bursts) return null
   return { total, first: Math.max(0, total - bursts), bursts, short: total <= bursts && bursts > 0 }
 }
 
@@ -332,10 +347,17 @@ export function syncSideAggregate(row: unknown): SetRow {
   return out
 }
 
-/** A fresh row after `prev`: each side at its own weight and reps, nothing done, no effort or drops. */
+/** A fresh row after `prev`: each side at its own weight and reps (a rest-pause side's without its bursts), nothing done, no effort or drops. */
 export function nextSideSet(prev: SideSetRow): SetRow {
-  const side = (s: SetRow): SideRow => ({ w: Number(s.w) || 0, r: Number(s.r) || 0, done: false })
+  const side = (s: SetRow): SideRow => ({ w: Number(s.w) || 0, r: firstPartReps(s), done: false })
   return syncSideAggregate({ sides: { L: side(prev.sides.L), R: side(prev.sides.R) } })
+}
+
+/** Where a side at `own` goes when the heavier one moves to `weight` (setPlannedSideWeight, below). */
+export function movedSideWeight(own: number, heavier: number, weight: number): number {
+  // To the gram, so the subtraction leaves no float dust.
+  const moved = Math.round((own + weight - heavier) * 1000) / 1000
+  return !(own > 0) ? weight : moved > 0 ? moved : Math.min(own, weight)
 }
 
 /**
@@ -353,10 +375,7 @@ export function setPlannedSideWeight(row: SideSetRow, weight: number, from: Side
   const open = (key: 'L' | 'R'): SetRow => {
     const side = row.sides[key]
     if (side.done) return side
-    const own = Number(from.sides[key].w) || 0
-    // To the gram, so the subtraction leaves no float dust.
-    const moved = Math.round((own + weight - heavier) * 1000) / 1000
-    return { ...side, w: !(own > 0) ? weight : moved > 0 ? moved : Math.min(own, weight) }
+    return { ...side, w: movedSideWeight(Number(from.sides[key].w) || 0, heavier, weight) }
   }
   return syncSideAggregate({ ...row, sides: { ...row.sides, L: open('L'), R: open('R') } })
 }
