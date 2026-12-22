@@ -148,6 +148,8 @@ export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefine
  * there is nothing better to start from.
  *
  * Picking the exercise that is already in the slot replaces nothing, and changes nothing.
+ * `lifted`: the weight last lifted rather than the one last planned, for a day edited on its own
+ * (lib/day-edit.ts), where the weight on the row is the one the day opens at.
  */
 // The slot's planned substitutes stay with the slot (lib/routine-backups.js), less the exercise
 // that now fills it: a backup of itself means nothing.
@@ -165,7 +167,7 @@ function dropSelfBackup(out: Partial<RoutineSlot>): Partial<RoutineSlot> {
   return out
 }
 
-export function replaceSlotExercise(slot: Partial<RoutineSlot> | null | undefined, id: string, S?: State | null, rid?: string | null): Partial<RoutineSlot> {
+export function replaceSlotExercise(slot: Partial<RoutineSlot> | null | undefined, id: string, S?: State | null, rid?: string | null, { lifted = false }: { lifted?: boolean } = {}): Partial<RoutineSlot> {
   const old: Partial<RoutineSlot> = slot || {}
   if (old.id === id) return { ...old }
   if ((modeOf(old) === 'cardio') !== isCardio(id)) {
@@ -188,7 +190,7 @@ export function replaceSlotExercise(slot: Partial<RoutineSlot> | null | undefine
   // stamped has no planned weight, and what was lifted in it is the nearest thing.
   const mode = modeOf(out)
   const last = S ? sessionsFor(S, id, out, rid).filter(s => s.mode === mode).at(-1) : null
-  if (last) out.weight = last.planned?.weight ?? last.weight ?? 0
+  if (last) out.weight = (lifted && last.weight > 0 ? last.weight : last.planned?.weight) ?? last.weight ?? 0
   return out
 }
 

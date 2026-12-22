@@ -12,6 +12,7 @@ import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
 import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
+import { dayPlanOf } from '../lib/day-entry.ts'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
   isFailureSet, isSideSet, isWarmupRow, isRestPauseSet, nextBurstReps, restPauseParts, toggleFailure, nextDropWeight, setClusterAt,
@@ -100,7 +101,8 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
   // Double progression's range is the plan's (`planned`, as the Cards layout reads it). Today's
   // `target.reps` is only where the session aims, and sits on the floor after a weight increase,
   // which used to print "8–8".
-  const top = entry.planned?.repsMin > 0 && entry.planned.reps > target.repsMin ? entry.planned.reps : target.reps
+  const plan = dayPlanOf(entry)
+  const top = plan?.repsMin > 0 && plan.reps > target.repsMin ? plan.reps : target.reps
   const reps = target.repsMin > 0 ? `${target.repsMin}–${top}` : target.reps > 0 ? String(target.reps) : ''
   const load = target.weight > 0
     ? `@ ${fmtNum(target.weight)}${target.weightMax > target.weight ? `–${fmtNum(target.weightMax)}` : ''} ${unit}`
@@ -121,7 +123,7 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
 }
 
 function PlanBadge({ entry, mode, unit }) {
-  const planned = entry.planned && mode !== 'cardio' ? entry.planned : null
+  const planned = mode !== 'cardio' ? dayPlanOf(entry) : null
   if (!planned) return null
   const today = entry.target || {}
   // A training-max rule's plan is its own sets for today (and its TM), not the slot's (QA 1.4.7).

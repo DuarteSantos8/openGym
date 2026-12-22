@@ -59,6 +59,7 @@ import { Button, Check, NumberField, TapNumber } from '../components/ui.jsx'
 import { wheelOn, openSetWheel } from '../components/NumberWheel.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
+import { dayDiff, dayMark, dayPlanOf } from '../lib/day-entry.ts'
 import { rpeAs } from '../lib/programmes.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
 import { routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownWarmupsChange, keepOwnWarmups, replaceSlotExercise } from '../lib/routines.ts'
@@ -106,6 +107,7 @@ import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand, bandsOf } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
 import { isoDir } from '../lib/bidi.js'
+import { routinesOnDay } from '../lib/day-edit.ts'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
@@ -127,7 +129,7 @@ function StartChooser() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const todayIds = effectiveRoutineIds(S, todayISO())
-  const todayRoutines = effectiveRoutines(S, todayISO())
+  const todayRoutines = routinesOnDay(S, effectiveRoutines(S, todayISO()), todayISO())
   const todayName = todayRoutines.map(r => r.name).join(' + ')
   const todayOvr = dayOverridden(S, todayISO(), todayISO()) // a fulfilled pin is no override
   const idSet = new Set(todayIds)
@@ -403,7 +405,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // somewhere else, the same line says so: progression moved the sets or reps (a bodyweight
   // climb, a deload, an added set), or they carry last session's reps ("Your last session").
   // An entry built before plans were stamped, and a freestyle one, has no plan to show.
-  const planned = entry.planned && mode !== 'cardio' ? entry.planned : null
+  const planned = mode !== 'cardio' ? dayPlanOf(entry) : null
   const planLine = (() => {
     if (!planned) return null
     const today = entry.target || {}
@@ -2277,7 +2279,7 @@ function ActiveWorkout() {
         // The weight the sheet showed is today's. Left as it was, it is not an edit of the plan's:
         // stamped as the plan, a later edit of the reps would restart from today's load as though
         // it had been typed in (nextPrescription), so the plan keeps its own.
-        if ((cfg.weight || 0) === (opened.weight || 0) && activeEntry.planned?.weight != null) full.weight = activeEntry.planned.weight
+        if ((cfg.weight || 0) === (opened.weight || 0) && dayPlanOf(activeEntry)?.weight != null) full.weight = dayPlanOf(activeEntry).weight
         const activeRoutine = s.routines.find(r => r.id === activeEntry.rid)
         // A config without a set count keeps the rows the session already has.
         if (!(full.sets > 0)) full.sets = activeEntry.sets.filter(x => !isWarmupRow(x)).length || 1
@@ -2290,7 +2292,15 @@ function ActiveWorkout() {
         // by hand keeps its prescription, so its Undo leaves the numbers it should count at.
         // A freestyle exercise (no routine) follows only a rule picked on it: without one it is
         // rebuilt at the numbers the sheet was saved with, never at a linear step nobody picked (#910).
-        const built = buildPlannedEntry(sessionHistory(s), full, activeRoutine, { noProg: (!activeRoutine && !full.prog) || builtOutOfProgression(activeEntry, activeRoutine) })
+        // An exercise edited for this day only stays that: held against the routine's own slot, its
+        // numbers open as typed and the routine is not read as edited (lib/day-entry.ts).
+        const mark = activeEntry.dayEdit
+        const slotAt = mark ? routineSlotIndex(activeRoutine, s.active.entries, idx) : -1
+        // null: put in for the day. A swap made in the workout is neither, it builds as ever.
+        const own = !mark || !activeRoutine ? undefined
+          : slotAt < 0 ? (activeEntry.swapFrom ? undefined : null)
+            : mark.plan || mark.apart ? activeRoutine.ex[slotAt] : undefined
+        const built = buildPlannedEntry(sessionHistory(s), full, activeRoutine, { own, noProg: (!activeRoutine && !full.prog) || builtOutOfProgression(activeEntry, activeRoutine) })
         const fresh = built.sets
         // A per-side set with one side ticked is logged work too, not a row to rebuild.
         const logged = x => x.done || x.sides?.L?.done || x.sides?.R?.done
@@ -2301,6 +2311,7 @@ function ActiveWorkout() {
         activeEntry.target = built.target
         activeEntry.plan = built.plan
         activeEntry.planned = built.planned
+        if (own) activeEntry.dayEdit = { ...dayMark(mark.at, dayDiff(own, full, activeRoutine), own, full), ...(mark.apart ? { apart: true } : {}) }
         if (built.carried) activeEntry.carried = true
         else delete activeEntry.carried
         activeEntry.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...freshWork.slice(doneWork.length)]

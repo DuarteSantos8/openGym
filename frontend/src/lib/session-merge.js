@@ -33,11 +33,10 @@ export function buildCombinedEntries(st, routineIds, { day = null } = {}) {
     .filter(id => id && !seen.has(id) && seen.add(id))
     .map(id => (st.routines || []).find(r => r.id === id))
     .filter(Boolean)
-    .map(r => routineOnDay(st, r, day))
   const entries = routines.flatMap(r =>
-    buildSessionEntries(st, r).map(e => ({ ...e, rid: r.id }))
+    buildSessionEntries(st, r, { day }).map(e => ({ ...e, rid: r.id }))
   )
-  return { entries, routineIds: routines.map(r => r.id), routines }
+  return { entries, routineIds: routines.map(r => r.id), routines: routines.map(r => routineOnDay(st, r, day)) }
 }
 
 /**

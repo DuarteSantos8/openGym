@@ -28,10 +28,12 @@ export function swapActiveExercise(active, index, replacement, {
     const back = pins.find(p => p.id === String(replacement.id))
     const keep = pins.filter(p => p !== back)
     const metadata = Object.fromEntries(Object.entries(current).filter(([key]) => (
-      !['id', 'target', 'plan', 'planned', 'carried', 'sets', 'sg', 'swapPins', ...(pinned || back ? ['note', 'notePin'] : [])].includes(key)
+      !['id', 'target', 'plan', 'planned', 'dayEdit', 'carried', 'sets', 'sg', 'swapPins', ...(pinned || back ? ['note', 'notePin'] : [])].includes(key)
     )))
     active.entries[index] = {
       ...metadata, ...replacement, ...(current.sg ? { sg: current.sg } : {}),
+      // Still a slot of a day edited on its own (lib/day-entry.ts); the day's numbers were the other exercise's.
+      ...(current.dayEdit?.at != null ? { dayEdit: { at: current.dayEdit.at } } : {}),
       // What the slot was before, kept to the end of the session and into the saved workout: the
       // replacement did the slot's job, so lib/leftovers.js must not offer the original next time.
       swapFrom: [...(Array.isArray(current.swapFrom) ? current.swapFrom : []), current.id],

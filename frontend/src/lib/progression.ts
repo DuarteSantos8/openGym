@@ -16,7 +16,7 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseWhole } from './history.ts'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, trainedApart, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseWhole } from './history.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate, nextSideSet, setPlannedSideWeight, isRestPauseSet, activationReps } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
@@ -479,7 +479,8 @@ function sessionsIn(S: State, exId: string | undefined, fallback: ExerciseCfg | 
     // `excludeFromProgression` flag still excludes every entry; a merged rehab block excludes
     // only its own. `noProg` is frozen onto the entry at build time, so later routine edits
     // never rewrite it. This is the only progression-exclusion path in the file.
-    if (entryExcluded(w, entry)) return
+    // Nor can one trained at other numbers for one day only (lib/day-entry.ts).
+    if (entryExcluded(w, entry) || trainedApart(entry)) return
     if (!entry.sets.some(s => s.done && !isWarmupRow(s))) return
     const slot = entryRoutineId(w, entry)
     out.push({ d: w.d, ...(slot ? { rid: slot } : {}), ...(entry.planned ? { planned: entry.planned } : {}), ...readSession(entry, fallback) })

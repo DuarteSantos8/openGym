@@ -1310,6 +1310,25 @@ describe('progression settings rebuild the rows like a session start', () => {
     return mocks.S.active.entries[0]
   }
 
+  it('an exercise edited for the day only keeps its typed numbers and the routine\'s own plan', async () => {
+    const own = { id: 'plain-bench', mode: 'reps', sets: 3, reps: 5, weight: 30, prog: 'linear' }
+    const state = { workouts: history, routines: [{ id: 'r', name: 'Push', ex: [own] }],
+      dayEdits: { '2026-09-01': { r: { ex: [{ ...own, sets: 2, weight: 25 }], at: 7 } } } }
+    const [entry] = buildCombinedEntries({ ...mocks.S, ...state, active: null }, ['r'], { day: '2026-09-01' }).entries
+    expect(entry.sets.map(x => [x.w, x.r])).toEqual([[25, 5], [25, 5]])
+    await mount([entry], 0, state)
+    const more = container.querySelector('button[aria-label="More options"]')
+    await act(async () => { more.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await act(async () => { menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(x => x.label === 'Exercise settings').onClick() })
+    const [, opened, save] = mocks.exConfigSheet.mock.calls.at(-1)
+    expect(opened).toMatchObject({ sets: 2, reps: 5, weight: 25 })
+    await act(async () => { save({ ...opened, reps: 6 }) })
+    const saved = mocks.S.active.entries[0]
+    expect(saved.sets.map(x => [x.w, x.r])).toEqual([[25, 6], [25, 6]])
+    expect(saved.planned).toEqual({ sets: 3, reps: 5, weight: 30 })
+    expect(saved.dayEdit).toEqual({ at: 7, plan: { sets: 2, reps: 6, weight: 25 }, apart: true })
+  })
+
   it('opens the plan\'s reps and stamps the prescription into the target', async () => {
     const saved = await saveTen({ workouts: history })
     expect(saved.sets.map(s => [s.w, s.r])).toEqual([[42.5, 10], [42.5, 10]])
