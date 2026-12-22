@@ -1,6 +1,6 @@
-import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync } from 'node:fs'
+import { createReadStream, readFileSync, writeFileSync, existsSync, lstatSync, realpathSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -172,10 +172,96 @@ const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUIL
 
 // Vite inlines public env at build time, before the runtime Cloud config can reject a key.
 // Check resolved env (including .env files) before any public assets can be written.
+
+// A Cloud origin pin is a bare HTTPS origin exactly as written: scheme, host, optional port and
+// at most one trailing slash. WHATWG URL silently drops empty '?' and '#' delimiters, trims
+// whitespace, rewrites '\' as '/', collapses dot segments and removes the default port, while
+// the runtime Cloud config ships the raw text and builds its auth endpoints onto it. Accept
+// only raw text the parser would not change at all; the default port may be spelled out,
+// because the runtime keeps it as written.
+const httpsOrigin = raw => {
+  if (typeof raw !== 'string' || !raw) return null
+  let u
+  try { u = new URL(raw) } catch { return null }
+  if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash) return null
+  // A terminal dot survives parsing and still resolves in DNS, so "project.supabase.co." is a
+  // second spelling of the same host. No real project origin carries one; reject it.
+  if (u.hostname.endsWith('.')) return null
+  if (u.pathname !== '/' && u.pathname !== '') return null
+  const forms = [`https://${u.hostname}`, `https://${u.hostname}/`, `https://${u.hostname}:443`, `https://${u.hostname}:443/`]
+  if (u.port) forms.push(`https://${u.hostname}:${u.port}`, `https://${u.hostname}:${u.port}/`)
+  return forms.includes(raw) ? u.origin : null
+}
+
+// The real path of a directory that may not exist yet: resolve the deepest ancestor that does
+// exist and re-attach the rest, so a symbolic link anywhere on the way cannot aim a later removal
+// at files somewhere else entirely.
+const realOf = path => {
+  const rest = []
+  let probe = path
+  for (;;) {
+    try { return join(realpathSync(probe), ...rest) }
+    catch {
+      const parent = dirname(probe)
+      if (parent === probe) return path
+      rest.unshift(basename(probe))
+      probe = parent
+    }
+  }
+}
+
+// Which output directory a failed production build may clear. The fail-closed promise is that a
+// rejected release leaves no earlier bundle sitting there for a deploy step to ship, and that
+// promise can only be kept for a directory this build owns outright: one Vite itself would
+// replace (`build.write` writes it, `build.emptyOutDir` does not preserve it) and one that is the
+// project's own — strictly inside the Vite root after resolving `build.outDir` against it (never
+// the root itself, never one of its parents), never a directory outside the root (a shared or
+// external output directory holds files this build never wrote), and never a symbolic link (its
+// target holds such files too, and removing the link would strand whatever the build last wrote
+// through it). Anything else is an incompatible production setting: refused up front, with
+// nothing deleted anywhere.
+const disposableOutputDir = (root, build) => {
+  if (build.write === false)
+    return { refuse: 'build.write is false: the build writes no output of its own to clear' }
+  if (build.emptyOutDir === false)
+    return { refuse: 'build.emptyOutDir is false: what the output directory holds is preserved on purpose' }
+  const out = resolve(root, build.outDir)
+  if (lstatSync(out, { throwIfNoEntry: false })?.isSymbolicLink())
+    return { refuse: `build.outDir is a symbolic link (${out}): its target holds files this build never wrote` }
+  const realRoot = realpathSync(root), realOut = realOf(out)
+  if (realOut === realRoot)
+    return { refuse: `build.outDir is the project root itself (${out})` }
+  if (realRoot.startsWith(realOut + sep))
+    return { refuse: `build.outDir is above the project root (${out}): clearing it would reach files this build never wrote` }
+  if (!realOut.startsWith(realRoot + sep))
+    return { refuse: `build.outDir resolves outside the project root (${out}): a shared or external output directory holds files this build never wrote` }
+  return { outDir: out }
+}
+
 const publicCloudConfig = {
   name: 'opengym-public-cloud-config',
   apply: 'build',
-  configResolved({ env }) {
+  configResolved({ env, build, root }) {
+    const releaseFlag = process.env.OPENGYM_CLOUD_RELEASE
+    if (releaseFlag !== undefined && releaseFlag !== 'production')
+      throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
+    // A rejected production preflight must not leave the previous successful bundle sitting in
+    // the output directory, ready for a deploy step to ship by mistake. Fail closed on disk too —
+    // but only inside a dedicated, disposable output directory (see disposableOutputDir): the
+    // cleanup is exactly as destructive as the build it guards, never more. Settings that name
+    // any other directory are rejected before anything is deleted, so the stale-bundle guarantee
+    // and the preservation guarantee hold together. The directory is resolved against the Vite
+    // project root, not the working directory: resolving it against root removes the bundle the
+    // build would have replaced, while plain rmSync would instead remove an unrelated dist.
+    const output = releaseFlag === 'production' ? disposableOutputDir(root, build) : null
+    if (output && output.refuse)
+      throw new Error(`OPENGYM_CLOUD_RELEASE=production requires a dedicated disposable build output directory: ${output.refuse}; nothing was deleted, and this build refuses to write where a rejected preflight could not clear its own earlier bundle`)
+    const failClosed = message => {
+      if (output && output.outDir) {
+        try { rmSync(output.outDir, { recursive: true, force: true }) } catch { /* the build still fails */ }
+      }
+      throw new Error(message)
+    }
     for (const [name, value] of Object.entries(env)) {
       if (typeof value !== 'string') continue
       const key = value.trim()
@@ -185,7 +271,70 @@ const publicCloudConfig = {
         try { privileged ||= JSON.parse(Buffer.from(jwt[1], 'base64url').toString()).role === 'service_role' }
         catch { /* not a JWT payload */ }
       }
-      if (privileged) throw new Error(`Privileged Supabase credential in ${name}; use only publishable config in a browser build`)
+      if (privileged) failClosed(`Privileged Supabase credential in ${name}; use only publishable config in a browser build`)
+    }
+    // A Cloud build's Supabase origin must be a real project. The deployed production bundle of
+    // 2026-12-21 inlined https://preview-placeholder.supabase.co, a host that does not resolve,
+    // because nothing compared the build environment against the deployment target
+    // (docs/release/RELEASE-GATE-EVIDENCE-2026-12-21.md). Known placeholder origins fail
+    // outright. A pinned build (OPENGYM_EXPECTED_SUPABASE_URL, process env only, never inlined)
+    // must carry exactly that bare HTTPS origin and a public key to sign in with, so a build
+    // against the wrong project, a malformed value or a sign-in-less bundle cannot ship. The
+    // bare-origin contract is on the raw text, not the parsed URL: the runtime ships the raw
+    // string, and a URL parser silently rewrites empty delimiters, whitespace, dot segments and
+    // backslashes that break the concatenated auth endpoints. Staging and default builds set
+    // no pin and are unaffected; an unpinned build's unparseable origin stays the runtime
+    // Cloud config's to reject, as before, but a parseable HTTPS one must still be bare raw
+    // text for the same concatenation reason.
+    //
+    // OPENGYM_CLOUD_RELEASE=production marks the explicit production release path
+    // (cloudflare/ironvane-preview/README.md "Deploy production"): it fails closed and requires
+    // the Cloud edition and the owner-approved pin, so an unpinned production build, a
+    // default-edition artifact without sign-in or a build against an unverified origin cannot
+    // produce artifacts at all, and a rejected build removes any earlier bundle from the output
+    // directory so nothing stale is left deployable. No other flag value is accepted, so a
+    // typo'd or blank flag cannot silently downgrade the guard. Nothing here names or guesses a
+    // project.
+    const urlRaw = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL : ''
+    const expectedRaw = process.env.OPENGYM_EXPECTED_SUPABASE_URL
+    const expected = typeof expectedRaw === 'string' ? expectedRaw.trim() : ''
+    const keyRaw = env.VITE_SUPABASE_PUBLISHABLE_KEY
+    const key = typeof keyRaw === 'string' ? keyRaw.trim() : ''
+    if (urlRaw.trim() && typeof keyRaw === 'string' && keyRaw !== key)
+      failClosed('VITE_SUPABASE_PUBLISHABLE_KEY has leading or trailing whitespace; the bundle inlines the raw text, so pass the key exactly')
+    if (urlRaw.trim()) {
+      let parsed = null
+      try { parsed = new URL(urlRaw.trim()) } catch { /* an unpinned build's malformed origin is the runtime Cloud config's to reject */ }
+      // A terminal dot is a second spelling of the same host; compare without it.
+      if (parsed && parsed.hostname.replace(/\.$/, '') === 'preview-placeholder.supabase.co')
+        failClosed('Known placeholder Supabase origin in VITE_SUPABASE_URL (preview-placeholder.supabase.co does not resolve); build with a real project origin')
+      // An unpinned Cloud build ships the raw origin text too: a parseable HTTPS URL with a
+      // path, a query or a parser-rewritten spelling still concatenates broken auth endpoints.
+      // http on loopback stays the runtime Cloud config's to allow, for local development.
+      if (parsed && !expected && parsed.protocol === 'https:' && !httpsOrigin(urlRaw))
+        failClosed('VITE_SUPABASE_URL must be a bare HTTPS origin exactly as written, pinned or not: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites')
+    }
+    if (expectedRaw !== undefined && !expected)
+      failClosed('OPENGYM_EXPECTED_SUPABASE_URL is set but blank; supply the expected HTTPS origin or unset it')
+    if (releaseFlag === 'production') {
+      if (!expectedRaw)
+        failClosed('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL: the owner-approved Supabase origin this release is built against')
+      if (env.VITE_EDITION !== 'cloud')
+        failClosed('OPENGYM_CLOUD_RELEASE=production requires VITE_EDITION=cloud: a production artifact without the Cloud edition offers no sign-in')
+    }
+    if (expected) {
+      const expectedOrigin = httpsOrigin(expectedRaw)
+      if (!expectedOrigin)
+        failClosed('OPENGYM_EXPECTED_SUPABASE_URL must be a bare HTTPS origin exactly as written: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites')
+      const urlOrigin = urlRaw.trim() ? httpsOrigin(urlRaw) : null
+      if (!urlOrigin)
+        failClosed(urlRaw.trim()
+          ? 'VITE_SUPABASE_URL must be a bare HTTPS origin exactly as written when a build is pinned: no credentials, path, query or fragment delimiters, whitespace, dot segments or other text a URL parser rewrites'
+          : 'OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_URL is missing; a pinned build must carry the expected origin')
+      if (urlOrigin !== expectedOrigin)
+        failClosed('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL; refusing to build against the wrong project')
+      if (!key)
+        failClosed('OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_PUBLISHABLE_KEY is missing or blank; a pinned build must offer sign-in')
     }
   },
 }
