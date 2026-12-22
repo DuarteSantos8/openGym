@@ -221,6 +221,29 @@ describe('a session moved to another gym', () => {
     expect(S.active.entries[0].noProg).toBe(true)
   })
 
+  it('and when the history it was opened from was corrected since', () => {
+    for (const kind of ['load', 'sets']) {
+      const lighter = gym => { const S = started(state({ activeEquipId: gym, invGym: gym })); goLighter(S, kind); return S }
+      const corrected = () => {
+        const S = lighter('b')
+        S.workouts = clone(S.workouts)
+        S.workouts[1].entries[0] = did(ROW, 35)
+        return S
+      }
+      const S = corrected()
+      moveSessionToGym(S, 'a')
+      expect(weights(S), kind).toEqual(weights(lighter('a')))
+      expect(S.active.entries[0].noProg).toBe(true)
+      // What you did or typed still stays.
+      const T = corrected()
+      T.active.entries[0].sets[0].done = true
+      T.active.entries[0].sets[1].w = 25
+      const [first] = weights(T)
+      moveSessionToGym(T, 'a')
+      expect(weights(T), kind).toEqual([first, 25, ...weights(lighter('a')).slice(2)])
+    }
+  })
+
   it('a freestyle exercise opens at last time there', () => {
     const S = state()
     const config = freestyleConfig(S, { id: ROW, ...pickedExerciseConfig(ROW, undefined, S) })
@@ -291,6 +314,29 @@ describe('an exercise that came into the session later', () => {
     goLighter(S, 'load')
     added(S, 15)
     expect(weights(S)).toEqual([32.5, 32.5, 32.5])
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual([22.5, 22.5, 22.5])
+  })
+
+  it('a set typed at the lighter weight does not speak for the ones left alone', () => {
+    for (const corrected of [false, true]) {
+      const S = started()
+      goLighter(S, 'load')
+      const [typed] = weights(S)
+      added(S, 15)
+      S.active.entries[0].sets[0].w = typed
+      if (corrected) { S.workouts = clone(S.workouts); S.workouts[1].entries[0] = did(ROW, 35) }
+      moveSessionToGym(S, 'a')
+      expect(weights(S), String(corrected)).toEqual([typed, 22.5, 22.5])
+    }
+  })
+
+  it('and with the history corrected after that', () => {
+    const S = started()
+    goLighter(S, 'load')
+    added(S, 15)
+    S.workouts = clone(S.workouts)
+    S.workouts[1].entries[0] = did(ROW, 35)
     moveSessionToGym(S, 'a')
     expect(weights(S)).toEqual([22.5, 22.5, 22.5])
   })

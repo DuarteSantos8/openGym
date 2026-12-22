@@ -37,13 +37,19 @@ const same = (a: unknown, b: unknown): boolean => text(a) === text(b)
 const bare = (row: SetRow | undefined): SetRow | undefined => { if (!row) return row; const { sid: _sid, ...rest } = row; return rest }
 const keepId = (row: SetRow, was: SetRow | undefined): SetRow => ({ ...row, ...(was?.sid != null ? { sid: was.sid } : {}) })
 
-/** The entry as a session at S's gym opens it, made `lighter` on a "Go lighter" day (lib/daily-form.js). */
-function openAt(S: State, e: Entry, routine: Routine | null, config: Config, lighter: boolean): Entry {
-  const entry: Entry = { ...e, ...buildSessionEntry(S, e.id, config, routine, e) }
-  if (!lighter || !S.active?.lighter) return entry
-  const day = { ...S, active: { ...S.active, entries: [entry] } }
+/** The entry as "Go lighter" leaves it on such a day (lib/daily-form.js). */
+function lightened(S: State, entry: Entry): Entry {
+  if (!S.active?.lighter) return entry
+  // On its own list of sets: goLighter writes into the one it is given.
+  const day = { ...S, active: { ...S.active, entries: [{ ...entry, sets: [...entry.sets] }] } }
   goLighter(day, S.active.lighter)
   return day.active.entries[0]!
+}
+
+/** The entry as a session at S's gym opens it, made `lighter` or not. */
+function openAt(S: State, e: Entry, routine: Routine | null, config: Config, lighter: boolean): Entry {
+  const entry: Entry = { ...e, ...buildSessionEntry(S, e.id, config, routine, e) }
+  return lighter ? lightened(S, entry) : entry
 }
 
 /** The rows of `rows` once this gym's plates and stacks have rounded them, as a switch leaves them. */
@@ -100,25 +106,38 @@ const settingsOf = (target: Config | null | undefined): Config => { const { weig
 function openingOf(S: State, e: Entry, i: number, held?: number): Opening | null {
   if (!e || !Array.isArray(e.sets) || e.sessionTarget || !isGymSplit(S, e.id)) return null
   const routine = (e.rid && (S.routines || []).find(r => r.id === e.rid)) || null
-  for (const config of configsOf(S, e, i, routine)) {
-    // An exercise added after "Go lighter" was not made lighter with the rest.
-    for (const lighter of S.active?.lighter ? [true, false] : [false]) {
-      const was = openAt(S, e, routine, config(S), lighter)
-      if (!same(was.target, e.target)) continue
-      const o: Opening = { routine, config, lighter, rows: [was.sets, rounded(S, was)] }
-      if (e.sets.some((_, k) => untouched(o, e.sets, k, held))) return o
+  // An exercise added after "Go lighter" was not made lighter with the rest.
+  // The one more sets are as it left them is how it opened: a set typed at the other's weight is not.
+  const days = S.active?.lighter ? [true, false] : [false]
+  const likeliest = (openings: Opening[]): Opening | null => {
+    let best: Opening | null = null
+    let most = 0
+    for (const o of openings) {
+      const n = e.sets.filter((_, k) => untouched(o, e.sets, k, held)).length
+      if (n > most) { best = o; most = n }
     }
+    return best
+  }
+  for (const config of configsOf(S, e, i, routine)) {
+    const o = likeliest(days.flatMap(lighter => {
+      const was = openAt(S, e, routine, config(S), lighter)
+      return same(was.target, e.target) ? [{ routine, config, lighter, rows: [was.sets, rounded(S, was)] }] : []
+    }))
+    if (o) return o
   }
   // The history was corrected since it was opened (a sync), so a planned exercise opens at another
   // weight now: its rows are then held against the numbers its own target says it opened at.
-  if (!routine || !e.planned || S.active?.lighter) return null
-  const said = buildPlannedEntry(sessionHistory(S), { ...e.target, id: e.id }, routine, { noProg: true }).sets
-  const rows = [said, rounded(S, { ...e, sets: said })]
+  if (!routine || !e.planned) return null
+  const { sets } = buildPlannedEntry(sessionHistory(S), { ...e.target, id: e.id }, routine, { noProg: true })
+  const said = days.map(lighter => {
+    const was = lighter ? lightened(S, { ...e, sets }) : { ...e, sets }
+    return { lighter, rows: [was.sets, rounded(S, was)] }
+  })
   for (const config of configsOf(S, e, i, routine)) {
     const now = openAt(S, e, routine, config(S), false)
     if (!same(now.planned, e.planned) || !same(settingsOf(now.target), settingsOf(e.target))) continue
-    const o: Opening = { routine, config, lighter: false, rows }
-    if (e.sets.some((_, k) => untouched(o, e.sets, k, held))) return o
+    const o = likeliest(said.map(day => ({ routine, config, ...day })))
+    if (o) return o
   }
   return null
 }
