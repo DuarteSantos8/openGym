@@ -287,7 +287,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
 /* rows that are a card of their own */
 :where(:root[data-style] .item){box-shadow:var(--edge-row)}
 /* small things, and anything that sits inside a panel: a fine line, never a second frame */
-:where(:root[data-style] :is(.chip:not(.on),.iconbtn,.tile,.cal-d,.level-bar,.badge-opt,.exnote,.field,.input,.prog-strip,.rule-opt,.wchip,.wpill,.mk-card,.glyph-cell,.bw-pm,.cp-round-btn,.cp-side,.wk-note,.sip-preview,.tr-tile,.tr-quote,.tr-notice,.intg-secret,.del-wk-count,.sb-note,.wpause,.conn-bar:not(.quiet) .conn,.ob-consent-row,.ob-consent-opt,.bub,.coach-act,.cs-ok,.xm-review div,.xm-gift)),
+:where(:root[data-style] :is(.chip:not(.on),.iconbtn,.tile,.cal-d,.level-bar,.badge-opt,.exnote,.field,.input,.prog-strip,.rule-opt,.wchip,.wpill,.mk-card,.glyph-cell,.bw-pm,.cp-round-btn,.cp-side,.wk-note,.sip-preview,.tr-tile,.tr-quote,.tr-notice,.intg-secret,.del-wk-count,.sb-note,.wpause,.conn-bar:not(.quiet) .conn,.ob-consent-row,.ob-consent-opt,.bub,.coach-act,.cs-ok)),
 :where(:root[data-style] :is(.card,.sect-b) :is(.card,.sect-b,.item)){box-shadow:var(--edge-small)}
 :where(:root[data-style] .sheet){box-shadow:var(--edge-sheet)}
 /* a wrapper that only holds rows, or a tile inside the totals card, has no box of its own */

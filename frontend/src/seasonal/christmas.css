@@ -613,3 +613,6 @@ body.no-tabbar #timer > .xm-reststar{--xm-star-in:14px}
 [data-present="nutrition"] .xm-gift-i{color:var(--green)}
 .xm-thanks .xm-reveal-text{text-align:start}
 .xm-thanks-sig{margin:6px 0 4px;text-align:end;font-weight:600;font-style:italic;color:var(--label-2)}
+
+/* The fine edge every small surface has in a style of its own (index.css, --edge-small). */
+:where(:root[data-style] :is(.xm-review div,.xm-gift)){box-shadow:var(--edge-small)}
