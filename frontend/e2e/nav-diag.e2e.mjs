@@ -45,7 +45,8 @@ test('a page open before the recorder started keeps its timeline when closed', a
     await diag.attachDirectly(context)
     for (const p of pages) await p.goto('/')
     // The second page stops answering: the snapshot gives up and the close goes through.
-    await pages[1].evaluate(() => { setTimeout(() => { const end = Date.now() + 6000; while (Date.now() < end); }, 0) })
+    // Not awaited: the loop is queued ahead of the snapshot's read, so the read always waits on it.
+    pages[1].evaluate(() => { const end = Date.now() + 6000; while (Date.now() < end); }).catch(() => {})
     await pages[0].close()
     await pages[1].close()
   } finally { await browser.close() }
