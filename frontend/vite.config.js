@@ -183,15 +183,18 @@ const httpsOrigin = raw => {
 const publicCloudConfig = {
   name: 'opengym-public-cloud-config',
   apply: 'build',
-  configResolved({ env, build }) {
+  configResolved({ env, build, root }) {
     const releaseFlag = process.env.OPENGYM_CLOUD_RELEASE
     if (releaseFlag !== undefined && releaseFlag !== 'production')
       throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
     // A rejected production preflight must not leave the previous successful bundle sitting in
     // the output directory, ready for a deploy step to ship by mistake. Fail closed on disk too.
+    // outDir can stay relative here, and Vite resolves it against the project root, not the
+    // working directory: resolving it against root deletes the bundle the build would have
+    // replaced, while plain rmSync would instead delete an unrelated dist elsewhere.
     const failClosed = message => {
       if (releaseFlag === 'production') {
-        try { rmSync(build.outDir, { recursive: true, force: true }) } catch { /* the build still fails */ }
+        try { rmSync(resolve(root, build.outDir), { recursive: true, force: true }) } catch { /* the build still fails */ }
       }
       throw new Error(message)
     }

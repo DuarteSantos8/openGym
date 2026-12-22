@@ -202,6 +202,43 @@ describe('the Cloud build’s public configuration', () => {
     }, { url: 'https://real-looking-project.supabase.co', release: 'production', stale: true })
   }, 60_000)
 
+  it('removes the root-resolved output directory, not one beside the working directory', () => {
+    // Vite runs with the project root as its own directory argument from anywhere; the cleanup
+    // must resolve the relative outDir against that root, or "vite build frontend" from the
+    // repository root would delete <repo>/dist and leave frontend/dist deployable.
+    const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
+    const rel = 'tmp-guard-out-dir-test'
+    const besideRoot = join(frontend, rel)
+    const besideCwd = join(repoRoot, rel)
+    try {
+      mkdirSync(besideRoot, { recursive: true })
+      writeFileSync(join(besideRoot, 'stale-bundle.js'), '// artifact from an earlier successful build\n')
+      mkdirSync(besideCwd, { recursive: true })
+      writeFileSync(join(besideCwd, 'unrelated.txt'), 'this directory is not the build output\n')
+      const inherited = { ...process.env }
+      delete inherited.OPENGYM_CLOUD_RELEASE
+      delete inherited.OPENGYM_EXPECTED_SUPABASE_URL
+      delete inherited.VITE_EDITION
+      delete inherited.VITE_SUPABASE_URL
+      delete inherited.VITE_SUPABASE_PUBLISHABLE_KEY
+      const result = spawnSync(process.execPath, [vite, 'build', 'frontend', '--outDir', rel, '--logLevel', 'error', '--bypass-lock'], {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env: { ...inherited, NODE_ENV: 'production', VITE_EDITION: 'cloud',
+          VITE_SUPABASE_URL: 'https://right-project.supabase.co',
+          VITE_SUPABASE_PUBLISHABLE_KEY: publishable,
+          OPENGYM_CLOUD_RELEASE: 'production' },
+      })
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
+      expect(existsSync(besideRoot)).toBe(false)
+      expect(existsSync(join(besideCwd, 'unrelated.txt'))).toBe(true)
+    } finally {
+      rmSync(besideRoot, { recursive: true, force: true })
+      rmSync(besideCwd, { recursive: true, force: true })
+    }
+  }, 60_000)
+
   it('fails closed: a production release build cannot bypass the pin with a wrong value', () => {
     cloudBuild(publishable, (result, out) => {
       expect(result.status).toBe(1)
