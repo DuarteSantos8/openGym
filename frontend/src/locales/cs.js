@@ -6138,4 +6138,18 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Tvoje série, váhy a svaly se dostanou k odpovídající aktivitě na Intervals.icu.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Každý cvik a každá série na záznamu z hodinek, jako trénink v Hevy.",
+  "Edits you make later are sent again.": "Pozdější úpravy se pošlou znovu.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Nahrávání na Intervals.icu jde z tvého vlastního serveru openGym, takže ho potřebuje. Připoj toto zařízení k serveru v sekci Účet.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu je na tomto serveru vypnuté. Přidej intervals do INTEGRATIONS v jeho souboru .env a restartuj ho.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Vlož svůj API klíč z intervals.icu, najdeš ho v Settings, Developer Settings.",
+  "Athlete ID (optional)": "ID sportovce (nepovinné)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Série se uloží k záznamu tréninku z hodinek. Pokud se do 12 hodin žádný neobjeví, openGym vytvoří vlastní aktivitu.",
+  "An activity of its own without a recording": "Vlastní aktivita bez záznamu",
+  "Disconnect Intervals.icu?": "Odpojit Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Tvůj server zapomene API klíč a přestane posílat. Co je na Intervals.icu, zůstane.",
+  "Intervals.icu disconnected": "Intervals.icu odpojeno",
+  "Intervals.icu is listening": "Intervals.icu poslouchá",
 }

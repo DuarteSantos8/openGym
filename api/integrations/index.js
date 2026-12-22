@@ -2,7 +2,7 @@
  * together. server.js creates one, hands its routes the session helpers, and calls
  * onStateWrite after every successful PUT /api/data.
  *
- * Off unless the admin names providers: INTEGRATIONS=webhook (comma-separated, more to come).
+ * Off unless the admin names providers: INTEGRATIONS=webhook,strava,intervals (comma-separated).
  * With it unset nothing here runs, nothing is written, and /api/config says nothing, so the app
  * looks exactly as it did.
  *
@@ -24,9 +24,10 @@ import crypto from 'node:crypto';
 import { createStore } from './store.js';
 import { createOutbox, createBuckets } from './outbox.js';
 import { deriveKey, newId } from './crypto.js';
-import { detectEvents, eventData, envelope, testData, EVENTS } from './events.js';
+import { detectEvents, eventData, envelope, testData, EVENTS, UPDATE_EVENT } from './events.js';
 import { webhookProvider } from './providers/webhook.js';
 import { stravaProvider } from './providers/strava.js';
+import { intervalsProvider } from './providers/intervals.js';
 
 const on = v => /^(1|true|yes|on)$/i.test(String(v || ''));
 
@@ -45,7 +46,7 @@ export const OAUTH_STATE_MS = 10 * 60_000;
 
 export function createIntegrations({ dataDir, secret, env = process.env, now = Date.now, transport = null, fetchFn = globalThis.fetch, version = 'dev' }) {
   const allowLan = on(env.INTEGRATIONS_ALLOW_LAN);
-  const all = { webhook: webhookProvider({ allowLan, transport, version }), strava: stravaProvider({ env, fetchFn, now }) };
+  const all = { webhook: webhookProvider({ allowLan, transport, version }), strava: stravaProvider({ env, fetchFn, now }), intervals: intervalsProvider({ fetchFn, now, version }) };
   const ids = enabledIds(env, Object.keys(all)).filter(id => {
     if (all[id].configured(env)) return true;
     console.warn(`INTEGRATIONS: ${id} needs ${all[id].env.join(', ')}; left off`);
@@ -261,7 +262,9 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       if (next?.modules?.integrations === false) return 0;
       const conns = store.list(uid).filter(r => providers[r.provider] && !r.paused);
       if (!conns.length) return 0;
-      const evs = detectEvents(prev, next, { now: now(), active: running });
+      // Edits are looked for only when a connection keeps a copy to update (Intervals.icu).
+      const updates = conns.some(c => c.events.includes(UPDATE_EVENT));
+      const evs = detectEvents(prev, next, { now: now(), active: running, updates });
       let n = 0;
       for (const ev of evs) {
         for (const c of conns) {

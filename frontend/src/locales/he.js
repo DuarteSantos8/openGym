@@ -6079,4 +6079,18 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "הסטים, המשקלים והשרירים שלך מגיעים לפעילות התואמת ב-Intervals.icu.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "כל תרגיל וכל סט על ההקלטה של השעון, כמו אימון ב-Hevy.",
+  "Edits you make later are sent again.": "שינויים שתעשה אחר כך נשלחים שוב.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "ההעלאות ל-Intervals.icu יוצאות משרת openGym משלך, ולכן צריך אחד. חבר את המכשיר הזה אליו בחשבון.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu כבוי בשרת הזה. הוסף intervals ל-INTEGRATIONS בקובץ ‎.env שלו והפעל אותו מחדש.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "הדבק את מפתח ה-API שלך מ-intervals.icu, תחת Settings, Developer Settings.",
+  "Athlete ID (optional)": "מזהה ספורטאי (לא חובה)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "הסטים נכנסים להקלטת האימון של השעון. אם לא מגיעה הקלטה תוך 12 שעות, openGym יוצר פעילות משלו.",
+  "An activity of its own without a recording": "פעילות נפרדת בלי הקלטה",
+  "Disconnect Intervals.icu?": "לנתק את Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "השרת שלך שוכח את מפתח ה-API ומפסיק לשלוח. מה שכבר ב-Intervals.icu נשאר.",
+  "Intervals.icu disconnected": "Intervals.icu נותק",
+  "Intervals.icu is listening": "Intervals.icu מקשיב",
 }

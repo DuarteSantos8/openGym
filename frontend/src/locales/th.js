@@ -6183,4 +6183,18 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "เซต น้ำหนัก และกล้ามเนื้อของคุณจะไปอยู่ในกิจกรรมที่ตรงกันบน Intervals.icu",
+  "Every exercise and set on your watch recording, like a Hevy session.": "ทุกท่าและทุกเซตบนการบันทึกของนาฬิกา เหมือนเซสชันใน Hevy",
+  "Edits you make later are sent again.": "สิ่งที่แก้ไขภายหลังจะถูกส่งอีกครั้ง",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "การอัปโหลดไป Intervals.icu ส่งจากเซิร์ฟเวอร์ openGym ของคุณเอง จึงต้องมีเซิร์ฟเวอร์ เชื่อมอุปกรณ์นี้กับเซิร์ฟเวอร์ได้ในบัญชี",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu ปิดอยู่บนเซิร์ฟเวอร์นี้ เพิ่ม intervals ลงใน INTEGRATIONS ในไฟล์ .env ของเซิร์ฟเวอร์ แล้วรีสตาร์ต",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "วางคีย์ API ของคุณจาก intervals.icu ซึ่งอยู่ใน Settings, Developer Settings",
+  "Athlete ID (optional)": "รหัสนักกีฬา (ไม่บังคับ)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "เซตจะไปอยู่ในการบันทึกเซสชันจากนาฬิกา ถ้าภายใน 12 ชั่วโมงไม่มีการบันทึกมา openGym จะสร้างกิจกรรมของตัวเอง",
+  "An activity of its own without a recording": "กิจกรรมแยกเมื่อไม่มีการบันทึก",
+  "Disconnect Intervals.icu?": "ยกเลิกการเชื่อมต่อ Intervals.icu ไหม",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "เซิร์ฟเวอร์ของคุณจะลืมคีย์ API และหยุดส่ง สิ่งที่อยู่บน Intervals.icu ยังคงอยู่",
+  "Intervals.icu disconnected": "ยกเลิกการเชื่อมต่อ Intervals.icu แล้ว",
+  "Intervals.icu is listening": "Intervals.icu กำลังรับฟัง",
 }
