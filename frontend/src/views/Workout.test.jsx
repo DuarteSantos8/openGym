@@ -2869,13 +2869,17 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     if (realRect) parseHTML('<p></p>').window.Element.prototype.getBoundingClientRect = realRect
     realRect = null
   })
-  const layout = (key, top) => {
+  // Its first open set starts `set` px into it, 50 px tall; the rest bar, when one runs, at `bar`.
+  const layout = (key, top, { set = 150, bar } = {}) => {
     realRect ||= dom.Element.prototype.getBoundingClientRect
     dom.innerHeight = 800
     dom.scrollY = 0
     dom.scrollTo = vi.fn()
+    if (bar) { const el = document.createElement('div'); el.id = 'timer'; document.body.appendChild(el) }
     dom.Element.prototype.getBoundingClientRect = function () {
+      if (this.id === 'timer') return { top: bar, bottom: 790 }
       if (this.classList?.contains('whdr')) return { top: 0, bottom: 120 }
+      if (this.classList?.contains('setrow') && this.closest('.wl-unit').dataset.unitKey === key) return { top: top + set, bottom: top + set + 50 }
       if (this.classList?.contains('wl-unit') && this.dataset.unitKey === key) return { top, bottom: top + 400 }
       return { top: -400, bottom: -100 }
     }
@@ -2933,6 +2937,72 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
     expect(mocks.scrollCalls).toEqual([])
+  })
+
+  // QA 1.4.8: with full-size animations the next exercise landed under the header and its first set
+  // under the rest bar.
+  const foldFirst = async (top, opts) => {
+    await mount([exercise('bench', [false]), exercise('row', [false, false])], 0, { active: { workoutView: 'list', collapseCompleted: true } })
+    await flushFrame()
+    layout('1', top, opts)
+    mocks.scrollCalls.length = 0
+    if (opts?.before) opts.before()
+    await toggleSet(0)
+    await rerender()
+    expect(mocks.S.active.cur).toBe(1)
+    return { cards: mocks.scrollCalls.length, page: dom.scrollTo.mock.calls.map(c => c[0]).filter(c => c.behavior !== 'instant') }   // instant: the anchor's
+  }
+  it('brings the first open set out from under the rest bar, and leaves it alone above it', async () => {
+    // set at 650..700, bar at 690: with the card under the header it ends at 486
+    expect(await foldFirst(300, { set: 350, bar: 690 })).toEqual({ cards: 1, page: [] })
+    await unmount()
+    expect(await foldFirst(300, { set: 350 })).toEqual({ cards: 0, page: [] })
+    await unmount()
+    // low on the screen, but its set is in view all the same: no jump
+    expect(await foldFirst(500, { set: 150 })).toEqual({ cards: 0, page: [] })
+  })
+
+  it('goes past the picture when that alone fills the screen, the set just above the bar', async () => {
+    // set at 900..950; 690 less 16 is where it may end
+    expect(await foldFirst(300, { set: 600, bar: 690 })).toEqual({ cards: 0, page: [{ top: 950 - 674, behavior: 'smooth' }] })
+  })
+
+  it('does not pull the page from under a finger', async () => {
+    const down = () => { dom.dispatchEvent(new dom.Event('pointerdown')) }
+    expect(await foldFirst(700, { before: down })).toEqual({ cards: 0, page: [] })
+    dom.dispatchEvent(new dom.Event('pointerup'))
+    await unmount()
+    expect((await foldFirst(700)).cards).toBe(1)
+  })
+
+  it('goes to the first stretch when a block is added behind a finished workout, not to a routine added midway', async () => {
+    const add = async done => {
+      await mount([exercise('bench', [true]), exercise('row', [done])], 1, { active: { workoutView: 'list' } })
+      await flushFrame()
+      layout('2', 1500)
+      mocks.scrollCalls.length = 0
+      mocks.S.active.entries.push(exercise('hold', [false]), exercise('hold2', [false]))
+      if (done) mocks.S.active.cur = 2
+      await rerender()
+      return mocks.scrollCalls.map(c => c.node.dataset.unitKey)
+    }
+    expect(await add(true)).toEqual(['2'])
+    await unmount()
+    expect(await add(false)).toEqual([])
+  })
+
+  it('rings the chip of the open exercise, not of the folded one above it', async () => {
+    await mount([exercise('bench', [true]), exercise('row', [false])], 1, { active: { workoutView: 'list', collapseCompleted: true } })
+    await flushFrame()
+    realRect ||= dom.Element.prototype.getBoundingClientRect
+    dom.innerHeight = 800
+    dom.Element.prototype.getBoundingClientRect = function () {
+      const top = { 0: 130, 1: 250 }[this.dataset?.unitKey] ?? 0
+      return { top, bottom: top + 100, height: 100 }
+    }
+    dom.dispatchEvent(new dom.Event('scroll'))
+    await flushFrame()
+    expect([...container.querySelectorAll('.wchip')].map(c => c.classList.contains('cur') || c.getAttribute('aria-current') != null)).toEqual([false, true])
   })
 
   it('is one switch in Settings for every session, and the Layout menu still flips it for this one', async () => {
