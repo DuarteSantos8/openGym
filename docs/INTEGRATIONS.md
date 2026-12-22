@@ -149,7 +149,9 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
 
 Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a timed set),
 `minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`, or `sides` with
-`left` and `right` for per-side sets. `totals` counts work sets only. Weights are in `unit`.
+`left` and `right` for per-side sets, and `doneAt` (when it was ticked), `heartRate` and `restHeartRate`
+(`{ avg, max }`, beats per minute, when the watch or the health hub measured them; the workout has its
+own `heartRate` too). `totals` counts work sets only. Weights are in `unit`.
 `timeZone` is the zone of the device that finished the workout, when it said (apps from 1.4.7).
 Exercise names are the catalogue's English names, or your own for custom exercises. At most 60
 exercises with 50 sets each; `note` is cut at 500 characters.
@@ -225,8 +227,20 @@ as both of them expect.
 Finished workouts go up to Strava as activities, from your server, whichever device you logged
 them on: cardio as what it was (a treadmill or outdoor run, a ride, a row, the elliptical, the
 stairs), with its time and distance, and, if you switch on **Strength workouts too**, strength
-sessions as *Weight Training* with every exercise and set in the description. Upload only:
-nothing is read back from Strava. Idea by @workhardbekind (#478).
+sessions as *Weight Training*. Upload only: nothing is read back from Strava. Idea by
+@workhardbekind (#478).
+
+A strength session goes up as a .fit file, the same one *Export as .fit file* writes, so Strava
+fills its Workout Log (exercises, sets, reps, weight, the muscle map) as it does for that file
+imported by hand (#1517). Each set names its exercise in Garmin's words, the FIT category and
+the exercise within it (a face pull, a straight-arm pulldown), which is what Strava reads to name
+it and fill the muscle map; an exercise Garmin has no name for (often one of your own) shows as
+"Unknown". Each set sits where it was ticked, and the heart rate the watch or the health hub
+measured goes in too: per set, and the session's average and peak. The description lists the
+exercises and sets as well, as Hevy's uploads do, since the feed shows the description and not
+the Workout Log. If Strava cannot read the file, the session goes up as before, an activity with
+every exercise and set in the description. One Strava already has (the same file imported by
+hand first) is not sent again.
 
 An activity starts at the wall clock time of the device that finished the workout. A workout
 from an older app, which does not say its zone, starts at the server's (`TZ`, UTC when unset).

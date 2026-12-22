@@ -137,6 +137,11 @@ The Coach goes the other way: `frontend/src/lib/coach-local.js` imports `api/coa
 so the phone apps run the same prompts and validation as the server. That is why the web image
 copies `api/coach/core/` into its build stage.
 
+The .fit writer goes the same way: `frontend/src/lib/fit-export.js` ("Export as .fit file")
+imports `api/integrations/fit.js`, and the Strava upload sends a strength session through the same
+code, so both write the same file (#1517). The web image copies that one file into its build stage
+too.
+
 ## Server
 
 `api/server.js` is a single `node:http` server. Routes are keys of one object
