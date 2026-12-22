@@ -2415,6 +2415,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Health Connect में लिखें',
   'Finished workouts and weigh-ins, from this phone only.': 'पूरे हुए वर्कआउट और वज़न, सिर्फ़ इसी फ़ोन से।',
+  "Send sets as segments": "सेट को सेगमेंट के रूप में भेजें",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "इससे दूसरे ऐप वर्कआउट के अंदर हर सेट देख सकते हैं। Samsung Health सेगमेंट वाले वर्कआउट छोड़ देता है, इसलिए अगर आप उसे इस्तेमाल करते हैं तो इसे बंद कर दें।",
   'Open Health Connect': 'Health Connect खोलें',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'वर्कआउट और वज़न दूसरे ऐप्स के साथ साझा करने के लिए Health Connect इंस्टॉल करें।',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'वर्कआउट और वज़न दूसरे ऐप्स के साथ साझा करने के लिए Health Connect अपडेट करें।',

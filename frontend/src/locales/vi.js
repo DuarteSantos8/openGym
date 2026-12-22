@@ -2381,6 +2381,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Ghi dữ liệu vào Health Connect',
   'Finished workouts and weigh-ins, from this phone only.': 'Các buổi tập đã hoàn thành và số đo cân nặng, chỉ từ điện thoại này.',
+  "Send sets as segments": "Gửi các hiệp dưới dạng phân đoạn",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Cho phép ứng dụng khác thấy từng hiệp trong buổi tập. Samsung Health bỏ qua các buổi tập có phân đoạn, nên hãy tắt mục này nếu bạn dùng ứng dụng đó.",
   'Open Health Connect': 'Mở Health Connect',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Cài đặt Health Connect để chia sẻ các buổi tập và số đo cân nặng với những ứng dụng khác.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Cập nhật Health Connect để chia sẻ các buổi tập và số đo cân nặng với những ứng dụng khác.',

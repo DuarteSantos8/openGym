@@ -2435,6 +2435,8 @@ export default {
   "Health Connect": "Health Connect",
   "Write to Health Connect": "Kirjoita Health Connectiin",
   "Finished workouts and weigh-ins, from this phone only.": "Valmiit treenit ja punnitukset, vain tästä puhelimesta.",
+  "Send sets as segments": "Lähetä sarjat osioina",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Muut sovellukset näkevät treenin jokaisen sarjan. Samsung Health ohittaa treenit, joissa on osioita, joten kytke tämä pois, jos käytät sitä.",
   "Open Health Connect": "Avaa Health Connect",
   "Install Health Connect to share workouts and weigh-ins with other apps.": "Asenna Health Connect, niin voit jakaa treenit ja punnitukset muiden sovellusten kanssa.",
   "Update Health Connect to share workouts and weigh-ins with other apps.": "Päivitä Health Connect, niin voit jakaa treenit ja punnitukset muiden sovellusten kanssa.",

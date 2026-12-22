@@ -2381,6 +2381,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Zapisovat do Health Connect',
   'Finished workouts and weigh-ins, from this phone only.': 'Dokončené tréninky a vážení, jen z tohoto telefonu.',
+  "Send sets as segments": "Posílat série jako segmenty",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Ostatní aplikace pak v tréninku uvidí každou sérii. Samsung Health tréninky se segmenty přeskakuje, takže pokud ho používáš, vypni to.",
   'Open Health Connect': 'Otevřít Health Connect',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Pro sdílení tréninků a vážení s dalšími aplikacemi si nainstaluj Health Connect.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Pro sdílení tréninků a vážení s dalšími aplikacemi aktualizuj Health Connect.',

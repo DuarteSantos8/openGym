@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
-import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate } from '../lib/health-sync.js'
+import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setSegments, allowBirthDate } from '../lib/health-sync.js'
 import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -2351,6 +2351,11 @@ function HealthConnectCard({ S, toast, android, page = false }) {
     } catch { toast(c.failed) }
     setBusy(false)
   }
+  const toggleSegments = async v => {
+    setBusy(true)
+    try { setH(await setSegments(v, getState())) } catch { toast(c.failed) }
+    setBusy(false)
+  }
   const reading = h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport
 
   // Off can mean two things for what is already there, so it asks; closing the sheet keeps it on.
@@ -2372,6 +2377,11 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       </Row>
       {h.on && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron" onClick={turnOn} />}
+      {/* Samsung Health takes a workout only without its sets (#1370, lib/health-sync.js setSegments). */}
+      {h.on && !ios && <Row icon="list" iconTint="var(--grey)" title={t('Send sets as segments')}
+        subtitle={t('Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.')}>
+        <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy} onChange={toggleSegments} />
+      </Row>}
       <Row icon="heart" iconTint="var(--red)" title={t('Heart rate from your watch')}
         subtitle={t('After a workout, each set gets the heart rate your watch saved. Garmin, Fitbit, Galaxy Watch and friends welcome.')}>
         <Switch checked={!!h.readHr} disabled={busy} onChange={toggleRead('hr')} />

@@ -12,6 +12,7 @@ import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
 import { EXIDX } from './exercises.ts'
 import { activeKcal, bodyKgFor } from './active-energy.js'
 import { workoutSegments } from './health-segments.js'
+import { workoutHrSamples } from './heart-rate.js'
 import { getVersion } from './i18n-core.ts'
 
 const LB_PER_KG = 2.2046226218
@@ -27,7 +28,7 @@ export const TEXT_MAX = 1000
 //   a workout     an id, a start from 2001 on (HealthKit's epoch), an end after it and no more than
 //                 a day ahead of this phone's clock (another device's clock may run ahead; a record
 //                 further ahead waits until then); longer than MAX_SESSION_MS it is not written
-//   calories      and the sets as segments, only for a workout of at most ENERGY_SPAN_MS: a longer
+//   calories      and the sets as segments, and the heart rate, only for a workout of at most ENERGY_SPAN_MS: a longer
 //                 one (forgotten, left running overnight) is written with its real start and end,
 //                 as the log has it, but without them, the same on both phones
 //   a weigh-in    a time from 2001 on (at most a day ahead) and 0 < kg < MAX_KG
@@ -137,7 +138,7 @@ function sessionNotes(w, opts) {
  * its start) is left out rather than given made-up times: Health Connect needs both. So is one the
  * stores would refuse (see EPOCH_MS above): before 2001, ahead of the clock, longer than a week.
  */
-export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments = false, customEx = [], now = Date.now() }) {
+export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, active = true, total = false, heartRate = false, segments = false, customEx = [], now = Date.now() }) {
   const start = Number(w?.start), end = Number(w?.end)
   if (!w?.id || !healthTime(start, now) || !healthTime(end, now) || !(end > start) || end - start > MAX_SESSION_MS) return null
   const long = end - start > ENERGY_SPAN_MS
@@ -154,12 +155,24 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
   // (lib/active-energy.js). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
   const measured = Math.round(Number(w.kcal) - kg * (end - start) / 3600e3)
   const kcal = !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
-  if (Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal
+  const sane = v => Number.isFinite(v) && v > 0 && v <= MAX_KCAL
+  if (active && sane(kcal)) rec.kcal = kcal
   // Health Connect (Android) takes the sets as segments of a strength session (lib/health-segments.js).
   // Only there: Apple Health has no such thing, and an iPhone's records stay as they were written.
   if (segments && !long && rec.type === 'strength_training') {
     const seg = workoutSegments(w, customEx)
     if (seg.length) rec.segments = seg
+  }
+  // Health Connect only (#1370, worked out by @loaspra and @NGroens): the calories with the resting
+  // burn in them, which are the ones Samsung Health counts, and the heart rate, without which it
+  // and others pass the workout over. Each is there only when openGym may write it.
+  if (total && sane(kcal)) {
+    const all = Math.round(kcal + kg * (end - start) / 3600e3)
+    if (sane(all)) rec.totalKcal = all
+  }
+  if (heartRate && !long) {
+    const hr = workoutHrSamples(w)
+    if (hr.length) rec.hr = hr
   }
   return rec
 }
@@ -201,11 +214,12 @@ function localMorning(iso) {
 export const isImportedWorkout = w => w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
 
 /** Everything the state has to give Health Connect: { sessions, weights }. */
-export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = false, now = Date.now() }) {
+export function healthRecords(S, { nameOf, speedUnit, kcal = false, totalKcal = false, heartRate = false, segments = false, now = Date.now() }) {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   // `kcal`: the hub allows active energy, so every session carries its estimate. A change of that
-  // permission changes the records, so the next sync writes them all again, with or without.
-  const o = { unit, nameOf, speedUnit, kcal, segments, customEx: S?.customEx, bw: kcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
+  // permission changes the records, so the next sync writes them all again, with or without. The
+  // same goes for `totalKcal` and `heartRate` (Health Connect, #1370).
+  const o = { unit, nameOf, speedUnit, active: kcal, total: totalKcal, heartRate, segments, customEx: S?.customEx, bw: kcal || totalKcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
   return {
     sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
     // A weigh-in read from the hub (`src`, lib/health-read.js) is already there: never written back.
@@ -224,11 +238,11 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = f
 // fingerprint holds as long as it does.
 const kept = new WeakMap()
 const keys = new WeakMap()
-const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'customEx', 'bw', 'i18n', 'dec']
+const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'active', 'total', 'heartRate', 'segments', 'customEx', 'bw', 'i18n', 'dec']
 function keptSession(S, w, o, now) {
   const was = kept.get(w)
   if (was && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
-  const rec = sessionRecord(w, { ...o, kg: o.kcal ? bodyKgFor(S, w) : null, now })
+  const rec = sessionRecord(w, { ...o, kg: o.active || o.total ? bodyKgFor(S, w) : null, now })
   // One left out may be ahead of the clock, and written once its time comes: never kept.
   if (rec) { kept.set(w, { rec, o }); keys.set(rec, recordKey(rec)) }
   return rec
@@ -286,7 +300,9 @@ export function goneIds(S) {
  * With `gone` (goneIds), only a record on record as deleted is removed; one that is merely
  * missing stays written, and goes once its deletion arrives. Returns { sessions, weights,
  * remove: { sessions: [id], weights: [id] }, written } — `written` being what the phone has
- * written once the sync went through.
+ * written once the sync went through. A session written with its heart rate is marked `hr` there,
+ * for good, and named in `remove.heartRate` when it goes: Health Connect keeps the heart rate as a
+ * record of its own, and one it could not delete (the permission taken back) is still to be removed.
  */
 export function planSync({ sessions, weights }, written = {}, gone = null) {
   const next = {}
@@ -295,7 +311,7 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
     for (const rec of list) {
       if (next[rec.id]) continue   // two workouts with one id: the first is the one written
       const h = keys.get(rec) ?? recordKey(rec)
-      next[rec.id] = { k, h }
+      next[rec.id] = { k, h, ...(rec.hr || written[rec.id]?.hr ? { hr: 1 } : {}) }
       if (written[rec.id]?.h !== h) into.push(rec)
     }
   }
@@ -304,8 +320,10 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
   for (const [id, was] of Object.entries(written || {})) {
     if (next[id]) continue
     if (gone && !isGone(gone, id)) { next[id] = was; continue }
-    if (was?.k === 'session') out.remove.sessions.push(id)
-    else if (was?.k === 'weight') out.remove.weights.push(id)
+    if (was?.k === 'session') {
+      out.remove.sessions.push(id)
+      if (was.hr) (out.remove.heartRate ||= []).push(id)
+    } else if (was?.k === 'weight') out.remove.weights.push(id)
   }
   out.written = next
   return out

@@ -2536,6 +2536,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Health Connect-এ লিখুন',
   'Finished workouts and weigh-ins, from this phone only.': 'শেষ করা ওয়ার্কআউট আর ওজন মাপা, শুধু এই ফোন থেকে।',
+  "Send sets as segments": "সেটগুলো অংশ হিসেবে পাঠান",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "অন্য অ্যাপ ওয়ার্কআউটের ভেতরে প্রতিটি সেট দেখতে পায়। এগুলো থাকলে Samsung Health ওয়ার্কআউট বাদ দেয়, তাই সেটি ব্যবহার করলে এটি বন্ধ রাখুন।",
   'Open Health Connect': 'Health Connect খুলুন',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'অন্য অ্যাপের সাথে ওয়ার্কআউট আর ওজন মাপা শেয়ার করতে Health Connect ইনস্টল করুন।',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'অন্য অ্যাপের সাথে ওয়ার্কআউট আর ওজন মাপা শেয়ার করতে Health Connect আপডেট করুন।',

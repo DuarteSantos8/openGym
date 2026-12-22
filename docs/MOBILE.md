@@ -250,6 +250,25 @@ that.
   Since v1.4.5 each set of a strength session is an `ExerciseSegment` too (its move from
   `src/lib/health-segments.js`, else weightlifting, with its reps, ending at the set's tick); a
   segment Health Connect refuses leaves the session without segments rather than unwritten.
+  Since v1.4.8 (#1370) a workout with a heart rate gets a `HeartRateRecord` of its own
+  (`<session id>-hr`, over the session's start and end) and every workout a
+  `TotalCaloriesBurnedRecord` (`<session id>-total-kcal`, the active estimate plus 1 kcal per kg and
+  hour; a Wear OS watch's own total where there is one). openGym keeps averages, not the watch's
+  readings, so the samples are averages: one in the middle of each set and each rest, or, with only
+  the session's average, that one four times over the workout (`lib/heart-rate.js`
+  `workoutHrSamples`). Not for a workout of more than a day. openGym's own heart rate is skipped
+  when reading back.
+- **Samsung Health** (measured by @loaspra and @NGroens in #1370, Samsung Health 7.1.4) takes a
+  workout only with heart-rate samples inside it from the same app, counts only total calories, and
+  skips a session that has segments. So the card has "Send sets as segments" (`segments` in
+  `opengym-health.json`, on unless switched off): off writes every workout again without them.
+- **Optional writes.** `WRITE_ACTIVE_CALORIES_BURNED`, `WRITE_TOTAL_CALORIES_BURNED` and
+  `WRITE_HEART_RATE` are in the first dialog and may be refused; the workouts are then written
+  without. Who turned writing on before v1.4.8 is asked for the last two once, when a workout has a
+  heart rate (`hrAsked`, set before the dialog opens). Granting or taking one back in Health Connect
+  later writes the workouts again. Deleting a workout deletes its heart rate; if the permission is
+  gone by then, the removal is tried again until it is back. A build whose manifest leaves one out
+  never asks for it (the Play listing's Health apps declaration has to name both).
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT` and, since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition

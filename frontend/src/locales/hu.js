@@ -2372,6 +2372,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Írás a Health Connectbe',
   'Finished workouts and weigh-ins, from this phone only.': 'Befejezett edzések és mérlegelések, csak erről a telefonról.',
+  "Send sets as segments": "Sorozatok küldése szakaszként",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Így más appok az edzés minden sorozatát látják. A Samsung Health kihagyja a szakaszokat tartalmazó edzéseket, ezért kapcsold ki, ha azt használod.",
   'Open Health Connect': 'Health Connect megnyitása',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Telepítsd a Health Connectet, hogy megoszthasd az edzéseket és mérlegeléseket más appokkal.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Frissítsd a Health Connectet, hogy megoszthasd az edzéseket és mérlegeléseket más appokkal.',

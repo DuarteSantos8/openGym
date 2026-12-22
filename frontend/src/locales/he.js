@@ -2387,6 +2387,8 @@ export default {
   "Health Connect": "Health Connect",
   "Write to Health Connect": "כתיבה ל-Health Connect",
   "Finished workouts and weigh-ins, from this phone only.": "אימונים שהסתיימו ושקילות, מהטלפון הזה בלבד.",
+  "Send sets as segments": "שליחת סטים כמקטעים",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "מאפשר לאפליקציות אחרות לראות כל סט בתוך האימון. Samsung Health מדלגת על אימונים עם מקטעים, אז כדאי לכבות את זה אם משתמשים בה.",
   "Open Health Connect": "פתיחת Health Connect",
   "Install Health Connect to share workouts and weigh-ins with other apps.": "יש להתקין את Health Connect כדי לשתף אימונים ושקילות עם אפליקציות אחרות.",
   "Update Health Connect to share workouts and weigh-ins with other apps.": "יש לעדכן את Health Connect כדי לשתף אימונים ושקילות עם אפליקציות אחרות.",

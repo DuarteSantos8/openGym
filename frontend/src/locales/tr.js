@@ -2415,6 +2415,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Health Connect’e yaz',
   'Finished workouts and weigh-ins, from this phone only.': 'Biten antrenmanlar ve tartılmalar, yalnızca bu telefondan.',
+  "Send sets as segments": "Setleri bölüm olarak gönder",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Diğer uygulamalar antrenmandaki her seti görebilir. Samsung Health bölümlü antrenmanları atlar, kullanıyorsanız bunu kapatın.",
   'Open Health Connect': 'Health Connect’i aç',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Antrenmanları ve tartılmaları diğer uygulamalarla paylaşmak için Health Connect’i yükleyin.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Antrenmanları ve tartılmaları diğer uygulamalarla paylaşmak için Health Connect’i güncelleyin.',

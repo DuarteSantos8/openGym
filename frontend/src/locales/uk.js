@@ -2364,6 +2364,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Записувати в Health Connect',
   'Finished workouts and weigh-ins, from this phone only.': 'Завершені тренування та зважування, лише з цього телефона.',
+  "Send sets as segments": "Надсилати підходи як сегменти",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Інші застосунки бачитимуть кожен підхід у тренуванні. Samsung Health пропускає тренування із сегментами, тож вимкніть це, якщо користуєтеся ним.",
   'Open Health Connect': 'Відкрити Health Connect',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Установіть Health Connect, щоб ділитися тренуваннями та зважуваннями з іншими застосунками.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Оновіть Health Connect, щоб ділитися тренуваннями та зважуваннями з іншими застосунками.',

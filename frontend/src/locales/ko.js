@@ -2415,6 +2415,8 @@ export default {
   'Health Connect': '헬스 커넥트',
   'Write to Health Connect': '헬스 커넥트에 기록',
   'Finished workouts and weigh-ins, from this phone only.': '완료한 운동과 체중 기록, 이 휴대전화에서만.',
+  "Send sets as segments": "세트를 구간으로 보내기",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "다른 앱이 운동 안의 세트를 하나하나 볼 수 있어요. Samsung Health는 구간이 있는 운동을 건너뛰니, 사용 중이라면 꺼 두세요.",
   'Open Health Connect': '헬스 커넥트 열기',
   'Install Health Connect to share workouts and weigh-ins with other apps.': '운동과 체중 기록을 다른 앱과 공유하려면 헬스 커넥트를 설치하세요.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': '운동과 체중 기록을 다른 앱과 공유하려면 헬스 커넥트를 업데이트하세요.',

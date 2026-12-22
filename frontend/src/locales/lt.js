@@ -2382,6 +2382,8 @@ export default {
   "Health Connect": "Health Connect",
   "Write to Health Connect": "Rašyti į Health Connect",
   "Finished workouts and weigh-ins, from this phone only.": "Baigtos treniruotės ir sveriamės, tik iš šio telefono.",
+  "Send sets as segments": "Siųsti serijas kaip segmentus",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Kitos programos matys kiekvieną treniruotės seriją. „Samsung Health“ praleidžia treniruotes su segmentais, todėl išjunkite, jei ja naudojatės.",
   "Open Health Connect": "Atidaryti Health Connect",
   "Install Health Connect to share workouts and weigh-ins with other apps.": "Įdiekite Health Connect, kad bendrintumėte treniruotes ir sveriamės su kitomis programėlėmis.",
   "Update Health Connect to share workouts and weigh-ins with other apps.": "Atnaujinkite Health Connect, kad bendrintumėte treniruotes ir sveriamės su kitomis programėlėmis.",

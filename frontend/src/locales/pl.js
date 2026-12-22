@@ -2415,6 +2415,8 @@ export default {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Zapisuj w Health Connect',
   'Finished workouts and weigh-ins, from this phone only.': 'Ukończone treningi i pomiary wagi, tylko z tego telefonu.',
+  "Send sets as segments": "Wysyłaj serie jako segmenty",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Inne aplikacje widzą wtedy każdą serię w treningu. Samsung Health pomija treningi z segmentami, więc wyłącz to, jeśli z niego korzystasz.",
   'Open Health Connect': 'Otwórz Health Connect',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Zainstaluj Health Connect, aby udostępniać treningi i pomiary wagi innym aplikacjom.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Zaktualizuj Health Connect, aby udostępniać treningi i pomiary wagi innym aplikacjom.',

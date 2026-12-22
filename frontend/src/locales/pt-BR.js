@@ -2248,6 +2248,8 @@ export const PT_BR_OVERRIDES = {
   'Health Connect': 'Health Connect',
   'Write to Health Connect': 'Gravar no Health Connect',
   'Finished workouts and weigh-ins, from this phone only.': 'Treinos concluídos e pesagens, só deste celular.',
+  "Send sets as segments": "Enviar as séries como segmentos",
+  "Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.": "Permite que outros apps vejam cada série dentro do treino. O Samsung Health ignora treinos com segmentos, então desative isto se você usa ele.",
   'Open Health Connect': 'Abrir o Health Connect',
   'Install Health Connect to share workouts and weigh-ins with other apps.': 'Instale o Health Connect para compartilhar treinos e pesagens com outros apps.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': 'Atualize o Health Connect para compartilhar treinos e pesagens com outros apps.',

@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => {
     return { ok: true, health: state.health }
   })
   state.disableRead = vi.fn(async kind => { state.health = { ...state.health, [kind === 'hr' ? 'readHr' : 'readWeight']: false }; return state.health })
+  state.setSegments = vi.fn(async v => { state.health = { ...state.health, segments: v }; return state.health })
   state.allowBirthDate = vi.fn(async () => {})
   state.menuSheet = vi.fn()
   state.toast = vi.fn()
@@ -61,6 +62,7 @@ vi.mock('../lib/health-sync.js', () => ({
   onHealthChange: () => () => {},
   enableRead: (...a) => mocks.enableRead(...a),
   disableRead: (...a) => mocks.disableRead(...a),
+  setSegments: (...a) => mocks.setSegments(...a),
   allowBirthDate: (...a) => mocks.allowBirthDate(...a),
 }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
@@ -142,6 +144,21 @@ describe('Settings — Health Connect', () => {
     expect(mocks.enableHealth).toHaveBeenCalledTimes(1)
   })
 
+  // #1370: Samsung Health takes no workout with its sets in it.
+  it('sends the sets as segments until switched off, once writing is on', async () => {
+    await mount()
+    expect(row('Send sets as segments')).toBeUndefined()
+    mocks.health = { on: true, written: {}, error: null }
+    act(() => root.unmount())
+    root = createRoot(host)
+    await mount()
+    const sw = () => row('Send sets as segments').querySelector('[role="switch"]')
+    expect(sw().getAttribute('aria-checked')).toBe('true')
+    await act(async () => { sw().click() })
+    expect(mocks.setSegments).toHaveBeenCalledWith(false, mocks.S)
+    expect(sw().getAttribute('aria-checked')).toBe('false')
+  })
+
   it('points to installing Health Connect where it is an app of its own', async () => {
     mocks.status = { status: 'missing', granted: false }
     await mount()
@@ -164,6 +181,7 @@ describe('Settings — Apple Health', () => {
     expect(mocks.enableHealth).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('Writing to Apple Health')
     expect(row('Open Apple Health')).toBeTruthy()
+    expect(row('Send sets as segments')).toBeUndefined()
   })
 
   it('asks in Apple Health words before turning it off', async () => {
