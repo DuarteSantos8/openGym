@@ -68,7 +68,7 @@ the server's stderr.
 
 ## Tools
 
-Thirteen read-only tools, six scoped write tools, and thirteen paired-session plan and record tools (the last thirteen require a paired session or data folder, never a scoped token):
+Thirteen read-only tools, six scoped write tools, and thirteen paired-session plan and record tools (the last thirteen require `OPENGYM_URL` and `OPENGYM_TOKEN` from a paired session, never a scoped token or a data folder alone; see [Logging workouts](#logging-workouts)):
 
 | Tool | What it answers |
 |---|---|
@@ -189,7 +189,7 @@ Things to know about that token:
 ### What it does not do (yet)
 
 - Supersets and per-side sets. Log those in the app.
-- A workout that is open on a phone. Finish it there before a correction or a delete.
+- A workout that is open on a phone. Finish it there first: the stored profile does not include an open session, so correction and deletion cannot see it.
 - Complete a routine's session. A logged workout is freestyle: it counts in history, stats,
   1RM, PRs and the muscle map, and like any freestyle session it can inform a routine that has
   no history of its own, but it does not tick off a planned day or a coach week's session.

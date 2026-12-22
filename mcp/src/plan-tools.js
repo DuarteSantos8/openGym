@@ -4,12 +4,15 @@
    a machine that does not have the data directory. */
 import { z } from 'zod'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
-import { invalidate } from './state.js'
+import { invalidate, localUid } from './state.js'
+import { isoDate } from './tools.js'
 import { resolveExercise } from '../../frontend/src/lib/log-workout.ts'
 import { cleanupSg, modeOf, pickedExerciseConfig } from '../../frontend/src/lib/history.ts'
 import { normalizePyramid } from '../../frontend/src/lib/pyramid.js'
 import { stampChange } from '../../frontend/src/lib/sync-merge.ts'
 import { uid } from '../../frontend/src/lib/format.ts'
+import { dayPick, setDayPick } from '../../frontend/src/lib/day-pick.ts'
+import { convertWeight } from '../../frontend/src/lib/units.js'
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 const MAX_ATTEMPTS = 3
@@ -22,6 +25,30 @@ function fail(code, message) {
   const err = new Error(message)
   err.code = code
   return err
+}
+
+const localIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+const profileUnit = S => (S?.unit === 'lb' ? 'lb' : 'kg')
+
+/** A YYYY-MM-DD the calendar actually has. The regex alone lets 2026-02-30 through. */
+export function requireCalendarDate(date, label = 'date') {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw fail('EINVAL', `${label} must be YYYY-MM-DD`)
+  const d = new Date(date + 'T12:00:00')
+  if (Number.isNaN(d.getTime()) || localIso(d) !== date) throw fail('EINVAL', `${label} is not a date the calendar has (YYYY-MM-DD)`)
+  return date
+}
+
+/** The pairing token must name the same profile local reads use, when a local profile is set. */
+export async function assertPairedProfile(cfg, opts = {}) {
+  const me = await apiFetch(cfg, profilePaths(cfg).me, opts)
+  const id = me.body?.user?.id
+  if (typeof id !== 'string' || !id) throw fail('EAPI', 'the openGym server did not say which profile the token belongs to; nothing was saved')
+  const local = localUid()
+  if (local && local !== id) {
+    console.error(`[opengym-mcp] OPENGYM_TOKEN is for profile ${id}, this server reads ${local}`)
+    throw fail('EPROFILE', 'OPENGYM_TOKEN belongs to another profile than the one this server reads: nothing was saved')
+  }
+  return id
 }
 
 export function weekdayNumber(value) {
@@ -49,21 +76,25 @@ export function assignWeekday(S, weekday, routineId) {
 }
 
 export function overrideDay(S, date, routineId) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw fail('EINVAL', 'date must be YYYY-MM-DD')
-  if (!S.dayPlan || typeof S.dayPlan !== 'object' || Array.isArray(S.dayPlan)) S.dayPlan = {}
+  requireCalendarDate(date)
   if (routineId == null || routineId === 'clear') {
-    delete S.dayPlan[date]
+    setDayPick(S, date, null)
     return { date, override: null }
   }
-  if (routineId !== 'rest' && !routineById(S, routineId)) {
+  if (routineId === 'rest') {
+    setDayPick(S, date, 'rest')
+    return { date, override: 'rest', routine_name: null }
+  }
+  if (!routineById(S, routineId)) {
     throw fail('ENOENT', `no routine with id ${JSON.stringify(routineId)}`)
   }
-  S.dayPlan[date] = routineId
-  return { date, override: routineId, routine_name: routineId === 'rest' ? null : routineById(S, routineId).name }
+  setDayPick(S, date, [routineId])
+  return { date, override: routineId, routine_name: routineById(S, routineId).name }
 }
 
-function slotFor(id, item) {
+function slotFor(id, item, fromUnit, toUnit) {
   const slot = pickedExerciseConfig(id, item.mode)
+  const weightOf = w => (w == null ? w : convertWeight(w, fromUnit, toUnit))
   if (item.sets != null) slot.sets = item.sets
   // A cardio default is { min: 20, speed: 8 } and has no mode field. modeOf still calls it cardio.
   // Checking slot.mode left the 20 and the 8 in place and the reply said "reps".
@@ -76,10 +107,10 @@ function slotFor(id, item) {
     if (item.incline != null) slot.incline = item.incline
   } else if (mode === 'time') {
     if (item.seconds != null) slot.sec = item.seconds
-    if (item.weight != null) slot.weight = item.weight
+    if (item.weight != null) slot.weight = weightOf(item.weight)
   } else {
     if (item.reps != null) slot.reps = item.reps
-    if (item.weight != null) slot.weight = item.weight
+    if (item.weight != null) slot.weight = weightOf(item.weight)
     if (item.reps_min != null) slot.repsMin = item.reps_min
     if (Array.isArray(item.pyramid) && item.pyramid.length) {
       slot.pyramid = normalizePyramid(item.pyramid, item.side ? 2 : 1)
@@ -88,26 +119,32 @@ function slotFor(id, item) {
     }
   }
   if (item.side === true) slot.side = true
+  else if (item.side === false) delete slot.side
   if (item.rest_sec != null) slot.restSec = item.rest_sec
   if (item.note) slot.note = String(item.note).trim().slice(0, 280)
   if (item.group) slot.sg = String(item.group)
   return slot
 }
 
-export function upsertRoutine(S, input) {
+export function upsertRoutine(S, input, fromUnit) {
   const problems = []
+  const toUnit = profileUnit(S)
+  const saidUnit = fromUnit === 'lb' || fromUnit === 'kg' ? fromUnit : toUnit
   const ex = (input.exercises || []).map(item => {
     const found = resolveExercise(S, item.exercise)
     if (found.problem) {
       problems.push({ exercise: item.exercise, problem: found.problem, candidates: found.candidates || [] })
       return null
     }
-    return { id: found.id, ...slotFor(found.id, item), name: found.name }
+    return { id: found.id, ...slotFor(found.id, item, saidUnit, toUnit), name: found.name }
   })
   if (problems.length) return { saved: false, problems }
   if (!Array.isArray(S.routines)) S.routines = []
-  let routine = input.routine_id ? routineById(S, input.routine_id) : null
-  if (!routine && input.name) {
+  let routine = null
+  if (input.routine_id) {
+    routine = routineById(S, input.routine_id)
+    if (!routine) throw fail('ENOENT', `no routine with id ${JSON.stringify(input.routine_id)}`)
+  } else if (input.name) {
     const same = S.routines.filter(r => String(r.name || '').trim().toLowerCase() === input.name.trim().toLowerCase())
     if (same.length === 1) routine = same[0]
     if (same.length > 1) throw fail('EINVAL', `several routines are named ${JSON.stringify(input.name)}; pass routine_id`)
@@ -148,14 +185,18 @@ export function planView(S) {
   }
   const dayPlan = {}
   for (const [date, value] of Object.entries(S.dayPlan || {})) {
-    dayPlan[date] = value === 'rest' ? 'rest' : { routine_id: value, name: nameOf(value) }
+    if (value === 'rest') { dayPlan[date] = 'rest'; continue }
+    const ids = dayPick(S, date)
+    dayPlan[date] = ids.length > 1
+      ? { routine_id: ids[0], name: nameOf(ids[0]), routine_ids: ids, names: ids.map(nameOf) }
+      : { routine_id: value, name: nameOf(value) }
   }
   return {
     routines: routines.map(r => ({
       routine_id: r.id,
       name: r.name,
       exercises: (r.ex || []).map(e => ({
-        id: e.id, sets: e.sets, reps: e.reps, weight: e.weight, mode: e.mode || 'reps',
+        id: e.id, sets: e.sets, reps: e.reps, weight: e.weight, mode: modeOf(e),
         ...(e.repsMin ? { reps_min: e.repsMin } : {}),
         ...(e.sec != null ? { seconds: e.sec } : {}),
         ...(e.min != null ? { minutes: e.min } : {}),
@@ -179,13 +220,16 @@ export async function commit(env, mutate, fetchImpl) {
   if (saves.length >= WRITE_LIMIT) throw fail('ERATE', `plan writes already saved ${WRITE_LIMIT} times this hour; nothing was saved`)
   const cfg = apiConfig(env)
   const opts = fetchImpl ? { fetchImpl } : {}
+  await assertPairedProfile(cfg, opts)
   let got = await apiFetch(cfg, profilePaths(cfg).data, opts)
   let summary = null
+  let firstUnit = null
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const doc = got.body?.state
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data yet: open openGym and sign in once, then try again')
     const S = structuredClone(doc)
-    summary = mutate(S)
+    firstUnit = firstUnit || profileUnit(S)
+    summary = mutate(S, firstUnit)
     if (summary && summary.saved === false) return summary
     S._ts = stampChange(doc, S, now)
     const put = await apiFetch(cfg, profilePaths(cfg).data, {
@@ -229,7 +273,9 @@ export const readPlan = {
   schema: {},
   handler: async (_params, { env = process.env, fetchImpl } = {}) => {
     const cfg = apiConfig(env)
-    const got = await apiFetch(cfg, profilePaths(cfg).data, fetchImpl ? { fetchImpl } : {})
+    const opts = fetchImpl ? { fetchImpl } : {}
+    await assertPairedProfile(cfg, opts)
+    const got = await apiFetch(cfg, profilePaths(cfg).data, opts)
     const doc = got.body?.state
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data yet: open openGym and sign in once')
     return planView(doc)
@@ -250,7 +296,7 @@ export const overrideDayTool = {
   name: 'override_day',
   description: 'Move one calendar date onto a routine, mark that date rest, or clear the override so the weekday plan applies again. Needs OPENGYM_URL and OPENGYM_TOKEN.',
   schema: {
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    date: isoDate(),
     routine_id: z.string().min(1).describe('A routine_id, "rest", or "clear"'),
   },
   handler: (params, ctx = {}) => commit(ctx.env || process.env, S => overrideDay(S, params.date, params.routine_id), ctx.fetchImpl),
@@ -265,7 +311,7 @@ export const saveRoutineTool = {
     emoji: z.string().max(8).optional(),
     exercises: z.array(exerciseSchema).min(1).max(40),
   },
-  handler: (params, ctx = {}) => commit(ctx.env || process.env, S => upsertRoutine(S, params), ctx.fetchImpl),
+  handler: (params, ctx = {}) => commit(ctx.env || process.env, (S, unit) => upsertRoutine(S, params, unit), ctx.fetchImpl),
 }
 
 export const PLAN_TOOLS = [readPlan, assignWeekdayTool, overrideDayTool, saveRoutineTool]

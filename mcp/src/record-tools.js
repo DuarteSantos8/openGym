@@ -2,15 +2,16 @@
    measurements, day notes, programmes, and a few settings. Every write goes
    through commit(), which stamps the change the way the app does. */
 import { z } from 'zod'
-import { commit, planView } from './plan-tools.js'
+import { assertPairedProfile, commit, planView, requireCalendarDate } from './plan-tools.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
+import { isoDate, withCustomsIndexed } from './tools.js'
 import { buildLoggedWorkout, resolveExercise, LOG_LIMITS } from '../../frontend/src/lib/log-workout.ts'
 import { readingsOf, removeWeighIn } from '../../frontend/src/lib/weigh-ins.js'
 import { deleteEditedWorkout, editCompletedSession, saveWorkoutEdit } from '../../frontend/src/lib/session-edit.js'
 import { canNoteDay, readDayNote, withDayNote, DAY_NOTE_TAGS } from '../../frontend/src/lib/day-notes.js'
 import { MEASUREMENT_KEYS, normalizeMeasurementEntry } from '../../frontend/src/lib/measurements.js'
 import { cleanWeek, deleteProgramme, endProgramme, newProgramme, pauseProgramme, programmeById, programmesOf, programmeStatus, repeatProgramme, resizeWeeks, resumeProgramme, saveProgramme, startProgramme } from '../../frontend/src/lib/programmes.js'
-import { convertStateUnit } from '../../frontend/src/lib/units.js'
+import { convertStateUnit, convertWeight } from '../../frontend/src/lib/units.js'
 import { MONDAY, SUNDAY, todayISO } from '../../frontend/src/lib/format.ts'
 import { stampChange } from '../../frontend/src/lib/sync-merge.ts'
 
@@ -24,6 +25,7 @@ const localIso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(
 const round1 = n => Math.round(Number(n) * 10) / 10
 
 export function deleteBodyweight(S, { date, time, reading_id }, now = Date.now()) {
+  requireCalendarDate(date)
   const day = (S.bodyweight || []).find(b => b && b.d === date)
   if (!day) throw fail('ENOENT', `no weigh-in on ${date}`)
   const readings = readingsOf(day)
@@ -66,21 +68,38 @@ function described(existing, params) {
   return input
 }
 
-export function correctWorkout(S, params, now = Date.now()) {
+function keepOccurrenceMeta(existing, entries) {
+  const prev = Array.isArray(existing?.entries) ? existing.entries : []
+  const whole = existing?.excludeFromProgression === true
+  return (entries || []).map((entry, i) => {
+    const next = { ...entry }
+    const old = prev[i]
+    if (old && old.id === entry.id) {
+      if (old.rid) next.rid = old.rid
+      if (old.noProg === true) next.noProg = true
+    }
+    if (whole) next.noProg = true
+    return next
+  })
+}
+
+export function correctWorkout(S, params, now = Date.now(), firstUnit) {
   const existing = (S.workouts || []).find(w => w && w.id === params.workout_id)
   if (!existing) throw fail('ENOENT', `no workout with id ${JSON.stringify(params.workout_id)}`)
-  const built = buildLoggedWorkout(S, described(existing, params), { now, unit: params.unit })
+  const unit = params.unit || firstUnit
+  const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, described(existing, params), { now, unit }))
   if (built.problems) return { saved: false, problems: built.problems }
   try { editCompletedSession(S, params.workout_id) }
   catch (e) { throw fail(e.message === 'Finish the current workout first.' ? 'EACTIVE' : 'ENOENT', e.message) }
   S.customEx = Array.isArray(S.customEx) ? S.customEx : []
   for (const c of built.customEx || []) if (!S.customEx.some(x => x.id === c.id)) S.customEx.push(c)
   const active = S.active
-  active.entries = built.workout.entries
+  active.entries = keepOccurrenceMeta(existing, built.workout.entries)
+  if (existing.excludeFromProgression === true) active.noProg = true
   if (params.name) active.name = params.name
   if (params.note != null) active.note = params.note
   let saved
-  try { saved = saveWorkoutEdit(S, now) }
+  try { saved = withCustomsIndexed(S, () => saveWorkoutEdit(S, now)) }
   catch (e) { S.active = null; throw fail('EINVAL', e.message) }
   return { saved: true, workout_id: saved.id, date: saved.d, name: saved.name }
 }
@@ -94,12 +113,14 @@ export function removeWorkout(S, id) {
 }
 
 export function setDayNote(S, { date, tag, text }, now = Date.now()) {
+  requireCalendarDate(date)
   if (!canNoteDay(date, localIso(new Date(now)))) throw fail('EINVAL', 'a day note is only for today or a past day')
   S.dayNotes = withDayNote(S.dayNotes, date, { tag, text }, now)
   return { date, note: readDayNote(S.dayNotes[date]) }
 }
 
 export function logMeasurement(S, input, now = Date.now()) {
+  requireCalendarDate(input.date)
   const raw = { d: input.date, t: now }
   let any = false
   for (const key of MEASUREMENT_KEYS) {
@@ -109,6 +130,10 @@ export function logMeasurement(S, input, now = Date.now()) {
   }
   if (!any) throw fail('EINVAL', 'give at least one measurement')
   const clean = normalizeMeasurementEntry(raw, S.customMeasurements || [])
+  for (const key of MEASUREMENT_KEYS) {
+    if (input[key] == null) continue
+    if (clean[key] == null) throw fail('EINVAL', `${key} is not a measurement this field can store`)
+  }
   if (!Array.isArray(S.measurements)) S.measurements = []
   const i = S.measurements.findIndex(m => m && m.d === input.date)
   if (i < 0) S.measurements.push(clean)
@@ -153,7 +178,15 @@ export function saveProgrammeRecord(S, input, now = Date.now()) {
 }
 
 export function controlProgramme(S, { programme_id, action, date }, now = Date.now()) {
+  if (date) requireCalendarDate(date)
   const today = date || todayISO()
+  const runningId = S.programme?.id || null
+  const namedRun = action === 'pause' || action === 'resume' || action === 'end' || action === 'repeat'
+  if (namedRun && programme_id && programme_id !== runningId) {
+    throw fail('EINVAL', runningId
+      ? `programme ${JSON.stringify(programme_id)} is not the one running`
+      : 'no programme is running')
+  }
   if (action === 'start') {
     if (!startProgramme(S, programme_id, today, now)) throw fail('ENOENT', `no programme with id ${JSON.stringify(programme_id)}`)
   } else if (action === 'pause') pauseProgramme(S, today)
@@ -167,7 +200,7 @@ export function controlProgramme(S, { programme_id, action, date }, now = Date.n
   return { action, programme_id: programme_id || status?.programme.id || null, running: status ? { programme_id: status.programme.id, week: status.week, paused: status.paused, done: status.done } : null }
 }
 
-export function applyProfile(S, input, now = Date.now()) {
+export function applyProfile(S, input, now = Date.now(), firstUnit) {
   const changed = []
   if (input.unit && input.unit !== (S.unit === 'lb' ? 'lb' : 'kg')) {
     const converted = convertStateUnit(S, input.unit)
@@ -177,7 +210,12 @@ export function applyProfile(S, input, now = Date.now()) {
     changed.push('unit')
   }
   if (input.target_weight === null) { delete S.targetW; changed.push('target_weight') }
-  else if (input.target_weight != null) { S.targetW = round1(input.target_weight); changed.push('target_weight') }
+  else if (input.target_weight != null) {
+    const current = S.unit === 'lb' ? 'lb' : 'kg'
+    const said = input.unit || firstUnit || current
+    S.targetW = round1(convertWeight(input.target_weight, said, current))
+    changed.push('target_weight')
+  }
   if (input.rest_sec != null) { S.restSec = input.rest_sec; changed.push('rest_sec') }
   if (input.week_start) { S.weekStart = input.week_start === 'sunday' ? SUNDAY : MONDAY; changed.push('week_start') }
   if (input.rate_goal) { S.rateGoal = input.rate_goal; changed.push('rate_goal') }
@@ -249,33 +287,45 @@ const exerciseSchema = z.object({
 
 const measureFields = Object.fromEntries(MEASUREMENT_KEYS.map(key => [key, z.number().min(0).max(500).optional()]))
 
-const write = (mutate) => (params, ctx = {}) => commit(ctx.env || process.env, S => mutate(S, params), ctx.fetchImpl)
+const write = (mutate) => (params, ctx = {}) => commit(ctx.env || process.env, (S, unit) => mutate(S, params, unit), ctx.fetchImpl)
+
+const needConfirm = (params, verb) => {
+  if (params.confirm !== true) throw fail('EINVAL', `ask the user first, then pass confirm: true to ${verb}`)
+}
 
 export const readProfile = {
   name: 'read_profile',
   description: 'Read the signed-in profile from the server: routines, the week, overrides, programmes, weigh-ins, measurements, day notes, and settings. Use this before changing any of them. Needs OPENGYM_URL and OPENGYM_TOKEN.',
   schema: {
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Inclusive start for weigh-ins and measurements.'),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Inclusive end for weigh-ins and measurements.'),
+    from: isoDate().optional().describe('Inclusive start for weigh-ins and measurements.'),
+    to: isoDate().optional().describe('Inclusive end for weigh-ins and measurements.'),
   },
   handler: async (params, { env = process.env, fetchImpl } = {}) => {
     const cfg = apiConfig(env)
-    const got = await apiFetch(cfg, profilePaths(cfg).data, fetchImpl ? { fetchImpl } : {})
+    const opts = fetchImpl ? { fetchImpl } : {}
+    await assertPairedProfile(cfg, opts)
+    const got = await apiFetch(cfg, profilePaths(cfg).data, opts)
     const doc = got.body?.state
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data yet: open openGym and sign in once')
+    if (params?.from) requireCalendarDate(params.from, 'from')
+    if (params?.to) requireCalendarDate(params.to, 'to')
     return profileView(doc, params || {})
   },
 }
 
 export const deleteBodyweightTool = {
   name: 'delete_bodyweight',
-  description: 'Remove one weigh-in. Pass reading_id from read_profile, or the time when the day has one reading at that time. Needs OPENGYM_URL and OPENGYM_TOKEN.',
+  description: 'Remove one weigh-in. Pass reading_id from read_profile, or the time when the day has one reading at that time. Only after the user said yes: pass confirm: true. Needs OPENGYM_URL and OPENGYM_TOKEN.',
   schema: {
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    date: isoDate(),
     time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
     reading_id: z.string().min(1).optional(),
+    confirm: z.literal(true).describe('The user agreed to delete this weigh-in.'),
   },
-  handler: write((S, p) => deleteBodyweight(S, p)),
+  handler: (params, ctx = {}) => {
+    needConfirm(params, 'delete this weigh-in')
+    return write((S, p) => deleteBodyweight(S, p))(params, ctx)
+  },
 }
 
 export const correctWorkoutTool = {
@@ -289,21 +339,27 @@ export const correctWorkoutTool = {
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speeds and distances are given in; defaults to the profile\'s.'),
     exercises: z.array(exerciseSchema).min(1).max(LOG_LIMITS.maxExercises),
   },
-  handler: write((S, p) => correctWorkout(S, p)),
+  handler: write((S, p, unit) => correctWorkout(S, p, Date.now(), unit)),
 }
 
 export const deleteWorkoutTool = {
   name: 'delete_workout',
-  description: 'Delete one logged workout. A phone that still has it does not bring it back. Needs OPENGYM_URL and OPENGYM_TOKEN.',
-  schema: { workout_id: z.string().min(1) },
-  handler: write((S, p) => removeWorkout(S, p.workout_id)),
+  description: 'Delete one logged workout. A phone that still has it does not bring it back. Only after the user said yes: pass confirm: true. Needs OPENGYM_URL and OPENGYM_TOKEN.',
+  schema: {
+    workout_id: z.string().min(1),
+    confirm: z.literal(true).describe('The user agreed to delete this workout.'),
+  },
+  handler: (params, ctx = {}) => {
+    needConfirm(params, 'delete this workout')
+    return write((S, p) => removeWorkout(S, p.workout_id))(params, ctx)
+  },
 }
 
 export const setDayNoteTool = {
   name: 'set_day_note',
   description: 'Set or clear the note on a day (sick, travel, rest, injured, or a line of text). Omit tag and text to clear it. Today or a past day only. Needs OPENGYM_URL and OPENGYM_TOKEN.',
   schema: {
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    date: isoDate(),
     tag: z.enum(DAY_NOTE_TAGS).optional(),
     text: z.string().max(500).optional(),
   },
@@ -314,7 +370,7 @@ export const logMeasurementTool = {
   name: 'log_measurement',
   description: 'Save body measurements for one day, in centimetres except body_fat which is a percent. A later save on the same day updates only the fields you send. Needs OPENGYM_URL and OPENGYM_TOKEN.',
   schema: {
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    date: isoDate(),
     ...measureFields,
   },
   handler: write((S, p) => logMeasurement(S, p)),
@@ -342,13 +398,17 @@ export const saveProgrammeTool = {
 
 export const controlProgrammeTool = {
   name: 'control_programme',
-  description: 'Start, pause, resume, repeat, end, or delete a programme. Start writes its schedule onto the week and keeps the old week to restore when it ends. Needs OPENGYM_URL and OPENGYM_TOKEN.',
+  description: 'Start, pause, resume, repeat, end, or delete a programme. Start writes its schedule onto the week and keeps the old week to restore when it ends. Pause, resume, repeat and end act on the running programme; if programme_id is given it must be that one. Delete needs confirm: true after the user said yes. Needs OPENGYM_URL and OPENGYM_TOKEN.',
   schema: {
     action: z.enum(['start', 'pause', 'resume', 'end', 'repeat', 'delete']),
     programme_id: z.string().min(1).optional(),
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('The day the action counts as. Defaults to today.'),
+    date: isoDate().optional().describe('The day the action counts as. Defaults to today.'),
+    confirm: z.literal(true).optional().describe('Required with action delete: the user agreed to delete this programme.'),
   },
-  handler: write((S, p) => controlProgramme(S, p)),
+  handler: (params, ctx = {}) => {
+    if (params.action === 'delete') needConfirm(params, 'delete this programme')
+    return write((S, p) => controlProgramme(S, p))(params, ctx)
+  },
 }
 
 export const setProfileTool = {
@@ -366,7 +426,7 @@ export const setProfileTool = {
       hi: z.number().min(0).max(20),
     }).optional(),
   },
-  handler: write((S, p) => applyProfile(S, p)),
+  handler: write((S, p, unit) => applyProfile(S, p, Date.now(), unit)),
 }
 
 export const RECORD_TOOLS = [
