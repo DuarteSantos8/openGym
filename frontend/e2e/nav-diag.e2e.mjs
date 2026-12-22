@@ -64,6 +64,8 @@ test('the navigation diagnostic records startup, subscription, navigation and co
 
   await enterAsGuest(page)
   await openRoute(page, '/history')
+  // openRoute returns once the address has changed; the page follows when its code has loaded.
+  await expect(page.locator('.page[data-path="/history"]')).toBeVisible()
 
   const dump = await page.evaluate(() => window.__ogNavDiag())
   expect(typeof dump).toBe('string')
@@ -97,6 +99,7 @@ test('the navigation diagnostic records startup, subscription, navigation and co
   // happen right after a seeded reload), each document numbered.
   await page.reload()
   await openRoute(page, '/plan')
+  await expect(page.locator('.page[data-path="/plan"]')).toBeVisible()
   const after = await page.evaluate(() => window.__ogNavDiag())
   expect(after).toMatch(/doc2 .*init rs=/)
   expect(after).toMatch(/page-(add|attr) .*path=\/plan/)
