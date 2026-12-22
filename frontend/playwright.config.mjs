@@ -34,7 +34,7 @@ const textOnly = process.env.E2E_TEXT_ONLY === '1'
 // (e2e/cloud/pretend-project.mjs), so the rule that nothing leaves this device still holds.
 const CLOUD_URL = process.env.E2E_CLOUD_BASE_URL || 'http://localhost:' + (4174 + offset)
 const CLOUD_WEBKIT_URL = reuse ? CLOUD_URL : 'http://localhost:' + (4176 + offset)
-const CLOUD_ENV = { VITE_EDITION: 'cloud', VITE_SUPABASE_URL: 'http://127.0.0.1:4175', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e' }
+const CLOUD_ENV = { VITE_EDITION: 'cloud', VITE_SUPABASE_URL: 'http://127.0.0.1:4175', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e', VITE_LEGAL_EFFECTIVE: 'draft' }
 // The Cloud preview supplies only the build. Each test's same-origin API and identity provider
 // are started by e2e/cloud/linked-fixture.mjs, with their own data and request budgets.
 // The preview binds 127.0.0.1 explicitly: "localhost" can bind ::1 alone while Node's

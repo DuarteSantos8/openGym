@@ -82,6 +82,8 @@ test('create an account and ask for a reset: both end at "check your email", wit
   await page.fill('input[name="password"]', 'short')
   await expect(page.locator('[data-submit]')).toBeDisabled()
   await page.fill('input[name="password"]', 'long-enough-password')
+  await expect(page.locator('[data-submit]')).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'I live in the United States' }).click()
   expect(await serious(page)).toEqual([])
   await page.click('[data-submit]')
   await expect(mode(page)).toHaveAttribute('data-mode', 'sent')
@@ -647,6 +649,7 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await page.fill('input[name="email"]', email)
   await page.fill('input[name="password"]', password)
+  await page.click('[data-us]')
   await page.click('[data-submit]')
   await expect.poll(() => state.emails.filter(e => e.kind === 'signup').length).toBe(1)
   await page.click('[data-go="signin"]')
@@ -693,4 +696,23 @@ test('active subscription refuses before deleting a linked training profile', as
   expect(state.deleted).toEqual([])
   await page.click('[data-continue]')
   await expect.poll(async () => (await (await page.request.get('/api/me')).json()).user?.id).toBe(originalProfile)
+})
+
+test('the legal pages: linked from sign-up, readable before the age question, marked as a draft', async ({ page }) => {
+  await pretendProject(page)
+  // From the first screen, as Washington's law asks of the health data policy.
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Health data policy' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Consumer Health Data Privacy Policy')
+  for (const [id, title] of [['privacy', 'Privacy policy'], ['terms', 'Terms of service']]) {
+    await page.goto('/#/legal/' + id)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+    await expect(page.locator('.iv-legal-date')).toHaveText('Draft for review. Not in force.')
+    expect(await serious(page)).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await open(page)
+  await page.click('[data-go="signup"]')
+  await expect(page.locator('[data-legal]')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '#/legal/privacy')
 })
