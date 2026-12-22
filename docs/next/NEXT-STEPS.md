@@ -19,6 +19,14 @@ environments, their secrets and the variables. No production deploy has been mad
 restore, two-account privacy and real phones. The local halves passed on `ed91b4ec`. The hosted and
 phone halves have not run: staging serves an older build, and the connected accounts cannot read it.
 
+### 2026-12-22 · Offline opening
+
+The service worker's file list named a chunk that Vite removes late in the build, so its install failed
+and a closed app could not open without a network. The list is now taken after that step, and
+`check-bundle-syntax.test.mjs` fails if a listed file is missing from a real build. The browser suite
+runs over http, where the app does not register the worker, so an offline reopen has no automated
+browser test yet. It passed by hand in Chromium over local HTTPS. A physical phone has not been tried.
+
 ### 2026-12-21 · Account deletion and the delivery queue
 
 Two review findings on PR #326 are pinned by regression tests. A queue file that cannot be
