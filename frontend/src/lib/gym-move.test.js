@@ -278,6 +278,18 @@ describe('a session moved to another gym', () => {
     }
   })
 
+  it('a session made lighter before each exercise said so moves as one that does', () => {
+    const lighter = gym => { const S = started(state({ activeEquipId: gym, invGym: gym })); goLighter(S, 'load'); return S }
+    const S = lighter('b')
+    // As the app kept it until then: said on the session alone.
+    delete S.active.lighterEach
+    for (const e of S.active.entries) delete e.lighter
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual(weights(lighter('a')))
+    moveSessionToGym(S, 'b')
+    expect(weights(S)).toEqual(weights(lighter('b')))
+  })
+
   it('an exercise with no weight yet at the first gym is lighter at the next one', () => {
     const unloaded = gym => {
       const S = started(state({ activeEquipId: gym, invGym: gym, routines: [{ ...clone(routine), ex: [cfg(ROW, 0), cfg(BENCH, 60)] }], exWeights: {}, workouts: [workout('w1', '2026-12-07', 'a', 20, 60)] }))

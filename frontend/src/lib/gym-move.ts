@@ -39,10 +39,12 @@ const keepId = (row: SetRow, was: SetRow | undefined): SetRow => ({ ...row, ...(
 
 /** The entry as "Go lighter" leaves it, when that was picked with it in the session (lib/daily-form.js). */
 function lightened(S: State, entry: Entry): Entry {
-  if (!entry.lighter) return entry
+  // One begun before each exercise said so (`lighterEach`) says it for all of them.
+  const kind = entry.lighter || (S.active?.lighterEach ? null : S.active?.lighter)
+  if (!kind) return entry
   // On its own list of sets: goLighter writes into the one it is given.
   const day = { ...S, active: { ...S.active, entries: [{ ...entry, sets: [...entry.sets] }] } }
-  goLighter(day, entry.lighter)
+  goLighter(day, kind)
   return day.active.entries[0]!
 }
 
