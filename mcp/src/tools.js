@@ -20,6 +20,7 @@ import {
   bestSetOf, best1RM, e1rmSeries, estimate1RMRange, formulaOf, FORMULAS, DEFAULT_FORMULA, REP_CAP
 } from '../../frontend/src/lib/onerm.ts'
 import { isTmPolicy, tmParams, tmIn } from '../../frontend/src/lib/training-max.ts'
+import { isGymSplit } from '../../frontend/src/lib/gym-split.js'
 import { isBackoff, backoffPctOf, backoffRepsOf } from '../../frontend/src/lib/backoff.js'
 import { failureSetsOf } from '../../frontend/src/lib/failure-selection.ts'
 import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
@@ -792,7 +793,8 @@ function sourceOf(S, cfg, plan, field, routine) {
   const last = lastEntryFor(S, cfg.id, routine && routine.id)
   if (field === 'reps') return startsFromLast(S) && last ? 'last_session' : 'routine_plan'
   if (last) return 'last_session'
-  const conf = (S.exWeights || {})[cfg.id]
+  // One number for every gym, so an exercise kept per gym opens at the plan instead (buildSets).
+  const conf = isGymSplit(S, cfg.id) ? null : (S.exWeights || {})[cfg.id]
   return conf && conf.w > 0 ? 'confirmed_weight' : 'routine_plan'
 }
 

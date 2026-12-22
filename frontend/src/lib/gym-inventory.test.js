@@ -4,7 +4,7 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { EXDB } from './exercises-data.js'
-import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.ts'
+import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel, pastGym } from './gym-inventory.ts'
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
 import { barTypeWeight } from './bar.ts'
@@ -262,6 +262,22 @@ describe('mid-workout', () => {
     B.active = { id: 'b', entries: [], backfill: { durationMin: 60 } }
     syncGymInventory(B, null, 1)
     expect('gym' in B.active).toBe(false)
+  })
+
+  it('a past one is saved with a gym only for an exercise kept per gym, and keeps the one it replaces', () => {
+    const past = (over, backfill = { durationMin: 60, replaceId: null }) => ({ ...migrated(), active: { id: 'b', entries: [{ id: BENCH, sets: [] }], backfill }, ...over })
+    const exGym = { [BENCH]: { split: true, _ts: 1 } }
+    expect(pastGym(past({}))).toBe(null)
+    expect(pastGym(past({ exGym }))).toEqual({ id: 'home', name: 'Home gym' })
+    expect(pastGym(past({ exGym, equipProfiles: [], activeEquipId: null }))).toBe(null)
+    const workouts = [{ id: 'w1', gym: { id: 'big', name: 'Big gym' }, entries: [] }, { id: 'w2', entries: [] }]
+    expect(pastGym(past({ exGym, workouts }, { durationMin: 60, replaceId: 'w1' }))).toEqual({ id: 'big', name: 'Big gym' })
+    expect(pastGym(past({ exGym, workouts }, { durationMin: 60, replaceId: 'w2' }))).toEqual({ id: 'home', name: 'Home gym' })
+    // The gym its rows were built at, whichever is active when it is saved.
+    expect(pastGym(past({ exGym, workouts }, { durationMin: 60, replaceId: null, gym: { id: 'big', name: 'Big gym' } }))).toEqual({ id: 'big', name: 'Big gym' })
+    expect(pastGym(past({}, { durationMin: 60, gym: { id: 'big', name: 'Big gym' } }))).toBe(null)
+    // A session that is running has its own.
+    expect(pastGym(past({ exGym, active: { id: 'l', entries: [{ id: BENCH, sets: [] }] } }))).toBe(null)
   })
 })
 

@@ -147,6 +147,11 @@ export function goLighter(s, kind) {
   if (!applied.length) return 0
   setSessionNoProg(s.active, true)
   s.active.lighter = kind
+  // Said on each exercise as well, for a gym switch to open it again the same way (lib/gym-move.ts).
+  // One added, swapped in or set up again later opens at its full numbers, and does not carry it.
+  for (const e of s.active.entries) if (e) e.lighter = kind
+  // So that no mark means not lighter: a session begun in an earlier version has none at all.
+  s.active.lighterEach = true
   return applied.length
 }
 

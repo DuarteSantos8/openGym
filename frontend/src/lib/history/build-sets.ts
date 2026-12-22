@@ -9,6 +9,7 @@ import { failureSetSelected, hasFailurePlan } from '../failure-selection.ts'
 import { isPyramid, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from '../pyramid.js'
 import { modeOf, isPerSide } from './modes.ts'
 import { lastEntryFor } from './lookups.ts'
+import { isGymSplit } from '../gym-split.js'
 import { insertWarmupRow } from './warmups.ts'
 import type { Drop, SetRow, State } from '../../types/model.ts'
 import type { DropGrid, ExerciseCfg, MaybeRow, Side } from '../../types/training.ts'
@@ -164,7 +165,9 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
     }
     return sets
   }
-  const conf = (S.exWeights || {})[cfg.id]
+  // The confirmed working weight is one number for every gym, so an exercise kept per gym
+  // (#988, lib/gym-split.js) does not take it: a first visit starts from the plan.
+  const conf = isGymSplit(S, cfg.id) ? null : (S.exWeights || {})[cfg.id]
   for (let i = 0; i < n; i++) {
     const prev = prevAt(i)
     const usable = prev && prev.r! > 0 ? prev : null

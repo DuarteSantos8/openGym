@@ -10,6 +10,9 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
+import { switchToGym } from '../lib/gym-auto.js'
+import { freestyleConfig, pickedExerciseConfig } from '../lib/history.ts'
+import { buildSessionEntry } from '../lib/session-start.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
@@ -138,5 +141,31 @@ describe('a per-side hold', () => {
     // The one-letter badge a phone shows instead of the word, which has no room there (#1239).
     expect(pills.map(p => p.querySelector('.short').textContent)).toEqual(['L', 'R', 'L', 'R'])
     for (const p of pills) expect([p.dataset.l, p.dataset.r]).toEqual(['Left', 'Right'])
+  })
+})
+
+// A plank kept per gym, three sets here and one there: moving gym opens it with that gym's rows,
+// and the hold you are in the middle of still has to find its own.
+describe('a gym switched while a hold runs', () => {
+  it('keeps the row being held, and its seconds', () => {
+    renderWorkout([])
+    const held = (id, gym, sets) => ({ id, d: '2026-09-1' + sets, start: sets, end: sets + 1, gym: { id: gym, name: gym }, routineIds: [],
+      entries: [{ id: '1001', target: { mode: 'time', sets, sec: 10 }, sets: Array.from({ length: sets }, () => ({ sec: 10, w: 0, done: true })) }] })
+    act(() => useStore.getState().update(s => {
+      s.equipProfiles = ['a', 'b'].map(id => ({ id, name: 'Gym ' + id, equipment: [] }))
+      s.activeEquipId = 'b'; s.invGym = 'b'
+      s.exGym = { 1001: { split: true, _ts: 1 } }
+      s.workouts = [held('w1', 'a', 1), held('w2', 'b', 3)]
+      s.active.gym = { id: 'b', name: 'Gym b' }
+      s.active.entries = [{ id: '1001', ...buildSessionEntry(s, '1001', freestyleConfig(s, { id: '1001', ...pickedExerciseConfig('1001', undefined, s) }), null, null) }]
+    }))
+    expect(doneOf()).toEqual([false, false, false])
+    const rows = container.querySelectorAll('button[aria-label*=": Start set"]')
+    act(() => rows[2].click())
+    act(() => { vi.advanceTimersByTime(4_000) })
+    act(() => { switchToGym('a') })
+    act(() => { vi.advanceTimersByTime(7_000) })
+    expect(doneOf()).toEqual([false, false, true])
+    expect(useStore.getState().S.active.entries[0].sets[2].sec).toBe(10)
   })
 })

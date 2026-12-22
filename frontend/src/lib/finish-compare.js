@@ -6,6 +6,8 @@ import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf, burstRepsOf } from './history.ts'
 import { setBandsOf } from './bands.js'
+import { gymSplitView, entryContext, isGymSplit } from './gym-split.js'
+import { atGym } from './gym-inventory.ts'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -69,20 +71,24 @@ export function finishCompare(st, w) {
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
     let last = null, lastHolds = null
-    for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
-      const prev = (workouts[i].entries || []).find(e => e?.id === entry.id)
+    // An exercise kept per gym (lib/gym-split.js) is held against the gym this workout was done at.
+    const before = gymSplitView({ ...st, workouts }, entry.id, entryContext(w, entry)).workouts
+    for (let i = before.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
+      const prev = (before[i].entries || []).find(e => e?.id === entry.id)
       if (!prev) continue
       if (today.length && !last) { const sets = workSets(prev); if (sets.length) last = sets }
       if (holds.length && !lastHolds) { const sets = holdSets(prev); if (sets.length) lastHolds = sets }
     }
     let next = null, nextHold = null
+    // Next time there, as last time was: this workout may be logged at a gym you are not at now.
+    const there = isGymSplit(st, entry.id) ? atGym(st, w.gym?.id) : st
     const routine = entry.rid ? (st.routines || []).find(r => r.id === entry.rid) : null
     const cfg = routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg
       ? (routine.ex || []).find(c => c?.id === entry.id) : null
     if (cfg && modeOf(cfg) === 'time') {
       // What Start will put in the first hold's row, and whether the plan moved it.
       try {
-        const built = buildPlannedEntry(st, cfg, routine)
+        const built = buildPlannedEntry(there, cfg, routine)
         const first = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
         const sec = Math.round(Number(first?.sec ?? built.target?.sec)) || 0
         if (sec > 0 && holds.length) {
@@ -96,7 +102,7 @@ export function finishCompare(st, w) {
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     } else if (cfg && today.length) {
       try {
-        const built = buildPlannedEntry(st, cfg, routine)
+        const built = buildPlannedEntry(there, cfg, routine)
         let nw = built.target?.weight, nr = built.target?.reps
         // No progression (switched off, or pyramid sets, which never progress): the target's
         // weight says nothing (a pyramid keeps it at 0, its weights are per set), so the next

@@ -37,6 +37,13 @@ describe('safe active exercise swap', () => {
     expect(active.cur).toBe(1)
   })
 
+  it('the replacement opens at its own numbers, so it is not one "Go lighter" made lighter', () => {
+    const active = { cur: 0, lighter: 'load', entries: [{ ...entry('bench'), lighter: 'load', noProg: true }] }
+    swapActiveExercise(active, 0, replacement())
+    expect(active.entries[0]).toMatchObject({ id: 'incline', noProg: true })
+    expect(active.entries[0]).not.toHaveProperty('lighter')
+  })
+
   it('fails closed before a logged standalone occurrence is explicitly confirmed', () => {
     const logged = entry('bench', { sets: [{ w: 42.5, r: 7, done: true, rir: 1 }] })
     const active = { cur: 0, entries: [logged, entry('row')] }

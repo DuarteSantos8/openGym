@@ -42,8 +42,11 @@ export const brandAt = (S, exId, gymId) => {
   return gymId != null && isMap(b) ? cleanBrand(b[gymId]) : ''
 }
 
-/** The gym the numbers are read for: the running session's, else the active profile. */
-export const currentGymId = S => (isMap(S?.active) && isMap(S.active.gym) && S.active.gym.id != null ? S.active.gym.id : S?.activeEquipId ?? null)
+/**
+ * The gym the numbers are read for: the running session's, else the active profile. A workout logged
+ * into the past keeps its own under `backfill` (lib/gym-inventory.ts backfillGym).
+ */
+export const currentGymId = S => S?.active?.gym?.id ?? S?.active?.backfill?.gym?.id ?? S?.activeEquipId ?? null
 
 /** Where a split exercise is being done now: `{ gym, brand }`. */
 export const contextOf = (S, exId) => {
@@ -86,10 +89,12 @@ const cache = new WeakMap()
  * S as a split exercise sees it from where it is done now: the workouts with that exercise's
  * entries from other gyms or brands taken out (the workouts themselves and every other exercise
  * left as they are). S itself for an exercise that is not split, or when there are no workouts.
+ * `at`: another place to see it from, for a saved workout, which is held against the gym it was
+ * done at (entryContext) and not the one you are at when you look at it.
  */
-export function gymSplitView(S, exId) {
+export function gymSplitView(S, exId, at) {
   if (!isGymSplit(S, exId) || !Array.isArray(S?.workouts) || !S.workouts.length) return S
-  const ctx = contextOf(S, exId)
+  const ctx = at || contextOf(S, exId)
   const key = `${exId}\u0000${ctx.gym}\u0000${ctx.brand.toLocaleLowerCase()}`
   let byKey = cache.get(S.workouts)
   if (!byKey) { byKey = new Map(); cache.set(S.workouts, byKey) }

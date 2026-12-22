@@ -12,6 +12,7 @@ import { platformNow } from '../lib/platform-now.js'
 import { tagUrl, parseTagUrl, routeTag, tagDebouncer } from '../lib/nfc-tags.js'
 import { nfcSupport, writeTag, cancelWrite, onTagLink } from '../lib/nfc.js'
 import { autoGymHere } from '../lib/gym-auto.js'
+import { sessionGymView } from '../lib/gym-inventory.ts'
 import { freestyleConfig, pickedExerciseConfig, supersetUnits } from '../lib/history.ts'
 import { insertionIndexAfterCurrentUnit } from '../lib/supersetFlow.js'
 import { buildSessionEntry, builtOutOfProgression } from '../lib/session-start.js'
@@ -123,7 +124,7 @@ export function addExerciseToSession(id) {
     const routine = curRid ? (s.routines || []).find(r => r.id === curRid) : null
     const noProg = !!routine && builtOutOfProgression(curEntry, routine)
     const cfg = routine ? pickedExerciseConfig(id, undefined, s) : freestyleConfig(sessionHistory(s), { id, ...pickedExerciseConfig(id, undefined, s) })
-    const built = buildSessionEntry(s, id, cfg, routine, curEntry)
+    const built = buildSessionEntry(sessionGymView(s), id, cfg, routine, curEntry)
     const at = insertionIndexAfterCurrentUnit(supersetUnits(A.entries), A.cur, A.entries.length)
     A.entries.splice(at, 0, joinSessionNoProg(A, { id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) }))
     A.cur = at

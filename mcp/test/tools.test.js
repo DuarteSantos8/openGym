@@ -1150,6 +1150,14 @@ describe('preview_session', () => {
     expect(call('preview_session').overridden_count).toBe(0)
   })
 
+  test('an exercise kept per gym opens at the plan, not at the confirmed weight of another gym', () => {
+    S.exGym = { '0025': { split: true } }
+    only({ id: '0025', sets: 2, reps: 8, weight: 50 }, { exWeights: { '0025': { w: 72.5, d: '2026-07-20' } } })
+    const e = call('preview_session').exercises[0]
+    expect(e.weight_source).toBe('routine_plan')
+    expect(e.opening_sets.map(s => s.w)).toEqual([50, 50])
+  })
+
   test('a confirmed working weight beats the routine\'s number', () => {
     only({ id: '0025', sets: 2, reps: 8, weight: 50 }, { exWeights: { '0025': { w: 72.5, d: '2026-07-20' } } })
     const e = call('preview_session').exercises[0]
