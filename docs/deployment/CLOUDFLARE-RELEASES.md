@@ -92,6 +92,10 @@ It rebuilds the commit that is live today with a real Supabase address and key, 
 The digest comes from a build outside GitHub, on Node 22. If the run shows another one, do not approve
 until the difference is explained.
 
+This build does not repair opening the app offline. The live Worker redirects `/index.html` to `/`, the
+service worker refuses redirected files, and so it never installs. That fault is older than this fix
+and stays until a release with `html_handling = "none"` in `wrangler.toml`.
+
 ## Roll back
 
 Roll back if a check below fails and the cause is the web app, or if the verify step fails.
