@@ -6,9 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { finishWorkout, logPastWorkoutSheet } from './sheets.jsx'
+import { addRoutineToSessionSheet, finishWorkout, logPastWorkoutSheet } from './sheets.jsx'
 import { finishCompare } from './lib/finish-compare.js'
 import { lastTimeBefore } from './lib/set-trend.js'
+import { moveSessionToGym } from './lib/gym-move.ts'
 import { todayISO } from './lib/format.ts'
 import { pickDate } from './components/DateField.test-util.js'
 
@@ -141,6 +142,58 @@ describe('log a past workout', () => {
     expect(w).toMatchObject({ d: '2026-08-10', gym: { id: 'a', name: 'Gym a' } })
     expect(finishCompare(S, w)[0].last.map(s => s.w)).toEqual([20])
     expect(lastTimeBefore(S, w, w.entries[0]).sets[0].w).toBe(20)
+  })
+
+  // The gym is settled when it starts: the rows come from its numbers, so they are saved there.
+  describe('with an exercise kept per gym and a routine', () => {
+    const row = '0160'
+    const cfg = w => ({ id: row, sets: 1, reps: 10, weight: w, prog: 'linear', inc: 2.5 })
+    const done = (id, d, gym, w) => ({ id, d, start: Date.parse(d + 'T10:00:00Z'), end: Date.parse(d + 'T11:00:00Z'), name: 'Row', routineIds: ['r1'], prs: [], gym: { id: gym, name: 'Gym ' + gym },
+      entries: [{ id: row, rid: 'r1', target: cfg(w), planned: { sets: 1, reps: 10, weight: 15 }, sets: [{ w, r: 10, done: true }] }] })
+    const begin = (iso, press) => {
+      useStore.setState(s => ({ S: { ...s.S, equipProfiles: ['a', 'b'].map(id => ({ id, name: 'Gym ' + id, equipment: [] })), activeEquipId: 'b', invGym: 'b', exWeights: {},
+        exGym: { [row]: { split: true, _ts: 1 } }, routines: [{ id: 'r1', name: 'Row', ex: [cfg(15)] }],
+        workouts: [done('w1', '2026-08-03', 'a', 20), done('w2', '2026-08-05', 'b', 30), done('w3', '2026-08-10', 'a', 25)] } }))
+      logPastWorkoutSheet({ iso, routineIds: ['r1'] })
+      for (const text of ['Continue', press].filter(Boolean)) {
+        const host = mountTopSheet()
+        act(() => { button(host, text).click() })
+      }
+    }
+    const opened = () => useStore.getState().S.active.entries[0].sets.map(s => s.w)
+    const finish = () => {
+      act(() => useStore.getState().update(s => { s.active.entries[0].sets.forEach(x => { x.done = true }) }))
+      act(() => finishWorkout())
+      return useStore.getState().S.workouts.find(w => !['w1', 'w2', 'w3'].includes(w.id))
+    }
+
+    it('changing the active gym halfway does not move it to the other gym', () => {
+      begin('2026-08-12')
+      expect(opened()).toEqual([32.5])
+      act(() => useStore.getState().update(s => { moveSessionToGym(s, 'a') }))
+      expect(useStore.getState().S.activeEquipId).toBe('a')
+      expect(opened()).toEqual([32.5])
+      expect(finish().gym).toEqual({ id: 'b', name: 'Gym b' })
+    })
+
+    it('logged over a workout of another gym, it opens at that gym’s numbers', () => {
+      begin('2026-08-10', 'Replace')
+      expect(opened()).toEqual([22.5])
+      expect(finish().gym).toEqual({ id: 'a', name: 'Gym a' })
+    })
+
+    it('a routine added to it lands on that gym’s stack too, not the active one’s', () => {
+      begin('2026-08-10', 'Replace')
+      act(() => useStore.getState().update(s => {
+        s.equipProfiles = s.equipProfiles.map(g => (g.id === 'a' ? { ...g, stackWeights: { [row]: { unit: 'kg', weights: [5, 12, 19, 26], _ts: 5 } } } : g))
+        s.routines.push({ id: 'r2', name: 'Row again', ex: [cfg(15)] })
+      }))
+      act(() => addRoutineToSessionSheet())
+      const host = mountTopSheet()
+      act(() => { [...host.querySelectorAll('.item')].find(x => x.textContent.includes('Row again')).click() })
+      // One step up from last time's 20 on that stack; the active gym has none, and would say 22.5.
+      expect(useStore.getState().S.active.entries[1].sets.map(s => s.w)).toEqual([26])
+    })
   })
 
   // An emptied duration is neither the default hour nor a silent minute (QA 1.3.9): nothing

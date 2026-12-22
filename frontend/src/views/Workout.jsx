@@ -171,7 +171,7 @@ function rerampOpen(s, e, i) {
   if (!e?.sets || isWarmupRow(e.sets[i]) || e.sets.findIndex(x => !isWarmupRow(x)) !== i) return
   const cfg = { ...(e.target || {}), id: e.id }
   if (modeOf(cfg) !== 'reps') return
-  const V = exView(s, e.id)
+  const V = exView(sessionGymView(s), e.id)
   e.sets = liveReramp(e.sets, dropGrid(V, cfg), barFloor(V, e.id), isAssisted(cfg))
 }
 
@@ -1747,7 +1747,7 @@ function ActiveWorkout() {
   }
   const addWarmup = idx => mutEntry(idx, e => {
     const m = modeOf({ ...(e.target || {}), id: e.id })
-    const V = exView(S, e.id)
+    const V = exView(sessionGymView(S), e.id)
     // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
     const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
     const at = e.sets.findIndex(x => !isWarmupRow(x))
@@ -2040,7 +2040,7 @@ function ActiveWorkout() {
       update(s => {
         // A planned session builds the exercise the way its routine would (prescription, reps
         // source, target); freestyle reproduces what you did last time (buildSessionEntry).
-        const built = buildSessionEntry(s, ex.id, cfg, routine, curEntry)
+        const built = buildSessionEntry(sessionGymView(s), ex.id, cfg, routine, curEntry)
         const insertAt = insertionIndexAfterCurrentUnit(supersetUnits(s.active.entries), s.active.cur, s.active.entries.length)
         // `addedInSession`: the finish summary offers to keep it in the routine (#592).
         s.active.entries.splice(insertAt, 0, joinSessionNoProg(s.active, { id: ex.id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}) }))
@@ -2210,7 +2210,7 @@ function ActiveWorkout() {
         // by hand keeps its prescription, so its Undo leaves the numbers it should count at.
         // A freestyle exercise (no routine) follows only a rule picked on it: without one it is
         // rebuilt at the numbers the sheet was saved with, never at a linear step nobody picked (#910).
-        const built = buildPlannedEntry(sessionHistory(s), full, activeRoutine, { noProg: (!activeRoutine && !full.prog) || builtOutOfProgression(activeEntry, activeRoutine) })
+        const built = buildPlannedEntry(sessionHistory(sessionGymView(s)), full, activeRoutine, { noProg: (!activeRoutine && !full.prog) || builtOutOfProgression(activeEntry, activeRoutine) })
         const fresh = built.sets
         // A per-side set with one side ticked is logged work too, not a row to rebuild.
         const logged = x => x.done || x.sides?.L?.done || x.sides?.R?.done

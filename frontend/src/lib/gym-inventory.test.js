@@ -273,6 +273,9 @@ describe('mid-workout', () => {
     const workouts = [{ id: 'w1', gym: { id: 'big', name: 'Big gym' }, entries: [] }, { id: 'w2', entries: [] }]
     expect(pastGym(past({ exGym, workouts }, { durationMin: 60, replaceId: 'w1' }))).toEqual({ id: 'big', name: 'Big gym' })
     expect(pastGym(past({ exGym, workouts }, { durationMin: 60, replaceId: 'w2' }))).toEqual({ id: 'home', name: 'Home gym' })
+    // The gym its rows were built at, whichever is active when it is saved.
+    expect(pastGym(past({ exGym, workouts }, { durationMin: 60, replaceId: null, gym: { id: 'big', name: 'Big gym' } }))).toEqual({ id: 'big', name: 'Big gym' })
+    expect(pastGym(past({}, { durationMin: 60, gym: { id: 'big', name: 'Big gym' } }))).toBe(null)
     // A session that is running has its own.
     expect(pastGym(past({ exGym, active: { id: 'l', entries: [{ id: BENCH, sets: [] }] } }))).toBe(null)
   })

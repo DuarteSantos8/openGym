@@ -23,6 +23,18 @@ describe('last time and next time on the finish summary (#324)', () => {
     expect(row.next).toBeTruthy()
     expect(row.next.w).toBeGreaterThanOrEqual(60)
   })
+  // Logged over a workout of gym a while b is the active one: both lines are gym a's.
+  it('next time of an exercise kept per gym is at the gym of the workout, like last time', () => {
+    const at = id => ({ gym: { id, name: id } })
+    const three = w => [set(w, 5), set(w, 5), set(w, 5)]
+    const now = workout('w3', '2026-10-05', three(62.5), at('a'))
+    const workouts = [workout('w1', '2026-10-01', three(60), at('a')), workout('w2', '2026-10-03', three(90), at('b')), now]
+    const st = { unit: 'kg', routines: [routine], workouts, exWeights: {}, exGym: { bench: { split: true } }, equipProfiles: [{ id: 'a', name: 'a' }, { id: 'b', name: 'b' }], activeEquipId: 'b' }
+    const [row] = finishCompare(st, now)
+    expect(row.last[0].w).toBe(60)
+    expect(row.next.w).toBe(finishCompare({ ...st, activeEquipId: 'a' }, now)[0].next.w)
+    expect(row.next.w).toBeLessThan(90)
+  })
   it('a first time has no last, and a workout out of progression has no next', () => {
     const now = workout('w1', '2026-10-03', [set(60, 5)], { noProg: true })
     const [row] = finishCompare({ unit: 'kg', routines: [routine], workouts: [now] }, now)

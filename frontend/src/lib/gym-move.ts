@@ -14,7 +14,7 @@
 // every lift: 27.5 kg on a stack that goes 19, 26 is 26.
 import { switchGym, reRoundOpenSets } from './gym-inventory.ts'
 import { isGymSplit, currentGymId } from './gym-split.js'
-import { buildSessionEntry, plannedConfigOf } from './session-start.js'
+import { buildSessionEntry, buildPlannedEntry, plannedConfigOf } from './session-start.js'
 import { freestyleConfig, pickedExerciseConfig } from './history.ts'
 import { sessionHistory } from './backfill.js'
 import { routineSlotIndex } from './routines.ts'
@@ -93,6 +93,9 @@ function rowAt(rows: SetRow[], list: SetRow[], i: number): SetRow | undefined {
 
 const untouched = (o: Opening, sets: SetRow[], i: number, held?: number): boolean => i !== held && !hasCompletedWork(sets[i]) && o.rows.some(rows => same(bare(rowAt(rows, sets, i)), bare(sets[i])))
 
+/** A target without the numbers the plan moves from the history: what those were asked to be is `planned`. */
+const settingsOf = (target: Config | null | undefined): Config => { const { weight: _w, sets: _s, reps: _r, sec: _sec, ...rest } = target || {}; return rest }
+
 /** How a split exercise was opened at the gym S is at, or null when none of its sets is as it was. */
 function openingOf(S: State, e: Entry, i: number, held?: number): Opening | null {
   if (!e || !Array.isArray(e.sets) || e.sessionTarget || !isGymSplit(S, e.id)) return null
@@ -105,6 +108,17 @@ function openingOf(S: State, e: Entry, i: number, held?: number): Opening | null
       const o: Opening = { routine, config, lighter, rows: [was.sets, rounded(S, was)] }
       if (e.sets.some((_, k) => untouched(o, e.sets, k, held))) return o
     }
+  }
+  // The history was corrected since it was opened (a sync), so a planned exercise opens at another
+  // weight now: its rows are then held against the numbers its own target says it opened at.
+  if (!routine || !e.planned || S.active?.lighter) return null
+  const said = buildPlannedEntry(sessionHistory(S), { ...e.target, id: e.id }, routine, { noProg: true }).sets
+  const rows = [said, rounded(S, { ...e, sets: said })]
+  for (const config of configsOf(S, e, i, routine)) {
+    const now = openAt(S, e, routine, config(S), false)
+    if (!same(now.planned, e.planned) || !same(settingsOf(now.target), settingsOf(e.target))) continue
+    const o: Opening = { routine, config, lighter: false, rows }
+    if (e.sets.some((_, k) => untouched(o, e.sets, k, held))) return o
   }
   return null
 }

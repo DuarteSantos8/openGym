@@ -42,8 +42,11 @@ export const brandAt = (S, exId, gymId) => {
   return gymId != null && isMap(b) ? cleanBrand(b[gymId]) : ''
 }
 
-/** The gym the numbers are read for: the running session's, else the active profile. */
-export const currentGymId = S => (isMap(S?.active) && isMap(S.active.gym) && S.active.gym.id != null ? S.active.gym.id : S?.activeEquipId ?? null)
+/**
+ * The gym the numbers are read for: the running session's, else the active profile. A workout logged
+ * into the past keeps its own under `backfill` (lib/gym-inventory.ts backfillGym).
+ */
+export const currentGymId = S => S?.active?.gym?.id ?? S?.active?.backfill?.gym?.id ?? S?.activeEquipId ?? null
 
 /** Where a split exercise is being done now: `{ gym, brand }`. */
 export const contextOf = (S, exId) => {

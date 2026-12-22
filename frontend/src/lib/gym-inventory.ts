@@ -376,6 +376,9 @@ export function gymView(S: GymDoc | null | undefined, gymId: unknown): GymDoc | 
   return out
 }
 
+/** S as if you were at gym `gymId`: its inventories, and its numbers for an exercise kept per gym. For reading only. */
+export const atGym = <T extends GymDoc>(S: T, gymId: unknown): T => (gymId == null || gymId === S.activeEquipId ? S : { ...gymView(S, gymId), activeEquipId: gymId } as T)
+
 /** Whether gym `id` holds a machine stack for exercise `exId` (for the stack editor's "Copy from"). */
 export const gymHasStack = (S: GymDoc | null | undefined, id: unknown, exId: string): boolean => {
   const e = norm(gymsOf(S).find(p => p.id === id)?.stackWeights)[exId]
@@ -429,18 +432,27 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
 }
 
 /**
- * The gym a workout logged into the past is saved with, or null to name none: only when an exercise
- * in it is kept per gym, whose rows and "last time" were the active gym's. Without one, those
- * numbers would count at no gym. Logged over a workout that names its gym, it keeps that gym.
+ * The gym a workout logged into the past is done at, or null with no gym: the one of the workout it
+ * is logged over, else the active one. Chosen before its rows are built and kept with them
+ * (`active.backfill.gym`), so changing the active gym halfway does not file them at another.
  */
-export function pastGym(S: GymDoc): { id: unknown; name: string } | null {
-  const a = S.active
-  if (!isMap(a) || !isMap(a.backfill) || !(a.entries || []).some(e => isGymSplit(S, e?.id))) return null
-  const { replaceId } = a.backfill
+export function backfillGym(S: GymDoc, replaceId: unknown): { id: unknown; name: string } | null {
   const was = replaceId != null ? (list(S.workouts) as Bag[]).find(w => w?.id === replaceId)?.gym : null
   if (isMap(was) && was.id != null) return { id: was.id, name: String(was.name || '') }
   const g = activeGym(S)
   return g ? { id: g.id, name: gymLabel(g) } : null
+}
+
+/**
+ * The gym that workout is saved with, or null to name none: only when an exercise in it is kept per
+ * gym, whose rows and "last time" are that gym's. Without one, those numbers would count at no gym.
+ */
+export function pastGym(S: GymDoc): { id: unknown; name: string } | null {
+  const a = S.active
+  if (!isMap(a) || !isMap(a.backfill) || !(a.entries || []).some(e => isGymSplit(S, e?.id))) return null
+  const { gym, replaceId } = a.backfill
+  // One started before the gym was kept with it has none.
+  return isMap(gym) && gym.id != null ? { id: gym.id, name: String(gym.name || '') } : backfillGym(S, replaceId)
 }
 
 /** The gym a saved workout was done at, by name, or null (one from before 1.4.4, or no gyms). */
@@ -459,7 +471,12 @@ export function workoutGymLabel(S: GymDoc | null | undefined, w: { gym?: unknown
 }
 
 /**
- * The state the workout screen loads plates from: a saved workout being edited reads the gym it was
- * done at, so its plate lines say what was on the bar there; a live session reads the active gym.
+ * The state the workout screen loads plates from: a saved workout being edited, or one logged into
+ * the past, reads the gym it was done at, so its plate lines say what was on the bar there; a live
+ * session reads the active gym.
  */
-export const sessionGymView = (S: GymDoc | null | undefined): GymDoc | null | undefined => (S?.active?.editingWorkoutId && isMap(S.active.gym) ? gymView(S, S.active.gym.id) : S)
+export const sessionGymView = (S: GymDoc | null | undefined): GymDoc | null | undefined => {
+  const a = S?.active
+  if (a?.editingWorkoutId && isMap(a.gym)) return gymView(S, a.gym.id)
+  return isMap(a?.backfill) && isMap(a.backfill.gym) ? gymView(S, a.backfill.gym.id) : S
+}

@@ -712,6 +712,25 @@ describe('adding an exercise to a block kept out of progression', () => {
     expect(mocks.S.active.entries[1].sets.map(s => s.w)).toEqual([102.5])
   })
 
+  // Logged over a workout of gym a while b is the active one: its warm-ups load at gym a.
+  it('re-aims the warm-ups of a past workout on the plates of its own gym', async () => {
+    const gyms = [{ id: 'a', name: 'A', equipment: [], plates: { kg: { 20: 4 } } }, { id: 'b', name: 'B', equipment: [], plates: { kg: { 20: 4, 10: 2, 5: 2, 2.5: 2, 1.25: 2 } } }]
+    const aimed = async gym => {
+      const past = { d: '2026-08-29', start: Date.parse('2026-08-29T18:00:00'), backfill: { durationMin: 60, replaceId: null, gym } }
+      const sets = [{ w: 60, r: 5, done: false, phase: 'warmup', warmup: true }, { w: 100, r: 5, done: false }]
+      await mount([exercise(BENCH, [false, false], { sets, target: { sets: 1, reps: 5, weight: 100, warmupSets: 1 } })], 0, { equipProfiles: gyms, activeEquipId: 'b', plates: gyms[1].plates, active: past })
+      const up = [...container.querySelectorAll('button[aria-label]')].filter(b => /Weight \(kg\): Increase/.test(b.getAttribute('aria-label')))[1]
+      await click(up)
+      const w = mocks.S.active.entries[0].sets.map(s => s.w)
+      await unmount()
+      return w
+    }
+    const [a, b] = [await aimed({ id: 'a', name: 'A' }), await aimed({ id: 'b', name: 'B' })]
+    expect(a[1]).toBeGreaterThan(100)
+    expect([20, 60, 100]).toContain(a[0])
+    expect(b[0]).not.toBe(a[0])
+  })
+
   it('does not pass on an exercise kept out by hand for today (its ⋯ menu)', async () => {
     await mount([exercise('row', [false], { rid: 'main', noProg: true })], 0, { routines, workouts: history })
     await addExerciseThroughSheets({ id: BENCH }, { mode: 'reps', sets: 1, reps: 5, weight: 40 })

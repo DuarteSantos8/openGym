@@ -36,6 +36,7 @@ const started = (S = state()) => {
 }
 const weights = (S, i = 0) => S.active.entries[i].sets.map(s => s.w)
 const startedAt = gym => started(state({ activeEquipId: gym, invGym: gym })).active.entries
+const startedWith = S => buildCombinedEntries({ ...S, active: null }, ['r1']).entries[0].sets.map(s => s.w)
 const ids = (S, i = 0) => S.active.entries[i].sets.map(s => s.sid)
 const noIds = e => ({ ...e, sets: e.sets.map(({ sid: _sid, ...s }) => s) })
 
@@ -175,6 +176,31 @@ describe('a session moved to another gym', () => {
     moveSessionToGym(S, 'a')
     expect(weights(S)).toEqual([22.5, 22.5, 22.5])
     expect(S.active.entries[0].target.restSec).toBe(200)
+  })
+
+  // Another device corrects last time while the session runs: the plan there is 37.5 now, not the 32.5 on screen.
+  it('moves too when the history it was opened from was corrected since', () => {
+    const corrected = () => {
+      const S = started()
+      S.workouts = clone(S.workouts)
+      S.workouts[1].entries[0] = did(ROW, 35)
+      return S
+    }
+    const S = corrected()
+    expect(startedWith(S)).toEqual([37.5, 37.5, 37.5])
+    moveSessionToGym(S, 'a')
+    expect(weights(S)).toEqual([22.5, 22.5, 22.5])
+    // What you did, typed or set for today still stays.
+    const T = corrected()
+    T.active.entries[0].sets[0].done = true
+    T.active.entries[0].sets[1].w = 27.5
+    moveSessionToGym(T, 'a')
+    expect(weights(T)).toEqual([32.5, 27.5, 22.5])
+    const U = corrected()
+    U.active.entries[0].target.restSec = 200
+    moveSessionToGym(U, 'a')
+    expect(weights(U)).toEqual([22.5, 22.5, 22.5])
+    expect(U.active.entries[0].target.restSec).toBe(200)
   })
 
   it('notes, supersets and the routine stay with the exercise', () => {

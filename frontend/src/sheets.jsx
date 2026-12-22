@@ -14,7 +14,7 @@ import { exerciseCopy } from './lib/exercise-copy.ts'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
-import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel, pastGym } from './lib/gym-inventory.ts'
+import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel, pastGym, backfillGym, atGym, sessionGymView } from './lib/gym-inventory.ts'
 import { autoGymHere } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
 import { isoRun, ltrRun } from './lib/bidi.js'
@@ -2330,7 +2330,7 @@ function commitActiveSwap(index, ex, cfg) {
   // session-wide one). A slot with no `rid` is freestyle.
   const slotRoutine = current.rid ? st.routines.find(r => r.id === current.rid) : null
   // Same rows the add flow builds (buildSessionEntry).
-  const built = buildSessionEntry(st, ex.id, cfg, slotRoutine, current)
+  const built = buildSessionEntry(sessionGymView(st), ex.id, cfg, slotRoutine, current)
   const replacement = {
     id: ex.id,
     ...built,
@@ -4569,7 +4569,9 @@ export function typedWorkoutSheet(initial) {
 function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
   const st = S()
   const start = backfillStart(iso, time)
-  const past = historyAsOf(st, { d: iso, start, replaceId })
+  // At the gym it was done at: its rows come from that gym's numbers and are saved there (#988).
+  const gym = backfillGym(st, replaceId)
+  const past = historyAsOf(atGym(st, gym?.id), { d: iso, start, replaceId })
   const { entries, routineIds: rids, routines } = buildCombinedEntries(past, routineIds || [])
   update(s => {
     s.active = {
@@ -4577,7 +4579,7 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
       routineIds: rids,
       name: routines.length ? deriveSessionName(routines.map(r => r.name)) : t('Freestyle'),
       bw: null, cur: 0, entries,
-      backfill: { durationMin, replaceId: replaceId || null },
+      backfill: { durationMin, replaceId: replaceId || null, ...(gym ? { gym } : {}) },
       // Same layout snapshot as a live session (see beginWorkout).
       workoutView: st.workoutView || 'cards',
     }
@@ -4597,7 +4599,7 @@ function AddRoutineToSession({ close }) {
   if (!active) return null
   const inSession = new Set([].concat(active.routineIds || []))
   const add = r => {
-    const entries = buildSessionEntries(sessionHistory(st), r).map(e => ({ ...e, rid: r.id }))
+    const entries = buildSessionEntries(sessionHistory(sessionGymView(st)), r).map(e => ({ ...e, rid: r.id }))
     update(s => {
       if (!s.active) return
       // A session kept out of progression as a whole (the header ⋮) keeps the routine's
