@@ -2159,6 +2159,10 @@ export default {
   'This folder can’t be used for backups.': '此資料夾無法用於備份。',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym 已無法寫入「{0}」，所以副本會重新儲存到 Documents/openGym。重新選擇該資料夾即可改回。',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym 已無法寫入所選資料夾，所以副本會重新儲存到 Documents/openGym。重新選擇該資料夾即可改回。',
+  "Inside openGym, on this device": "此裝置上的 openGym 內",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "每次完成訓練或修改課表後，在 openGym 內儲存一份附日期的副本，並保留最新的 {0} 份。選擇備份資料夾後，副本會存到 iCloud 雲碟或「檔案」中的其他位置，可以在那裡打開。",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "openGym 已無法寫入「{0}」，所以副本會留在此裝置上的 openGym 內。重新選擇該資料夾即可改回。",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "最近一份副本沒能存到「{0}」，所以只存在此裝置上的 openGym 內。下次備份會再試一次。",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': '跳過計畫訓練時提醒我',
   'Nudge tone': '提醒語氣',

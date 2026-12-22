@@ -2166,6 +2166,10 @@ export default {
   'This folder can’t be used for backups.': 'Esta pasta não pode ser usada para cópias de segurança.',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'O openGym já não consegue escrever em «{0}», por isso as cópias voltam a ir para Documents/openGym. Escolhe a pasta de novo para voltar a ela.',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'O openGym já não consegue escrever na pasta escolhida, por isso as cópias voltam a ir para Documents/openGym. Escolhe a pasta de novo para voltar a ela.',
+  "Inside openGym, on this device": "Dentro do openGym, neste dispositivo",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "Guarda uma cópia datada dentro do openGym depois de terminares um treino ou editares uma rotina, e mantém as {0} mais recentes. Com uma pasta das cópias de segurança vão para o iCloud Drive ou outro sítio em Ficheiros, onde as podes abrir.",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "O openGym já não consegue escrever em «{0}», por isso as cópias ficam dentro do openGym neste dispositivo. Escolhe a pasta de novo para voltar a ela.",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "A última cópia não chegou a «{0}», por isso está só dentro do openGym neste dispositivo. A próxima cópia de segurança tenta outra vez.",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Avisa-me quando eu falhar um treino planeado',
   'Nudge tone': 'Tom do aviso',

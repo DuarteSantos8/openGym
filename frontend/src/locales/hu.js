@@ -2169,6 +2169,10 @@ export default {
   'This folder can’t be used for backups.': 'Ez a mappa nem használható mentésekhez.',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'Az openGym már nem tud írni ide: „{0}”, így a másolatok ismét a Documents/openGym mappába kerülnek. Válaszd ki újra a mappát, hogy visszatérj hozzá.',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'Az openGym már nem tud írni a választott mappába, így a másolatok ismét a Documents/openGym mappába kerülnek. Válaszd ki újra a mappát, hogy visszatérj hozzá.',
+  "Inside openGym, on this device": "Az openGymen belül, ezen az eszközön",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "Minden befejezett edzés vagy rutinmódosítás után dátumozott másolatot ment az openGymen belülre, és a legújabb {0} darabot megtartja. Mentési mappával az iCloud Drive-ba vagy a Fájlok más helyére kerülnek, ahol meg is tudod nyitni őket.",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "Az openGym már nem tud írni ide: „{0}”, így a másolatok az openGymen belül maradnak ezen az eszközön. Válaszd ki újra a mappát, hogy visszatérj hozzá.",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "A legutóbbi másolat nem jutott el ide: „{0}”, így csak az openGymen belül van meg, ezen az eszközön. A következő mentés újra megpróbálja.",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Bökj meg, ha kihagyok egy tervezett edzést',
   'Nudge tone': 'Bökés hangneme',

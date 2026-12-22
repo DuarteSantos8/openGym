@@ -2166,6 +2166,10 @@ export default {
   'This folder can’t be used for backups.': '이 폴더는 백업에 사용할 수 없습니다.',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym이 더 이상 “{0}”에 쓸 수 없어서 사본을 다시 Documents/openGym에 저장합니다. 그 폴더로 돌아가려면 다시 선택하세요.',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym이 더 이상 선택한 폴더에 쓸 수 없어서 사본을 다시 Documents/openGym에 저장합니다. 그 폴더로 돌아가려면 다시 선택하세요.',
+  "Inside openGym, on this device": "이 기기의 openGym 안",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "운동을 마치거나 루틴을 수정할 때마다 날짜가 붙은 사본을 openGym 안에 저장하고 최신 {0}개를 보관합니다. 백업 폴더를 고르면 iCloud Drive나 파일 앱의 다른 위치에 저장되어 직접 열어 볼 수 있습니다.",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "openGym이 더 이상 “{0}”에 쓸 수 없어서 사본이 이 기기의 openGym 안에 남습니다. 그 폴더로 돌아가려면 다시 선택하세요.",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "마지막 사본이 “{0}”에 저장되지 못해 이 기기의 openGym 안에만 있습니다. 다음 백업 때 다시 시도합니다.",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': '계획된 운동을 건너뛰면 알려 주기',
   'Nudge tone': '알림 말투',

@@ -2170,6 +2170,10 @@ export default {
   'This folder can’t be used for backups.': 'Questa cartella non si può usare per i backup.',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym non può più scrivere in «{0}», quindi le copie tornano in Documents/openGym. Scegli di nuovo la cartella per tornarci.',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym non può più scrivere nella cartella scelta, quindi le copie tornano in Documents/openGym. Scegli di nuovo la cartella per tornarci.',
+  "Inside openGym, on this device": "Dentro openGym, su questo dispositivo",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "Salva una copia datata dentro openGym dopo ogni allenamento finito o routine modificata, e tiene le {0} più recenti. Con una cartella dei backup vanno su iCloud Drive o altrove in File, dove puoi aprirle.",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "openGym non può più scrivere in “{0}”, quindi le copie restano dentro openGym su questo dispositivo. Scegli di nuovo la cartella per tornarci.",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "L’ultima copia non è arrivata in “{0}”, quindi è solo dentro openGym su questo dispositivo. Il prossimo backup ci riprova.",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Avvisami quando salto un allenamento pianificato',
   'Nudge tone': 'Tono dell’avviso',

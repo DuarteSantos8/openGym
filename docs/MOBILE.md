@@ -156,6 +156,12 @@ Where the phone keeps things, in case you ever need them by hand:
   stops accepting copies (the permission revoked, the folder deleted), they go to
   `Documents/openGym` again and Settings says so until you choose the folder again or tap
   **Use default folder**.
+  On the iPhone the app's Documents are not shown in Files (the app's private files live there
+  too), so the same **Backup folder** row is how the copies get out: it takes any folder in Files,
+  in iCloud Drive, On My iPhone or another app (`BackupFolderPlugin.swift`, a security-scoped
+  bookmark). A folder that is deleted or no longer allowed counts as lost, as above. One that is
+  only out of reach (offline, no room, no answer within 30 seconds) stays chosen: that copy is
+  kept inside the app, Settings says so, and the next backup tries the folder again.
 
 ### Photos and videos of your own exercises
 

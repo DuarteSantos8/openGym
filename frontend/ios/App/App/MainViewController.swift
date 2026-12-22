@@ -48,6 +48,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(OidcBrowserPlugin())
         bridge?.registerPluginInstance(AnimationPacksPlugin())
         bridge?.registerPluginInstance(NudgeCheckPlugin())
+        bridge?.registerPluginInstance(BackupFolderPlugin())
         bridge?.registerPluginInstance(GymReminderPlugin())
         bridge?.registerPluginInstance(GymMapPickerPlugin())
         bridge?.registerPluginInstance(WatchBridgePlugin())

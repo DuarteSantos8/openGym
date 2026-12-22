@@ -2208,6 +2208,10 @@ export default {
   'This folder can’t be used for backups.': 'এই ফোল্ডারটি ব্যাকআপের জন্য ব্যবহার করা যাবে না।',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym আর “{0}”-এ লিখতে পারছে না, তাই কপিগুলো আবার Documents/openGym-এ যাচ্ছে। ফিরে যেতে ফোল্ডারটি আবার বেছে নিন।',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym আর বাছাই করা ফোল্ডারে লিখতে পারছে না, তাই কপিগুলো আবার Documents/openGym-এ যাচ্ছে। ফিরে যেতে ফোল্ডারটি আবার বেছে নিন।',
+  "Inside openGym, on this device": "openGym-এর ভেতরে, এই ডিভাইসে",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "ওয়ার্কআউট শেষ করার বা রুটিন এডিটের পরে openGym-এর ভেতরে তারিখসহ একটি কপি সেভ করে, এবং সবচেয়ে নতুন {0}টি রাখে। ব্যাকআপ ফোল্ডার বাছলে কপিগুলো iCloud Drive বা Files-এর অন্য কোথাও যায়, যেখানে আপনি সেগুলো খুলতে পারবেন।",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "openGym আর “{0}”-এ লিখতে পারছে না, তাই কপিগুলো এই ডিভাইসে openGym-এর ভেতরেই থাকছে। ফিরে যেতে ফোল্ডারটি আবার বেছে নিন।",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "শেষ কপিটি “{0}”-এ পৌঁছায়নি, তাই সেটি শুধু এই ডিভাইসে openGym-এর ভেতরে আছে। পরের ব্যাকআপে আবার চেষ্টা হবে।",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'প্ল্যান করা ওয়ার্কআউট বাদ দিলে আমাকে মনে করিয়ে দিন',
   'Nudge tone': 'মনে করানোর সুর',

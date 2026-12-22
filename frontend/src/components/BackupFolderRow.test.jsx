@@ -7,20 +7,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const m = vi.hoisted(() => ({ folder: {}, listeners: new Set(), picked: null, toast: vi.fn(), pickFails: false }))
+const m = vi.hoisted(() => ({ folder: {}, listeners: new Set(), picked: null, toast: vi.fn(), pickFails: false, platform: 'android' }))
 vi.mock('../lib/mobile.js', () => ({
   backupFolder: async () => m.folder,
   chooseBackupFolder: async () => { if (m.pickFails) throw new Error('nope'); if (!m.picked) return null; m.folder = m.picked; return m.folder },
   resetBackupFolder: async () => { m.folder = {}; return m.folder },
   onBackupFolderChange: fn => { m.listeners.add(fn); return () => m.listeners.delete(fn) },
 }))
+vi.mock('../lib/platform-now.js', () => ({ platformNow: () => m.platform }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: m.toast }) } }))
 
 const { default: BackupFolderRow } = await import('./BackupFolderRow.jsx')
 
 let host, root
 beforeEach(() => {
-  Object.assign(m, { folder: {}, picked: null, pickFails: false })
+  Object.assign(m, { folder: {}, picked: null, pickFails: false, platform: 'android' })
   m.listeners.clear(); m.toast.mockClear()
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
 })
@@ -85,5 +86,28 @@ describe('the Auto-backup subtitle', () => {
     expect(warn.textContent).toContain('SyncFolder')
     const css = (await import('node:fs')).readFileSync(process.cwd() + '/src/index.css', 'utf8')
     expect(css).toMatch(/\.lrow\.backup-lost \.lrow-t\{font-size:var\(--fs-footnote\)/)
+  })
+})
+
+// #1542. The app's own copies cannot be opened in Files there, so nothing sends people to look.
+describe('on an iPhone', () => {
+  beforeEach(() => { m.platform = 'ios' })
+  it('says the default is inside the app, and never names Documents/openGym', async () => {
+    const { autoBackupSubtitle } = await import('./BackupFolderRow.jsx')
+    expect(autoBackupSubtitle({}, 14)).toContain('inside openGym')
+    expect(autoBackupSubtitle({ uri: 'bookmark:x', label: 'Backups' }, 14)).toContain('“Backups”')
+    m.folder = { lost: true, lostLabel: 'Backups' }
+    await mount()
+    expect(rowWith('Backup folder').textContent).toContain('Inside openGym, on this device')
+    expect(host.querySelector('.backup-lost').textContent).toContain('no longer write to “Backups”')
+    expect(host.textContent).not.toContain('Documents/openGym')
+  })
+  it('a copy that did not get there is said, with the folder still chosen', async () => {
+    m.folder = { uri: 'bookmark:x', label: 'Backups', missed: true }
+    await mount()
+    expect(rowWith('Backup folder').textContent).toContain('Backups')
+    expect(host.querySelector('.backup-lost').textContent).toContain('The last copy didn’t make it to “Backups”')
+    await act(async () => { m.listeners.forEach(fn => fn({ uri: 'bookmark:x', label: 'Backups' })) })
+    expect(host.querySelector('.backup-lost')).toBeNull()
   })
 })

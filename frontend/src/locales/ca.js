@@ -1684,6 +1684,10 @@ export default {
   'This folder can’t be used for backups.': 'Aquesta carpeta no es pot fer servir per a les còpies de seguretat.',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym ja no pot escriure a «{0}», així que les còpies tornen a anar a Documents/openGym. Torna a triar la carpeta per canviar-ho.',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym ja no pot escriure a la carpeta triada, així que les còpies tornen a anar a Documents/openGym. Torna a triar la carpeta per canviar-ho.',
+  "Inside openGym, on this device": "Dins d'openGym, en aquest dispositiu",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "Desa una còpia amb la data dins d'openGym en acabar un entrenament o editar una rutina, i conserva les {0} més recents. Amb una carpeta de còpia de seguretat van a iCloud Drive o a un altre lloc de Fitxers, on les pots obrir.",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "openGym ja no pot escriure a «{0}», així que les còpies es queden dins d'openGym en aquest dispositiu. Torna a triar la carpeta per tornar-hi.",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "L'última còpia no ha arribat a «{0}», així que només és dins d'openGym en aquest dispositiu. La pròxima còpia ho torna a provar.",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'Avisa\'m si salto un entrenament planificat',
   'Nudge tone': 'To de l\'avís',

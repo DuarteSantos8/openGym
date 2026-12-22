@@ -2177,6 +2177,10 @@ export default {
   'This folder can’t be used for backups.': 'ใช้โฟลเดอร์นี้สำหรับสำรองข้อมูลไม่ได้',
   'openGym can no longer write to “{0}”, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym เขียนลงใน “{0}” ไม่ได้แล้ว สำเนาจึงกลับไปเก็บที่ Documents/openGym เลือกโฟลเดอร์อีกครั้งเพื่อกลับไปใช้',
   'openGym can no longer write to the chosen folder, so copies go to Documents/openGym again. Choose the folder again to switch back.': 'openGym เขียนลงในโฟลเดอร์ที่เลือกไม่ได้แล้ว สำเนาจึงกลับไปเก็บที่ Documents/openGym เลือกโฟลเดอร์อีกครั้งเพื่อกลับไปใช้',
+  "Inside openGym, on this device": "ภายใน openGym บนอุปกรณ์นี้",
+  "Saves a dated copy inside openGym after finishing a workout or editing a routine, and keeps the newest {0}. With a backup folder they go to iCloud Drive or another place in Files, where you can open them.": "บันทึกสำเนาพร้อมวันที่ไว้ภายใน openGym ทุกครั้งที่จบการออกกำลังกายหรือแก้รูทีน และเก็บไว้ {0} ชุดล่าสุด ถ้าเลือกโฟลเดอร์สำรองข้อมูล สำเนาจะไปอยู่ใน iCloud Drive หรือที่อื่นในแอปไฟล์ ซึ่งคุณเปิดดูได้",
+  "openGym can no longer write to “{0}”, so copies stay inside openGym on this device. Choose the folder again to switch back.": "openGym เขียนลงใน “{0}” ไม่ได้แล้ว สำเนาจึงอยู่ภายใน openGym บนอุปกรณ์นี้ เลือกโฟลเดอร์อีกครั้งเพื่อกลับไปใช้",
+  "The last copy didn’t make it to “{0}”, so it’s only inside openGym on this device. The next backup tries again.": "สำเนาล่าสุดไปไม่ถึง “{0}” จึงมีอยู่แค่ภายใน openGym บนอุปกรณ์นี้ การสำรองครั้งถัดไปจะลองอีกครั้ง",
   // --- missed-workout nudge (lib/nudge.js; the push copy is mirrored in api/nudge-copy.js) ---
   'Nudge me when I skip a planned workout': 'สะกิดฉันเมื่อข้ามการออกกำลังกายที่วางแผนไว้',
   'Nudge tone': 'น้ำเสียงการสะกิด',
