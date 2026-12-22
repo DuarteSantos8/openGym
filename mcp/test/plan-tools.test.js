@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'vitest'
-import { convertWeight } from '../../frontend/src/lib/units.js'
+import { convertBodyWeight, convertWeight } from '../../frontend/src/lib/units.js'
 import { _seedStateForTests } from '../src/state.js'
 import {
   assignWeekday, overrideDay, planView, readPlan, saveRoutineTool,
@@ -186,6 +186,21 @@ test('read_plan refuses a token for another profile', async () => {
   )
 })
 
+test('a scoped token cannot use the paired-session plan tools', async () => {
+  let called = 0
+  const env = { OPENGYM_URL: 'http://127.0.0.1:9', OPENGYM_TOKEN: 'ogt_' + 'a'.repeat(43) }
+  const fetchImpl = async () => { called++; throw new Error('scoped token must be refused before the api') }
+  await assert.rejects(
+    () => readPlan.handler({}, { env, fetchImpl }),
+    err => err.code === 'ESCOPE',
+  )
+  await assert.rejects(
+    () => saveRoutineTool.handler({ name: 'Lower', exercises: [{ exercise: '0032', sets: 3, reps: 5 }] }, { env, fetchImpl }),
+    err => err.code === 'ESCOPE',
+  )
+  assert.equal(called, 0)
+})
+
 test('save_routine keeps the first-read unit across a kg to lb retry', async () => {
   _resetPlanWindow()
   const start = { unit: 'kg', routines: [], customEx: [], week: {}, dayPlan: {} }
@@ -223,5 +238,5 @@ test('set_profile keeps the first-read target weight across a unit switch retry'
   })
   const saved = await setProfileTool.handler({ target_weight: 80 }, { env: ENV, fetchImpl: stub.fetchImpl })
   assert.deepEqual(saved.changed, ['target_weight'])
-  assert.equal(stub.puts.at(-1).state.targetW, Math.round(convertWeight(80, 'kg', 'lb') * 10) / 10)
+  assert.equal(stub.puts.at(-1).state.targetW, convertBodyWeight(80, 'kg', 'lb'))
 })

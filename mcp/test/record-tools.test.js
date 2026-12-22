@@ -9,7 +9,10 @@ import {
   deleteWorkoutTool, logMeasurement, profileView, removeWorkout, saveProgrammeRecord,
   setDayNote, stampRemovedWorkout,
 } from '../src/record-tools.js'
-import { convertWeight } from '../../frontend/src/lib/units.js'
+import { convertBodyWeight, convertWeight } from '../../frontend/src/lib/units.js'
+import { _seedStateForTests } from '../src/state.js'
+import { correctWorkoutTool } from '../src/record-tools.js'
+import { _resetPlanWindow } from '../src/plan-tools.js'
 
 const NOW = Date.parse('2026-11-08T12:00:00')
 
@@ -136,6 +139,38 @@ test('correcting a workout keeps progression exclusion and routine ownership', (
   assert.equal(S.workouts[0].entries[1].noProg, true)
   assert.equal(S.workouts[0].entries[0].rid, 'push')
   assert.equal(S.workouts[0].entries[1].rid, 'pull')
+  const reordered = correctWorkout(S, {
+    workout_id: id,
+    exercises: [
+      { exercise: '0025', sets: [{ reps: 8, weight: 42 }] },
+      { exercise: '0032', sets: [{ reps: 3, weight: 110 }] },
+    ],
+  }, NOW)
+  assert.equal(reordered.saved, true)
+  assert.equal(S.workouts[0].entries[0].id, '0025')
+  assert.equal(S.workouts[0].entries[0].rid, 'pull')
+  assert.equal(S.workouts[0].entries[1].rid, 'push')
+})
+
+test('correct_workout refuses a repeated exercise whose copies disagree on routine or progression', () => {
+  const { S, id } = logged()
+  S.workouts[0].entries[0].rid = 'push'
+  S.workouts[0].entries.push({
+    id: '0032', rid: 'pull',
+    sets: [{ r: 5, w: 80, done: true }],
+    target: { id: '0032' },
+  })
+  const out = correctWorkout(S, {
+    workout_id: id,
+    exercises: [
+      { exercise: '0032', sets: [{ reps: 5, weight: 100 }] },
+      { exercise: '0032', sets: [{ reps: 5, weight: 80 }] },
+    ],
+  }, NOW)
+  assert.equal(out.saved, false)
+  assert.match(out.problems[0].problem, /more than once/)
+  assert.equal(S.workouts[0].entries[0].sets[0].r, 5)
+  assert.equal(S.active, undefined)
 })
 
 test('correcting a custom one-arm lift logged each counts one bell', () => {
@@ -188,7 +223,64 @@ test('correct_workout keeps the first-read unit when the caller omitted one', ()
 })
 
 test('applyProfile converts a first-read kg goal after the profile switched to lb', () => {
-  const S = { unit: 'lb', targetW: convertWeight(75, 'kg', 'lb'), workouts: [], routines: [], bodyweight: [] }
+  const S = { unit: 'lb', targetW: convertBodyWeight(75, 'kg', 'lb'), workouts: [], routines: [], bodyweight: [] }
   const out = applyProfile(S, { target_weight: 80 }, NOW, 'kg')
-  assert.equal(out.target_weight, Math.round(convertWeight(80, 'kg', 'lb') * 10) / 10)
+  assert.equal(out.target_weight, convertBodyWeight(80, 'kg', 'lb'))
+  assert.equal(out.target_weight, 176.4)
+})
+
+test('applyProfile converts a weekly weight-rate goal on a unit-change retry and leaves a percent goal', () => {
+  const S = { unit: 'lb', workouts: [], routines: [], bodyweight: [] }
+  const weight = applyProfile(S, { rate_goal: { dir: 'lose', by: 'w', lo: 0.25, hi: 0.5 } }, NOW, 'kg')
+  assert.deepEqual(weight.changed, ['rate_goal'])
+  assert.equal(S.rateGoal.lo, 0.55)
+  assert.equal(S.rateGoal.hi, 1.1)
+  const pct = applyProfile({ unit: 'lb' }, { rate_goal: { dir: 'lose', by: '%', lo: 0.25, hi: 0.5 } }, NOW, 'kg')
+  assert.equal(pct.changed[0], 'rate_goal')
+})
+
+test('correct_workout keeps first-read dumbbell meanings across a conflict retry', async () => {
+  _resetPlanWindow()
+  const start = {
+    unit: 'kg', workouts: [], routines: [], customEx: [],
+    dbLoad: { '0289': { mode: 'each', _ts: 1 } },
+  }
+  const built = buildLoggedWorkout(start, {
+    date: '2026-11-01', start: '18:00', durationMin: 20,
+    exercises: [{ exercise: '0289', sets: [{ reps: 10, weight: 20 }] }],
+  }, { now: NOW })
+  appendLoggedWorkout(start, built, { now: NOW })
+  _seedStateForTests(start)
+  let switched = false
+  let doc = structuredClone(start)
+  let rev = 7
+  const puts = []
+  const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
+  const fetchImpl = async (url, init = {}) => {
+    const path = new URL(url).pathname
+    if (path.endsWith('/api/me')) return json(200, { user: { id: 'test-uid' } })
+    if (path.endsWith('/api/data') && (!init.method || init.method === 'GET')) return json(200, { state: doc, rev })
+    if (path.endsWith('/api/data') && init.method === 'PUT') {
+      const body = JSON.parse(init.body)
+      puts.push(body)
+      if (!switched) {
+        switched = true
+        doc = { ...doc, dbLoad: { '0289': { mode: 'total', _ts: 2 } } }
+        rev++
+        return json(409, { error: 'conflict', rev, state: doc })
+      }
+      doc = body.state
+      rev++
+      return json(200, { ok: true, rev })
+    }
+    return json(404, { error: 'not found' })
+  }
+  const saved = await correctWorkoutTool.handler({
+    workout_id: built.workout.id,
+    exercises: [{ exercise: '0289', sets: [{ reps: 10, weight: 20 }] }],
+  }, { env: { OPENGYM_URL: 'http://127.0.0.1:9', OPENGYM_TOKEN: 'tok.secret-value' }, fetchImpl })
+  assert.equal(saved.saved, true)
+  assert.equal(puts.length, 2)
+  assert.equal(puts[1].state.workouts[0].entries[0].target.dbLoad, 'each')
+  assert.equal(puts[1].state.workouts[0].vol, puts[0].state.workouts[0].vol)
 })

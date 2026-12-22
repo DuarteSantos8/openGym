@@ -3,7 +3,7 @@
    sync cannot drop the change. Reads of the plan use GET /api/data, so this works from
    a machine that does not have the data directory. */
 import { z } from 'zod'
-import { apiConfig, apiFetch, profilePaths } from './api-client.js'
+import { apiConfig, apiFetch, isScoped, profilePaths } from './api-client.js'
 import { invalidate, localUid } from './state.js'
 import { isoDate } from './tools.js'
 import { resolveExercise } from '../../frontend/src/lib/log-workout.ts'
@@ -38,8 +38,11 @@ export function requireCalendarDate(date, label = 'date') {
   return date
 }
 
-/** The pairing token must name the same profile local reads use, when a local profile is set. */
+/** The pairing token must name the same profile local reads use, when a local profile is set.
+ *  A scoped token is never enough: folder-mode stdio lists every tool, and a failed startup
+ *  identity check does too, so the tools themselves refuse `ogt_…`. */
 export async function assertPairedProfile(cfg, opts = {}) {
+  if (isScoped(cfg.token)) throw fail('ESCOPE', 'these tools need a paired session, not a scoped API token')
   const me = await apiFetch(cfg, profilePaths(cfg).me, opts)
   const id = me.body?.user?.id
   if (typeof id !== 'string' || !id) throw fail('EAPI', 'the openGym server did not say which profile the token belongs to; nothing was saved')

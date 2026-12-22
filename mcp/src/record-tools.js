@@ -11,7 +11,7 @@ import { deleteEditedWorkout, editCompletedSession, saveWorkoutEdit } from '../.
 import { canNoteDay, readDayNote, withDayNote, DAY_NOTE_TAGS } from '../../frontend/src/lib/day-notes.js'
 import { MEASUREMENT_KEYS, normalizeMeasurementEntry } from '../../frontend/src/lib/measurements.js'
 import { cleanWeek, deleteProgramme, endProgramme, newProgramme, pauseProgramme, programmeById, programmesOf, programmeStatus, repeatProgramme, resizeWeeks, resumeProgramme, saveProgramme, startProgramme } from '../../frontend/src/lib/programmes.js'
-import { convertStateUnit, convertWeight } from '../../frontend/src/lib/units.js'
+import { convertBodyWeight, convertStateUnit } from '../../frontend/src/lib/units.js'
 import { MONDAY, SUNDAY, todayISO } from '../../frontend/src/lib/format.ts'
 import { stampChange } from '../../frontend/src/lib/sync-merge.ts'
 
@@ -68,40 +68,58 @@ function described(existing, params) {
   return input
 }
 
+const occurrenceMeta = e => `${e?.rid || ''}|${e?.noProg === true ? '1' : '0'}`
+
 function keepOccurrenceMeta(existing, entries) {
   const prev = Array.isArray(existing?.entries) ? existing.entries : []
   const whole = existing?.excludeFromProgression === true
-  return (entries || []).map((entry, i) => {
-    const next = { ...entry }
-    const old = prev[i]
-    if (old && old.id === entry.id) {
-      if (old.rid) next.rid = old.rid
-      if (old.noProg === true) next.noProg = true
+  const byId = new Map()
+  for (const e of prev) {
+    if (!e?.id) continue
+    if (!byId.has(e.id)) byId.set(e.id, [])
+    byId.get(e.id).push(e)
+  }
+  const problems = []
+  const next = (entries || []).map(entry => {
+    const out = { ...entry }
+    const olds = byId.get(entry.id) || []
+    if (olds.length === 1 || (olds.length > 1 && new Set(olds.map(occurrenceMeta)).size === 1)) {
+      if (olds[0].rid) out.rid = olds[0].rid
+      if (olds[0].noProg === true) out.noProg = true
+    } else if (olds.length > 1) {
+      problems.push({
+        exercise: entry.id,
+        problem: 'this exercise appears more than once with different routine or progression flags; correct it in the app',
+      })
     }
-    if (whole) next.noProg = true
-    return next
+    if (whole) out.noProg = true
+    return out
   })
+  return { entries: next, problems }
 }
 
-export function correctWorkout(S, params, now = Date.now(), firstUnit) {
+export function correctWorkout(S, params, now = Date.now(), firstUnit, meanings) {
   const existing = (S.workouts || []).find(w => w && w.id === params.workout_id)
   if (!existing) throw fail('ENOENT', `no workout with id ${JSON.stringify(params.workout_id)}`)
   const unit = params.unit || firstUnit
-  const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, described(existing, params), { now, unit }))
+  const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, described(existing, params), { now, unit, meanings }))
   if (built.problems) return { saved: false, problems: built.problems }
+  const kept = keepOccurrenceMeta(existing, built.workout.entries)
+  if (kept.problems.length) return { saved: false, problems: kept.problems }
+  const capturedMeanings = meanings || Object.fromEntries(built.workout.entries.map(e => [e.id, e.target?.dbLoad || 'as']))
   try { editCompletedSession(S, params.workout_id) }
   catch (e) { throw fail(e.message === 'Finish the current workout first.' ? 'EACTIVE' : 'ENOENT', e.message) }
   S.customEx = Array.isArray(S.customEx) ? S.customEx : []
   for (const c of built.customEx || []) if (!S.customEx.some(x => x.id === c.id)) S.customEx.push(c)
   const active = S.active
-  active.entries = keepOccurrenceMeta(existing, built.workout.entries)
+  active.entries = kept.entries
   if (existing.excludeFromProgression === true) active.noProg = true
   if (params.name) active.name = params.name
   if (params.note != null) active.note = params.note
   let saved
   try { saved = withCustomsIndexed(S, () => saveWorkoutEdit(S, now)) }
   catch (e) { S.active = null; throw fail('EINVAL', e.message) }
-  return { saved: true, workout_id: saved.id, date: saved.d, name: saved.name }
+  return { saved: true, workout_id: saved.id, date: saved.d, name: saved.name, capturedMeanings }
 }
 
 export function removeWorkout(S, id) {
@@ -213,12 +231,23 @@ export function applyProfile(S, input, now = Date.now(), firstUnit) {
   else if (input.target_weight != null) {
     const current = S.unit === 'lb' ? 'lb' : 'kg'
     const said = input.unit || firstUnit || current
-    S.targetW = round1(convertWeight(input.target_weight, said, current))
+    S.targetW = said === current ? round1(input.target_weight) : convertBodyWeight(input.target_weight, said, current)
     changed.push('target_weight')
   }
   if (input.rest_sec != null) { S.restSec = input.rest_sec; changed.push('rest_sec') }
   if (input.week_start) { S.weekStart = input.week_start === 'sunday' ? SUNDAY : MONDAY; changed.push('week_start') }
-  if (input.rate_goal) { S.rateGoal = input.rate_goal; changed.push('rate_goal') }
+  if (input.rate_goal) {
+    const current = S.unit === 'lb' ? 'lb' : 'kg'
+    const said = input.unit || firstUnit || current
+    const goal = { ...input.rate_goal }
+    if (goal.by === 'w' && said !== current) {
+      const hundredth = v => Math.round((current === 'lb' ? Number(v) * 2.2046226218 : Number(v) / 2.2046226218) * 100) / 100
+      goal.lo = hundredth(goal.lo)
+      goal.hi = hundredth(goal.hi)
+    }
+    S.rateGoal = goal
+    changed.push('rate_goal')
+  }
   if (!changed.length) throw fail('EINVAL', 'nothing to change')
   return { changed, unit: S.unit === 'lb' ? 'lb' : 'kg', target_weight: S.targetW ?? null, rest_sec: S.restSec ?? null, week_start: S.weekStart === SUNDAY ? 'sunday' : 'monday' }
 }
@@ -339,7 +368,16 @@ export const correctWorkoutTool = {
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speeds and distances are given in; defaults to the profile\'s.'),
     exercises: z.array(exerciseSchema).min(1).max(LOG_LIMITS.maxExercises),
   },
-  handler: write((S, p, unit) => correctWorkout(S, p, Date.now(), unit)),
+  handler: (params, ctx = {}) => {
+    let meanings = null
+    return commit(ctx.env || process.env, (S, unit) => {
+      const out = correctWorkout(S, params, Date.now(), unit, meanings)
+      if (out?.capturedMeanings) meanings = out.capturedMeanings
+      if (!out || !('capturedMeanings' in out)) return out
+      const { capturedMeanings, ...rest } = out
+      return rest
+    }, ctx.fetchImpl)
+  },
 }
 
 export const deleteWorkoutTool = {
