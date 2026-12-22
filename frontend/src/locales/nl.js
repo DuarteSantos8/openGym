@@ -2758,7 +2758,7 @@ export default {
   "Hours": "Openingstijden",
   "h": "h",
   "This device has 1 workout that is not in this backup. Replacing deletes it.": "Dit apparaat bevat 1 trainingsprogramma dat niet in deze back-up staat. Als je het vervangt, wordt het verwijderd.",
-  "This device has {0} workouts that are not in this backup. Replacing deletes them.": "Dit apparaat bevat {0} trainingen die niet in deze back-up staan. Als je \"Opnieuw vervangen\" kiest bij het importeren, worden ze verwijderd.",
+  "This device has {0} workouts that are not in this backup. Replacing deletes them.": "Dit apparaat bevat {0} trainingen die niet in deze back-up staan. Als je \"Toch vervangen\" kiest bij het importeren, worden ze verwijderd.",
   "Page {0} of {1}": "Pagina {0} van {1}",
   "Training plan": "Trainingsschema",
   "New best": "Nieuw record",
