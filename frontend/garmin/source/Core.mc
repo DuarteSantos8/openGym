@@ -1191,10 +1191,39 @@ module Core {
         if (!inArr(s["sk"], k)) { s["sk"].add(k); }
     }
 
+    //! Where a superset (positions lo to hi) goes after a warm-up of `pos`: the next warm-up, its own
+    //! first, then a partner's; then the first exercise with no work set done yet, else `pos`
+    //! itself, else the next one open; -1 when nothing is.
+    function afterWarm(s, pos, lo, hi) {
+        var n = hi - lo + 1;
+        for (var i = 0; i < n; i += 1) {
+            var p = lo + (pos - lo + i) % n;
+            var at = setIndex(s, p);
+            if (at != null && isTrue(dictOf(arrOf(entryAt(s, p)["sets"])[at])["warmup"])) { return p; }
+        }
+        for (var q = lo; q <= hi; q += 1) {
+            if (setIndex(s, q) == null) { continue; }
+            var rows = arrOf(entryAt(s, q)["sets"]);
+            var begun = false;
+            for (var j = 0; j < rows.size(); j += 1) {
+                var row = dictOf(rows[j]);
+                if (row != null && isTrue(row["done"]) && !isTrue(row["warmup"])) { begun = true; }
+            }
+            if (!begun) { return q; }
+        }
+        for (var i2 = 0; i2 < n; i2 += 1) {
+            var o = lo + (pos - lo + i2) % n;
+            if (setIndex(s, o) != null) { return o; }
+        }
+        return -1;
+    }
+
     //! Where to go after set `si` of the exercise at `pos`, and whether a rest comes first, as
     //! [pos, rest]:
     //!   per-side set with a side to go   the same exercise, no rest
     //!   superset                          the next exercise of the group in turn; rest after a round
+    //!   a superset's warm-up              up its own ramp, then a partner's, then into the rounds
+    //!                                     (#2051, supersetFlow.js), a rest after each
     //!   otherwise                         this exercise while it has sets, then the next that has;
     //!                                     after the last, the end page (pos = count)
     function next(s, pos, si) {
@@ -1211,6 +1240,10 @@ module Core {
             while (lo > 0 && same(dictOf(es[lo - 1])["group"], g)) { lo -= 1; }
             while (hi + 1 < count && same(dictOf(es[hi + 1])["group"], g)) { hi += 1; }
             if (hi > lo) {
+                if (si >= 0 && si < sets.size() && isTrue(dictOf(sets[si])["warmup"])) {
+                    var wm = afterWarm(s, pos, lo, hi);
+                    if (wm >= 0) { return [wm, true]; }
+                }
                 // the members after this one first, then from the top of the group (a new round)
                 for (var k = pos + 1; k <= hi; k += 1) {
                     if (setIndex(s, k) != null) { return [k, false]; }

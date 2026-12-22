@@ -202,10 +202,26 @@ export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null
   return null
 }
 
+// Where a superset goes after a warm-up of member `fromIdx`: on up its own ramp, then a partner's,
+// then the first member that has not done a work set yet (the round's opener, or the one whose ramp
+// held the round up), else the member itself, else whoever has work left.
+function afterWarmup(entries, unit, fromIdx, wrapped) {
+  const nextRow = idx => entries[idx]?.sets?.find(set => !set.done)
+  const onRamp = idx => { const next = nextRow(idx); return !!next && isWarmupRow(next) }
+  if (onRamp(fromIdx)) return fromIdx
+  const fresh = idx => !!nextRow(idx) && !entries[idx].sets.some(set => set.done && !isWarmupRow(set))
+  return wrapped.find(onRamp) ?? unit.find(fresh) ?? (nextRow(fromIdx) ? fromIdx : wrapped.find(idx => nextRow(idx)) ?? null)
+}
+
 // Decide where a newly completed superset set goes next. Spent members are skipped, including
 // across the wrap. A round ends when no later member in display order has work left; this makes
 // the last *active* member the boundary rather than blindly using the group's last array index.
-export function supersetFlowStep(entries, unit, fromIdx) {
+//
+// Warm-ups are not part of a round (#2051). Given the ticked row (`fromSet`), a warm-up leads to the
+// next warm-up of its own exercise, then to a partner's, then into the rounds, and rests after each
+// (`warmup: true`, the rest warmupRestSecFor says): it used to alternate with the partner's sets and
+// get no rest at all. The watches follow the same steps (SessionCore.swift and SessionCore.kt next).
+export function supersetFlowStep(entries, unit, fromIdx, fromSet = null) {
   if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length <= 1) return null
   const pos = unit.indexOf(fromIdx)
   if (pos < 0) return null
@@ -214,6 +230,8 @@ export function supersetFlowStep(entries, unit, fromIdx) {
   if (unitDone) return { unitDone: true, roundDone: false, nextIdx: null }
 
   const wrapped = [...unit.slice(pos + 1), ...unit.slice(0, pos + 1)]
+  const row = fromSet == null ? null : entries[fromIdx]?.sets?.[fromSet]
+  if (row && isWarmupRow(row)) return { unitDone: false, roundDone: false, warmup: true, nextIdx: afterWarmup(entries, unit, fromIdx, wrapped) }
   const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null
   const roundDone = !unit.slice(pos + 1).some(idx => hasWork(entries, idx))
   return { unitDone: false, roundDone, nextIdx }
@@ -233,11 +251,12 @@ export function supersetGapFor(entries, unit) {
 /**
  * The rest a newly ticked set of member `fromIdx` earns on its way to the next member of the same
  * round (#1656), or 0: no gap set, the round is over (its rest is the round's, restSecFor) or the
- * whole group is done (the rest into the next exercise, transitionRestFor).
+ * whole group is done (the rest into the next exercise, transitionRestFor). A warm-up (`fromSet`)
+ * has its own rest instead.
  */
-export function supersetGapRest(entries, unit, fromIdx) {
-  const step = supersetFlowStep(entries, unit, fromIdx)
-  if (!step || step.unitDone || step.roundDone || step.nextIdx == null) return 0
+export function supersetGapRest(entries, unit, fromIdx, fromSet = null) {
+  const step = supersetFlowStep(entries, unit, fromIdx, fromSet)
+  if (!step || step.unitDone || step.warmup || step.roundDone || step.nextIdx == null) return 0
   return supersetGapFor(entries, unit)
 }
 
@@ -248,7 +267,7 @@ export function supersetGapRest(entries, unit, fromIdx) {
  * (`isTimed(idx)`) and finished, and that unit is still the one on screen; then the next unit with
  * work left (nextUnfinishedUnit), its first exercise. null for anything else: weighted work still
  * waits for Next, as before, unless the profile asked for it to move on too (#1017, Settings →
- * Workout → "Next exercise when the rest ends", on by default): the caller then passes an `isTimed` that says yes
+ * Workout → "Next exercise comes up", on by default): the caller then passes an `isTimed` that says yes
  * to every exercise. A superset still only moves on once its whole round is done.
  */
 export function advanceAfterTimedRest(entries, units, forIdx, cur, isTimed) {

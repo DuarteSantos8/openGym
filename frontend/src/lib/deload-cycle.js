@@ -28,7 +28,7 @@
 // With form data: a low fortnight plus numbers that did not climb suggests a deload. Without it,
 // falling numbers alone do. Never more often than once in MIN_GAP weeks, and only as a question.
 import { weekKey, weekStartOf, todayISO } from './format.ts'
-import { estimate1RM, oneRmRepsOf } from './onerm.ts'
+import { oneRmRepsOf, REP_CAP, FORMULAS } from './onerm.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
 
@@ -173,19 +173,40 @@ export const deloadSets = sets => Math.max(1, Math.round((Math.max(1, Number(set
 
 /* ---------- the automatic trigger ---------- */
 
-const e1rmOf = (entry) => {
-  if (isAssisted(entry?.id) || entry?.target?.assisted === true) return 0
-  let best = 0
+// The best set of an entry as `{ est, w, high }`, twice over: `all` over every set, `low` over the
+// sets of REP_CAP reps or fewer. Epley without the cap estimate1RM has: above 12 reps the number is
+// no max worth showing, but it still says that 60 × 13 beats 60 × 12. With the cap the 13-rep set
+// was dropped, a back-off set stood in for it, and one rep more read as a drop (#2064).
+const best = (a, b) => (!a || (b && b.est > a.est) ? b : a)
+const bestSetsOf = (entry) => {
+  if (isAssisted(entry?.id) || entry?.target?.assisted === true) return null
+  let all = null, low = null
   for (const s of entry?.sets || []) {
     if (!s || isWarmupRow(s)) continue
     const rows = isSideSet(s) ? [s.sides.L, s.sides.R] : [s]
     for (const r of rows) {
       if (!r || r.done !== true || !(r.w > 0) || !(r.r > 0)) continue
-      const est = estimate1RM(r.w, oneRmRepsOf(r)) || 0
-      if (est > best) best = est
+      const reps = Number(oneRmRepsOf(r))
+      if (!(reps >= 1)) continue
+      const set = { est: reps === 1 ? Number(r.w) : FORMULAS.epley(Number(r.w), reps), w: Number(r.w), high: reps > REP_CAP }
+      all = best(all, set)
+      if (!set.high) low = best(low, set)
     }
   }
-  return best
+  return all && { all, low }
+}
+
+// How far one exercise moved between two windows, as a share, or null when they cannot be held
+// against each other. A long set against a short one at another weight says little (30 reps at
+// 40 kg is no 80 kg max), so then the sets of 12 or fewer decide, where both windows have some.
+function changeOf (then, now) {
+  const share = (a, b) => (b.est - a.est) / a.est
+  const all = share(then.all, now.all)
+  if (then.all.high === now.all.high || Math.abs(then.all.w - now.all.w) < 1e-9) return all
+  if (!then.low || !now.low) return null
+  const low = share(then.low, now.low)
+  // The short sets fell while the best set of all did not: no drop.
+  return low < 0 && all >= 0 ? 0 : low
 }
 
 /**
@@ -204,16 +225,19 @@ export function performanceTrend (S, today = todayISO()) {
     const into = age < 14 ? recent : before
     for (const e of w.entries || []) {
       if (!e?.id || e.noProg === true) continue
-      const v = e1rmOf(e)
-      if (v > (into.get(e.id) || 0)) into.set(e.id, v)
+      const v = bestSetsOf(e)
+      if (!v) continue
+      const got = into.get(e.id)
+      into.set(e.id, got ? { all: best(got.all, v.all), low: best(got.low, v.low) } : v)
     }
   }
   let down = 0, up = 0, compared = 0
   for (const [id, now] of recent) {
     const then = before.get(id)
     if (!then) continue
+    const d = changeOf(then, now)
+    if (d == null) continue
     compared++
-    const d = (now - then) / then
     if (d <= -0.02) down++
     else if (d >= 0.02) up++
   }

@@ -83,7 +83,7 @@ import { setTagOf, setTagName } from './lib/set-tags.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
-import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
+import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, bellsIn, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
 import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
@@ -833,12 +833,14 @@ function BarWeightEditor({ ex, cfg, extra }) {
 function DbLoadPicker({ ex, cfg, value, onChange }) {
   const one = isOneArm({ ...(cfg || {}), id: ex.id })
   const goblet = isGoblet({ id: ex.id })
+  // One bell without being one-arm (a pullover, a hip thrust, #2097): "each" and "both" say the same.
+  const single = bellsIn({ ...(cfg || {}), id: ex.id }) === 1
   return <>
     <Segmented className="seg-inline" value={value} onChange={onChange}
       options={[{ value: 'as', label: t('As entered') }, { value: 'each', label: t('Each') }, { value: 'total', label: t('Both') }]} />
     <div className="small dim" style={{ margin: '8px 0 18px' }}>
-      {value === 'each' ? (goblet ? t('The weight of the one bell, held in both hands, so it counts once.') : one ? t('The weight of the one you hold. One arm, so it counts once.') : t('The weight of one, so 20 means 20 in each hand. Volume counts both.'))
-        : value === 'total' ? (goblet ? t('One bell, so the weight is the same either way: 40 means one 40.') : t('Both together, so 40 means two 20s.'))
+      {value === 'each' ? (goblet ? t('The weight of the one bell, held in both hands, so it counts once.') : one ? t('The weight of the one you hold. One arm, so it counts once.') : single ? t('One bell, so the weight is the same either way: 40 means one 40.') : t('The weight of one, so 20 means 20 in each hand. Volume counts both.'))
+        : value === 'total' ? (single ? t('One bell, so the weight is the same either way: 40 means one 40.') : t('Both together, so 40 means two 20s.'))
           : t('Counted as you type it, the way it always was.')}
     </div>
   </>
@@ -1319,8 +1321,9 @@ function ExerciseDetail({ ex, close }) {
     <StrengthLevelBlock exId={ex.id} />
     {/* No one-rep max on an assistance machine: the load is the help you were given, so the
         calculator would answer "your 1RM is 23 kg" about a number that gets smaller as you get
-        stronger (issue #232). Cardio has none for the same kind of reason. */}
-    {!isCardio(ex) && !isAssisted(ex) && <OneRM ex={ex} />}
+        stronger (issue #232). Only an exercise that starts out as weight × reps has one: a plank, a
+        carry or cardio has no reps to estimate from. */}
+    {modeOf(defaultConfig(ex.id)) === 'reps' && !isAssisted(ex) && <OneRM ex={ex} />}
     {instrFor(ex).length > 0 &&<><h4 className="sec">{t('How to')}{getLang() !== 'en' && !instrTranslated(ex) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
     {/* A YouTube search for the exercise, opened after the tap and only then (lib/youtube.js). A
         video link of the exercise's own stays first, in the media above. */}
@@ -2169,6 +2172,8 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const live = useStore(st => st.S)
   // The accumulation / intensification numbers sit behind "More".
   const [moreTm, setMoreTm] = useState(false)
+  // "Reps from" as it stood under the range rule just left, for coming back to it.
+  const leftFrom = useRef(null)
   // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
   // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
   // with, so it is not offered there.
@@ -2227,9 +2232,14 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     const picked = policyFor({ ...next, id: ex.id }, routine, mode, fallback)
     // Triple progression opens with room for two more sets, the usual 3 to 5.
     if (picked === 'triple' && !(next.setsMax > 0)) next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets) || 1) + 2)
-    return climbsRange(picked)
-      ? { ...next, ...normalizeRepRange(next.reps, next.repsMin, stride) }
-      : next
+    if (climbsRange(picked)) return { ...next, ...normalizeRepRange(next.reps, next.repsMin ?? leftFrom.current, stride) }
+    // A rule without a range takes the range's floor out, as saving always did, except Off: with
+    // nothing to climb the range is just what you aim for, and it stays (#2125).
+    if (climbsRange(policyFor({ ...x, id: ex.id }, routine, mode, fallback)) && picked !== 'off') {
+      leftFrom.current = next.repsMin ?? null
+      delete next.repsMin
+    }
+    return next
   })
   return <>
     <h4 className="sec">{t('Progression')}</h4>
@@ -2541,6 +2551,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const activePolicy = progressionPolicy
   // Both climb a range: the flat Reps stepper gives way to "Reps from" / "Reps up to".
   const ranged = mode === 'reps' && climbsRange(activePolicy)
+  // Without such a rule a range is optional (#2125): offered with progression off, and shown under
+  // any rule once the slot has one (from a rule changed on the routine, an import), so it is never
+  // there unseen, and it can be taken out.
+  const looseRange = mode === 'reps' && !ranged && !ruleless && c.repsMin != null
   const triple = mode === 'reps' && activePolicy === 'triple'
   // 5/3/1 takes its sets and reps from the week of the cycle once it has a training max to run on
   // (the plan's, or 90 % of the best e1RM), so the Sets and Reps steppers would edit nothing and
@@ -2687,6 +2701,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const pyramidWeight = list.length && !bw ? normalizePyramidWeight(c.pyramidWeight, list.length) : []
       if (pyramidWeight.length) out.pyramidWeight = pyramidWeight
       if (ranged) out.repsMin = range.repsMin
+      // The optional range: only a floor under the reps is one, and the reps stay as typed.
+      else if (looseRange && !list.length) {
+        const low = Math.ceil((Math.round(Number(c.repsMin)) || 0) / stride) * stride
+        if (low > 0 && low < reps) out.repsMin = low
+      }
       // Triple progression's set ceiling, written only when it is above the starting sets: at the
       // same number it would add nothing, and the plan keeps the shape it had.
       if (triple && !list.length && setsMaxOf(c) > sets) out.setsMax = setsMaxOf(c)
@@ -2771,12 +2790,21 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
             "Sets" has nothing left to mean and only invites a mismatch. */}
         {!restPauseWhole(c.intensifier) && !pyramid && !cycleSets &&
           <Stepper label={triple ? t('Sets from') : t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />}
-        {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
+        {looseRange && !pyramid && !cycleSets && <Stepper label={t('Reps from')} value={c.repsMin} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, repsMin: v }))} />}
+        {!ranged && !pyramid && !cycleSets && <Stepper label={looseRange ? t('Reps up to') : t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
         {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
+    {!pyramid && !cycleSets && !ruleless && (looseRange || (mode === 'reps' && activePolicy === 'off')) && <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: -10, marginBottom: 18 }} data-rep-range>
+      <button type="button" className="chip" onClick={() => setC(x => {
+        if (x.repsMin != null) { const { repsMin: _low, ...rest } = x; return rest }
+        const step = perSide ? 2 : 1
+        return { ...x, repsMin: Math.max(step, (Math.round(x.reps) || 10) - 2 * step) }
+      })}>{looseRange ? t('Remove the rep range') : t('Add a rep range')}</button>
+      {looseRange && activePolicy !== 'off' && <span className="small dim">{t('Progression goes by the top number.')}</span>}
+    </div>}
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
     {/* Pyramid sets: a row per set, each with its own reps or Max, rest and weight. A set left
         at 0 weight starts from that same set last time (buildSets). */}
@@ -4698,7 +4726,19 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
 // Elsewhere isoRun and ltrRun hand the text back as it is.
 // A rest-pause set reads as its bursts, "60 kg × 8+4+2+1+1", and a drop set with its drops,
 // "100 kg × 8 ↘ 80×6", the way the set labels write them (finish-compare.js `rt` and `drops`).
+// Per-side sets say what one side did (#2065): "20 kg × 10, 10 · per side" while both sides were the
+// same, else each side by itself, "L 20 kg × 10, 10  ·  R 20 kg × 9, 8", as per-side holds do.
 export function setsLine(sets, unit) {
+  const sided = sets.filter(s => s.sides)
+  if (sided.length) {
+    const even = sided.every(({ sides: { L, R } }) => L.done && R.done && JSON.stringify(L) === JSON.stringify(R))
+    const plain = sets.filter(s => !s.sides)
+    return [
+      ...(plain.length ? [setsLine(plain, unit)] : []),
+      ...(even ? [isoRun(setsLine(sided.map(s => s.sides.L), unit) + ' · ' + t('per side'))]
+        : ['L', 'R'].map(k => [k, sided.map(s => s.sides[k]).filter(x => x.done)]).filter(g => g[1].length).map(([k, list]) => isoRun(t(k) + ' ' + setsLine(list, unit)))),
+    ].join('  ·  ')
+  }
   const ws = new Set(sets.map(s => s.w))
   const tail = s => (s.drops?.length ? s.drops.map(d => ' ↘ ' + (d.w > 0 ? fmtNum(d.w) + '×' : '') + d.r).join('') : '')
     + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
@@ -4721,6 +4761,19 @@ export function holdsLine(sets, unit) {
   const groups = [['', sets.filter(s => !s.side)], ['L', sets.filter(s => s.side === 'L')], ['R', sets.filter(s => s.side === 'R')]].filter(g => g[1].length)
   return groups.map(([k, list]) => isoRun((k ? t(k) + ' ' : '') + one(list))).join('  ·  ')
 }
+// What the next session opens at: "62.5 kg × 5", "3 × 8" when a set is added, "60 kg × 5 · 2 sets" in a
+// deload week, "20 kg × 10 · per side", or both sides where they differ. `shown` turns a stored
+// weight into the exercise's own unit.
+export function nextLine(next, unit, shown = w => w) {
+  const { L, R } = next.sides || {}
+  const uneven = !!L && (L.r !== R.r || (next.w != null && L.w !== R.w))
+  const inline = next.showSets && next.w == null && !uneven
+  const one = (w, r) => (w != null ? fmtNum(shown(w)) + ' ' + unit : '') + (w != null && r != null ? ' × ' : '')
+    + (r != null ? (inline ? next.sets + ' × ' : '') + r + (next.amrap ? '+' : '') : '') + (next.bands ? ' × ' + bandText(next.bands) : '')
+  const side = (k, s) => isoRun(t(k) + ' ' + one(next.w != null ? s.w : null, s.r))
+  return (uneven ? side('L', L) + '  ·  ' + side('R', R) : isoRun(one(next.w, L ? L.r : next.r)) + (L ? ' · ' + t('per side') : ''))
+    + (next.showSets && !inline ? ' · ' + tn('{0} set', '{0} sets', next.sets) : '')
+}
 const TREND = { 1: ['arrowUp', 'var(--green)'], 0: ['minus', 'var(--text-2)'], [-1]: ['arrowDown', 'var(--orange)'] }
 function LastAndNext({ st, w }) {
   const rows = finishCompare(st, w)
@@ -4737,11 +4790,11 @@ function LastAndNext({ st, w }) {
         <div className="row between" style={{ gap: 8 }}>
           <span className={'tt ' + exerciseNameClass(ex)} style={{ fontWeight: 600 }}>{ex ? exerciseNameFor(ex) : row.id}</span>
           {tr ? <span style={{ color: tr[1], display: 'inline-flex' }} aria-label={row.trend > 0 ? t('Up on last time') : row.trend < 0 ? t('Down on last time') : t('Same as last time')}><Icon name={tr[0]} /></span>
-            : <span className="tag nocap">{t('First time')}</span>}
+            : !row.last && !row.lastHolds && <span className="tag nocap">{t('First time')}</span>}
         </div>
         <div className="small">{t('Today')}: {line(row.id, row.today, row.holds)}</div>
         {(row.last || row.lastHolds) && <div className="small dim">{t('Last time')}: {line(row.id, row.last, row.lastHolds)}</div>}
-        {row.next && <div className="small accent">{t('Next time')}: {isoRun((row.next.w != null ? fmtNum(shownWeight(st, row.id, row.next.w)) + ' ' + exUnitOf(st, row.id) : '') + (row.next.w != null && row.next.r != null ? ' × ' : '') + (row.next.r != null ? row.next.r + (row.next.amrap ? '+' : '') : '') + (row.next.bands ? ' × ' + bandText(row.next.bands) : ''))} · {nextWord[row.next.kind]}</div>}
+        {row.next && <div className="small accent">{t('Next time')}: {nextLine(row.next, exUnitOf(st, row.id), v => shownWeight(st, row.id, v))} · {nextWord[row.next.kind]}</div>}
         {row.nextHold && <div className="small accent">{t('Next time')}: {isoRun((row.nextHold.w != null ? fmtNum(shownWeight(st, row.id, row.nextHold.w)) + ' ' + exUnitOf(st, row.id) + ' × ' : '') + fmtSec(row.nextHold.sec))}{row.nextHold.side ? ' · ' + t('per side') : ''} · {nextWord[row.nextHold.kind]}</div>}
       </div>
     })}</div>
@@ -4788,8 +4841,8 @@ function KeepInRoutine({ additions }) {
 }
 
 // "Update <routine>" (#1705): a workout started from a routine that ended up different from it
-// offers the differences to that routine (lib/routine-update.ts). Every part is ticked and can be
-// unticked; "Not now" or leaving the summary changes nothing, and the workout stays as logged.
+// offers the differences to that routine (lib/routine-update.ts). Every part but a rest is ticked
+// and can be unticked; "Not now" or leaving the summary changes nothing, and the workout stays as logged.
 const exNameOf = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : id)
 function routineChangeLine(st, c) {
   if (c.kind === 'swap') return t('Swap {0} for {1}', exNameOf(c.from), exNameOf(c.to))
@@ -4800,6 +4853,10 @@ function routineChangeLine(st, c) {
   if (c.kind === 'weight') {
     const w = v => fmtNum(shownWeight(st, c.id, v)) + ' ' + exUnitOf(st, c.id)
     return t('{0}: {1} → {2}', exNameOf(c.id), w(c.from), w(c.to))
+  }
+  if (c.kind === 'rest') {
+    const rest = v => (v == null ? t('Default ({0})', fmtRest(st.restSec)) : v > 0 ? fmtRest(v) : t('No timer'))
+    return t('{0}: {1} → {2} rest', exNameOf(c.id), rest(c.from), rest(c.to))
   }
   if (c.to.sec != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtSec(c.from.sec || 0), fmtSec(c.to.sec))
   if (c.to.m != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtMetres(c.from.m || 0), fmtMetres(c.to.m))
@@ -4816,7 +4873,8 @@ const offerSwap = (s, rid) => (slot, id) => (Array.isArray(slot.subs) && slot.su
 
 function UpdateRoutine({ offers }) {
   const st = useStore(s => s.S)
-  const [picked, setPicked] = useState(() => Object.fromEntries((offers || []).map(o => [o.routineId, o.changes.map(c => c.key)])))
+  // A rest is often only today's, so it waits for a tick of its own (#2057).
+  const [picked, setPicked] = useState(() => Object.fromEntries((offers || []).map(o => [o.routineId, o.changes.filter(c => c.kind !== 'rest').map(c => c.key)])))
   const [shut, setShut] = useState({})
   if (!offers?.length) return null
   const toggle = (rid, key) => setPicked(p => ({ ...p, [rid]: p[rid].includes(key) ? p[rid].filter(k => k !== key) : [...p[rid], key] }))
@@ -5020,7 +5078,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // What differs from the routines it was started from (#1705), read against the routines as
   // finishing left them. A routine offered there takes its additions along, so "New in this
   // workout" leaves that routine out.
-  const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
+  const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), restSec: st.restSec, addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
   const kept = additions.filter(a => !offers.some(o => o.routineId === a.routineId))
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} close={close} />, { kind: 'center', locked: true, wide: true })
 }

@@ -12,6 +12,7 @@ import { t, tn } from '../lib/i18n.js'
 import { fmtRest } from '../lib/duration.js'
 import { exTitle, appendLog } from '../lib/coach.js'
 import { useCoachStatus, requestAdapt, resolvePending, jobErrorText, isDeclined } from '../lib/coach-api.js'
+import { isAssisted } from '../lib/exercises.ts'
 import { adaptFor, markAdaptStale, applyAdapt, adaptLogEntry } from '../lib/coach-adapt.js'
 import Icon from './Icon.jsx'
 import { Button, Check, TextField } from './ui.jsx'
@@ -34,7 +35,11 @@ export function adaptTitle(c) {
     case 'swap': return t('Swap {0} for {1}', ex, exTitle(c.to))
     case 'sets': return c.sets === 0 ? t('{0}: no more sets today', ex) : t('{0}: {1} sets left instead of {2}', ex, c.sets, c.before ?? '?')
     case 'reps': return t('{0}: {1} reps a set', ex, c.reps)
-    case 'weight': return t('{0}: weight {1}', ex, (c.pct > 0 ? '+' : '−') + Math.abs(c.pct) + '%')
+    case 'weight': {
+      // Help on an assistance machine goes the other way (lib/coach-adapt.js helpBy).
+      const pct = isAssisted(c.exId) ? -c.pct : c.pct
+      return t('{0}: weight {1}', ex, (pct > 0 ? '+' : '−') + Math.abs(pct) + '%')
+    }
     case 'add': return t('Add {0}', exTitle(c.to)) + ' · ' + (c.sec ? t('{0} × {1} s', c.sets, c.sec) : t('{0} × {1}', c.sets, c.reps))
     case 'skip': return t('Skip the rest of {0}', ex)
     case 'move': return c.place === 'next' ? t('Do {0} next', ex) : t('Do {0} last', ex)

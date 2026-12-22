@@ -91,6 +91,7 @@ import { OidcRow } from '../components/OidcAccount.jsx'
 import { DeleteAccountRow } from '../components/DeleteAccount.jsx'
 import { warmupAutoOf } from '../lib/warmup-ramp.js'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.js'
+import { nextExerciseMode, setNextExerciseMode } from '../lib/next-exercise.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField, SearchField } from '../components/ui.jsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.jsx'
 import { liveOff } from '../lib/live-activity.js'
@@ -634,6 +635,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {warmupRestRow}
         {nextRestRow}
         {restPauseRow}
+        {/* #2063: a rest that ran out counts on (#1979), or just says Ready. */}
+        <Row icon="stopwatch" iconTint="var(--orange)" title={t('Count on after the rest')}
+          subtitle={t('Shows how long it has been over, until your next set.')}>
+          <Switch aria-label={t('Count on after the rest')} checked={S.restCountOn !== false}
+            onChange={v => update(s => { if (v) delete s.restCountOn; else s.restCountOn = false })} />
+        </Row>
       </Section>
       <Section title={t('Logging')}>
         {/* Two names for the same judgement, so the column asks in the scale you already think in.
@@ -699,6 +706,22 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Collapse completed exercises')} checked={!!S.collapseCompleted}
             onChange={v => update(s => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
         </Row>
+        <Row icon="compact" iconTint="var(--teal)" title={t('Collapse all but the current one')}
+          subtitle={t('In List and Compact, what’s still to come folds too. A tap opens it.')}>
+          <Switch aria-label={t('Collapse all but the current one')} checked={!!S.collapseOthers}
+            onChange={v => update(s => { s.collapseOthers = v; if (s.active) delete s.active.collapseOthers })} />
+        </Row>
+        {/* How a set's numbers are changed: the wheel (#1722) and what a new weight takes along (#2156). */}
+        <Row icon="slider" iconTint="var(--blue)" title={t('Number wheel')}
+          subtitle={t('On a touch screen, tap a weight or reps to spin it. You can still type in there.')}>
+          <Switch aria-label={t('Number wheel')} checked={S.numberWheel === true}
+            onChange={v => update(s => { s.numberWheel = v })} />
+        </Row>
+        <Row icon="arrowDown" iconTint="var(--green)" title={t('Later sets follow a weight')}
+          subtitle={t('Change a set and the later ones at the same weight come along.')}>
+          <Switch aria-label={t('Later sets follow a weight')} checked={S.weightFollows !== false}
+            onChange={v => update(s => { s.weightFollows = v })} />
+        </Row>
         {/* Its counterpart for Cards and Focus (#523): Prev, Next and the swipe jump over an
             exercise whose every set is done. */}
         <Row icon="skipForward" iconTint="var(--teal)" title={t('Skip completed exercises')}
@@ -708,12 +731,15 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </Row>
         {/* #1017: what a timed exercise already does (#532), for every exercise: once the rest
             after its last set runs out, the next exercise comes up without a tap. On unless
-            switched off (#1149): lifters expect the app to move on by itself. */}
-        <Row icon="chevronRight" iconTint="var(--teal)" title={t('Next exercise when the rest ends')}
-          subtitle={t('In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.')}>
-          <Switch aria-label={t('Next exercise when the rest ends')} checked={S.autoNextExercise !== false}
-            onChange={v => update(s => { if (v) delete s.autoNextExercise; else s.autoNextExercise = false })} />
-        </Row>
+            switched off (#1149): lifters expect the app to move on by itself. Or with the last set
+            already, to set up during the rest (#1360). */}
+        <SelectRow icon="chevronRight" iconTint="var(--teal)" title={t('Next exercise comes up')}
+          value={nextExerciseMode(S)} onChange={v => update(s => setNextExerciseMode(s, v))}
+          options={[
+            { value: 'off', label: t('Off'), subtitle: t('You move on yourself. Timed holds still move on after their rest.') },
+            { value: 'rest', label: t('When the rest ends'), subtitle: t('Once the rest after the last set runs out. Focus moves on with the set.') },
+            { value: 'now', label: t('Right away'), subtitle: t('With the last set, while the rest counts down.') },
+          ]} />
       </Section>
       <Section title={t('Before and during')}>
         {/* #930: the Start button starts today's plan in one tap (the default), or asks which

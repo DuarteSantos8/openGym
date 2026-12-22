@@ -276,6 +276,8 @@ export function setIndex (s, ei, picked = null) {
  * Where to go after set `si` of exercise `ei`, and whether a rest comes first: [index, rest].
  *   per-side set with a side to go   the same exercise, no rest
  *   superset                          the next exercise of the group in turn; rest after a round
+ *   a superset's warm-up              up its own ramp, then a partner's, then into the rounds,
+ *                                     with a rest after each (#2051, supersetFlow.js)
  *   otherwise                         this exercise while it has sets, then the next that has;
  *                                     after the last, the Finish page (index = count)
  */
@@ -296,6 +298,13 @@ export function next (s, ei, si) {
       const members = []
       for (let i = lo; i <= hi; i++) members.push(i)
       const inTurn = members.filter(i => i > ei).concat(members.filter(i => i <= ei))
+      if (e.sets[si] && e.sets[si].warmup) {
+        const onRamp = i => { const k = setIndex(s, i); return k != null && w.entries[i].sets[k].warmup }
+        // open, and not a work set done yet: the round's opener, or the one whose ramp held it up
+        const fresh = i => open(i) && !w.entries[i].sets.some(r => r.done && !r.warmup)
+        const n = onRamp(ei) ? ei : inTurn.find(onRamp) ?? members.find(fresh) ?? (open(ei) ? ei : inTurn.find(open))
+        if (n != null) return [n, true]
+      }
       const m = inTurn.find(open)
       if (m != null) return [m, m <= ei]
       const o = firstOpen(hi + 1, count) ?? firstOpen(0, lo)

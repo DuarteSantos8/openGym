@@ -111,6 +111,28 @@ final class SetTypesTests: XCTestCase {
         XCTAssertEqual(SessionCore.next(after: s, entry: 2, set: 0).entry, 3, "all done: the Finish page")
     }
 
+    /// Warm-ups are no part of a round (#2051): the same steps as the phone (supersetFlow.warmup.test.js).
+    func testASupersetWarmsUpBeforeItsRounds() {
+        func warm() -> SetRow { var r = row(20, 10); r.warmup = true; return r }
+        var s = state([
+            entry("press", "Press", sets: [warm(), warm(), row(60, 8), row(60, 8)], group: "a"),
+            entry("row", "Row", sets: [warm(), row(50, 8), row(50, 8)], group: "a"),
+            entry("curl", "Curl", sets: [row(12, 10), row(12, 10)], group: "a"),
+        ])
+        let steps: [(Int, Int, Int, Bool)] = [
+            (0, 0, 0, true), (0, 1, 1, true), (1, 0, 0, true),
+            (0, 2, 1, false), (1, 1, 2, false), (2, 0, 0, true),
+            (0, 3, 1, false), (1, 2, 2, false),
+        ]
+        for (i, step) in steps.enumerated() {
+            XCTAssertEqual(SessionCore.setIndex(s, entry: step.0), step.1, "step \(i): the set up next")
+            s = SessionCore.tick(s, entry: step.0, set: step.1, w: 20, r: 8, at: Double(i + 1), id: "\(i)").0
+            let n = SessionCore.next(after: s, entry: step.0, set: step.1)
+            XCTAssertEqual(n.entry, step.2, "step \(i): where next")
+            XCTAssertEqual(n.rest, step.3, "step \(i): a rest")
+        }
+    }
+
     func testASkippedSetIsPassedOverNotDone() {
         var s = state([entry("bench", "Bench", sets: [row(60, 8), row(60, 8), row(60, 8)])])
         s = SessionCore.skip(s, entry: 0, set: 0)

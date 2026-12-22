@@ -50,6 +50,23 @@ describe('applying the Coach’s changes to the workout in progress', () => {
     expect(sets[1].w).toBeLessThan(62.5)
   })
 
+  it('on an assistance machine lighter is more help and harder is less (#2048)', () => {
+    const run = (pct, w, extra) => {
+      const S = session()
+      S.active.entries[2] = { id: ASSISTED, target: { sets: 2, reps: 8, weight: w }, sets: [row(w, 8, true), ...(extra || [row(w, 8)])] }
+      const p = proposal([{ type: 'weight', entry: 2, exId: ASSISTED, pct }])
+      expect(applyAdapt(S, p, ids(p)).applied).toEqual(['a0'])
+      return S.active.entries[2].sets
+    }
+    expect(run(-10, 50).map(r => r.w)).toEqual([50, 55])
+    expect(run(-10, 47.5)[1].w).toBe(55)            // 52.25, up to the machine's next 5 kg
+    expect(run(10, 50).map(r => r.w)).toEqual([50, 45])
+    expect(run(10, 5)[1].w).toBe(5)                 // 4.5 rounds back up: no change rather than the wrong way
+    expect(run(-10, 0)[1].w).toBe(0)
+    const sides = run(-10, 50, [sideRow(50, 16)])[1]
+    expect([sides.w, sides.sides.L.w, sides.sides.R.w]).toEqual([55, 55, 55])
+  })
+
   it('sets: fewer drops the trailing open sets, more copies the last one fresh', () => {
     const S = session()
     const p = proposal([{ type: 'sets', entry: 0, exId: BENCH, sets: 1 }, { type: 'sets', entry: 1, exId: CURL, sets: 4 }])

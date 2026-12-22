@@ -36,7 +36,7 @@ const routine = () => ({ id: 'r1', name: 'Push A', ex: [
   { id: '0334', sets: 3, reps: 12, weight: 8, sg: 'g1', side: true },
   { id: '0291', sets: 3, reps: 10, weight: 20 },
 ] })
-const bench = (sets = [done(60, 8), done(60, 8), done(60, 8), done(60, 8)]) => ({ id: '0025', rid: 'r1', sg: 'g1', target: { sets: 3, reps: 8, weight: 60 }, planned: { sets: 3, reps: 8, weight: 60 }, plan: prog, sets })
+const bench = (sets = [done(60, 8), done(60, 8), done(60, 8), done(60, 8)]) => ({ id: '0025', rid: 'r1', sg: 'g1', target: { sets: 3, reps: 8, weight: 60, restSec: 150 }, planned: { sets: 3, reps: 8, weight: 60 }, plan: prog, sets })
 const raise = () => ({ id: '0334', rid: 'r1', sg: 'g1', target: { sets: 3, reps: 12, weight: 8, side: true }, planned: { sets: 3, reps: 12, weight: 8 }, plan: prog, sets: [done(8, 12), done(8, 12), done(8, 12)] })
 
 function install(entries, edit) {
@@ -103,6 +103,25 @@ describe('finish summary: Update routine', () => {
     const merged = mergeEntry(other, r)
     expect(merged.name).toBe('Push day')
     expect(merged.ex[0].sets).toBe(4)
+  })
+
+  it('offers a rest picked in the workout, not ticked, and writes it only when it is (#2057)', async () => {
+    const picked = { ...bench(), target: { sets: 3, reps: 8, weight: 60, restSec: 210 } }
+    install([picked, raise()])
+    await finish()
+    const line = host.querySelector('[data-change="rest:0"]')
+    expect(line.textContent).toMatch(/: 2:30 → 3:30 rest$/)
+    expect(line.querySelector('[role="checkbox"]').getAttribute('aria-checked')).toBe('false')
+    act(() => line.querySelector('[role="checkbox"]').click())
+    act(() => button('Keep 3 changes').click())
+    expect(S().routines[0].ex[0]).toEqual({ ...routine().ex[0], sets: 4, restSec: 210 })
+  })
+
+  it('leaves the rest alone when it stays unticked', async () => {
+    install([{ ...bench(), target: { sets: 3, reps: 8, weight: 60, restSec: 210 } }, raise()])
+    await finish()
+    act(() => button('Keep 2 changes').click())
+    expect(S().routines[0].ex[0]).toEqual({ ...routine().ex[0], sets: 4 })
   })
 
   it('names a removal in words of its own, not as a drop set (QA 1.4.7)', async () => {

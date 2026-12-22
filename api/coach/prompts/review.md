@@ -77,7 +77,7 @@ Prefer few, high-conviction changes over many small ones. Never propose more tha
 | `remove-routine` | `routineId` | `null` |
 | `rename-routine` | `routineId` | new name |
 | `week` | `weekday` | routine id, `"rest"`, or `null` |
-| `warmup` | `routineId`, `exId` | `{ mode: "auto" }`, `{ mode: "none" }`, or `{ mode: "own", rows: [{ bar: true, reps }, { pct, reps }, …] }` (1-5 rows, climbing; `pct` is a share of the work weight, 0 the body alone) |
+| `warmup` | `routineId`, `exId` | `{ mode: "auto" }`, `{ mode: "none" }`, or `{ mode: "own", rows: [{ bar: true, reps }, { pct, reps }, …] }` (1-5 rows, climbing; `pct` is a share of the work weight, 0 the body alone; on an assistance machine it is how hard the set is, so 50 is one and a half times the help) |
 | `programme` | `programmeId` to revise one, or nothing for a new one | `{ name, weeks: [{ deload?, rpe?, targets: [{ exId, routineId?, pct?, rpe? }] }] }` (1-16 weeks; `pct` 30-110 of the best estimated 1RM, `rpe` 6-10) |
 
 Every change that names an exercise has to agree with the plan as it stands:

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { swapActiveExercise } from './active-exercise-swap.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { pinnedNoteFor } from './history.ts'
+import { collectNotes } from './journal.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 
 const entry = (id, { sg, done = false, target, sets } = {}) => ({
   id,
@@ -120,5 +124,48 @@ describe('safe active exercise swap', () => {
     swapActiveExercise(active, 0, entry('incline'), { loggedConfirmed: true })
     expect(active.entries.map(e => e.id)).toEqual(['bench', 'incline'])
     expect(active.entries[1].swapFrom).toBeUndefined()
+  })
+
+  // #2093: a pin is a reminder about its own exercise.
+  describe('a pinned note', () => {
+    const pinned = () => ({ cur: 0, entries: [{ ...entry('bench'), note: ' narrower grip ', notePin: true }] })
+    it('stays with the exercise that was swapped away', () => {
+      const active = pinned()
+      swapActiveExercise(active, 0, replacement())
+      expect(active.entries[0]).toMatchObject({ id: 'incline', swapPins: [{ id: 'bench', note: 'narrower grip' }] })
+      expect('note' in active.entries[0]).toBe(false)
+      expect('notePin' in active.entries[0]).toBe(false)
+    })
+    it('comes back when the exercise does, and survives a second swap', () => {
+      const active = pinned()
+      swapActiveExercise(active, 0, replacement())
+      swapActiveExercise(active, 0, entry('dip'))
+      expect(active.entries[0].swapPins).toEqual([{ id: 'bench', note: 'narrower grip' }])
+      swapActiveExercise(active, 0, entry('bench'))
+      expect(active.entries[0]).toMatchObject({ id: 'bench', note: 'narrower grip', notePin: true })
+      expect('swapPins' in active.entries[0]).toBe(false)
+    })
+    it('a note that is not pinned is about the session and stays in its slot', () => {
+      const active = { cur: 0, entries: [{ ...entry('bench'), note: 'shoulder twinged' }] }
+      swapActiveExercise(active, 0, replacement())
+      expect(active.entries[0].note).toBe('shoulder twinged')
+      expect('swapPins' in active.entries[0]).toBe(false)
+    })
+    it('is saved with the workout, comes up for its exercise next time and syncs', () => {
+      const active = { id: 'w', d: '2026-12-20', start: 1000, ...pinned() }
+      swapActiveExercise(active, 0, replacement())
+      active.entries[0].sets[0].done = true
+      const w = buildCompletedWorkout(active, { end: 2000 })
+      expect(w.entries[0]).toMatchObject({ id: 'incline', swapPins: [{ id: 'bench', note: 'narrower grip' }] })
+      expect(pinnedNoteFor({ workouts: [w] }, 'bench')).toEqual({ note: 'narrower grip', d: '2026-12-20' })
+      expect(pinnedNoteFor({ workouts: [w] }, 'incline')).toBeNull()
+      expect(collectNotes({ workouts: [w] })).toEqual([expect.objectContaining({ exId: 'bench', text: 'narrower grip', pinned: true })])
+      // Two devices, one merge: the other changed something else of the same workout.
+      const base = { unit: 'kg', _ts: 1000, workouts: [{ ...w, _ts: 900 }], routines: [], customEx: [], bodyweight: [], measurements: [] }
+      const other = structuredClone(base)
+      other.workouts[0].name = 'Push'
+      other._ts = stampChange(base, other, 2000)
+      for (const [a, b] of [[base, other], [other, base]]) expect(mergeStates(a, b).workouts[0]).toMatchObject({ name: 'Push', entries: [{ swapPins: [{ id: 'bench', note: 'narrower grip' }] }] })
+    })
   })
 })

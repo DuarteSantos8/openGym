@@ -12,6 +12,7 @@ import {
 import {
   modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.ts'
+import { isGymSplit } from '../../frontend/src/lib/gym-split.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { dayPick } from '../../frontend/src/lib/day-pick.ts'
 import { dayEditedIds, routineOnDay } from '../../frontend/src/lib/day-edit.ts'
@@ -831,7 +832,8 @@ function sourceOf(S, cfg, plan, field, routine) {
   const last = lastEntryFor(S, cfg.id, routine && routine.id)
   if (field === 'reps') return startsFromLast(S) && last ? 'last_session' : 'routine_plan'
   if (last) return 'last_session'
-  const conf = (S.exWeights || {})[cfg.id]
+  // An exercise kept per gym never opens at the confirmed weight (build-sets.ts): it may be another gym's.
+  const conf = isGymSplit(S, cfg.id) ? null : (S.exWeights || {})[cfg.id]
   return conf && conf.w > 0 ? 'confirmed_weight' : 'routine_plan'
 }
 

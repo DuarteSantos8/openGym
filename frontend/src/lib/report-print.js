@@ -4,7 +4,7 @@
 // lib/print-doc.js. Charts are inline SVG drawn here, so they stay sharp at any zoom and print the
 // same on every platform. No exercise media is ever put on paper.
 import { EXIDX } from './exercises.ts'
-import { setLabel, sessionSections, workoutVolume, bandCountOf, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
+import { sidedSetLabel, sessionSections, workoutVolume, bandCountOf, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.ts'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
 import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
 import { t, tn, dateLocale } from './i18n-core.ts'
@@ -286,7 +286,7 @@ function setsHTML(e, speedUnit, unit) {
     const warm = isWarmupRow(s)
     const done = hasCompletedWork(s)
     const key = warm ? t('Warm-up') : t('Set {0}', ++n)
-    const value = done ? setLabel(e.id, s, e.target, speedUnit, unit) : '–'
+    const value = done ? sidedSetLabel(e.id, s, e.target, speedUnit, unit) : '–'
     return `<div class="set${warm ? ' warm' : ''}${done ? '' : ' skip'}"><span class="k">${esc(key)}</span><span class="v">${esc(value)}</span></div>`
   })
   return rows.length ? `<div class="sets">${rows.join('')}</div>` : ''
@@ -452,7 +452,7 @@ function headRow(title, cols, id, m, more = '') {
 function prsHTML(R, unit, m) {
   const rows = R.prs.map((p, i) => {
     const e = p.entry || { id: p.id }
-    const set = p.best ? isoRun(`${fmtNum(p.best.w)} ${unit} × ${p.best.r}`) : (p.entry ? (p.entry.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => setLabel(p.id, s, p.entry.target)).slice(-1)[0] || '' : '')
+    const set = p.best ? isoRun(`${fmtNum(p.best.w)} ${unit} × ${p.best.r}`) : (p.entry ? (p.entry.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => sidedSetLabel(p.id, s, p.entry.target)).slice(-1)[0] || '' : '')
     return `<tr><td style="white-space:nowrap">${m.s('pr' + i)}${esc(listDate(p.d))}${m.e('pr' + i)}</td><td>${nameHTML(e)}</td><td class="num">${esc(set)}</td><td class="num">${p.best ? esc(fmtNum(p.best.est) + ' ' + unit) : '–'}</td></tr>`
   }).join('')
   return `<table>${headRow(t('New bests'), 4, 'pr0', m, `<tr><th>${esc(t('Date'))}</th><th>${esc(t('Exercise'))}</th><th class="num">${esc(t('Best set'))}</th><th class="num">${esc(t('Est. 1RM'))}</th></tr>`)}<tbody>${rows}</tbody></table>`
@@ -465,7 +465,7 @@ function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
   const rows = workoutUnits(w).flat().map((e, j) => {
     // Written the way "Copy as text" writes it ("100 kg × 5"); these are stored weights, which are in
     // the profile's unit.
-    const sets = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => setLabel(e.id, s, e.target, speedUnit, unit))
+    const sets = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => sidedSetLabel(e.id, s, e.target, speedUnit, unit))
     if (!sets.length) return ''
     return `<tr><td class="n">${m.s(id + 'r' + j)}${nameHTML(e, { pr: prs.has(e.id), short: true })}</td><td class="s">${esc(sets.join(', '))}${m.e(id + 'r' + j)}</td></tr>`
   }).join('')

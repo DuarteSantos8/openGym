@@ -135,6 +135,26 @@ test('supersets take turns', () => {
   assert.deepEqual(C.next(s, 1, 0), [0, true])
 })
 
+// Warm-ups are no part of a round (#2051): the same steps as the phone (supersetFlow.warmup.test.js).
+test('a superset warms up before its rounds', () => {
+  const warm = () => ({ ...set(20, 10), warmup: true })
+  let s = started(
+    { id: 'press', name: 'Press', sets: [warm(), warm(), set(60, 8), set(60, 8)], group: 'g' },
+    { id: 'row', name: 'Row', sets: [warm(), set(50, 8), set(50, 8)], group: 'g' },
+    { id: 'curl', name: 'Curl', sets: [set(12, 10), set(12, 10)], group: 'g' },
+  )
+  const steps = [
+    [0, 0, 0, true], [0, 1, 1, true], [1, 0, 0, true],
+    [0, 2, 1, false], [1, 1, 2, false], [2, 0, 0, true],
+    [0, 3, 1, false], [1, 2, 2, false],
+  ]
+  steps.forEach(([ei, si, to, rest], i) => {
+    assert.equal(C.setIndex(s, ei), si)
+    ;[s] = C.tick(s, { ei, si, w: 20, r: 8, at: i + 1, id: 't' + i })
+    assert.deepEqual(C.next(s, ei, si), [to, rest], 'step ' + i)
+  })
+})
+
 test('skipped sets are jumped', () => {
   const s = C.skip(started(squat()), 0, 0)
   assert.equal(C.setIndex(s, 0), 1)

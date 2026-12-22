@@ -249,7 +249,7 @@ export function ownWarmupsChange(slot: RoutineSlot | null | undefined, entry: En
   const saved = chose === 'own' ? ownRowsOf(slot) : []
   const touched = warm.some(r => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
   if (!force && !touched) return null
-  const own = ownRowsFromSession(entry?.sets || [], floor)
+  const own = ownRowsFromSession(entry?.sets || [], floor, isAssisted({ ...(entry?.target || {}), id: entry?.id }))
   if (!own) return null
   if (chose === 'own' && sameOwnRows(saved, own)) return null
   return own

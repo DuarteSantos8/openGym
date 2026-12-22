@@ -7,6 +7,7 @@ import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.js'
+import { swapPinsOf } from './swap-pins.ts'
 import type { Entry, Millis, SetRow, State, Workout } from '../types/model.ts'
 import type { OneRmRecord } from '../types/training.ts'
 import type { DoneEntry, FinishActive, FinishEntry } from '../types/library.ts'
@@ -168,6 +169,8 @@ export function buildCompletedWorkout(active: FinishActive, { end = Date.now(), 
       // The exercise(s) this one replaced in its slot (lib/active-exercise-swap.js): a swapped-out
       // exercise was replaced, not skipped, so "didn't get to" (lib/leftovers.js) leaves it out.
       ...(Array.isArray(entry.swapFrom) && entry.swapFrom.length ? { swapFrom: entry.swapFrom.map(String) } : {}),
+      // The pinned notes those exercises left behind, for the next time they come up (#2093).
+      ...(swapPinsOf(entry).length ? { swapPins: swapPinsOf(entry) } : {}),
     }
     // Which machine brand it was done on, for an exercise kept per gym (#988): what tells the
     // next session at another gym with the same brand that these numbers are its numbers too.

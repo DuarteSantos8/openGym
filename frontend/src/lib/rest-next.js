@@ -9,9 +9,9 @@ import { t, tn } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 
-/** The next set after a rest started by entry `forIdx`, as a line, or '' when nothing is left. */
-export function restNextLine(S, forIdx) {
-  const next = nextSetAfter(S?.active, forIdx)
+/** The next set after a rest started by row `forSet` of entry `forIdx`, as a line, or '' when nothing is left. */
+export function restNextLine(S, forIdx, forSet = null) {
+  const next = nextSetAfter(S?.active, forIdx, forSet)
   if (!next) return ''
   const entry = S.active.entries[next.idx]
   const view = viewEntry(S, entry) || entry

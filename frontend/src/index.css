@@ -958,8 +958,8 @@ h4.sec{
   /* and no room for its numbers to grow with the text, as on an L/R effort row: 13 px at most, in
      the fields it had before the narrow timed rule below grew them */
   .setrow.timed:has(>.sidepill) .stp .num{font-size:min(var(--fs-footnote), 13px)}
-  .setrow.timed:has(>.sidepill) .stp.w{--num:30px}
-  .setrow.timed:has(>.sidepill) .stp.r{--num:41px}
+  .setrow.timed:has(>.sidepill) .stp.w{--num:41px}
+  .setrow.timed:has(>.sidepill) .stp.r{--num:30px}
 }
 /* favourite marker (issue #6): a small yellow star glued to the exercise name — distinct from
    the accent "chosen" tag at the row's end, which means "already in a routine or the log" */
@@ -1813,8 +1813,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   font-size:var(--fs-caption);color:var(--label-2);font-weight:500;letter-spacing:0;
 }
 .sethead .n-sp{width:24px;flex:none}
-.sethead .w-sp{flex:1.4;text-align:center}
-.sethead .r-sp{flex:1;text-align:center}
+.sethead .w-sp{flex:1 1 var(--num);text-align:center}
+.sethead .r-sp{flex:1 1 var(--num);text-align:center}
 /* Cardio's second heading switches Speed and Distance (#887): it reads as the heading it is,
    with a small swap glyph, and a hit area as tall as the row of headings. */
 .sethead .hd-swap{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;
@@ -1837,8 +1837,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   position:relative;padding:0;border:0;font-family:inherit;cursor:pointer;
   transition:background var(--fast),color var(--fast);
 }
-.setrow .stp.w{flex:1.4;min-width:0}
-.setrow .stp.r{flex:1;min-width:0}
+/* Each number asks for what its widest value needs, and the rest of the row is shared evenly, so the
+   − and + come out the same size on the weight and on the reps (#2194). */
+.setrow .stp.w{flex:1 1 var(--num);min-width:0}
+.setrow .stp.r{flex:1 1 var(--num);min-width:0}
 /* The number outranks the buttons in every set row, not only the ones with an effort column
    that #235 covered: a 320 px phone left 0–6 px for the reps number and showed 102.5 as "102",
    and the cardio row's 10.5 km/h read "10" at 368 px (QA C2, C21, C24). The field reserves the
@@ -1851,7 +1853,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* Only the weight/reps buttons: `.effcell-stp` is a `.stp` too, and its value is a `<button>`,
    so a rule on `.setrow .stp button` would outrank `.effcell-stp .val` and stop the value from
    filling the cell (it bunched left with dead space next to it at desktop widths). */
-.setrow .stp.w button,.setrow .stp.r button{flex:0 1 auto;min-width:var(--btn-floor)}
+/* The room a cell has beyond its number goes to the − and +, up to 56 px each: about 40 px on a phone
+   where they were 32 (#2194). They still give way first on a narrow one, the widths below being
+   where they start from. */
+.setrow .stp.w button,.setrow .stp.r button{flex:100 1 auto;min-width:var(--btn-floor);max-width:56px}
 /* Settings → Text size (1.4.5): a set row's numbers grow with the text up to Large (×1.12) and no
    further, and their columns (`--num`) with them: at Larger and Largest the labels around them keep
    growing, but "227.5" and "10.5" still fit between the − and + of a 390 px row instead of
@@ -1864,13 +1869,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* no buttons (Workout controls → steppers off): the number alone is the floor. The header
    carries the same `plain` so its columns freeze where the cells do. */
 .setrow .stp.plain,.sethead.plain .w-sp,.sethead.plain .r-sp{--btn-floor:0px}
-.setrow .stp.w .val,.setrow .stp.r .val{min-width:var(--num)}
-/* A timed hold logs the seconds in the first column and the load in the second, so the two
-   columns swap roles: the load carries "227.5" and needs the wider reserve and the bigger share,
-   the seconds column "120". Without the swap the load input was 35 px for a 41.7 px "102.5" at
-   368 and 412 px — "102.5 kg" read "102.!" — while the seconds column sat on 67 px for "120". */
-.setrow.timed .stp.w,.sethead.timed .w-sp{flex:1;--num:calc(39px * var(--num-k))}
-.setrow.timed .stp.r,.sethead.timed .r-sp{flex:1.4;--num:calc(48px * var(--num-k))}
+.setrow .stp.w .val,.setrow .stp.r .val{flex:1 1 var(--num);min-width:var(--num)}
+/* A timed hold has the load first and the seconds second (#2210), the same reserves as weight and
+   reps: "227.5" and "120". */
 /* The effort column is a single tap-to-pick button, not a stepper. It is a direct flex child
    of the row (like the .stp cells), carrying its own column width via flex. `align-self` and
    a fixed height stop the row from stretching it taller than the weight/reps cells; it is NOT
@@ -2112,8 +2113,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
      "102.5" needs 39 px at 14 px in SF Pro and was cut off at every size. The 6 px gap pays for it. */
   .setrow.timed,.sethead.timed{gap:6px}
   .setrow.timed .stp .num{font-size:min(.875rem, calc(14px * var(--num-k)))}
-  .setrow.timed .stp.w,.sethead.timed .w-sp{--num:calc(30px * max(var(--num-k), 1))}
-  .setrow.timed .stp.r,.sethead.timed .r-sp{--num:calc(45px * max(var(--num-k), 1))}
+  .setrow.timed .stp.w,.sethead.timed .w-sp{--num:calc(45px * max(var(--num-k), 1))}
+  .setrow.timed .stp.r,.sethead.timed .r-sp{--num:calc(30px * max(var(--num-k), 1))}
   .setrow.timed .stp.w:not(.plain),.setrow.timed .stp.r:not(.plain),.sethead.timed:not(.plain) .w-sp,.sethead.timed:not(.plain) .r-sp{--btn-floor:16px}
 }
 /* a side row is a .setrow, so its children already fade; fading the row too stacked to .36 */
@@ -2148,9 +2149,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    or "100" (the second mini is always reps) at 13 px, and the buttons shrink to 16 px first */
 .subrow .stp.mini{flex:1;--num:38px;min-width:calc(var(--num) + 32px)}
 .subrow .stp.mini+.stp.mini{--num:28px}
-.subrow .stp.mini button{width:26px;height:30px;flex:0 1 auto;min-width:16px}
-.subrow .stp.mini .val{min-width:var(--num)}
-.subrow .stp.mini .num{font-size:var(--fs-footnote);min-height:30px}
+.subrow .stp.mini button{width:26px;height:36px;flex:100 1 auto;min-width:16px;max-width:48px}
+.subrow .stp.mini .val{flex:1 1 var(--num);min-width:var(--num)}
+.subrow .stp.mini .num{font-size:var(--fs-footnote);min-height:36px}
 .subrow .iconbtn{width:26px;height:26px;font-size:var(--fs-caption2);flex:none}
 /* A cardio row with the incline is three steppers too, and at 320 px it pushed the tick past the
    card's edge. Below 360 px the incline gives up its −/+ like the effort column does: the number
@@ -2241,6 +2242,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .menu-list .menu-more .grow{min-width:0}
 .menu-list .menu-more .ss{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [dir="rtl"] .menu-more .menu-chev{transform:none}
+.subrow .rp-total{flex:none;font-variant-numeric:tabular-nums}
+.rp-note{padding-block:1px 5px;padding-inline:32px 0;font-size:var(--fs-caption);line-height:1.35;color:var(--label-2)}
+.rp-note.warn{color:var(--orange)}
+.setrow-side .side-rows .rp-note{padding-inline-start:0}
 .setextra{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px 32px}
 .setextra .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink)}
 .setextra .chip.add svg{width:13px;height:13px}
@@ -3494,6 +3499,7 @@ button.cal-wk:active{background:var(--press-fill)}
 .wl-hd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wl-hd .reorder-grip{width:28px;height:28px;margin-inline-start:-6px}
 .wl-summary{display:grid;gap:8px;padding-bottom:10px}
+.wl-sum-m{display:grid;gap:2px;min-width:0}
 /* the folded unit is a button (a tap opens it again): full width, text where it always sat */
 button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var(--r-sm)}
 
@@ -3762,6 +3768,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .dw-read{text-align:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:-4px 0 2px}
 .dw-foot{text-align:center;margin:-6px 0 14px;line-height:1.4}
 @media (hover:hover){.dw-it:hover{color:var(--label)}}
+/* The number wheel (components/NumberWheel.jsx): one drum, its numbers centred, and the number above
+   it is a field to type in. A set's number that opens it is a button dressed as the field. */
+.nw .dw-it{justify-content:center;padding-inline-end:0}
+.nw-read .num{font:inherit;letter-spacing:inherit;color:var(--label);text-align:center;min-width:3ch;min-height:44px;
+  background:none;border:0;border-bottom:1.5px dashed var(--label-3);border-radius:0;outline:none;padding:0 4px;box-sizing:content-box}
+.nw-read .num:focus{border-bottom:1.5px solid var(--acc)}
+.stp .num-tap{cursor:pointer;color:var(--label);font-family:inherit;touch-action:manipulation}
+.stp .num-tap:active{background:var(--surface-3)}
 
 /* ------------------------------------------------------- Settings (v1.3.11) -- */
 /* A sub-page's nav bar: the back button names where it goes, the title sits in the middle.

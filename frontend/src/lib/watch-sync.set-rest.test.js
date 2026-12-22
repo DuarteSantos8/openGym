@@ -32,8 +32,17 @@ describe('the rest after each set on the watch', () => {
     expect(rests(S(e))).toEqual([180, null])
   })
 
-  it('says nothing for a superset, whose rests are the round’s', () => {
-    const e = { id: '0025', sg: 'a', target: { sets: 2, reps: 8, warmupRestSec: 45 }, sets: [warm(), warm(), work()] }
-    expect(rests(S(e))).toEqual([null, null, null])
+  it('in a superset a warm-up has its own rest, and a work set the round’s (#2051)', () => {
+    const pair = (over = {}) => ({ ...S(null), active: { id: 'w-1', name: 'Push day', cur: 0, d: '2026-12-07', entries: [
+      { id: '0025', sg: 'a', target: { sets: 1, reps: 8, warmupRestSec: 45, ...over }, sets: [warm(), warm(), work()] },
+      { id: '0043', sg: 'a', target: { sets: 1, reps: 8, restSec: 150 }, sets: [work()] },
+    ] } })
+    const all = s => buildSnapshot(s).active.entries.map(e => e.sets.map(r => r.rest ?? null))
+    // ramp to ramp 45 s; the last ramp set and the round take the longest rest of the two, 150 s
+    expect(all(pair())).toEqual([[45, 150, 150], [null]])
+    // the superset's own rest (#292) is the round's
+    const own = pair()
+    own.active.entries.forEach(e => { e.target.sgRest = 60 })
+    expect(all(own)).toEqual([[45, 60, 60], [60]])
   })
 })

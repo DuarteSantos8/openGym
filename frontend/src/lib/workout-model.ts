@@ -94,6 +94,21 @@ export function clustersOf(set: unknown): Cluster[] {
 }
 
 /**
+ * What a rest-pause row's `r` is made of (#2129): the reps before the first short rest and the bursts
+ * after it. `short` when the bursts alone make more than `r`, so the first part went missing. Pass a
+ * straight row or one side of a per-side one. Null for a row without bursts, and for a cluster set,
+ * whose mini-sets are all alike.
+ */
+export function restPauseParts(set: unknown): { total: number; first: number; bursts: number; short: boolean } | null {
+  const list = clustersOf(set)
+  const source = objectOf(set)
+  if (!list.length || source.cluster === true) return null
+  const total = Number(source.r) || 0
+  const bursts = list.reduce((n, c) => n + (Number(c?.r) || 0), 0)
+  return { total, first: Math.max(0, total - bursts), bursts, short: total <= bursts && bursts > 0 }
+}
+
+/**
  * Weight x reps from a drop-set's drops, on top of its own main set. The 1RM estimate and the
  * progression engine deliberately read only a row's own `w`/`r` (the heaviest effort), so this
  * is the one place a drop-set's extra volume gets added back in for totals.
@@ -403,12 +418,14 @@ export function setSideDropAt(row: unknown, side: string, i: number, patch: Drop
 
 // Append a rest-pause burst to both sides, each seeded from its own side's rep count. The side's
 // own `r` grows by the added burst, mirroring the non-per-side rule that a rest-pause row's `r`
-// is the running total across its bursts.
-export function addSideCluster(row: unknown, restSec?: number | null): SetRow {
+// is the running total across its bursts. `size` is a cluster set's mini-set, reps on each
+// side as build-sets.ts cuts them: one more of it is the same again, where a burst halves.
+export function addSideCluster(row: unknown, restSec?: number | null, size?: number | null): SetRow {
+  const mini = Number(size) > 0 ? Math.round(Number(size)) : 0
   return patchBothSides(row, side => {
     const clusters = clustersOf(side)
     const base = clusters.length ? clusters[clusters.length - 1]!.r : (side.r || 0)
-    const added = nextBurstReps(base)
+    const added = mini || nextBurstReps(base)
     return { ...addCluster(side, { r: added, restSec }), r: (side.r || 0) + added }
   })
 }

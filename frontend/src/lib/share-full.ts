@@ -8,13 +8,13 @@
 // stay together under one group, grouped the way the detail sheet groups them (sessionSections).
 // Warm-ups are left out unless asked for, and then marked rather than numbered, so they never
 // read as work sets of their own.
-import { setLabel, sessionSections } from './history.ts'
+import { sidedSetLabel, sessionSections } from './history.ts'
 import { EXIDX } from './exercises.ts'
-import { hasCompletedWork, isWarmupRow, isSideSet } from './workout-model.ts'
+import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { capWords } from './format.ts'
-import { t, exerciseNameClass } from './i18n-core.ts'
-import type { Entry, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
+import { exerciseNameClass } from './i18n-core.ts'
+import type { Entry, State, WeightUnit, Workout } from '../types/model.ts'
 
 /** One finished set as the picture writes it: its number (null for a warm-up), its label, and whether it set a record. */
 export interface FullSet { n: number | null; text: string; warmup: boolean; pr: boolean }
@@ -38,9 +38,6 @@ export interface FullOptions {
   recordsOf?: ((entry: Entry) => unknown[][]) | null
 }
 
-// A per-side hold is logged as one row per side: it says which, as the detail sheet does.
-const holdSide = (s: SetRow): string => ((s.side === 'L' || s.side === 'R') && Number(s.sec) > 0 && !(Number(s.r) > 0) && !isSideSet(s) ? s.side : '')
-
 function exerciseOf(w: Workout, stored: Entry, opts: FullOptions): FullExercise | null {
   const { unit = 'kg', nameOf, state = null, speedUnit, warmups = false, recordsOf = null } = opts
   const entry: Entry = state ? viewEntry(state, stored) : stored
@@ -55,8 +52,7 @@ function exerciseOf(w: Workout, stored: Entry, opts: FullOptions): FullExercise 
     if (warm && !warmups) return
     let n: number | null = null
     if (!warm) { work++; n = s.side === 'L' || s.side === 'R' ? Math.ceil(work / 2) : work }
-    const side = holdSide(s)
-    const text = (side ? t(side) + ' ' : '') + setLabel(entry.id, s, entry.target, speedUnit, unitHere)
+    const text = sidedSetLabel(entry.id, s, entry.target, speedUnit, unitHere)
     sets.push({ n, text, warmup: warm, pr: !warm && (recs[i]?.length ?? 0) > 0 })
   })
   if (!sets.some(s => !s.warmup)) return null

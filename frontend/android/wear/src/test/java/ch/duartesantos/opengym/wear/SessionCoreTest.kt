@@ -96,6 +96,28 @@ class SessionCoreTest {
         assertEquals(0 to true, SessionCore.next(s, 1, 0))    // round over: rest, then the first again
     }
 
+    /** Warm-ups are no part of a round (#2051): the same steps as the phone (supersetFlow.warmup.test.js). */
+    @Test fun supersetsWarmUpBeforeTheirRounds() {
+        val warm = set(20.0, 10.0).copy(warmup = true)
+        val work = set(60.0, 8.0)
+        var s = started(
+            Entry("press", "Press", sets = listOf(warm, warm, work, work), group = "g"),
+            Entry("row", "Row", sets = listOf(warm, work, work), group = "g"),
+            Entry("curl", "Curl", sets = listOf(work, work), group = "g"),
+        )
+        val steps = listOf(
+            listOf(0, 0, 0) to true, listOf(0, 1, 1) to true, listOf(1, 0, 0) to true,
+            listOf(0, 2, 1) to false, listOf(1, 1, 2) to false, listOf(2, 0, 0) to true,
+            listOf(0, 3, 1) to false, listOf(1, 2, 2) to false,
+        )
+        steps.forEachIndexed { i, (step, rest) ->
+            val (ei, si, to) = step
+            assertEquals("step $i: the set up next", si, SessionCore.setIndex(s, ei))
+            s = SessionCore.tick(s, ei, si, null, 20.0, 8.0, null, i + 1.0, "$i").first
+            assertEquals("step $i: where next", to to rest, SessionCore.next(s, ei, si))
+        }
+    }
+
     @Test fun skippedSetsAreJumped() {
         var s = started(squat)
         s = SessionCore.skip(s, 0, 0)

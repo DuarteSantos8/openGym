@@ -53,6 +53,23 @@ describe('buildLiveActivity', () => {
     expect(L.buildLiveActivity(S(A), { endsAt: 5000, total: 90, left: 40, paused: true }).state).toMatchObject({ restEndsAt: null, restLeft: 40 })
     expect(L.buildLiveActivity(S(A), { endsAt: 5000, total: 90, left: 0, ready: true }).state.restEndsAt).toBeNull()
   })
+  // #2085: the right side held first, the left one still open above it.
+  it('shows the set being held, not the first open one', () => {
+    const side = (k, sec) => ({ sec, w: 0, side: k, done: false })
+    const T = { id: 'w1', name: 'Core', start: 1, cur: 0, entries: [entry('1001', [side('L', 16), side('R', 32), side('L', 16), side('R', 32)], { target: { mode: 'time', side: true } })] }
+    const owner = { idx: 0, i: 1, id: '1001' }
+    const held = L.buildLiveActivity(S(T), null, { work: { endsAt: 9000, total: 32, left: 20, owner } }).state
+    expect(held.cur).toMatchObject({ setIdx: 1, target: '0:32' })
+    expect(held.holdTotal).toBe(32)
+    expect(held.ahead[0]).toMatchObject({ setIdx: 0 })
+    expect(L.buildLiveActivity(S(T), null, { countIn: { endsAt: 9000, total: 3, left: 3, owner } }).state.cur.setIdx).toBe(1)
+    // A hold whose set is not there any more, and no hold at all: the first open set.
+    expect(L.buildLiveActivity(S(T), null, { work: { endsAt: 9000, total: 32, left: 20, owner: { ...owner, id: 'x' } } }).state.cur.setIdx).toBe(0)
+    expect(L.buildLiveActivity(S(T)).state.cur.setIdx).toBe(0)
+  })
+  it('a hold paused past its target has nothing left, never less', () => {
+    expect(L.buildLiveActivity(S(A), null, { work: { endsAt: 0, total: 30, left: -20, paused: true } }).state.holdLeft).toBe(0)
+  })
   it('has no current set once everything is ticked', () => {
     const all = { ...A, entries: A.entries.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, done: true })) })) }
     expect(L.buildLiveActivity(S(all)).state).toMatchObject({ cur: null, ahead: [], done: 4, total: 4 })

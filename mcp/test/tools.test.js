@@ -1225,6 +1225,17 @@ describe('preview_session', () => {
     expect(e.changed).toEqual(['weight'])
   })
 
+  // #988: the confirmed weight is one number for every gym, so an exercise kept per gym opens at the plan.
+  test('an exercise kept per gym opens at the routine\'s number, not at a confirmed weight', () => {
+    S.exGym = { '0025': { split: true, _ts: 1 } }
+    try {
+      only({ id: '0025', sets: 2, reps: 8, weight: 50 }, { exWeights: { '0025': { w: 72.5, d: '2026-07-20' } } })
+      const e = call('preview_session').exercises[0]
+      expect(e.weight_source).toBe('routine_plan')
+      expect(e.opening_sets.every(s => s.w === 50)).toBe(true)
+    } finally { delete S.exGym }
+  })
+
   test('the progression policy beats both, and its reason is reported', () => {
     // Every rep hit at 60 last time under linear progression → +2.5, regardless of the 100
     // the routine stores.
