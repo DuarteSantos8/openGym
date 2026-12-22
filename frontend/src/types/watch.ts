@@ -395,6 +395,8 @@ export interface WatchLinkStatus {
   activated?: boolean
   supported?: boolean
   garmin?: boolean
+  /** A Garmin is there, and only Garmin Connect says openGym is not on it (#2144): worth a try. */
+  garminTry?: boolean
   wear?: { supported?: boolean; paired?: boolean; installed?: boolean; reachable?: boolean; watches?: unknown[]; [key: string]: unknown } | null
   watches?: unknown[]
   [key: string]: unknown

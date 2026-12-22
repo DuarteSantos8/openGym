@@ -151,6 +151,8 @@ public class WatchBridgePlugin extends Plugin {
             // A Garmin with the openGym app counts as a watch for the page: it then sends snapshots.
             GarminLink g = GarminLink.get(getContext());
             boolean garmin = g.anyInstalled();
+            // One Garmin Connect says is without it, maybe wrongly: the page makes its snapshot, to try (#2144).
+            out.put("garminTry", g.anyToTry());
             out.put("supported", supported || garmin);
             out.put("activated", true);
             out.put("paired", paired || garmin);

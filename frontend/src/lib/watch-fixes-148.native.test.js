@@ -74,6 +74,22 @@ describe('a weighted hold shows its load (#2195)', () => {
   })
 })
 
+describe('the Garmin link', () => {
+  const java = code('../../android/app/src/ciq/java/ch/duartesantos/opengym/GarminLink.java')
+  const swift = code('../../ios/App/App/GarminLink.swift')
+  it('one "not installed" does not block sending for good (#2144)', () => {
+    expect(java).toMatch(/if \(!GarminUse\.sendsTo\(connected\(id\), has, took\.contains\(id\), wid, tried\.get\(id\)\)\) continue;/)
+    expect(java).toMatch(/trustsNotInstalled\(connected\([^\n]*spoke\.contains/)
+    expect(swift).toMatch(/where GarminLink\.sendsTo\(connected: connected\(d\), installed: installed\[d\.uuid\]/)
+    expect(swift).toMatch(/return installed != false \|\| took \|\| \(wid != nil && wid != tried\)/)
+    for (const p of ['../../android/app/src/gms/java/ch/duartesantos/opengym/WatchBridgePlugin.java', '../../ios/App/App/WatchBridgePlugin.swift']) expect(code(p)).toMatch(/"garminTry"/)
+  })
+  it('iPhone: a snapshot lost on the way goes once more, while it is the latest (#2167)', () => {
+    expect(swift).toMatch(/first && \[1, 2, 5, 8, 9\]\.contains\(result\)/)
+    expect(swift).toMatch(/sendsAgain\(code, first: first\)[\s\S]*?self\.snapshotNo == no[\s\S]*?self\.sendTo\(d, snap, first: false\)/)
+  })
+})
+
 describe('no RIR question after a timed set (#1582)', () => {
   it('Apple Watch and Wear OS: one rule, on the rest, the done panel and the set being fixed', () => {
     expect(code(CORE + 'RestMath.swift')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)

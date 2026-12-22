@@ -44,10 +44,22 @@ final class GarminUse {
     /**
      * Whether Garmin Connect's "not installed" counts. It answers that for a watch it cannot ask
      * (out of reach) as well, and taking it would say "openGym isn’t on it yet" about a watch that
-     * has it, and stop the snapshots until it said hello again.
+     * has it, and stop the snapshots until it said hello again. Nor from a watch whose openGym has
+     * talked to this phone since the app started (`spoke`): the watch itself knows better (#2144).
      */
-    static boolean trustsNotInstalled(boolean connected) {
-        return connected;
+    static boolean trustsNotInstalled(boolean connected, boolean spoke) {
+        return connected && !spoke;
+    }
+
+    /**
+     * Whether a snapshot goes to this watch. Garmin Connect says "not installed" about some watches
+     * that have openGym (a fenix 9, #2144), and taking its word blocked them for good. So one it says
+     * that about gets a try once per workout (`wid`, `tried`: the workout of the last try), and all
+     * that follow once a message got through (`took`).
+     */
+    static boolean sendsTo(boolean connected, Boolean installed, boolean took, String wid, String tried) {
+        if (!connected) return false;
+        return !Boolean.FALSE.equals(installed) || took || (wid != null && !wid.equals(tried));
     }
 
     static final long RESEND_MS = 2000;

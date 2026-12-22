@@ -325,6 +325,12 @@ Android: the link only starts once that page was opened).
    (`GarminUse`, with JVM tests). `onApplicationNotInstalled` only counts from a connected watch,
    the watches that have the app are remembered (`has` in the `opengym-garmin` prefs) so the page
    makes the Garmin snapshot from its first send, and a snapshot lost in transfer goes once more.
+   Garmin Connect says "not installed" about some watches that have openGym (a fenix 9, #2144), so
+   that answer blocks nothing for good, on the iPhone either (`GarminUse.sendsTo`, `GarminLink.sendsTo`):
+   such a watch gets one snapshot per workout, and every later one once a message got through; the page
+   makes them because the bridge's status says `garminTry`. A watch whose app has talked to the phone
+   since openGym started is never taken for one without it. "Look again" (iPhone: picking the watches
+   again) forgets what was learned. Settings → Garmin still shows what Garmin Connect says until then.
 2. **iPhone** (`ios/App/App/GarminLink.swift`): the Swift package
    `github.com/garmin/connectiq-companion-app-sdk-ios` 1.8.0 (a binary `ConnectIQ.xcframework`),
    added to the App target at build time by `ios/ci/add-garmin.rb` (ios.yml runs it in all three

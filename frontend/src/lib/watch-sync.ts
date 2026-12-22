@@ -1326,8 +1326,12 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   }
   const checkLink = async () => {
     const was = linked
-    try { const st = await p.WatchBridge.status(); linked = !!(st && st.paired && st.installed); garmin = withGarmin && linked && !!st!.garmin } catch { linked = false; garmin = false }
+    let tryGarmin = false
+    try { const st = await p.WatchBridge.status(); linked = !!(st && st.paired && st.installed); garmin = withGarmin && linked && !!st!.garmin; tryGarmin = withGarmin && !!st?.garminTry } catch { linked = false; garmin = false }
     if (withGarmin) writeGarminLink(garmin)
+    // Garmin Connect says openGym is not on the watch, which is wrong for some (#2144): its snapshot
+    // is made all the same, and the native side sends one per workout, more once one got through.
+    if (tryGarmin) linked = garmin = true
     // A watch that is new here (the app just installed on it, or reinstalled): it has nothing yet,
     // so the snapshot goes again even when it is the same as the last one sent.
     if (linked && !was) { lastSent = null; lastRoutines = null }
