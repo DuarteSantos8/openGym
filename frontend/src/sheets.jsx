@@ -4404,7 +4404,7 @@ function dailyCheckinSheet(routineIds, opts) {
   ui().openSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
     onDone={({ form, lighter: kind }) => {
       close()
-      if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind }) })
+      if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind, at: Date.now() }) })
       go(kind ? { lighter: kind } : {})
     }}
     onSkip={() => { close(); go({}) }} />)

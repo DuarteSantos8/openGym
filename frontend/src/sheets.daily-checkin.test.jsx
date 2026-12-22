@@ -112,6 +112,8 @@ describe('the daily check-in on Start', () => {
     act(() => pip(host, 1, 2).click())
     act(() => button(host.querySelector('.dfc-light'), 'One set fewer').click())
     act(() => button(host, 'Start workout').click())
+    // When it was picked, for a workout done since to use it up (lighterToday).
+    expect(S().dayForm['2026-11-06'].at).toBe(Date.now())
     // The weigh-in is up; "Choose a different workout" leaves it.
     act(() => useUI.getState().closeAll())
     expect(S().active).toBeNull()
