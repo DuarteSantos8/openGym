@@ -149,7 +149,9 @@ const swStamp = {
   name: 'opengym-sw-stamp',
   apply: 'build',
   configResolved(config) { outDir = resolve(config.root, config.build.outDir) },
-  generateBundle(_, bundle) { lazy = lazyAssets(bundle); boot = bootAssets(bundle) },
+  // After Vite's own CSS step, which drops the chunks that held only a stylesheet: listed here,
+  // such a chunk is a 404 at install, and a required one keeps the worker from ever installing.
+  generateBundle: { order: 'post', handler(_, bundle) { lazy = lazyAssets(bundle); boot = bootAssets(bundle) } },
   closeBundle() {
     const html = join(outDir, 'index.html'), sw = join(outDir, 'sw.js')
     if (!existsSync(html) || !existsSync(sw)) return

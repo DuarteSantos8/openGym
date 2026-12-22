@@ -3,7 +3,7 @@
  * the real web bundle (a few seconds) and holds every chunk of it to that. */
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -61,6 +61,14 @@ describe('the built web bundle', () => {
       expect(readFileSync(join(out, 'pulsoicon-core-license.txt')).equals(
         readFileSync(join(frontend, 'node_modules/pulsoicon-core/LICENSE')),
       )).toBe(true)
+      // A listed file that was not written fails the service worker's install (__BOOT__), and the
+      // app then never opens offline. Vite removes chunks that held only CSS late in the build.
+      const sw = readFileSync(join(out, 'sw.js'), 'utf8')
+      for (const name of ['BOOT', 'LAZY']) {
+        const listed = JSON.parse(JSON.parse(sw.match(new RegExp(`^const ${name} = (".*")$`, 'm'))[1]))
+        expect(listed.length, name).toBeGreaterThan(0)
+        expect(listed.filter(file => !existsSync(join(out, file))), name).toEqual([])
+      }
     } finally { rmSync(out, { recursive: true, force: true }) }
   }, 180_000)
 })
