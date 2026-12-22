@@ -2558,6 +2558,7 @@ export default {
   'Counted as you type it, the way it always was.': 'นับตามที่คุณกรอก เหมือนที่ผ่านมา',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'ชั้นวางเล็กไปแล้ว: ดัมเบลที่หนักที่สุดของคุณคือ {0} {1} น้ำหนักจึงคงเดิม',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.': 'ชั้นวางเล็กไปแล้ว: ดัมเบลคู่ที่หนักที่สุดของคุณคือ {0} {1} น้ำหนักจึงคงเดิม',
   'Dumbbells': 'ดัมเบล',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'น้ำหนักที่คุณมี อันละหนึ่งค่า การเพิ่มน้ำหนัก การดีโหลด วอร์มอัพ และปุ่ม + กับ − ของท่าดัมเบลจะใช้แค่ค่าเหล่านี้',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'ยังไม่มีรายการ ท่าดัมเบลจึงเพิ่มตามขั้นปกติ',

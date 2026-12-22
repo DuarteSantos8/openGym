@@ -2503,6 +2503,7 @@ export default {
   'Both together, so 40 means two 20s.': 'Tổng cả hai bên, nên 40 nghĩa là hai quả 20.',
   'Counted as you type it, the way it always was.': 'Tính đúng theo số bạn nhập, như trước giờ vẫn vậy.',
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Bạn đã vượt mức tạ trên giá: {0} {1} là quả tạ đơn nặng nhất của bạn, nên mức tạ được giữ nguyên.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.': 'Bạn đã vượt mức tạ trên giá: {0} {1} là cặp tạ đơn nặng nhất của bạn, nên mức tạ được giữ nguyên.',
   'Dumbbells': 'Tạ đơn',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Các mức tạ bạn sở hữu, tính trên từng quả. Tăng tiến, xả cơ (Deload), khởi động và các nút +/− cho bài tập tạ đơn sẽ chỉ chọn từ các mức này.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Chưa có danh sách, nên mức tạ đơn sẽ tăng theo bước nhảy mặc định như thường lệ.',

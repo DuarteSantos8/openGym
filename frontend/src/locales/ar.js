@@ -2602,6 +2602,7 @@ export default {
   'Counted as you type it, the way it always was.': 'يُحسب كما تكتبه، كما كان دائمًا.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'تجاوزت الرف: أثقل دمبل لديك {0} {1}، لذا يبقى الوزن كما هو.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.': 'تجاوزت الرف: أثقل زوج دمبل لديك {0} {1}، لذا يبقى الوزن كما هو.',
   'Dumbbells': 'الدمبلز',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'الأوزان التي تملكها، دمبل واحد لكل وزن. التدرج والتخفيف والإحماء وزرّا + و − في تمارين الدمبل تقع على هذه فقط.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'لا قائمة بعد، لذا تتقدم تمارين الدمبل بزيادتها المعتادة.',

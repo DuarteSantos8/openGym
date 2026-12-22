@@ -2503,6 +2503,7 @@ export default {
   'Both together, so 40 means two 20s.': 'Obě dohromady, takže 40 znamená dvakrát 20.',
   'Counted as you type it, the way it always was.': 'Počítá se tak, jak to zadáš, stejně jako dřív.',
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Stojan už ti nestačí: {0} {1} je tvoje nejtěžší jednoručka, takže váha zůstává.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.': 'Stojan už ti nestačí: {0} {1} je tvůj nejtěžší pár jednoruček, takže váha zůstává.',
   'Dumbbells': 'Jednoručky',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Váhy jednoruček, které máš, vždy za jeden kus. Progrese, odlehčení, rozcvičovací série i tlačítka + a − u cviků s jednoručkami použijí jen tyto váhy.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Seznam zatím chybí, takže cviky s jednoručkami se posouvají o svůj obvyklý krok.',

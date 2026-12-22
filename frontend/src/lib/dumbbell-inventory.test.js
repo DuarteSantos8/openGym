@@ -131,7 +131,15 @@ describe('progression over owned dumbbells', () => {
     const p = nextPrescription(S, cfg(CURL), null)
     expect(p.kind).toBe('hold')
     expect(p.weight).toBe(24)
-    expect(p.why[0]).toMatch(/heaviest dumbbell/)
+    expect(p.why[0]).toMatch(/heaviest dumbbell,/)
+  })
+
+  // #2107: logged as Total, 48 kg is two 24s, not a 48 kg dumbbell.
+  it('at the top of the rack, a pair logged as Total is called a pair', () => {
+    const S = state([session('2026-10-01', CURL, 48, [8, 8], { dbLoad: 'total' })])
+    const p = nextPrescription(S, cfg(CURL, { dbLoad: 'total' }), null)
+    expect([p.kind, p.weight]).toEqual(['hold', 48])
+    expect(p.why[0]).toMatch(/heaviest pair of dumbbells/)
   })
 
   it('double progression raises to the next bell at the top of the range, holds at the last', () => {

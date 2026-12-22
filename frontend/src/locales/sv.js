@@ -2568,6 +2568,7 @@ export default {
   'Counted as you type it, the way it always was.': 'Räknas som du skriver det, som det alltid har varit.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': 'Du har vuxit ur ställningen: {0} {1} är din tyngsta hantel, så vikten står kvar.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.': 'Du har vuxit ur ställningen: {0} {1} är ditt tyngsta hantelpar, så vikten står kvar.',
   'Dumbbells': 'Hantlar',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': 'Vikterna du har, en hantel var. Progression, avlastning, uppvärmning och knapparna + och − för hantelövningar landar bara på dessa.',
   'No list yet, so dumbbell lifts step by their increment as usual.': 'Ingen lista än, så hantelövningar ökar med sitt vanliga steg.',

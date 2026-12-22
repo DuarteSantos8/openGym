@@ -2547,6 +2547,7 @@ export default {
   'Counted as you type it, the way it always was.': '입력한 그대로 계산해요. 늘 그랬듯이.',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': '랙을 졸업했어요: 가장 무거운 덤벨이 {0} {1}이라 무게는 그대로예요.',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.': '랙을 졸업했어요: 가장 무거운 덤벨 한 쌍이 {0} {1}이라 무게는 그대로예요.',
   'Dumbbells': '덤벨',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': '가지고 있는 무게를 하나씩 적어요. 덤벨 운동의 증량, 디로드, 워밍업, + 와 − 버튼은 이 무게에만 맞춰져요.',
   'No list yet, so dumbbell lifts step by their increment as usual.': '아직 목록이 없어서 덤벨 운동은 평소 증량 단위대로 올라가요.',

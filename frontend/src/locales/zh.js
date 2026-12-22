@@ -2547,6 +2547,7 @@ export default {
   'Counted as you type it, the way it always was.': '按你输入的算，一直都是这样。',
   // --- dumbbell inventory (#376) ---
   'You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.': '架子已经不够用了：你最重的哑铃是 {0} {1}，所以重量不变。',
+  'You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.': '架子已经不够用了：你最重的一对哑铃是 {0} {1}，所以重量不变。',
   'Dumbbells': '哑铃',
   'The weights you own, one bell each. Progression, deloads, warm-ups and the + and − buttons of dumbbell lifts land only on these.': '你拥有的重量，每个一只。哑铃动作的加重、减载、热身以及 + 和 − 按钮都只会落在这些重量上。',
   'No list yet, so dumbbell lifts step by their increment as usual.': '还没有列表，所以哑铃动作照常按增量递增。',
