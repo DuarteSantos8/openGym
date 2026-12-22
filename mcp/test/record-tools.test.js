@@ -193,6 +193,14 @@ test('correcting a custom one-arm lift logged each counts one bell', () => {
   assert.equal(S.workouts[0].vol, 200)
 })
 
+test('delete refuses a missing programme_id and leaves programmes as they were', () => {
+  const S = { routines: [{ id: 'push', name: 'Push', ex: [] }], week: { 1: ['push'] } }
+  const saved = saveProgrammeRecord(S, { name: 'Block', weeks: 2 }, NOW)
+  assert.throws(() => controlProgramme(S, { action: 'delete', date: '2026-11-08' }, NOW), /programme_id/)
+  assert.equal(Object.keys(S.programmes).length, 1)
+  assert.ok(S.programmes[saved.programme_id])
+})
+
 test('pause refuses a programme_id that is not the running one', () => {
   const S = { routines: [{ id: 'push', name: 'Push', ex: [] }], week: { 1: ['push'] } }
   const a = saveProgrammeRecord(S, { name: 'A', weeks: 2 }, NOW)
@@ -209,6 +217,23 @@ test('pause refuses a programme_id that is not the running one', () => {
 test('delete tools refuse a call without confirm', () => {
   assert.throws(() => deleteWorkoutTool.handler({ workout_id: 'w1' }), /confirm: true/)
   assert.throws(() => deleteBodyweightTool.handler({ date: '2026-11-07', reading_id: 'r1' }), /confirm: true/)
+})
+
+test('correct_workout keeps the first-read speed unit when the caller omitted one', () => {
+  const S = { unit: 'lb', workouts: [], customEx: [], routines: [] }
+  const built = buildLoggedWorkout(S, {
+    date: '2026-11-01', start: '16:00', durationMin: 30,
+    exercises: [{ exercise: '2258', sets: [{ minutes: 20, speed: 3 }] }],
+  }, { now: NOW })
+  assert.equal(built.problems, undefined)
+  appendLoggedWorkout(S, built, { now: NOW })
+  S.unit = 'kg'
+  const corrected = correctWorkout(S, {
+    workout_id: built.workout.id,
+    exercises: [{ exercise: '2258', sets: [{ minutes: 20, speed: 3 }] }],
+  }, NOW, 'lb', null, 'mph')
+  assert.equal(corrected.saved, true)
+  assert.equal(S.workouts[0].entries[0].sets[0].speed, 4.83)
 })
 
 test('correct_workout keeps the first-read unit when the caller omitted one', () => {

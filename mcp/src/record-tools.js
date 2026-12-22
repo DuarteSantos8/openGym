@@ -42,13 +42,13 @@ export function deleteBodyweight(S, { date, time, reading_id }, now = Date.now()
   return { date, deleted: true, reading_id: id, day_removed: gone.day != null }
 }
 
-function described(existing, params) {
+function described(existing, params, firstSpeedUnit) {
   const input = {
     date: existing.d,
     name: params.name || existing.name,
     note: params.note,
     unit: params.unit,
-    speedUnit: params.speed_unit,
+    speedUnit: params.speed_unit || firstSpeedUnit,
     exercises: (params.exercises || []).map(ex => ({
       exercise: ex.exercise,
       createCustom: ex.create_custom,
@@ -98,11 +98,11 @@ function keepOccurrenceMeta(existing, entries) {
   return { entries: next, problems }
 }
 
-export function correctWorkout(S, params, now = Date.now(), firstUnit, meanings) {
+export function correctWorkout(S, params, now = Date.now(), firstUnit, meanings, firstSpeedUnit) {
   const existing = (S.workouts || []).find(w => w && w.id === params.workout_id)
   if (!existing) throw fail('ENOENT', `no workout with id ${JSON.stringify(params.workout_id)}`)
   const unit = params.unit || firstUnit
-  const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, described(existing, params), { now, unit, meanings }))
+  const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, described(existing, params, firstSpeedUnit), { now, unit, meanings }))
   if (built.problems) return { saved: false, problems: built.problems }
   const kept = keepOccurrenceMeta(existing, built.workout.entries)
   if (kept.problems.length) return { saved: false, problems: kept.problems }
@@ -212,7 +212,10 @@ export function controlProgramme(S, { programme_id, action, date }, now = Date.n
   else if (action === 'end') endProgramme(S, today, now)
   else if (action === 'repeat') {
     if (!repeatProgramme(S, today, 0, now)) throw fail('EINVAL', 'no programme is running')
-  } else if (action === 'delete') deleteProgramme(S, programme_id, today)
+  } else if (action === 'delete') {
+    if (!programme_id) throw fail('EINVAL', 'pass programme_id to delete a programme')
+    deleteProgramme(S, programme_id, today)
+  }
   else throw fail('EINVAL', 'unknown programme action')
   const status = programmeStatus(S, today)
   return { action, programme_id: programme_id || status?.programme.id || null, running: status ? { programme_id: status.programme.id, week: status.week, paused: status.paused, done: status.done } : null }
@@ -316,7 +319,7 @@ const exerciseSchema = z.object({
 
 const measureFields = Object.fromEntries(MEASUREMENT_KEYS.map(key => [key, z.number().min(0).max(500).optional()]))
 
-const write = (mutate) => (params, ctx = {}) => commit(ctx.env || process.env, (S, unit) => mutate(S, params, unit), ctx.fetchImpl)
+const write = (mutate) => (params, ctx = {}) => commit(ctx.env || process.env, (S, unit, speedUnit) => mutate(S, params, unit, speedUnit), ctx.fetchImpl)
 
 const needConfirm = (params, verb) => {
   if (params.confirm !== true) throw fail('EINVAL', `ask the user first, then pass confirm: true to ${verb}`)
@@ -370,8 +373,8 @@ export const correctWorkoutTool = {
   },
   handler: (params, ctx = {}) => {
     let meanings = null
-    return commit(ctx.env || process.env, (S, unit) => {
-      const out = correctWorkout(S, params, Date.now(), unit, meanings)
+    return commit(ctx.env || process.env, (S, unit, speedUnit) => {
+      const out = correctWorkout(S, params, Date.now(), unit, meanings, speedUnit)
       if (out?.capturedMeanings) meanings = out.capturedMeanings
       if (!out || !('capturedMeanings' in out)) return out
       const { capturedMeanings, ...rest } = out

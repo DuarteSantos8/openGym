@@ -62,6 +62,33 @@ test('an ambiguous exercise saves nothing', () => {
   assert.equal(S.routines.length, 1)
 })
 
+test('an omitted cardio speed uses the mph profile default', () => {
+  const S = { ...profile(), unit: 'lb' }
+  const saved = upsertRoutine(S, {
+    name: 'Walk',
+    exercises: [{ exercise: '2259', mode: 'cardio', sets: 1, duration: 30 }],
+  })
+  assert.equal(saved.saved, true)
+  assert.equal(S.routines.at(-1).ex[0].speed, 4.83)
+})
+
+test('a pyramid on a one-arm slot uses stride 2 unless side is explicitly false', () => {
+  const S = profile()
+  const inherited = upsertRoutine(S, {
+    name: 'Row pyramid',
+    exercises: [{ exercise: '0292', pyramid: [5, 7, 9] }],
+  })
+  assert.equal(inherited.saved, true)
+  assert.deepEqual(S.routines.at(-1).ex[0].pyramid, [6, 8, 10])
+  const off = upsertRoutine(S, {
+    name: 'Row pyramid off',
+    exercises: [{ exercise: '0292', pyramid: [5, 7, 9], side: false }],
+  })
+  assert.equal(off.saved, true)
+  assert.deepEqual(S.routines.at(-1).ex[0].pyramid, [5, 7, 9])
+  assert.equal(S.routines.at(-1).ex[0].side, undefined)
+})
+
 test('cardio minutes and speed are stored, not the 20 min / speed 8 default', () => {
   const S = profile()
   const saved = upsertRoutine(S, {

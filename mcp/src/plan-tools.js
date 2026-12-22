@@ -13,6 +13,7 @@ import { stampChange } from '../../frontend/src/lib/sync-merge.ts'
 import { uid } from '../../frontend/src/lib/format.ts'
 import { dayPick, setDayPick } from '../../frontend/src/lib/day-pick.ts'
 import { convertWeight } from '../../frontend/src/lib/units.js'
+import { speedUnitOf } from '../../frontend/src/lib/speed.js'
 
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 const MAX_ATTEMPTS = 3
@@ -95,8 +96,8 @@ export function overrideDay(S, date, routineId) {
   return { date, override: routineId, routine_name: routineById(S, routineId).name }
 }
 
-function slotFor(id, item, fromUnit, toUnit) {
-  const slot = pickedExerciseConfig(id, item.mode)
+function slotFor(id, item, fromUnit, toUnit, S) {
+  const slot = pickedExerciseConfig(id, item.mode, S)
   const weightOf = w => (w == null ? w : convertWeight(w, fromUnit, toUnit))
   if (item.sets != null) slot.sets = item.sets
   // A cardio default is { min: 20, speed: 8 } and has no mode field. modeOf still calls it cardio.
@@ -116,7 +117,8 @@ function slotFor(id, item, fromUnit, toUnit) {
     if (item.weight != null) slot.weight = weightOf(item.weight)
     if (item.reps_min != null) slot.repsMin = item.reps_min
     if (Array.isArray(item.pyramid) && item.pyramid.length) {
-      slot.pyramid = normalizePyramid(item.pyramid, item.side ? 2 : 1)
+      const side = item.side != null ? item.side : slot.side
+      slot.pyramid = normalizePyramid(item.pyramid, side ? 2 : 1)
       slot.sets = slot.pyramid.length || slot.sets
       slot.mode = 'reps'
     }
@@ -139,7 +141,7 @@ export function upsertRoutine(S, input, fromUnit) {
       problems.push({ exercise: item.exercise, problem: found.problem, candidates: found.candidates || [] })
       return null
     }
-    return { id: found.id, ...slotFor(found.id, item, saidUnit, toUnit), name: found.name }
+    return { id: found.id, ...slotFor(found.id, item, saidUnit, toUnit, S), name: found.name }
   })
   if (problems.length) return { saved: false, problems }
   if (!Array.isArray(S.routines)) S.routines = []
@@ -227,12 +229,14 @@ export async function commit(env, mutate, fetchImpl) {
   let got = await apiFetch(cfg, profilePaths(cfg).data, opts)
   let summary = null
   let firstUnit = null
+  let firstSpeedUnit = null
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const doc = got.body?.state
     if (!doc || typeof doc !== 'object') throw fail('ENOSTATE', 'this profile has no synced data yet: open openGym and sign in once, then try again')
     const S = structuredClone(doc)
     firstUnit = firstUnit || profileUnit(S)
-    summary = mutate(S, firstUnit)
+    firstSpeedUnit = firstSpeedUnit || speedUnitOf(S)
+    summary = mutate(S, firstUnit, firstSpeedUnit)
     if (summary && summary.saved === false) return summary
     S._ts = stampChange(doc, S, now)
     const put = await apiFetch(cfg, profilePaths(cfg).data, {
