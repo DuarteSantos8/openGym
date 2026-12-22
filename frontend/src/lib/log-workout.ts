@@ -25,6 +25,7 @@ import { stampWorkout } from './sync-merge.ts'
 import { exerciseMuscleSnapshot, MUSCLES, inMuscleOrder, MUSCLE_MODEL } from './muscles.ts'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
+import { labelledSupersets, SUPERSET_APART } from './history/supersets.ts'
 import type { Entry, ISODate, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 
 /** One of the profile's own exercises (S.customEx). */
@@ -68,6 +69,8 @@ export interface LoggedExerciseInput {
   createCustom?: boolean
   bodyPart?: string | null
   note?: string | null
+  /** A superset label: neighbours with the same one were done as one superset (#2082). */
+  superset?: string | null
   sets: LoggedSetInput[]
 }
 
@@ -87,6 +90,7 @@ export interface LogProblem {
   field: string
   problem: string
   exercise?: unknown
+  input?: unknown
   candidates?: unknown[]
 }
 
@@ -320,7 +324,7 @@ function cardioRows(sets: LoggedSetInput[], at: string, ex: unknown, speedUnit: 
  * Build the workout a description stands for, against profile `S`, without touching it.
  *
  * `input`: { date: 'YYYY-MM-DD', start?: 'HH:MM', durationMin?, name?, note?, unit?: 'kg'|'lb',
- *   exercises: [{ exercise, createCustom?, bodyPart?, note?,
+ *   exercises: [{ exercise, createCustom?, bodyPart?, note?, superset?,
  *     sets: [{ reps? | seconds?, weight?, warmup?, failure?, rir? | rpe? }] }] }
  *
  * Returns { workout, past, customEx, resolved } or { problems }: every problem in the whole
@@ -426,7 +430,13 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
     entries.push({ id: hit.id!, sets: rows, target, ...(note ? { note } : {}) })
     resolved.push({ input: ex.exercise, id: hit.id!, name: hit.name!, mode, ...(target.dbLoad ? { weightMeans: target.dbLoad } : {}), ...(hit.created ? { created: true } : {}) })
   })
+  const supersets = labelledSupersets(exercises.slice(0, LOG_LIMITS.maxExercises).map(ex => ex?.superset))
+  for (const i of supersets.misplaced) problems.push({ field: `exercises[${i}].superset`, input: exercises[i]!.superset, problem: SUPERSET_APART })
   if (problems.length) return { problems }
+  // The group's id is its place, so the same description builds the same workout again; a label on
+  // one exercise alone is no superset, as Finish has it. Labels stay out of the workout's id below:
+  // the same session told with its supersets this time is still the same session.
+  for (const run of supersets.runs) if (run.length > 1) for (const i of run) entries[i]!.sg = 'sg-' + run[0]
 
   const past = (date as string) < today
   // The minutes of cardio and holds are logged facts: a length nobody gave covers them, and a

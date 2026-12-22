@@ -229,6 +229,34 @@ describe('get_routine', () => {
     expect(r.exercises[2].superset_group).toBeNull()
   })
 
+  test('get_workout shows which exercises were a superset (#2082)', () => {
+    const w = S.workouts[S.workouts.length - 1]
+    w.entries[0].sg = w.entries[1].sg = 'sg-0'
+    const r = call('get_workout', { workout_id: w.id })
+    expect(r.entries.slice(0, 2).map(e => e.superset_group)).toEqual(['sg-0', 'sg-0'])
+    expect('superset_group' in r.entries[2]).toBe(false)
+  })
+
+  test('get_routine and preview_session carry the notes kept for an exercise (#2209)', () => {
+    const push = S.routines.find(r => r.name === 'Push Day')
+    const [a, b] = push.ex
+    S.exNotes = { [a.id]: ' Elbows in ' }
+    S.equipProfiles = [{ id: 'g1', name: 'Home' }, { id: 'g2', name: 'City' }]
+    S.activeEquipId = 'g2'
+    S.gymNotes = { ['g1|' + a.id]: { text: 'Bench 2', _ts: 1 }, ['g2|' + a.id]: { text: 'Hook 7', _ts: 1 }, ['g2|' + b.id]: { _ts: 2 }, 'g2|*': { text: 'Locker', _ts: 1 } }
+    const last = S.workouts.findLast(w => w.entries.some(e => e.id === a.id))
+    Object.assign(last.entries.find(e => e.id === a.id), { note: 'Go narrower', notePin: true })
+    for (const tool of ['get_routine', 'preview_session']) {
+      const [x, y] = call(tool, { routine_id: push.id }).exercises
+      expect(x).toMatchObject({
+        standing_note: 'Elbows in',
+        next_time_note: { note: 'Go narrower', date: last.d },
+        gym_notes: [{ gym: 'Home', note: 'Bench 2' }, { gym: 'City', note: 'Hook 7', current: true }]
+      })
+      for (const k of ['standing_note', 'next_time_note', 'gym_notes']) expect(k in y).toBe(false)
+    }
+  })
+
   test('preserves mode + per-mode fields for a timed entry and a cardio entry', () => {
     // Append synthetic entries the starter plan doesn't ship: a timed plank (sec, no w) and a
     // cardio treadmill block (min + speed). These exercise ids don't exist in EXDB, so exOr
