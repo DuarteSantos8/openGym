@@ -34,12 +34,24 @@ test('the diagnostic records route shapes but not URL or history payloads', asyn
   expect(artifact).not.toContain('-secret')
 })
 
-test('a page of the default context that the test closes keeps its timeline', async ({ page, navDiag: diag }) => {
+test('a page open before the recorder started keeps its timeline when closed', async ({ playwright, browserName, baseURL, navDiag: diag }) => {
   test.skip(disabled, 'no recorder is installed in disabled mode')
-  // Run alone, this is the worker's first test: its page was open before the recorder started.
-  await page.goto('/')
-  await page.close()
-  expect((await diag.collect(page)).join('\n')).toMatch(/=== page \(closed\).*init rs=/s)
+  // As for a worker's first test, whose page exists before the browser is patched. A browser of
+  // its own makes that so wherever this test runs in the order.
+  const browser = await playwright[browserName].launch()
+  try {
+    const context = await browser.newContext({ baseURL })
+    const pages = [await context.newPage(), await context.newPage()]
+    await diag.attachDirectly(context)
+    for (const p of pages) await p.goto('/')
+    // The second page stops answering: the snapshot gives up and the close goes through.
+    await pages[1].evaluate(() => { setTimeout(() => { const end = Date.now() + 6000; while (Date.now() < end); }, 0) })
+    await pages[0].close()
+    await pages[1].close()
+  } finally { await browser.close() }
+  const [first, second] = diag.snapshots
+  expect(first).toMatch(/=== page \(closed\).*init rs=/s)
+  expect(second).toContain('the page did not answer')
 })
 
 test('the navigation diagnostic records startup, subscription, navigation and commit', async ({ page, browser, baseURL, navDiag: diag }) => {

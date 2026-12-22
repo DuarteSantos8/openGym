@@ -205,22 +205,30 @@ const patched = new WeakSet()
 // so the failure dump can read their pages too.
 let current = null
 
+// Bounded: a page that no longer answers must not hold up the close or teardown waiting on this.
+const READ_MS = 2000
 const readRecorder = async page => {
+  let timer
   try {
-    return await page.evaluate(() => (window.__ogNavDiag ? String(window.__ogNavDiag()) : '(nav-diag: recorder absent)'))
+    return await Promise.race([
+      page.evaluate(() => (window.__ogNavDiag ? String(window.__ogNavDiag()) : '(nav-diag: recorder absent)')),
+      new Promise(resolve => { timer = setTimeout(resolve, READ_MS, '(nav-diag: the page did not answer)') }),
+    ])
   } catch {
     return '(nav-diag: dump failed)'
-  }
+  } finally { clearTimeout(timer) }
 }
 
-// Snapshot a closing page's timeline into the currently running test's diag
-// (the patch below outlives one test, so it must not close over a single
-// test's arrays). Bounded and never throws.
+// Snapshot a closing page's timeline into the diag of the test running when the close began (the
+// patch below outlives one test, so it must not close over a single test's arrays). Trimmed after
+// the push, so closes that overlap keep to the cap too. Never throws.
 const captureClosedPage = async (page, label) => {
+  const diag = current
+  if (!diag) return
   try {
-    if (!current) return
-    if (current.snapshots.length >= 8) current.snapshots.shift()
-    current.snapshots.push(`=== ${label} (${routeShape(page.url())}) ===\n${await readRecorder(page)}`)
+    const url = routeShape(page.url())
+    diag.snapshots.push(`=== ${label} (${url}) ===\n${await readRecorder(page)}`)
+    if (diag.snapshots.length > 8) diag.snapshots.shift()
   } catch { /* the diagnostic must never add its own failure */ }
 }
 
