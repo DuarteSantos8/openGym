@@ -53,6 +53,12 @@ export function integrationRoutes({ json, readBody, readSession, hub, audit = ()
       json(res, 200, await hub.test(user.id, idOf(body), typeof body.type === 'string' ? body.type : null));
     }),
 
+    // The calendar's planned strength sessions for the app's day plan (Intervals.icu, read only).
+    'GET /api/integrations/plan': guard(async (req, res, user) => {
+      const q = new URL(req.url, 'http://x').searchParams;
+      json(res, 200, await hub.plan(user.id, { from: (q.get('from') || '').slice(0, 10), days: q.get('days') }), { 'Cache-Control': 'no-store' });
+    }),
+
     'POST /api/integrations/retry': guard(async (req, res, user) => {
       const body = await readBody(req);
       json(res, 200, await hub.retry(user.id, idOf(body)));

@@ -7,7 +7,6 @@ import { t } from '../lib/i18n.js'
 import { api, appBase } from '../lib/api.js'
 import { DEMO } from '../lib/demo.js'
 import { MOBILE } from '../lib/mobile.js'
-import { fmtAgo } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.js'
 import { platformNow } from '../lib/platform-now.js'
 import { coachAvailable } from '../lib/coach.js'
@@ -24,6 +23,9 @@ import { useWebdavConfig, webdavSheet } from '../components/WebDavBackup.jsx'
 import { calendarSheet } from '../components/CalendarFeed.jsx'
 import { useNutritionLink, nutritionSheet } from '../components/SisterApps.jsx'
 import { getCalendar } from '../lib/api-tokens.js'
+import { refreshCalendarPlan, applyLast } from '../lib/calendar-plan-sync.js'
+import { planRows, linkName } from '../lib/calendar-plan.ts'
+import { fmtAgo, todayISO, fmtDate } from '../lib/format.ts'
 
 /* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
@@ -659,11 +661,56 @@ function IntervalsDetail({ close, conn: initial, server, toast }) {
       {c.lastError && <Row icon="warning" iconTint={c.status === 'attention' ? 'var(--orange)' : 'var(--grey)'} title={<span className="intg-line">{c.lastError.msg}</span>}
         subtitle={c.lastError.at ? fmtAgo(c.lastError.at) : null} />}
     </Section>
+    <Section footer={t('Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.')}>
+      <Row icon="calendar" iconTint="var(--blue)" title={t('Plan gym days from the calendar')}>
+        <Switch aria-label={t('Plan gym days from the calendar')} checked={c.info?.plan === 'on'} disabled={busy}
+          onChange={v => call('/api/integrations/update', { plan: v }, () => { refreshCalendarPlan({ force: true }).catch(() => {}) })} />
+      </Row>
+    </Section>
+    {c.info?.plan === 'on' && <CalendarPlanList />}
     <div className="sect-b intg-acts">
       <ActRow icon="bolt" label={t('Check the connection')} disabled={busy} onClick={() => call('/api/integrations/test', {}, r => toast?.(r?.ok ? t('Intervals.icu is listening') : t('Test failed: {0}', r?.msg || '')))} />
     </div>
     <DangerRow label={t('Disconnect')} disabled={busy} onClick={disconnect} />
   </>
+}
+
+// What the calendar plans in the next two weeks, each session with the routine it becomes here.
+// A name that matched nothing, or the wrong one, is set by hand once and kept for every session
+// of that name (lib/calendar-plan.ts).
+function CalendarPlanList() {
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const [res, setRes] = useState(null)
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    let gone = false
+    refreshCalendarPlan({ force: true }).then(r => { if (!gone) { setRes(r); setLoading(false) } })
+    return () => { gone = true }
+  }, [])
+  const today = todayISO()
+  const rows = res?.on && !res.error ? planRows(S, res, today) : []
+  const pick = row => menuSheet({
+    title: row.name,
+    subtitle: t('Which routine is this session?'),
+    items: [
+      ...S.routines.map(r => ({ icon: 'figureStrength', label: r.name, on: row.match?.id === r.id,
+        onClick: () => { update(s => { linkName(s, row.name, r.id) }); applyLast(res, today) } })),
+      { icon: 'xmark', label: t('Not a gym session'), on: row.match?.how === 'none',
+        onClick: () => { update(s => { linkName(s, row.name, 'none') }); applyLast(res, today) } },
+      ...(row.match?.how === 'link' || row.match?.how === 'none' ? [{ icon: 'reset', label: t('Match it by its name again'),
+        onClick: () => { update(s => { linkName(s, row.name, null) }); applyLast(res, today) } }] : []),
+    ],
+  })
+  const routineLine = row => row.match?.how === 'none' ? t('Not a gym session') : row.routine || t('Pick a routine')
+  return <Section title={t('Planned on Intervals.icu')}
+    footer={res?.error ? t('Could not read the calendar: {0}', res.error) : loading ? null : !rows.length ? t('Nothing planned in the next two weeks.') : null}>
+    {rows.map((row, i) => <Row key={row.date + i} icon={row.match?.id ? 'figureStrength' : row.match?.how === 'none' ? 'xmark' : 'warning'}
+      iconTint={row.match?.id ? 'var(--green)' : row.match?.how === 'none' ? 'var(--grey)' : 'var(--orange)'}
+      title={<span translate="no">{row.name}</span>}
+      subtitle={fmtDate(row.date, true) + ': ' + routineLine(row) + (row.yours ? ' · ' + t('You changed this day here') : '')}
+      accessory="chevron" onClick={() => pick(row)} />)}
+  </Section>
 }
 
 function eventName(ev) {

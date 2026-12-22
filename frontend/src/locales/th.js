@@ -6197,4 +6197,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "เซิร์ฟเวอร์ของคุณจะลืมคีย์ API และหยุดส่ง สิ่งที่อยู่บน Intervals.icu ยังคงอยู่",
   "Intervals.icu disconnected": "ยกเลิกการเชื่อมต่อ Intervals.icu แล้ว",
   "Intervals.icu is listening": "Intervals.icu กำลังรับฟัง",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "อ่านปฏิทินไม่ได้: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu วางแผน {0} ไว้ เลือกรูทีนของรายการนี้ได้ที่ การตั้งค่า, การเชื่อมต่อ, Intervals.icu",
+  "Match it by its name again": "จับคู่ตามชื่ออีกครั้ง",
+  "Not a gym session": "ไม่ใช่การเล่นที่ยิม",
+  "Nothing planned in the next two weeks.": "ไม่มีแผนในสองสัปดาห์ข้างหน้า",
+  "Pick a routine": "เลือกรูทีน",
+  "Plan gym days from the calendar": "วางแผนวันเข้ายิมจากปฏิทิน",
+  "Planned on Intervals.icu": "วางแผนไว้บน Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "เซสชันเวทเทรนนิ่งที่วางแผนไว้ในปฏิทิน Intervals.icu จะกลายเป็นการออกกำลังกายของวันนั้นที่นี่ วันที่คุณเปลี่ยนที่นี่จะคงไว้ตามที่คุณเลือก openGym แค่อ่านปฏิทินเท่านั้น",
+  "Which routine is this session?": "เซสชันนี้คือรูทีนไหน",
+  "You changed this day here": "คุณเปลี่ยนวันนี้ที่นี่",
 }

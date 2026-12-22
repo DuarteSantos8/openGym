@@ -6265,4 +6265,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "তোমার সার্ভার API কী ভুলে যায় এবং পাঠানো বন্ধ করে। Intervals.icu-তে যা আছে তা থেকে যায়।",
   "Intervals.icu disconnected": "Intervals.icu বিচ্ছিন্ন হয়েছে",
   "Intervals.icu is listening": "Intervals.icu শুনছে",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "ক্যালেন্ডার পড়া যায়নি: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu {0} পরিকল্পনা করেছে। সেটিংস, ইন্টিগ্রেশন, Intervals.icu-তে এর রুটিন বেছে নিন।",
+  "Match it by its name again": "আবার নাম দিয়ে মেলান",
+  "Not a gym session": "জিম সেশন নয়",
+  "Nothing planned in the next two weeks.": "আগামী দুই সপ্তাহে কিছু পরিকল্পিত নেই।",
+  "Pick a routine": "একটি রুটিন বেছে নিন",
+  "Plan gym days from the calendar": "ক্যালেন্ডার থেকে জিমের দিন পরিকল্পনা করুন",
+  "Planned on Intervals.icu": "Intervals.icu-তে পরিকল্পিত",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Intervals.icu ক্যালেন্ডারে পরিকল্পিত শক্তি সেশনগুলো এখানে সেই দিনের ওয়ার্কআউট হয়ে যায়। আপনি এখানে যে দিন বদলান, সেটি আপনার মতোই থাকে। openGym শুধু ক্যালেন্ডার পড়ে।",
+  "Which routine is this session?": "এই সেশনটি কোন রুটিন?",
+  "You changed this day here": "আপনি এই দিনটি এখানে বদলেছেন",
 }

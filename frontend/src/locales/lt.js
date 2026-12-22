@@ -6182,4 +6182,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Tavo serveris pamiršta API raktą ir nustoja siųsti. Tai, kas yra Intervals.icu, lieka.",
   "Intervals.icu disconnected": "Intervals.icu atjungtas",
   "Intervals.icu is listening": "Intervals.icu klausosi",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Nepavyko nuskaityti kalendoriaus: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu suplanavo: {0}. Pasirink jai programą skiltyje Nustatymai, Integracijos, Intervals.icu.",
+  "Match it by its name again": "Vėl susieti pagal pavadinimą",
+  "Not a gym session": "Ne treniruotė sporto salėje",
+  "Nothing planned in the next two weeks.": "Artimiausias dvi savaites nieko nesuplanuota.",
+  "Pick a routine": "Pasirink programą",
+  "Plan gym days from the calendar": "Planuoti sporto salės dienas pagal kalendorių",
+  "Planned on Intervals.icu": "Suplanuota Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Intervals.icu kalendoriuje suplanuotos jėgos treniruotės čia tampa tos dienos treniruote. Diena, kurią pakeiti čia, lieka tokia, kokią pasirinkai. openGym kalendorių tik skaito.",
+  "Which routine is this session?": "Kuri programa yra ši treniruotė?",
+  "You changed this day here": "Šią dieną pakeitei čia",
 }

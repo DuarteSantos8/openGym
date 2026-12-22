@@ -6189,4 +6189,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "A szervered elfelejti az API-kulcsot, és nem küld többet. Ami az Intervals.icu-n van, megmarad.",
   "Intervals.icu disconnected": "Intervals.icu leválasztva",
   "Intervals.icu is listening": "Az Intervals.icu figyel",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Nem sikerült beolvasni a naptárat: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Az Intervals.icu ezt tervezte: {0}. Válaszd ki a rutinját a Beállítások, Integrációk, Intervals.icu alatt.",
+  "Match it by its name again": "Párosítsd újra a neve alapján",
+  "Not a gym session": "Nem edzőtermi edzés",
+  "Nothing planned in the next two weeks.": "A következő két hétre nincs semmi tervezve.",
+  "Pick a routine": "Válassz rutint",
+  "Plan gym days from the calendar": "Edzőtermi napok tervezése a naptárból",
+  "Planned on Intervals.icu": "Tervezve az Intervals.icu-n",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Az Intervals.icu naptárában tervezett erőedzések itt az adott nap edzésévé válnak. Az a nap, amit itt módosítasz, úgy marad, ahogy te akarod. Az openGym csak olvassa a naptárat.",
+  "Which routine is this session?": "Melyik rutin ez az edzés?",
+  "You changed this day here": "Ezt a napot itt módosítottad",
 }

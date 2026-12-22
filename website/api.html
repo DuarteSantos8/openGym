@@ -333,7 +333,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
     <span>openGym v1.4.6</span>
-    <span>177 endpoints</span>
+    <span>178 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -3470,6 +3470,21 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-type">boolean</span>
     <span class="p-desc"></span>
   </div>
+  <div class="prow">
+    <span class="p-name">fallback</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">intervals: add an activity when no recording turns up</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">rename</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">intervals: give the recording the workout's name</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">plan</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">intervals: read the calendar's strength sessions for the app's day plan</span>
+  </div>
 </div>
     <p class="ep-h">Responses</p>
     <div class="ptab">
@@ -3716,6 +3731,55 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">404</span>
     <span class="p-desc"><code>code</code> <code>off</code>: the server runs without <code>INTEGRATIONS</code> (the default). <code>code</code> <code>missing</code>: no such connection on this profile (another profile's id is the same answer).<span class="r-sig"><code>{&quot;error&quot;:&quot;integrations are off on this server&quot;}</code></span></span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-integrationPlan">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/integrations/plan</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">The strength sessions planned on the calendar</span>
+  </summary>
+  <div class="ep-body">
+<p>Read only. With &quot;Plan gym days from the calendar&quot; on for the Intervals.icu connection, the Weight Training workouts planned on its calendar from <code>from</code> for <code>days</code> days, which the app turns into its day plan. <code>on</code> is false while no connection reads its calendar. Answered from a five-minute copy; six fresh reads a minute per profile.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">from<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string <span class="p-hint">(date)</span></span>
+    <span class="p-desc">The first day, the device's own date.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">days</span>
+    <span class="p-type">integer <span class="p-hint">(1&ndash;21, default 14)</span></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The planned sessions, or why they could not be read (<code>error</code>).<span class="r-sig">{ on: boolean, provider: string, from: string <span class="p-hint">(date)</span>, to: string <span class="p-hint">(date)</span>, events: object[], error: string, code: string }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc"><code>from</code> is not a date.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc"><code>code</code> <code>off</code>: the server runs without <code>INTEGRATIONS</code> (the default). <code>code</code> <code>missing</code>: no such connection on this profile (another profile's id is the same answer).<span class="r-sig"><code>{&quot;error&quot;:&quot;integrations are off on this server&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Connect, change or test tapped too often (20 a minute, tests 6). Try again after <code>Retry-After</code>.<span class="r-sig"><code>{&quot;error&quot;:&quot;slow down a little&quot;}</code></span></span>
   </div>
     </div>
   </div>

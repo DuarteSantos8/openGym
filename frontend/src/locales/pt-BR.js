@@ -4588,6 +4588,18 @@ export const PT_BR_OVERRIDES = {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Seu servidor esquece a chave de API e para de enviar. O que está no Intervals.icu continua lá.",
   "Intervals.icu disconnected": "Intervals.icu desconectado",
   "Intervals.icu is listening": "O Intervals.icu está ouvindo",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Não foi possível ler o calendário: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "O Intervals.icu planejou {0}. Escolha a rotina dele em Configurações, Integrações, Intervals.icu.",
+  "Match it by its name again": "Associar de novo pelo nome",
+  "Not a gym session": "Não é um treino de academia",
+  "Nothing planned in the next two weeks.": "Nada planejado nas próximas duas semanas.",
+  "Pick a routine": "Escolher uma rotina",
+  "Plan gym days from the calendar": "Planejar os dias de academia pelo calendário",
+  "Planned on Intervals.icu": "Planejado no Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Os treinos de força planejados no calendário do Intervals.icu viram aqui o treino daquele dia. Um dia que você muda aqui fica do jeito que você escolheu. O openGym só lê o calendário.",
+  "Which routine is this session?": "Qual rotina é esta sessão?",
+  "You changed this day here": "Você mudou este dia aqui",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

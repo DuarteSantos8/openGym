@@ -6118,4 +6118,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "サーバーは API キーを忘れ、送信をやめます。Intervals.icu にあるものはそのまま残ります。",
   "Intervals.icu disconnected": "Intervals.icu の接続を解除しました",
   "Intervals.icu is listening": "Intervals.icu は受信中です",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "カレンダーを読み込めませんでした: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu に {0} が予定されています。設定、連携、Intervals.icu でルーティンを選んでください。",
+  "Match it by its name again": "名前で再度照合する",
+  "Not a gym session": "ジムのセッションではない",
+  "Nothing planned in the next two weeks.": "今後2週間の予定はありません。",
+  "Pick a routine": "ルーティンを選ぶ",
+  "Plan gym days from the calendar": "カレンダーからジムの日を計画",
+  "Planned on Intervals.icu": "Intervals.icu の予定",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Intervals.icu のカレンダーに予定された筋トレのセッションが、ここでその日のワークアウトになります。ここで変更した日はあなたの選択のまま残ります。openGym はカレンダーを読むだけです。",
+  "Which routine is this session?": "このセッションはどのルーティンですか？",
+  "You changed this day here": "この日はここで変更しました",
 }

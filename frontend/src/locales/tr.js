@@ -6186,4 +6186,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Sunucun API anahtarını unutur ve göndermeyi bırakır. Intervals.icu’daki veriler kalır.",
   "Intervals.icu disconnected": "Intervals.icu bağlantısı kesildi",
   "Intervals.icu is listening": "Intervals.icu dinliyor",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Takvim okunamadı: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu {0} planladı. Rutinini Ayarlar, Entegrasyonlar, Intervals.icu bölümünden seç.",
+  "Match it by its name again": "Yeniden adına göre eşleştir",
+  "Not a gym session": "Spor salonu seansı değil",
+  "Nothing planned in the next two weeks.": "Önümüzdeki iki hafta için planlanmış bir şey yok.",
+  "Pick a routine": "Bir rutin seç",
+  "Plan gym days from the calendar": "Spor salonu günlerini takvimden planla",
+  "Planned on Intervals.icu": "Intervals.icu'da planlandı",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Intervals.icu takviminde planlanan kuvvet seansları burada o günün antrenmanı olur. Burada değiştirdiğin bir gün senin seçtiğin gibi kalır. openGym takvimi yalnızca okur.",
+  "Which routine is this session?": "Bu seans hangi rutin?",
+  "You changed this day here": "Bu günü burada değiştirdin",
 }

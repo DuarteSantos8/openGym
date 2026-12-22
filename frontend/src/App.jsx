@@ -246,6 +246,21 @@ function Shell() {
   // A profile that never picked a language follows the instance default or the browser (#303) —
   // worked out here, on this device, and never written into the synced state (lib/default-lang.js).
   const config = useStore(s => s.config)
+  // The calendar's plan (Intervals.icu, lib/calendar-plan-sync.js): read when the app opens and
+  // when it comes back to the front, at most every ten minutes. The server answers `on: false`
+  // until "Plan gym days from the calendar" is switched on, without asking Intervals.icu.
+  const icuOffered = !!config?.integrations?.providers?.includes('intervals')
+  useEffect(() => {
+    if (!ready || !user || DEMO || !icuOffered) return
+    let gone = false
+    const run = () => {
+      if (gone || document.visibilityState === 'hidden') return
+      import('./lib/calendar-plan-sync.js').then(m => m.refreshCalendarPlan()).catch(() => {})
+    }
+    run()
+    document.addEventListener('visibilitychange', run)
+    return () => { gone = true; document.removeEventListener('visibilitychange', run) }
+  }, [ready, user?.id, icuOffered])
   const lang = effectiveLang(S, config)
   useEffect(() => { setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true) }, [lang, S.enParens, S.enOnly])
   // Same shape as the language: a module-level display setting, pushed when it changes (#139).

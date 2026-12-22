@@ -3388,6 +3388,9 @@ paths:
                 label: { type: string, maxLength: 60 }
                 events: { type: array, items: { $ref: '#/components/schemas/IntegrationEvent' } }
                 paused: { type: boolean }
+                fallback: { type: boolean, description: 'intervals: add an activity when no recording turns up' }
+                rename: { type: boolean, description: "intervals: give the recording the workout's name" }
+                plan: { type: boolean, description: "intervals: read the calendar's strength sessions for the app's day plan" }
       responses:
         '200':
           description: The connection as it is now.
@@ -3554,6 +3557,54 @@ paths:
                   failed: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/IntegrationsOff' }
+
+  /api/integrations/plan:
+    get:
+      tags: [integrations]
+      operationId: integrationPlan
+      summary: The strength sessions planned on the calendar
+      description: >-
+        Read only. With "Plan gym days from the calendar" on for the Intervals.icu connection,
+        the Weight Training workouts planned on its calendar from `from` for `days` days, which
+        the app turns into its day plan. `on` is false while no connection reads its calendar.
+        Answered from a five-minute copy; six fresh reads a minute per profile.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: The first day, the device's own date.
+          schema: { type: string, format: date }
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 21, default: 14 }
+      responses:
+        '200':
+          description: The planned sessions, or why they could not be read (`error`).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [on]
+                properties:
+                  on: { type: boolean }
+                  provider: { type: string, example: intervals }
+                  from: { type: string, format: date }
+                  to: { type: string, format: date }
+                  events:
+                    type: array
+                    maxItems: 60
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        date: { type: string, format: date }
+                        name: { type: string, maxLength: 120 }
+                  error: { type: string }
+                  code: { type: string }
+        '400': { description: '`from` is not a date.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/IntegrationsOff' }
+        '429': { $ref: '#/components/responses/IntegrationsSlowDown' }
 
   /api/activity:
     post:

@@ -14,7 +14,7 @@ you switch it on.
 | **WebDAV backup** | everywhere | A copy of your data every day in your own Nextcloud or WebDAV folder, and restore on a new phone ([details](WEBDAV_BACKUP.md)). |
 | **Calendar feed** | needs your own server | Your planned sessions (and finished workouts) in Apple, Google or Outlook calendar ([details](CALENDAR.md)). |
 | **Strava** | needs your own server, with a Strava app of its own | Finished cardio workouts, and strength ones if you like, go up to Strava (below). |
-| **Intervals.icu** | needs your own server | Every exercise and set goes onto your watch recording on Intervals.icu, with the muscles it works, like a Hevy session (below). |
+| **Intervals.icu** | needs your own server | Every exercise and set goes onto your watch recording on Intervals.icu, with the muscles it works, like a Hevy session, and the gym days your coach plans there can become your plan here (below). |
 | **Webhooks** | needs your own server | A signed message to Home Assistant, n8n, ntfy, Node-RED and friends when you finish a workout, set a record or weigh in. |
 | **AI Coach** | phone app, or a server with the Coach on | A link to the Coach's own setup ([AI coach](AI_COACH.md)). |
 | **MCP server** | needs your own server | A link to setting up the MCP server ([mcp/README.md](../mcp/README.md)). |
@@ -334,6 +334,24 @@ Setting it up:
 
 openGym writes only to the activity of the workout (and to its own activity when there was no
 recording), and never touches your calendar, your planned workouts or other activities.
+
+#### Gym days from the calendar
+
+When a coach plans your week on Intervals.icu, **Plan gym days from the calendar** (in the
+Intervals.icu sheet) makes those sessions your day plan here: each Weight Training workout planned
+in the next two weeks becomes that day's workout on Home, in Plan, on the watch and in the
+reminders. Moved on the calendar, it moves here; taken off, it goes. openGym reads the calendar
+when the app opens or comes back to the front (at most every ten minutes), and only reads it.
+
+- A calendar name becomes the routine of the same name, ignoring case, accents, punctuation and
+  `#`. Otherwise the one routine whose numbers are exactly the name's and that shares most of its
+  words ("Upper 1 Light" can be "Upper #1", never "Upper #2"). When that is not clear, nothing is
+  guessed: the sheet lists the session with *Pick a routine*, and your pick is kept for every later
+  session of that name. *Not a gym session* keeps a name off the plan.
+- Only Weight Training workouts count: a mobility or physio routine planned as a plain Workout is
+  not taken for a gym session.
+- A day you change in openGym (another routine, a rest day) stays yours, whatever the calendar
+  says later. Switching it off takes back what it planned from today on.
 
 ### Turning Intervals.icu on (self-hosters)
 

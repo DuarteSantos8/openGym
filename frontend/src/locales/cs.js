@@ -6152,4 +6152,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Tvůj server zapomene API klíč a přestane posílat. Co je na Intervals.icu, zůstane.",
   "Intervals.icu disconnected": "Intervals.icu odpojeno",
   "Intervals.icu is listening": "Intervals.icu poslouchá",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Kalendář se nepodařilo načíst: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu naplánovalo {0}. Vyber pro to sestavu v Nastavení, Integrace, Intervals.icu.",
+  "Match it by its name again": "Znovu přiřadit podle názvu",
+  "Not a gym session": "Není to trénink v posilovně",
+  "Nothing planned in the next two weeks.": "Na příští dva týdny není nic naplánováno.",
+  "Pick a routine": "Vyber sestavu",
+  "Plan gym days from the calendar": "Plánovat dny v posilovně z kalendáře",
+  "Planned on Intervals.icu": "Naplánováno v Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Silové tréninky naplánované v kalendáři Intervals.icu se tu stanou tréninkem toho dne. Den, který tu změníš, zůstane podle tebe. openGym kalendář jen čte.",
+  "Which routine is this session?": "Která sestava je tento trénink?",
+  "You changed this day here": "Tento den byl upraven tady",
 }

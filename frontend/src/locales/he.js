@@ -6093,4 +6093,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "השרת שלך שוכח את מפתח ה-API ומפסיק לשלוח. מה שכבר ב-Intervals.icu נשאר.",
   "Intervals.icu disconnected": "Intervals.icu נותק",
   "Intervals.icu is listening": "Intervals.icu מקשיב",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "לא ניתן היה לקרוא את לוח השנה: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu תכנן את {0}. בחר את השגרה שלו בהגדרות, שילובים, Intervals.icu.",
+  "Match it by its name again": "התאם שוב לפי השם",
+  "Not a gym session": "לא אימון בחדר כושר",
+  "Nothing planned in the next two weeks.": "אין שום דבר מתוכנן בשבועיים הקרובים.",
+  "Pick a routine": "בחר שגרה",
+  "Plan gym days from the calendar": "תכנון ימי חדר כושר מלוח השנה",
+  "Planned on Intervals.icu": "מתוכנן ב-Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "אימוני כוח שמתוכננים בלוח השנה של Intervals.icu הופכים כאן לאימון של אותו יום. יום ששינית כאן נשאר כפי שבחרת. openGym רק קורא את לוח השנה.",
+  "Which routine is this session?": "איזו שגרה זה האימון הזה?",
+  "You changed this day here": "שינית את היום הזה כאן",
 }

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const { exerciseFor, strengthFor, findRecording, intervalsProvider, categoryOf, muscleOf, localTime, WAIT_MS, LOOK_AGAIN_MS, LOOK_SOON_MS, SOON_MS, lookAgainAfter, API } = await import('../integrations/providers/intervals.js');
+const { exerciseFor, strengthFor, findRecording, intervalsProvider, categoryOf, muscleOf, localTime, WAIT_MS, LOOK_AGAIN_MS, LOOK_SOON_MS, SOON_MS, lookAgainAfter, API, planEvents, isoPlus, PLAN_DAYS } = await import('../integrations/providers/intervals.js');
 const { detectEvents, eventData, workoutPayload, UPDATE_EVENT } = await import('../integrations/events.js');
 const { createIntegrations } = await import('../integrations/index.js');
 
@@ -351,4 +351,74 @@ test('intervals: looks again every 2 minutes for half an hour, then every 10', (
   assert.equal(lookAgainAfter(SOON_MS - 1), LOOK_SOON_MS);
   assert.equal(lookAgainAfter(SOON_MS), LOOK_AGAIN_MS);
   assert.ok(LOOK_SOON_MS < LOOK_AGAIN_MS);
+});
+
+/* ---------- the calendar's planned strength sessions (read only) ---------- */
+
+const planned = [
+  { id: 11, category: 'WORKOUT', type: 'WeightTraining', start_date_local: '2026-02-12T00:00:00', name: '  Upper A   (Strength #1) ' },
+  { id: 12, category: 'WORKOUT', type: 'Workout', start_date_local: '2026-02-12T00:00:00', name: 'Mobility routine' },
+  { id: 13, category: 'WORKOUT', type: 'Ride', start_date_local: '2026-02-11T00:00:00', name: 'Endurance ride' },
+  { id: 14, category: 'NOTE', type: 'WeightTraining', start_date_local: '2026-02-11T00:00:00', name: 'Gym closed?' },
+  { id: 15, category: 'WORKOUT', type: 'WeightTraining', start_date_local: '2026-02-10T00:00:00', name: 'Lower B (Strength #2)' },
+  { id: 16, category: 'WORKOUT', type: 'WeightTraining', start_date_local: '2026-03-30T00:00:00', name: 'Too far ahead' },
+  { id: 17, category: 'WORKOUT', type: 'WeightTraining', start_date_local: '2026-02-13T00:00:00', name: '' },
+];
+
+test('the plan is the Weight Training workouts on the calendar, by day', () => {
+  assert.equal(isoPlus('2026-02-10', PLAN_DAYS - 1), '2026-02-23');
+  assert.equal(isoPlus('2026-12-25', 10), '2027-01-04');
+  assert.deepEqual(planEvents(planned, '2026-02-10', '2026-02-23'), [
+    { id: '15', date: '2026-02-10', name: 'Lower B (Strength #2)' },
+    { id: '11', date: '2026-02-12', name: 'Upper A (Strength #1)' },
+  ], 'a plain "Workout" (physio, mobility), a ride, a note, a day outside the range and a nameless one are not gym sessions');
+  assert.deepEqual(planEvents(null, '2026-02-10', '2026-02-23'), []);
+});
+
+test('reading the plan asks the calendar once and changes nothing there', async () => {
+  const icu = fakeIcu({ 'GET /athlete/0/events': () => [200, planned] });
+  const p = intervalsProvider({ fetchFn: icu.fetchFn, now: () => NOW });
+  const out = await p.plan(reveal, { info: INFO, from: '2026-02-10', days: 14 });
+  assert.deepEqual(out.events.map(e => e.name), ['Lower B (Strength #2)', 'Upper A (Strength #1)']);
+  assert.equal(out.to, '2026-02-23');
+  assert.deepEqual(icu.calls.map(c => [c.method, c.path, c.query]), [['GET', '/athlete/0/events', { oldest: '2026-02-10', newest: '2026-02-23', category: 'WORKOUT' }]]);
+  assert.equal(icu.calls[0].auth, 'Basic ' + Buffer.from('API_KEY:' + KEY).toString('base64'));
+
+  const refused = intervalsProvider({ fetchFn: fakeIcu({ 'GET /athlete/0/events': () => [401, {}] }).fetchFn });
+  assert.equal((await refused.plan(reveal, { info: INFO, from: '2026-02-10' })).code, 'reconnect');
+  const down = intervalsProvider({ fetchFn: async () => { throw new Error('offline'); } });
+  assert.equal((await down.plan(reveal, { info: INFO, from: '2026-02-10' })).code, 'network');
+  assert.equal((await p.plan(() => null, { info: INFO, from: '2026-02-10' })).code, 'sealed');
+});
+
+test('the hub reads the plan only once it is switched on, from a five-minute copy', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-icu-plan-'));
+  const icu = fakeIcu({ 'GET /athlete/0/events': () => [200, planned] });
+  let t = NOW;
+  const hub = createIntegrations({ dataDir, secret: 'b'.repeat(64), env: { INTEGRATIONS: 'intervals' }, fetchFn: icu.fetchFn, now: () => t });
+  assert.deepEqual(await hub.plan('u1', { from: '2026-02-10' }), { on: false }, 'nothing connected');
+  const { connection } = hub.connect('u1', 'intervals', { apiKey: KEY });
+  assert.deepEqual(await hub.plan('u1', { from: '2026-02-10' }), { on: false }, 'off until asked for');
+  assert.equal(icu.calls.length, 0);
+
+  assert.equal(hub.update('u1', connection.id, { plan: true }).connection.info.plan, 'on');
+  const a = await hub.plan('u1', { from: '2026-02-10', days: 14 });
+  assert.equal(a.on, true);
+  assert.equal(a.events.length, 2);
+  t += 4 * 60_000;
+  await hub.plan('u1', { from: '2026-02-10', days: 14 });
+  assert.equal(icu.calls.length, 1, 'opening the app again soon after reads the copy');
+  t += 2 * 60_000;
+  await hub.plan('u1', { from: '2026-02-10', days: 14 });
+  assert.equal(icu.calls.length, 2, 'an older copy is read again');
+  await hub.plan('u1', { from: '2026-02-11', days: 14 });
+  assert.equal(icu.calls.length, 3, 'a new day is read again');
+  assert.ok(icu.calls.every(c => c.method === 'GET'), 'the calendar is only read');
+  assert.equal(icu.calls[2].query.newest, '2026-02-24');
+  await assert.rejects(hub.plan('u1', { from: 'tomorrow' }), e => e.status === 400);
+  assert.equal((await hub.plan('u1', { from: '2026-02-11', days: 99 })).to, isoPlus('2026-02-11', 20), 'three weeks at most');
+
+  hub.update('u1', connection.id, { plan: false });
+  assert.deepEqual(await hub.plan('u1', { from: '2026-02-11' }), { on: false }, 'switched off again');
+  assert.equal(hub.describe('u1').connections[0].info.plan, 'off');
 });

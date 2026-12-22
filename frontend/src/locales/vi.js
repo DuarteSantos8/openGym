@@ -6152,4 +6152,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Máy chủ của bạn quên khóa API và ngừng gửi. Những gì đã có trên Intervals.icu vẫn giữ nguyên.",
   "Intervals.icu disconnected": "Đã ngắt kết nối Intervals.icu",
   "Intervals.icu is listening": "Intervals.icu đang lắng nghe",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Không đọc được lịch: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu đã lên lịch {0}. Chọn lịch tập cho buổi này trong Cài đặt, Tích hợp, Intervals.icu.",
+  "Match it by its name again": "Ghép lại theo tên",
+  "Not a gym session": "Không phải buổi tập gym",
+  "Nothing planned in the next two weeks.": "Không có gì được lên lịch trong hai tuần tới.",
+  "Pick a routine": "Chọn một lịch tập",
+  "Plan gym days from the calendar": "Lên lịch ngày tập gym từ lịch",
+  "Planned on Intervals.icu": "Đã lên lịch trên Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Các buổi tập sức mạnh được lên lịch trên lịch Intervals.icu sẽ trở thành buổi tập của ngày đó ở đây. Ngày bạn thay đổi ở đây sẽ giữ nguyên như bạn chọn. openGym chỉ đọc lịch.",
+  "Which routine is this session?": "Buổi này là lịch tập nào?",
+  "You changed this day here": "Bạn đã đổi ngày này ở đây",
 };

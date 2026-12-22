@@ -6151,4 +6151,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Servermu melupakan kunci API dan berhenti mengirim. Yang sudah ada di Intervals.icu tetap ada.",
   "Intervals.icu disconnected": "Intervals.icu diputuskan",
   "Intervals.icu is listening": "Intervals.icu mendengarkan",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Tidak dapat membaca kalender: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu merencanakan {0}. Pilih rutinitasnya di Pengaturan, Integrasi, Intervals.icu.",
+  "Match it by its name again": "Cocokkan lagi berdasarkan namanya",
+  "Not a gym session": "Bukan sesi gym",
+  "Nothing planned in the next two weeks.": "Tidak ada yang direncanakan dalam dua minggu ke depan.",
+  "Pick a routine": "Pilih rutinitas",
+  "Plan gym days from the calendar": "Rencanakan hari gym dari kalender",
+  "Planned on Intervals.icu": "Direncanakan di Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Sesi kekuatan yang direncanakan di kalender Intervals.icu menjadi latihan hari itu di sini. Hari yang kamu ubah di sini tetap sesuai pilihanmu. openGym hanya membaca kalender.",
+  "Which routine is this session?": "Rutinitas mana sesi ini?",
+  "You changed this day here": "Kamu mengubah hari ini di sini",
 };

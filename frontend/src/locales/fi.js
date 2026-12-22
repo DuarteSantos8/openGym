@@ -6093,4 +6093,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Palvelimesi unohtaa API-avaimen eikä lähetä enää mitään. Intervals.icussa oleva säilyy.",
   "Intervals.icu disconnected": "Intervals.icu katkaistu",
   "Intervals.icu is listening": "Intervals.icu kuuntelee",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Kalenteria ei voitu lukea: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu on suunnitellut: {0}. Valitse sille ohjelma kohdassa Asetukset, Integraatiot, Intervals.icu.",
+  "Match it by its name again": "Yhdistä taas nimen perusteella",
+  "Not a gym session": "Ei salitreeni",
+  "Nothing planned in the next two weeks.": "Seuraavalle kahdelle viikolle ei ole suunniteltu mitään.",
+  "Pick a routine": "Valitse ohjelma",
+  "Plan gym days from the calendar": "Suunnittele salipäivät kalenterista",
+  "Planned on Intervals.icu": "Suunniteltu Intervals.icussa",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Intervals.icun kalenteriin suunnitellut voimaharjoitukset tulevat tänne päivän treeniksi. Täällä muuttamasi päivä pysyy sinun valintanasi. openGym vain lukee kalenteria.",
+  "Which routine is this session?": "Mikä ohjelma tämä harjoitus on?",
+  "You changed this day here": "Muutit tämän päivän täällä",
 }

@@ -27,7 +27,7 @@ import { deriveKey, newId } from './crypto.js';
 import { detectEvents, eventData, envelope, testData, EVENTS, UPDATE_EVENT } from './events.js';
 import { webhookProvider } from './providers/webhook.js';
 import { stravaProvider } from './providers/strava.js';
-import { intervalsProvider } from './providers/intervals.js';
+import { intervalsProvider, ISO_DAY, PLAN_DAYS, PLAN_MAX_DAYS } from './providers/intervals.js';
 
 const on = v => /^(1|true|yes|on)$/i.test(String(v || ''));
 
@@ -112,10 +112,14 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
     try { return JSON.parse(Buffer.from(b, 'base64url').toString('utf8')); } catch { return null; }
   };
 
+  // The calendar plan as last read, per profile (hub.plan): { key, at, out }.
+  const planCache = new Map();
+  const PLAN_CACHE_MS = 5 * 60_000;
+
   // What a person may do per minute: connect, change and test.
   const userActs = createBuckets({ now });
   const userLimit = (uid, what) => {
-    const wait = userActs.take(what + ':' + uid, what === 'test' ? { capacity: 6, refillMs: 10_000 } : { capacity: 20, refillMs: 3000 });
+    const wait = userActs.take(what + ':' + uid, what === 'test' ? { capacity: 6, refillMs: 10_000 } : what === 'plan' ? { capacity: 6, refillMs: 20_000 } : { capacity: 20, refillMs: 3000 });
     if (wait) throw Object.assign(new Error('slow down a little'), { status: 429, code: 'rate', retryAfter: Math.ceil(wait / 1000) });
   };
 
@@ -183,6 +187,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
     update(uid, id, input) {
       if (!active) off();
       const rec = own(uid, id);
+      planCache.delete(uid);
       userLimit(uid, 'act');
       const patch = providers[rec.provider].update ? providers[rec.provider].update(input || {}, rec) : {};
       const next = store.update(uid, id, r => {
@@ -196,6 +201,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
     disconnect(uid, id) {
       if (!active) off();
       const rec = own(uid, id);
+      planCache.delete(uid);
       store.remove(uid, id);
       outbox.dropConnection(uid, id);
       return { ok: true, provider: rec.provider, label: rec.label };
@@ -211,6 +217,27 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       const res = await providers[rec.provider].deliver(job, revealer(uid, rec), extras(uid, rec));
       settle(uid, id, 'test', res, !res.ok && !res.retry);
       return { ok: !!res.ok, status: res.status ?? null, ms: res.ms ?? null, msg: res.ok ? null : res.msg, connection: view(uid, store.get(uid, id)) };
+    },
+
+    /**
+     * The calendar's planned strength sessions (Intervals.icu), read for the app's day plan:
+     * { on: false } while no connection reads it, else { on, from, to, events } or { on, error }.
+     * Answers from a five-minute copy, so opening the app often never costs more than that.
+     */
+    async plan(uid, { from, days } = {}) {
+      if (!active) off();
+      const rec = store.list(uid).find(r => providers[r.provider]?.plan && r.info?.plan === 'on');
+      if (!rec) return { on: false };
+      if (!ISO_DAY.test(String(from || ''))) fail(400, 'from is a date, YYYY-MM-DD', 'invalid');
+      const n = Math.min(PLAN_MAX_DAYS, Math.max(1, Math.round(Number(days) || PLAN_DAYS)));
+      const ck = rec.id + ':' + from + ':' + n;
+      const hit = planCache.get(uid);
+      if (hit && hit.key === ck && now() - hit.at < PLAN_CACHE_MS) return hit.out;
+      userLimit(uid, 'plan');
+      const res = await providers[rec.provider].plan(revealer(uid, rec), { ...extras(uid, rec), from, days: n });
+      const out = res.error ? { on: true, provider: rec.provider, error: res.error, code: res.code } : { on: true, provider: rec.provider, ...res };
+      if (!res.error) planCache.set(uid, { key: ck, at: now(), out });
+      return out;
     },
 
     /** OAuth (Strava): where to send the person to sign in, with a state bound to them. */

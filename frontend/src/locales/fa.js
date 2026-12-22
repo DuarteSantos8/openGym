@@ -6152,4 +6152,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "سرور تو کلید API را فراموش می‌کند و دیگر چیزی نمی‌فرستد. آنچه در Intervals.icu هست می‌ماند.",
   "Intervals.icu disconnected": "اتصال Intervals.icu قطع شد",
   "Intervals.icu is listening": "Intervals.icu گوش می‌دهد",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "خواندن تقویم ممکن نشد: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu برنامهٔ {0} را گذاشته است. روتین آن را در تنظیمات، یکپارچه‌سازی‌ها، Intervals.icu انتخاب کن.",
+  "Match it by its name again": "دوباره با نامش تطبیق بده",
+  "Not a gym session": "جلسهٔ باشگاه نیست",
+  "Nothing planned in the next two weeks.": "در دو هفتهٔ آینده چیزی برنامه‌ریزی نشده است.",
+  "Pick a routine": "یک روتین انتخاب کن",
+  "Plan gym days from the calendar": "برنامه‌ریزی روزهای باشگاه از تقویم",
+  "Planned on Intervals.icu": "برنامه‌ریزی‌شده در Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "جلسه‌های قدرتی که در تقویم Intervals.icu برنامه‌ریزی شده‌اند، اینجا تمرین همان روز می‌شوند. روزی که اینجا تغییر بدهی، همان‌طور که خودت خواستی می‌ماند. openGym فقط تقویم را می‌خواند.",
+  "Which routine is this session?": "این جلسه کدام روتین است؟",
+  "You changed this day here": "این روز را اینجا تغییر دادی",
 }

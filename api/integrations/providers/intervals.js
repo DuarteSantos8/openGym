@@ -233,6 +233,34 @@ function failure(res, what) {
 const NETWORK = { ok: false, retry: true, code: 'network', msg: 'Could not reach Intervals.icu.' };
 const okStatus = s => s >= 200 && s < 300;
 
+/* ---------------------------------------------------------- the calendar -- */
+
+// How far ahead the plan is read: two weeks, as a coach plans them.
+export const PLAN_DAYS = 14;
+export const PLAN_MAX_DAYS = 21;
+const PLAN_TYPES = new Set(['WeightTraining']);
+export const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+export function isoPlus(iso, n) {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Intervals.icu's calendar entries as the planned strength sessions: [{ id, date, name }]. */
+export function planEvents(list, from, to) {
+  const out = [];
+  for (const e of Array.isArray(list) ? list : []) {
+    if (!e || typeof e !== 'object') continue;
+    if (String(e.category || 'WORKOUT').toUpperCase() !== 'WORKOUT' || !PLAN_TYPES.has(String(e.type || ''))) continue;
+    const date = String(e.start_date_local || '').slice(0, 10);
+    if (!ISO_DAY.test(date) || date < from || date > to) continue;
+    const name = String(e.name || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!name) continue;
+    out.push({ id: String(e.id ?? '').slice(0, 40), date, name });
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).slice(0, 60);
+}
+
 /* ---------------------------------------------------------- the provider -- */
 
 export function intervalsProvider({ fetchFn = globalThis.fetch, now = Date.now, version = 'dev' } = {}) {
@@ -271,9 +299,26 @@ export function intervalsProvider({ fetchFn = globalThis.fetch, now = Date.now, 
       let changed = false;
       if (typeof input.fallback === 'boolean') { info.fallback = input.fallback ? 'on' : 'off'; changed = true; }
       if (typeof input.rename === 'boolean') { info.rename = input.rename ? 'on' : 'off'; changed = true; }
+      if (typeof input.plan === 'boolean') { info.plan = input.plan ? 'on' : 'off'; changed = true; }
       if (changed) patch.info = info;
       if (typeof input.paused === 'boolean') patch.paused = input.paused;
       return patch;
+    },
+
+    /**
+     * The strength sessions planned on the calendar from `from` for `days` days (read only):
+     * [{ id, date, name }] or { error }. Only the Weight Training workouts, so a physio or
+     * mobility routine planned as a plain "Workout" is not taken for a gym session.
+     */
+    async plan(reveal, { info = {}, from, days = PLAN_DAYS } = {}) {
+      const key = reveal('key');
+      if (!key) return { error: 'Its settings cannot be read any more. Add it again.', code: 'sealed' };
+      const aid = ATHLETE_RE.test(String(info.athleteId || '')) ? String(info.athleteId) : '0';
+      const to = isoPlus(from, days - 1);
+      let r;
+      try { r = await call('GET', `/athlete/${aid}/events?oldest=${from}&newest=${to}&category=WORKOUT`, key); } catch { return { error: NETWORK.msg, code: 'network' }; }
+      if (!okStatus(r.status)) { const f = failure(r, 'the calendar'); return { error: f.msg, code: f.code }; }
+      return { from, to, events: planEvents(r.data, from, to) };
     },
 
     /** One workout onto Intervals.icu. `reveal(name)` opens a sealed secret. */

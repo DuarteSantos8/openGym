@@ -6183,4 +6183,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Твій сервер забуде API-ключ і перестане надсилати. Те, що вже на Intervals.icu, залишиться.",
   "Intervals.icu disconnected": "Intervals.icu від’єднано",
   "Intervals.icu is listening": "Intervals.icu на зв’язку",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Не вдалося прочитати календар: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "В Intervals.icu заплановано: {0}. Вибери для цього програму в Налаштування, Інтеграції, Intervals.icu.",
+  "Match it by its name again": "Знову зіставляти за назвою",
+  "Not a gym session": "Не тренування в залі",
+  "Nothing planned in the next two weeks.": "На найближчі два тижні нічого не заплановано.",
+  "Pick a routine": "Вибрати програму",
+  "Plan gym days from the calendar": "Планувати дні в залі за календарем",
+  "Planned on Intervals.icu": "Заплановано в Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Силові тренування, заплановані в календарі Intervals.icu, стають тут тренуванням цього дня. День, який ти зміниш тут, лишається за тобою. openGym лише читає календар.",
+  "Which routine is this session?": "Яка це програма?",
+  "You changed this day here": "Цей день змінено тут",
 }

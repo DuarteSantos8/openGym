@@ -6186,4 +6186,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "서버가 API 키를 잊고 더 이상 보내지 않습니다. Intervals.icu에 있는 내용은 그대로 남습니다.",
   "Intervals.icu disconnected": "Intervals.icu 연결 해제됨",
   "Intervals.icu is listening": "Intervals.icu가 듣고 있습니다",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "캘린더를 읽지 못했어요: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu에 {0}이(가) 계획되어 있어요. 설정, 연동, Intervals.icu에서 루틴을 골라 주세요.",
+  "Match it by its name again": "이름으로 다시 연결",
+  "Not a gym session": "헬스장 세션 아님",
+  "Nothing planned in the next two weeks.": "앞으로 2주 동안 계획된 것이 없어요.",
+  "Pick a routine": "루틴 선택",
+  "Plan gym days from the calendar": "캘린더로 헬스장 가는 날 계획하기",
+  "Planned on Intervals.icu": "Intervals.icu에 계획됨",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Intervals.icu 캘린더에 계획된 근력 세션이 여기서 그날의 운동이 돼요. 여기서 바꾼 날은 직접 고른 대로 유지돼요. openGym은 캘린더를 읽기만 해요.",
+  "Which routine is this session?": "이 세션은 어떤 루틴인가요?",
+  "You changed this day here": "이 날은 여기서 바꿨어요",
 }

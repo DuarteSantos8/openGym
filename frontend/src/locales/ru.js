@@ -6190,4 +6190,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Твой сервер забудет API-ключ и перестанет отправлять. То, что уже на Intervals.icu, останется.",
   "Intervals.icu disconnected": "Intervals.icu отключён",
   "Intervals.icu is listening": "Intervals.icu на связи",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Не удалось прочитать календарь: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "В Intervals.icu запланировано: {0}. Выбери для этого программу в Настройки, Интеграции, Intervals.icu.",
+  "Match it by its name again": "Снова сопоставлять по названию",
+  "Not a gym session": "Не тренировка в зале",
+  "Nothing planned in the next two weeks.": "На ближайшие две недели ничего не запланировано.",
+  "Pick a routine": "Выбрать программу",
+  "Plan gym days from the calendar": "Планировать дни в зале по календарю",
+  "Planned on Intervals.icu": "Запланировано в Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Силовые тренировки, запланированные в календаре Intervals.icu, становятся здесь тренировкой этого дня. День, который ты изменишь здесь, остаётся за тобой. openGym только читает календарь.",
+  "Which routine is this session?": "Какая это программа?",
+  "You changed this day here": "Этот день изменён здесь",
 }

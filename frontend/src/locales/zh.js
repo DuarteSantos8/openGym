@@ -6186,4 +6186,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "你的服务器会忘记 API 密钥并停止发送。Intervals.icu 上已有的内容会保留。",
   "Intervals.icu disconnected": "已断开 Intervals.icu",
   "Intervals.icu is listening": "Intervals.icu 正在接收",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "无法读取日历：{0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu 安排了 {0}。请在 设置、集成、Intervals.icu 中为它选择训练日。",
+  "Match it by its name again": "重新按名称匹配",
+  "Not a gym session": "不是健身房训练",
+  "Nothing planned in the next two weeks.": "未来两周没有任何安排。",
+  "Pick a routine": "选择训练日",
+  "Plan gym days from the calendar": "按日历安排健身日",
+  "Planned on Intervals.icu": "Intervals.icu 上的安排",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Intervals.icu 日历上安排的力量训练会在这里成为当天的训练。你在这里改过的日子会按你的选择保留。openGym 只读取日历。",
+  "Which routine is this session?": "这次训练是哪个训练日？",
+  "You changed this day here": "你在这里改过这一天",
 }

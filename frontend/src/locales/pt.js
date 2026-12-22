@@ -6186,4 +6186,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "O teu servidor esquece a chave API e deixa de enviar. O que está no Intervals.icu fica.",
   "Intervals.icu disconnected": "Intervals.icu desligado",
   "Intervals.icu is listening": "O Intervals.icu está à escuta",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Não foi possível ler o calendário: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "O Intervals.icu planeou {0}. Escolhe a rotina dele em Definições, Integrações, Intervals.icu.",
+  "Match it by its name again": "Voltar a associar pelo nome",
+  "Not a gym session": "Não é uma sessão de ginásio",
+  "Nothing planned in the next two weeks.": "Nada planeado nas próximas duas semanas.",
+  "Pick a routine": "Escolher uma rotina",
+  "Plan gym days from the calendar": "Planear os dias de ginásio a partir do calendário",
+  "Planned on Intervals.icu": "Planeado no Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "As sessões de força planeadas no calendário do Intervals.icu passam a ser aqui o treino desse dia. Um dia que alteres aqui fica como escolheste. O openGym só lê o calendário.",
+  "Which routine is this session?": "Que rotina é esta sessão?",
+  "You changed this day here": "Alteraste este dia aqui",
 }

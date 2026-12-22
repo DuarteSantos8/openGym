@@ -6126,4 +6126,16 @@ export default {
   "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Din server glemmer API-nøglen og holder op med at sende. Det, der er på Intervals.icu, bliver.",
   "Intervals.icu disconnected": "Intervals.icu afbrudt",
   "Intervals.icu is listening": "Intervals.icu lytter",
+  // --- Intervals.icu: gym days from the calendar ---
+  "Could not read the calendar: {0}": "Kunne ikke læse kalenderen: {0}",
+  "Intervals.icu planned {0}. Pick its routine in Settings, Integrations, Intervals.icu.": "Intervals.icu har planlagt {0}. Vælg dens rutine under Indstillinger, Integrationer, Intervals.icu.",
+  "Match it by its name again": "Match den på navnet igen",
+  "Not a gym session": "Ikke en træning i fitnesscenteret",
+  "Nothing planned in the next two weeks.": "Intet planlagt de næste to uger.",
+  "Pick a routine": "Vælg en rutine",
+  "Plan gym days from the calendar": "Planlæg træningsdage fra kalenderen",
+  "Planned on Intervals.icu": "Planlagt på Intervals.icu",
+  "Strength sessions planned on the Intervals.icu calendar become that day’s workout here. A day you change here stays yours. openGym only reads the calendar.": "Styrketræninger planlagt i Intervals.icu-kalenderen bliver dagens træning her. En dag, du ændrer her, forbliver din. openGym læser kun kalenderen.",
+  "Which routine is this session?": "Hvilken rutine er denne træning?",
+  "You changed this day here": "Du har ændret denne dag her",
 }
