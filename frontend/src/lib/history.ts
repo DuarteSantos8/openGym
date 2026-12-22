@@ -10,7 +10,7 @@ export { workoutAt, entryExcluded, trainedApart, entryRoutineId, lastAcrossRouti
 export { effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, nextTrainingDay, dayOverridden } from './history/day-plan.ts'
 export { buildSets, bandClimbReps, seedBands, MAX_PLANNED_WARMUPS, barFloor, dropsOnLast, restPauseOnLast, restPauseWhole, applyIntensifierPlan, applyFailurePlan, restPauseGoal } from './history/build-sets.ts'
 export { workoutVolume, bandCountOf, countsBodyweight, countsWarmups, sessionVolume, lifetimeVolume, workoutDay, workoutDuration, setUnits, doneUnits, setUnitsTotal, setsDone, setsDoneActive, lastBW, workSetsDone } from './history/volume.ts'
-export { cascadeWeight, setSpanAt, copySpanAt, copyRowAt, insertRowAt, removeRowAt, removeLastSet } from './history/row-edit.ts'
+export { cascadeWeight, setSpanAt, plannedSetsOf, copySpanAt, copyRowAt, insertRowAt, removeRowAt, removeLastSet } from './history/row-edit.ts'
 export { rerampWarmups, liveReramp, insertWarmupRow, canBeWarmup, makeWarmupAt, makeWorkAt } from './history/warmups.ts'
 export { metricRowsForEntry, metricModeForEntry, entriesForExercise, metricEntriesForExercise, completedRepsOf, bestWeightForEntry } from './history/metrics.ts'
 

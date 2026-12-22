@@ -8,6 +8,7 @@ import { t, tn } from '../lib/i18n.js'
 import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import { flowArrow } from '../lib/bidi.js'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
 import { effortOf, modeOf, isBw } from '../lib/history.ts'
@@ -45,7 +46,7 @@ export function weekSummary(w, S) {
 
 function scheduleSummary(S, p) {
   const name = id => (id === REST ? t('Rest day') : (S.routines || []).find(r => r.id === id)?.name)
-  if (p.sequence) return p.sequence.map(name).filter(Boolean).join(' → ')
+  if (p.sequence) return p.sequence.map(name).filter(Boolean).join(` ${flowArrow()} `)
   return weekOrder(weekStartOf(S)).filter(d => p.days?.[d]?.length)
     .map(d => `${t(DAYS[d])} ${p.days[d].map(name).filter(Boolean).join(' + ')}`).join(' · ')
 }

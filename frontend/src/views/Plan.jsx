@@ -33,11 +33,9 @@ import {
   chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.js'
-import RoutineGroups, { NoRoutineFound, RoutineSearch } from '../components/RoutineGroups.jsx'
+import RoutineGroups, { NoRoutineFound, RoutineName, RoutineSearch } from '../components/RoutineGroups.jsx'
 import { ROUTINE_SEARCH_FROM, searchRoutines } from '../lib/routine-search.ts'
-import { groupRoutines, folderOf, folderOpen, isArchive, setFolderOpen } from '../lib/routine-folders.js'
-import { withStretchSection } from '../lib/stretch-routines.ts'
-import { isFavRoutine } from '../lib/routine-favs.js'
+import { archiveLast, groupRoutines, folderOf, folderOpen, isArchive, pickerGroups, setFolderOpen } from '../lib/routine-folders.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
 
@@ -480,7 +478,7 @@ function AddToLoop({ routines, seq, add, close }) {
     </div>}
     <RoutineGroups routines={routines} listClass="list menu-list"
       folderRow={(folder, rs) => rs.length > 1 && !isArchive(folder) && <Row icon="folder" title={t('All of {0}', folder)} onClick={() => add(rs.map(r => r.id))} />}
-      row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={r.name}
+      row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={<RoutineName r={r} />}
         subtitle={[seq.includes(r.id) && t('Already in the loop: adds it again'), folder].filter(Boolean).join(' · ') || undefined} onClick={() => add([r.id])} />} />
     <Button variant="ghost" className="dim" style={{ marginTop: 8 }} onClick={close}>{t('Cancel')}</Button>
   </>
@@ -535,7 +533,7 @@ function Routines({ S, update, nav }) {
   const routineRow = (r, canSwipe, folder = '') => {
     const row = <div key={r.id} className="item plan-routine" {...tappable(() => nav('/plan/r/' + r.id))}>
       <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-      <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{[sub(r), folder].filter(Boolean).join(' · ')}</div></div>
+      <div className="grow"><div className="tt"><RoutineName r={r} /></div><div className="ss">{[sub(r), folder].filter(Boolean).join(' · ')}</div></div>
       <MiniBodyMap routines={[r]} body={S.body} />
       <Icon name="chevronRight" className="chev" /></div>
     // Swipe (v1.3.11, Settings → Swipe actions): toward the start deletes with an Undo,
@@ -563,7 +561,7 @@ function Routines({ S, update, nav }) {
       {edit
         // Edit keeps the folders (#1534): each one under its header, open and not folding while
         // you edit, a drag moving a routine within its folder as the hold does outside Edit.
-        ? groupRoutines(routines).map(g => {
+        ? archiveLast(groupRoutines(routines)).map(g => {
           if (!g.routines.length) return null
           const list = <EditRoutines key={'e' + g.folder} list={g.routines} update={update} sub={sub} remove={remove} folder={g.folder} />
           if (!g.folder) return list
@@ -576,10 +574,9 @@ function Routines({ S, update, nav }) {
         })
         // Starred routines first, under Favourites (#327, lib/routine-favs.js): out of their
         // folder while starred, so each routine shows once. Edit still orders S.routines itself.
-        : [...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
-          // Stretching and mobility routines (lib/stretch-routines.ts) under their own heading.
-          ...withStretchSection(groupRoutines(routines.filter(r => !isFavRoutine(r))))].map(g => {
-          if (!g.routines.length) return null
+        // Stretching and mobility routines (lib/stretch-routines.ts) under their own heading, the
+        // Archive last, as every other list of routines has it.
+        : pickerGroups(routines).map(g => {
           const open = !g.folder || (openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder))
           const list = open && <HeldRoutines key={'l' + (g.fav ? '*' : g.stretch ? '~' : g.folder)} list={g.routines} update={update} className="list routine-list plan-routines"
             data={{ 'data-folder': g.folder || undefined, 'data-favs': g.fav || undefined, 'data-stretch': g.stretch || undefined }}>{(r, canSwipe) => routineRow(r, canSwipe)}</HeldRoutines>

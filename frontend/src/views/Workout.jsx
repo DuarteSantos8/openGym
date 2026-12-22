@@ -1,22 +1,21 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import RoutineGroups from '../components/RoutineGroups.jsx'
+import RoutineGroups, { RoutineName } from '../components/RoutineGroups.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
-import { isFavRoutine } from '../lib/routine-favs.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { askLayout, shouldAskLayout } from '../components/LayoutPick.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
 import { sideHoldAfter, autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
-import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
+import { bestsFor, lastRowFor, oddValues, plannedLongReps } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
-import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume, exLine } from '../lib/history.ts'
+import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, plannedSetsOf, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume, exLine } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst, setCount } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
@@ -79,7 +78,7 @@ import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFo
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
-import { restPauseParts, firstPartReps, isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, nextSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.ts'
+import { restPauseParts, firstPartReps, isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeAnyDropAt, removeBurstAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, nextSideSet, setSideField, toggleSide, addSideDrop, setSideDropAt, addSideCluster, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.ts'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
@@ -106,7 +105,7 @@ import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand, bandsOf } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
-import { isoDir } from '../lib/bidi.js'
+import { flowArrow, isoDir } from '../lib/bidi.js'
 import { routinesOnDay } from '../lib/day-edit.ts'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
@@ -117,16 +116,18 @@ const HOLD_KEY_GRACE_MS = 1500
 /* ---------- start chooser (no active workout) ---------- */
 // The routines not on today, under their folders the way Plan shows them (#1347), and a search over
 // all of them (#2108): the same list as the Start sheet's (components/RoutineGroups.jsx).
-function OtherRoutines({ routines, all }) {
+function OtherRoutines({ routines, all, gymAsked }) {
   return <RoutineGroups sheet={false} routines={routines} searchIn={all} heading={<h4 className="sec">{t('Other routines')}</h4>}
-    row={(r, folder) => <div key={r.id} className="item" {...tappable(() => startOrPreview([r.id]))}>
+    row={(r, folder) => <div key={r.id} className="item" {...tappable(() => startOrPreview([r.id], { gymAsked }))}>
       <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-      <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+      <div className="grow"><div className="tt"><RoutineName r={r} /></div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
       <span className="tag acc">{t('Start')}</span></div>} />
 }
 
 function StartChooser() {
   const nav = useNavigate()
+  // Sent here by the weigh-in's "Choose a different workout", after the gym was picked (#2014).
+  const gymAsked = useLocation().state?.gymAsked === true
   const S = useStore(s => s.S)
   const todayIds = effectiveRoutineIds(S, todayISO())
   const todayRoutines = routinesOnDay(S, effectiveRoutines(S, todayISO()), todayISO())
@@ -142,11 +143,11 @@ function StartChooser() {
         <div><div className="big">{todayName}</div><div className="muted small">{exCount(todayRoutines.reduce((n, r) => n + r.ex.length, 0))}</div></div>
         <span className="lrow-i" style={{ width: 38, height: 38, borderRadius: 9, fontSize: 'var(--fs-title2)' }}><Icon name={glyphOf(todayRoutines[0].emoji)} /></span>
       </div>
-      <Button variant="primary" icon="play" onClick={() => startOrPreview(todayIds)}>{t('Start {0}', todayName)}</Button>
+      <Button variant="primary" icon="play" onClick={() => startOrPreview(todayIds, { gymAsked })}>{t('Start {0}', todayName)}</Button>
     </div>}
-    {S.routines.length > 0 && <OtherRoutines routines={others} all={S.routines} />}
+    {S.routines.length > 0 && <OtherRoutines routines={others} all={S.routines} gymAsked={gymAsked} />}
     <div style={{ height: 14 }} />
-    <Button icon="shuffle" onClick={() => startFlow([])}>{t('Freestyle workout (pick as you go)')}</Button>
+    <Button icon="shuffle" onClick={() => startFlow([], { gymAsked })}>{t('Freestyle workout (pick as you go)')}</Button>
     {!S.routines.length && <><div style={{ height: 10 }} /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
   </div>
 }
@@ -321,12 +322,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   }
   // Drop/burst edits accept an optional `side` ('L'|'R'): present for a per-side row (edits that
   // one limb's drop/burst), absent for a straight row (edits the row's own).
-  const removeDrop = (i, di) => mutSet(i, row => isSideSet(row) ? removeSideDropAt(row, di) : removeDropAt(row, di))
-  const removeCluster = (i, ci) => mutSet(i, row => {
-    if (isSideSet(row)) return removeSideClusterAt(row, ci)
-    const removed = clustersOf(row)[ci]?.r || 0
-    return { ...removeClusterAt(row, ci), r: Math.max(0, (row.r || 0) - removed) }
-  })
+  const removeDrop = (i, di) => mutSet(i, row => removeAnyDropAt(row, di))
+  const removeCluster = (i, ci) => mutSet(i, row => removeBurstAt(row, ci))
   const setDropField = (i, di, field, v, side) => mutSet(i, row =>
     isSideSet(row) ? setSideDropAt(row, side, di, { [field]: v }) : setDropAt(row, di, { [field]: v }))
   const setClusterField = (i, ci, v, side) => mutSet(i, row => {
@@ -1486,6 +1483,8 @@ function ActiveWorkout() {
     const e = V.active.entries[idx]
     return exLine({ ...(e.target || {}), id: e.id }, V.unit, speedUnitOf(V))
   }
+  // Its count in the same sets the plan line beside it counts: both sides of one are one.
+  const foldedCount = idx => { const n = plannedSetsOf(A.entries[idx].sets); return n.done + '/' + n.total }
   const setUnitOpen = (key, open) => setOpenedState(prev => {
     const keys = new Set(prev.len === A.entries.length ? prev.keys : [])
     const k = keyOfUnit.get(key) ?? key
@@ -1899,9 +1898,9 @@ function ActiveWorkout() {
     return {
       // A rest reads as the wheel shows it: "3:00", and 0 (no rest of its own) as the default.
       sub: found.changes.map(c => c.key === 'note' ? t('Note')
-        : c.key === 'warmupRows' ? t('Warm-ups') + ' → ' + ownRowsLine(c.to, t('Bar'))
-        : c.key === 'warmupSets' ? t('Warm-up sets') + ' ' + c.from + ' → ' + c.to
-        : t('Rest') + ' ' + restWord(c.from) + ' → ' + restWord(c.to)).join(' · '),
+        : c.key === 'warmupRows' ? t('Warm-ups') + ` ${flowArrow()} ` + ownRowsLine(c.to, t('Bar'))
+        : c.key === 'warmupSets' ? t('Warm-up sets') + ' ' + c.from + ` ${flowArrow()} ` + c.to
+        : t('Rest') + ' ' + restWord(c.from) + ` ${flowArrow()} ` + restWord(c.to)).join(' · '),
       run: () => confirmSheet({
         title: t('Update “{0}”?', routine.name),
         message: t('Copy this exercise’s warm-up sets, and the rest and note from its Exercise settings, into the routine. A note added for today stays with this workout. Your workout history is kept.'),
@@ -2297,7 +2296,7 @@ function ActiveWorkout() {
         const own = !mark || !activeRoutine ? undefined
           : slotAt < 0 ? (activeEntry.swapFrom ? undefined : null)
             : mark.plan || mark.apart ? activeRoutine.ex[slotAt] : undefined
-        const built = buildPlannedEntry(sessionHistory(s), full, activeRoutine, { own, noProg: (!activeRoutine && !full.prog) || builtOutOfProgression(activeEntry, activeRoutine) })
+        const built = buildPlannedEntry(sessionHistory(s), full, activeRoutine, { own, onPlates: (cfg.weight || 0) === (opened.weight || 0), noProg: (!activeRoutine && !full.prog) || builtOutOfProgression(activeEntry, activeRoutine) })
         const fresh = built.sets
         // A per-side set with one side ticked is logged work too, not a row to rebuild.
         const logged = x => x.done || x.sides?.L?.done || x.sides?.R?.done
@@ -2671,9 +2670,10 @@ function ActiveWorkout() {
     const last = lastEntryFor(st, e.id, e.rid)
     const odd = oddValues(row, bestsFor(st.workouts, e.id), {
       unit: st.unit, assisted: isAssisted(e.id), last: lastRowFor(last?.workSets || last?.sets, e.sets, i, side),
+      planned: plannedLongReps(e.target, e.sets, i, side),
     })
     if (!odd.length) return toggle(idx, i, side, opts)
-    const kg = v => fmtNum(v) + ' ' + st.unit
+    const kg = v => fmtPlate(v) + ' ' + st.unit
     const say = ({ f, typed, ref, low }) => f === 'w'
       ? (low ? t('Weight: {0} is under a third of last time’s {1}.', kg(typed), kg(ref)) : t('Weight: {0} is more than twice your heaviest, {1}.', kg(typed), kg(ref)))
       : (low ? t('Reps: {0} is under a third of last time’s {1}.', typed, ref) : t('Reps: {0} is more than twice your most, {1}.', typed, ref))
@@ -3098,8 +3098,8 @@ function ActiveWorkout() {
                   {!finished([idx]) && <span className="small dim">{foldedTarget(idx)}</span>}
                 </span>
                 {finished([idx])
-                  ? <span className="tag acc nocap"><Icon name="check" />{setCount(A.entries[idx].sets.length)}</span>
-                  : <span className="tag nocap">{t('{0} sets', setsDoneActive({ entries: [A.entries[idx]] }) + '/' + setUnitsTotal([A.entries[idx]]))}</span>}
+                  ? <span className="tag acc nocap"><Icon name="check" />{setCount(plannedSetsOf(A.entries[idx].sets).total)}</span>
+                  : <span className="tag nocap">{t('{0} sets', foldedCount(idx))}</span>}
               </span>)}
             </button> : multi ? (
               <div className="ss-card">

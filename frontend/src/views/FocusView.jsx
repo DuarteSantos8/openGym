@@ -16,7 +16,7 @@ import { dayPlanOf } from '../lib/day-entry.ts'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
   isFailureSet, isSideSet, isWarmupRow, isRestPauseSet, nextBurstReps, restPauseParts, toggleFailure, nextDropWeight, setClusterAt,
-  setDropAt, setSideClusterAt, setSideDropAt, setSideField,
+  removeAnyDropAt, removeBurstAt, setDropAt, setSideClusterAt, setSideDropAt, setSideField,
 } from '../lib/workout-model.ts'
 import { weightIncrement, stepWeight } from '../lib/progression.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
@@ -26,6 +26,10 @@ import { usesBar } from '../lib/bar.ts'
 import { plateText } from '../lib/plate-text.js'
 import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView } from '../lib/gym-inventory.ts'
+import { entryContext } from '../lib/gym-split.js'
+import { sessionHistory } from '../lib/backfill.js'
+import { nameIn } from '../lib/a11y-name.js'
+import { isoRun } from '../lib/bidi.js'
 import { exView } from '../lib/ex-unit.js'
 import Icon from '../components/Icon.jsx'
 import { BandChips } from '../components/Bands.jsx'
@@ -104,6 +108,7 @@ const setBurst = (row, index, value) => {
 }
 
 function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
+  const secs = n => t('Rest') + ' ' + isoRun(n + 's')
   const target = entry.target || {}
   // Double progression's range is the plan's (`planned`, as the Cards layout reads it). Today's
   // `target.reps` is only where the session aims, and sits on the floor after a weight increase,
@@ -112,14 +117,14 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
   const top = plan?.repsMin > 0 && plan.reps > target.repsMin ? plan.reps : target.reps
   const reps = target.repsMin > 0 ? `${target.repsMin}–${top}` : target.reps > 0 ? String(target.reps) : ''
   const load = target.weight > 0
-    ? `@ ${fmtNum(target.weight)}${target.weightMax > target.weight ? `–${fmtNum(target.weightMax)}` : ''} ${unit}`
+    ? isoRun(`@ ${fmtPlate(target.weight)}${target.weightMax > target.weight ? `–${fmtPlate(target.weightMax)}` : ''} ${unit}`)
     : ''
   const rpe = target.rpeMin > 0
-    ? `RPE ${fmtNum(target.rpeMin)}${target.rpeMax > target.rpeMin ? `–${fmtNum(target.rpeMax)}` : ''}`
+    ? `${t('RPE')} ${isoRun(fmtNum(target.rpeMin) + (target.rpeMax > target.rpeMin ? `–${fmtNum(target.rpeMax)}` : ''))}`
     : ''
   // An exercise on 'No timer' (restOff) shows no rest, whatever the default is.
-  const rest = target.restOff === true ? '' : target.restSec > 0 ? `Rest ${target.restSec}s` : fallbackRest > 0 ? `Rest ${fallbackRest}s` : ''
-  const badges = [reps && `${reps} Reps`, load, rpe, rest, target.tempo].filter(Boolean)
+  const rest = target.restOff === true ? '' : target.restSec > 0 ? secs(target.restSec) : fallbackRest > 0 ? secs(fallbackRest) : ''
+  const badges = [reps && `${isoRun(reps)} ${t('Reps')}`, load, rpe, rest, target.tempo].filter(Boolean)
 
   const sets = entry.sets || []
   return <div className="focus-prescription">
@@ -166,7 +171,10 @@ export default function FocusView({
   const speedUnit = speedUnitOf(S)
   const entry = S.active.entries[entryIdx]
   const ex = exOr(entry.id)
-  const last = lastEntryFor(S, entry.id)
+  // A saved workout being corrected: its numbers are the ones to change, and every set is done.
+  const editing = !!S.active.editingWorkoutId
+  // The same session the list names: the routine's own first, never one from after this one's day.
+  const last = lastEntryFor(sessionHistory(S), entry.id, entry.rid, editing ? entryContext(S.active, entry) : null)
   const pinnedNote = pinnedNoteFor(S, entry.id)
   const guidance = progressionGuidance(entry.plan)
   // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
@@ -178,8 +186,8 @@ export default function FocusView({
   const setIdx = clampSet(entry, Number.isInteger(stored) ? stored : firstIncomplete(entry))
   const set = sets[setIdx]
   const firstOpenSet = firstIncomplete(entry)
-  const locked = !!set && !set.done && setIdx > firstOpenSet
-  const readOnly = !set || set.done || locked
+  const locked = !editing && !!set && !set.done && setIdx > firstOpenSet
+  const readOnly = !set || (set.done && !editing) || locked
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
   const effort = effortOf(S)
   const effortField = EFFORT[effort]?.f
@@ -223,6 +231,8 @@ export default function FocusView({
   // The round this set is of: warm-ups are none, and both sides of a timed hold are the same one.
   const round = !set || isWarmupRow(set) ? 0
     : entry.sets.slice(0, setIdx + 1).filter((s, i, list) => !isWarmupRow(s) && !(s.side === 'R' && list[i - 1]?.side === 'L')).length
+  // A per-side hold is a row per side (the list's L and R): which one is up.
+  const holdSide = set?.side === 'L' ? t('Left') : set?.side === 'R' ? t('Right') : null
   const drops = set ? (dropsOf(set).length ? dropsOf(set) : Array.isArray(set.drops) ? set.drops : []) : []
   const bursts = set ? (clustersOf(set).length ? clustersOf(set) : Array.isArray(set.clusters) ? set.clusters : []) : []
 
@@ -235,13 +245,17 @@ export default function FocusView({
   }) : undefined)
   // What a rest-pause set's Reps is made of (#2129): the first set, then the bursts under it.
   const repsLabel = parts => (parts ? t('Total reps') : t('Reps'))
+  // The ✕ on a drop or a burst, as in the list: one added by mistake goes, on both sides at once.
+  const dropOff = (name, side, remove, disabled) => !disabled && <button type="button" className="iconbtn focus-extra-x"
+    aria-label={nameIn(side ? name + ' (' + (side === 'L' ? t('Left') : t('Right')) + ')' : name, t('Remove'))} onClick={() => onMutateSet(setIdx, remove)}><Icon name="xmark" /></button>
+  const burstName = index => (isClusterSet(set) ? t('Mini-set {0}', index + 1) : t('Burst {0}', index + 1))
   const firstPart = (row, disabled, write) => {
     const parts = restPauseParts(row)
     if (!parts || isClusterSet(set)) return null
     const put = (at, v) => write(at, Math.max(0, Number(v) || 0) + parts.bursts)
-    return <div className="focus-extra" key="first">
+    return <div className="focus-extra one" key="first">
       <span>{t('First part')}</span>
-      <Stepper label={t('Reps')} ariaLabel="reps" value={parts.first} step={1} decimal={false} disabled={disabled}
+      <Stepper ariaLabel="reps" value={parts.first} step={1} decimal={false} disabled={disabled}
         onOpen={spin(t('First part'), parts.first, 'r', put)} onChange={value => put(setIdx, value)} />
       {parts.short && <span className="small focus-rp-warn" role="status">{t('The bursts alone make {0}. Reps is the total, so count the first part in too.', parts.bursts)}</span>}
     </div>
@@ -250,7 +264,7 @@ export default function FocusView({
   const sideFields = side => {
     const sideSet = set.sides[side]
     const sideParts = isClusterSet(set) ? null : restPauseParts(sideSet)
-    const off = readOnly || sideSet.done
+    const off = readOnly || (sideSet.done && !editing)
     const change = (field, value, at = setIdx) => (field === 'w' && onSideWeight
       ? onSideWeight(at, side, value) : onMutateSet(at, row => setSideField(row, side, field, value)))
     const sideDrops = dropsOf(sideSet).length ? dropsOf(sideSet) : Array.isArray(sideSet.drops) ? sideSet.drops : []
@@ -263,27 +277,29 @@ export default function FocusView({
           onClick={() => onToggleSide(setIdx, side,
             !sideSet.done && (set.sides.L.done || set.sides.R.done) ? onProgress : undefined)}><Icon name="check" /></button>
       </div>
-      <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={sideSet.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly || sideSet.done}
+      <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={sideSet.w || 0} step={loadStep} onStep={stepLoad} disabled={off}
         onOpen={spin(t('Load ({0})', S.unit), sideSet.w, 'w', (at, v) => change('w', v, at))} onChange={value => change('w', value)} />
-      <Stepper label={repsLabel(sideParts)} ariaLabel="reps" value={sideSet.r || 0} step={1} decimal={false} disabled={readOnly || sideSet.done}
+      <Stepper label={repsLabel(sideParts)} ariaLabel="reps" value={sideSet.r || 0} step={1} decimal={false} disabled={off}
         onOpen={spin(repsLabel(sideParts), sideSet.r, 'r', (at, v) => change('r', v, at))} onChange={value => change('r', value)} />
       <div className="focus-extras">
         {sideDrops.map((drop, index) => <div className="focus-extra" key={`drop-${index}`}>
           <span>{t('Drop {0}', index + 1)}</span>
-          <Stepper label={t('Load')} ariaLabel="load" value={drop.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly || sideSet.done}
+          <Stepper label={t('Load')} ariaLabel="load" value={drop.w || 0} step={loadStep} onStep={stepLoad} disabled={off}
             onOpen={spin(t('Load'), drop.w, 'w', (at, value) => onMutateSet(at, row => setSideDropAt(row, side, index, { w: value })))}
             onChange={value => onMutateSet(setIdx, row => setSideDropAt(row, side, index, { w: value }))} />
-          <Stepper label={t('Reps')} ariaLabel="reps" value={drop.r || 0} step={1} decimal={false} disabled={readOnly || sideSet.done}
+          <Stepper label={t('Reps')} ariaLabel="reps" value={drop.r || 0} step={1} decimal={false} disabled={off}
             onOpen={spin(t('Reps'), drop.r, 'r', (at, value) => onMutateSet(at, row => setSideDropAt(row, side, index, { r: value })))}
             onChange={value => onMutateSet(setIdx, row => setSideDropAt(row, side, index, { r: value }))} />
+          {dropOff(t('Drop {0}', index + 1), side, row => removeAnyDropAt(row, index), off)}
         </div>)}
         {firstPart(sideSet, off, (at, v) => change('r', v, at))}
-        {sideBursts.map((burst, index) => <div className="focus-extra" key={`burst-${index}`}>
-          <span>{set.cluster === true ? t('Mini-set {0}', index + 1) : t('Burst {0}', index + 1)}</span>
-          <Stepper label={t('Reps')} ariaLabel="reps" value={burst.r || 0} step={1} decimal={false} disabled={readOnly || sideSet.done}
+        {sideBursts.map((burst, index) => <div className="focus-extra one" key={`burst-${index}`}>
+          <span>{burstName(index)}</span>
+          <Stepper ariaLabel="reps" value={burst.r || 0} step={1} decimal={false} disabled={off}
             onOpen={spin(t('Reps'), burst.r, 'r', (at, value) => onMutateSet(at, row => setSideClusterAt(row, side, index, value)))}
             onChange={value => onMutateSet(setIdx, row => setSideClusterAt(row, side, index, value))} />
           <span className="dim small">{burst.restSec}s</span>
+          {dropOff(burstName(index), side, row => removeBurstAt(row, index), off)}
         </div>)}
       </div>
     </section>
@@ -399,7 +415,7 @@ export default function FocusView({
       <div className="focus-context">
         <div className="focus-tags">
           {mode === 'cardio' && <span className="tag acc">{t('Cardio')}</span>}
-          {set && isSideSet(set) && <span className="tag acc">{t('Per side')}</span>}
+          {set && (isSideSet(set) || holdSide) && <span className="tag acc">{t('Per side')}</span>}
           {mode === 'reps' && <TempoTag tempo={tempoOf(entry.target, set)} onClick={() => tempoGuideSheet({ tempo: tempoOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
           {mode === 'reps' && <RepHoldTag hold={repHoldOf(entry.target, set)} onClick={() => repHoldGuideSheet({ hold: repHoldOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
           {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(ex.tg || ex.bp))}</span>}
@@ -437,8 +453,9 @@ export default function FocusView({
           </> : <>
             <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
               onOpen={spin(t('Load ({0})', S.unit), set.w, 'w', (at, v) => onField(at, 'w', v))} onChange={value => onField(setIdx, 'w', value)} />
-          {mode === 'time' ? <div className="focus-timed">
-            <strong>{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
+          {mode === 'time' && editing ? <Stepper label={holdSide ? holdSide + ' · ' + t('Seconds') : t('Seconds')} ariaLabel="seconds" value={set.sec || 0} step={5} decimal={false}
+            onChange={value => onField(setIdx, 'sec', value)} /> : mode === 'time' ? <div className="focus-timed">
+            <strong>{holdSide && holdSide + ' · '}{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
             <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
               onClick={() => onStartTimed(setIdx, onProgress)}>{t('Start')}</Button>
           </div> : mode === 'distance' ? <Stepper label={t('Metres')} ariaLabel="metres" value={set.m || 0} step={5} decimal={false} disabled={readOnly}
@@ -455,14 +472,16 @@ export default function FocusView({
             <Stepper label={t('Reps')} ariaLabel="reps" value={drop.r || 0} step={1} decimal={false} disabled={readOnly}
               onOpen={spin(t('Reps'), drop.r, 'r', (at, value) => onMutateSet(at, row => setDropAt(row, index, { r: value })))}
             onChange={value => onMutateSet(setIdx, row => setDropAt(row, index, { r: value }))} />
+            {dropOff(t('Drop {0}', index + 1), null, row => removeAnyDropAt(row, index), readOnly)}
           </div>)}
           {!isSideSet(set) && firstPart(set, readOnly, (at, v) => onField(at, 'r', v))}
-          {bursts.map((burst, index) => <div className="focus-extra" key={`burst-${index}`}>
-            <span>{isClusterSet(set) ? t('Mini-set {0}', index + 1) : t('Burst {0}', index + 1)}</span>
-            <Stepper label={t('Reps')} ariaLabel="reps" value={burst.r || 0} step={1} decimal={false} disabled={readOnly}
+          {bursts.map((burst, index) => <div className="focus-extra one" key={`burst-${index}`}>
+            <span>{burstName(index)}</span>
+            <Stepper ariaLabel="reps" value={burst.r || 0} step={1} decimal={false} disabled={readOnly}
               onOpen={spin(t('Reps'), burst.r, 'r', (at, value) => onMutateSet(at, row => setBurst(row, index, value)))}
               onChange={value => onMutateSet(setIdx, row => setBurst(row, index, value))} />
             <span className="dim small">{burst.restSec}s</span>
+            {dropOff(burstName(index), null, row => removeBurstAt(row, index), readOnly)}
           </div>)}
           {/* The next burst in one tap, as under the set in the list (#2071). */}
           {isRestPauseSet(set) && !isWarmupRow(set) && !readOnly && <button className="chip add focus-burst" onClick={addBurst}>

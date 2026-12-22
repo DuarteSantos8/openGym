@@ -82,6 +82,19 @@ export function setSpanAt(rows: SetRow[], i: number): [number, number] {
   return [i, 1]
 }
 
+/** An exercise's sets as the plan counts them, and how many are done: both sides of a per-side set
+ *  or hold are one set, done when both are. */
+export function plannedSetsOf(rows: SetRow[]): { done: number; total: number } {
+  let done = 0, total = 0
+  for (let i = 0; i < rows.length;) {
+    const [at, n] = setSpanAt(rows, i)
+    total++
+    if (rows.slice(at, at + n).every(s => s.done)) done++
+    i = at + n
+  }
+  return { done, total }
+}
+
 
 // What a copied set leaves behind (v1.3.11, swipe right or "Copy this set"): the tick and when it
 // happened, a hold's set-aside plan, the manual-weight marker (the copy follows a weight change

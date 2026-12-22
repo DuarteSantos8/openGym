@@ -517,3 +517,12 @@ export function modeForEntry(entry: unknown, fallback: unknown = null): SetMode 
   if (targetMode) return targetMode
   return fallback == null ? modeForSet(source, target) : normalizeMode(fallback)
 }
+
+/** A burst or mini-set taken off a row (both sides of a per-side one), its reps off the row's total. */
+export function removeBurstAt(row: SetRow, i: number): SetRow {
+  if (isSideSet(row)) return removeSideClusterAt(row, i)
+  const removed = clustersOf(row)[i]?.r || 0
+  return { ...removeClusterAt(row, i), r: Math.max(0, (row.r || 0) - removed) }
+}
+/** A drop taken off a row, on both sides of a per-side one. */
+export const removeAnyDropAt = (row: SetRow, i: number): SetRow => (isSideSet(row) ? removeSideDropAt(row, i) : removeDropAt(row, i))

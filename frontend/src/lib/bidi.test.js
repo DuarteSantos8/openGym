@@ -106,3 +106,11 @@ describe('canvas lines', () => {
     expect(balanceIso(lri('25 kg × 10'))).toBe(lri('25 kg × 10'))
   })
 })
+
+describe('flowArrow', () => {
+  it('points the way the line is read', async () => {
+    const { flowArrow } = await import('./bidi.js')
+    expect(flowArrow(false)).toBe('→')
+    expect(flowArrow(true)).toBe('←')
+  })
+})

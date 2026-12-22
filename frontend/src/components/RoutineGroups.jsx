@@ -14,6 +14,7 @@ import { t } from '../lib/i18n.js'
 import { folderOf, folderOpen, isArchive, pickerGroups, setFolderOpen } from '../lib/routine-folders.js'
 import { ROUTINE_SEARCH_FROM, searchRoutines } from '../lib/routine-search.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
+import { isFavRoutine } from '../lib/routine-favs.js'
 import Icon from './Icon.jsx'
 
 /** The search field over a list of routines. In a sheet it stands on the keyboard (`.picker-search`). */
@@ -27,6 +28,9 @@ export function RoutineSearch({ q, setQ, sheet = false }) {
     {q && <button type="button" className="clear" onClick={() => { setQ(''); ref.current?.focus() }} aria-label={t('Clear')}><Icon name="xmark" /></button>}
   </div></div>
 }
+
+/** A routine's name in a list, a starred one with its star: it comes first, and this says why. */
+export const RoutineName = ({ r }) => <>{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</>
 
 /** What a search found nothing for. */
 export const NoRoutineFound = () => <div className="empty" role="status">{t('Nothing matches that. Try fewer words.')}</div>

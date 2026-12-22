@@ -18,7 +18,7 @@ import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabe
 import { autoGymHere } from './lib/gym-auto.js'
 import { askGymFirst } from './components/AskGym.jsx'
 import { withDayApart } from './lib/day-sessions.js'
-import RoutineGroups from './components/RoutineGroups.jsx'
+import RoutineGroups, { RoutineName } from './components/RoutineGroups.jsx'
 import { isoRun, ltrRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, monthLong, weekdayInText, setCount, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
@@ -416,7 +416,7 @@ function WeightInput({ value, setValue, unit }) {
 // A weigh-in has a time (#859): a day can hold several, and the profile's daily value
 // (Settings → Units, lib/weigh-ins.js) picks the one the charts and the trend use. `edit` opens
 // one weigh-in ({ d, id }) to change; `initial` is a weight an assistant heard (lib/voice.js).
-function BwSheet({ required, onDone, close, initial, edit }) {
+function BwSheet({ required, onDone, close, initial, edit, gymAsked = false }) {
   const st = useStore(s => s.S)
   const unit = st.unit
   const bw = lastBW(st)
@@ -490,7 +490,7 @@ function BwSheet({ required, onDone, close, initial, edit }) {
     <Button variant="primary" onClick={save}>{required ? t('Save & start workout') : t('Save')}</Button>
     {required && <>
       <div style={{ height: 8 }} /><Button variant="ghost" className="dim" onClick={() => { close(); onDone && onDone(null) }}>{t('Start without weighing in')}</Button>
-      <div style={{ height: 2 }} /><Button variant="ghost" className="dim" icon="swap" onClick={() => closeThenNav(close, '/workout')}>{t('Choose a different workout')}</Button>
+      <div style={{ height: 2 }} /><Button variant="ghost" className="dim" icon="swap" onClick={() => closeThenNav(close, '/workout', gymAsked ? { gymAsked } : undefined)}>{t('Choose a different workout')}</Button>
     </>}
     {/* The check-in lists them too (#1647): its slider starts on the last one, and the line under
         each says whether that came from the scale this morning or was typed three days ago. */}
@@ -1530,7 +1530,7 @@ function AddToRoutine({ ex, stay, close }) {
       const on = picked.includes(r.id)
       return <div key={r.id} className="item" {...tappable(() => toggle(r.id))} role="checkbox" aria-checked={on}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+        <div className="grow"><div className="tt"><RoutineName r={r} /></div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
         {r.ex.some(e => e.id === ex.id) && <span className="tag">{capFirst(t('already in'))}</span>}
         <Icon name={on ? 'checkCircle' : 'plus'} className="chev" style={on ? { color: 'var(--acc)' } : undefined} />
       </div>
@@ -3494,7 +3494,7 @@ function DayOverride({ iso, close }) {
   }
   const row = (r, folder = '') => <div key={r.id} className="item" aria-pressed={effIds.includes(r.id)} {...tappable(() => toggle(r.id))}>
     <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-    <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[pinnedOn[r.id] && pinnedOn[r.id] !== iso ? fmtDate(pinnedOn[r.id], true) : exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+    <div className="grow"><div className="tt"><RoutineName r={r} /></div><div className="ss">{[pinnedOn[r.id] && pinnedOn[r.id] !== iso ? fmtDate(pinnedOn[r.id], true) : exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
     {effIds.includes(r.id) && <Icon name="check" className="accent" />}</div>
   return <>
     <h3>{fmtDate(iso, true)}</h3>
@@ -3625,7 +3625,7 @@ function DayAssign({ day, close }) {
       const on = cur.includes(r.id)
       return <div key={r.id} className="item menu-item" aria-pressed={on} {...tappable(() => toggle(r.id))}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
+        <div className="grow"><div className="tt"><RoutineName r={r} /></div><div className="ss">{[exCount(r.ex.length), folder].filter(Boolean).join(' · ')}</div></div>
         <span className={'menu-on' + (on ? ' is-on' : '')}><Icon name="check" /></span>
       </div>
     }} />
@@ -4134,7 +4134,7 @@ export function startFlow(routineIds, opts = {}) {
   // into the session with no body weight on it, same as "Start without weighing in".
   // Off in Settings → Workout, or with the Body module (Settings → Modules): straight into the session.
   if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, opts); return }
-  bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, opts) })
+  bwSheet({ required: true, gymAsked: opts.gymAsked === true, onDone: bw => beginWorkout(routineIds, bw, opts) })
 }
 function dailyCheckinSheet(routineIds, opts) {
   const st = S()
@@ -4225,7 +4225,7 @@ export function repeatWorkout(w, close, { gymAsked = false } = {}) {
   }
   if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
   if (close) close()
-  bwSheet({ required: true, onDone: go })
+  bwSheet({ required: true, gymAsked, onDone: go })
 }
 
 // A built session (components/SessionBuilder.jsx, lib/session-builder.js) as a freestyle workout
@@ -4238,7 +4238,7 @@ export function startBuiltSession(cfgs, name, close, { gymAsked = false } = {}) 
   const go = bw => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
     const now = S()
-    const entries = cfgs.map(c => ({ id: c.id, ...buildSessionEntry(now, c.id, c, null) }))
+    const entries = cfgs.map(c => ({ id: c.id, ...buildSessionEntry(now, c.id, c, null, null, { onPlates: true }) }))
     update(s => {
       s.active = {
         id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [],
@@ -4252,7 +4252,7 @@ export function startBuiltSession(cfgs, name, close, { gymAsked = false } = {}) 
   }
   if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
   if (close) close()
-  bwSheet({ required: true, onDone: go })
+  bwSheet({ required: true, gymAsked, onDone: go })
 }
 
 /* ============================ log a past workout ============================ */
@@ -4389,6 +4389,9 @@ function AddRoutineToSession({ close, stretch = false }) {
       if (!s.active) return
       // A session kept out of progression as a whole (the header ⋮) keeps the routine's
       // exercises out too, the same as an exercise added on its own.
+      // With everything before it done, what was added is what comes next: a stretch block after the
+      // last set opens on its first hold. Mid-workout you stay where you are.
+      if (entries.length && s.active.entries.every(e => e.sets.length > 0 && e.sets.every(x => x.done))) s.active.cur = s.active.entries.length
       s.active.entries.push(...entries.map(e => joinSessionNoProg(s.active, e)))
       s.active.routineIds = [...[].concat(s.active.routineIds || []), r.id]
       if (!s.active.customName) {
@@ -4409,7 +4412,7 @@ function AddRoutineToSession({ close, stretch = false }) {
       return <div key={r.id} className={'item' + (disabled ? ' disabled' : '')} aria-disabled={disabled || undefined}
         {...tappable(disabled ? null : () => add(r))}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{[exCount(count), folder].filter(Boolean).join(' · ')}</div></div>
+        <div className="grow"><div className="tt"><RoutineName r={r} /></div><div className="ss">{[exCount(count), folder].filter(Boolean).join(' · ')}</div></div>
         {already ? <span className="tag">{capFirst(t('already added'))}</span> : empty ? <span className="tag">{capFirst(t('no exercises'))}</span> : <Icon name="chevronRight" className="chev" />}
       </div>
     }} />
@@ -4805,7 +4808,7 @@ export function holdsLine(sets, unit) {
     return list.map(s => time(s, (s.w > 0 ? fmtNum(s.w) + '×' : '') + fmtSec(s.sec))).join(' · ')
   }
   const groups = [['', sets.filter(s => !s.side)], ['L', sets.filter(s => s.side === 'L')], ['R', sets.filter(s => s.side === 'R')]].filter(g => g[1].length)
-  return groups.map(([k, list]) => isoRun((k ? t(k) + ' ' : '') + one(list))).join('  ·  ')
+  return groups.map(([k, list]) => isoRun(k ? t(k) + ' ' + isoRun(one(list)) : one(list))).join('  ·  ')
 }
 // What the next session opens at: "62.5 kg × 5", "3 × 8" when a set is added, "60 kg × 5 · 2 sets" in a
 // deload week, "20 kg × 10 · per side", or both sides where they differ. `shown` turns a stored
@@ -4816,7 +4819,7 @@ export function nextLine(next, unit, shown = w => w) {
   const inline = next.showSets && next.w == null && !uneven
   const one = (w, r) => (w != null ? fmtNum(shown(w)) + ' ' + unit : '') + (w != null && r != null ? ' × ' : '')
     + (r != null ? (inline ? next.sets + ' × ' : '') + r + (next.amrap ? '+' : '') : '') + (next.bands ? ' × ' + bandText(next.bands) : '')
-  const side = (k, s) => isoRun(t(k) + ' ' + one(next.w != null ? s.w : null, s.r))
+  const side = (k, s) => isoRun(t(k) + ' ' + isoRun(one(next.w != null ? s.w : null, s.r)))
   return (uneven ? side('L', L) + '  ·  ' + side('R', R) : isoRun(one(next.w, L ? L.r : next.r)) + (L ? ' · ' + t('per side') : ''))
     + (next.showSets && !inline ? ' · ' + tn('{0} set', '{0} sets', next.sets) : '')
 }
@@ -4897,7 +4900,7 @@ function routineChangeLine(st, c) {
   if (c.kind === 'order') return t('Do them in today’s order')
   if (c.kind === 'sets') return t('{0}: {1} → {2} sets', exNameOf(c.id), c.from, c.to)
   if (c.kind === 'weight') {
-    const w = v => fmtNum(shownWeight(st, c.id, v)) + ' ' + exUnitOf(st, c.id)
+    const w = v => isoRun(fmtNum(shownWeight(st, c.id, v)) + ' ' + exUnitOf(st, c.id))
     return t('{0}: {1} → {2}', exNameOf(c.id), w(c.from), w(c.to))
   }
   if (c.kind === 'rest') {
@@ -4906,7 +4909,7 @@ function routineChangeLine(st, c) {
   }
   if (c.to.sec != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtSec(c.from.sec || 0), fmtSec(c.to.sec))
   if (c.to.m != null) return t('{0}: {1} → {2}', exNameOf(c.id), fmtMetres(c.from.m || 0), fmtMetres(c.to.m))
-  const reps = p => (p.repsMin ? `${p.repsMin}–${p.reps}` : String(p.reps ?? '–'))
+  const reps = p => isoRun(p.repsMin ? `${p.repsMin}–${p.reps}` : String(p.reps ?? '–'))
   return t('{0}: {1} → {2} reps', exNameOf(c.id), reps(c.from), reps(c.to))
 }
 // A swap takes over the slot the way a planned backup does in a session when it is one of the

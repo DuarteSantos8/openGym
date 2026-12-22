@@ -5,7 +5,7 @@
 // Nothing changes until Done, and Done writes to the set it was opened on (lib/set-ref.ts).
 import { useMemo, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
-import { fmtNum } from '../lib/format.ts'
+import { fmtPlate } from '../lib/format.ts'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { stepLadder, nearestRow } from '../lib/step-ladder.ts'
@@ -46,7 +46,7 @@ export function NumberWheelSheet({ title, value, step, decimal = true, onDone, c
     <div className="dw nw" data-nodrag="" dir="ltr" onPointerDown={spun} onTouchStart={spun} onWheel={spun} onKeyDown={spun}>
       <span className="dw-band" aria-hidden="true" />
       <WheelColumn count={ladder.length} index={nearestRow(ladder, v)} nonce={from} step={5} rowRef={row}
-        onPick={i => setV(ladder[i])} format={i => fmtNum(ladder[i])} label={title} valueText={fmtNum(v)} />
+        onPick={i => setV(ladder[i])} format={i => fmtPlate(ladder[i])} label={title} valueText={fmtPlate(v)} />
     </div>
     <Button variant="primary" onClick={done}>{t('Done')}</Button>
     <div style={{ height: 8 }} />

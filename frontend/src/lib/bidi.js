@@ -51,5 +51,8 @@ export function isoRun(text, rtl = rtlLang()) {
   return (RTL_LETTER.test(s) ? FSI : LRI) + balanceIso(s) + PDI
 }
 
+/** "from → to" the way the page reads: an arrow is not turned round with the line it stands in. */
+export const flowArrow = (rtl = rtlLang()) => (rtl ? '←' : '→')
+
 /** The text without any direction marks: for the native surfaces, which lay text out themselves. */
 export const stripBidi = text => (typeof text === 'string' ? text.replace(MARKS, '') : text)

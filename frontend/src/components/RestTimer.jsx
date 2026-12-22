@@ -100,6 +100,11 @@ export default function RestTimer() {
   const autoSay = useUI(s => s.autoSay)
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, resumeWork, goNow, stopAuto } = useUI()
   const on = countIn || work || timer
+  const active = useStore(s => s.S.active)
+  const holdSide = owner => {
+    const side = owner && active?.entries?.[owner.idx]?.sets?.[owner.i]?.side
+    return side === 'L' ? t('Left') : side === 'R' ? t('Right') : ''
+  }
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Close')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
@@ -125,11 +130,13 @@ export default function RestTimer() {
   // reads a region that changes, not one that arrives with its words already in it).
   const say = <span className="vh" role="status" aria-live="polite">{autoSay}</span>
   if (!on) return say
+  // Which side a per-side hold is on, in front of its name: the end of a long name is cut.
+  const sided = (owner, name) => (holdSide(owner) ? holdSide(owner) + ' · ' + name : name)
   const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100))
 
   if (countIn) {
     const n = countIn.left ?? countIn.total
-    const name = countIn.owner?.label || ''
+    const name = sided(countIn.owner, countIn.owner?.label || '')
     return <>{say}
       <div id="timer" className={'countin auto' + (countIn.paused ? ' paused' : '')}>
         <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
@@ -153,7 +160,7 @@ export default function RestTimer() {
       <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <div className="tclock">
         <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
-        {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + work.label : work.label}</span>}
+        {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + sided(work.owner, work.label) : sided(work.owner, work.label)}</span>}
       </div>
       <div className="acts">
         {!work.auto && <Button size="sm" onClick={stopWork}>{t('Cancel')}</Button>}

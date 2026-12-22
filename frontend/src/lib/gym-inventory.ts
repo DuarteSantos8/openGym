@@ -33,6 +33,8 @@ import { t } from './i18n-core.ts'
 import { dropGrid } from './plates.ts'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.ts'
+import { isWarmupRow } from './workout-model.ts'
+import { isAssisted } from './exercises.ts'
 import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
 import type { Bag, Gym, GymDoc, GymSlot, MarkedEntry, SidedSet } from '../types/sync.ts'
 import type { State } from '../types/model.ts'
@@ -427,6 +429,34 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
   })
   if (moved) S!.active = { ...a, entries }
   return moved
+}
+
+/**
+ * A start's work rows (`rows` of exercise `cfg`, in S's unit) on what the gym's plates make, the way
+ * a switch puts them there (reRoundOpenSets), so the same routine opens at the same weight however
+ * you came to this gym. Only with two gyms or more, where a start says "Weights, plates and
+ * dumbbells follow the gym you pick": with one, a weight your plates miss by a little stays, and the
+ * row says what is short, so nothing changes in how it climbs. Never up: under the bar it stays as
+ * planned. Null when there is nothing to do, else what puts a weight there.
+ */
+export function plateFloorFor(S: GymDoc | null | undefined, cfg: { id?: string }): ((w: number) => number) | null {
+  if (gymsOf(S).length < 2 || modeOf(cfg) !== 'reps' || isAssisted(cfg)) return null
+  const grid = dropGrid(S as Partial<State>, cfg)
+  if (typeof grid !== 'function') return null
+  return w => {
+    const v = Number(w), n = v > 0 ? tidy(Number(grid(v))) : 0
+    return n > 0 && n < v ? n : w
+  }
+}
+export function rowsOnPlates<T>(rows: T, floor: ((w: number) => number) | null): T {
+  if (!floor || !Array.isArray(rows)) return rows
+  return rows.map((s: SidedSet) => {
+    if (!isMap(s) || s.done || isWarmupRow(s)) return s
+    const w = floor(Number(s.w))
+    const out: SidedSet = s.w == null ? { ...s } : { ...s, w }
+    if (s.sides && isMap(s.sides.L) && isMap(s.sides.R)) out.sides = { ...s.sides, L: { ...s.sides.L, w: floor(Number(s.sides.L.w)) }, R: { ...s.sides.R, w: floor(Number(s.sides.R.w)) } }
+    return out
+  }) as T
 }
 
 /** The gym a saved workout was done at, by name, or null (one from before 1.4.4, or no gyms). */
