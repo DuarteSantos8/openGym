@@ -51,6 +51,18 @@ describe('workouts left this week on Home (#753)', () => {
       expect(line()).toBe('2 of 7 left this week')
     } finally { vi.useRealTimers() }
   })
+  it('shows remaining fixed days while the next coach week is waiting', () => {
+    vi.setSystemTime(new Date('2026-10-26T12:00:00'))
+    try {
+      const workouts = [0, 1, 2].map(i => ({
+        id: 'w' + i, d: '2026-10-26', start: new Date('2026-10-26T10:00:00').getTime(),
+        name: 'Push', routineIds: ['A'], entries: [],
+      }))
+      const queue = { ids: ['B'], since: new Date('2026-10-26T18:00:00').getTime(), startsOn: '2026-10-27', label: '' }
+      mountWith({ week: { 1: ['A'], 3: ['B'], 5: ['A'] }, workouts, queue })
+      expect(line()).toBe('2 of 3 left this week')
+    } finally { vi.useRealTimers() }
+  })
   it('says nothing without a plan', () => {
     mountWith({})
     expect(line()).toBeUndefined()

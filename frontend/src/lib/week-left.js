@@ -9,9 +9,10 @@
 //    already shows where it stands).
 //
 //  - Extra workouts can reach the planned count before the last scheduled day. Keep at least
-//    the number of still-open days in a fixed week from today onwards (#2205), or one for today's
-//    open session in a coach week (QA2 1.4.5): its floating next session has no fixed weekday.
-//    Open = not named by a workout logged that day, the rule Home's Today row uses.
+//    the number of still-open days in a fixed week from today onwards (#2205), up to the planned
+//    weekday count, or one for today's open session in an active coach week (QA2 1.4.5): its
+//    floating next session has no fixed weekday. Open = not named by a workout logged that day.
+//    Overrides can move a day's training but don't redefine the streak card's planned count.
 //
 // Nothing is stored here; null means "nothing to say" (no plan, or no target).
 import { weekTally, queueOf } from './queue.ts'
@@ -44,7 +45,11 @@ export function workoutsLeft(S, today = todayISO()) {
   let tally
   try { tally = weekTally(st, today) } catch { return null }
   if (!(tally?.planned > 0)) return null
-  const open = q ? Number(dayOpen(st, today, today)) : openWeekDays(st, today)
+  // Like weekTally, a coach queue that hasn't started belongs to the upcoming plan, not this
+  // fixed one. Don't let its future session or pins, or a stale rotation flag, affect this count.
+  const open = q && today >= q.startsOn
+    ? Number(dayOpen(st, today, today))
+    : openWeekDays(q ? { ...st, queue: null, scheduleMode: 'week' } : st, today)
   const left = Math.max(0, tally.planned - tally.done, Math.min(tally.planned, open))
   return { left, of: tally.planned, done: tally.done }
 }

@@ -60,6 +60,30 @@ describe('workouts left this week (#753)', () => {
     const coach = base({ queue, workouts: [] })
     expect(workoutsLeft(coach, TODAY)).toEqual({ left: 2, of: 2, done: 0 })
   })
+  test('a waiting coach queue does not replace or double-count this fixed week', () => {
+    // The queue starts on a rest day and includes today's routine. It must not add a fourth
+    // planned day or reopen Monday when that routine was logged before the coach week.
+    const queue = { ids: ['A', 'B'], since: Date.parse('2026-10-26T18:00:00'), startsOn: '2026-10-27', label: '' }
+    const S = base({
+      week: { 1: ['A'], 3: ['B'], 5: ['C'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-26', 'B'), wk('2026-10-26', 'C')],
+    })
+    expect(workoutsLeft(S, '2026-10-26')).toEqual({ left: 2, of: 3, done: 3 })
+    // A stale local rotation selection must not hide those weekdays under the waiting coach.
+    expect(workoutsLeft({ ...S, scheduleMode: 'rotation', rotation: { id: 'old', sequence: ['A', 'B', 'C'] } }, '2026-10-26')).toEqual({ left: 2, of: 3, done: 3 })
+    // Once the coach queue actually starts, its sessions count normally.
+    expect(workoutsLeft(S, '2026-10-27')).toEqual({ left: 1, of: 3, done: 3 })
+  })
+  test('a waiting queue repeating the last fixed routine does not reopen a completed week', () => {
+    const queue = { ids: ['A'], since: Date.parse('2026-10-30T18:00:00'), startsOn: '2026-11-02', label: '' }
+    const S = base({ week: { 5: ['A'] }, queue, workouts: [wk('2026-10-30')] })
+    expect(workoutsLeft(S, '2026-10-30')).toEqual({ left: 0, of: 1, done: 1 })
+  })
+  test('day overrides do not change the recurring weekday plan count', () => {
+    const S = base({ week: { 1: ['A'] }, dayPlan: { '2026-10-28': 'B', '2026-10-30': 'C' } })
+    expect(workoutsLeft(S, '2026-10-26')).toEqual({ left: 1, of: 1, done: 0 })
+    expect(workoutsLeft({ ...S, week: {} }, '2026-10-26')).toBeNull()
+  })
   test('last week does not count', () => {
     const S = base({ week: { 1: ['A'], 3: ['B'] }, workouts: [wk('2026-10-20')] })
     expect(workoutsLeft(S, TODAY).left).toBe(2)
