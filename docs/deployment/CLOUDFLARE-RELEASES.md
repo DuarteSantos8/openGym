@@ -25,11 +25,19 @@ In the GitHub repository, under **Settings**:
    | `cloudflare-production` | `main` only | the owner, with "Prevent self-review" off |
 
 2. **Environment secrets**, in each of the two: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-   Use a separate token per environment, so that each can be revoked alone. Each needs Workers
-   Scripts Edit and Account Settings Read. Production also needs Workers Routes Edit and Zone Read on
-   `sorensadr.com`. Do not save them as repository secrets: every workflow could use those.
-   Cloudflare's Workers Scripts permission covers the whole account, so the staging token could reach
-   the production Worker. The workflow's own checks are what keep it on staging.
+   Do not save them as repository secrets: every workflow could use those. Make one account-owned
+   API token per environment (Cloudflare > Manage account > Account API tokens), limited to one Worker with the
+   [Workers roles](https://developers.cloudflare.com/workers/authorization/workers/):
+
+   | Environment | Role | Scope |
+   |---|---|---|
+   | `cloudflare-staging` | Editor | the Worker `ironvane-staging` only |
+   | `cloudflare-production` | Editor | the Worker `ironvane-preview` only |
+
+   Neither needs Account Settings Read, because the account id is given. A commit from 2026-12-12 or
+   later declares the custom domain in `wrangler.toml`, so deploying one to production also needs
+   Workers Routes Write on `sorensadr.com`. Cloudflare says Custom Domains do not support per-Worker
+   roles yet, so test that before relying on it. The sign-in fix below declares no domain.
 3. **Secrets and variables > Actions > Variables**. These values are public: every visitor's browser
    gets them.
 
@@ -49,7 +57,7 @@ In the GitHub repository, under **Settings**:
 - The commit's `wrangler.toml` has exactly one environment for that Worker and that address.
 - Production still runs the version the release was approved against.
 - Afterwards, every public file matches the build, and both health checks answer.
-- A staging run also fails if the production version changed while it ran.
+- A staging run also fails if the production site's entry script changed while it ran.
 
 The build runs in a job of its own that has no token.
 

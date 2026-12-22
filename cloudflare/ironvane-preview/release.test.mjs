@@ -95,6 +95,8 @@ test('the workflow keeps production behind main, an approved version and its own
   assert.doesNotMatch(workflow, /pull_request/)
   // Inputs reach the shell through env only, where they cannot become code.
   for (const [, script] of workflow.matchAll(/^ +run: \|\n((?: {10,}.*\n|\n)+)/gm)) assert.doesNotMatch(script, /\$\{\{/)
+  // The staging token is limited to the staging Worker, so nothing may ask the API about production.
+  assert.doesNotMatch(workflow, /" live production/)
   // The token is on steps that need it, never on a job, the build or the package install.
   const jobs = workflow.split(/\n(?= {2}[a-z-]+:\n)/)
   const buildJob = jobs.find(j => j.startsWith('  build:'))

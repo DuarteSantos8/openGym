@@ -209,7 +209,8 @@ jobs:
         run: |
           live=$(node "$TOOL" live "$TARGET")
           entry=$(node "$TOOL" entry "$TARGET")
-          production=$(node "$TOOL" live production)
+          # The public page, not Cloudflare's API: the staging token has no access to production.
+          production=$(node "$TOOL" entry production)
           echo "version=$live" >> "$GITHUB_OUTPUT"
           echo "entry=$entry" >> "$GITHUB_OUTPUT"
           echo "production=$production" >> "$GITHUB_OUTPUT"
@@ -267,6 +268,6 @@ jobs:
             [ "$OPERATION" = rehearse ] || echo "To undo: operation \`rollback\`, target \`$TARGET\`, version \`$BEFORE\`"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$TARGET" = staging ]; then
-            [ "$(node "$TOOL" live production)" = "$PRODUCTION_BEFORE" ] || { echo "::error::the production version changed during this staging run"; exit 1; }
+            [ "$(node "$TOOL" entry production)" = "$PRODUCTION_BEFORE" ] || { echo "::error::the production site changed during this staging run"; exit 1; }
             echo "Production did not change: \`$PRODUCTION_BEFORE\`" >> "$GITHUB_STEP_SUMMARY"
           fi
