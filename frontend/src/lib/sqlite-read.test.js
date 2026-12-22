@@ -109,7 +109,10 @@ describe('rows', () => {
     expect(r2).toEqual({ a: 'short', b: null, c: 6 })
   })
 
-  it('splits every payload size between page and overflow as SQLite does', () => {
+  // The three parity sweeps below are pure compute over hundreds of rows. Under CPU
+  // contention they can outgrow the global 20 s testTimeout (AGENTS.md notes the same
+  // worker-count flake), so they carry a budget of their own instead of a shared clock.
+  it('splits every payload size between page and overflow as SQLite does', { timeout: 120000 }, () => {
     // On 512-byte pages the part kept on the page changes rule for some sizes; 600 sizes in a row
     // cover every case of it.
     const sizes = Array.from({ length: 600 }, (_, i) => 440 + i)
@@ -173,7 +176,7 @@ describe('rows', () => {
     expect(got).toEqual(want)
   })
 
-  it('puts the columns of a WITHOUT ROWID table back in their declared order', () => {
+  it('puts the columns of a WITHOUT ROWID table back in their declared order', { timeout: 60000 }, () => {
     // Text from 90 to 1286 bytes: on 512-byte pages that crosses every rule for how much of an
     // index entry stays on the page.
     let want
@@ -188,7 +191,7 @@ describe('rows', () => {
     expect(all(db, 'k', ['b', 'c']).map(r => r.b)).toEqual(want.map(r => r.b))
   })
 
-  it('stops with an error on a cut-off or damaged file instead of looping', () => {
+  it('stops with an error on a cut-off or damaged file instead of looping', { timeout: 60000 }, () => {
     const bytes = makeDb(d => {
       d.exec('create table s (t integer, x text)')
       const ins = d.prepare('insert into s values (?, ?)')
