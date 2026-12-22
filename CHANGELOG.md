@@ -91,6 +91,11 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Exercises whose text or picture did not match: 0368, 0369, 0472, 0486, 1987, 2202 (#1912 by @0x1917, #1699 by @NoHandsCoder, #2170 by @StevenPurn, #2030 by @lenamanh410, #2052 by @wbb1225).
 - Timed exercises show weight before seconds, like the others (#2210 by @0x1917). Set rows fit on narrow phones (thanks @kurktchiev in #2174, who also gave custom copies their small picture in #2058).
 - CSV import reads two-digit years (#2188, thanks @tuandinh0801 in #2199). The Trainer's member search works again (thanks @ErickTorresBrownU in #2184). The Plan PDF leaves archived routines out (thanks @skrillmurray in #2222).
+- An exercise that folds when it is done no longer scrolls the workout past the next one, and the next open set stays clear of the rest timer.
+- Focus: a saved workout can be edited, warm-ups and sides are named, and "Last time" is the same session as in the other layouts.
+- Restoring a backup asks again if a new workout arrived while you were deciding.
+- What's new speaks your language from the first start.
+- Small phones, large text and right-to-left languages: buttons, dates, set lines and month calendar no longer get cut or mixed up.
 - Recovery scores each side of a per-side set (thanks @cubetes in #1875). Finished things follow your own accent colour (#1628 by @tapanmeena).
 
 **Coach**
