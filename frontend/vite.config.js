@@ -174,6 +174,24 @@ const publicCloudConfig = {
       }
       if (privileged) throw new Error(`Privileged Supabase credential in ${name}; use only publishable config in a browser build`)
     }
+    // A Cloud build's Supabase origin must be a real project. The deployed production bundle of
+    // 2026-12-21 inlined https://preview-placeholder.supabase.co, a host that does not resolve,
+    // because nothing compared the build environment against the deployment target
+    // (docs/release/RELEASE-GATE-EVIDENCE-2026-12-21.md). Known placeholder origins fail
+    // outright, and an explicitly supplied expected origin must match, so a build against the
+    // wrong project cannot ship. Staging and default builds set neither and are unaffected.
+    const url = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL.trim() : ''
+    const expected = typeof process.env.OPENGYM_EXPECTED_SUPABASE_URL === 'string' ? process.env.OPENGYM_EXPECTED_SUPABASE_URL.trim() : ''
+    if (url) {
+      let host = null
+      try { host = new URL(url).hostname } catch { /* the runtime Cloud config rejects a malformed origin */ }
+      if (host === 'preview-placeholder.supabase.co')
+        throw new Error('Known placeholder Supabase origin in VITE_SUPABASE_URL (preview-placeholder.supabase.co does not resolve); build with a real project origin')
+    }
+    if (expected && url.replace(/\/+$/, '') !== expected.replace(/\/+$/, ''))
+      throw new Error(url
+        ? 'VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL; refusing to build against the wrong project'
+        : 'OPENGYM_EXPECTED_SUPABASE_URL is set but VITE_SUPABASE_URL is missing; a pinned build must carry the expected origin')
   },
 }
 

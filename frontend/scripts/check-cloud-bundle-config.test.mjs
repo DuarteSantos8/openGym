@@ -16,7 +16,7 @@ const serviceRole = [
   'not-a-real-signature',
 ].join('.')
 
-function cloudBuild(key, inspect) {
+function cloudBuild(key, inspect, { url = 'https://public-config.example', expected } = {}) {
   const out = mkdtempSync(join(tmpdir(), 'og-cloud-bundle-'))
   try {
     // Each build writes to its own temporary folder, and Vitest runs these files in parallel: Vite's
@@ -26,8 +26,9 @@ function cloudBuild(key, inspect) {
       encoding: 'utf8',
       env: {
         ...process.env, NODE_ENV: 'production', VITE_EDITION: 'cloud',
-        VITE_SUPABASE_URL: 'https://public-config.example', VITE_SUPABASE_PUBLISHABLE_KEY: key,
+        VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key,
         SUPABASE_SECRET_KEY: privileged, SUPABASE_SERVICE_ROLE_KEY: serviceRole,
+        ...(expected ? { OPENGYM_EXPECTED_SUPABASE_URL: expected } : {}),
       },
     })
     if (result.error) throw result.error
@@ -58,5 +59,32 @@ describe('the Cloud build’s public configuration', () => {
       expect(result.stderr.includes(key)).toBe(false)
       expect(readdirSync(out)).toEqual([])
     })
+  }, 60_000)
+
+  it('rejects the known placeholder Supabase origin before writing assets', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('Known placeholder Supabase origin in VITE_SUPABASE_URL')).toBe(true)
+      expect(result.stderr.includes('preview-placeholder.supabase.co')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://preview-placeholder.supabase.co' })
+  }, 60_000)
+
+  it('refuses a wrong-project origin when an expected one is supplied', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://wrong-project.supabase.co', expected: 'https://right-project.supabase.co' })
+  }, 60_000)
+
+  it('builds when the origin matches the expected one, and never inlines the pin', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(0)
+      const js = readdirSync(out, { recursive: true }).filter(file => file.endsWith('.js'))
+        .map(file => readFileSync(join(out, file), 'utf8')).join('\n')
+      expect(js.includes('https://right-project.supabase.co')).toBe(true)
+      expect(js.includes('OPENGYM_EXPECTED_SUPABASE_URL')).toBe(false)
+    }, { url: 'https://right-project.supabase.co', expected: 'https://right-project.supabase.co' })
   }, 60_000)
 })
