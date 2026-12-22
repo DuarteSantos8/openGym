@@ -3213,6 +3213,51 @@ describe('workout controls: the more menu and the set menu', () => {
     mocks.timer = null
   })
 
+  // #1360: "Right away" brings it up with the last set, the rest still counting.
+  describe('Next exercise comes up: Right away', () => {
+    const two = () => [exercise('plain-bench', [true, false], { asked: true }), exercise('plain-row', [false])]
+    it('moves on with the last set in Cards, and the rest belongs to the set just done', async () => {
+      await mount(two(), 0, { autoNextNow: true })
+      await toggleSet(1)
+      expect(mocks.S.active.cur).toBe(1)
+      expect(mocks.startRest).toHaveBeenCalledWith(90, 0, expect.objectContaining({ forSet: 1 }))
+    })
+    it('not in the list, not before the last set, and not by default', async () => {
+      await mount(two(), 0, { autoNextNow: true, active: { workoutView: 'list' } })
+      await toggleSet(1)
+      expect(mocks.S.active.cur).toBe(0)
+      await unmount()
+      await mount([exercise('plain-bench', [false, false], { asked: true }), exercise('plain-row', [false])], 0, { autoNextNow: true })
+      await toggleSet(0)
+      expect(mocks.S.active.cur).toBe(0)
+      await unmount()
+      await mount(two(), 0)
+      await toggleSet(1)
+      expect(mocks.S.active.cur).toBe(0)
+    })
+    it('Focus goes one exercise on, never two; switched off it stays', async () => {
+      const three = () => [...two(), exercise('plain-curl', [false])]
+      await mount(three(), 0, { autoNextNow: true, active: { workoutView: 'focus' } })
+      await click(buttonNamed('Complete set'))
+      expect(mocks.S.active.cur).toBe(1)
+      await unmount()
+      await mount(three(), 0, { autoNextExercise: false, active: { workoutView: 'focus' } })
+      await click(buttonNamed('Complete set'))
+      expect(mocks.S.active.cur).toBe(0)
+    })
+  })
+
+  // #2063: ticking a superset member mid-round starts no rest, so a finished one does not count on.
+  it('a set ticked inside a superset round closes a rest that already ran out', async () => {
+    mocks.timer = { ready: true, left: 0, forIdx: 1, endsAt: 130 }
+    await mount([exercise('superset-a', [false, false], { sg: 'g', asked: true }), exercise('superset-b', [false, false], { sg: 'g', asked: true })])
+    mocks.stopRest.mockClear()
+    await toggleSet(0)
+    expect(mocks.stopRest).toHaveBeenCalled()
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    mocks.timer = null
+  })
+
   // #523: "Skip completed exercises" makes Next hop over a finished exercise in Cards.
   it('with skip completed on, Next hops over a finished exercise; off, it steps to it', async () => {
     const three = () => [exercise('plain-bench', [false]), exercise('plain-row', [true, true]), exercise('plain-curl', [false])]

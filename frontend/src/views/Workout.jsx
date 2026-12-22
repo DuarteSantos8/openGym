@@ -70,6 +70,7 @@ import { hasConsent } from '../lib/coach.js'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
+import { nextExerciseMode } from '../lib/next-exercise.ts'
 import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFor, setStamp } from '../lib/watch-sync.ts'
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
@@ -1408,14 +1409,14 @@ function ActiveWorkout() {
   }, [A.id])
   // Cards and Focus: when the rest after a timed exercise's last set runs out, the next exercise
   // comes up on its own (#532, lib/supersetFlow.js advanceAfterTimedRest), and after any exercise
-  // unless Settings → Workout → "Next exercise when the rest ends" is off (#1017, on by default #1149). Once per rest.
+  // unless Settings → Workout → "Next exercise comes up" is off (#1017, on by default #1149). Once per rest.
   useEffect(() => {
     const readyRest = useUI.getState().timer
     if (readyRestEnds === undefined || !readyRest?.ready || listMode || editing) return
     const live = useStore.getState().S.active
     if (!live) return
-    // #1017: with "Next exercise when the rest ends" on (the default since #1149), weighted work moves on too.
-    const every = useStore.getState().S.autoNextExercise !== false
+    // #1017: on by default since #1149, weighted work moves on too.
+    const every = nextExerciseMode(useStore.getState().S) !== 'off'
     const timed = idx => every || modeOf({ ...(live.entries[idx]?.target || {}), id: live.entries[idx]?.id }) === 'time'
     const to = advanceAfterTimedRest(live.entries, supersetUnits(live.entries), readyRest.forIdx, live.cur, timed)
     if (to != null) update(s => { if (s.active && s.active.cur === live.cur) s.active.cur = to })
@@ -1934,7 +1935,7 @@ function ActiveWorkout() {
   })
   const selectFocusEntry = idx => update(s => { if (s.active) s.active.cur = idx })
   const advanceFocusUnit = () => update(s => {
-    if (!s.active) return
+    if (!s.active || nextExerciseMode(s) === 'off') return
     const next = nextUnfinishedUnit(s.active.entries, supersetUnits(s.active.entries), s.active.cur)
     if (next) s.active.cur = next[0]
   })
@@ -2069,7 +2070,6 @@ function ActiveWorkout() {
     title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
     onConfirm: discardNow,
   })
-  // Which gym this session is at (#808): small in the header, one tap to switch, only with two gyms
   // Asked and answered are two moments: a set ticked in between (on a watch, or this very session
   // gone) leaves the workout alone.
   const nothingTicked = active => !!active && !active.editingWorkoutId && setsDoneActive(active) === 0
@@ -2083,6 +2083,7 @@ function ActiveWorkout() {
       },
     })
   }
+  // Which gym this session is at (#808): small in the header, one tap to switch, only with two gyms
   // or more. A saved workout being edited shows where it was done and does not switch. Switching
   // mid-session asks first, then moves the sets not done yet onto that gym's plates and dumbbells.
   const gyms = gymsOf(S)
@@ -2149,8 +2150,8 @@ function ActiveWorkout() {
         gymSwitchable && { icon: 'house', label: t('Gym'), sub: gymNow ? gymLabel(gymNow) : t('Pick a gym'), onClick: openGymMenu },
         noProgSwitchable && { icon: 'chartLineSlash', label: t('Don’t count for progression'), sub: t('Every exercise in this workout'), on: sessionNoProg(A), onClick: toggleSessionNoProg },
       ] }] },
-    ],
       { items: [nothingTicked(A) && { icon: 'trash', danger: true, label: t('Discard workout'), onClick: discardEmpty }] },
+    ],
   })
   // An exercise's own rest, from its ⋯ menu: the default, no timer, or a time of its own, as on
   // its settings sheet. Like everything edited on the exercise from inside the session it is this
@@ -2527,6 +2528,13 @@ function ActiveWorkout() {
         update(s => { if (s.active) s.active.cur = nextUnit[0] })
       }
 
+      // "Right away" (#1360): the next exercise is on screen while the rest after the last set runs,
+      // to set it up. Focus moves on by itself (onFocusProgress) unless the set was ticked elsewhere.
+      if (freshUnitDone && nextUnit && !listMode && !(focusMode && onFocusProgress)
+        && nextExerciseMode(useStore.getState().S) === 'now' && freshUnit.includes(fresh.cur)) {
+        update(s => { if (s.active) s.active.cur = nextUnit[0] })
+      }
+
       // Between the two sides of one timed per-side set (a side plank's left, then its right):
       // a short "Switch sides" pause instead of the set's whole rest, which comes once both
       // sides are held (owner's call). A rest switched Off stays off.
@@ -2572,7 +2580,11 @@ function ActiveWorkout() {
           if (!(restAfter > 0) && step.nextIdx != null) cues.movedOn(idx, i)
         } else if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
         else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
-        else if (step.nextIdx != null) cues.movedOn(idx)
+        else {
+          // No rest here, so a finished one still counting on would time the lifting (#2063).
+          if (useUI.getState().timer?.ready) stopRest()
+          if (step.nextIdx != null) cues.movedOn(idx)
+        }
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
     }
