@@ -205,3 +205,24 @@ describe('next time under a training-max rule', () => {
     expect(seen).not.toContain('down')
   })
 })
+
+describe('bands with a resistance in the summary trend (#1852)', () => {
+  const bands = [{ id: 'r', name: 'Red', kg: 10 }, { id: 'g', name: 'Green', kg: 15 }, { id: 'n', name: 'Plain' }]
+  const s = (r, id, w = 0) => ({ w, r, bands: [id] })
+  it('a heavier band for fewer reps is up', () => {
+    expect(trendOf([s(10, 'g')], [s(15, 'r')], { bands })).toBe(1)
+    expect(trendOf([s(15, 'r')], [s(10, 'g')], { bands })).toBe(-1)
+  })
+  it('where the band assists, more band is down', () => {
+    expect(trendOf([s(8, 'g')], [s(8, 'r')], { bands, helps: true })).toBe(-1)
+  })
+  it('a band without a resistance leaves it to the reps', () => {
+    expect(trendOf([s(10, 'n')], [s(15, 'r')], { bands })).toBe(-1)
+  })
+  it('the whole summary reads the profile bands', () => {
+    const of = (n, id, r) => ({ id: 'w' + n, d: '2026-10-0' + n, start: n, end: n + 1, entries: [{ id: '0005', target: { mode: 'reps' }, sets: [set(0, r, { bands: [id] })] }] })
+    const now = of(2, 'g', 10)
+    const [row] = finishCompare({ unit: 'kg', bands, routines: [], workouts: [of(1, 'r', 15), now] }, now)
+    expect(row.trend).toBe(1)
+  })
+})
