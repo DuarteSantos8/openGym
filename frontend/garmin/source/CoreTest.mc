@@ -170,6 +170,33 @@ module CoreTest {
         return true;
     }
 
+    //! The two sides of a timed set are rows of their own (`half`): both before the partner.
+    (:test)
+    function sidesOfAHoldBeforeThePartner(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap();
+        var es = sn["active"]["entries"];
+        es[0]["group"] = "g";
+        es[1]["group"] = "g";
+        es[0]["mode"] = "time";
+        es[0]["sets"] = [
+            { "sec" => 30, "done" => false, "half" => "L", "turn" => 10 },
+            { "sec" => 30, "done" => false, "half" => "R", "turn" => 10 }];
+        es[1]["sets"] = [{ "w" => 30, "r" => 8, "done" => false, "warmup" => false }];
+        Core.applySnapshot(s, sn);
+        Core.tick(s, 0, 0, null, null, null, 30.0, null);
+        Test.assertEqual(Core.turnAfter(s, 0, 0), 10.0);
+        var nx = Core.next(s, 0, 0);
+        Test.assertEqual(nx[0], 0);
+        Test.assert(nx[1]);
+        Core.tick(s, 0, 1, null, null, null, 30.0, null);
+        Test.assert(Core.turnAfter(s, 0, 1) == null);
+        nx = Core.next(s, 0, 1);
+        Test.assertEqual(nx[0], 1);
+        Test.assert(!nx[1]);
+        return true;
+    }
+
     //! A superset's warm-ups come before its rounds, each with a rest (#2051).
     (:test)
     function supersetWarmsUpFirst(logger as Test.Logger) as Boolean {
@@ -1002,6 +1029,17 @@ module CoreTest {
         mv["active"]["cur"] = 1;
         Core.applySnapshot(s, mv);
         Test.assertEqual(s["pos"], 1);
+        // the phone moves to the bench press while that set waits, and it is followed once it is through
+        var away = coreSnap2(Core.nowMs(), null);
+        away["active"]["cur"] = 0;
+        Core.applySnapshot(s, away);
+        Test.assertEqual(s["pos"], 1);
+        var thru = coreSnap2(Core.nowMs(), null);
+        thru["acked"] = [Core.evField(s["ob"][0], 0)];
+        thru["active"]["cur"] = 0;
+        Core.applySnapshot(s, thru);
+        Test.assertEqual(Core.waiting(s), 0);
+        Test.assertEqual(s["pos"], 0);
         return true;
     }
 

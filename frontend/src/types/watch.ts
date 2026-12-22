@@ -145,6 +145,10 @@ export interface WatchSet {
   m?: number
   /** The rest after this set when it is not the exercise's. */
   rest?: number
+  /** One side of a timed per-side set, its other side in the row next to it (1.4.8): both come before a superset's partner. */
+  half?: 'L' | 'R'
+  /** The pause to switch to that other side, in seconds; 0 for none. */
+  turn?: number
   /** How hard it was, on a done set that was rated (1.4.8). */
   rpe?: number
   rir?: number

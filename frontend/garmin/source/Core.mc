@@ -106,7 +106,7 @@ module Core {
         return {
             "w" => null, "rd" => null, "set" => {}, "u" => "kg", "rs" => 90, "stk" => null, "sy" => false,
             "sh" => null, "fh" => [], "p" => {}, "pos" => 0, "sk" => [], "rest" => null, "ob" => [], "obn" => 0, "rec" => null,
-            "ra" => 0, "rh" => null, "ck" => []
+            "ra" => 0, "rh" => null, "ck" => [], "mv" => null
         };
     }
 
@@ -522,9 +522,10 @@ module Core {
         // exercise (its Next, or the last set of one ticked there) with every set from here in:
         // the watch goes along, as the other watches do (#1066). A page picked on the wrist stays
         // while the phone stays put.
+        if (!sameOne) { s["mv"] = null; }
         var pos = 0;
         var curIdx = toI(nx["cur"], 0);
-        var moved = sameOne && !held && followsCur(cur, curIdx, s);
+        var moved = sameOne && !held && followsCur(cur, curIdx, s, onId);
         var at2 = null;
         if (!sameOne || moved) {
             for (var k2 = 0; k2 < es.size(); k2 += 1) {
@@ -586,13 +587,18 @@ module Core {
 
     //! Whether the phone moved to another exercise with every set from here in (the watch goes
     //! along, #1066). Not on the watches with 128 KB or less ((:small)): they stay where they are.
+    //! A move that came while sets from here were still on their way is made up for once they are
+    //! through (`mv`: the exercise shown then), unless another one was opened here meanwhile.
     (:small)
-    function followsCur(cur, curIdx, s) {
+    function followsCur(cur, curIdx, s, onId) {
         return false;
     }
     (:big)
-    function followsCur(cur, curIdx, s) {
-        return toI(cur["cur"], curIdx) != curIdx && waiting(s) == 0;
+    function followsCur(cur, curIdx, s, onId) {
+        var behind = toI(cur["cur"], curIdx) != curIdx || (s["mv"] != null && same(s["mv"], onId));
+        var go = behind && waiting(s) == 0;
+        s["mv"] = (behind && !go) ? onId : null;
+        return go;
     }
 
     //! Where the exercise with this id is in a list of exercises, or null.
@@ -1219,9 +1225,28 @@ module Core {
         return -1;
     }
 
+    //! The pause before the other side of a timed per-side set (rows of their own, `half` L then R), in
+    //! seconds, 0 for none; null when set `si` is no such side, or its other side is done or skipped.
+    function turnAfter(s, pos, si) {
+        var e = entryAt(s, pos);
+        var sets = e == null ? [] : arrOf(e["sets"]);
+        if (si < 0 || si >= sets.size()) { return null; }
+        var row = dictOf(sets[si]);
+        var half = row == null ? null : row["half"];
+        if (half == null) { return null; }
+        var oi = same(half, "L") ? si + 1 : si - 1;
+        if (oi < 0 || oi >= sets.size()) { return null; }
+        var other = dictOf(sets[oi]);
+        if (other == null || other["half"] == null || same(other["half"], half) || isTrue(other["done"])
+                || inArr(s["sk"], key(e["id"], oi, null))) { return null; }
+        var t = toF(row["turn"]);
+        return t == null ? 0.0 : t;
+    }
+
     //! Where to go after set `si` of the exercise at `pos`, and whether a rest comes first, as
     //! [pos, rest]:
     //!   per-side set with a side to go   the same exercise, no rest
+    //!   one side of a timed per-side set  the same exercise, its other side: the switch pause, if any
     //!   superset                          the next exercise of the group in turn; rest after a round
     //!   a superset's warm-up              up its own ramp, then a partner's, then into the rounds
     //!                                     (#2051, supersetFlow.js), a rest after each
@@ -1234,6 +1259,8 @@ module Core {
         if (e == null) { return [s["pos"], false]; }
         var sets = arrOf(e["sets"]);
         if (si >= 0 && si < sets.size() && sideUp(dictOf(sets[si])) != null) { return [pos, false]; }
+        var turn = turnAfter(s, pos, si);
+        if (turn != null) { return [pos, turn > 0]; }
         var g = e["group"];
         if (g != null) {
             var lo = pos;

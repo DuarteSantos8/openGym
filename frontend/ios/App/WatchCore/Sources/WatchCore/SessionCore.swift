@@ -88,6 +88,9 @@ struct SessionState: Codable, Equatable {
     var restFrom: Double?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
+    /// The page shown when the phone moved to another exercise while ticks from here were still on
+    /// their way, so the watch could not go along yet. nil: nothing to catch up on.
+    var missedAt: Int?
 }
 
 /// A note edited on the Overview: its event's id, the workout it is for and its text.
@@ -190,6 +193,7 @@ enum SessionCore {
             s.pending = [:]
             s.skipped = nil
             s.efforts = nil
+            s.missedAt = nil
             s.entryIndex = next.cur
             // Its rest is that workout's (rule 2): this one's rest stamp starts afresh.
             s.restAt = nil
@@ -230,9 +234,13 @@ enum SessionCore {
         }
         // The phone moved to another exercise (its Next, or the last set of one ticked there): the watch
         // goes along, as after a tick here. A page opened on the wrist stays while the phone stays put,
-        // and a snapshot from before the watch's own unacknowledged ticks has a stale `cur`.
-        if same, s.pending.isEmpty, let was = s0.workout?.cur, was != next.cur { s.entryIndex = next.cur }
+        // and a snapshot from before the watch's own unacknowledged ticks has a stale `cur`: that move is
+        // made up for once they are through, unless another page was opened here meanwhile.
+        let moved = same && s0.workout.map { $0.cur != next.cur } == true
+        let behind = same && (moved || (s0.missedAt != nil && s0.missedAt == s0.entryIndex))
+        if behind && s.pending.isEmpty { s.entryIndex = next.cur }
         s.entryIndex = min(max(0, s.entryIndex), next.entries.count)   // the last page is Finish
+        s.missedAt = behind && !s.pending.isEmpty ? s.entryIndex : nil
         s.workout = next
         return s
     }
@@ -370,8 +378,21 @@ enum SessionCore {
         return w.entries.indices.contains(ei) && w.entries[ei].sets.indices.contains(si) ? (ei, si) : nil
     }
 
+    /// The pause before the other side of a timed per-side set (rows of their own, L then R), in
+    /// seconds, 0 for none; nil when set `si` is no such side, or its other side is done or skipped.
+    static func turnAfter(_ s: SessionState, entry ei: Int, set si: Int) -> Double? {
+        guard let w = s.workout, w.entries.indices.contains(ei), w.entries[ei].sets.indices.contains(si) else { return nil }
+        let sets = w.entries[ei].sets
+        guard let half = sets[si].half else { return nil }
+        let oi = half == "L" ? si + 1 : si - 1
+        guard sets.indices.contains(oi), let other = sets[oi].half, other != half,
+              !sets[oi].done, !isSkipped(s, entry: ei, oi) else { return nil }
+        return sets[si].turn ?? 0
+    }
+
     /// Where to go after a set of exercise `ei` (set `si`) was done, and whether a rest comes first.
     ///   per-side set with a side to go   the same exercise, no rest (the other side now)
+    ///   one side of a timed per-side set  the same exercise, its other side: the switch pause, if any
     ///   superset                          the next exercise of the group in turn; the rest only
     ///                                     after the last one of a round
     ///   a superset's warm-up              up its own ramp, then a partner's, then into the rounds,
@@ -382,6 +403,7 @@ enum SessionCore {
         guard let w = s.workout, w.entries.indices.contains(ei) else { return (s.entryIndex, false) }
         let count = w.entries.count
         if w.entries[ei].sets.indices.contains(si), w.entries[ei].sets[si].sideUp != nil { return (ei, false) }
+        if let turn = turnAfter(s, entry: ei, set: si) { return (ei, turn > 0) }
         let open: (Int) -> Bool = { setIndex(s, entry: $0) != nil }
         if let g = w.entries[ei].group {
             var lo = ei, hi = ei
@@ -504,6 +526,7 @@ enum SessionCore {
         s.pending = [:]
         s.skipped = nil
         s.efforts = nil
+        s.missedAt = nil
         s.entryIndex = 0
         s.restAt = nil
         s.restEnd = nil

@@ -474,7 +474,7 @@ Page(
       const [ni, rest] = S.next(next, d.ei, d.si)
       this.commit({ ...next, entryIndex: ni }, ev)
       this.state.draft = null
-      const restSec = e.restSec || next.workout.restSec || next.restSec || 0
+      const restSec = S.restAfter(next, d.ei, d.si)
       if (rest && restSec > 0 && ni < next.workout.entries.length) {
         this.state.rest = { endsAt: now + restSec * 1000, total: restSec, ei: ni, si: S.setIndex(next, ni) }
         return this.go('rest')

@@ -175,6 +175,29 @@ object SetFix {
     }
 
     /**
+     * The effort the rest's chips give the set just done (`side` the one ticked last), as fixes of it:
+     * the state and the events for the phone, one per side, each with its own id. On a per-side set
+     * every side done so far takes it: the first goes straight to the second with no rest between
+     * them, so the rest after the second is the only moment to rate it from the wrist (#1929, as
+     * SetNav.swift rate). No events when nothing done can take it.
+     */
+    fun rate(s0: SessionState, ei: Int, si: Int, side: String?, effort: EffortRating, now: Double, id: () -> String, off: Long = 0): Pair<SessionState, List<Event>> {
+        val both = s0.workout?.entries?.getOrNull(ei)?.sets?.getOrNull(si)?.sides
+        val sides = if (side != null && both != null) listOf("L", "R").filter { both[it].done || it == side } else listOf(side)
+        var s = s0
+        val events = mutableListOf<Event>()
+        for (one in sides) {
+            val row = s.workout?.entries?.getOrNull(ei)?.sets?.getOrNull(si) ?: continue
+            val n = logged(row, one) ?: continue
+            val (next, event) = correct(s, ei, si, one, n, effort, now, id(), off)
+            if (event == null) continue
+            s = next
+            events += event
+        }
+        return s to events
+    }
+
+    /**
      * A done set with new numbers: the setDone the phone already knows, a moment later than the
      * set's own tick so it wins there (Workout.jsx setDone: the later tick wins), and without `hr`,
      * so the phone keeps the set's own heart rate. Null for a set not done, cardio, or a row gone.

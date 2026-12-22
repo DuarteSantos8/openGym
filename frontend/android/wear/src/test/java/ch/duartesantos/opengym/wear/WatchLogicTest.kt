@@ -153,6 +153,24 @@ class WatchLogicTest {
         assertEquals(SetRef(0, 1), SetNav.cross(listOf(a, b), SetRef(0, 0), 1))
     }
 
+    @Test fun aRatingOnTheRestGoesToEverySideDone() {
+        val sides = Sides(SideRow(20.0, 8.0, done = true), SideRow(20.0, 7.0, done = true))
+        val w = ActiveWorkout(id = "w", name = "Legs", unit = "kg",
+            entries = listOf(Entry("lunge", "Lunge", sets = listOf(SetRow(w = 20.0, r = 15.0, done = true, at = 10.0, sides = sides)))))
+        var n = 0
+        val (s, events) = SetFix.rate(SessionState(workout = w), 0, 0, "R", EffortRating("rir", 2.0), 50.0, { "e${n++}" })
+        assertEquals(2, events.size)
+        assertEquals(2, n)
+        val now = s.workout!!.entries[0].sets[0].sides!!
+        assertEquals(2.0, now.L.rir!!, 0.0); assertEquals(2.0, now.R.rir!!, 0.0)
+        assertEquals(8.0, now.L.r!!, 0.0); assertEquals(7.0, now.R.r!!, 0.0)
+        // one side done: that one only
+        val half = w.copy(entries = listOf(Entry("lunge", "Lunge", sets = listOf(SetRow(w = 20.0, r = 8.0, at = 10.0, sides = Sides(SideRow(20.0, 8.0, done = true)))))))
+        assertEquals(1, SetFix.rate(SessionState(workout = half), 0, 0, "L", EffortRating("rir", 2.0), 50.0, { "x" }).second.size)
+        // a set not done: nothing
+        assertTrue(SetFix.rate(SessionState(workout = w.copy(entries = listOf(Entry("sq", "Squat", sets = listOf(SetRow(w = 1.0, r = 1.0)))))), 0, 0, null, EffortRating("rir", 2.0), 50.0, { "y" }).second.isEmpty())
+    }
+
     @Test fun placeCountsWorkSetsAndWarmupsApart() {
         val e = entry("b", listOf(row(40.0, 10.0, warmup = true), row(60.0, 8.0), row(62.5, 8.0), row(62.5, 8.0)))
         assertEquals(1 to 1, SetNav.place(e, 0))

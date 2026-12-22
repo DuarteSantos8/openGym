@@ -131,3 +131,34 @@ describe('the watches\' effort chips are the phone\'s steps (#1864)', () => {
     })
   }
 })
+
+describe('a timed per-side set in a superset: both sides before the partner', () => {
+  it('every watch reads half and turn, and rests the pause between the sides', () => {
+    const swift = code(CORE + 'SessionCore.swift'), kt = code(WEAR + 'SessionCore.kt'), mc = code(GARMIN + 'Core.mc')
+    expect(between(code(CORE + 'Model.swift'), 'struct SetRow', '\n}')).toMatch(/var half: String\? = nil\s*var turn: Double\? = nil/)
+    expect(between(code(WEAR + 'Model.kt'), 'data class SetRow', '\n)')).toMatch(/val half: String\? = null,\s*val turn: Double\? = null/)
+    expect(between(swift, 'static func next(after', '.group')).toMatch(/if let turn = turnAfter\(s, entry: ei, set: si\) \{ return \(ei, turn > 0\) \}/)
+    expect(between(kt, 'fun next(', 'e.group')).toMatch(/turnAfter\(s, ei, si\)\?\.let \{ return ei to \(it > 0\) \}/)
+    expect(between(mc, 'function next(', '"group"')).toMatch(/turn != null\) \{ return \[pos, turn > 0\]; \}/)
+    expect(code('../../ios/App/Watch/SessionStore.swift')).toMatch(/let restFor = SessionCore\.turnAfter\(next, entry: ei, set: si\) \?\? e\.sets\[si\]\.rest/)
+    expect(code(WEAR + 'WearStore.kt')).toMatch(/\(SessionCore\.turnAfter\(s1, ei, si\) \?: e\.sets/)
+    expect(code(GARMIN + 'Actions.mc')).toMatch(/rs = turn != null \? turn : restSec;/)
+  })
+})
+
+describe('Wear OS: an effort chip on the rest rates every side done, as on the Apple Watch (#1929)', () => {
+  it('goes through SetFix.rate and sends each side', () => {
+    const rate = between(code(WEAR + 'WearStore.kt'), 'fun rateLast', '\n    }')
+    expect(rate).toMatch(/SetFix\.rate\(_state\.value, ref\.entry, ref\.set, lastSide/)
+    expect(rate).toMatch(/events\.forEach \{ PhoneLink\.send\(app, it\) \}/)
+  })
+})
+
+describe('a move of the phone that came with a tick still pending is made once it is through', () => {
+  // The rule itself runs in watch-sync.sim.test.js, on the port in watch-sim.js.
+  it('on the Apple Watch, Wear OS and Garmin', () => {
+    expect(code(CORE + 'SessionCore.swift')).toMatch(/s\.missedAt = behind && !s\.pending\.isEmpty \? s\.entryIndex : nil/)
+    expect(code(WEAR + 'SessionCore.kt')).toMatch(/missedAt = if \(behind && !followedCur\) at else null/)
+    expect(code(GARMIN + 'Core.mc')).toMatch(/s\["mv"\] = \(behind && !go\) \? onId : null;/)
+  })
+})

@@ -132,6 +132,14 @@ Wear OS apps show it when you step back to the set and on the rest after it (#20
 the watch stays on its copy of the set, and in `pending`, until the phone's snapshot has it. An older
 watch ignores both fields, an older phone sends none, and `garminSnapshot` leaves them out.
 
+The two sides of a timed per-side set are two rows, L then R. Each says which it is (`half`, `"L"` or
+`"R"`) and the seconds to switch to the other one (`turn`, 0 for none), from 1.4.8. A watch goes to the
+other side before a superset's partner, resting `turn` in between, not the row's `rest`. An older watch
+ignores both and goes to the partner after one side, an older phone sends none.
+
+A phone that moves to another exercise (`cur`) while ticks from the watch are still on their way is
+followed once they are acknowledged, unless another page was opened on the watch since (1.4.8).
+
 The running workout may carry `pausedAt` (ms) while it is paused on the phone (#976): the watch's
 clock stands at that moment. On resume the field goes and `start` moves on by the pause, so the
 watch needs nothing else. The rest screen's "Next" shows the next set's weight and reps from the
