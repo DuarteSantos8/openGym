@@ -211,7 +211,7 @@ export function AddPhotosSheet({ items, close, save }) {
     <Preview file={it.file} />
     {n > 1 && <div className="pp-step" dir="ltr">
       <button type="button" className="iconbtn" aria-label={t('Previous')} disabled={at === 0} onClick={() => setAt(a => a - 1)}><Icon name="chevronLeft" /></button>
-      <span className="small" aria-live="polite">{t('{0} of {1}', at + 1, n)}</span>
+      <span className="small" dir="auto" aria-live="polite">{t('{0} of {1}', at + 1, n)}</span>
       <button type="button" className="iconbtn" aria-label={t('Next')} disabled={at === n - 1} onClick={() => setAt(a => a + 1)}><Icon name="chevronRight" /></button>
     </div>}
     <label className="measure-date" style={{ display: 'block', margin: '12px 0 4px' }}>

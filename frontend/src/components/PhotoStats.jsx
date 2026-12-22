@@ -7,20 +7,20 @@ import { fmtNum } from '../lib/format.ts'
 import { photoStatsOf, photoStatsShown, setPhotoStatsShown } from '../lib/photo-stats.ts'
 import Icon from './Icon.jsx'
 
-/** `lines(d)`: what day `d` recorded, a line each; `toggle`: the button, null when no day of `days` has any. */
+/** `lines(d, short)`: what day `d` recorded, a line each (`short`: the body fat as its % alone); `toggle`: the button, null when no day of `days` has any. */
 export function usePhotoStats(days) {
   const bodyweight = useStore(s => s.S.bodyweight)
   const measurements = useStore(s => s.S.measurements)
   const unit = useStore(s => s.S.unit)
   const [shown, setShown] = useState(photoStatsShown)
-  const read = d => {
+  const read = (d, short = false) => {
     const { weight, fat } = photoStatsOf({ bodyweight, measurements }, d)
-    return [weight != null && `${fmtNum(weight)} ${unit}`, fat != null && `${t('Body fat')} ${fmtNum(fat)}%`].filter(Boolean)
+    return [weight != null && `${fmtNum(weight)} ${unit}`, fat != null && `${short ? '' : t('Body fat') + ' '}${fmtNum(fat)}%`].filter(Boolean)
   }
   const toggle = days.some(d => read(d).length) ? <button type="button" className={'iconbtn pp-stats-btn' + (shown ? ' on' : '')} aria-pressed={shown}
     aria-label={t('Weight and body fat')} title={t('Weight and body fat')}
     onClick={() => { setPhotoStatsShown(!shown); setShown(!shown) }}><Icon name="scale" /></button> : null
-  return { lines: d => (shown ? read(d) : []), toggle }
+  return { lines: (d, short) => (shown ? read(d, short) : []), toggle }
 }
 
 /** A photo's date in the comparison, with the day's values under it. */

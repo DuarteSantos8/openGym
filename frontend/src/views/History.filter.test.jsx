@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { bindUI } from '../components/ui.jsx'
+import { datesLabel } from '../components/DatesSheet.jsx'
 import History from './History.jsx'
 
 const roots = []
@@ -28,6 +29,11 @@ beforeEach(() => {
   useStore.setState({ S: { ...JSON.parse(JSON.stringify(DEF)), workouts, dayNotes: { '2025-01-05': { text: 'Knee' } } }, user: null })
 })
 afterEach(() => { for (const r of roots.splice(0)) act(() => r.unmount()); document.body.innerHTML = ''; useUI.getState().closeAll() })
+
+it('names picked days in order, and one day once', () => {
+  expect(datesLabel({ from: '2025-01-14', to: '2025-01-07' })).toBe(datesLabel({ from: '2025-01-07', to: '2025-01-14' }))
+  expect(datesLabel({ from: '2025-01-07', to: '2025-01-07' })).not.toContain(' to ')
+})
 
 it('narrows to an exercise and to dates, counts what is left, and clears again', () => {
   const host = mount(<History />)

@@ -1,0 +1,44 @@
+// @vitest-environment happy-dom
+// Layout rules for 320 px phones, long languages and the Largest text size that a screenshot found
+// missing (QA 1.4.8). The test DOM does no layout, so this holds the rules themselves.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, expect, it } from 'vitest'
+import { dayHead } from './lib/format.ts'
+import { setLang, tn } from './lib/i18n.js'
+import { contrast } from './lib/accent.js'
+
+const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const rule = sel => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].trim().split(/,\s*/).includes(sel)).map(m => m[2]).join(';')
+afterEach(() => setLang('en'))
+
+it('the month grid’s columns do not grow with their weekday', () => {
+  expect(rule('.cal-grid')).toContain('minmax(0,1fr)')
+})
+it('the calendar legend wraps and is as dark as other small text', () => {
+  expect(rule('.cal-legend')).toMatch(/flex-wrap:wrap/)
+  expect(rule('.cal-legend')).toContain('color:var(--label-2)')
+})
+it('a page title moves its buttons down before it breaks inside a word', () => {
+  expect(rule('.hdr.hdr-wrap')).toContain('flex-wrap:wrap')
+  expect(rule('.hdr.hdr-wrap>.hdr-main')).toContain('min-width:min-content')
+})
+it('a long one-word name breaks inside its row', () => {
+  expect(rule('.item .tt')).toContain('overflow-wrap:break-word')
+})
+it('the compare switch is readable on the black viewer in the light theme too', () => {
+  // fixed colours, not the page theme's: white words on a dark chosen part
+  expect(rule('.mviewer .pcmp-foot .seg.seg button')).toBe('color:#fff')
+  expect(contrast('#ffffff', rule('.mviewer .pcmp-foot .seg.seg .seg-sel').match(/#[0-9a-f]{6}/)[0])).toBeGreaterThan(4.5)
+})
+it('no language’s weekday heads are wider than a column', async () => {
+  for (const l of ['en', 'de', 'ru', 'fi', 'ar']) {
+    await setLang(l)
+    for (let d = 0; d < 7; d++) expect(dayHead(d).length, `${l} ${d}`).toBeLessThanOrEqual(4)
+  }
+})
+it('the Arabic record badge says the number once', async () => {
+  await setLang('ar')
+  expect(tn('{0} PR', '{0} PRs', 1)).toBe('1 رقم قياسي')
+  for (const n of [2, 4, 17]) expect(tn('{0} PR', '{0} PRs', n).match(new RegExp(String(n), 'g'))).toHaveLength(1)
+})

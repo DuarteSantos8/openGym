@@ -18,11 +18,11 @@ import { DatePill, usePhotoStats } from './PhotoStats.jsx'
 const GAP = 6
 const posCss = p => `${((p?.x ?? 0.5) * 100).toFixed(1)}% ${((p?.y ?? 0.5) * 100).toFixed(1)}%`
 
-/** The cell size that fits `rows` of cells of shape `aspect` into a w x h box. */
-export function fitCells(rows, aspect, w, h) {
+/** The cell size that fits `rows` of cells of shape `aspect`, each with `cap` px of text under it, into a w x h box. */
+export function fitCells(rows, aspect, w, h, cap = 0) {
   const cols = Math.max(1, ...rows), n = Math.max(1, rows.length)
   const byW = (w - GAP * (cols - 1)) / cols
-  const byH = ((h - GAP * (n - 1)) / n) * aspect
+  const byH = ((h - GAP * (n - 1)) / n - cap) * aspect
   const cw = Math.max(0, Math.min(byW, byH))
   return { w: cw, h: cw / aspect }
 }
@@ -41,7 +41,7 @@ function zoomedStyle(p, size, pos) {
 
 // One finger drags the photo, two fingers pinch it bigger or smaller (the wheel does the same with
 // a mouse or a trackpad). Pointers are tracked by hand: touch-action is none on the cell.
-function Cell({ p, size, pos, onPos, urls, lines }) {
+function Cell({ p, size, pos, onPos, urls, stats }) {
   const { url } = useMediaUrl(p.m)
   urls.current[p.key] = url
   const fingers = useRef(new Map())
@@ -77,11 +77,16 @@ function Cell({ p, size, pos, onPos, urls, lines }) {
     const z = clampZoom((at.z ?? 1) * Math.exp(-e.deltaY / 300))
     onPos(panBy({ x: 0.5, y: 0.5, ...at, z }, 0, 0, sw, sh, size.w, size.h))
   }
-  return <div className="pcmp-cell" style={{ width: size.w, height: size.h }}
+  const date = fmtDate(p.d, true)
+  const cell = <div className="pcmp-cell" style={{ width: size.w, height: size.h }}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
     {url && <img src={url} alt="" draggable={false} style={zoomedStyle(p, size, pos)} />}
-    <DatePill date={fmtDate(p.d, true)} lines={lines(p.d)} />
+    {!stats && <DatePill date={date} />}
   </div>
+  return stats ? <figure className="pcmp-fig" style={{ width: size.w }}>
+    {cell}
+    <figcaption className="pcmp-cap" dir="auto"><b>{date}</b>{stats.map(l => <span key={l} className="pp-stat">{l}</span>)}</figcaption>
+  </figure> : cell
 }
 
 function Slider({ a, b, size, pos, pct, setPct, urls, lines }) {
@@ -121,6 +126,7 @@ export default function PhotoCompare({ photos, close, toast }) {
   const [pos, setPos] = useState({})
   const [box, setBox] = useState({ w: 0, h: 0 })
   const [sharing, setSharing] = useState(false)
+  const [capH, setCapH] = useState(0)
   const stageRef = useRef(null)
   const { lines, toggle } = usePhotoStats(photos.map(p => p.d))
   const urls = useRef({})
@@ -138,7 +144,16 @@ export default function PhotoCompare({ photos, close, toast }) {
   const slider = two && mode === 'slider'
   const rows = slider ? [1] : compareRows(photos.length)
   const aspect = cellAspect(photos.map(p => p.m))
-  const size = fitCells(rows, aspect, Math.max(0, box.w - 24), Math.max(0, box.h - 24))
+  // Side by side, the values stand under every photo, or the dates alone where a day has none.
+  const captions = !slider && photos.some(p => lines(p.d).length > 0)
+  const short = Math.max(...rows) > 2
+  const size = fitCells(rows, aspect, Math.max(0, box.w - 24), Math.max(0, box.h - 24), captions ? capH : 0)
+  // As tall as the tallest caption came out: a long word or large text takes another line.
+  useLayoutEffect(() => {
+    if (!captions || !stageRef.current) return
+    const h = Math.max(0, ...[...stageRef.current.querySelectorAll('.pcmp-cap')].map(e => e.offsetHeight))
+    if (h !== capH) setCapH(h)
+  }, [captions, capH, size.w, photos])
   const first = photos[0], last = photos[photos.length - 1]
   const days = daysApart(first.d, last.d)
   const span = days > 0 ? tn('{0} day apart', '{0} days apart', days) : t('Same day')
@@ -175,7 +190,7 @@ export default function PhotoCompare({ photos, close, toast }) {
         ? <Slider a={first} b={last} size={size} pos={pos} pct={pct} setPct={setPct} urls={urls} lines={lines} />
         : <div className="pcmp-rows">
             {rows.map((n, r) => <div key={r} className="pcmp-row" style={{ gap: GAP }}>
-              {photos.slice(k, k += n).map(p => <Cell key={p.key} p={p} size={size} pos={pos[p.key]} urls={urls} lines={lines}
+              {photos.slice(k, k += n).map(p => <Cell key={p.key} p={p} size={size} pos={pos[p.key]} urls={urls} stats={captions ? lines(p.d, short) : null}
                 onPos={v => setPos(cur => ({ ...cur, [p.key]: v }))} />)}
             </div>)}
           </div>)}

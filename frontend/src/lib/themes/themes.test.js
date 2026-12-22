@@ -6,11 +6,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
-  STYLES, DEFAULT_STYLE, CLASSIC_DARK, CLASSIC_LIGHT, styleOf, modeFor, tokensOf, styleCss,
+  STYLES, DEFAULT_STYLE, LIGHT_ACCENTS, STATUS_INKS, fillsOf as styleFills, styleInks, CLASSIC_DARK, CLASSIC_LIGHT, styleOf, modeFor, tokensOf, styleCss,
   applyStyle, applyDarkMedia, darkMediaOf, darkMediaOn, barColor,
 } from './index.ts'
 import { ACCENTS } from '../format.ts'
-import { contrast } from '../accent.js'
+import { contrast, customAccentVars, inkContrast, INK_TEXT, mix, TINT } from '../accent.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const css = readFileSync(join(here, '../../index.css'), 'utf8')
@@ -34,7 +34,7 @@ const inkOf = (k, mode) => (mode === 'light' ? lightInk[k] : k === 'brand' ? '#a
 // gradient stop its deco paints on cards.
 const fillsOf = (style, mode) => {
   const tk = tokensOf(style, mode)
-  return [tk['--bg'], tk['--surface'], tk['--surface-raised'] || tk['--surface-2'], ...(style.textOn || [])].filter(Boolean)
+  return [...new Set([tk['--bg'], tk['--surface'], tk['--surface-raised'] || tk['--surface-2'], ...(styleFills(style)?.tinted || [])])].filter(Boolean)
 }
 const cases = STYLES.flatMap(s => (s.base ? [[s, s.base]] : [[s, 'dark'], [s, 'light']]))
 
@@ -88,7 +88,7 @@ describe('readable in every style (WCAG AA)', () => {
     for (const k of Object.keys(ACCENTS)) {
       const ink = inkOf(k, mode)
       expect(ink, k).toBeTruthy()
-      for (const bg of [tk['--bg'], tk['--surface'], ...(style.textOn || [])]) {
+      for (const bg of [tk['--bg'], tk['--surface'], ...(styleFills(style)?.tinted || [])]) {
         expect(contrast(ink, bg), `${k} on ${bg}`).toBeGreaterThanOrEqual(3)
       }
     }
@@ -100,6 +100,107 @@ describe('readable in every style (WCAG AA)', () => {
         for (const bg of [tk['--bg'], tk['--surface']]) expect(contrast(lightInk[k], bg), `${s.id} ${k} on ${bg}`).toBeGreaterThanOrEqual(4.5)
       }
     }
+  })
+})
+
+// Tinted buttons and tags, list rows, sheets: every accent as small text on each fill of a style that
+// brings its own, plain and on its own 16 % tint, and the status colours the same way.
+describe('accents and status colours as text in a style (4.5:1)', () => {
+  const styles = STYLES.filter(s => s.base)
+  const mode = s => s.base
+  const accentOf = (s, k) => {
+    const [fill, ink] = mode(s) === 'light' ? LIGHT_ACCENTS[k] : [ACCENTS[k], ACCENTS[k]]
+    return { fill, ink: styleInks(s).accents[k] || ink }
+  }
+  it.each(styles.map(s => [s.id, s]))('%s: links, tinted buttons and rows with every preset', (_id, s) => {
+    const f = styleFills(s)
+    for (const k of Object.keys(ACCENTS)) {
+      const { fill, ink } = accentOf(s, k)
+      for (const bg of f.bgs) expect(contrast(ink, bg), `${k} on ${bg}`).toBeGreaterThanOrEqual(INK_TEXT)
+      for (const bg of f.tinted) expect(contrast(ink, mix(bg, fill, TINT)), `${k} tinted on ${bg}`).toBeGreaterThanOrEqual(INK_TEXT)
+    }
+  })
+  it.each(styles.map(s => [s.id, s]))('%s: Delete and the other status words', (_id, s) => {
+    const own = styleInks(s).status
+    for (const [k, [fill, ink]] of Object.entries(STATUS_INKS[mode(s)])) {
+      expect(inkContrast(own[k] || ink, { ...styleFills(s), fill }), k).toBeGreaterThanOrEqual(INK_TEXT)
+    }
+  })
+  it.each(styles.map(s => [s.id, s]))('%s: a colour of your own', (_id, s) => {
+    for (const hex of ['#0a1f6b', '#7a1fa2', '#808080', '#ffff66', '#00aa55']) {
+      const v = customAccentVars(hex, mode(s), styleFills(s))
+      expect(inkContrast(v['--acc-ink'], { ...styleFills(s), fill: v['--acc'] }), hex).toBeGreaterThanOrEqual(INK_TEXT)
+    }
+  })
+  it('knows a sheet, a row and every stop of a panel’s gradient', () => {
+    const quest = styleOf({ appStyle: 'quest' }), stops = quest.tokens['--panel'].match(/#[0-9a-f]{6}/g)
+    expect(stops).toHaveLength(2)
+    expect(styleFills(quest).tinted).toEqual(expect.arrayContaining([...stops, quest.tokens['--bg-el'], quest.tokens['--surface']]))
+    expect(styleFills(styleOf({}))).toBeNull()
+    expect(styleInks(styleOf({}))).toEqual({ accents: {}, status: {} })
+  })
+  it('leaves Classic’s shades alone and writes a style’s own into its CSS', () => {
+    expect(customAccentVars('#0a84ff', 'dark')).toEqual(customAccentVars('#0a84ff', 'dark', styleFills(styleOf({}))))
+    expect(styleCss(styleOf({ appStyle: 'quest' }))).toMatch(/\[data-accent="sky"\]\{--acc-ink:#[0-9a-f]{6}\}/)
+  })
+  it('the copied light accents and status colours match index.css', () => {
+    const light = css.match(/:root\[data-theme="light"\] \{([\s\S]*?)\n\}/)[1]
+    const v = k => light.match(new RegExp(`--${k}:(#[0-9a-f]{6})`))[1]
+    const from = { lime: 'green', sky: 'blue', orange: 'orange', violet: 'purple', pink: 'pink', red: 'red', teal: 'teal', gold: 'yellow' }
+    expect(css).toContain(`:root[data-theme="light"][data-accent="brand"] { --acc:${LIGHT_ACCENTS.brand[0]};`)
+    for (const k of Object.keys(ACCENTS)) {
+      expect(LIGHT_ACCENTS[k][1], k).toBe(lightInk[k])
+      if (from[k]) expect(LIGHT_ACCENTS[k][0], k).toBe(v(from[k]))
+    }
+    const inks = css.match(/:root\[data-theme="light"\]\{\s*--streak-ink([\s\S]*?)\n\}/)[1]
+    for (const [k, [, ink]] of Object.entries(STATUS_INKS.light)) if (k !== '--danger-ink') expect(inks, k).toContain(`${k}:${ink}`)
+    expect(STATUS_INKS.light['--danger-ink'][1]).toBe(v('red'))
+  })
+})
+
+// A style draws one edge on every surface (index.css "The edges of an app style"), so no screen is
+// left with black on black, or with one framed card beside an unframed one.
+it('the chosen segment of a style keeps its label readable', () => {
+  for (const s of STYLES) if (s.tokens['--seg-on']) expect(contrast(over(s.tokens['--label'], s.tokens['--seg-on']), s.tokens['--seg-on']), s.id).toBeGreaterThanOrEqual(4.5)
+})
+
+describe('every surface has its edge in a style', () => {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const edgeLists = [...bare.matchAll(/([^{}]+)\{box-shadow:(?:var\(--edge(?:-row|-small|-sheet)?\)|none)\}/g)].map(m => m[1]).filter(s => s.includes(':root[data-style]')).join(' ')
+  // Not a surface with a shape of its own: parts and states of one that is listed, things with their
+  // own ring or shadow, a table's rows, a picture's ground, and small marks.
+  const NOT = ['.seg-sel', '.seg', '.dev-sign', '.menu-item', '.sharew-canvas', '.streak-party-icon', '.challenges', '.ch-crown', '#totop', '.datep-title', '.swatch-own',
+    '.ss-card', '.ci-card', '.leaflet-control-attribution', '.gmap-locate', '.cr-i', '.tsz-preview', '.band', '.bandrow', '.gl-off', '.lp-card', '.mk-not', '.chev', '.conn-a']
+  it('every rule of index.css on --surface or --panel is on an edge list, or is no surface', () => {
+    const missing = []
+    for (const [, sel, body] of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/background(-color)?:[^;]*var\(--(surface|panel)\)/.test(body)) continue
+      for (const part of sel.split(/,(?![^(]*\))/)) {
+        const names = part.replace(/:not\([^)]*\)/g, '').match(/[.#][\w-]+/g) || []
+        if (names.length && !names.some(n => NOT.includes(n) || new RegExp(n.replace('.', '\\.') + '(?![\\w-])').test(edgeLists))) missing.push(part.trim())
+      }
+    }
+    expect(missing).toEqual([])
+  })
+  it('the edges are only there with a style, and never beat a component’s own shadow', () => {
+    const rules = [...bare.matchAll(/([^{}]+)\{box-shadow:var\(--edge[\w-]*\)\}/g)].map(m => m[1].trim())
+    expect(rules.length).toBeGreaterThanOrEqual(4)
+    // all of it inside :where(), the commas in it included: nothing is left once those are taken out
+    for (const r of rules) {
+      let rest = r, was
+      do { was = rest; rest = rest.replace(/:(?:is|not)\([^()]*\)/g, '') } while (rest !== was)
+      expect(rest).toMatch(/^:where\(:root\[data-style\] [^()]*\)(,\s*:where\(:root\[data-style\] [^()]*\))*$/)
+    }
+  })
+  it.each(STYLES.filter(s => s.base).map(s => [s.id, s]))('%s: cards stand out from the page by their fill or an edge', (_id, s) => {
+    const tk = tokensOf(s)
+    expect(contrast(tk['--surface'], tk['--bg']) >= 1.12 || !!tk['--edge'], 'panels').toBe(true)
+    expect(styleCss(s)).toMatch(/--edge-small:[^;]+/)
+    expect(styleCss(s)).toMatch(/--edge-sheet:[^;]+/)
+    expect(styleCss(s)).toContain('--row-fill:transparent')
+  })
+  it('rows that slide or are dragged inside a panel do not paint a flat patch on it', () => {
+    for (const sel of ['.swfront', '.lay-row']) expect(bare.match(new RegExp(`\\n\\${sel}\\{([^}]*)\\}`))[1], sel).toContain('background:var(--row-fill)')
   })
 })
 
@@ -118,7 +219,7 @@ describe('the CSS a style adds', () => {
   })
   it('writes only tokens it knows how to write safely', () => {
     const evil = { id: 'x', name: 'X', base: 'dark', tokens: { '--bg': 'red;}body{display:none' }, vars: { 'color': '#fff' } }
-    expect(styleCss(evil)).toBe(':root[data-style="x"][data-theme="dark"]{}\n\n')
+    expect(styleCss(evil)).not.toMatch(/red;|display:none|color:#fff/)
   })
 })
 

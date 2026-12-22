@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
+import { fitCells } from '../components/PhotoCompare.jsx'
 import { openProgressCompare, PhotoView } from './ProgressPhotos.jsx'
 
 const drawn = vi.hoisted(() => ({ opts: null }))
@@ -89,14 +90,29 @@ describe('the day’s weight and body fat beside a photo (#2015)', () => {
   const toggle = () => host.querySelector('[aria-label="Weight and body fat"]')
   const pills = () => [...host.querySelectorAll('.pp-pill')].map(p => [...p.querySelectorAll('.pp-stat')].map(x => x.textContent))
 
+  const caps = () => [...host.querySelectorAll('.pcmp-cap')].map(p => [...p.querySelectorAll('.pp-stat')].map(x => x.textContent))
+
+  it('is shorter in three columns, and the photos leave room for it', () => {
+    openProgressCompare([photo('2026-01-01', 1), photo('2026-02-01', 3), photo('2026-03-01', 2)])
+    mount(useUI.getState().sheets.at(-1).render(() => {}))
+    expect(caps()).toEqual([['82.4 kg'], [], ['80 kg', '17.8%']])
+    expect([...host.querySelectorAll('.pcmp-cap b')]).toHaveLength(3)
+    expect(fitCells([3], 0.75, 320, 100, 40).h).toBeCloseTo(60)
+    expect(fitCells([1, 1], 1, 900, 206, 20).h).toBeCloseTo(80)
+  })
+
   it('stands under each date in the comparison, goes with the button, and stays gone', () => {
     openProgressCompare(photo('2026-01-01', 1), photo('2026-03-01', 2))
     mount(useUI.getState().sheets.at(-1).render(() => {}))
     expect(pills()).toEqual([['82.4 kg'], ['80 kg', 'Body fat 17.8%']])
     act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'Side by side').click())
-    expect(pills()).toEqual([['82.4 kg'], ['80 kg', 'Body fat 17.8%']])
+    // side by side they stand under the photos, not on them (QA 1.4.8), the date with them
+    expect(pills()).toEqual([])
+    expect(caps()).toEqual([['82.4 kg'], ['80 kg', 'Body fat 17.8%']])
+    expect(host.querySelector('.pcmp-cap').closest('.pcmp-cell')).toBeNull()
     act(() => toggle().click())
     expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    expect(caps()).toEqual([])
     expect(pills()).toEqual([[], []])
     act(() => root.unmount()); host.remove()
     mount(<PhotoView p={photo('2026-03-01', 2)} close={() => {}} />)

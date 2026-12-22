@@ -22,6 +22,8 @@ const hazard: AppStyle = {
     '--label-dim': 'rgba(228,218,246,.68)',
     '--sep': 'rgba(165,125,235,.40)',
     '--sep-op': 'rgba(165,125,235,.26)',
+    '--seg-on': '#54407a',
+    '--edge': 'inset 0 0 0 1px rgba(165,125,235,.38)',
     '--r-sm': '3px',
     '--r': '5px',
     '--r-lg': '7px',
@@ -29,9 +31,8 @@ const hazard: AppStyle = {
     '--r-card': '6px',
   },
   swatch: 'repeating-linear-gradient(-45deg,#c8f53c 0 5px,#110c1b 5px 10px)',
-  vars: { '--hz-stripe': '#c8f53c', '--hz-edge': 'rgba(165,125,235,.38)' },
+  vars: { '--hz-stripe': '#c8f53c' },
   deco: `
-:style :is(.card,.sect-b,.fold-h){box-shadow:inset 0 0 0 1px var(--hz-edge)}
 :style :is(.card h2,h4.sec){font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-caption);text-transform:uppercase;letter-spacing:.08em}
 :style .hdr h1{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em}
 :style #tabbar{border-top:0}

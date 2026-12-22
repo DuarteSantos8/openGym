@@ -733,13 +733,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             after its last set runs out, the next exercise comes up without a tap. On unless
             switched off (#1149): lifters expect the app to move on by itself. Or with the last set
             already, to set up during the rest (#1360). */}
-        <SelectRow icon="chevronRight" iconTint="var(--teal)" title={t('Next exercise comes up')}
-          value={nextExerciseMode(S)} onChange={v => update(s => setNextExerciseMode(s, v))}
-          options={[
-            { value: 'off', label: t('Off'), subtitle: t('You move on yourself. Timed holds still move on after their rest.') },
-            { value: 'rest', label: t('When the rest ends'), subtitle: t('Once the rest after the last set runs out. Focus moves on with the set.') },
-            { value: 'now', label: t('Right away'), subtitle: t('With the last set, while the rest counts down.') },
-          ]} />
+        <NextExerciseRow S={S} update={update} />
       </Section>
       <Section title={t('Before and during')}>
         {/* #930: the Start button starts today's plan in one tap (the default), or asks which
@@ -1155,7 +1149,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* Dark animations (lib/themes/index.ts darkMediaOn, index.css html[data-media]): the
             catalogue's pictures drawn on dark. Off by default; your own photos stay as they are. */}
         <Row icon="image" iconTint="var(--teal)" title={t('Dark animations')} subtitle={t('Exercise animations on dark instead of white.')}>
-          <Segmented className="seg-inline"
+          <Segmented className="seg-inline seg-full"
             options={[{ value: 'off', label: t('Off') }, { value: 'auto', label: t('In dark mode') }, { value: 'on', label: t('Always') }]}
             value={darkMediaOf(S)}
             onChange={v => update(s => { if (v === 'off') delete s.darkMedia; else s.darkMedia = v })} />
@@ -2047,6 +2041,19 @@ function AccentSwatches({ S, update }) {
   </>
 }
 
+/** The row says what the choice does, and a long choice goes under it (ui.jsx lrow-vlong): beside the
+    title it read "When the r…" on a small phone. */
+function NextExerciseRow({ S, update }) {
+  const value = nextExerciseMode(S)
+  const options = [
+    { value: 'off', label: t('Off'), subtitle: t('You move on yourself. Timed holds still move on after their rest.') },
+    { value: 'rest', label: t('When the rest ends'), subtitle: t('Once the rest after the last set runs out. Focus moves on with the set.') },
+    { value: 'now', label: t('Right away'), subtitle: t('With the last set, while the rest counts down.') },
+  ]
+  return <SelectRow icon="chevronRight" iconTint="var(--teal)" title={t('Next exercise comes up')} subtitle={options.find(o => o.value === value)?.subtitle}
+    value={value} onChange={v => update(s => setNextExerciseMode(s, v))} options={options} />
+}
+
 /**
  * Settings → Look & Home → Style (lib/themes/index.ts): one small picture of each style, drawn
  * from its own tokens with your accent on it, so you see what you get before you tap. A tap puts
@@ -2068,7 +2075,7 @@ function StylePicker({ S, update }) {
         {STYLES.map(st => {
           const tk = tokensOf(st, st.base || classicMode)
           const vars = {
-            '--p-bg': tk['--bg'], '--p-card': st.textOn ? `linear-gradient(180deg,${st.textOn.join(',')})` : tk['--surface'],
+            '--p-bg': tk['--bg'], '--p-card': tk['--panel'] || tk['--surface'],
             '--p-l1': tk['--label'], '--p-l2': tk['--label-2'], '--p-edge': tk['--raised-line'] || 'transparent',
             '--p-r': tk['--r-card'] || '14px', '--p-bar': st.swatch || tk['--bg-el'] || tk['--bg'],
           }

@@ -12,6 +12,16 @@ export const isoOf = (d: Date): ISODate =>
 
 export const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+/**
+ * A weekday over its column in a month grid or a week strip: the two-letter name, or a single letter where a
+ * language has no such short form (Arabic writes the whole name, wider than the column).
+ */
+export function dayHead(d: number): string {
+  const s = t(DAYS[d]!)
+  if (s.length <= 4) return s
+  // 2023-01-01 was a Sunday.
+  try { return new Intl.DateTimeFormat(dateLocale(), { weekday: 'narrow' }).format(new Date(2023, 0, 1 + d, 12)) } catch { return s }
+}
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
