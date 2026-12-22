@@ -29,6 +29,7 @@ import { betterWeight, isCustomEx, EXIDX } from './exercises.ts'
 import { exerciseMuscleSnapshot } from './muscles.ts'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.js'
 import { NOTE_MAX } from './history.ts'
+import { todayISO } from './format.ts'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const list = v => (Array.isArray(v) ? v : [])
@@ -67,7 +68,7 @@ const programmeHas = (p, id) => list(p?.weeks).some(wk => isMap(wk?.t) && Object
 
 /**
  * What a merge of `fromId` into `toId` would move, for the confirm sheet: counts of workouts,
- * logged sets, routines and programmes, and whether a note or aliases come along.
+ * logged sets, routines, programmes and dates from today on edited on their own, and whether a note or aliases come along.
  */
 export function mergePreview(S, fromId, toId) {
   const workouts = list(S?.workouts).filter(w => entryHas(w, fromId))
@@ -78,6 +79,7 @@ export function mergePreview(S, fromId, toId) {
     sets,
     routines: list(S?.routines).filter(r => routineHas(r, fromId)).length,
     programmes: Object.values(isMap(S?.programmes) ? S.programmes : {}).filter(p => programmeHas(p, fromId)).length,
+    days: Object.entries(isMap(S?.dayEdits) ? S.dayEdits : {}).filter(([iso, day]) => iso >= todayISO() && isMap(day) && Object.values(day).some(e => routineHas(e, fromId))).length,
     note: !!(S?.exNotes?.[fromId] || '').trim(),
     custom: list(S?.customEx).some(c => c?.id === fromId),
     same: fromId === toId,

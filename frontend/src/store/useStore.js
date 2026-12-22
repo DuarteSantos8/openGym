@@ -14,8 +14,8 @@ import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { markPutBack } from '../lib/gym-marker.ts'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.ts'
-import { convertStateUnit } from '../lib/units.js'
+import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey, keepDayEdits } from '../lib/sync-merge.ts'
+import { convertStateUnit, relabelStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
@@ -1491,8 +1491,13 @@ export const useStore = create((set, get) => {
       const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
       if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
       // A day edited only on this device (lib/day-edit.ts) comes along, the account's own dates first.
-      const myEdits = S.dayEdits && typeof S.dayEdits === 'object' ? S.dayEdits : {}
-      if (Object.keys(myEdits).length) merged.dayEdits = { ...myEdits, ...(merged.dayEdits || {}) }
+      // In the account's unit, as its routines were merged; a date both edited holds both routines.
+      const myEdits = Object.entries(inUnitOf(S, merged).dayEdits || {})
+      if (myEdits.length) {
+        const days = { ...(merged.dayEdits || {}) }
+        for (const [iso, day] of myEdits) days[iso] = { ...day, ...(days[iso] || {}) }
+        merged.dayEdits = days
+      }
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
@@ -1697,7 +1702,7 @@ export const useStore = create((set, get) => {
     setUnit(to, { convert = true } = {}) {
       const S0 = get().S
       if ((S0.unit || 'kg') === to) return null
-      const S = clone(convert ? convertStateUnit(S0, to) : { ...S0, unit: to })
+      const S = clone(convert ? convertStateUnit(S0, to) : relabelStateUnit(S0, to))
       S.unitSet = { at: Math.max(Date.now(), highestStamp(S0) + 1), convert }
       persist(S, true)
       return convert && get().ready ? get().pushState() : null
@@ -1733,15 +1738,16 @@ export const useStore = create((set, get) => {
     // backup does not — logged since it was made, or on another device meanwhile. The import is a
     // deliberate replace and deletes them from the profile; the confirm says so and offers to merge
     // them in instead (importBackup). null when there are none, when nobody is signed in, or when
-    // the server cannot be asked — the replace then goes as it always has.
+    // the server cannot be asked — the replace then goes as it always has. `keys` names them: the
+    // dialog asks again at the tap and compares (components/backup-restore.js).
     async importConflict(backup) {
       // No account (a phone in local mode, a guest): this copy is the only one there is, so the
       // workouts it holds that the backup lacks are asked about the same way, never just replaced.
       if (!get().user) {
         const key = w => entryKey('workouts', w)
         const inBackup = new Set((Array.isArray(backup?.workouts) ? backup.workouts : []).filter(Boolean).map(key))
-        const here = (get().S.workouts || []).filter(w => w && !inBackup.has(key(w))).length
-        return here ? { workouts: here, state: get().S, rev: null, device: true } : null
+        const here = (get().S.workouts || []).filter(w => w && !inBackup.has(key(w))).map(key)
+        return here.length ? { workouts: here.length, keys: here, state: get().S, rev: null, device: true } : null
       }
       let res
       const tok = currentSession()
@@ -1754,10 +1760,11 @@ export const useStore = create((set, get) => {
       const inBackup = new Set((Array.isArray(backup?.workouts) ? backup.workouts : []).filter(Boolean).map(key))
       const server = (Array.isArray(state.workouts) ? state.workouts : []).filter(Boolean)
       const onServer = new Set(server.map(key))
-      const workouts = server.filter(w => !inBackup.has(key(w))).length
+      const there = server.filter(w => !inBackup.has(key(w))).map(key)
       // This device's own workouts the server has not received yet go the same way, and count too.
-      const mine = owes() ? (get().S.workouts || []).filter(w => w && !inBackup.has(key(w)) && !onServer.has(key(w))).length : 0
-      return workouts + mine ? { workouts: workouts + mine, state, rev: res.rev, local: mine > 0 || owes() } : null
+      const mine = owes() ? (get().S.workouts || []).filter(w => w && !inBackup.has(key(w)) && !onServer.has(key(w))).map(key) : []
+      const keys = [...there, ...mine]
+      return keys.length ? { workouts: keys.length, keys, state, rev: res.rev, local: mine.length > 0 || owes() } : null
     },
     // A backup in place of this copy. With `mergeWith` — importConflict's answer — the server's copy
     // is merged in instead of replaced (with this device's changes not yet on it, when there are
@@ -2014,7 +2021,15 @@ export const useStore = create((set, get) => {
           if (!serverMoved) { if (changed) await get().pushState(); else confirmed(S); return }
           if (!state) { writeSync(rev, 0); if (hasData(S)) await get().pushState(); return }
           if (!descends) { mergeInto(S, state, rev); pushPending = false; await get().pushState(); return }
-          if (!changed) { const next = sanitizeAccent(Object.assign(clone(DEF), state)); next.active = carryActive(S, next); adopt(next, rev); confirmed(get().S); return }
+          if (!changed) {
+            const next = sanitizeAccent(Object.assign(clone(DEF), state))
+            next.active = carryActive(S, next)
+            // Day edits an app before 1.4.8 lost in its merge go back up (lib/sync-merge.ts).
+            const kept = keepDayEdits(next, S)
+            adopt(next, rev)
+            if (kept) { markOwed(true); await get().pushState() } else confirmed(get().S)
+            return
+          }
           mergeInto(S, state, rev)
           pushPending = false
           await get().pushState()

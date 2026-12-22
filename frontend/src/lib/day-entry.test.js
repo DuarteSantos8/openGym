@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
 import { buildPlannedEntry, plannedConfigOf } from './session-start.js'
 import { buildCompletedWorkout, sessionPrs } from './finish-workout.ts'
-import { setDayEdit, mapDayEdits } from './day-edit.ts'
+import { clearDayEdit, dayEditBase, dayEditOf, setDayEdit, mapDayEdits } from './day-edit.ts'
 import { dayPlanOf } from './day-entry.ts'
-import { convertStateUnit } from './units.js'
+import { convertStateUnit, relabelStateUnit } from './units.js'
 import { mergeExercise, undoMerge } from './exercise-merge.js'
-import { mergeStates, stampEdits } from './sync-merge.ts'
+import { keepDayEdits, mergeStates, stampEdits } from './sync-merge.ts'
 import * as Server from '../../../api/sync-stamps.js'
 import { routineOffers, updatedRoutineEx } from './routine-update.ts'
 import { leadEntries, leftoversOf } from './leftovers.js'
@@ -322,5 +322,106 @@ describe('what else reads the day', () => {
     const s = editDay(state(), ex => { ex[0].weight = 80 })
     expect(work(start({ ...s, sessionTargets: target(500) })[0])[0]).toEqual([80, 5])
     expect(work(start({ ...s, sessionTargets: target(2000) })[0])).toEqual([[90, 4]])
+  })
+})
+
+// data-old-app-merge-loses-dayedit-and-revives-reset: 1.4.7 meets a conflict, takes the newer
+// stamps and keeps its own older copy of every edited date.
+describe('an app before 1.4.8 merged in between', () => {
+  const D7 = plus(7), D14 = plus(14)
+  const make = () => {
+    const base = { ...state(), _ts: 1000, edited: {} }
+    setDayEdit(base, D7, 'a', [{ id: ROW, sets: 1 }], { now: 1000, today: TODAY })
+    base.edited[`dayEdits.${D7}`] = 1000
+    const fresh = clone(base)
+    setDayEdit(fresh, D14, 'a', [{ id: ROW, sets: 4 }], { now: 2000, today: TODAY })
+    clearDayEdit(fresh, D7, 'a', { now: 2000, today: TODAY })
+    stampEdits(base, fresh, 2000); fresh._ts = 2000
+    const old = { ...clone(base), restSec: 77, _ts: 3000, edited: { ...clone(fresh.edited), restSec: 3000 } }
+    old.workouts.push(logged(TODAY, BENCH, 1, 5, 50))
+    return { base, fresh, old }
+  }
+  const right = S => {
+    expect(dayEditOf(S, D7, 'a')).toBeNull()
+    expect(dayEditOf(S, D14, 'a').ex).toEqual([{ id: ROW, sets: 4 }])
+    expect(S.restSec).toBe(77)
+    expect(S.workouts).toHaveLength(2)
+  }
+  it('the server keeps the edit and the reset, and has the writer read it again', () => {
+    const { fresh, old } = make()
+    const report = {}
+    right(Server.stampPut(clone(fresh), clone(old), { stamped: true, overRead: true, now: 4000, report }))
+    expect(report.changed).toBe(true)
+    // Once it has them, nothing is put back again.
+    const again = {}, cur = Server.stampPut(clone(fresh), clone(old), { stamped: true, now: 4000 })
+    Server.stampPut(clone(cur), clone(cur), { stamped: true, now: 5000, report: again })
+    expect(again.changed).toBeUndefined()
+  })
+  it('a merge here does too, in either order', () => {
+    const { fresh, old } = make()
+    right(mergeStates(fresh, old)); right(mergeStates(old, fresh))
+  })
+  it('and a pull from a server that stored it takes them back up', () => {
+    const { fresh, old } = make()
+    const next = clone(old)
+    expect(keepDayEdits(next, fresh)).toBe(true)
+    right(next)
+    expect(keepDayEdits(next, fresh)).toBe(false)
+  })
+  it('a change with a later stamp is a change, and a reset of the whole profile stays one', () => {
+    const { fresh } = make()
+    const next = clone(fresh)
+    setDayEdit(next, D14, 'a', [{ id: ROW, sets: 1 }], { now: 1500, today: TODAY })   // a clock behind
+    stampEdits(fresh, next, 5000)
+    expect(dayEditOf(Server.stampPut(clone(fresh), clone(next), { stamped: true, now: 6000 }), D14, 'a').ex[0].sets).toBe(1)
+    expect(dayEditOf(mergeStates(fresh, next), D14, 'a').ex[0].sets).toBe(1)
+    const wiped = { ...state(), _ts: 9000, resetAt: 9000, edited: clone(fresh.edited) }
+    expect(Server.stampPut(clone(fresh), wiped, { stamped: true, now: 9000 }).dayEdits).toBeUndefined()
+  })
+  it('an edit after a reset with the clock set back is still the later one', () => {
+    const s = state()
+    setDayEdit(s, D7, 'a', [{ id: ROW }], { now: 5000, today: TODAY })
+    clearDayEdit(s, D7, 'a', { now: 4000, today: TODAY })
+    setDayEdit(s, D7, 'a', [{ id: ROW }], { now: 3000, today: TODAY })
+    expect(s.dayEdits[D7].a.at).toBe(5002)
+  })
+})
+
+describe('the unit of an edited day', () => {
+  // 1.4.7 switches the profile, converting the routines and not the days it does not know.
+  const switched = () => {
+    const s = editDay(state(), ex => { ex[0].weight = 50 })
+    const lb = convertStateUnit(s, 'lb')
+    return { ...lb, dayEdits: clone(s.dayEdits), unitSet: { at: 5000, convert: true } }
+  }
+  it('an older app\'s switch is seen and read in the new unit (data-old-app-unit-switch-dayedits)', () => {
+    const s = switched()
+    expect(dayEditOf(s, TODAY, 'a').ex.map(x => x.weight)).toEqual([110, 176.5])
+    expect(start(s)[0].target.weight).toBe(110)
+    // The next change writes it down, a switch back lands on the old numbers.
+    const ex = dayEditBase(s, TODAY, 'a')
+    expect(convertStateUnit(s, 'kg').dayEdits[TODAY].a).toMatchObject({ unit: 'kg', ex: [{ weight: 50 }, { weight: 80 }] })
+    setDayEdit(s, TODAY, 'a', ex, { today: TODAY })
+    expect(s.dayEdits[TODAY].a).toMatchObject({ unit: 'lb', ex: [{ weight: 110 }, { weight: 176.5 }] })
+  })
+  it('a switch that kept the numbers keeps the day\'s too, here and in an older app', () => {
+    const s = editDay(state(), ex => { ex[0].weight = 50 })
+    const here = { ...relabelStateUnit(s, 'lb'), unitSet: { at: 5000, convert: false } }
+    expect(here.dayEdits[TODAY].a.unit).toBe('lb')
+    const there = { ...s, unit: 'lb', unitSet: { at: 5000, convert: false } }
+    for (const S of [here, there]) expect(dayEditOf(S, TODAY, 'a').ex[0].weight).toBe(50)
+  })
+  it('a copy still in the other unit is merged in the right one', () => {
+    const s = editDay({ ...state(), _ts: 1000, edited: {} }, ex => { ex[0].weight = 50 })
+    s.edited[`dayEdits.${TODAY}`] = 1000
+    const lb = { ...switched(), _ts: 6000, edited: clone(s.edited) }
+    for (const m of [mergeStates(s, lb), mergeStates(lb, s)]) {
+      expect(m.unit).toBe('lb')
+      expect(dayEditOf(m, TODAY, 'a').ex[0].weight).toBe(110)
+    }
+  })
+  it('a day from before the field says nothing and is in the profile\'s unit', () => {
+    const s = state({}, { unit: 'lb', dayEdits: { [TODAY]: { a: { ex: [{ id: BENCH, weight: 100 }], at: 1 } } } })
+    expect(dayEditOf(s, TODAY, 'a').ex[0].weight).toBe(100)
   })
 })

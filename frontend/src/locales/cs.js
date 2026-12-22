@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "Zpátky na sestavu, jak je uložená.",
   "“{0}” is out, just for this day.": "„{0}“ dnes vynecháno, jen pro tento den.",
   "“{0}” added, just for this day.": "„{0}“ přidáno, jen pro tento den.",
+  "Remove for this day": "Odebrat pro tento den",
+  "Add for this day": "Přidat pro tento den",
+  "{0} edited day": "{0} upravený den",
+  "{0} edited days": {"one": "{0} upravený den", "few": "{0} upravené dny", "many": "{0} upraveného dne", "other": "{0} upravených dnů"},
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Vytvořil to někdo z komunity, ne trenér. Cvič v rámci svých možností.",
   // --- Home: change today's plan in rotation mode (#1974) ---

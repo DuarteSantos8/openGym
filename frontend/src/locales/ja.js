@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "保存したルーティンに戻しました。",
   "“{0}” is out, just for this day.": "「{0}」を外しました（この日だけ）。",
   "“{0}” added, just for this day.": "「{0}」を追加しました（この日だけ）。",
+  "Remove for this day": "この日だけ外す",
+  "Add for this day": "この日だけ追加",
+  "{0} edited day": "編集済みの日{0}日",
+  "{0} edited days": "編集済みの日{0}日",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "コミュニティの誰かが作ったもので、コーチではありません。無理のない範囲でトレーニングしてください。",
   // --- Home: change today's plan in rotation mode (#1974) ---

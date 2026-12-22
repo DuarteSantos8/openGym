@@ -77,8 +77,9 @@
  * exercise, weigh-in or favourite the other device had removed meanwhile.
  */
 import { beatsWeight } from './exercises.ts'
-import { bestWeightForEntry } from './history.ts'
-import { convertStateUnit, convertBodyWeight } from './units.js'
+import { bestWeightForEntry, trainedApart } from './history.ts'
+import { convertStateUnit, convertBodyWeight, relabelStateUnit } from './units.js'
+import { joinDayEdit } from './day-edit.ts'
 import { sanitizeAccent } from './accent.js'
 import { readDayNote as readNote } from './day-notes.js'
 import { mergeAdvent } from './advent.js'
@@ -220,7 +221,7 @@ function correctedExWeight(id: string, workouts: SyncWorkout[], sources: Iterabl
   let best: ExWeight | null = null
   const consider = (c: ExWeight | null | undefined) => { if (c && c.w > 0 && (!best || beatsWeight(id, c.w, best.w))) best = c }
   for (const w of workouts) {
-    for (const e of list(w?.entries)) if (e?.id === id) consider({ w: bestWeightForEntry(e), d: w.d })
+    for (const e of list(w?.entries)) if (e?.id === id && !trainedApart(e)) consider({ w: bestWeightForEntry(e), d: w.d })
   }
   for (const src of sources) consider(src?.[id])
   return best
@@ -490,7 +491,7 @@ const unitStamp = (S: SyncDoc | null | undefined): number => Number(S?.unitSet?.
 export function inUnitOf(follow: SyncDoc, lead: SyncDoc | null | undefined): SyncDoc {
   const to = unitOf(lead)
   if (!follow || unitOf(follow) === to) return follow
-  if (lead?.unitSet?.convert === false) return { ...follow, unit: to }
+  if (lead?.unitSet?.convert === false) return relabelStateUnit(follow, to)
   return convertStateUnit({ ...follow, unit: unitOf(follow) }, to)
 }
 
@@ -574,7 +575,7 @@ export function sinceReset(S: SyncDoc, at: number, ids: ResetIds | null | undefi
   const ex: ExWeights = {}
   for (const w of list(out.workouts)) {
     for (const e of list(w.entries)) {
-      if (e?.id == null) continue
+      if (e?.id == null || trainedApart(e)) continue
       const wt = bestWeightForEntry(e)
       if (wt > 0 && (!ex[e.id] || beatsWeight(e.id, wt, ex[e.id]!.w))) ex[e.id] = { w: wt, d: w.d }
     }
@@ -802,6 +803,33 @@ export function mergeEdits(a: Stamps | null | undefined, b: Stamps | null | unde
   return Object.keys(out).length ? out : null
 }
 
+// `out`'s copy of the date behind stamp key `k` ("dayEdits.2026-12-22") joined with `o`'s.
+function joinTiedDay(out: SyncDoc, o: SyncDoc, k: string): boolean {
+  if (!k.startsWith('dayEdits.')) return false
+  const day = k.slice('dayEdits.'.length)
+  const mine = isMap(out.dayEdits) ? out.dayEdits[day] : undefined
+  const joined = joinDayEdit(mine, isMap(o.dayEdits) ? o.dayEdits[day] : undefined)
+  if (joined === mine) return false
+  out.dayEdits = { ...(isMap(out.dayEdits) ? out.dayEdits : {}), [day]: joined }
+  return true
+}
+
+/**
+ * Into `next`, a server copy about to replace `local` as it is, the day edits an app before 1.4.8
+ * lost or brought back on the way (see applyEdits; a server before 1.4.8 stores what it sent).
+ * True when there were any: `next` then holds something the server does not.
+ */
+export function keepDayEdits(next: SyncDoc, local: SyncDoc | null | undefined): boolean {
+  if (!isMap(local?.dayEdits) || !isMap(local?.edited) || !isMap(next.edited)) return false
+  const mine = inUnitOf({ unit: local.unit, unitSet: local.unitSet, exUnit: local.exUnit, dayEdits: local.dayEdits } as SyncDoc, next)
+  let kept = false
+  for (const k of Object.keys(local.edited)) {
+    const at = Number(local.edited[k]) || 0
+    if (at > 0 && at === (Number(next.edited[k]) || 0) && joinTiedDay(next, mine, k)) kept = true
+  }
+  return kept
+}
+
 /**
  * Into `out` (a merge built from `n`, the newer copy), every stamped field and plan day from the
  * copy that changed it last, removal included. A tie (but one an Undo wins, undoPick) or a field
@@ -814,17 +842,10 @@ function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc): Stamps {
     const tn = Number(en[k]) || 0, to = Number(eo[k]) || 0
     const un = undoOf(n.undone, k, tn), uo = undoOf(o.undone, k, to)
     if (tn === to && !un === !uo) {
-      // An app before 1.4.8 does not know `dayEdits`: its merge keeps the date's stamp and loses the
-      // edit when its own copy was the newer one. The same stamp on both sides with the edit on one
-      // only is that loss, never a reset, which has a stamp of its own (stampEdits). Keep the edit.
-      if (tn > 0 && k.startsWith('dayEdits.')) {
-        const day = k.slice('dayEdits.'.length)
-        const had = isMap(o.dayEdits) ? o.dayEdits[day] : undefined
-        if (had !== undefined && !(isMap(out.dayEdits) && day in out.dayEdits)) {
-          if (!isMap(out.dayEdits)) out.dayEdits = {}
-          ;(out.dayEdits as Record<string, unknown>)[day] = clone(had)
-        }
-      }
+      // An app before 1.4.8 does not know `dayEdits`: its merge takes the date's newer stamp and
+      // keeps its own older copy of it. The same stamp on both sides with different exercises is
+      // that, and the edit or reset made last stands (joinDayEdit).
+      if (tn > 0) joinTiedDay(out, o, k)
       continue
     }
     // An Undo's marker can hand the field to the side whose stamp is older (see "Undo" above).
@@ -1301,11 +1322,14 @@ export function localExtras(local: SyncDoc | null | undefined, server: SyncDoc |
   const routines = list(local?.routines).filter(r => r && r.id != null && !ids('routines').has(r.id)).length
   const keysNew = (f: string) => Object.entries(isMap(local?.[f]) ? local[f] : {})
     .filter(([k, v]) => v != null && !(Array.isArray(v) && !v.length) && !(isMap(server?.[f]) && k in server[f])).length
+  // A date edited on its own (lib/day-edit.ts), not one only set back to its routine.
+  const editedDays = Object.entries(isMap(local?.dayEdits) ? local.dayEdits : {})
+    .filter(([k, v]) => isMap(v) && Object.values(v).some(e => isMap(e) && Array.isArray(e.ex)) && !(isMap(server?.dayEdits) && k in server.dayEdits)).length
   const measured = new Set(list(server?.measurements).map(e => e?.d))
   const setup = ['gymCards', 'equipProfiles'].reduce((n, f) => n + list(local?.[f]).filter(x => x && x.id != null && !ids(f).has(x.id)).length, 0) +
     list(local?.measurements).filter(e => e && e.d != null && !measured.has(e.d)).length +
     Object.entries(isMap(local?.dayNotes) ? local.dayNotes : {}).filter(([k, v]) => readNote(v) && !readNote(server?.dayNotes?.[k])).length +
-    keysNew('week') + keysNew('dayPlan') + keysNew('dayPlanIds') + keysNew('dayEdits') + keysNew('exNotes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
+    keysNew('week') + keysNew('dayPlan') + keysNew('dayPlanIds') + editedDays + keysNew('exNotes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
   return {
     workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w))).length,
     bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && (!days.has(e.d) || differs(e, days.get(e.d)!))).length,

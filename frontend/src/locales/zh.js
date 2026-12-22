@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "已恢复为保存的计划。",
   "“{0}” is out, just for this day.": "“{0}”已移出，仅限这一天。",
   "“{0}” added, just for this day.": "“{0}”已加入，仅限这一天。",
+  "Remove for this day": "仅在这一天移除",
+  "Add for this day": "仅在这一天添加",
+  "{0} edited day": "{0} 个已修改的日子",
+  "{0} edited days": "{0} 个已修改的日子",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "由社区中的某位用户制作，而非教练。请在自己的能力范围内训练。",
   // --- Home: change today's plan in rotation mode (#1974) ---

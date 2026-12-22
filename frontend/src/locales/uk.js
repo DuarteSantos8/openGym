@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "Знову як у збереженому тренуванні.",
   "“{0}” is out, just for this day.": "«{0}» прибрано, лише на цей день.",
   "“{0}” added, just for this day.": "«{0}» додано, лише на цей день.",
+  "Remove for this day": "Прибрати на цей день",
+  "Add for this day": "Додати на цей день",
+  "{0} edited day": "{0} змінений день",
+  "{0} edited days": {"one": "{0} змінений день", "few": "{0} змінені дні", "many": "{0} змінених днів"},
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Це зробив хтось зі спільноти, а не тренер. Тренуйся в межах своїх можливостей.",
   // --- Home: change today's plan in rotation mode (#1974) ---

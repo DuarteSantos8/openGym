@@ -30,7 +30,7 @@ describe('the day copy', () => {
   it('is written per date and routine, and leaves the routine alone', () => {
     const s = state()
     setDayEdit(s, DAY, 'a', edited, { now: 1000, today: TODAY })
-    expect(s.dayEdits[DAY].a).toEqual({ ex: edited, at: 1000 })
+    expect(s.dayEdits[DAY].a).toEqual({ ex: edited, at: 1000, unit: 'kg' })
     expect(s.routines[0].ex).toEqual(routines[0].ex)
     expect(dayEditOf(s, DAY, 'a').ex).toEqual(edited)
     expect(dayEditOf(s, DAY, 'b')).toBeNull()
@@ -41,16 +41,24 @@ describe('the day copy', () => {
     const s = state()
     setDayEdit(s, DAY, 'a', edited, { today: TODAY })
     setDayEdit(s, DAY, 'a', clone(routines[0].ex), { today: TODAY })
-    expect(s.dayEdits).toBeUndefined()
+    expect(dayEditedIds(s, DAY)).toEqual([])
+    expect(dayEditOf(s, DAY, 'a')).toBeNull()
   })
   it('Reset to routine drops one routine\'s edit and keeps the other\'s', () => {
     const s = state()
     setDayEdit(s, DAY, 'a', edited, { today: TODAY })
     setDayEdit(s, DAY, 'b', [], { today: TODAY })
     clearDayEdit(s, DAY, 'a', { today: TODAY })
-    expect(Object.keys(s.dayEdits[DAY])).toEqual(['b'])
+    expect(dayEditedIds(s, DAY)).toEqual(['b'])
     clearDayEdit(s, DAY, 'b', { today: TODAY })
-    expect(s.dayEdits).toBeUndefined()
+    expect(dayEditedIds(s, DAY)).toEqual([])
+    // The marks say when, always later than the edit, and a second reset changes nothing.
+    expect(s.dayEdits[DAY].a).toEqual({ reset: true, at: expect.any(Number) })
+    const was = clone(s.dayEdits)
+    clearDayEdit(s, DAY, null, { today: TODAY })
+    expect(s.dayEdits).toEqual(was)
+    clearDayEdit(s, plus(1), 'a', { today: TODAY })
+    expect(s.dayEdits[plus(1)]).toBeUndefined()
   })
   it('prunes dates older than KEEP_DAYS on every write, today and later stay', () => {
     const old = plus(-(KEEP_DAYS + 1)), recent = plus(-KEEP_DAYS)
@@ -149,7 +157,7 @@ describe('sync: per date, like dayPlan', () => {
     const phone = clone(both); clearDayEdit(phone, DAY, 'a', { today: TODAY }); stampEdits(both, phone, 3000); phone._ts = 3000
     const laptop = clone(both); laptop.restSec = 90; stampEdits(both, laptop, 4000); laptop._ts = 4000
     for (const m of [mergeStates(phone, laptop), mergeStates(laptop, phone)]) {
-      expect(m.dayEdits?.[DAY]).toBeUndefined()
+      expect(dayEditedIds(m, DAY)).toEqual([])
       expect(m.restSec).toBe(90)
     }
   })
@@ -168,5 +176,7 @@ describe('sync: per date, like dayPlan', () => {
     expect(KEY_CATEGORY.dayEdits).toEqual(KEY_CATEGORY.dayPlan)
     const guest = state(); setDayEdit(guest, DAY, 'a', edited, { today: TODAY })
     expect(localExtras(guest, state()).setup).toBe(1)
+    clearDayEdit(guest, DAY, 'a', { today: TODAY })
+    expect(localExtras(guest, state()).setup).toBeUndefined()
   })
 })

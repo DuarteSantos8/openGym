@@ -584,6 +584,30 @@ function keepHeld(next, now) {
  * revision it read and it is the current one, `opts.stamped` true for a writer that stamps its own
  * changes (the app), `opts.now` the server's clock.
  */
+// A date edited on its own (frontend lib/day-edit.ts), sent by an app before 1.4.8 that merged a
+// conflict: it takes the date's newer stamp and keeps its own older copy, so an edit it never saw
+// was gone and one that had been reset was back. The same stamp as the stored one with other
+// exercises under it is that, and per routine the edit or reset made last (`at`) stands
+// (day-edit.ts joinDayEdit). On a tie what was sent stays: a unit switch and an exercise merge
+// change an edit without a new `at`. True when something was put back.
+function keepDayEdits(cur, next, sent) {
+  if (!isMap(cur.dayEdits) || !isMap(cur.edited) || !isMap(sent)) return false;
+  let kept = false;
+  for (const [day, stored] of Object.entries(cur.dayEdits)) {
+    const at = Number(sent[`dayEdits.${day}`]) || 0;
+    if (!isMap(stored) || !(at > 0) || at !== Number(cur.edited[`dayEdits.${day}`])) continue;
+    const mine = isMap(next.dayEdits) && isMap(next.dayEdits[day]) ? next.dayEdits[day] : {};
+    for (const [rid, e] of Object.entries(stored)) {
+      if (!isMap(e) || (isMap(mine[rid]) && (Number(mine[rid].at) || 0) >= (Number(e.at) || 0))) continue;
+      if (!isMap(next.dayEdits)) next.dayEdits = {};
+      if (!isMap(next.dayEdits[day])) next.dayEdits[day] = {};
+      next.dayEdits[day][rid] = clone(e);
+      kept = true;
+    }
+  }
+  return kept;
+}
+
 // What a document says, without its stamps and the server's bookkeeping: whether the server put
 // back anything of what a writer sent (stampPut's `report`).
 const BOOKKEEPING = new Set(['_ts', '_f', '_u', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'edited', 'deleted', 'undone']);
@@ -609,6 +633,8 @@ export function stampPut(cur, next, { overRead = false, stamped = false, now = D
     // them stamped as one it changed (QA 2026-10-07), and such a stamp is dropped here.
     if (e) { delete e._wid; delete e._wids; }
     if (e && Object.keys(e).length) next.edited = e; else delete next.edited;
+    // The writer reads the result here too, as below (`report.changed`).
+    if (stamped && keepDayEdits(cur, next, sent) && report) report.changed = true;
     const before = !stamped && report ? content(next) : null;
     if (!stamped) keepUnknown(cur, next);
     if (!stamped && overRead) {

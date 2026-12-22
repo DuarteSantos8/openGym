@@ -11,6 +11,10 @@ export default {
   "Back to the routine as saved.": "Tilbage til rutinen, som den er gemt.",
   "“{0}” is out, just for this day.": "“{0}” er ude, kun for denne dag.",
   "“{0}” added, just for this day.": "“{0}” tilføjet, kun for denne dag.",
+  "Remove for this day": "Fjern for denne dag",
+  "Add for this day": "Tilføj for denne dag",
+  "{0} edited day": "{0} rettet dag",
+  "{0} edited days": "{0} rettede dage",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Lavet af en fra fællesskabet, ikke af en træner. Træn inden for dine grænser.",
   // --- Home: change today's plan in rotation mode (#1974) ---

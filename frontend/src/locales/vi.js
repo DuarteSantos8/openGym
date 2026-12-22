@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "Đã về lại lịch tập như đã lưu.",
   "“{0}” is out, just for this day.": "“{0}” được bỏ ra, chỉ trong ngày này.",
   "“{0}” added, just for this day.": "Đã thêm “{0}”, chỉ trong ngày này.",
+  "Remove for this day": "Bỏ cho ngày này",
+  "Add for this day": "Thêm cho ngày này",
+  "{0} edited day": "{0} ngày đã sửa",
+  "{0} edited days": "{0} ngày đã sửa",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Do một người trong cộng đồng tạo, không phải huấn luyện viên. Hãy tập trong giới hạn của bạn.",
   // --- Home: change today's plan in rotation mode (#1974) ---

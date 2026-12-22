@@ -90,6 +90,37 @@ describe('RoutineEdit day mode', () => {
     expect(st().routines[0].ex).toEqual([bench, row])
   })
 
+  it('Undo puts back only the removed exercise once something else changed (data-dayedit-undo-wipes-later-edits)', () => {
+    mount()
+    act(() => [...host.querySelectorAll('[data-routine-row] .item .tap-main')][1].click())
+    act(() => sheets.exConfigSheet.mock.calls[0][3]())
+    const undo = useUI.getState().toastAction.run
+    act(() => host.querySelector('[data-routine-row] .item .tap-main').click())
+    act(() => sheets.exConfigSheet.mock.calls[1][2]({ ...bench, reps: 5 }))
+    act(() => undo())
+    expect(dayEx().map(e => [e.id, e.reps])).toEqual([[BENCH, 5], [ROW, 10]])
+  })
+
+  it('Undo after Reset to routine does not put the exercise in twice', () => {
+    mount()
+    act(() => host.querySelector('[data-routine-row] .item .tap-main').click())
+    act(() => sheets.exConfigSheet.mock.calls[0][3]())
+    const undo = useUI.getState().toastAction.run
+    act(() => resetBtn().click())
+    act(() => undo())
+    expect(dayEx()).toBeUndefined()
+    expect(host.querySelectorAll('[data-routine-row]')).toHaveLength(2)
+  })
+
+  it('the sheets say what they do is for the day', () => {
+    mount()
+    act(() => host.querySelector('[data-routine-row] .item .tap-main').click())
+    expect(sheets.exConfigSheet.mock.calls[0][8].removeLabel).toBe('Remove for this day')
+    act(() => host.querySelector('.routine-ex-h button').click())
+    act(() => sheets.exercisePicker.mock.calls[0][0](EXIDX[DB_BENCH], false))
+    expect(sheets.exConfigSheet.mock.calls[1][7]).toBe('Add for this day')
+  })
+
   it('an add says it is for the day, and Reset to routine goes back to the routine', () => {
     mount()
     act(() => host.querySelector('.routine-ex-h button').click())
@@ -97,7 +128,8 @@ describe('RoutineEdit day mode', () => {
     expect(dayEx().map(e => e.id)).toEqual([BENCH, ROW, DB_BENCH])
     expect(useUI.getState().toastMsg).toMatch(/added, just for this day\.$/)
     act(() => resetBtn().click())
-    expect(st().dayEdits).toBeUndefined()
+    expect(dayEx()).toBeUndefined()
+    expect(resetBtn()).toBeUndefined()
     expect(host.querySelectorAll('[data-routine-row]')).toHaveLength(2)
     expect(useUI.getState().toastMsg).toBe('Back to the routine as saved.')
   })

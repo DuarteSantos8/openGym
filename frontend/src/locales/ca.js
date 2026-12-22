@@ -10,6 +10,10 @@ export default {
   "Back to the routine as saved.": "Tornem a la rutina tal com estava desada.",
   "“{0}” is out, just for this day.": "«{0}» fora, només per a aquest dia.",
   "“{0}” added, just for this day.": "«{0}» afegit, només per a aquest dia.",
+  "Remove for this day": "Treu per a aquest dia",
+  "Add for this day": "Afegeix per a aquest dia",
+  "{0} edited day": "{0} dia editat",
+  "{0} edited days": "{0} dies editats",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Ho ha fet algú de la comunitat, no un entrenador. Entrena dins dels teus límits.",
   // --- Home: change today's plan in rotation mode (#1974) ---
