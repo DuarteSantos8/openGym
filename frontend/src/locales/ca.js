@@ -6043,6 +6043,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una data, diverses rutines. Cames al matí, córrer al vespre, totes dues al pla.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nova imatge Totes les sèries posa cada sèrie de l'entrenament en una sola imatge llarga.",
   "Forgot to log a workout? Tap any past day and add it there.": "T'has oblidat de registrar un entrenament? Toca qualsevol dia passat i afegeix-lo allà.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quatre estils nous per a tota l'app, i animacions d'exercicis que poden ser fosques. Els teus ulls a les 6 del matí t'ho agrairan.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "L'espatlla es queixa? Edita només l'entrenament d'avui. La rutina ni se n'assabenta.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Els estiraments i la mobilitat ja tenen rutines pròpies. Afegeix-ne una al final de qualsevol entrenament per tornar a la calma.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym et pot preguntar a quin gimnàs ets quan comences. I les rutines tenen cercador, per quan la llista s'allarga.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Fes girar una roda de números per al pes i les repeticions, si vols. Els botons de més i menys també són més grans, per a dits cansats.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Sacseja el telèfon al desembre per agitar la neu com en una bola de neu.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Els entrenaments s'obren amb les manuelles que tens. S'ha acabat veure 30 kg si el teu rack només arriba a 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Registra un entrenament anterior escrivint-lo tal com el tens a les notes.",

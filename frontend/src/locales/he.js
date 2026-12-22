@@ -20,6 +20,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "תאריך אחד, כמה שגרות. רגליים בבוקר, ריצה בערב, שתיהן בתוכנית.",
   "The new All sets share picture puts every set of your workout on one long image.": "תמונת השיתוף החדשה \"כל הסטים\" שמה כל סט מהאימון בתמונה ארוכה אחת.",
   "Forgot to log a workout? Tap any past day and add it there.": "שכחתם לרשום אימון? מקישים על כל יום שעבר ומוסיפים אותו שם.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "ארבעה סגנונות חדשים לכל האפליקציה, ואנימציות תרגילים שיכולות להיות כהות. העיניים שלכם בשש בבוקר אומרות תודה.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "הכתף עושה בעיות? עורכים רק את האימון של היום. השגרה לא תדע מזה כלום.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "למתיחות ולניידות יש עכשיו שגרות משלהן. מוסיפים אחת לסוף של כל אימון כשחרור.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym יכולה לשאול באיזה חדר כושר אתם כשמתחילים. ולשגרות יש חיפוש, למקרה שהרשימה מתארכת.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "אפשר לסובב גלגל מספרים למשקל ולחזרות, אם בא לכם. גם כפתורי הפלוס והמינוס גדולים יותר, לאגודלים עייפים.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "בדצמבר, ניעור הטלפון מטלטל את השלג, כמו בכדור שלג.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "האימונים נפתחים עם הדאמבלים שיש לכם. לא עוד 30 ק״ג כשהמתקן נגמר ב-28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "אפשר לרשום אימון קודם בהקלדה חופשית, בדיוק כמו שהוא כתוב בפתקים.",

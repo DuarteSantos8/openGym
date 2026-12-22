@@ -20,6 +20,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "一天可以排多個訓練課表。早上練腿，晚上跑步，都在計畫裡。",
   "The new All sets share picture puts every set of your workout on one long image.": "新的「所有組」分享圖把這次訓練的每一組都放進一張長圖。",
   "Forgot to log a workout? Tap any past day and add it there.": "忘了記錄訓練？點任何過去的日子，在那裡補上。",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "整個 App 新增四種風格，動作動畫也可以變成深色。早上六點的眼睛表示感謝。",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "肩膀鬧脾氣？只改今天的訓練就好，訓練課表毫不知情。",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "伸展與活動度有了自己的訓練課表。任何訓練結束後都可以加一個，當作緩和。",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "開始時，openGym 可以問你在哪間健身房。訓練課表也能搜尋了，清單再長也不怕。",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "喜歡的話，可以轉動數字滾輪來設定重量和次數。加減按鈕也變大了，照顧疲憊的拇指。",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "十二月搖一搖手機，雪花就會像雪花球裡一樣狂舞。",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "訓練會用你真正擁有的啞鈴開始。啞鈴架只到 28 公斤，就不會再出現 30 公斤。",
   "Log a past workout by typing it out, the way it sits in your notes.": "照著筆記裡的樣子直接輸入，記錄過去的訓練。",

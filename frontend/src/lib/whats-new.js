@@ -18,6 +18,13 @@ const DAY_MS = 24 * 3600 * 1000
 /** The top changes of a version, as { icon, text } rows. Functions, so t() reads the language
  *  at the moment the sheet opens. */
 export const NOTES = {
+  '1.4.8': () => [
+    { icon: 'palette', text: t('Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.') },
+    { icon: 'pencil', text: t('Shoulder acting up? Edit just today’s workout. Your routine never hears about it.') },
+    { icon: 'stretch', text: t('Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.') },
+    { icon: 'mapPin', text: t('openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.') },
+    { icon: 'plusCircle', text: t('Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.') },
+  ],
   '1.4.7': () => [
     { icon: 'target', text: t('Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.') },
     { icon: 'repeat', text: t('Workout went off script? At the end, tick what to keep and your routine catches up.') },

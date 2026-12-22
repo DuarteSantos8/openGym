@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Satu tanggal, beberapa rutinitas. Kaki di pagi hari, lari di malam hari, dua-duanya ada di rencana.",
   "The new All sets share picture puts every set of your workout on one long image.": "Gambar bagikan Semua set yang baru menaruh setiap set latihanmu dalam satu gambar panjang.",
   "Forgot to log a workout? Tap any past day and add it there.": "Lupa mencatat latihan? Ketuk hari mana pun yang sudah lewat dan tambahkan di sana.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Empat gaya baru untuk seluruh aplikasi, dan animasi latihan yang bisa jadi gelap. Matamu jam 6 pagi berterima kasih.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Bahu lagi rewel? Ubah latihan hari ini saja. Rutinitasmu tidak akan tahu.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Peregangan dan mobilitas kini punya rutinitas sendiri. Tambahkan satu di akhir latihan apa pun sebagai pendinginan.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym bisa bertanya kamu sedang di gym mana saat mulai. Rutinitas juga punya pencarian, untuk saat daftarnya makin panjang.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Putar roda angka untuk beban dan repetisi, kalau mau. Tombol plus dan minus juga lebih besar, untuk jempol yang lelah.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Guncang ponselmu di bulan Desember dan saljunya mengamuk, seperti di bola salju.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Latihan dibuka dengan dumbel yang benar-benar kamu punya. Tak ada lagi 30 kg kalau rakmu berhenti di 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Catat latihan yang sudah lewat dengan mengetiknya persis seperti di catatanmu.",

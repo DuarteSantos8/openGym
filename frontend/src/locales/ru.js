@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Одна дата, несколько программ. Ноги утром, пробежка вечером, обе в плане.",
   "The new All sets share picture puts every set of your workout on one long image.": "Новая картинка «Все подходы» собирает каждый подход тренировки на одном длинном изображении.",
   "Forgot to log a workout? Tap any past day and add it there.": "Забыли записать тренировку? Нажмите на любой прошедший день и добавьте её туда.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Четыре новых стиля для всего приложения, а анимации упражнений могут быть тёмными. Ваши глаза в 6 утра скажут спасибо.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Плечо капризничает? Измените только сегодняшнюю тренировку. Программа ничего не узнает.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "У растяжки и мобильности теперь свои программы. Добавьте одну в конец любой тренировки как заминку.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym может спросить на старте, в каком вы зале. А в программах есть поиск, на случай если список разросся.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Крутите колесо чисел для веса и повторений, если хотите. Кнопки плюс и минус тоже стали больше, для уставших пальцев.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Встряхните телефон в декабре, и снег закружится, как в снежном шаре.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Тренировка начинается с гантелей, которые у вас есть. Никаких 30 кг, если ваша стойка заканчивается на 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Добавьте прошлую тренировку, просто написав её так, как она записана в заметках.",

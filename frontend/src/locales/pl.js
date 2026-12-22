@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Jedna data, kilka planów. Nogi rano, bieg wieczorem, oba w kalendarzu.",
   "The new All sets share picture puts every set of your workout on one long image.": "Nowy obrazek Wszystkie serie mieści każdą serię treningu na jednym długim obrazku.",
   "Forgot to log a workout? Tap any past day and add it there.": "Zapomniałeś zapisać trening? Stuknij dowolny miniony dzień i dodaj go tam.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Cztery nowe style dla całej aplikacji i animacje ćwiczeń, które mogą być ciemne. Twoje oczy o 6 rano dziękują.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Bark marudzi? Edytuj tylko dzisiejszy trening. Plan o niczym się nie dowie.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Rozciąganie i mobilność mają własne plany. Dorzuć jeden na koniec dowolnego treningu na wyciszenie.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym może zapytać na starcie, na której siłowni jesteś. A plany mają wyszukiwarkę, na wypadek gdy lista się wydłuży.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Kręć kółkiem z liczbami, żeby ustawić ciężar i powtórzenia, jeśli chcesz. Przyciski plus i minus też są większe, dla zmęczonych kciuków.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Potrząśnij telefonem w grudniu, a śnieg oszaleje jak w śnieżnej kuli.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Treningi startują na hantlach, które naprawdę masz. Koniec z 30 kg, gdy twój stojak kończy się na 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Zapisz dawny trening, wpisując go tak, jak masz go w notatkach.",

@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "एक तारीख, कई रूटीन। सुबह लेग्स, शाम को दौड़, दोनों प्लान में।",
   "The new All sets share picture puts every set of your workout on one long image.": "नई \"सभी सेट\" शेयर तस्वीर आपके वर्कआउट का हर सेट एक लंबी तस्वीर में दिखाती है।",
   "Forgot to log a workout? Tap any past day and add it there.": "वर्कआउट दर्ज करना भूल गए? कोई भी पिछला दिन टैप करें और वहीं जोड़ दें।",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "पूरे ऐप के लिए चार नए स्टाइल, और एक्सरसाइज़ के ऐनिमेशन अब डार्क भी हो सकते हैं। सुबह 6 बजे वाली आँखें शुक्रिया कहती हैं।",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "कंधा नखरे कर रहा है? सिर्फ़ आज का वर्कआउट बदलें। रूटीन को भनक भी नहीं लगेगी।",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "स्ट्रेचिंग और मोबिलिटी के अब अपने रूटीन हैं। किसी भी वर्कआउट के आख़िर में कूल-डाउन के तौर पर एक जोड़ दें।",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "शुरू करते समय openGym पूछ सकता है कि आप किस जिम में हैं। और लिस्ट लंबी हो जाए तो रूटीन में सर्च भी है।",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "चाहें तो वज़न और रेप्स के लिए नंबर व्हील घुमाएँ। प्लस और माइनस बटन भी बड़े हैं, थके अंगूठों के लिए।",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "दिसंबर में फ़ोन हिलाइए और बर्फ़ बर्फ़ीले गोले की तरह झूम उठेगी।",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "वर्कआउट उन्हीं डम्बल से शुरू होते हैं जो आपके पास सच में हैं। रैक 28 पर खत्म हो तो अब 30 किलो नहीं।",
   "Log a past workout by typing it out, the way it sits in your notes.": "पिछला वर्कआउट वैसे ही टाइप करके दर्ज करें जैसा आपके नोट्स में लिखा है।",

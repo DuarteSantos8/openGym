@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Ein Datum, mehrere Routinen. Beine am Morgen, Laufen am Abend, beides im Plan.",
   "The new All sets share picture puts every set of your workout on one long image.": "Das neue Teilbild Alle Sätze packt jeden Satz deines Trainings in ein langes Bild.",
   "Forgot to log a workout? Tap any past day and add it there.": "Training vergessen einzutragen? Tipp auf einen vergangenen Tag und trag es dort nach.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Vier neue Stile für die ganze App, und Übungsanimationen gibt es jetzt auch in Dunkel. Deine Augen um 6 Uhr früh sagen danke.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Die Schulter zickt? Pass nur das Training von heute an. Deine Routine erfährt nichts davon.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Dehnen und Mobilität haben jetzt eigene Routinen. Häng eine als Cool-down an jedes Training an.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym kann beim Start fragen, in welchem Gym du bist. Und Routinen haben eine Suche, falls die Liste lang wird.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Dreh Gewicht und Wdh. am Zahlenrad, wenn du magst. Plus und Minus sind auch größer, für müde Daumen.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Schüttle im Dezember dein Handy und der Schnee spielt verrückt, wie in einer Schneekugel.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Trainings starten mit den Kurzhanteln, die du wirklich hast. Keine 30 kg mehr, wenn dein Ständer bei 28 aufhört.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Trag ein vergangenes Training ein, indem du es einfach abtippst, so wie es in deinen Notizen steht.",

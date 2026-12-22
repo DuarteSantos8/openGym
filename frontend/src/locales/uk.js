@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Одна дата, кілька програм. Ноги зранку, пробіжка ввечері, обидві в плані.",
   "The new All sets share picture puts every set of your workout on one long image.": "Нова картинка «Усі підходи» збирає кожен підхід тренування на одному довгому зображенні.",
   "Forgot to log a workout? Tap any past day and add it there.": "Забули записати тренування? Торкніться будь-якого минулого дня й додайте його туди.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Чотири нові стилі для всього застосунку, а анімації вправ можуть бути темними. Ваші очі о 6 ранку дякують.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Плече вередує? Змініть лише сьогоднішнє тренування. Програма нічого не дізнається.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Розтяжка й мобільність тепер мають власні програми. Додайте одну в кінець будь-якого тренування як заминку.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym може запитати на старті, у якому ви залі. А в програмах є пошук, на випадок якщо список розрісся.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "Крутіть колесо чисел для ваги й повторень, якщо хочете. Кнопки плюс і мінус теж стали більшими, для втомлених пальців.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Струсніть телефон у грудні, і сніг закружляє, як у сніговій кулі.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Тренування починається з гантелей, які у вас є. Жодних 30 кг, якщо ваша стійка закінчується на 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Додайте минуле тренування, просто написавши його так, як воно записане в нотатках.",

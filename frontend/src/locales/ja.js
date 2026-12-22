@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "1日に複数のルーティン。朝は脚、夜はランニング、どちらも予定に入れられます。",
   "The new All sets share picture puts every set of your workout on one long image.": "新しい共有画像「全セット」で、トレーニングの全セットを1枚の縦長画像にまとめられます。",
   "Forgot to log a workout? Tap any past day and add it there.": "記録し忘れたトレーニングも、過去の日をタップすればそこに追加できます。",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "アプリ全体の新しいスタイルが4種類。種目のアニメーションもダークにできます。朝6時の目にやさしい。",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "肩の調子がいまいち？今日のトレーニングだけ編集できます。ルーティンには内緒です。",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "ストレッチとモビリティ専用のルーティンが登場。どのトレーニングの最後にもクールダウンとして追加できます。",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "開始時にどのジムにいるかを openGym が確認できます。ルーティンが増えても、検索ですぐ見つかります。",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "お好みで、重量と回数を数字ホイールで回して入力できます。プラスとマイナスのボタンも大きくなり、疲れた親指でも安心です。",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "トレーニングは実際に持っているダンベルで始まります。ラックが28 kgまでなら、もう30 kgは出てきません。",
   "Log a past workout by typing it out, the way it sits in your notes.": "過去のトレーニングを、メモにある通りに打ち込んで記録できます。",

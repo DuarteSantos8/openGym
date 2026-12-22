@@ -21,6 +21,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Bir tarih, birkaç rutin. Sabah bacak, akşam koşu, ikisi de planda.",
   "The new All sets share picture puts every set of your workout on one long image.": "Yeni Tüm setler paylaşım görseli antrenmanının her setini tek uzun bir resme koyar.",
   "Forgot to log a workout? Tap any past day and add it there.": "Bir antrenmanı kaydetmeyi mi unuttun? Geçmiş herhangi bir güne dokun ve oraya ekle.",
+  // --- What's new in 1.4.8 (lib/whats-new.js) ---
+  "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Tüm uygulama için dört yeni tarz ve koyu olabilen egzersiz animasyonları. Sabah 6'daki gözlerin teşekkür ediyor.",
+  "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Omzun huysuzluk mu yapıyor? Sadece bugünkü antrenmanı düzenle. Rutininin haberi bile olmaz.",
+  "Stretching and mobility get routines of their own. Tack one onto any workout as a cool-down.": "Esneme ve mobilitenin artık kendi rutinleri var. Herhangi bir antrenmanın sonuna soğuma olarak birini ekle.",
+  "openGym can ask which gym you are in when you start. And routines have a search, for when the list gets long.": "openGym başlarken hangi salonda olduğunu sorabilir. Rutinlerde arama da var, liste uzadığında işine yarar.",
+  "Spin a number wheel for weight and reps, if you like. The plus and minus buttons are bigger too, for tired thumbs.": "İstersen ağırlık ve tekrar için sayı çarkını çevir. Artı ve eksi düğmeleri de büyüdü, yorgun başparmaklar için.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Aralıkta telefonunu salla, kar tıpkı bir kar küresindeki gibi çılgına dönsün.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Antrenmanlar gerçekten sahip olduğun dambıllarla açılır. Rafın 28’de bitiyorsa artık 30 kg yok.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Geçmiş bir antrenmanı notlarındaki gibi yazarak kaydet.",
