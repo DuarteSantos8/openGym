@@ -38,6 +38,19 @@ describe('workouts left this week on Home (#753)', () => {
     mountWith({ week: { 1: ['A'] }, workouts: [{ id: 'w', d: todayISO(), start: Date.now(), name: 'Push', routineIds: ['A'], entries: [] }] })
     expect(line()).toBe('All done this week. Nice.')
   })
+  it('does not celebrate before upcoming planned days are done (#2205)', () => {
+    vi.setSystemTime(new Date('2026-12-18T12:00:00'))
+    try {
+      const week = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [i, ['A']]))
+      const workouts = ['14', '15', '16', '17', '18', '14', '16'].map((d, i) => ({
+        id: 'w' + i, d: '2026-12-' + d, start: new Date('2026-12-' + d + 'T10:00:00').getTime(),
+        name: 'Push', routineIds: ['A'], entries: [],
+      }))
+      mountWith({ week, workouts })
+      expect(host.querySelectorAll('.week .dot.plan')).toHaveLength(2)
+      expect(line()).toBe('2 of 7 left this week')
+    } finally { vi.useRealTimers() }
+  })
   it('says nothing without a plan', () => {
     mountWith({})
     expect(line()).toBeUndefined()

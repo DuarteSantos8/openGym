@@ -25,6 +25,41 @@ describe('workouts left this week (#753)', () => {
     // Today moved to rest: nothing open.
     expect(workoutsLeft({ ...S, dayPlan: { [TODAY]: 'rest' } }, TODAY).left).toBe(0)
   })
+  test('extra sessions cannot clear the upcoming scheduled days (#2205)', () => {
+    const week = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [i, ['A']]))
+    const workouts = ['14', '15', '16', '17', '18'].map(d => wk('2026-12-' + d))
+    workouts.push(wk('2026-12-14', 'B'), wk('2026-12-16', 'B'))
+    const S = base({ week, workouts })
+    expect(workoutsLeft(S, '2026-12-18')).toEqual({ left: 2, of: 7, done: 7 })
+    expect(workoutsLeft(S, '2026-12-19')).toEqual({ left: 2, of: 7, done: 7 })
+    S.workouts = [...workouts, wk('2026-12-19')]
+    expect(workoutsLeft(S, '2026-12-19')).toEqual({ left: 1, of: 7, done: 8 })
+    expect(workoutsLeft(S, '2026-12-20').left).toBe(1)
+    expect(workoutsLeft({ ...S, workouts: [...S.workouts, wk('2026-12-20')] }, '2026-12-20').left).toBe(0)
+  })
+  test('upcoming days respect the configured week boundary and day overrides', () => {
+    const S = base({
+      week: { 1: ['A'], 5: ['B'], 6: ['C'], 0: ['A'] },
+      workouts: [wk('2026-12-14'), wk('2026-12-14', 'B'), wk('2026-12-15', 'C'), wk('2026-12-18', 'B')],
+      dayPlan: { '2026-12-19': 'rest' },
+    })
+    // Saturday was excused, but Sunday still belongs to this Monday-start week.
+    expect(workoutsLeft(S, '2026-12-18').left).toBe(1)
+    // With a Sunday start, Sunday instead belongs to the following week.
+    expect(workoutsLeft({ ...S, weekStart: 0 }, '2026-12-18').left).toBe(0)
+    // A removed routine isn't a planned day; an override to a real routine is.
+    const gone = { ...S, week: { ...S.week, 0: ['gone'] } }
+    expect(workoutsLeft(gone, '2026-12-18').left).toBe(0)
+    expect(workoutsLeft({ ...gone, dayPlan: { ...gone.dayPlan, '2026-12-20': 'C' } }, '2026-12-18').left).toBe(1)
+  })
+  test('a combined upcoming day counts once and a coach queue keeps its session count', () => {
+    const workouts = [wk('2026-10-26'), wk('2026-10-26', 'B'), wk('2026-10-27')]
+    const S = base({ week: { 1: ['A'], 5: ['B', 'C'] }, workouts })
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 1, of: 2, done: 3 })
+    const queue = { ids: ['B', 'C'], since: 0, startsOn: '2026-10-26', label: '' }
+    const coach = base({ queue, workouts: [] })
+    expect(workoutsLeft(coach, TODAY)).toEqual({ left: 2, of: 2, done: 0 })
+  })
   test('last week does not count', () => {
     const S = base({ week: { 1: ['A'], 3: ['B'] }, workouts: [wk('2026-10-20')] })
     expect(workoutsLeft(S, TODAY).left).toBe(2)
