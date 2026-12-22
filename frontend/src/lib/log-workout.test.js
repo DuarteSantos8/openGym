@@ -199,6 +199,19 @@ describe('filed the way Finish files it', () => {
     expect(S._ts).toBeGreaterThanOrEqual(NOW)
   })
 
+  // The finish summary's rule (#2103): a ticked side counts, a side left unticked does not.
+  it('today: one ticked side of a per-side set is a PR, an unticked one is not', () => {
+    const side = (l, r) => ({ w: Math.max(l.w, r.w), r: 16, done: l.done && r.done, sides: { L: { r: 8, ...l }, R: { r: 8, ...r } } })
+    const file = set => {
+      const S = profile({ workouts: [bench('2026-10-13', 100)] })
+      const built = build(S, { date: TODAY, exercises: [{ exercise: '0025', sets: [{ reps: 8, weight: 90 }] }] })
+      built.workout.entries[0].sets = [set]
+      return appendLoggedWorkout(S, built, { now: NOW }).workout.prs
+    }
+    expect(file(side({ w: 110, done: true }, { w: 90, done: false }))).toEqual(['0025'])
+    expect(file(side({ w: 90, done: true }, { w: 110, done: false }))).toEqual([])
+  })
+
   it('today, assisted: less help is the better set, and a warm-up with more help moves nothing', () => {
     const S = profile({ exWeights: { 1432: { w: 25, d: '2026-10-13' } } })
     appendLoggedWorkout(S, build(S, { date: TODAY, exercises: [{ exercise: '1432', sets: [{ reps: 8, weight: 35, warmup: true }, { reps: 8, weight: 20 }, { reps: 8, weight: 22.5 }] }] }), { now: NOW })
