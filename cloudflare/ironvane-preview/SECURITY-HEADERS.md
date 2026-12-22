@@ -180,9 +180,17 @@ Add `no-transform` to the Cache-Control of every HTML response:
 1. `frontend/public/_headers` — `/` and `/index.html`
    `Cache-Control: no-cache, must-revalidate, no-transform`
    (platform-served asset hits; a frontend rebuild is required so the
-   new `_headers` lands in `frontend/dist`).
+   new `_headers` lands in `frontend/dist`), plus the same rule for
+   every secondary HTML page shipped from `public/` (`/forge/index.html`
+   today — found in review: the entry rules did not cover it;
+   `check-privacy-headers.test.mjs` enumerates the shipped pages from
+   the filesystem, so a page added without the rule fails CI).
 2. `src/router.js` — the SPA-fallback shell the Worker serves sends the
-   same value.
+   same value, and **proxied HTML** (a `text/html` answer from the
+   API/MCP/discovery upstream) gets `no-transform` appended to its
+   upstream Cache-Control: it is still served from IronVane's origin,
+   so the zone would inject the beacon into it like into any other
+   HTML. JSON and media proxied responses are unchanged.
 
 Per the official Cloudflare Web Analytics FAQ, a `Cache-Control` with
 `no-transform` means "Cloudflare proxy will not be able to modify the
@@ -194,9 +202,24 @@ responses (Rocket Loader, Auto Minify, email obfuscation, Zaraz) —
 none is in use on IronVane.
 
 `worker.test.mjs` pins the Worker-served header, the `_headers` rules
-and the CSP's beacon exclusion; `frontend/scripts/check-privacy-headers.test.mjs`
-pins the entry HTML and `_headers` for known tracker markers
-(synthetic-fixture cases prove the checks flag a real beacon).
+and the CSP's beacon exclusion, and rejects broad `script-src` values
+(`https:`, `http:`, `*`); `frontend/scripts/check-privacy-headers.test.mjs`
+pins the entry HTML and `_headers` for known tracker markers, requires
+a no-transform rule for every shipped HTML page, and runs upstream's
+optional umami build transform both ways — with `VITE_UMAMI_*` set the
+injected tag must be flagged by the denylist, and the default build
+(no vars) must inject nothing. Synthetic-fixture cases prove the checks
+flag a real beacon, not pass vacuously.
+
+### Stale service-worker copies (review question)
+
+`frontend/public/sw.js` caches under `opengym-rt-__BUILD__`, where the
+stamp carries the **build hash** (vite.config.js `swStamp`), so every
+deploy starts a fresh cache and drops old copies; and the Cache API
+stores full `Response` objects, so a copy served from cache keeps the
+CSP headers it was served with (the CSP blocks the beacon script even
+in a pre-deploy copy). No additional versioning is needed for this
+change; the deploy itself invalidates the old HTML.
 
 ## Verification after deploy (read-only)
 

@@ -268,7 +268,35 @@ test('HTML opts out of edge payload rewrites: the zone Web Analytics beacon stay
     assert.ok(headers.includes(`${rule}\n  Cache-Control: no-cache, must-revalidate, no-transform`), rule)
   }
   // The CSP is the runtime boundary: it must not allow the beacon host in
-  // script-src (loading) either.
+  // script-src (loading) either, and must not be empty or broad.
   const csp = /Content-Security-Policy: (.+)/.exec(headers)?.[1] || ''
-  assert.doesNotMatch(csp, /cloudflareinsights\.com/)
+  assert.ok(csp.length > 0, 'CSP is present')
+  const scriptSrc = /script-src ([^;]+)/.exec(csp)?.[1] || ''
+  assert.ok(scriptSrc.length > 0, 'script-src directive is present')
+  assert.doesNotMatch(scriptSrc, /cloudflareinsights\.com/)
+  // Broad script sources (https:, http:, *) would allow the beacon host and
+  // any future tracker; only explicit hosts and hashes are acceptable.
+  assert.doesNotMatch(scriptSrc, /(^|\s)(https?:|\*|\*\.)/)
+})
+
+test('proxied HTML also opts out of edge payload rewrites', async () => {
+  // An upstream that answers text/html through /api or /mcp is still served
+  // from IronVane's origin, so the zone would inject the Web Analytics
+  // beacon into it like into any other HTML. Upstream cache-control is
+  // preserved, no-transform appended.
+  const htmlHeaders = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=60' }
+  const { env, fetchImpl } = rig({ upstreamHeaders: htmlHeaders })
+  const res = await handle(new Request(`${HOST}/api/health`), env, fetchImpl)
+  assert.equal(res.headers.get('cache-control'), 'public, max-age=60, no-transform')
+
+  const noCc = { 'content-type': 'text/html; charset=utf-8' }
+  const rig2 = rig({ upstreamHeaders: noCc })
+  const res2 = await handle(new Request(`${HOST}/mcp/health`), rig2.env, rig2.fetchImpl)
+  // discovery/mcp default to no-store when upstream sent nothing; HTML still opts out.
+  assert.equal(res2.headers.get('cache-control'), 'no-store, no-transform')
+
+  // JSON stays untouched — the proxy contract for /api is not altered.
+  const jsonRig = rig()
+  const jsonRes = await handle(new Request(`${HOST}/api/health`), jsonRig.env, jsonRig.fetchImpl)
+  assert.equal(jsonRes.headers.get('cache-control'), 'no-store')
 })

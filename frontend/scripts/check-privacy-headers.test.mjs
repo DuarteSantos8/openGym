@@ -9,8 +9,8 @@
 //
 // A denylist catches the known tracker names; the CSP stays the real
 // runtime boundary. Both are pinned here so neither regresses silently.
-import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { describe, expect, it, vi } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const headersFile = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
@@ -27,6 +27,7 @@ const TRACKERS = [
   'hotjar.com',
   'mixpanel.com',
   'clarity.ms',
+  'data-website-id',
 ]
 
 const trackerMarkersIn = text => TRACKERS.filter(marker => text.toLowerCase().includes(marker))
@@ -34,6 +35,16 @@ const trackerMarkersIn = text => TRACKERS.filter(marker => text.toLowerCase().in
 const htmlCacheRule = (headersText, rule) => {
   const match = new RegExp(`^${rule.replace('/', '\\/')}\\n((?:  .+\\n?)+)`, 'm').exec(headersText)
   return (match?.[1] || '').split('\n').map(line => line.trim()).filter(Boolean)
+}
+
+// Every HTML page shipped from public/ (the build also emits index.html,
+// served as / and /index.html — covered separately below).
+const publicHtmlPages = () => {
+  const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = `${dir}/${entry.name}`
+    return entry.isDirectory() ? walk(path) : (entry.name.endsWith('.html') ? [path] : [])
+  })
+  return walk(fileURLToPath(new URL('../public', import.meta.url))).map(p => p.replace(/^.*\/public/, '').replaceAll('\\', '/'))
 }
 
 describe('no third-party tracker in IronVane pages', () => {
@@ -50,6 +61,36 @@ describe('no third-party tracker in IronVane pages', () => {
     expect(trackerMarkersIn(fixture)).toEqual(['cloudflareinsights.com', 'data-cf-beacon', 'beacon.min.js'])
   })
 
+  it('the umami build-time opt-in would be flagged, and stays off by default', async () => {
+    // Upstream's vite.config.js ships an optional Umami transform that injects
+    // a script only when VITE_UMAMI_SRC and VITE_UMAMI_ID are both set at
+    // build time. This fork's charter is no telemetry, so pin both directions:
+    // a build made with the vars set must fail the denylist, and the default
+    // build (no vars) must inject nothing.
+    const restore = { src: process.env.VITE_UMAMI_SRC, id: process.env.VITE_UMAMI_ID }
+    try {
+      const umamiPlugin = async () => {
+        vi.resetModules()
+        const { default: config } = await import('../vite.config.js')
+        return config.plugins.find(plugin => plugin.name === 'opengym-umami')
+      }
+      process.env.VITE_UMAMI_SRC = 'https://stats.example/script.js'
+      process.env.VITE_UMAMI_ID = '00000000-0000-0000-0000-000000000000'
+      const injected = (await umamiPlugin()).transformIndexHtml()
+      expect(injected.length).toBeGreaterThan(0) // the transform really injects…
+      expect(trackerMarkersIn(JSON.stringify(injected))).toContain('data-website-id') // …and the denylist catches it
+
+      delete process.env.VITE_UMAMI_SRC
+      delete process.env.VITE_UMAMI_ID
+      expect((await umamiPlugin()).transformIndexHtml()).toBeUndefined()
+    } finally {
+      for (const [key, value] of Object.entries(restore)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    }
+  })
+
   it('the headers file never allows a known tracker host in its CSP', () => {
     const csp = /Content-Security-Policy: (.+)/.exec(headersFile)?.[1] || ''
     expect(trackerMarkersIn(csp)).toEqual([])
@@ -60,15 +101,33 @@ describe('no third-party tracker in IronVane pages', () => {
     expect(trackerMarkersIn(fixture)).toEqual(['cloudflareinsights.com', 'beacon.min.js'])
   })
 
+  it('the CSP is present and its script-src is not broad', () => {
+    const csp = /Content-Security-Policy: (.+)/.exec(headersFile)?.[1] || ''
+    expect(csp.length).toBeGreaterThan(0)
+    const scriptSrc = /script-src ([^;]+)/.exec(csp)?.[1] || ''
+    expect(scriptSrc.length).toBeGreaterThan(0)
+    // Scheme sources and * would allow the beacon host or any future tracker.
+    expect(scriptSrc).not.toMatch(/(^|\s)(https?:|\*|\*\.)/)
+  })
+
   it('the HTML cache rules opt out of edge payload rewrites (no beacon injection)', () => {
     for (const rule of ['/', '/index.html']) {
       const lines = htmlCacheRule(headersFile, rule)
       expect(lines, rule).toContain('Cache-Control: no-cache, must-revalidate, no-transform')
     }
+    // Every secondary HTML page shipped from public/ needs the same rule —
+    // the entry rules above do not cover it (found in review: /forge did not
+    // have it). Enumerated from the filesystem so a page added without the
+    // opt-out fails here instead of staying injectable.
+    for (const page of publicHtmlPages()) {
+      const lines = htmlCacheRule(headersFile, page)
+      expect(lines, page).toContain('Cache-Control: no-cache, must-revalidate, no-transform')
+    }
   })
 
   it('a synthetic headers file without the opt-out fails the same check', () => {
-    const fixture = '/index.html\n  Cache-Control: no-cache, must-revalidate\n'
+    const fixture = '/index.html\n  Cache-Control: no-cache, must-revalidate\n\n/forge/index.html\n  Cache-Control: no-cache, must-revalidate\n'
     expect(htmlCacheRule(fixture, '/index.html')).not.toContain('Cache-Control: no-cache, must-revalidate, no-transform')
+    expect(htmlCacheRule(fixture, '/forge/index.html')).not.toContain('Cache-Control: no-cache, must-revalidate, no-transform')
   })
 })

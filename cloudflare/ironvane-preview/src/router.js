@@ -86,6 +86,14 @@ function applyProxiedSecurityHeaders(headers, { https }) {
   headers.set('x-content-type-options', 'nosniff')
   if (!headers.has('referrer-policy')) headers.set('referrer-policy', 'same-origin')
   if (!headers.has('content-security-policy')) headers.set('content-security-policy', PROXIED_CSP)
+  // Proxied HTML is still IronVane's own response: without no-transform the
+  // zone's edge rewrites it (the Web Analytics beacon injection). JSON and
+  // media pass through untouched. Appended to any upstream cache-control so
+  // upstream cache semantics are preserved.
+  if ((headers.get('content-type') || '').includes('text/html')) {
+    const cc = headers.get('cache-control') || 'no-store'
+    if (!cc.includes('no-transform')) headers.set('cache-control', `${cc}, no-transform`)
+  }
   return headers
 }
 

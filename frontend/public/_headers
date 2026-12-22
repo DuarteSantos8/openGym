@@ -29,6 +29,12 @@ https://:version.:subdomain.workers.dev/*
 /index.html
   Cache-Control: no-cache, must-revalidate, no-transform
 
+# Secondary shipped HTML pages get the same opt-out (the entry above
+# does not cover them); check-privacy-headers.test.mjs enumerates every
+# HTML page shipped here, so a page added without this rule fails CI.
+/forge/index.html
+  Cache-Control: no-cache, must-revalidate, no-transform
+
 /sw.js
   Cache-Control: no-cache, must-revalidate
 
