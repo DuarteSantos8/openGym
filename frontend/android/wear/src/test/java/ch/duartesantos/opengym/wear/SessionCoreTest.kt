@@ -124,6 +124,27 @@ class SessionCoreTest {
         assertEquals(0 to true, SessionCore.next(s, 1, 0))    // round over: rest, then the first again
     }
 
+    /** The two sides of a timed set are rows of their own (`half`, watch-sync.ts sideTurns): both before the partner. */
+    @Test fun aTimedPerSideSetDoesBothSidesBeforeThePartner() {
+        for (turn in listOf(10.0, 0.0)) {
+            val l = SetRow(sec = 30.0, half = "L", turn = turn); val r = l.copy(half = "R")
+            var s = started(
+                Entry("plank", "Side plank", mode = "time", sets = listOf(l, r, l, r), group = "g"),
+                squat.copy(group = "g"),
+            )
+            val steps = listOf(
+                listOf(0, 0, 0) to (turn > 0), listOf(0, 1, 1) to false, listOf(1, 0, 0) to true,
+                listOf(0, 2, 0) to (turn > 0), listOf(0, 3, 1) to false,
+            )
+            steps.forEachIndexed { i, (step, rest) ->
+                val (ei, si, to) = step
+                s = SessionCore.tick(s, ei, si, null, null, null, 30.0, i + 1.0, "$i").first
+                assertEquals("step $i: the pause", if (ei == 0 && si % 2 == 0) turn else null, SessionCore.turnAfter(s, ei, si))
+                assertEquals("step $i: where next", to to rest, SessionCore.next(s, ei, si))
+            }
+        }
+    }
+
     /** Warm-ups are no part of a round (#2051): the same steps as the phone (supersetFlow.warmup.test.js). */
     @Test fun supersetsWarmUpBeforeTheirRounds() {
         val warm = set(20.0, 10.0).copy(warmup = true)
@@ -377,6 +398,18 @@ class SessionCoreTest {
         s = s.copy(entryIndex = 1) // swiped on the wrist; the phone still says 0
         s = SessionCore.applySnapshot(s, snap(pw("p1", listOf(row(60.0, 8.0, done = true, at = 1.0), row(60.0, 8.0)))))
         assertEquals(1, s.entryIndex)
+    }
+
+    @Test fun aMoveMissedWhileATickWasPendingIsMadeOnceItIsThrough() {
+        val rows = listOf(row(60.0, 8.0), row(60.0, 8.0))
+        var s = SessionCore.applySnapshot(SessionState(), snap(pw("p1", rows)))
+        s = SessionCore.tick(s, 0, 0, null, 60.0, 8.0, null, 5.0, "e1").first
+        s = SessionCore.applySnapshot(s, snap(pw("p1", rows, cur = 1)))
+        assertEquals(0, s.entryIndex)
+        val acked = snap(pw("p1", rows, cur = 1)).copy(acked = listOf("e1"))
+        assertEquals(1, SessionCore.applySnapshot(s, acked).entryIndex)
+        // another page opened on the wrist meanwhile (here the end page) stays
+        assertEquals(2, SessionCore.applySnapshot(s.copy(entryIndex = 2), acked).entryIndex)
     }
 
     @Test fun testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {

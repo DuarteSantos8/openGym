@@ -155,6 +155,34 @@ test('a superset warms up before its rounds', () => {
   })
 })
 
+// The two sides of a timed set are rows of their own (`half`, watch-sync.ts sideTurns): both before the
+// partner, the switch pause between them. The other watches' tests walk the same steps.
+test('a timed per-side set does both sides before the superset partner', () => {
+  const half = (h, turn) => ({ w: null, r: null, sec: 30, done: false, half: h, turn })
+  const pair = turn => started(
+    { id: 'plank', name: 'Side plank', mode: 'time', restSec: 90, sets: [half('L', turn), half('R', turn), half('L', turn), half('R', turn)], group: 'g' },
+    { id: 'squat', name: 'Squat', restSec: 90, sets: [set(60, 5), set(60, 5)], group: 'g' },
+  )
+  for (const turn of [10, 0]) {
+    let s = pair(turn)
+    const steps = [[0, 0, 0, turn > 0, turn], [0, 1, 1, false], [1, 0, 0, true, 90], [0, 2, 0, turn > 0, turn], [0, 3, 1, false]]
+    steps.forEach(([ei, si, to, rest, sec], i) => {
+      ;[s] = C.tick(s, { ei, si, w: null, r: null, sec: 30, at: i + 1, id: 't' + i })
+      assert.deepEqual(C.next(s, ei, si), [to, rest], `turn ${turn}, step ${i}`)
+      if (sec != null) assert.equal(C.restAfter(s, ei, si), sec)
+    })
+  }
+  // A side passed over is not waited for.
+  const [t] = C.tick(C.skip(pair(10), 0, 1), { ei: 0, si: 0, w: null, r: null, sec: 30, at: 1, id: 'x' })
+  assert.deepEqual(C.next(t, 0, 0), [1, false])
+})
+
+test('a warm-up rests its own time', () => {
+  const s = started({ ...squat(), restSec: 180, sets: [{ ...set(40, 5), warmup: true, rest: 45 }, set(100, 5)] })
+  assert.equal(C.restAfter(s, 0, 0), 45)
+  assert.equal(C.restAfter(s, 0, 1), 180)
+})
+
 test('skipped sets are jumped', () => {
   const s = C.skip(started(squat()), 0, 0)
   assert.equal(C.setIndex(s, 0), 1)

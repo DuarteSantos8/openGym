@@ -37,6 +37,20 @@ final class SessionCoreTests: XCTestCase {
         XCTAssertEqual(s.entryIndex, 1)
     }
 
+    func testAMoveMissedWhileATickWasPendingIsMadeOnceItIsThrough() {
+        let rows = [row(60, 8), row(60, 8)]
+        var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: rows)))
+        s = SessionCore.tick(s, entry: 0, set: 0, w: 60, r: 8, at: 5, id: "e1").0
+        s = SessionCore.applySnapshot(s, snap(workout("p1", sets: rows, cur: 1)))
+        XCTAssertEqual(s.entryIndex, 0)
+        var acked = snap(workout("p1", sets: rows, cur: 1))
+        acked.acked = ["e1"]
+        XCTAssertEqual(SessionCore.applySnapshot(s, acked).entryIndex, 1)
+        // another page opened on the wrist meanwhile (here the end page) stays
+        s.entryIndex = 2
+        XCTAssertEqual(SessionCore.applySnapshot(s, acked).entryIndex, 2)
+    }
+
     func testATickStaysUntilTheSnapshotShowsItAndTheLaterTickWins() {
         var s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8), row(60, 8)])))
         let (t, event) = SessionCore.tick(s, entry: 0, set: 0, w: 62.5, r: 7, at: 1000, id: "e1")

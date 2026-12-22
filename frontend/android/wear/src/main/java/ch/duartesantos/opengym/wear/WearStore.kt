@@ -469,18 +469,16 @@ object WearStore {
         fixRow(ref)?.rating(_state.value.settings.effort, lastSide)?.let { lastRated.value = it }
     }
 
-    /** A chip during the rest: the set just done gets this effort (its setDone again, as logged). */
+    /** A chip during the rest: the set just done gets this effort (its setDone again, as logged), every side of it done so far. */
     fun rateLast(v: Double) {
         ackRestOver()
         if (!touchAllowed()) return
         val kind = _state.value.settings.effort ?: return
         val ref = lastLogged.value ?: return
-        val row = _state.value.workout?.entries?.getOrNull(ref.entry)?.sets?.getOrNull(ref.set) ?: return
-        val n = SetFix.logged(row, lastSide) ?: return
-        val (next, event) = SetFix.correct(_state.value, ref.entry, ref.set, lastSide, n, EffortRating(kind, v),
-            now().toDouble(), UUID.randomUUID().toString(), clockOff())
-        event ?: return
-        PhoneLink.send(app, event)
+        val (next, events) = SetFix.rate(_state.value, ref.entry, ref.set, lastSide, EffortRating(kind, v),
+            now().toDouble(), { UUID.randomUUID().toString() }, clockOff())
+        if (events.isEmpty()) return
+        events.forEach { PhoneLink.send(app, it) }
         commit(next)
         lastRated.value = v
         Haptics.tick(app)
@@ -513,7 +511,7 @@ object WearStore {
         val (nextEi, rest) = SessionCore.next(s1, ei, si)
         // The rest this tick starts here, if any: its end goes with the tick (restEnd, 0 for none), so
         // the phone's rest ends when the wrist's does (protocol 2).
-        val restSec = if (rest && nextEi < w.entries.size) (e.sets.getOrNull(si)?.rest ?: e.restSec ?: w.restSec.takeIf { it > 0 } ?: s1.restSec).roundToInt() else 0
+        val restSec = if (rest && nextEi < w.entries.size) (SessionCore.turnAfter(s1, ei, si) ?: e.sets.getOrNull(si)?.rest ?: e.restSec ?: w.restSec.takeIf { it > 0 } ?: s1.restSec).roundToInt() else 0
         val restEnd = if (restSec > 0) at + restSec * 1000L else 0L
         val event = kotlinx.serialization.json.JsonObject(event0 + ("restEnd" to kotlinx.serialization.json.JsonPrimitive(restEnd)))
         PhoneLink.send(app, event)

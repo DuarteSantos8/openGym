@@ -60,6 +60,11 @@ data class SessionState(
     val efforts: Map<String, Double>? = null,
     /** The workout's note edited here, until the phone acks it (its snapshot cannot flash it away). */
     val noteDraft: NoteDraft? = null,
+    /**
+     * The page shown when the phone moved to another exercise while ticks from here were still on their
+     * way, so the watch could not go along yet. Null: nothing to catch up on.
+     */
+    val missedAt: Int? = null,
 )
 
 /** A note edited on the Overview: its event's id, the workout it is for and its text. */
@@ -168,7 +173,7 @@ object SessionCore {
         if (next0.id != null && next0.id == s.startedHere) s = s.copy(startedHere = null, startId = null)
         // The phone runs a different workout than the one started here: the watch keeps its own.
         if (!same && unconfirmed) return s
-        if (!same) s = s.copy(pending = emptyMap(), skipped = emptyList(), efforts = null, entryIndex = next0.cur, noteDraft = null)
+        if (!same) s = s.copy(pending = emptyMap(), skipped = emptyList(), efforts = null, entryIndex = next0.cur, noteDraft = null, missedAt = null)
         val was = s0.workout?.cur
 
         val pending = s.pending.toMutableMap()
@@ -196,8 +201,10 @@ object SessionCore {
         val next = next0.copy(entries = entries)
         // The phone moved to another exercise (its Next, or the last set of one ticked there): the watch
         // goes along, as after a tick here. A page opened on the wrist stays while the phone stays put,
-        // and a snapshot from before the watch's own unacknowledged ticks has a stale `cur`.
-        val followedCur = same && pending.isEmpty() && was != null && was != next0.cur
+        // and a snapshot from before the watch's own unacknowledged ticks has a stale `cur`: that move is
+        // made up for once they are through, unless another page was opened here meanwhile.
+        val behind = same && ((was != null && was != next0.cur) || (s0.missedAt != null && s0.missedAt == s0.entryIndex))
+        val followedCur = behind && pending.isEmpty()
         // The phone put an exercise in, took one out or moved one (its own `cur` staying put): the
         // watch stays on the exercise it shows, wherever that is now. By the row's index alone the
         // set page would change exercise under the thumb, and Done would log the wrong one.
@@ -214,7 +221,8 @@ object SessionCore {
             entries[ei].sets.indices.filter { si -> entries[ei].sets[si].let { it.done || it.sides?.let { d -> d.L.done || d.R.done } == true } }
                 .map { effortKey(entries, ei, it) }
         }.toSet()
-        return s.copy(workout = next, pending = pending, entryIndex = at, efforts = s.efforts?.filterKeys { it in rated })
+        return s.copy(workout = next, pending = pending, entryIndex = at, efforts = s.efforts?.filterKeys { it in rated },
+            missedAt = if (behind && !followedCur) at else null)
     }
 
     /** One side of a per-side set done, the row following both sides (the phone's syncSideAggregate). */
@@ -348,8 +356,22 @@ object SessionCore {
     }
 
     /**
+     * The pause before the other side of a timed per-side set (rows of their own, L then R), in seconds,
+     * 0 for none; null when set `si` is no such side, or its other side is done or skipped.
+     */
+    fun turnAfter(s: SessionState, ei: Int, si: Int): Double? {
+        val sets = s.workout?.entries?.getOrNull(ei)?.sets ?: return null
+        val half = sets.getOrNull(si)?.half ?: return null
+        val oi = if (half == "L") si + 1 else si - 1
+        val other = sets.getOrNull(oi) ?: return null
+        if (other.half == null || other.half == half || other.done || isSkipped(s, ei, oi)) return null
+        return sets[si].turn ?: 0.0
+    }
+
+    /**
      * Where to go after set `si` of exercise `ei`, and whether a rest comes first:
      *   per-side set with a side to go   the same exercise, no rest
+     *   one side of a timed per-side set  the same exercise, its other side: the switch pause, if any
      *   superset                          the next exercise of the group in turn; rest after a round
      *   a superset's warm-up              up its own ramp, then a partner's, then into the rounds,
      *                                     with a rest after each (#2051, supersetFlow.js)
@@ -361,6 +383,7 @@ object SessionCore {
         val e = w.entries.getOrNull(ei) ?: return s.entryIndex to false
         val count = w.entries.size
         if (e.sets.getOrNull(si)?.sideUp != null) return ei to false
+        turnAfter(s, ei, si)?.let { return ei to (it > 0) }
         val open = { i: Int -> setIndex(s, i) != null }
         val g = e.group
         if (g != null) {
@@ -401,7 +424,7 @@ object SessionCore {
     fun start(s0: SessionState, session: ReadySession, wid: String, at: Double, id: String, bw: Double? = null): Pair<SessionState, Event> {
         val workout = ActiveWorkout(id = wid, name = session.name, unit = s0.unit, cur = 0, restSec = s0.restSec,
             entries = session.entries, start = at, healthType = session.healthType, muscleNames = session.muscleNames)
-        val s = s0.copy(workout = workout, startedHere = wid, startId = id, pending = emptyMap(), skipped = emptyList(), efforts = null, entryIndex = 0)
+        val s = s0.copy(workout = workout, startedHere = wid, startId = id, pending = emptyMap(), skipped = emptyList(), efforts = null, missedAt = null, entryIndex = 0)
         val event = buildJsonObject {
             put("id", id); put("type", "start")
             put("routineIds", JsonArray(session.routineIds.map { JsonPrimitive(it) }))

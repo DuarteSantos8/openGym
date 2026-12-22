@@ -41,7 +41,7 @@ import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.ts'
-import { nextUnfinishedUnit, restSecFor, supersetFlowStep, warmupRestSecFor } from './supersetFlow.js'
+import { nextUnfinishedUnit, restSecFor, sideRestFor, supersetFlowStep, SWITCH_SIDES_SEC, warmupRestSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
@@ -104,23 +104,18 @@ export function upcomingSets (S) {
   const order = [...units.slice(start), ...units.slice(0, start)]
   const out = []
   for (const unit of order) {
-    const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
     try { rest = restSecFor(A.entries, unit, num(S.restSec) || 0) || 0 } catch { rest = num(S.restSec) || 0 }
-    if (unit.length > 1 && unit.some(i => (A.entries[i]?.sets || []).some(s => s && !s.done && isWarmupRow(s)))) {
-      out.push(...supersetWalk(A.entries, unit, cur, rest, S.warmupRestSec))
-      continue
-    }
-    for (let r = 0; r < rounds; r++) {
-      const inRound = unit.filter(i => { const s = A.entries[i]?.sets?.[r]; return s && !s.done })
-      inRound.forEach((i, k) => out.push({ entryIdx: i, setIdx: r, restAfter: k === inRound.length - 1 ? rest : 0, unit: unit[0] }))
-    }
+    if (unit.length > 1) { out.push(...supersetWalk(A.entries, unit, cur, rest, S.warmupRestSec)); continue }
+    const i = unit[0]
+    ;(A.entries[i]?.sets || []).forEach((s, r) => { if (s && !s.done) out.push({ entryIdx: i, setIdx: r, restAfter: rest, unit: i }) })
   }
   return out
 }
 
-// A superset with warm-ups still to do, walked tick by tick the way the workout screen will lead
-// through it (supersetFlowStep): each warm-up with its own rest, the round's rest after a round.
+// A superset walked tick by tick the way the workout screen will lead through it (supersetFlowStep):
+// each warm-up with its own rest, the round's rest after a round, the switch pause between the two
+// sides of a hold. Never paired by row number: finished warm-ups would count as rounds.
 function supersetWalk (entries, unit, cur, rest, warmAll) {
   const sim = entries.map((e, i) => (unit.includes(i) ? { target: e?.target, sets: (e?.sets || []).map(s => ({ ...s })) } : e))
   const openAt = i => sim[i].sets.findIndex(s => !s.done)
@@ -130,7 +125,9 @@ function supersetWalk (entries, unit, cur, rest, warmAll) {
     const i = openAt(at)
     sim[at].sets[i].done = true
     const step = supersetFlowStep(sim, unit, at, i)
-    const restAfter = step.warmup ? warmupRestSecFor(sim[at], i, rest, warmAll) : step.roundDone || step.unitDone ? rest : 0
+    const restAfter = step.warmup ? warmupRestSecFor(sim[at], i, rest, warmAll)
+      : step.side ? sideRestFor(sim[at].target, { timed: true, restAfter: rest, switchSec: SWITCH_SIDES_SEC }) || 0
+      : step.roundDone || step.unitDone ? rest : 0
     out.push({ entryIdx: at, setIdx: i, restAfter, unit: unit[0] })
     at = step.nextIdx
   }

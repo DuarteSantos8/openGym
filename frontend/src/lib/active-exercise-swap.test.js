@@ -151,6 +151,13 @@ describe('safe active exercise swap', () => {
       expect(active.entries[0].note).toBe('shoulder twinged')
       expect('swapPins' in active.entries[0]).toBe(false)
     })
+    it('swapped back, a note typed in between is kept under the pin', () => {
+      const active = pinned()
+      swapActiveExercise(active, 0, replacement())
+      active.entries[0].note = 'left shoulder clicked'
+      swapActiveExercise(active, 0, entry('bench'))
+      expect(active.entries[0]).toMatchObject({ note: 'narrower grip\nleft shoulder clicked', notePin: true })
+    })
     it('is saved with the workout, comes up for its exercise next time and syncs', () => {
       const active = { id: 'w', d: '2026-12-20', start: 1000, ...pinned() }
       swapActiveExercise(active, 0, replacement())

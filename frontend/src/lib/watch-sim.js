@@ -127,9 +127,13 @@ export const SessionCore = {
       if (row.done && (row.at ?? Infinity) + off >= p.at) delete s.pending[k]
       else Object.assign(next.entries[ei].sets[si], { done: true, w: p.w ?? row.w, r: p.r ?? row.r, at: p.at - off, ...ratingOf(p) })
     }))
-    // A snapshot from before the watch's own unacknowledged ticks has a stale `cur`.
-    if (same && Object.keys(s.pending).length === 0 && s0.workout.cur !== next.cur) s.entryIndex = next.cur
+    // A snapshot from before the watch's own unacknowledged ticks has a stale `cur`: that move is made
+    // up for once they are through, unless another page was opened here meanwhile.
+    const waiting = Object.keys(s.pending).length > 0
+    const behind = same && (s0.workout.cur !== next.cur || (s0.missedAt != null && s0.missedAt === s0.entryIndex))
+    if (behind && !waiting) s.entryIndex = next.cur
     s.entryIndex = Math.min(Math.max(0, s.entryIndex), next.entries.length)
+    s.missedAt = behind && waiting ? s.entryIndex : null
     s.workout = next
     return s
   },
@@ -153,7 +157,7 @@ export const SessionCore = {
   start (s0, session, { wid, at, id }) {
     const s = clone(s0)
     s.workout = { id: wid, name: session.name, unit: s.unit, cur: 0, restSec: s.restSec, rest: null, entries: clone(session.entries), start: at }
-    Object.assign(s, { startedHere: wid, startId: id, pending: {}, edits: [], entryIndex: 0 })
+    Object.assign(s, { startedHere: wid, startId: id, pending: {}, edits: [], entryIndex: 0, missedAt: null })
     return [s, { id, type: 'start', routineIds: session.routineIds, wid, at }]
   },
   finish (s0, { at, id, discard = false, idle = false }) {

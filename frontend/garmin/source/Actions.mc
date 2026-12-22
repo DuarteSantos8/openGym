@@ -88,7 +88,9 @@ module Actions {
         var rs = null;
         if (nx[1] && (!atEnd || Core.hasMore(s))) {
             var wk = Core.dictOf(s["w"]);
-            rs = restSec;
+            // (between the two sides of a timed set: the pause to switch)
+            var turn = Core.turnAfter(s, pos, si);
+            rs = turn != null ? turn : restSec;
             if (rs == null || rs <= 0) {
                 rs = wk == null ? null : Core.toF(wk["restSec"]);
             }

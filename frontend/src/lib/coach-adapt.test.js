@@ -417,6 +417,15 @@ describe('a review that sets warm-ups or writes a programme', () => {
   })
 })
 
+describe('more sets after a rest-pause set', () => {
+  it('ask for the reps before its bursts', () => {
+    const S = session()
+    S.active.entries[1].sets = [{ w: 14, r: 16, done: false, type: 'restpause', act: true, clusters: [{ r: 6 }] }]
+    applyAdapt(S, { id: 'p', kind: 'adapt', activeId: 'act-1', changes: [{ id: 'a0', type: 'sets', entry: 1, exId: CURL, sets: 2 }] }, ['a0'])
+    expect(S.active.entries[1].sets[1]).toEqual({ w: 14, r: 10, done: false })
+  })
+})
+
 // #1930: "swap this exercise", asked in the Coach chat with a workout running, changed the plan only.
 describe('a swap in the plan reaches the workout running from it', () => {
   const swap = (after = {}, extra = []) => ({
@@ -437,6 +446,28 @@ describe('a swap in the plan reaches the workout running from it', () => {
     expect(revertLast(S)).toBe(true)
     expect(S.active).toEqual(was)
     expect(S.routines[0].ex[1].id).toBe(CURL)
+  })
+  it('takes none of the old exercise’s load along, in the plan or in the workout', () => {
+    const S = session()
+    Object.assign(S.routines[0].ex[1], { weight: 100, inc: 2.5, tm: 120, tmU: 'kg', dbLoad: 'each', warmup: 'own', warmupRows: [{ w: 60, r: 5 }] })
+    applyChangeSet(S, swap(), ['c1'])
+    const slot = S.routines[0].ex[1]
+    expect(slot.weight || 0).toBe(0)
+    for (const k of ['inc', 'tm', 'tmU', 'dbLoad', 'warmup', 'warmupRows']) expect(slot[k]).toBeUndefined()
+    expect(slot.sets).toBe(3)
+    expect(S.active.entries[1].sets.every(r => !(r.w > 0))).toBe(true)
+    // A weight the Coach did name stands.
+    const T = session()
+    applyChangeSet(T, swap({ weight: 32.5 }), ['c1'])
+    expect(T.routines[0].ex[1].weight).toBe(32.5)
+    expect(T.active.entries[1].sets.filter(r => !isWarmupRow(r)).every(r => r.w === 32.5)).toBe(true)
+  })
+  it('opens the new exercise where its own history left it', () => {
+    const S = session()
+    S.workouts = [...(S.workouts || []), { id: 'old', d: '2026-10-20', start: 1, end: 2, entries: [{ id: ROW, target: { mode: 'reps', sets: 3, reps: 10, weight: 55 }, sets: [{ w: 55, r: 10, done: true }, { w: 55, r: 10, done: true }, { w: 55, r: 10, done: true }] }] }]
+    S.routines[0].ex[1].weight = 14
+    applyChangeSet(S, swap(), ['c1'])
+    expect(S.routines[0].ex[1].weight).toBe(55)
   })
   it('leaves one under way, another routine’s entry and a past workout as they are', () => {
     for (const change of [S => { S.active.entries[1].sets[0].done = true }, S => { S.active.entries[1].rid = 'legs' }, S => { S.active.backfill = true }, S => { S.active.editingWorkoutId = 'w1' }, S => { S.active = null }]) {

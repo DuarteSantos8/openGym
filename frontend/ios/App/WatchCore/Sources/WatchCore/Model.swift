@@ -177,6 +177,10 @@ struct SetRow: Codable, Equatable {
     var sid: String? = nil
     /// The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839).
     var rest: Double? = nil
+    /// One side of a timed per-side set ("L", "R"), its other side in the row next to it, and the
+    /// seconds to switch to that one (0: none). Older phones never send them.
+    var half: String? = nil
+    var turn: Double? = nil
     /// How hard it was, once it is done and rated (1.4.8, #1603): the phone's own fields, so one of the
     /// two. Older phones never send them.
     var rpe: Double? = nil

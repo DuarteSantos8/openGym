@@ -39,10 +39,14 @@ function AskGym({ onward, close }) {
 /**
  * Asks for the gym when a start should, then runs `onward`. False when there is nothing to ask
  * (the switch is off, fewer than two gyms, or a workout is running already): the caller goes on.
+ * `closeUnder` closes the sheet the start was tapped in, so the question takes its place and its
+ * history entry (Modals.jsx). Two sheets closing at once on the way to the workout left one behind,
+ * and the first back there did nothing. `onward` then has no sheet left to close.
  */
-export function askGymFirst(onward) {
+export function askGymFirst(onward, closeUnder = null) {
   const S = useStore.getState().S
   if (S.active || !asksGym(S)) return false
+  closeUnder?.()
   useUI.getState().openSheet(close => <AskGym onward={onward} close={close} />)
   return true
 }

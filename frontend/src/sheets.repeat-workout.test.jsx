@@ -52,6 +52,8 @@ describe('WorkoutDetail — repeat today', () => {
     const host = (workoutDetailSheet(saved), renderTop())
     act(() => { button(host, 'Repeat today').click() })
     expect(useStore.getState().S.active).toBeNull()
+    // In the sheet's place, not on top of it: two closing at once left a history entry behind.
+    expect(useUI.getState().sheets).toHaveLength(1)
     const ask = renderTop()
     act(() => { button(ask, 'Big gym').click() })
     expect(useStore.getState().S.activeEquipId).toBe('g2')

@@ -79,3 +79,22 @@ describe('what the phone says and shows on the way', () => {
     expect(nextSetAfter(s.active, 0)).toEqual({ idx: 1, i: 0 })
   })
 })
+
+// The two rows of a timed per-side set are one set of the round: the partner waits for both.
+describe('a timed per-side set in a superset', () => {
+  const hold = side => ({ sec: 30, w: 0, side, done: false })
+  const pair = () => [entry('1001', [hold('L'), hold('R'), hold('L'), hold('R')], { mode: 'time', side: true, sgGap: 15 }), entry('0043', [work(), work()], { sgGap: 15 })]
+  it('holds both sides, then goes on', () => {
+    expect(walk(pair(), [0, 1], 0)).toEqual([[0, 0], [0, 1], [1, 0], [0, 2], [0, 3], [1, 1]])
+    const entries = pair()
+    entries[0].sets[1].done = true   // the right side first
+    expect(supersetFlowStep(entries, [0, 1], 0, 1)).toMatchObject({ side: true, nextIdx: 0, roundDone: false })
+  })
+  it('takes no between-members rest after the first side, and says the other side is next', () => {
+    const entries = pair()
+    entries[0].sets[0].done = true
+    expect(supersetGapRest(entries, [0, 1], 0, 0)).toBe(0)
+    entries[0].sets[1].done = true
+    expect(supersetGapRest(entries, [0, 1], 0, 1)).toBe(15)
+  })
+})

@@ -2407,10 +2407,11 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       </Row>
       {h.on && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron" onClick={turnOn} />}
-      {/* Samsung Health takes a workout only without its sets (#1370, lib/health-sync.js setSegments). */}
-      {h.on && !ios && <Row icon="list" iconTint="var(--grey)" title={t('Send sets as segments')}
+      {/* Samsung Health takes a workout only without its sets (#1370, lib/health-sync.js setSegments).
+          There while writing is off too, greyed out: the settings search leads to it. */}
+      {!ios && <Row icon="list" iconTint="var(--grey)" title={t('Send sets as segments')}
         subtitle={t('Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.')}>
-        <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy} onChange={toggleSegments} />
+        <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy || !h.on} onChange={toggleSegments} />
       </Row>}
       <Row icon="heart" iconTint="var(--red)" title={t('Heart rate from your watch')}
         subtitle={t('After a workout, each set gets the heart rate your watch saved. Garmin, Fitbit, Galaxy Watch and friends welcome.')}>

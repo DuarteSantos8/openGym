@@ -32,7 +32,7 @@
 // The phone apps only. Without a paired watch with the app on it, nothing is sent and nothing
 // arrives: the phone behaves exactly as before.
 import { stripBidi } from './bidi.js'
-import { ownSetRest, restSecFor, warmupRestSecFor } from './supersetFlow.js'
+import { ownSetRest, restSecFor, sideRestFor, SWITCH_SIDES_SEC, warmupRestSecFor } from './supersetFlow.js'
 import { pyramidRestFor } from './pyramid.js'
 import { groupRoutines, folderOf, isArchive } from './routine-folders.js'
 import { setBandsOf, bandText } from './bands.js'
@@ -43,8 +43,8 @@ import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
-import { modeOf, setLabel, lastEntryFor, supersetUnits, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf } from './history.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { modeOf, setLabel, lastEntryFor, supersetUnits, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf, setSpanAt } from './history.ts'
+import { firstPartReps, isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { joinSessionNoProg } from './session-noprog.js'
 import { bestSetFor, bestTickedLoad } from './exercise-history.js'
 import { weightIncrement } from './progression.ts'
@@ -348,7 +348,7 @@ const sideRow = (v: { w?: unknown; r?: unknown; done?: unknown; rpe?: unknown; r
 
 // One set as the watch shows it. A per-side set (a unilateral exercise) carries its two sides,
 // each ticked on its own; `done` is both.
-function watchSet (s: LiveSetRow, rest: number | null = null): WatchSet {
+function watchSet (s: LiveSetRow, rest: number | null = null, turn: SideTurn | null = null): WatchSet {
   return {
     w: num(s.w), r: num(s.r), sec: num(s.sec), done: !!s.done, warmup: !!isWarmupRow(s),
     // the row's own id (#1162): what the watch names it by in its events
@@ -363,6 +363,7 @@ function watchSet (s: LiveSetRow, rest: number | null = null): WatchSet {
     // The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, the
     // set's own from its menu): the watches rested the work rest after every set (#1839).
     ...(rest != null ? { rest } : {}),
+    ...(turn || {}),
     ...(s.done ? ratingOf(s) : {}),
   }
 }
@@ -379,9 +380,26 @@ function setRests (e: LiveEntry, S: WatchProfile | null | undefined, group: Live
     try {
       // @ts-expect-error restSecFor's JS default (setRest = null) infers the option as null only
       const work = restSecFor(group, group.map((_, k) => k), S.restSec, { idx: at, sec: pyramidRestFor(e.target, rows, i) })
-      const r = ownSetRest(row) ?? warmupRestSecFor(e, i, work, S.warmupRestSec)
+      // A timed per-side set's own rest is on its first row, and is due after its second.
+      const r = ownSetRest(rows[setSpanAt(rows, i)[0]]) ?? warmupRestSecFor(e, i, work, S.warmupRestSec)
       return Number.isFinite(r) && r !== base ? r : null
     } catch { return null }
+  })
+}
+
+// A timed per-side set goes to the watches as two rows, L then R: `half` says which one a row is, so
+// that a watch does both before the superset's partner, as the phone does, and `turn` the seconds
+// to switch sides in between (0: none). Fields of their own, never the row's `rest`: a watch app
+// from before 1.4.8 ignores them, and would take a 10 s `rest` for the round's.
+type SideTurn = Pick<WatchSet, 'half' | 'turn'>
+function sideTurns (e: LiveEntry, S: WatchProfile | null | undefined, rests: (number | null)[]): (SideTurn | null)[] {
+  const rows = Array.isArray(e.sets) ? e.sets : []
+  if (modeOf({ ...(e.target || {}), id: e.id }) !== 'time') return rows.map(() => null)
+  const base = num(e.target?.restSec) ?? (num(S?.restSec) || 0)
+  return rows.map((row, i) => {
+    if (isWarmupRow(row) || setSpanAt(rows, i)[1] !== 2) return null
+    const turn = sideRestFor(e.target, { timed: true, restAfter: rests[i] ?? base, switchSec: SWITCH_SIDES_SEC }) || 0
+    return { half: row.side === 'L' ? 'L' : 'R', turn }
   })
 }
 
@@ -408,6 +426,8 @@ function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile 
   const stBest = S ? bestFor(S, e.id, mode) : null
   const best = stBest && own && stBest.w != null ? { ...stBest, w: shownWeight(S, e.id, stBest.w) } : stBest
   const V = own ? exView(S, e.id) : S
+  const rests = setRests(e, S, group, Math.max(0, group.indexOf(stored)))
+  const turns = sideTurns(e, S, rests)
   return {
     // A string always: the watch reads the whole snapshot or nothing (WatchCore Model.swift), and
     // one id that came in as a number (an import) would leave it with nothing at all.
@@ -420,7 +440,7 @@ function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile 
     ...(mode === 'distance' ? { track: 'distance' } : {}),
     restSec: num(target.restSec),
     last,
-    sets: (rests => (e.sets || []).map((s: LiveSetRow, i: number) => watchSet(s, rests[i])))(setRests(e, S, group, Math.max(0, group.indexOf(stored)))),
+    sets: (e.sets || []).map((s: LiveSetRow, i: number) => watchSet(s, rests[i], turns[i])),
     ...(isBw(cfg) ? { bodyweight: true } : {}),
     ...(isPerSide(cfg) ? { perSide: true } : {}),
     // a superset: the exercises next to each other with the same group, done in turns
@@ -1646,15 +1666,15 @@ export function ensureWatchSet (s: WatchProfile | null | undefined, where: SetWh
 }
 
 // One more row after `l`, as the workout screen's "add set" makes one: the same plan, not done,
-// nothing of what was logged on `l` (its time, heart rate, effort, note).
+// nothing of what was logged on `l` (its time, heart rate, effort, note, a rest-pause set's bursts).
 function rowLike (l: LiveSetRow | null | undefined): LiveSetRow {
   if (!l) return { w: null, r: null, done: false }
   if (l.min != null) return { min: l.min, ...(l.speed != null ? { speed: l.speed } : {}), done: false }
   if (isSideSet(l)) {
-    const side = (v: SideHalf | null | undefined) => ({ w: v?.w ?? null, r: v?.r ?? null, done: false })
-    return { w: l.w ?? null, r: l.r ?? null, done: false, sides: { L: side(l.sides!.L), R: side(l.sides!.R) } }
+    const side = (v: SideHalf | null | undefined) => ({ w: v?.w ?? null, r: v?.r == null ? null : firstPartReps(v), done: false })
+    return { w: l.w ?? null, r: l.r == null ? null : firstPartReps(l), done: false, sides: { L: side(l.sides!.L), R: side(l.sides!.R) } }
   }
-  return { w: l.w ?? null, r: l.r ?? null, ...(l.sec != null ? { sec: l.sec } : {}), done: false }
+  return { w: l.w ?? null, r: l.r == null ? null : firstPartReps(l), ...(l.sec != null ? { sec: l.sec } : {}), done: false }
 }
 
 /** The row for set `setIdx` of `exId` in saved workout `w`, made with its entry when missing. */

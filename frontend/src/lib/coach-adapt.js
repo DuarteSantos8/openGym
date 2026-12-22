@@ -14,7 +14,7 @@
 // the time the answer is read the session may have moved on (a set ticked, an exercise added on
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
-import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
+import { firstPartReps, isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
 import { supersetUnits, modeOf, barFloor, liveReramp, defaultConfig, setsFromRows, isBw } from './history.ts'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
@@ -29,9 +29,10 @@ export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'mo
 
 const openWorkIdx = entry => (entry?.sets || []).map((s, i) => (!isWarmupRow(s) && !hasCompletedWork(s) ? i : -1)).filter(i => i >= 0)
 const hasLogged = entry => (entry?.sets || []).some(s => hasCompletedWork(s))
+// One more set like `row`, a plain one: without its bursts, so without their reps either.
 const strip = row => {
-  const { done, rir, rpe, effort, at, drops, clusters, video, weightOrigin, ...rest } = row || {}
-  return { ...rest, done: false }
+  const { done, rir, rpe, effort, at, drops, clusters, type, act, cluster, video, weightOrigin, ...rest } = row || {}
+  return { ...rest, ...(rest.r != null ? { r: firstPartReps(row) } : {}), done: false }
 }
 
 /** Whether a proposal was made for the session running now. */
@@ -77,6 +78,16 @@ function newEntry(s, id, cfg, slot) {
     ...(slot?.rid ? { rid: slot.rid, addedInSession: true } : {}),
     ...(routine && builtOutOfProgression(slot, routine) ? { noProg: true } : {}),
   })
+}
+
+/** A routine slot without what was set up for its exercise alone: loads, their step, how it is loaded and warmed up. */
+export function withoutMovementSetup(slot) {
+  const {
+    weight: _w, inc: _inc, dbLoad: _dbLoad, bands: _bands, warmup: _wu, warmupRows: _wuRows,
+    tm: _tm, tmU: _tmU, tmInc: _tmInc, wk: _wk, ph: _ph, pyramidWeight: _pyrW, rowWeights: _rowW, backoffStep: _step,
+    ...rest
+  } = slot || {}
+  return rest
 }
 
 function swapConfig(s, entry, c, open) {

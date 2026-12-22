@@ -39,7 +39,7 @@ const strOf = v => (typeof v === 'string' ? v : v == null ? '' : String(v))
 export const emptyState = () => ({
   w: null, rd: null, set: {}, u: 'kg', rs: 90, stk: null, sy: false,
   sh: null, fh: [], p: {}, pos: 0, sk: [], rest: null, ob: [], obn: 0, rec: null,
-  ra: 0, rh: null, ck: [],
+  ra: 0, rh: null, ck: [], mv: null,
 })
 const placeKey = (e, pos, si) => 'e' + toI(e.i, pos) + ':' + strOf(e.id) + '#' + si
 /** Core.pkey: a pending tick by the set's id, else by its place (entry, exercise, set). */
@@ -339,7 +339,14 @@ export class GarminWatch {
 
     let pos = 0
     const curIdx = toI(nx.cur, 0)
-    const moved = sameOne && !held && toI(cur.cur, curIdx) !== curIdx && this.waiting() === 0
+    // (Core.followsCur) a move that came with sets still on their way is made up for once they are through
+    if (!sameOne) s.mv = null
+    let moved = false
+    if (sameOne && !held) {
+      const behind = toI(cur.cur, curIdx) !== curIdx || (s.mv != null && same(s.mv, onId))
+      moved = behind && this.waiting() === 0
+      s.mv = behind && !moved ? onId : null
+    }
     let at2 = null
     if (!sameOne || moved) {
       const k2 = es.findIndex((e, k) => dictOf(e) && toI(e.i, k) === curIdx)

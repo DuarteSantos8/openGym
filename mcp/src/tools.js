@@ -18,7 +18,7 @@ import { gymNoteText } from '../../frontend/src/lib/journal.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { dayPick } from '../../frontend/src/lib/day-pick.ts'
 import { dayEditedIds, routineOnDay } from '../../frontend/src/lib/day-edit.ts'
-import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
+import { exOr, isAssisted, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
   bestSetOf, best1RM, e1rmSeries, estimate1RMRange, formulaOf, FORMULAS, DEFAULT_FORMULA, REP_CAP
@@ -195,6 +195,8 @@ const shownFolders = S => {
 
 // A slot's warm-ups (#1631) in the shape create_routine and update_routine take them: 'own' rows
 // are percents of the work weight, `about` that percent of the planned weight in the profile's unit.
+// On an assistance machine the weight is help, and a warm-up opens with more of it (warmup-ramp.js):
+// 50% asks for half as much again, and there is no bar.
 // 'count' is the older ramp-set number, 'setting' a slot that follows Settings → Warm-ups.
 function warmupsOf(S, cfg, mode) {
   if (mode !== 'reps') return undefined
@@ -203,9 +205,11 @@ function warmupsOf(S, cfg, mode) {
     const rows = ownRowsOf(cfg)
     if (!rows.length) return { mode: 'none' }
     const work = Number(cfg.weight) || 0
+    const assisted = isAssisted(cfg)
+    const about = wp => Math.round(work * (assisted ? 200 - Math.min(100, wp) : wp) / 50) / 2
     return {
       mode: 'own',
-      sets: rows.map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) })),
+      sets: rows.filter(r => !(assisted && r.wb)).map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: about(r.wp) } : {}) })),
       summary: ownRowsLine(rows),
     }
   }

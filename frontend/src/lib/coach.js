@@ -17,7 +17,7 @@ import { EXIDX, canonicalExId } from './exercises.ts'
 import { modeOf, isBw, isPerSide, cleanupSg } from './history.ts'
 import { uid, todayISO, DAYN, exerciseNameText } from './format.ts'
 import { mergePlan } from './plan-share.js'
-import { deleteRoutine } from './routines.ts'
+import { deleteRoutine, replaceSlotExercise } from './routines.ts'
 import { POLICIES, POLICY_NAME, POLICY_DESC } from './progression.ts'
 import { newProgramme, programmeById, saveProgramme, normalizeProgramme } from './programmes.js'
 import { ownRowsOf, cleanOwnRow, ownRowsLine } from './warmup-ramp.js'
@@ -27,7 +27,7 @@ import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.ts'
 import { dayPickList } from './day-pick.ts'
-import { swapInActive, unswapInActive } from './coach-adapt.js'
+import { swapInActive, unswapInActive, withoutMovementSetup } from './coach-adapt.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
@@ -541,12 +541,13 @@ const CHANGE_APPLY = {
     // Keep the old prescription unless the Coach deliberately changed it: a swap is about the
     // movement, and silently resetting sets and reps would be a second change nobody approved.
     //
-    // The two v1.2.4 flags are the exception, and they have to be: they describe the *movement*,
-    // not the prescription. Carrying `side: true` from a lunge onto a leg press would make the
-    // app halve a rep count that was never per-side, so an explicit flag is dropped and the new
-    // exercise goes back to whatever the catalogue says about it.
-    const { bodyweight, side, ...keep } = old
-    r.ex[i] = { ...keep, id: canonicalExId(a.id), ...(a.sets ? { sets: a.sets } : {}), ...(a.reps ? { reps: a.reps } : {}), ...(a.weight > 0 ? { weight: a.weight } : {}) }
+    // What describes the *movement* is the exception, and it has to be: `side: true` from a lunge
+    // would have the app halve a leg press's reps, and a bench press's 100 kg would open a fly, in
+    // the plan and in the workout running now. The new exercise goes by the catalogue, and opens
+    // where its own history left it, or empty.
+    const id = canonicalExId(a.id)
+    const next = id === old.id ? old : replaceSlotExercise(withoutMovementSetup(old), id, s, r.id)
+    r.ex[i] = { ...next, id, ...(a.sets ? { sets: a.sets } : {}), ...(a.reps ? { reps: a.reps } : {}), ...(a.weight > 0 ? { weight: a.weight } : {}) }
   },
   sets: (s, c) => { need(findExIn(s, c)).sets = c.after },
   reps: (s, c) => { need(findExIn(s, c)).reps = c.after },

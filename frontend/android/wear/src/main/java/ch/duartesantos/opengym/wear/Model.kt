@@ -160,6 +160,12 @@ data class SetRow(
     val sid: String? = null,
     /** The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839). */
     val rest: Double? = null,
+    /**
+     * One side of a timed per-side set ("L", "R"), its other side in the row next to it, and the
+     * seconds to switch to that one (0: none). Older phones never send them.
+     */
+    val half: String? = null,
+    val turn: Double? = null,
     /** How hard it was, once it is done and rated (1.4.8, #1603): one of the two. Older phones never send them. */
     val rpe: Double? = null,
     val rir: Double? = null,
