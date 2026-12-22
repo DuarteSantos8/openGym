@@ -2325,6 +2325,7 @@ export default {
   "Open exercise settings": "Buka pengaturan latihan",
   "Order and supersets": "Urutan dan superset",
   "Sets, reps, rest, progression": "Set, repetisi, istirahat, progresi",
+  "No set is ticked yet, so it goes without a trace.": "Belum ada set yang dicentang, jadi hilang tanpa jejak.",
   "This workout": "Latihan ini",
   "Turn on push notifications first.": "Aktifkan notifikasi push terlebih dahulu.",
   "Remove {0}": "Hapus {0}",

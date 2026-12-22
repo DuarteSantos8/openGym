@@ -2319,6 +2319,7 @@ export default {
   "Open exercise settings": "Avaa liikeasetukset",
   "Order and supersets": "Järjestys ja supersarjat",
   "Sets, reps, rest, progression": "Sarjat, toistot, tauko, progressio",
+  "No set is ticked yet, so it goes without a trace.": "Yhtään sarjaa ei ole vielä kuitattu, joten jälkiä ei jää.",
   "This workout": "Tämä treeni",
   "Turn on push notifications first.": "Ota push-ilmoitukset ensin käyttöön.",
   "Remove {0}": "Poista {0}",

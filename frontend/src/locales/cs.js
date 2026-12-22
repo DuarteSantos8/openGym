@@ -2268,6 +2268,7 @@ export default {
   'Open exercise settings': 'Otevřít nastavení cviku',
   'Order and supersets': 'Pořadí a supersérie',
   'Sets, reps, rest, progression': 'Série, opakování, pauza, progrese',
+  "No set is ticked yet, so it goes without a trace.": "Zatím není odškrtnutá žádná série, takže zmizí beze stopy.",
   'This workout': 'Tento trénink',
   'Turn on push notifications first.': 'Nejdřív zapni push oznámení.',
   'Remove {0}': 'Odebrat: {0}',

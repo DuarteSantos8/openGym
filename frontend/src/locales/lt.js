@@ -2269,6 +2269,7 @@ export default {
   "Open exercise settings": "Atidaryti pratimo nustatymus",
   "Order and supersets": "Eilės ir superserijos",
   "Sets, reps, rest, progression": "Serijos, pakartojimai, poilsis, progresija",
+  "No set is ticked yet, so it goes without a trace.": "Dar nepažymėta nė viena serija, tad pėdsakų neliks.",
   "This workout": "Ši treniruotė",
   "Turn on push notifications first.": "Pirmiausia įjunkite tiesioginius pranešimus.",
   "Remove {0}": "Pašalinti {0}",

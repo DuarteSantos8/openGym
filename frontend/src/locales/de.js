@@ -2318,6 +2318,7 @@ export default {
   'Open exercise settings': 'Übungs-Einstellungen öffnen',
   'Order and supersets': 'Reihenfolge und Supersätze',
   'Sets, reps, rest, progression': 'Sätze, Wdh., Pause, Progression',
+  "No set is ticked yet, so it goes without a trace.": "Noch kein Satz ist abgehakt, also verschwindet es spurlos.",
   'This workout': 'Dieses Training',
   'Turn on push notifications first.': 'Schalte zuerst die Push-Benachrichtigungen ein.',
   'Remove {0}': '{0} entfernen',

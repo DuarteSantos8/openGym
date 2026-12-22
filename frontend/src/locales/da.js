@@ -2326,6 +2326,7 @@ export default {
   "Open exercise settings": "Åbn øvelsesindstillinger",
   "Order and supersets": "Rækkefølge og supersæt",
   "Sets, reps, rest, progression": "Sæt, gentagelser, pause, progression",
+  "No set is ticked yet, so it goes without a trace.": "Intet sæt er krydset af endnu, så den forsvinder uden spor.",
   "This workout": "Denne træning",
   "Turn on push notifications first.": "Slå push-notifikationer til først.",
   "Remove {0}": "Fjern {0}",

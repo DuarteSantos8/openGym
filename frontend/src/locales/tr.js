@@ -2298,6 +2298,7 @@ export default {
   'Open exercise settings': 'Egzersiz ayarlarını aç',
   'Order and supersets': 'Sıra ve süper setler',
   'Sets, reps, rest, progression': 'Setler, tekrarlar, dinlenme, ilerleme',
+  "No set is ticked yet, so it goes without a trace.": "Henüz işaretli set yok, yani iz bırakmadan gider.",
   'This workout': 'Bu antrenman',
   'Turn on push notifications first.': 'Önce anlık bildirimleri aç.',
   'Remove {0}': '{0} çıkar',

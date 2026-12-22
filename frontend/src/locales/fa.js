@@ -2296,6 +2296,7 @@ export default {
   "Open exercise settings": "تنظیمات تمرین را باز کنید",
   "Order and supersets": "ترتیب و سوپرست‌ها",
   "Sets, reps, rest, progression": "ست‌ها، تکرارها، استراحت، پیشرفت",
+  "No set is ticked yet, so it goes without a trace.": "هنوز هیچ ستی تیک نخورده، پس ردی از آن نمی‌ماند.",
   "This workout": "این تمرین",
   "Turn on push notifications first.": "ابتدا اعلان‌های فشاری را روشن کنید.",
   "Remove {0}": "حذف {0}",

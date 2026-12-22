@@ -2309,6 +2309,7 @@ export default {
   'Open exercise settings': 'เปิดการตั้งค่าท่าออกกำลังกาย',
   'Order and supersets': 'ลำดับและซูเปอร์เซ็ต',
   'Sets, reps, rest, progression': 'เซ็ต ครั้ง เวลาพัก การเพิ่มน้ำหนัก',
+  "No set is ticked yet, so it goes without a trace.": "ยังไม่มีเซ็ตไหนถูกติ๊ก จึงหายไปแบบไร้ร่องรอย",
   'This workout': 'การออกกำลังกายครั้งนี้',
   'Turn on push notifications first.': 'เปิดการแจ้งเตือนแบบพุชก่อน',
   'Remove {0}': 'เอา {0} ออก',

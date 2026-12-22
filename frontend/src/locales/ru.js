@@ -2302,6 +2302,7 @@ export default {
   'Open exercise settings': 'Открыть настройки упражнения',
   'Order and supersets': 'Порядок и суперсеты',
   'Sets, reps, rest, progression': 'Подходы, повторы, отдых, прогрессия',
+  "No set is ticked yet, so it goes without a trace.": "Ни один подход ещё не отмечен, так что исчезнет без следа.",
   'This workout': 'Эта тренировка',
   'Turn on push notifications first.': 'Сначала включите push-уведомления.',
   'Remove {0}': 'Убрать {0}',

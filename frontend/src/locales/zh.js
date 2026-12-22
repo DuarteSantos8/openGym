@@ -2298,6 +2298,7 @@ export default {
   'Open exercise settings': '打开动作设置',
   'Order and supersets': '顺序与超级组',
   'Sets, reps, rest, progression': '组数、次数、休息、渐进',
+  "No set is ticked yet, so it goes without a trace.": "还没有勾选任何一组，所以不会留下痕迹。",
   'This workout': '本次训练',
   'Turn on push notifications first.': '请先打开推送通知。',
   'Remove {0}': '移除 {0}',

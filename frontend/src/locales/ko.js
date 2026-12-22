@@ -2298,6 +2298,7 @@ export default {
   'Open exercise settings': '운동 설정 열기',
   'Order and supersets': '순서와 슈퍼세트',
   'Sets, reps, rest, progression': '세트, 반복, 휴식, 진행',
+  "No set is ticked yet, so it goes without a trace.": "아직 체크한 세트가 없으니 흔적 없이 사라져요.",
   'This workout': '이번 운동',
   'Turn on push notifications first.': '먼저 푸시 알림을 켜세요.',
   'Remove {0}': '{0} 빼기',

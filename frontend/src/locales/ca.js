@@ -1809,6 +1809,7 @@ export default {
   'Add to this set': 'Afegeix a aquesta sèrie',
   'Copy this exercise’s warm-up sets, and the rest and note from its Exercise settings, into the routine. A note added for today stays with this workout. Your workout history is kept.': 'Copia a la rutina les sèries d\'escalfament d\'aquest exercici, juntament amb el descans i la nota de la configuració de l\'exercici. Les notes afegides avui es mantenen en aquest entrenament. Es conserva l\'historial d\'entrenaments.',
   'Discard workout': 'Descarta l\'entrenament',
+  "No set is ticked yet, so it goes without a trace.": "Encara no hi ha cap sèrie marcada, així que no en quedarà rastre.",
   'Exercise settings': 'Configuració de l\'exercici',
   'How to do it': 'Com fer-ho',
   'Look it up': 'Consulta-ho',

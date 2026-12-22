@@ -2301,6 +2301,7 @@ export default {
   'Open exercise settings': 'Gyakorlat beállításainak megnyitása',
   'Order and supersets': 'Sorrend és szupersorozatok',
   'Sets, reps, rest, progression': 'Sorozatok, ismétlések, pihenő, progresszió',
+  "No set is ticked yet, so it goes without a trace.": "Még egy sorozat sincs kipipálva, így nyom nélkül eltűnik.",
   'This workout': 'Ez az edzés',
   'Turn on push notifications first.': 'Előbb kapcsold be a push-értesítéseket.',
   'Remove {0}': '{0} eltávolítása',

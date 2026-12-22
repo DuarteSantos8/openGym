@@ -2340,6 +2340,7 @@ export default {
   'Open exercise settings': 'ব্যায়াম সেটিংস খুলুন',
   'Order and supersets': 'ক্রম ও সুপারসেট',
   'Sets, reps, rest, progression': 'সেট, রেপ, বিশ্রাম, প্রগ্রেশন',
+  "No set is ticked yet, so it goes without a trace.": "এখনও কোনো সেটে টিক পড়েনি, তাই কোনো চিহ্ন থাকবে না।",
   'This workout': 'এই ওয়ার্কআউট',
   'Turn on push notifications first.': 'আগে পুশ নোটিফিকেশন চালু করুন।',
   'Remove {0}': '{0} সরান',

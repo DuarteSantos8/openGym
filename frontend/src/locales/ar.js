@@ -2353,6 +2353,7 @@ export default {
   'Open exercise settings': 'افتح إعدادات التمرين',
   'Order and supersets': 'الترتيب والمجموعات المتتالية',
   'Sets, reps, rest, progression': 'المجموعات، التكرارات، الراحة، التقدم',
+  "No set is ticked yet, so it goes without a trace.": "لم تُعلَّم أي مجموعة بعد، فلن يبقى للتمرين أثر.",
   'This workout': 'هذا التمرين',
   'Turn on push notifications first.': 'فعّل الإشعارات الفورية أولًا.',
   'Remove {0}': 'إزالة {0}',

@@ -1974,6 +1974,7 @@ export default {
   "Add to this set": "このセットに追加",
   "Copy this exercise’s warm-up sets, and the rest and note from its Exercise settings, into the routine. A note added for today stays with this workout. Your workout history is kept.": "この種目のウォームアップセットと、種目設定の休憩・メモをルーティンにコピーします。今日のために追加したメモは、このトレーニングに残ります。トレーニング履歴は保持されます。",
   "Discard workout": "トレーニングを破棄",
+  "No set is ticked yet, so it goes without a trace.": "まだチェックしたセットがないので、跡形もなく消えます。",
   "Exercise settings": "種目設定",
   "How to do it": "やり方",
   "Look it up": "調べる",

@@ -2319,6 +2319,7 @@ export default {
   "Open exercise settings": "פתיחת הגדרות התרגיל",
   "Order and supersets": "סדר וסופרסטים",
   "Sets, reps, rest, progression": "סטים, חזרות, מנוחה, התקדמות",
+  "No set is ticked yet, so it goes without a trace.": "עוד לא סומן אף סט, אז לא יישאר זכר.",
   "This workout": "האימון הזה",
   "Turn on push notifications first.": "קודם יש להפעיל התראות Push.",
   "Remove {0}": "הסרת {0}",

@@ -2058,9 +2058,10 @@ function ActiveWorkout() {
     // The confirm names what it changes: this workout, never the routine behind it.
     else exConfigSheet(ex, null, commit, null, routine, seed, null, t('Add to this workout'), { freestyle: freestyle ? 'add' : false })
   })
-  // Ending the session without saving it, from the Finish sheet only. It used to end the header ⋯
-  // as a red trash too, right where the exercise ⋯ keeps Remove exercise, and after a hard session
-  // the two got mixed up (#751).
+  // Ending the session without saving it, from the Finish sheet. It used to end the header ⋯ as a
+  // red trash too, right where the exercise ⋯ keeps Remove exercise, and after a hard session the
+  // two got mixed up (#751). So the ⋯ has it only while nothing is ticked (#2070): started the
+  // wrong day, nothing to lose yet. The first set takes it away again.
   // Named for the watch first: gone from its snapshot it would look finished, and be saved to Apple Health (#776).
   // The watch's own Discard (confirmed there) runs this too.
   const discardNow = () => { markDiscarded(useStore.getState().S.active?.id); update(s => { s.active = null }); stopRest(); stopWork(); nav('/home') }
@@ -2069,6 +2070,19 @@ function ActiveWorkout() {
     onConfirm: discardNow,
   })
   // Which gym this session is at (#808): small in the header, one tap to switch, only with two gyms
+  // Asked and answered are two moments: a set ticked in between (on a watch, or this very session
+  // gone) leaves the workout alone.
+  const nothingTicked = active => !!active && !active.editingWorkoutId && setsDoneActive(active) === 0
+  const discardEmpty = () => {
+    const id = useStore.getState().S.active?.id
+    confirmSheet({
+      title: t('Discard workout?'), message: t('No set is ticked yet, so it goes without a trace.'), confirmText: t('Discard'), danger: true,
+      onConfirm: () => {
+        const active = useStore.getState().S.active
+        if (active && active.id === id && nothingTicked(active)) discardNow()
+      },
+    })
+  }
   // or more. A saved workout being edited shows where it was done and does not switch. Switching
   // mid-session asks first, then moves the sets not done yet onto that gym's plates and dumbbells.
   const gyms = gymsOf(S)
@@ -2095,8 +2109,8 @@ function ActiveWorkout() {
   // The header ⋯, in groups: the settings you change at the gym first (their own sheet, the same
   // values as Settings), then what you do to this workout most: add an exercise, write the
   // session note, switch the layout. Adding a whole routine, renaming and keeping the session out
-  // of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws the
-  // session away: that is the Finish sheet's (#751).
+  // of progression are once-in-a-while and fold under More (v1.4.4). Discard is
+  // here only while nothing is ticked (#2070); from the first set on it is the Finish sheet's (#751).
   // Layout here stays this session's own (s.active.workoutView); the settings sheet's Layout is
   // the saved one.
   // Pause (#976, lib/workout-pause.js): the workout clock stops, and so do the rest, a hold and its
@@ -2136,6 +2150,7 @@ function ActiveWorkout() {
         noProgSwitchable && { icon: 'chartLineSlash', label: t('Don’t count for progression'), sub: t('Every exercise in this workout'), on: sessionNoProg(A), onClick: toggleSessionNoProg },
       ] }] },
     ],
+      { items: [nothingTicked(A) && { icon: 'trash', danger: true, label: t('Discard workout'), onClick: discardEmpty }] },
   })
   // An exercise's own rest, from its ⋯ menu: the default, no timer, or a time of its own, as on
   // its settings sheet. Like everything edited on the exercise from inside the session it is this
@@ -2919,7 +2934,7 @@ function ActiveWorkout() {
     {/* ⌄ leaves the screen and keeps the session running (the tab bar's Resume brings it back);
         in the editor of a saved workout it is the ✕ that closes the editor. Finish is a labelled pill
         rather than a check that looked like a set tick: it opens the Finish sheet (Finish and save,
-        Discard, the only way to discard, #751), the editor's Save saves at once. */}
+        Discard, the way to discard once a set is ticked, #751), the editor's Save saves at once. */}
     <div className="hdr whdr-bar">
       {editing
         ? <button className="iconbtn" aria-label={t('Close editor')} title={t('Close editor')} onClick={() => exitWorkoutEdit()}><Icon name="xmark" /></button>

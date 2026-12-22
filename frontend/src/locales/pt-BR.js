@@ -1020,6 +1020,8 @@ export const PT_BR_OVERRIDES = {
   'Open exercise settings': 'Abrir configurações do exercício',
   'Order and supersets': 'Ordem e supersets',
   'Sets, reps, rest, progression': 'Séries, reps, descanso, progressão',
+  "No set is ticked yet, so it goes without a trace.": "Nenhuma série foi marcada ainda, então some sem deixar rastro.",
+  "{0}: {1} → {2} rest": "{0}: descanso {1} → {2}",
   'This workout': 'Este treino',
   'Default ({0})': 'Padrão ({0})',
   'Rest for this exercise': 'Descanso deste exercício',

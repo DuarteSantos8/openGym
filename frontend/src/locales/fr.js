@@ -2298,6 +2298,7 @@ export default {
   'Open exercise settings': 'Ouvrir les réglages de l’exercice',
   'Order and supersets': 'Ordre et supersets',
   'Sets, reps, rest, progression': 'Séries, reps, repos, progression',
+  "No set is ticked yet, so it goes without a trace.": "Aucune série n’est encore cochée, donc il disparaît sans laisser de trace.",
   'This workout': 'Cette séance',
   'Turn on push notifications first.': 'Active d’abord les notifications push.',
   'Remove {0}': 'Retirer {0}',

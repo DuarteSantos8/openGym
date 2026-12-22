@@ -2268,6 +2268,7 @@ export default {
   'Open exercise settings': 'Mở cài đặt bài tập',
   'Order and supersets': 'Thứ tự và superset',
   'Sets, reps, rest, progression': 'Hiệp, reps, nghỉ, tăng tiến',
+  "No set is ticked yet, so it goes without a trace.": "Chưa có hiệp nào được đánh dấu, nên nó biến mất không dấu vết.",
   'This workout': 'Buổi tập này',
   'Turn on push notifications first.': 'Hãy bật thông báo đẩy trước.',
   'Remove {0}': 'Gỡ {0}',

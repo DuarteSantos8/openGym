@@ -2625,21 +2625,21 @@ describe('workout view header menu', () => {
     return mocks.menuSheet.mock.calls.at(-1)[0]
   }
 
-  it('leads with Workout settings and the three things done mid-session, folds the rest under More, no Discard (#751), then a Layout sheet with the four layouts marked current', async () => {
+  it('leads with Workout settings and the three things done mid-session, folds the rest under More, Discard only while nothing is ticked (#2070, #751), then a Layout sheet with the four layouts marked current', async () => {
     await mount([exercise('plain-bench', [false])], 0, { active: { workoutView: 'list', routineIds: [] } })
 
     const menu = await openMenu()
     // v1.4.4: four rows on show, the once-in-a-while ones in one More fold.
     expect(menu.sections.map(g => g.more ? 'more' : g.items.filter(Boolean).map(it => it.label))).toEqual([
-      ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Layout'], 'more',
+      ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Layout'], 'more', ['Discard workout'],
     ])
     expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression'])
-    // No Discard here: it ended this menu as a red trash, right where the exercise ⋯ keeps
-    // Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
+    // Discard ended this menu as a red trash, right where the exercise ⋯ keeps Remove exercise, and
+    // got hit by mistake (#751). It is here only with nothing to lose; the Finish sheet has it always.
     expect(menuItemsOf(menu).map(it => it.label)).toEqual([
-      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
+      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Layout', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression', 'Discard workout',
     ])
-    expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
+    expect(menuItemsOf(menu).filter(it => it.danger).map(it => it.label)).toEqual(['Discard workout'])
     expect(item(menu, 'Workout settings').sub).toBe('1:30 rest · Silent')
     expect(item(menu, 'Don’t count for progression')).toMatchObject({ sub: 'Every exercise in this workout', on: false })
     expect(item(menu, 'Layout').sub).toBe('List')
@@ -2651,6 +2651,38 @@ describe('workout view header menu', () => {
     expect(menuItemsOf(layout).map(it => it.label)).toEqual(['Cards', 'List', 'Compact', 'Focus', 'Collapse completed exercises'])
     expect(item(layout, 'List').on).toBe(true)
     expect(item(layout, 'Cards').on).toBe(false)
+  })
+
+  describe('Discard workout in the menu (#2070)', () => {
+    const sided = { w: 40, r: 10, done: false, sides: { L: { w: 20, r: 5, done: true }, R: { w: 20, r: 5, done: false } } }
+    it('is gone once a set, or one side of one, is ticked, and while editing a saved workout', async () => {
+      await mount([exercise('plain-bench', [true, false])])
+      expect(item(await openMenu(), 'Discard workout')).toBeUndefined()
+      await unmount()
+      await mount([exercise('plain-bench', [], { sets: [sided] })])
+      expect(item(await openMenu(), 'Discard workout')).toBeUndefined()
+      await unmount()
+      await mount([exercise('plain-bench', [false])], 0, { active: { editingWorkoutId: 'w9' } })
+      expect(item(await openMenu(), 'Discard workout')).toBeUndefined()
+    })
+    it('asks first, then throws the workout away', async () => {
+      await mount([exercise('plain-bench', [false])])
+      const menu = await openMenu()
+      await act(async () => { item(menu, 'Discard workout').onClick() })
+      const ask = mocks.confirmSheet.mock.calls.at(-1)[0]
+      expect(ask).toMatchObject({ title: 'Discard workout?', message: 'No set is ticked yet, so it goes without a trace.', confirmText: 'Discard', danger: true })
+      expect(mocks.S.active).not.toBeNull()
+      await act(async () => { ask.onConfirm() })
+      expect(mocks.S.active).toBeNull()
+    })
+    it('a set ticked while it asked keeps the workout', async () => {
+      await mount([exercise('plain-bench', [false])])
+      const menu = await openMenu()
+      await act(async () => { item(menu, 'Discard workout').onClick() })
+      mocks.S.active.entries[0].sets[0].done = true
+      await act(async () => { mocks.confirmSheet.mock.calls.at(-1)[0].onConfirm() })
+      expect(mocks.S.active).not.toBeNull()
+    })
   })
 
   it('marks Focus current in the Layout sheet when the session is in the focus view', async () => {

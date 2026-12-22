@@ -2291,6 +2291,7 @@ export default {
   'Open exercise settings': '開啟動作設定',
   'Order and supersets': '順序與超級組',
   'Sets, reps, rest, progression': '組數、次數、休息、漸進',
+  "No set is ticked yet, so it goes without a trace.": "還沒有勾選任何一組，所以不會留下痕跡。",
   'This workout': '本次訓練',
   'Turn on push notifications first.': '請先開啟推播通知。',
   'Remove {0}': '移除 {0}',

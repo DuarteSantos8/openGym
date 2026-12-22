@@ -2319,6 +2319,7 @@ export default {
   'Open exercise settings': 'Öppna övningsinställningar',
   'Order and supersets': 'Ordning och superset',
   'Sets, reps, rest, progression': 'Set, reps, vila, progression',
+  "No set is ticked yet, so it goes without a trace.": "Inget set är avbockat än, så det försvinner spårlöst.",
   'This workout': 'Det här passet',
   'Turn on push notifications first.': 'Slå på pushnotiser först.',
   'Remove {0}': 'Ta bort {0}',
