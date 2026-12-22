@@ -4,6 +4,7 @@ import { gymSplitView } from '../gym-split.js'
 import { historyAs } from '../dumbbells.ts'
 import { betterWeight } from '../exercises.ts'
 import { isWarmupRow } from '../workout-model.ts'
+import { swapPinsOf } from '../swap-pins.ts'
 import { bestWeightForEntry } from './metrics.ts'
 import { modeOf, isPerSide, setsFromRows } from './modes.ts'
 import type { Entry, ISODate, State, Workout } from '../../types/model.ts'
@@ -159,13 +160,18 @@ export function pinnedNoteFor(S: State | null | undefined, exId: string): { note
     if (editing != null && (w.id != null ? w.id : `${w.d}|${w.start}`) === editing) continue
     // Combined routines can log the same exercise in more than one slot.
     let logged = false
+    // A pin left when the exercise was swapped away before its first set (#2093).
+    let left = ''
     for (const entry of w.entries || []) {
-      if (!entry || entry.id !== exId) continue
+      if (!entry) continue
+      left = swapPinsOf(entry).find(p => p.id === exId)?.note || left
+      if (entry.id !== exId) continue
       logged = true
       if (!entry.notePin) continue
       const note = (entry.note || '').trim()
       if (note) return { note, d: w.d }
     }
+    if (left) return { note: left, d: w.d }
     if (logged) return null
   }
   return null

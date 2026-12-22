@@ -79,6 +79,8 @@ export interface Entry {
   noProg?: boolean
   /** The note is pinned: shown again the next time the exercise comes up (pinnedNoteFor). */
   notePin?: unknown
+  /** Pinned notes of the exercises swapped away from this slot, `{ id, note }` each (lib/swap-pins.ts). */
+  swapPins?: unknown
   /** A superset's id, shared by adjacent entries (lib/history/supersets.ts). */
   sg?: string | number | null
   [key: string]: unknown
