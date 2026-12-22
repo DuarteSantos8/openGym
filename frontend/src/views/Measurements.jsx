@@ -59,14 +59,19 @@ function MeasurementLog({ sourceDate, close }) {
   const order = key => { const i = MEASUREMENT_KEYS.indexOf(key); return i < 0 ? MEASUREMENT_KEYS.length : i }
   fields.sort((a, b) => order(a.key) - order(b.key))
   const [date, setDate] = useState(source?.d || todayISO())
-  const units = profileUnits(S)
+  // The units the form opened with, kept while it is open: a kg/lb or cm/in switch synced in from
+  // another device must not give the numbers already typed another meaning.
+  const [units] = useState(() => profileUnits(S))
+  const massNow = S.unit === 'lb' ? 'lb' : 'kg'
+  const convertMass = (w, from, to) => w == null || from === to ? w : Math.round((to === 'lb' ? w * 2.2046226218 : w / 2.2046226218) * 10) / 10
+  const shownWeight = d => convertMass(dayWeight(S, d), massNow, units.mass)
   // A body composition scan prints the weight it was taken at: the form takes it beside the scan
   // and files it as that day's weigh-in (lib/weigh-ins.js), and shows the BMI it makes.
   const hasComp = fields.some(f => f.group === 'Body composition')
-  const [weight, setWeight] = useState(() => dayWeight(S, source?.d || todayISO()))
+  const [weight, setWeight] = useState(() => shownWeight(source?.d || todayISO()))
   const [weightTouched, setWeightTouched] = useState(false)
-  const pickDate = d => { setDate(d); if (!weightTouched) setWeight(dayWeight(S, d)) }
-  const bmiNow = bmiFromWeight(S, weight)
+  const pickDate = d => { setDate(d); if (!weightTouched) setWeight(shownWeight(d)) }
+  const bmiNow = bmiFromWeight({ ...S, unit: units.mass }, weight)
   const [values, setValues] = useState(() => Object.fromEntries(fields.map(f => [f.key, shownValue(source, f, units)])))
   // What the form opened with: a field left as it was keeps its stored value to the gram, not the
   // rounded number it shows (a kg/lb or cm/in switch since would otherwise shift it on every save).
@@ -116,7 +121,7 @@ function MeasurementLog({ sourceDate, close }) {
     if (cleanNote) base.note = cleanNote; else delete base.note
     // The scan's weight, only when typed here (one shown and left alone is the day's own weigh-in,
     // never rewritten); emptied, the weigh-in stays (delete it in Body weight).
-    const w = hasComp && weightTouched && weight > 0 ? Math.round(weight * 10) / 10 : null
+    const w = hasComp && weightTouched && weight > 0 ? convertMass(Math.round(weight * 10) / 10, units.mass, massNow) : null
     const newWeight = w != null && w !== dayWeight(S, date) ? w : null
     if (newWeight != null && newWeight > (S.unit === 'lb' ? 1500 : 700)) { toast(t('That looks too heavy. Keep it at {0} or less.', (S.unit === 'lb' ? '1500' : '700') + ' ' + S.unit)); return }
     const hasValues = measurementEntryHasValues(base) || !!cleanNote
@@ -156,7 +161,7 @@ function MeasurementLog({ sourceDate, close }) {
             <span>{t('Body weight')}</span>
             <span className="measure-input">
               <NumberField nullable decimal value={weight} onChange={value => { setWeight(value); setWeightTouched(true) }} />
-              <i>{S.unit === 'lb' ? 'lb' : 'kg'}</i>
+              <i>{units.mass}</i>
             </span>
           </label>,
           <div className="measure-field" key="scan:bmi">
