@@ -72,6 +72,13 @@ export function localTime(ms, zone = SERVER_ZONE) {
 }
 
 const fmt = n => String(Math.round(n * 100) / 100);
+// The catalogue names its exercises in lower case ("barbell bench press"); in the description
+// they read like the app shows them. The person's own exercises keep the name they gave them.
+function shownName(id, name) {
+  const lib = LIB_BY_ID.get(String(id));
+  const n = String(name || '');
+  return lib && lib.n === n ? n.replace(/(^|[\s(/-])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : n;
+}
 function setText(s, unit) {
   if (s.sides) return `L ${setText(s.sides.left, unit)} / R ${setText(s.sides.right, unit)}`;
   if (isCardioSet(s)) {
@@ -104,15 +111,16 @@ export function activityFor(w, { strength = false, sets = true } = {}) {
     : Math.round(cardioMin * 60);
   const unit = w.unit === 'lb' ? ' lb' : ' kg';
   const lines = [];
-  // Without the sets (`sets: false`): they go up in the .fit file and Strava shows them itself.
+  // Without the sets (`sets: false`) when only the Workout Log should show them. The .fit upload
+  // keeps them, as Hevy's does: the feed shows the description, not the log.
   if (sets) {
     for (const e of asStrength ? exercises : cardio) {
       const done = (e.sets || []).filter(s => !s.warmup && (asStrength || isCardioSet(s)));
-      if (done.length) lines.push(`${e.name}: ${done.map(s => setText(s, unit)).join(', ')}`);
+      if (done.length) lines.push(`${shownName(e.id, e.name)}: ${done.map(s => setText(s, unit)).join(', ')}`);
     }
     if (asStrength && w.totals?.volume) lines.push('', `Volume ${fmt(w.totals.volume)}${unit}, ${w.totals.sets} sets`);
   }
-  if (Array.isArray(w.records) && w.records.length) lines.push(`PRs: ${w.records.map(r => r.name).join(', ')}`);
+  if (Array.isArray(w.records) && w.records.length) lines.push(`PRs: ${w.records.map(r => shownName(r.id, r.name)).join(', ')}`);
   if (w.note) lines.push('', w.note);
   lines.push('', 'Logged with openGym');
   while (lines[0] === '') lines.shift();
@@ -129,7 +137,7 @@ export function activityFor(w, { strength = false, sets = true } = {}) {
 }
 
 // The payload's set (events.js setOut) in the app's own fields, which fit.js reads.
-const rowOf = s => ({ r: s.reps, w: s.weight, sec: s.seconds, min: s.minutes, km: s.distanceKm, speed: s.speedKmh });
+const rowOf = s => ({ r: s.reps, w: s.weight, sec: s.seconds, min: s.minutes, km: s.distanceKm, speed: s.speedKmh, hr: s.heartRate, restHr: s.restHeartRate });
 const partsOf = s => (s.sides ? [s.sides.left, s.sides.right].filter(Boolean) : [s]);
 // What a set is measured in, read off the set itself: the payload does not carry the routine's
 // target, and an exercise switched to another mode mid-workout keeps rows of both (minutes and no
@@ -166,7 +174,9 @@ export function fitMessagesFor(w, { version = '' } = {}) {
     const mode = modeOfSets(sets);
     for (const s of sets) {
       for (const p of partsOf(s)) {
-        const item = fitItem(rowOf(p), { ex, mode: modeOfSet(p, mode) });
+        // The tick, when the app sent it, puts the set where it happened (and its heart rate).
+        const at = Date.parse(p.doneAt || s.doneAt);
+        const item = fitItem(rowOf(p), { ex, mode: modeOfSet(p, mode), at: Number.isFinite(at) ? at : null });
         if (item) items.push(item);
       }
     }
@@ -184,7 +194,7 @@ export function fitMessagesFor(w, { version = '' } = {}) {
   const endMs = w.endedAt ? Date.parse(w.endedAt) : null;
   return activityFitMessages(items, {
     startMs, endMs, unit: w.unit === 'lb' ? 'lb' : 'kg', version, serial: fitSerial(w.id ?? startMs),
-    utcOffsetSec: offsetMin(zone, startMs) * 60,
+    utcOffsetSec: offsetMin(zone, startMs) * 60, hr: w.heartRate || null,
   });
 }
 
@@ -355,7 +365,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
         body.append('sport_type', 'WeightTraining');
         body.append('trainer', '1');
         body.append('name', a.name);
-        body.append('description', activityFor(wk, { strength: true, sets: false })?.description || '');
+        body.append('description', activityFor(wk, { strength: true })?.description || '');
         // The same workout sent twice (a retry after a lost answer) is the same upload to Strava.
         body.append('external_id', `opengym-${String(wk.id || a.start_date_local).slice(0, 80)}.fit`);
         const sent = await send(UPLOAD_URL, body);

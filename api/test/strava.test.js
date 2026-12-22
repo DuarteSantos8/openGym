@@ -11,7 +11,8 @@ import path from 'node:path';
 
 const { createIntegrations, OAUTH_STATE_MS } = await import('../integrations/index.js');
 const { activityFor, sportOf, localTime, fitFor, fitMessagesFor, AUTHORIZE_URL, TOKEN_URL, ACTIVITY_URL, UPLOAD_URL } = await import('../integrations/providers/strava.js');
-const { MSG, CATEGORY } = await import('../integrations/fit.js');
+const { MSG, CATEGORY, encodeFit } = await import('../integrations/fit.js');
+const { fitExercise } = await import('../integrations/fit-exercises.js');
 const { workoutPayload } = await import('../integrations/events.js');
 const { LIB_BY_ID } = await import('../coach/core/library.js');
 
@@ -197,8 +198,8 @@ test('strength goes up as the .fit file: its sets for Strava’s Workout Log, po
   assert.equal(u.form.trainer, '1');
   assert.equal(u.form.name, 'Push');
   assert.equal(u.form.external_id, 'opengym-w2.fit');
-  assert.ok(!/60 kg × 8/.test(u.form.description), 'the sets are in the file, not the description');
-  assert.match(u.form.description, /PRs: barbell bench press/);
+  assert.match(u.form.description, /^Barbell Bench Press: 60 kg × 8, 60 kg × 7$/m, 'the sets in the description too, as Hevy’s are');
+  assert.match(u.form.description, /PRs: Barbell Bench Press/);
   assert.equal(String.fromCharCode(...u.bytes.slice(8, 12)), '.FIT');
   assert.equal(u.polls, 1, 'asked once more, then it named its activity');
   assert.equal(h.describe('u1').connections[0].lastError, null);
@@ -248,6 +249,69 @@ test('the .fit file for a payload: a set per side and per set, kilograms, the ex
   assert.equal(field(session, 7), 60 * 60000, 'the whole session');
   assert.equal(fitMessagesFor(workoutPayload({ ...lifting, entries: [] }, doc)), null);
   assert.ok(fitFor(w) instanceof Uint8Array);
+});
+
+test('each set names its exercise in Garmin’s words, so Strava does not list it as Unknown', () => {
+  // The names Strava showed for Hevy's upload of the same session.
+  assert.deepEqual(fitExercise('cable standing face pull', CATEGORY.row), { category: CATEGORY.row, subtype: 5, name: 'facePull' });
+  assert.deepEqual(fitExercise('straight arm lat pulldown (cable)', CATEGORY.pullUp), { category: CATEGORY.pullUp, subtype: 20, name: 'straightArmPulldown' });
+  assert.equal(fitExercise('barbell bench press', CATEGORY.benchPress).name, 'barbellBenchPress');
+  assert.equal(fitExercise('One-arm cable row', CATEGORY.row).name, 'singleArmCableRow', 'one arm is single arm, each word counts once');
+  assert.equal(fitExercise('cable pushdown', CATEGORY.tricepsExtension).name, 'tricepsPressdown');
+  assert.equal(fitExercise('barbell romanian deadlift', CATEGORY.deadlift).name, 'romanianDeadlift', 'the movement before the equipment');
+  assert.equal(fitExercise('band pull apart', 65534), null, 'nothing close: no name rather than a wrong one');
+  assert.equal(fitExercise('', 0), null);
+  // The muscle it works keeps it out of categories that work another one.
+  assert.equal(fitExercise('glute bridge two legs on floor', CATEGORY.hipRaise, 'glutes').name, 'hipRaise', 'a glute bridge is a hip raise, two legs not one');
+  assert.equal(fitExercise('single leg glute bridge', CATEGORY.hipRaise, 'glutes').name, 'singleLegHipRaise');
+  assert.equal(fitExercise('resistance band bent leg kickback (kneeling)', CATEGORY.tricepsExtension, 'glutes').name, 'quadrupedHipExtension', 'a glute kickback, not the triceps one');
+  assert.equal(fitExercise('dumbbell kneeling kickback', CATEGORY.tricepsExtension, 'triceps').name, 'dumbbellKickback');
+  assert.equal(fitExercise('bird dog', 65534, 'spine').name, 'armAndLegExtensionOnKnees');
+  assert.equal(fitExercise('lever single leg extension (plate loaded)', CATEGORY.squat, 'quads'), null, 'not a back extension: Garmin has no machine leg extension');
+
+  const w = workoutPayload({ ...lifting, entries: [
+    ...lifting.entries,
+    { id: 'c_x', sets: [{ r: 10, done: true }] },
+  ] }, { ...doc, customEx: [{ id: 'c_x', n: 'Towel scrunch', bp: 'lower legs', tg: 'feet', custom: true }] });
+  const active = fitMessagesFor(w).filter(m => m.global === MSG.set && m.fields.find(f => f[0] === 5)[2] === 1);
+  const field = (m, n) => m.fields.find(f => f[0] === n)?.[2];
+  assert.equal(field(active[1], 7), CATEGORY.benchPress);
+  assert.equal(field(active[1], 8), 1, 'category_subtype: barbell bench press');
+  assert.equal(field(active[3], 8), undefined, 'their own exercise Garmin has no name for');
+});
+
+test('the heart rate goes into the .fit file: records per set, the session’s average and peak', () => {
+  const t0 = NOW + 10 * 60000;
+  const hrDoc = { ...doc, workouts: [] };
+  const w = workoutPayload({ ...lifting, hr: { avg: 112, max: 151, src: 'watch', n: 300 }, entries: [{ id: '0025', sets: [
+    { w: 60, r: 8, done: true, at: t0 + 5 * 60000, hr: { avg: 120, max: 145 }, restHr: { avg: 100, max: 118 } },
+    { w: 60, r: 7, done: true, at: t0 + 9 * 60000, hr: { avg: 125, max: 151 } },
+  ] }] }, hrDoc);
+  assert.deepEqual(w.heartRate, { avg: 112, max: 151 });
+  assert.deepEqual(w.exercises[0].sets[0].heartRate, { avg: 120, max: 145 });
+  assert.deepEqual(w.exercises[0].sets[0].restHeartRate, { avg: 100, max: 118 });
+  assert.equal(w.exercises[0].sets[0].doneAt, new Date(t0 + 5 * 60000).toISOString());
+  const msgs = fitMessagesFor(w);
+  const field = (m, n) => m.fields.find(f => f[0] === n)?.[2];
+  const beats = msgs.filter(m => m.global === MSG.record).map(m => [field(m, 253), field(m, 3)]);
+  assert.deepEqual(beats.map(b => b[1]), [120, 145, 100, 125, 151], 'set average at its start, peak at its end, the rest between');
+  assert.ok(beats.every((b, i) => i === 0 || b[0] >= beats[i - 1][0]), 'in time order');
+  const set = msgs.filter(m => m.global === MSG.set && field(m, 5) === 1)[0];
+  assert.equal(field(set, 254), Math.round((t0 + 5 * 60000) / 1000) - 631065600, 'the set ends at its tick');
+  const session = msgs.find(m => m.global === MSG.session);
+  assert.equal(field(session, 16), 112);
+  assert.equal(field(session, 17), 151);
+  assert.ok(encodeFit(msgs) instanceof Uint8Array);
+
+  // Only the session's reading: that average, at the start and the end.
+  const flat = fitMessagesFor(workoutPayload({ ...lifting, hr: { avg: 98, max: 130 } }, hrDoc));
+  assert.deepEqual(flat.filter(m => m.global === MSG.record).map(m => field(m, 3)), [98, 98]);
+  // None: no records, no heart rate fields.
+  const none = fitMessagesFor(workoutPayload(lifting, hrDoc));
+  assert.equal(none.filter(m => m.global === MSG.record).length, 0);
+  assert.equal(field(none.find(m => m.global === MSG.session), 16), undefined);
+  // Not a reading: left out.
+  assert.equal(workoutPayload({ ...lifting, hr: { avg: 300, max: 20 } }, hrDoc).heartRate, undefined);
 });
 
 test('a refresh Strava no longer takes asks for a reconnect and pauses, without retrying forever', async () => {
