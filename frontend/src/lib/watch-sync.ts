@@ -45,6 +45,7 @@ import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { joinSessionNoProg } from './session-noprog.js'
 import { bestSetFor, bestTickedLoad } from './exercise-history.js'
 import { weightIncrement } from './progression.ts'
 import { sessionHistory } from './backfill.js'
@@ -1610,7 +1611,8 @@ export function ensureWatchSet (s: WatchProfile | null | undefined, where: SetWh
     let made: unknown = null
     try { made = build ? build(exId) : null } catch { made = null }
     if (!made || typeof made !== 'object') return false
-    e = { ...made, id: exId, sets: Array.isArray((made as { sets?: unknown }).sets) ? (made as { sets: LiveSetRow[] }).sets : [] }
+    // A session kept out of progression as a whole takes what joins it along (session-noprog.js).
+    e = joinSessionNoProg(A, { ...made, id: exId, sets: Array.isArray((made as { sets?: unknown }).sets) ? (made as { sets: LiveSetRow[] }).sets : [] }) as LiveEntry
     A.entries.push(e)
   }
   if (!Array.isArray(e.sets)) e.sets = []

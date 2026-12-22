@@ -15,7 +15,7 @@ import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio, allExercises
 import { ALL_EQUIPMENT } from './equipment.js'
 import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
-import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
+import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT, entryExcluded } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
@@ -543,6 +543,8 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
   } else {
     w.prs = []
     w.entries.forEach(e => {
+      // Kept out of progression (#2138): no record, as on the finish summary (finish-workout.ts sessionPrs).
+      if (entryExcluded(w, e)) return
       const loads = e.sets.filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter((x): x is number => x! > 0)
       const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
       if (beatsWeight(e.id, mx, bestWeightFor(S, e.id, entryDbLoad(e)))) w.prs!.push(e.id)

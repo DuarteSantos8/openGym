@@ -115,11 +115,14 @@ export function sessionEnd(active: { entries?: { sets?: TickedRow[] }[]; start?:
 export const isWeightPr = (H: State, exId: string, w: unknown, as: string = 'as'): boolean => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
 
 // `prs`: the exercises whose top load is a PR. `e1prs`: a heavier estimate without a heavier top
-// set (same weight, more reps), reported apart so it can't be read as a load PR.
+// set (same weight, more reps), reported apart so it can't be read as a load PR. An entry kept out
+// of progression (`noProg`, #2138) sets no record of either kind: a technique day or a session on
+// a sore shoulder is not a claim about your best.
 export function sessionPrs(H: State, entries: Entry[] | null | undefined, { formula }: { formula?: string } = {}): { prs: string[]; e1prs: ({ id: string } & OneRmRecord)[] } {
   const prs: string[] = []
   const e1prs: ({ id: string } & OneRmRecord)[] = []
   ;(entries || []).forEach(e => {
+    if (e.noProg === true) return
     // A per-side set adds the load of each side that was ticked, even with its partner unticked,
     // as Exercise History and the set's live trophy count it (#2103).
     const loads = (e.sets || []).filter(s => !isWarmupRow(s))

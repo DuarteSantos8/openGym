@@ -738,6 +738,36 @@ describe('get_bodyweight', () => {
 /* ---------- estimate_1rm ---------- */
 
 describe('estimate_1rm', () => {
+  // #2138: a session kept out of progression sets no record here, as in the app (Stats, counted-log.js).
+  test('a session kept out of progression is no record, in the table, the best or a workout’s PRs', () => {
+    const CURL = LEG_PRESS_ID
+    const at = (id, d, w, extra = {}, entry = {}) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), name: 'S',
+      entries: [{ id: CURL, target: { sets: 1, reps: 5 }, sets: [{ w, r: 5, done: true }], ...entry }], ...extra })
+    S.workouts = [at('a', '2026-07-01', 100), at('b', '2026-07-03', 200, { prs: [CURL] }, { noProg: true })]
+    _seedStateForTests(S)
+    expect(call('estimate_1rm', { exercise_id: CURL }).best.w).toBe(100)
+    expect(call('estimate_1rm', {}).pr_table.find(p => p.exId === CURL).w).toBe(100)
+    expect(call('get_workout', { workout_id: 'b' }).prs).toEqual([])
+    expect(call('list_workouts').workouts.find(w => w.id === 'b').prs).toBe(0)
+    // nothing counted at all: said as such, not as "every set was above the rep cap"
+    // a new copy, as the server's next write is: countedS keeps its answer per copy of the state
+    S = { ...S, workouts: [at('b', '2026-07-03', 200, {}, { noProg: true })] }
+    _seedStateForTests(S)
+    const only = call('estimate_1rm', { exercise_id: CURL })
+    expect(only.best).toBeNull()
+    expect(only.no_estimate_reason).toMatch(/kept out of progression/)
+    // a deload routine's session counts as training in Stats, never as a record
+    S = { ...S, routines: [...S.routines, { id: 'dl', name: 'Deload', excludeFromProgression: true, ex: [] }],
+      workouts: [at('a', '2026-07-01', 100), at('d', '2026-07-03', 200, { routineIds: ['dl'] }, { noProg: true, rid: 'dl' })] }
+    _seedStateForTests(S)
+    expect(call('estimate_1rm', { exercise_id: CURL }).best.w).toBe(100)
+    // one limb done on a counted row is logged work: the reason is the rep cap, not the exclusion
+    const limb = { w: 50, r: 30, done: false, sides: { L: { w: 50, r: 15, done: true }, R: { w: 50, r: 15, done: false } } }
+    S = { ...S, workouts: [{ ...at('l', '2026-07-01', 50), entries: [{ id: CURL, target: { sets: 1, reps: 15, perSide: true }, sets: [limb] }] }, at('b', '2026-07-03', 200, {}, { noProg: true })] }
+    _seedStateForTests(S)
+    expect(call('estimate_1rm', { exercise_id: CURL }).no_estimate_reason).not.toMatch(/kept out of progression/)
+  })
+
   test('PR table across all reps-mode exercises; epley formula is the default', () => {
     const r = call('estimate_1rm', {})
     expect(r.formula).toBe('epley')
