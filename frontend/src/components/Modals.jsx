@@ -252,13 +252,18 @@ export default function Modals() {
         }
         rewindActions.current = null
         if (rewinding === pending) rewinding = null
+        const landed = location.href
+        // An action may replace the page's entry, so it runs before a waiting sheet covers it. The
+        // sheet's entry then belongs to whichever page the action left showing.
+        if (landed === pending.from) {
+          for (const run of pending.actions) run()
+        }
         for (const entry of sheetEntries.current) {
           if (!entry.waiting) continue
           entry.waiting = false
-          if (location.href === entry.openedAt) pushEntry(entry)
-        }
-        if (location.href === pending.from) {
-          for (const run of pending.actions) run()
+          if (entry.openedAt !== landed) continue
+          entry.openedAt = location.href
+          pushEntry(entry)
         }
         return
       }

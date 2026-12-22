@@ -187,6 +187,22 @@ describe('Modals sheet history accounting', () => {
     expect(h.where()).toBe('history')
   })
 
+  it('runs a queued action on the page before a waiting sheet gets its entry there', async () => {
+    const h = realHistory()
+    await setSheets([sheet('one')])
+    await setSheets([])
+    let ranOn = null
+    afterSheetRewind(() => { ranOn = h.where(); locationMock.href = 'https://opengym.test/#/plan' })
+    await setSheets([sheet('two')])
+    await h.land()
+    expect(ranOn).toBe('history')
+    expect(h.where()).toBe('sheet')
+    // The entry belongs to the page the action moved to, so closing the sheet spends it.
+    await setSheets([])
+    await h.land()
+    expect(h.where()).toBe('history')
+  })
+
   it('adds no entry for a sheet that opened and closed while the last one was closing', async () => {
     const h = realHistory()
     await setSheets([sheet('one')])
