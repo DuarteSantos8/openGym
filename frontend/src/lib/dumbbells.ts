@@ -30,10 +30,11 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.js is imported, so history.js, progression.js and plates.js can all use
+// Only lib/exercises.js and a plain list (one-bell.ts) are imported, so history.js, progression.js and plates.js can all use
 // this file without a cycle.
 
 import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
+import { ONE_BELL } from './one-bell.ts'
 import type { Entry, Millis, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 import type { DbLoad, ExOrId } from '../types/library.ts'
@@ -89,8 +90,8 @@ export const isOneArm = (cfg: ExerciseCfg | null | undefined): boolean => {
 }
 /** Whether this is a goblet lift: one bell held at the chest in both hands. */
 export const isGoblet = (cfg: ExerciseCfg | null | undefined): boolean => GOBLET.test(exOf(cfg?.id)?.n || '')
-/** How many bells are lifted at once: 1 for one-arm work, else 2. */
-export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) ? 1 : 2)
+/** How many bells are lifted at once: 1 for one-arm work or an exercise done with one bell (#2097), else 2. */
+export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) || ONE_BELL.has(String(cfg?.id)) ? 1 : 2)
 
 /**
  * A freestyle entry's target with the meaning it is logged in stamped on it, as buildPlannedEntry
