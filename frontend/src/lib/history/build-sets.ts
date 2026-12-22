@@ -4,6 +4,7 @@
 import { barWeightFor } from '../bar.ts'
 import { setBandsOf, bandsOf, usesBands, withSetBands, nextBandsUp } from '../bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from '../incline.js'
+import { hasCal } from '../cardio-kind.js'
 import { modeForSet, isWarmupRow, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate } from '../workout-model.ts'
 import { failureSetSelected, hasFailurePlan } from '../failure-selection.ts'
 import { isPyramid, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from '../pyramid.js'
@@ -130,9 +131,22 @@ function buildWorkSets(S: State, cfg: PlanCfg, options: BuildOptions = {}): SetR
   if (mode === 'cardio') {
     for (let i = 0; i < n; i++) {
       const prev = prevAt(i)
+      // A calorie target (#1847) is what the monitor must show, so the rows carry the plan's own
+      // count and no invented duration or speed; the damper/grade still comes from last time.
+      // Freestyle reproduces what was logged row by row: a calorie row keeps its count, a minutes
+      // row keeps its minutes even when the same exercise's last row was a calorie one.
+      const cal = preferLast && prev && Number(prev.min) > 0 ? null
+        : preferLast && hasCal(prev) ? Number(prev!.cal)
+          : hasCal(cfg) ? Number(cfg.cal) : null
+      if (cal != null) {
+        sets.push({ cal, ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
+        continue
+      }
       // The grade is last time's when it had one, else the routine's own (set in the exercise's
-      // settings, Discord "can not set incline"): a flat walk last time never hides it.
-      sets.push({ min: prev ? prev.min : (cfg.min || 20), speed: prev ? prev.speed : (cfg.speed || 8), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
+      // settings, Discord "can not set incline"): a flat walk last time never hides it. Last
+      // time's minutes only seed a row that had minutes: a calorie row has none to carry.
+      const mins = prev && Number(prev.min) > 0 ? prev : null
+      sets.push({ min: mins ? mins.min : (cfg.min || 20), speed: mins ? mins.speed : (cfg.speed || 8), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
     }
     return sets
   }

@@ -107,6 +107,12 @@ function copiedEntry(entry, source) {
   // a lift switched off per side is stored without it and must not get it back (#736).
   if (!hasTarget && mode === 'reps' && done.length && done.every(isSideSet)) cfg.side = true
   if (mode === 'time' && row) Object.assign(cfg, { sec: row.sec ?? cfg.sec, weight: row.w ?? cfg.weight ?? 0 })
+  else if (mode === 'cardio' && row && Number(row.cal) > 0) {
+    // The copy of a calorie station is a calorie station (#1847), not the defaults' 20 min @ 8.
+    cfg.cal = Number(row.cal)
+    delete cfg.min
+    delete cfg.speed
+  }
   else if (mode === 'cardio' && row) Object.assign(cfg, { min: row.min ?? cfg.min, speed: row.speed ?? cfg.speed })
   else if (mode === 'reps') {
     // A planned session's intensifier comes with its target; the plan owns it (see below).

@@ -5308,6 +5308,7 @@ export default {
   "Distance ({0})": "Distància ({0})",
   "Log speed instead": "Registra la velocitat en lloc d'això",
   "Log distance instead": "Registra la distància en lloc d'això",
+  "Log calories instead": "Registra les calories en lloc d'això",
   "Weight step": "Increment de pes",
   "Automatic": "Automàtic",
   "Each lift steps by its usual amount, a bigger one for legs.": "Cada exercici puja segons l'increment habitual, més gran per a cames.",

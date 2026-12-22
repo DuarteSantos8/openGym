@@ -6,6 +6,7 @@ import { isAssisted } from '../exercises.ts'
 import { ownedFloor } from '../dumbbells.ts'
 import { isRungRow, rungWeight } from '../warmup-snap.js'
 import { inclineFrom, levelFrom } from '../incline.js'
+import { hasCal } from '../cardio-kind.js'
 import { isPerSide } from './modes.ts'
 import type { SetRow } from '../../types/model.ts'
 import type { ExerciseCfg, MaybeRow } from '../../types/training.ts'
@@ -118,8 +119,10 @@ export function insertWarmupRow(rows: SetRow[], mode: string, target: ExerciseCf
   }
   const warm = mode === 'cardio'
     ? {
-      min: prev ? prev.min : (work ? work.min : (target.min || 20)),
-      speed: prev ? prev.speed : (work ? work.speed : (target.speed || 8)),
+      // A calorie warm-up keeps the count, rather than inventing the minutes and speed it never had.
+      ...(hasCal(prev || work || target)
+        ? { cal: Number((prev || work || target)!.cal) }
+        : { min: prev ? prev.min : (work ? work.min : (target.min || 20)), speed: prev ? prev.speed : (work ? work.speed : (target.speed || 8)) }),
       ...inclineFrom(prev || work),
       ...levelFrom(prev || work),
       done: false, phase: 'warmup', warmup: true,

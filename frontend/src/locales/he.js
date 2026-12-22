@@ -4027,6 +4027,7 @@ export default {
   "Distance ({0})": "מרחק ({0})",
   "Log speed instead": "רישום מהירות במקום",
   "Log distance instead": "רישום מרחק במקום",
+  "Log calories instead": "רישום קלוריות במקום",
   "Weight step": "קפיצת משקל",
   "Automatic": "אוטומטי",
   "Each lift steps by its usual amount, a bigger one for legs.": "כל תרגיל עולה בקפיצה הרגילה שלו, וברגליים בקפיצה גדולה יותר.",

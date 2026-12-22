@@ -4027,6 +4027,7 @@ export default {
   "Distance ({0})": "Matka ({0})",
   "Log speed instead": "Kirjaa sen sijaan nopeus",
   "Log distance instead": "Kirjaa sen sijaan matka",
+  "Log calories instead": "Kirjaa kalorit sen sijaan",
   "Weight step": "Painon lisäysväli",
   "Automatic": "Automaattinen",
   "Each lift steps by its usual amount, a bigger one for legs.": "Jokainen liike nousee tavanomaisella painoportaalla, jalkaliikkeet isommalla.",
