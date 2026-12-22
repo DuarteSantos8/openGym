@@ -318,6 +318,11 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
   const ci = !cc && hold && hold.countIn
   const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null
   const clock = ci || wk
+  // The set being held (or counted in) is the set now, also when an earlier one is still open: a
+  // right side held first showed the left side's target beside the right side's clock (#2085).
+  const held = clock && !cc ? clock.owner : null
+  const at = held ? next.findIndex(x => x.entryIdx === held.idx && x.setIdx === held.i && A.entries[x.entryIdx]?.id === held.id) : -1
+  if (at > 0) next.unshift(...next.splice(at, 1))
   const auto = !!(ci || (wk && wk.auto) || (timer && !timer.ready && hold && hold.autoNext))
   const pair = accentPair(accentValue(S))
   let needs = null
@@ -364,7 +369,7 @@ export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
       restLeft: rest && rest.paused ? num(rest.left) : null,
       restTotal: rest ? num(rest.total) : null,
       holdEndsAt: clock && !clock.paused ? num(clock.endsAt) : null,
-      holdLeft: clock && clock.paused ? num(clock.left) : null,
+      holdLeft: clock && clock.paused && num(clock.left) != null ? Math.max(0, clock.left) : null,
       holdTotal: clock ? num(clock.total) : null,
       holdKind: ci ? 'countin' : wk ? 'hold' : null,
       auto,
