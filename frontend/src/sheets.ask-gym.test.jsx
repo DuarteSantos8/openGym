@@ -133,6 +133,21 @@ describe('asking which gym on Start', () => {
     expect(S().active.gym).toMatchObject({ id: 'home' })
   })
 
+  it('a gym deleted elsewhere while it is open is not started at: it asks again, from those left', () => {
+    const cabin = gym('cabin', 'Cabin', HOME)
+    install({ equipProfiles: [gym('home', 'Home', HOME), gym('big', 'Big gym', BIG), cabin] })
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => useStore.getState().update(s => { s.equipProfiles = s.equipProfiles.filter(g => g.id !== 'big') }))
+    pick(host, 'Big gym')
+    expect(S().active).toBeNull()
+    expect(said).not.toHaveBeenCalled()
+    const again = mountTopSheet()
+    expect(rows(again).map(r => r.querySelector('.tt').textContent)).toEqual(['Home', 'Cabin'])
+    pick(again, 'Cabin')
+    expect(S().active.gym).toMatchObject({ id: 'cabin' })
+  })
+
   it('a start from the watch is never asked', () => {
     install()
     act(() => beginWorkout(['A'], null, { id: 'watch' }))
