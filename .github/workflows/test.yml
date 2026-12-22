@@ -45,6 +45,7 @@ jobs:
       catalogue: ${{ steps.f.outputs.catalogue == 'true' || github.event_name == 'workflow_dispatch' }}
       nodered: ${{ steps.f.outputs.nodered == 'true' || github.event_name == 'workflow_dispatch' }}
       routines: ${{ steps.f.outputs.routines == 'true' || github.event_name == 'workflow_dispatch' }}
+      worker: ${{ steps.f.outputs.worker == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -186,6 +187,13 @@ jobs:
               - 'catalogue/exercises/**'
               - 'api/domain/starter-plans.js'
               - 'api/domain/routine-library.js'
+            # The IronVane Cloudflare preview Worker's routing-contract test. It reads no
+            # node_modules, but it does read the frontend's public robots.txt and _headers.
+            worker:
+              - '.github/workflows/test.yml'
+              - 'cloudflare/ironvane-preview/**'
+              - 'frontend/public/robots.txt'
+              - 'frontend/public/_headers'
 
   frontend:
     needs: changes
@@ -668,6 +676,25 @@ jobs:
         run: npm run e2e
         working-directory: contrib/node-red
 
+  # The IronVane Cloudflare preview Worker (cloudflare/ironvane-preview/worker.test.mjs): the
+  # routing contract (/mcp and discovery before /api, no caching on proxied paths, cookies and
+  # Origin/Sec-Fetch-* preserved, SPA fallback never swallows proxied paths) plus the shipped
+  # robots.txt, _headers and wrangler.toml it reads. No dependencies to install.
+  worker:
+    needs: changes
+    if: needs.changes.outputs.worker == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Preview Worker routing contract
+        run: node --test cloudflare/ironvane-preview/worker.test.mjs
+
   # One summary of the numbers of every suite that ran.
   report:
     needs: [frontend, api, mcp]
@@ -699,7 +726,7 @@ jobs:
   # The single required check. Green when every job that ran passed and the others were
   # skipped because nothing they check changed.
   tests-ok:
-    needs: [changes, frontend, ui-layout, e2e, api, mcp, catalogue, routines, images, nodered]
+    needs: [changes, frontend, ui-layout, e2e, api, mcp, catalogue, routines, images, nodered, worker]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
