@@ -246,3 +246,29 @@ test('mutable photo and demo indexes must revalidate', () => {
     assert.ok(!headers.includes(`/${prefix}/*\n`))
   }
 })
+
+test('HTML opts out of edge payload rewrites: the zone Web Analytics beacon stays out', async () => {
+  // 2026-12-22: production HTML was observed carrying an edge-injected
+  // beacon.min.js + data-cf-beacon script (Cloudflare Web Analytics
+  // automatic setup on the zone) — never present in any commit. The
+  // enforcing CSP does not allow static.cloudflareinsights.com, so the
+  // script could not run, but the markup itself violates the no-telemetry
+  // charter. no-transform forbids the rewrite that injects it (Cloudflare
+  // Web Analytics FAQ), Worker-served HTML here and platform-served asset
+  // hits in _headers below.
+  const { env, fetchImpl } = rig()
+  for (const path of ['/', '/plan']) {
+    const res = await handle(new Request(`${HOST}${path}`), env, fetchImpl)
+    assert.equal(res.status, 200, path)
+    assert.match(res.headers.get('cache-control') || '', /^no-cache, must-revalidate, no-transform$/, path)
+    assert.doesNotMatch(res.headers.get('content-security-policy') || '', /cloudflareinsights\.com/)
+  }
+  const headers = readFileSync(new URL('../../frontend/public/_headers', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  for (const rule of ['/', '/index.html']) {
+    assert.ok(headers.includes(`${rule}\n  Cache-Control: no-cache, must-revalidate, no-transform`), rule)
+  }
+  // The CSP is the runtime boundary: it must not allow the beacon host in
+  // script-src (loading) either.
+  const csp = /Content-Security-Policy: (.+)/.exec(headers)?.[1] || ''
+  assert.doesNotMatch(csp, /cloudflareinsights\.com/)
+})

@@ -175,7 +175,13 @@ async function serveAssets(request, env) {
   }
   const res = withSecurityHeaders(indexRes, { html: true, https })
   const headers = new Headers(res.headers)
-  headers.set('cache-control', 'no-cache, must-revalidate')
+  // no-transform forbids the zone's edge from rewriting the payload, which is
+  // what injects the Cloudflare Web Analytics beacon into HTML. The charter
+  // is no telemetry (AGENTS.md); the CSP below blocks that beacon script
+  // too, and this keeps its markup out of IronVane pages entirely. The same
+  // opt-out lives in frontend/public/_headers for platform-served asset
+  // hits — keep the two in sync (../SECURITY-HEADERS.md).
+  headers.set('cache-control', 'no-cache, must-revalidate, no-transform')
   return new Response(res.body, { status: 200, headers })
 }
 

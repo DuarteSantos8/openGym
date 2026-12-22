@@ -134,3 +134,101 @@ headers are all covered).
   already cached the policy keep it until `max-age` expires — at most
   1 day at step 1, which is exactly why step 1 is 86400. Since
   production is https-only already, this should never need undoing.
+
+---
+
+# Edge-injected Web Analytics beacon: no-transform on HTML (2026-12-22)
+
+Status: **prepared, not deployed.** Deploying is the production deploy
+step (README.md); until then the beacon markup is blocked from running
+by the existing CSP (below), but it is still injected into production
+HTML, which the no-telemetry charter does not allow.
+
+## What was observed (2026-12-22, read-only probes)
+
+- `https://ironvane.sorensadr.com/` served to a **browser User-Agent**
+  carries an extra final line after the built HTML: a
+  `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v84a…"
+  integrity="sha512-…" data-cf-beacon='{"version":…,"token":…,"r":1,"spa":2}'>`
+  tag. The same URL fetched with curl's default User-Agent has **no**
+  such line — bot-like agents are skipped by the injection. No tracker
+  script was ever fetched or executed by these probes; the probe reads
+  the raw HTML text only.
+- `https://ironvane-staging.sorensadr.workers.dev/` (same app, same
+  build pipeline) has **no** beacon under any User-Agent: the staging
+  host is outside the `sorensadr.com` zone.
+- No commit in the repository has ever contained `cloudflareinsights`,
+  `beacon.min.js` or `data-cf-beacon` (pickaxe search across all
+  refs). The beacon is injected at the Cloudflare edge.
+- The zone setting `rum` for `sorensadr.com` reads `on` (read-only
+  provider check by the Hermes review, 2026-12-22): Cloudflare Web
+  Analytics **automatic setup**, which per the official FAQ injects the
+  JS snippet into HTML on all pages under the zone. No Cloudflare API
+  credential was available to the Droid session to re-read it
+  independently; the raw-HTML evidence above is.
+- The enforcing CSP served with production HTML
+  (`script-src 'self' …`) does **not** include
+  `static.cloudflareinsights.com`, so browsers refuse to execute the
+  injected beacon. No telemetry transmission has been shown; the markup
+  still violates the policy, and a future CSP relaxation would let the
+  beacon run silently.
+
+## The change (this branch)
+
+Add `no-transform` to the Cache-Control of every HTML response:
+
+1. `frontend/public/_headers` — `/` and `/index.html`
+   `Cache-Control: no-cache, must-revalidate, no-transform`
+   (platform-served asset hits; a frontend rebuild is required so the
+   new `_headers` lands in `frontend/dist`).
+2. `src/router.js` — the SPA-fallback shell the Worker serves sends the
+   same value.
+
+Per the official Cloudflare Web Analytics FAQ, a `Cache-Control` with
+`no-transform` means "Cloudflare proxy will not be able to modify the
+original payload", so the beacon is not automatically injected. This is
+scoped to IronVane's own responses only: no zone setting is touched,
+and other hostnames/apps in the zone keep their current behavior. The
+other effect of `no-transform` is to forbid edge rewrites of these
+responses (Rocket Loader, Auto Minify, email obfuscation, Zaraz) —
+none is in use on IronVane.
+
+`worker.test.mjs` pins the Worker-served header, the `_headers` rules
+and the CSP's beacon exclusion; `frontend/scripts/check-privacy-headers.test.mjs`
+pins the entry HTML and `_headers` for known tracker markers
+(synthetic-fixture cases prove the checks flag a real beacon).
+
+## Verification after deploy (read-only)
+
+```sh
+# A browser UA is required: the injection skips bot-like agents.
+curl -s -A "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" \
+  https://ironvane.sorensadr.com | grep -c cloudflareinsights   # expect 0
+curl -sI -A "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" \
+  https://ironvane.sorensadr.com | grep -i '^cache-control'      # expect no-transform
+```
+
+Then the same fetches for a deep link (`/plan`) and `/index.html`, and
+the owner's clean-browser network-log check (no request to
+`static.cloudflareinsights.com` or `/cdn-cgi/rum`).
+
+## Rollback
+
+Revert the two `no-transform` values (or redeploy the previous Worker
+version and rebuild without the `_headers` change) and the zone's
+automatic setup injects the beacon again. Fully reversible; nothing is
+changed outside IronVane's own responses.
+
+## Owner alternative or complement (dashboard, no code)
+
+Cloudflare Web Analytics is managed **per site (hostname)** in the
+dashboard: Web Analytics → Manage site for the zone's site →
+"Advanced options → Add rule" can scope injection by hostname and
+path, and the site setting itself offers Disable. Adding an exclusion
+rule for `ironvane.sorensadr.com` (or a separate Disable for it) stops
+the injection without touching other hostnames. Rollback is removing
+the rule. Choose this instead of, or in addition to, `no-transform`
+if zone-side control is preferred; it is a production configuration
+change, so it is the owner's action to make, and the dashboard's
+current rules for the zone (which other hostnames are covered, if
+any) were not readable from this session.
