@@ -813,7 +813,20 @@ function applyEdits(out: SyncDoc, n: SyncDoc, o: SyncDoc): Stamps {
   for (const k of new Set([...Object.keys(en), ...Object.keys(eo)])) {
     const tn = Number(en[k]) || 0, to = Number(eo[k]) || 0
     const un = undoOf(n.undone, k, tn), uo = undoOf(o.undone, k, to)
-    if (tn === to && !un === !uo) continue
+    if (tn === to && !un === !uo) {
+      // An app before 1.4.8 does not know `dayEdits`: its merge keeps the date's stamp and loses the
+      // edit when its own copy was the newer one. The same stamp on both sides with the edit on one
+      // only is that loss, never a reset, which has a stamp of its own (stampEdits). Keep the edit.
+      if (tn > 0 && k.startsWith('dayEdits.')) {
+        const day = k.slice('dayEdits.'.length)
+        const had = isMap(o.dayEdits) ? o.dayEdits[day] : undefined
+        if (had !== undefined && !(isMap(out.dayEdits) && day in out.dayEdits)) {
+          if (!isMap(out.dayEdits)) out.dayEdits = {}
+          ;(out.dayEdits as Record<string, unknown>)[day] = clone(had)
+        }
+      }
+      continue
+    }
     // An Undo's marker can hand the field to the side whose stamp is older (see "Undo" above).
     const [side, at] = undoPick(tn, un, to, uo)
     if (at > Math.max(tn, to)) bumps[k] = at
