@@ -2172,6 +2172,8 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const live = useStore(st => st.S)
   // The accumulation / intensification numbers sit behind "More".
   const [moreTm, setMoreTm] = useState(false)
+  // "Reps from" as it stood under the range rule just left, for coming back to it.
+  const leftFrom = useRef(null)
   // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
   // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
   // with, so it is not offered there.
@@ -2230,9 +2232,14 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     const picked = policyFor({ ...next, id: ex.id }, routine, mode, fallback)
     // Triple progression opens with room for two more sets, the usual 3 to 5.
     if (picked === 'triple' && !(next.setsMax > 0)) next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets) || 1) + 2)
-    return climbsRange(picked)
-      ? { ...next, ...normalizeRepRange(next.reps, next.repsMin, stride) }
-      : next
+    if (climbsRange(picked)) return { ...next, ...normalizeRepRange(next.reps, next.repsMin ?? leftFrom.current, stride) }
+    // A rule without a range takes the range's floor out, as saving always did, except Off: with
+    // nothing to climb the range is just what you aim for, and it stays (#2125).
+    if (climbsRange(policyFor({ ...x, id: ex.id }, routine, mode, fallback)) && picked !== 'off') {
+      leftFrom.current = next.repsMin ?? null
+      delete next.repsMin
+    }
+    return next
   })
   return <>
     <h4 className="sec">{t('Progression')}</h4>
@@ -2544,6 +2551,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const activePolicy = progressionPolicy
   // Both climb a range: the flat Reps stepper gives way to "Reps from" / "Reps up to".
   const ranged = mode === 'reps' && climbsRange(activePolicy)
+  // Without such a rule a range is optional (#2125): offered with progression off, and shown under
+  // any rule once the slot has one (from a rule changed on the routine, an import), so it is never
+  // there unseen, and it can be taken out.
+  const looseRange = mode === 'reps' && !ranged && !ruleless && c.repsMin != null
   const triple = mode === 'reps' && activePolicy === 'triple'
   // 5/3/1 takes its sets and reps from the week of the cycle once it has a training max to run on
   // (the plan's, or 90 % of the best e1RM), so the Sets and Reps steppers would edit nothing and
@@ -2690,6 +2701,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const pyramidWeight = list.length && !bw ? normalizePyramidWeight(c.pyramidWeight, list.length) : []
       if (pyramidWeight.length) out.pyramidWeight = pyramidWeight
       if (ranged) out.repsMin = range.repsMin
+      // The optional range: only a floor under the reps is one, and the reps stay as typed.
+      else if (looseRange && !list.length) {
+        const low = Math.ceil((Math.round(Number(c.repsMin)) || 0) / stride) * stride
+        if (low > 0 && low < reps) out.repsMin = low
+      }
       // Triple progression's set ceiling, written only when it is above the starting sets: at the
       // same number it would add nothing, and the plan keeps the shape it had.
       if (triple && !list.length && setsMaxOf(c) > sets) out.setsMax = setsMaxOf(c)
@@ -2774,12 +2790,21 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
             "Sets" has nothing left to mean and only invites a mismatch. */}
         {!restPauseWhole(c.intensifier) && !pyramid && !cycleSets &&
           <Stepper label={triple ? t('Sets from') : t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />}
-        {!ranged && !pyramid && !cycleSets && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
+        {looseRange && !pyramid && !cycleSets && <Stepper label={t('Reps from')} value={c.repsMin} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, repsMin: v }))} />}
+        {!ranged && !pyramid && !cycleSets && <Stepper label={looseRange ? t('Reps up to') : t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
             until there is a belt to describe — see the added-weight row below. */}
         {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
+    {!pyramid && !cycleSets && !ruleless && (looseRange || (mode === 'reps' && activePolicy === 'off')) && <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: -10, marginBottom: 18 }} data-rep-range>
+      <button type="button" className="chip" onClick={() => setC(x => {
+        if (x.repsMin != null) { const { repsMin: _low, ...rest } = x; return rest }
+        const step = perSide ? 2 : 1
+        return { ...x, repsMin: Math.max(step, (Math.round(x.reps) || 10) - 2 * step) }
+      })}>{looseRange ? t('Remove the rep range') : t('Add a rep range')}</button>
+      {looseRange && activePolicy !== 'off' && <span className="small dim">{t('Progression goes by the top number.')}</span>}
+    </div>}
     {cycleSets && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-cycle-sets>{t('Sets and reps come from the week of the cycle.')}</div>}
     {/* Pyramid sets: a row per set, each with its own reps or Max, rest and weight. A set left
         at 0 weight starts from that same set last time (buildSets). */}

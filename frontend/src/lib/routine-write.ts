@@ -271,13 +271,14 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     else if (!allowed.includes(ex.policy!)) problems.push({ field: `${at}.policy`, problem: `not a rule for a ${mode} exercise; one of ${allowed.join(', ')}, or default` })
     else slot.prog = ex.policy!
   }
-  // A rep range, the editor's "Reps from" (reps is "Reps up to"): only where the rule climbs one.
+  // A rep range, the editor's "Reps from" (reps is "Reps up to"): where the rule climbs one, or with
+  // progression off, where it is simply what to aim for (#2125).
   if (ex?.reps_min != null) {
     const low = check('reps_min', ex.reps_min, 1, ROUTINE_LIMITS.maxReps)
     const policy = policyFor(slot, routine, mode, profileRule(S))
     if (low == null) { /* said above */ }
     else if (mode !== 'reps') problems.push({ field: `${at}.reps_min`, problem: 'a rep range is for an exercise done in reps' })
-    else if (!RANGE_POLICIES.includes(policy)) problems.push({ field: `${at}.reps_min`, problem: `a rep range only climbs under double, steady, triple or accumulation progression and this exercise follows ${policy}; pass policy (on the exercise or the routine) as well` })
+    else if (!RANGE_POLICIES.includes(policy) && policy !== 'off') problems.push({ field: `${at}.reps_min`, problem: `a rep range only climbs under double, steady, triple or accumulation progression and this exercise follows ${policy}; pass policy (on the exercise or the routine) as well` })
     else if (!(Math.round(low) < (slot.reps || 0))) problems.push({ field: `${at}.reps_min`, problem: 'must be below reps, which is the top of the range' })
     else {
       const range = normalizeRepRange(slot.reps, Math.round(low), slot.side ? 2 : 1)
