@@ -22,6 +22,20 @@ struct OverviewRow: Equatable {
     var inSuperset: Bool
 }
 
+/// A visual block on the Overview: either one standalone exercise or one contiguous superset group.
+struct OverviewSection: Equatable {
+    /// Index of the first exercise in the section (stable SwiftUI identity).
+    var id: Int
+    var isSuperset: Bool
+    var rows: [OverviewRow]
+
+    init(id: Int, isSuperset: Bool, rows: [OverviewRow]) {
+        self.id = id
+        self.isSuperset = isSuperset
+        self.rows = rows
+    }
+}
+
 enum Overview {
     static func rows(_ w: ActiveWorkout, current: Int) -> [OverviewRow] {
         let entries = w.entries
@@ -35,6 +49,20 @@ enum Overview {
                                current: i == current, finished: !e.sets.isEmpty && e.sets.allSatisfy { $0.done },
                                supersetStart: first, inSuperset: grouped)
         }
+    }
+
+    static func sections(_ w: ActiveWorkout, current: Int) -> [OverviewSection] {
+        var result: [OverviewSection] = []
+        for row in rows(w, current: current) {
+            if !row.inSuperset {
+                result.append(OverviewSection(id: row.index, isSuperset: false, rows: [row]))
+            } else if row.supersetStart || result.last?.isSuperset != true {
+                result.append(OverviewSection(id: row.index, isSuperset: true, rows: [row]))
+            } else {
+                result[result.count - 1].rows.append(row)
+            }
+        }
+        return result
     }
 
     /// Whether exercise `i` is in a superset: a group shared with a neighbour (a group of one is not).

@@ -66,6 +66,13 @@ data class OverviewRow(
     val inSuperset: Boolean,
 )
 
+/** A visual block on the Overview: either one standalone exercise or one contiguous superset group. */
+data class OverviewSection(
+    val id: Int,
+    val isSuperset: Boolean,
+    val rows: List<OverviewRow>,
+)
+
 object Overview {
     fun rows(w: ActiveWorkout, current: Int): List<OverviewRow> {
         val entries = w.entries
@@ -77,6 +84,21 @@ object Overview {
             OverviewRow(i, e.id, e.name, counted.count { it.done }, counted.size, i == current,
                 e.sets.isNotEmpty() && e.sets.all { it.done }, first, grouped)
         }
+    }
+
+    fun sections(w: ActiveWorkout, current: Int): List<OverviewSection> {
+        val out = mutableListOf<OverviewSection>()
+        for (row in rows(w, current)) {
+            if (!row.inSuperset) {
+                out.add(OverviewSection(row.index, isSuperset = false, rows = listOf(row)))
+            } else if (row.supersetStart || out.lastOrNull()?.isSuperset != true) {
+                out.add(OverviewSection(row.index, isSuperset = true, rows = listOf(row)))
+            } else {
+                val last = out.last()
+                out[out.lastIndex] = last.copy(rows = last.rows + row)
+            }
+        }
+        return out
     }
 
     /** A group shared with a neighbour (a group of one is not a superset). */

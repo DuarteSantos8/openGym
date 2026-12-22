@@ -1223,7 +1223,7 @@ fun OverviewPage(onScreen: Boolean) {
     }
     val list = rememberTransformingLazyColumnState()
     val (done, total) = SessionCore.progress(s)
-    val rows = Overview.rows(w, s.entryIndex)
+    val sections = Overview.sections(w, s.entryIndex)
     val ambient = LocalAmbient.current
     OgList(
         state = list, modifier = Modifier.fillMaxSize(),
@@ -1237,13 +1237,34 @@ fun OverviewPage(onScreen: Boolean) {
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = if (LocalRound.current) 22.dp else 0.dp))
         }
         if (total > 0) item { Quiet(stringResource(R.string.sets_of, done, total), 12.sp) }
-        items(rows) { row ->
-            Column(Modifier.fillMaxWidth()) {
-                if (row.supersetStart) Row(Modifier.padding(start = 6.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(G.LINK, Og.Purple, 10.dp); Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.superset), color = Og.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        items(sections, key = { it.id }) { section ->
+            if (section.isSuperset) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (ambient) Color.Transparent else Og.Purple.copy(alpha = 0.12f)),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Og.Purple.copy(alpha = if (ambient) 0.6f else 0.85f)))
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Glyph(G.LINK, Og.Purple, 10.dp); Spacer(Modifier.width(4.dp))
+                                Text("${stringResource(R.string.superset)} · ${section.rows.size}", color = Og.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            section.rows.forEach { row ->
+                                OverviewRowView(row, enabled = hold == null, wid = w.id, showClip = s.settings.show?.clip)
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Og.Purple.copy(alpha = if (ambient) 0.6f else 0.85f)))
+                    }
                 }
-                OverviewRowView(row, enabled = hold == null, wid = w.id, showClip = s.settings.show?.clip)
+            } else {
+                section.rows.firstOrNull()?.let { row ->
+                    OverviewRowView(row, enabled = hold == null, wid = w.id, showClip = s.settings.show?.clip)
+                }
             }
         }
         item { SyncLine(sync, heard = s.synced, modifier = Modifier.padding(top = 6.dp)) }
@@ -1303,12 +1324,15 @@ private fun OverviewRowView(row: ch.duartesantos.opengym.wear.OverviewRow, enabl
     }
     val shape = RoundedCornerShape(12.dp)
     val said = stringResource(R.string.sets_of, row.done, row.total)
+    val supersetLabel = stringResource(R.string.superset)
     Row(
         Modifier.fillMaxWidth().heightIn(min = Og.Tap).clip(shape)
             .background(if (dim) Color.Transparent else if (row.current) Og.Surface2 else Og.Surface)
             .border(if (row.current) 1.5.dp else if (dim) 1.dp else 0.dp, if (row.current) a.accent else Og.Surface2, shape)
             .combinedClickable(enabled = enabled, role = Role.Button) { WearStore.jump(row.index) }
-            .semantics(mergeDescendants = true) { contentDescription = "${row.name}, $said" }
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (row.inSuperset) "$supersetLabel, ${row.name}, $said" else "${row.name}, $said"
+            }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

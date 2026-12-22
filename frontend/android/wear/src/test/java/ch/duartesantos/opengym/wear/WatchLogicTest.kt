@@ -109,6 +109,37 @@ class WatchLogicTest {
         assertNull(Overview.endPage(rated.copy(entryIndex = 0), last))
     }
 
+    @Test fun sectionsGroupSupersetsAndSeparateAdjacentOnes() {
+        assertEquals(emptyList<OverviewSection>(), Overview.sections(workout(), 0))
+
+        val entries = arrayOf(
+            entry("fly", listOf(row()), "a"),
+            entry("raise", listOf(row()), "a"),
+            entry("curl", listOf(row()), "b"),
+            entry("press", listOf(row()), "b"),
+            entry("alone", listOf(row()), "c"),
+            entry("squat", listOf(row())),
+        )
+        val sections = Overview.sections(workout(*entries), 0)
+        assertEquals(4, sections.size)
+
+        assertTrue(sections[0].isSuperset)
+        assertEquals(0, sections[0].id)
+        assertEquals(listOf(0, 1), sections[0].rows.map { it.index })
+
+        assertTrue(sections[1].isSuperset)
+        assertEquals(2, sections[1].id)
+        assertEquals(listOf(2, 3), sections[1].rows.map { it.index })
+
+        assertFalse("a group of one stays standalone", sections[2].isSuperset)
+        assertEquals(4, sections[2].id)
+        assertEquals(listOf(4), sections[2].rows.map { it.index })
+
+        assertFalse(sections[3].isSuperset)
+        assertEquals(5, sections[3].id)
+        assertEquals(listOf(5), sections[3].rows.map { it.index })
+    }
+
     /* ---------- SetNav, SetFix, Keypad ---------- */
 
     @Test fun inASupersetTheArrowsCrossToThePartner() {
