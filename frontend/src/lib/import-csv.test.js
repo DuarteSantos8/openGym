@@ -377,4 +377,22 @@ describe('AM/PM time parsing', () => {
     expect(legs.start).toBe(new Date(2025, 11, 28, 18, 10).getTime())
     expect((legs.end - legs.start) / 60000).toBe(50)
   })
+
+  it('parses numeric dd/mm/yy dates and rejects malformed years (#2188)', () => {
+    expect(parseWhen('07/03/24')).toEqual({ d: '2024-03-07', t: null })
+    expect(parseWhen('7/3/24')).toEqual({ d: '2024-03-07', t: null })
+    expect(parseWhen('20.12.26')).toEqual({ d: '2026-12-20', t: null })
+    expect(parseWhen('29/02/24')).toEqual({ d: '2024-02-29', t: null })
+    expect(parseWhen('01/01/99')).toEqual({ d: '1999-01-01', t: null })
+    expect(parseWhen('27/12/25, 1:05:30 PM')).toEqual({ d: '2025-12-27', t: 13 * 3600000 + 5 * 60000 + 30 * 1000 })
+    expect(parseWhen('29/02/25')).toBeNull()
+    expect(parseWhen('07/03/202')).toBeNull()
+    expect(parseWhen('01/01/69')).toBeNull()
+
+    const csv = 'Date,Exercise,Weight,Reps\n27/12/25,Bench Press,80,5\n'
+    const parsed = parseWorkoutCSV(csv, { unit: 'kg' })
+    expect(parsed.skipped).toBe(0)
+    expect(parsed.workouts).toHaveLength(1)
+    expect(parsed.from).toBe('2025-12-27')
+  })
 })
