@@ -104,6 +104,19 @@ const catalogueMedia = {
   }
 }
 
+// Ship the pinned saved-check dependency's full ISC license and third-party notices with
+// each build, including Cloud and custom outDirs. Missing package notice fails the build.
+const pulsoiconNotice = {
+  name: 'opengym-pulsoicon-notice',
+  apply: 'build',
+  buildStart() {
+    this.emitFile({
+      type: 'asset', fileName: 'pulsoicon-core-license.txt',
+      source: readFileSync(new URL('./node_modules/pulsoicon-core/LICENSE', import.meta.url)),
+    })
+  },
+}
+
 // Optional web analytics (Umami). Injected only when BOTH vars are set at build time,
 // so a plain `npm run build` — and every self-hosted install — stays telemetry-free.
 // Set for the public instance: VITE_UMAMI_SRC=https://stats.example/script.js VITE_UMAMI_ID=<uuid>
@@ -181,7 +194,7 @@ export default defineConfig({
   // __SEASON_CLOCK__: the seasonal QA date hook (src/lib/season-clock.js), only in a build made
   // with VITE_SEASON_CLOCK=1 for screenshots. false everywhere else, so the hook is compiled out.
   define: { __APP_VERSION__: JSON.stringify(appVersion), __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1') },
-  plugins: [publicCloudConfig, react(), umami, swStamp, catalogueMedia, noMediapipeTelemetry()],
+  plugins: [publicCloudConfig, react(), umami, pulsoiconNotice, swStamp, catalogueMedia, noMediapipeTelemetry()],
   // Vite builds the second pose worker with a separate plugin pipeline.
   worker: { plugins: () => [noMediapipeTelemetry()] },
   // The Movement Lab's MediaPipe bundle goes through the plugins in dev too (no pre-bundling), so its

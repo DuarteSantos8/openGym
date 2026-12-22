@@ -2,6 +2,11 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### Workout set-save feedback
+
+A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
+The pinned PulsoIcon dependency’s full license and accompanying notices are emitted unchanged by the
+frontend build, with byte-for-byte assertions in the default and Cloud build integration tests.
 ### 2026-12-21 · Account deletion and the delivery queue
 
 Two review findings on PR #326 are pinned by regression tests. A queue file that cannot be

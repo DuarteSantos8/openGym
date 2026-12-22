@@ -11,6 +11,7 @@ import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
 import { guestAllowed } from '../lib/guest.js'
 import { stateJson } from '../lib/state-json.js'
+import { carrySavedRowMarkers } from '../lib/saved-set-feedback.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey, repairReplacementLoads } from '../lib/sync-merge.js'
@@ -325,7 +326,7 @@ export function draftOf(prev) {
     if (v === null || typeof v !== 'object') { S[k] = typeof v === 'number' && !Number.isFinite(v) ? null : v; continue }
     Object.defineProperty(S, k, {
       enumerable: true, configurable: true,
-      get() { const c = clone(v); plain(k, c); return c },
+      get() { const c = clone(v); if (k === 'active') carrySavedRowMarkers(v, c); plain(k, c); return c },
       set(x) { plain(k, x) },
     })
   }
@@ -720,25 +721,28 @@ export const useStore = create((set, get) => {
     // A bulk import must not commit a locally stamped state whose complete request cannot sync.
     if (checkSyncLimit && push && get().user &&
         new TextEncoder().encode(JSON.stringify(syncBody(S))).byteLength > MAX_SYNC_BODY) throw new Error('sync-too-large')
-    let saved = true
+    let saved = true, bodySaved = false
     try {
       // The marker goes first: a tab that loads the copy in between gets an older base than the
       // copy's, which costs one merge at worst — never a newer one, which would lose data.
       saveMarker(base)
       localStorage.setItem(KEY, stateJson(S))
+      // The workout body write succeeded even if the later generation/owner marker cannot be written.
+      // Keep the metadata recovery path below, but report the body write accurately to its caller.
+      bodySaved = true
+      toldSaveFailure = null
       localStorage.setItem(WID_OWNER_KEY, seenOwner || '')
       const wid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
       localStorage.setItem(WID_KEY, wid)
       seenWid = wid
       seenOwner = readOwner()
-      toldSaveFailure = null
       if (storeLag) { storeLag = false; saveMarker(base) }   // the saved copy is this one again
     } catch (e) {
       saved = false
       storeLag = true
       try { localStorage.removeItem(SYNC_KEY) } catch { /* nothing to take back */ }
       const failure = e?.name === 'QuotaExceededError' ? 'quota' : 'refused'
-      if (toldSaveFailure !== failure) {
+      if (!bodySaved && toldSaveFailure !== failure) {
         toldSaveFailure = failure
         const message = failure === 'quota'
           ? t('This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.')
@@ -759,10 +763,11 @@ export const useStore = create((set, get) => {
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
-      if (!get().ready) { pushPending = true; return }
+      if (!get().ready) { pushPending = true; return bodySaved }
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
     }
+    return bodySaved
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
   const finishBoot = (extra = {}) => {
@@ -1558,7 +1563,7 @@ export const useStore = create((set, get) => {
       if (!requireLock) return run()
       throw new Error('workout-lock-unavailable')
     },
-    update(mut, push = true, { checkSyncLimit = false, at = null, guard = null } = {}) {
+    update(mut, push = true, { checkSyncLimit = false, at = null, guard = null, reportDeviceSave = false } = {}) {
       let canPersist
       if (guard) {
         // Conditional actions (such as Undo) must check the same-owner copy already saved by
@@ -1600,7 +1605,8 @@ export const useStore = create((set, get) => {
         if (!sandbox && !handedOver && savedIsMine()) syncFromSaved()
         return
       }
-      persist(S, push, true, checkSyncLimit)
+      const saved = persist(S, push, true, checkSyncLimit)
+      if (reportDeviceSave) return saved === true
     },
     // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:
     // the store's own sync takes it to the server, and a conflict on the way is settled by

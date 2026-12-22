@@ -1,0 +1,30 @@
+.iv-set-saved {
+  position: fixed;
+  inset-block-start: calc(var(--sat, 0px) + var(--conn, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--raised-line);
+  border-radius: 2rem;
+  background: var(--surface-raised);
+  color: var(--label);
+  font-weight: 650;
+}
+.iv-set-saved svg { color: var(--acc-ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .iv-set-saved path {
+    stroke-dasharray: 1;
+    animation: iv-set-check-draw 550ms ease-out both;
+  }
+  @keyframes iv-set-check-draw {
+    from { stroke-dashoffset: 1; opacity: 0; }
+    18% { opacity: 1; }
+    to { stroke-dashoffset: 0; opacity: 1; }
+  }
+}
+.reduce-motion .iv-set-saved path { animation: none; }

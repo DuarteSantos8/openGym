@@ -1,10 +1,13 @@
 import { canRack, loadBarSheet } from '../kinetic/LoadBar.jsx'
+import { Check as pulsoCheck } from 'pulsoicon-core/icons/check'
+import './set-saved.css'
 import ScreenGlossary from '../components/ScreenGlossary.jsx'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
+import { markSavedRow, containsSavedRow } from '../lib/saved-set-feedback.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
@@ -1564,6 +1567,15 @@ function ActiveWorkout() {
       if (!refs.size) setRefs.current.delete(entry)
     }
   }
+  const [savedSet, setSavedSet] = useState(null)
+  const saveSequence = useRef(0)
+  const savedVisible = !!savedSet && A.id === savedSet.activeId && containsSavedRow(A, savedSet.marker)
+  useEffect(() => {
+    if (!savedSet) return
+    if (!savedVisible) { setSavedSet(null); return }
+    const timeout = setTimeout(() => setSavedSet(null), 1400)
+    return () => clearTimeout(timeout)
+  }, [savedSet, savedVisible])
   const lastSetUndo = useRef(null)
   const progressHighWater = useRef(A.entries.map(e => e.sets.filter(s => s.done).length))
   // The marks are index-keyed, and removing an exercise shifts every index above it down
@@ -2446,7 +2458,7 @@ function ActiveWorkout() {
     const previous = manual && !side && m === 'reps' ? useStore.getState().S.active : null
     const before = previous?.entries[idx]
     let exJustDone = false, workoutDone = false, checked = false
-    update(s => {
+    const savedOnDevice = update(s => {
       const e = s.active.entries[idx]
       // A per-side tick flips just that side; the row's own `done` (both sides) is then
       // recomputed by toggleSide, so every completion check below still reads a single boolean.
@@ -2474,8 +2486,16 @@ function ActiveWorkout() {
           e.topW = bestWeightForEntry(e) || null
         }
       }
-    }, true)
+    }, true, { reportDeviceSave: true })
     if (editing) return
+    const committed = useStore.getState().S.active
+    const didSave = savedOnDevice && checked && committed && committed.id === A.id &&
+      committed.entries[idx]?.id === A.entries[idx].id && committed.entries[idx]?.sets[i]?.done
+    // A set that does not save clears the check; a tick that would store the same value again is
+    // not asked to: that update costs a render for nothing, and a redundant one leaves the card's
+    // scroll effect unflushed in tests that drive their renders by hand.
+    const nextSaved = didSave ? { seq: ++saveSequence.current, activeId: committed.id, marker: markSavedRow(committed.entries[idx].sets[i]) } : null
+    if (nextSaved !== savedSet) setSavedSet(nextSaved)
     // The next tick invalidates this set's Undo, including when it opens
     // the completion dialog. Never clear another feature's newer notice.
     if (lastSetUndo.current != null && useUI.getState().toastAction?.id === lastSetUndo.current) useUI.getState().dismissToast()
@@ -2878,6 +2898,16 @@ function ActiveWorkout() {
   })()
 
   return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
+    {/* Do not confirm a row that was undone, removed or replaced while the check was visible.
+        The UI-only marker follows store draft clones but not replacement rows. */}
+    {savedVisible &&
+      <div key={savedSet.seq} className="iv-set-saved" role="status">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={pulsoCheck.nodes[0][1].d} pathLength="1" />
+      </svg>
+      {t('Saved')}
+    </div>}
     {record && <TrainingRecord record={record} onClear={setRecord} focus={focusMode} />}
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view

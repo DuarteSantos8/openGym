@@ -237,8 +237,16 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
     await expect(p.getByText(count + ' workouts', { exact: true })).toBeVisible()
   }
   const seeLadder = async (p, reached) => {
-    await p.goto('/#/learn')
-    await p.getByRole('button', { name: 'Skill ladders', exact: true }).click()
+    // The guest boot landing (Home) can replace a hash change made before it lands — the same race
+    // noted for `writer` below — and on WebKit a same-document navigation can race the app's own
+    // history work (the rewind wait at the end). Land on Learn first, retrying the navigation if the
+    // landing won the race, before opening the ladders.
+    const ladders = p.getByRole('button', { name: 'Skill ladders', exact: true })
+    await expect(async () => {
+      await p.goto('/#/learn')
+      await expect(ladders).toBeVisible({ timeout: 4_000 })
+    }).toPass({ timeout: 20_000 })
+    await ladders.click()
     const dialog = p.getByRole('dialog', { name: 'Skill ladders' })
     const rows = dialog.getByRole('list', { name: 'Push-up ladder' }).getByRole('listitem')
     await expect(rows.getByText('Reached', { exact: true })).toHaveCount(reached)

@@ -20,6 +20,13 @@ Anton is copyright 2020 The Anton Project Authors. The Latin webfont is bundled
 from @fontsource/anton under the [SIL Open Font License 1.1](frontend/public/anton-license.txt).
 The procedural dumbbell, surface maps and studio environment are original to this project.
 
+## Workout saved-check icon
+
+The saved-check feedback uses `pulsoicon-core` (version 6.3.0), copyright (c) 2026 CityPulso,
+under the ISC License. The dependency's complete `LICENSE`, including its bundled third-party
+notices (`frontend/node_modules/pulsoicon-core/LICENSE` after dependency installation), is emitted
+unchanged as `pulsoicon-core-license.txt` at the root of every frontend production build.
+
 ## Body diagram geometry
 
 The muscle outlines the body maps are drawn from (`frontend/src/lib/body-paths.js`) are derived
