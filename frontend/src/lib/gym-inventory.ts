@@ -56,6 +56,11 @@ export const gymsOf = (S: GymDoc | null | undefined): Gym[] => list(S?.equipProf
 /** The gym whose inventory is in use: the active equipment profile, filter on or off. */
 export const activeGym = (S: GymDoc | null | undefined): Gym | null => gymsOf(S).find(p => p.id === S?.activeEquipId) || null
 export const gymLabel = (p: GymSlot): string => (p && String(p.name || '').trim()) || t('My gym')
+/**
+ * Whether Start asks which gym first (#2014): switched on (Settings → Equipment), two gyms or more to
+ * pick from, and no session running, since that one switches gyms in its own header.
+ */
+export const asksGym = (S: GymDoc | null | undefined): boolean => S?.askGym === true && !S.active && gymsOf(S).length > 1
 
 // What the top-level field holds, ready to compare (absent bars = the built-in ones = {}).
 const topOf = (S: GymDoc, k: string): Bag => norm(S[k])
@@ -374,6 +379,10 @@ export function gymView(S: GymDoc | null | undefined, gymId: unknown): GymDoc | 
   for (const k of INV_KEYS) if (k in g) out[k] = g[k]
   return out
 }
+
+/** S with gym `gymId` as the active one, for reading what a start there opens with. S itself when it is not there. */
+export const gymAsActive = (S: GymDoc, gymId: unknown): GymDoc =>
+  gymsOf(S).some(p => p.id === gymId) ? { ...gymView(S, gymId)!, activeEquipId: gymId } : S
 
 /** Whether gym `id` holds a machine stack for exercise `exId` (for the stack editor's "Copy from"). */
 export const gymHasStack = (S: GymDoc | null | undefined, id: unknown, exId: string): boolean => {

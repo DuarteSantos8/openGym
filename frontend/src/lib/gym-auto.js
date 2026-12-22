@@ -30,6 +30,11 @@ export function applyAutoGym(id, { store = useStore, toast = m => useUI.getState
   return true
 }
 
+// Counts the times you said which gym yourself on Start (#2014). A position still on its way then,
+// from the gym reminder or a sticker, comes too late: your answer stands.
+let said = 0
+export const gymSaid = () => { said++ }
+
 /**
  * Where the phone is, if it may say so without asking, and the gym linked to the place there.
  * `deps` are for tests. Resolves true when it switched.
@@ -38,6 +43,7 @@ export async function autoGymHere(deps = {}) {
   const {
     mobile = MOBILE, store = useStore, load = loadGymConfig, permissions = gymPermissions, locate = currentPosition, toast,
   } = deps
+  const before = said
   try {
     if (!mobile || !gymsOf(store.getState().S).length) return false
     const { config } = await load()
@@ -46,7 +52,7 @@ export async function autoGymHere(deps = {}) {
     if (p?.location !== 'granted') return false
     const pos = await locate()
     const id = pos ? equipAt(config, pos, store.getState().S) : null
-    return id ? applyAutoGym(id, { store, ...(toast ? { toast } : {}) }) : false
+    return id && said === before ? applyAutoGym(id, { store, ...(toast ? { toast } : {}) }) : false
   } catch {
     return false
   }

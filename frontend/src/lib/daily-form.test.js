@@ -1,8 +1,8 @@
 // The daily-form check-in (lib/daily-form.js): what it stores, when it asks, and going lighter.
 import { describe, it, expect } from 'vitest'
-import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.js'
+import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, lighterToday, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.js'
 import { isWarmupRow } from './workout-model.ts'
-import { STAMPED_MAPS, mergeStates } from './sync-merge.ts'
+import { STAMPED_MAPS, mergeStates, stampChange } from './sync-merge.ts'
 
 const BENCH = '0025', CURL = '0294', PLANK = '0464'
 const row = (w, r, done = false) => ({ w, r, done })
@@ -80,6 +80,37 @@ describe('when the check-in shows', () => {
   it('never with the Health module off, and not twice a day', () => {
     expect(checkinMode({ dailyForm: true, modules: { health: false } }, today)).toBeNull()
     expect(checkinMode({ dailyForm: true, dayForm: { [today]: { energy: 3, _ts: 1 } } }, today)).toBeNull()
+  })
+})
+
+describe('a lighter day picked for a start that was given up on', () => {
+  const today = '2026-11-06'
+  const S = over => ({ dailyForm: true, dayForm: { [today]: { sleep: 1, energy: 2, lighter: 'load', _ts: 1 } }, workouts: [{ d: '2026-11-05' }], ...over })
+  it('stands until a workout of that day is saved', () => {
+    expect(lighterToday(S(), today)).toBe('load')
+    expect(lighterToday(S({ workouts: undefined }), today)).toBe('load')
+    expect(lighterToday(S({ workouts: [{ d: today }] }), today)).toBeNull()
+    expect(lighterToday(S(), '2026-11-07')).toBeNull()
+  })
+  it('and one over before it was picked is not the one it was for', () => {
+    const did = (start, end) => S({ dayForm: withForm({}, today, { energy: 2, lighter: 'load', at: 5000 }, 5000), workouts: [{ d: today, start, end }] })
+    expect(lighterToday(did(1000, 4000), today)).toBe('load')
+    expect(lighterToday(did(6000, 9000), today)).toBeNull()
+  })
+  it('its workout counts however far ahead of the clock the answer was stamped', () => {
+    // Another device's clock runs hours ahead: a change here is stamped after everything it wrote.
+    const prev = { gymNotes: { n: { text: 'x', _ts: 90000 } } }
+    const next = { ...S({ workouts: [{ d: today, start: 6000, end: 9000 }] }), ...prev, dayForm: withForm({}, today, { energy: 2, lighter: 'load', at: 5000 }, 5000) }
+    stampChange(prev, next, 5000)
+    expect(next.dayForm[today]._ts).toBeGreaterThan(9000)
+    expect(lighterToday(next, today)).toBeNull()
+    expect(lighterToday({ ...next, workouts: [{ d: today, start: 1000, end: 4000 }] }, today)).toBe('load')
+  })
+  it('is nothing when none was picked, or with the check-in or the Health module off', () => {
+    expect(lighterToday(S({ dayForm: { [today]: { energy: 3, _ts: 1 } } }), today)).toBeNull()
+    expect(lighterToday(S({ dailyForm: false }), today)).toBeNull()
+    expect(lighterToday(S({ modules: { health: false } }), today)).toBeNull()
+    expect(lighterToday(null, today)).toBeNull()
   })
 })
 

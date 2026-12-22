@@ -104,6 +104,39 @@ describe('the daily check-in on Start', () => {
     expect(S().active).not.toBeNull()
   })
 
+  it('a lighter day picked for a start given up on is still lighter at the next one', () => {
+    install({ dailyForm: true, weighIn: true })
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => pip(host, 0, 1).click())
+    act(() => pip(host, 1, 2).click())
+    act(() => button(host.querySelector('.dfc-light'), 'One set fewer').click())
+    act(() => button(host, 'Start workout').click())
+    // When it was picked, for a workout done since to use it up (lighterToday).
+    expect(S().dayForm['2026-11-06'].at).toBe(Date.now())
+    // The weigh-in is up; "Choose a different workout" leaves it.
+    act(() => useUI.getState().closeAll())
+    expect(S().active).toBeNull()
+    act(() => useStore.getState().update(s => { s.weighIn = false }))
+    act(() => startFlow(['A']))
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(S().active.lighter).toBe('sets')
+    expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(2)
+  })
+
+  it('but not when the workout it was for comes in from another device before this one begins', () => {
+    const now = Date.now()
+    for (const synced of [false, true]) {
+      install({ dailyForm: true, weighIn: true, dayForm: { '2026-11-06': { energy: 2, lighter: 'sets', _ts: now - 5000 } } })
+      act(() => startFlow(['A']))
+      const host = mountTopSheet()
+      if (synced) act(() => useStore.getState().update(s => { s.workouts = [{ id: 'w', d: '2026-11-06', start: now - 4000, end: now - 1000, entries: [] }] }))
+      act(() => button(host, 'Start without weighing in').click())
+      expect(S().active.lighter).toBe(synced ? undefined : 'sets')
+      expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(synced ? 3 : 2)
+    }
+  })
+
   it('never with the Health module off', () => {
     install({ dailyForm: true, modules: { health: false } })
     act(() => startFlow(['A']))

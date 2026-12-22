@@ -8,10 +8,16 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { bindUI } from './ui.jsx'
 import { todayISO } from '../lib/format.ts'
+import { switchGym } from '../lib/gym-inventory.ts'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
-vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
+const gymAsks = vi.hoisted(() => [])
+const startOpts = vi.hoisted(() => [])
+vi.mock('../sheets.jsx', () => ({
+  startFlow: (ids, opts) => { startOpts.push(opts); started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids) },
+  startGymSheet: go => gymAsks.push(go), menuSheet: m => menus.push(m),
+}))
 const logged = vi.hoisted(() => [])
 vi.mock('./ActivitySheet.jsx', () => ({ activitySheet: o => logged.push(['activity', o]) }))
 vi.mock('./RecoverySheet.jsx', () => ({ recoverySheet: o => logged.push(['recovery', o]) }))
@@ -28,6 +34,8 @@ let host, root
 const wd = new Date(todayISO() + 'T12:00:00').getDay()
 beforeEach(() => {
   started.length = 0
+  startOpts.length = 0
+  gymAsks.length = 0
   menus.length = 0
   logged.length = 0
   const S = structuredClone(DEF)
@@ -107,6 +115,57 @@ describe('the preview (#976)', () => {
     click('Start Push')
     expect(started).toEqual([['push'], ['push']])
   })
+  // #2014: the weights in the preview are the ones of the gym you say you are at.
+  it('asks which gym before it opens, and Start does not ask again', () => {
+    act(() => useStore.getState().update(s => {
+      s.previewStart = true; s.askGym = true
+      s.equipProfiles = [{ id: 'a', name: 'Home', equipment: [] }, { id: 'b', name: 'Big gym', equipment: [] }]
+      s.activeEquipId = 'a'
+    }))
+    startOrPreview(['push'])
+    expect(gymAsks).toHaveLength(1)
+    expect(useUI.getState().sheets).toHaveLength(0)
+    act(() => gymAsks[0]())
+    renderTop()
+    click('Start Push')
+    expect(started).toEqual([['push']])
+    expect(startOpts).toEqual([{ gymAsked: true }])
+  })
+  it('hands the gym picked on to Start, which looks whether it is still there', () => {
+    act(() => useStore.getState().update(s => {
+      s.previewStart = true; s.askGym = true
+      s.equipProfiles = [{ id: 'a', name: 'Home', equipment: [] }, { id: 'b', name: 'Big gym', equipment: [] }]
+      s.activeEquipId = 'a'
+    }))
+    startOrPreview(['push'])
+    act(() => gymAsks[0]('b'))
+    renderTop()
+    click('Start Push')
+    expect(startOpts).toEqual([{ gymAsked: true, gym: 'b' }])
+  })
+  it('keeps showing the weights of the gym picked when another one becomes the active one', () => {
+    const ROW = '0160', cfg = { id: ROW, sets: 3, reps: 10, weight: 15 }
+    const at = (id, d, w) => ({ id: 'w-' + id, d, start: Date.parse(d + 'T10:00:00Z'), gym: { id, name: id }, routineIds: ['row'], entries: [{ id: ROW, rid: 'row', topW: w, target: { ...cfg, weight: w }, planned: { sets: 3, reps: 10, weight: 15 }, sets: [0, 1, 2].map(() => ({ w, r: 10, done: true })) }] })
+    act(() => useStore.getState().update(s => {
+      s.previewStart = true; s.askGym = true
+      s.equipProfiles = [{ id: 'a', name: 'Home', equipment: [] }, { id: 'b', name: 'Big gym', equipment: [] }]
+      s.activeEquipId = s.invGym = 'b'
+      s.routines.push({ id: 'row', name: 'Row', emoji: null, ex: [cfg] })
+      s.exGym = { [ROW]: { split: true, _ts: 1 } }
+      s.workouts = [at('a', '2026-11-02', 20), at('b', '2026-11-04', 40)]
+    }))
+    startOrPreview(['row'])
+    act(() => gymAsks[0]('b'))
+    renderTop()
+    const line = () => host.querySelector('.preview-list .lrow-s').textContent
+    const picked = line()
+    expect(picked).toContain('45×10')
+    act(() => useStore.getState().update(s => { switchGym(s, 'a') }))
+    expect(line()).toBe(picked)
+    // Deleted meanwhile, there is nothing left to show it for: the active one's, and Start asks again.
+    act(() => useStore.getState().update(s => { s.equipProfiles = s.equipProfiles.filter(p => p.id !== 'b') }))
+    expect(line()).not.toBe(picked)
+  })
   // #1856: each exercise with its picture, as the library shows it; an unknown one the plain tile.
   it('shows each exercise’s picture beside it, and the plain tile for one without', () => {
     act(() => useStore.getState().update(s => {
@@ -175,6 +234,27 @@ describe('the exercises you didn’t get to (#985)', () => {
     startOrPreview(['push'])
     expect(started.at(-1)).toEqual(['push'])                 // no second ask
     expect(menus).toHaveLength(1)
+  })
+
+  it('asking which gym first, they are offered again until one is picked (#2014)', () => {
+    leftPull()
+    act(() => useStore.getState().update(s => {
+      s.askGym = true
+      s.equipProfiles = [{ id: 'a', name: 'Home', equipment: [] }, { id: 'b', name: 'Big gym', equipment: [] }]
+      s.activeEquipId = 'a'
+    }))
+    startOrPreview(['push'])
+    menus.at(-1).items[0].onClick()
+    // The gym picker is up; closed, nothing starts and the offer stands.
+    expect(gymAsks).toHaveLength(1)
+    expect(started).toEqual([])
+    startOrPreview(['push'])
+    expect(menus).toHaveLength(2)
+    menus.at(-1).items[0].onClick()
+    act(() => gymAsks[1]('b'))
+    expect(started).toEqual([{ ids: ['push'], lead: ['0029', '0031'] }])
+    expect(startOpts.at(-1)).toMatchObject({ gymAsked: true, gym: 'b' })
+    expect(useStore.getState().S.leftoverSeen).toBe('w9')
   })
 
   it('"Just today’s plan" lets them go, and today’s own routine is never offered twice', () => {

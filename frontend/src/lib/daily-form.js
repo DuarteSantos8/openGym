@@ -11,7 +11,7 @@
 //
 // What it stores, one entry per day, the way day notes do (lib/day-notes.js):
 //
-//   S.dayForm = { '2026-11-06': { sleep: 2, energy: 3, sore: 4, stress: 2, lighter: 'load', _ts }, … }
+//   S.dayForm = { '2026-11-06': { sleep: 2, energy: 3, sore: 4, stress: 2, lighter: 'load', at, _ts }, … }
 //
 // Each answer is 1 to 5. Sleep and energy: 5 is great. Soreness and stress: 5 is a lot of it, so
 // the score turns those two round. A stamped map (lib/sync-merge.js STAMPED_MAPS), so the phone and
@@ -84,16 +84,29 @@ export function checkinMode(S, today) {
   return formOf(S, today) ? null : 'ask'
 }
 
+/**
+ * The way of going lighter picked in today's check-in, for a start that was given up on before the
+ * workout began, or null. The check-in is not asked twice a day, so the next start takes it from
+ * here. Once a workout that ended after it is saved it has had its session: a second one goes as planned.
+ */
+export function lighterToday(S, today) {
+  const kind = S && isOn(S, 'health') && S.dailyForm === true ? formOf(S, today)?.lighter : null
+  if (!kind) return null
+  // By the clock (`at`): `_ts` orders the changes of every device, and can be hours ahead of it (stampChange).
+  return (S.workouts || []).some(w => w?.d === today && !(w.end < S.dayForm[today].at)) ? null : kind
+}
+
 /** Whether the Daily form card asks once whether to switch the check-in on: never asked, and training. */
 export const offerCheckin = S => !!S && isOn(S, 'health') && S.dailyForm == null && (S.workouts || []).length >= 3
 
-/** S.dayForm with `iso` set to the answers in `f`, stamped `now`. Empty answers clear the day. */
+/** S.dayForm with `iso` set to the answers in `f`, stamped `now`. Empty answers clear the day. `f.at`: when a lighter day was picked (lighterToday). */
 export function withForm(map, iso, f, now = Date.now()) {
   const clean = readForm(f)
   const entry = { _ts: now }
   if (clean) {
     for (const k of FORM_KEYS) if (clean[k] != null) entry[k] = clean[k]
     if (clean.lighter) entry.lighter = clean.lighter
+    if (clean.lighter && Number.isFinite(f.at)) entry.at = f.at
   }
   return { ...(isMap(map) ? map : {}), [iso]: entry }
 }

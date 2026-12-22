@@ -14,8 +14,8 @@ import { exerciseCopy } from './lib/exercise-copy.ts'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
-import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
-import { autoGymHere } from './lib/gym-auto.js'
+import { activeGym, asksGym, gymAsActive, gymsOf, gymLabel, switchGym, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
+import { autoGymHere, gymSaid } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
 import { isoRun, ltrRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
@@ -149,7 +149,7 @@ import { copyText } from './lib/clipboard.js'
 import { queueRemaining } from './lib/queue.ts'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, withDayNote } from './lib/day-notes.js'
 import { isOn } from './lib/modules.js'
-import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
+import { checkinMode, lighterToday, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.js'
 import DailyCheckin from './components/DailyCheckin.jsx'
 
@@ -4349,20 +4349,53 @@ export function DayNoteRow({ iso, note }) {
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 // `opts.lead`: exercises a last session did not get to (lib/leftovers.js, #985), done first.
 export function startFlow(routineIds, opts = {}) {
-  // The daily-form check-in comes first (v1.4.5, lib/daily-form.js): only when switched on
+  if (!opts.gymAsked && asksGym(S())) { startGymSheet(gym => startFlow(routineIds, { ...opts, gymAsked: true, gym })); return }
+  // The daily-form check-in comes next (v1.4.5, lib/daily-form.js): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
+  // Answered already: a lighter day picked for a start that was given up on still stands, looked up
+  // once the workout begins (beginWorkout).
+  opts = { ...opts, checked: !!opts.checked }
   // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
   // into the session with no body weight on it, same as "Start without weighing in".
   // Off in Settings → Workout, or with the Body module (Settings → Modules): straight into the session.
   if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, opts); return }
   bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, opts) })
 }
+// Whether the gym picked on Start was deleted on another device since, with others left to ask about:
+// even a single one, which is not the one picked.
+const gymGone = id => {
+  const left = gymsOf(S())
+  return id != null && !S().active && left.length > 0 && !left.some(p => p.id === id)
+}
+// Another device can also have made another gym the active one meanwhile: the one picked stands.
+const keepGym = id => {
+  if (!S().active && S().activeEquipId !== id && gymsOf(S()).some(p => p.id === id)) update(s => { switchGym(s, id) })
+}
+// "Ask which gym when I start" (#2014, Settings → Equipment). It comes before everything else: the
+// weights a session opens with, and what the check-in can lighten, are worked out for the active gym.
+// That one is ticked, one tap starts, and closing the sheet starts nothing. `go` passes `gymAsked`
+// on, so nobody is asked twice and the phone's location (autoGymHere) leaves the answer alone, and
+// `gym`, the one picked, looked for once more when the session is built (gymGone). A start on the
+// watch never asks (App.jsx calls beginWorkout): the lifter is there, not here.
+export function startGymSheet(go) {
+  const now = activeGym(S())
+  menuSheet({
+    title: t('Where are we training?'),
+    items: gymsOf(S()).map(g => ({ icon: 'house', label: gymLabel(g), on: g.id === now?.id, onClick: () => {
+      if (gymGone(g.id)) { startGymSheet(go); return }
+      // A workout can have begun while this was open (the watch): it keeps the gym it started at.
+      if (!S().active) { gymSaid(); update(s => { switchGym(s, g.id) }) }
+      go(g.id)
+    } })),
+  })
+}
 function dailyCheckinSheet(routineIds, opts) {
   const st = S()
   const today = todayISO()
-  // Which ways of going lighter this session can take, worked out on the entries it will start with.
-  const preview = { entries: buildCombinedEntries(st, routineIds).entries }
+  // Which ways of going lighter this session can take, worked out on the entries it will start with,
+  // at the gym picked: another device can have made another one active since.
+  const preview = { entries: buildCombinedEntries(gymAsActive(st, opts.gym), routineIds).entries }
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js) and
   // this build may read them at all (lib/health-caps.ts: not the Play build).
@@ -4372,18 +4405,21 @@ function dailyCheckinSheet(routineIds, opts) {
   ui().openSheet(close => <DailyCheckin lighter={lighter} sleep={sleep}
     onDone={({ form, lighter: kind }) => {
       close()
-      if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind }) })
+      if (readForm(form)) update(s => { s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind, at: Date.now() }) })
       go(kind ? { lighter: kind } : {})
     }}
     onSkip={() => { close(); go({}) }} />)
 }
 // `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
-export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null } = {}) {
+export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null, checked = true, gymAsked = false, gym = null } = {}) {
+  keepGym(gym)
   const st = S()
   // A start from the preview, the check-in or the weigh-in can land after another one began (the
   // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
   if (st.active && !id) { navToWorkout(); return }
+  // The preview, the check-in or the weigh-in was open meanwhile: what was answered there stands.
+  if (gymGone(gym)) { startGymSheet(picked => beginWorkout(routineIds, bw, { id, start, lead, lighter, checked, gymAsked, gym: picked })); return }
   const built = buildCombinedEntries(st, routineIds)
   const { routineIds: rids, routines } = built
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
@@ -4405,15 +4441,17 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
     }
   })
   // "Go lighter" from the check-in (lib/daily-form.js): today's numbers only, said so.
-  if (lighter) {
+  // Not asked at this start (`checked` false): the one picked today that no workout has had yet.
+  const kind = lighter || (checked ? null : lighterToday(S(), todayISO()))
+  if (kind) {
     let n = 0
-    update(s => { n = goLighter(s, lighter) })
-    if (n) toast(lighter === 'load' ? t('Lighter day: 10% off the weights. Progression sits this one out.') : t('Lighter day: one set fewer per exercise. Progression sits this one out.'))
+    update(s => { n = goLighter(s, kind) })
+    if (n) toast(kind === 'load' ? t('Lighter day: 10% off the weights. Progression sits this one out.') : t('Lighter day: one set fewer per exercise. Progression sits this one out.'))
   }
   useUI.getState().stopRest()
   navToWorkout()
   // Started inside a gym reminder place linked to an equipment profile: that gym's (#808).
-  autoGymHere()
+  if (!gymAsked) autoGymHere()
   // Today's rows from a coach or planner that did not fit this routine (#972): said, not applied.
   const refused = refusalsFor(st, routines, todayISO(), { modeOf, isPerSide })
   if (refused.length) toast(t('Today’s planned rows for {0} didn’t fit, so the routine’s own are up: {1}', refused[0].routine, refused[0].errors[0]))
@@ -4422,13 +4460,18 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
 // "Repeat today" (#58): a saved workout's exercises as a new freestyle session dated today, each
 // seeded from what that workout logged (lib/session-repeat.js). The weigh-in asks first, the
 // way starting any workout does.
-export function repeatWorkout(w, close) {
+export function repeatWorkout(w, close, { gymAsked = false, gym = null } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
-  const { entries, skipped } = repeatSessionEntries(st, w)
-  if (!entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
-  const go = bw => {
+  if (!repeatSessionEntries(st, w).entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
+  if (!gymAsked && asksGym(st)) { startGymSheet(picked => repeatWorkout(w, close, { gymAsked: true, gym: picked })); return }
+  const go = (bw, at = gym) => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
+    if (gymGone(at)) { startGymSheet(picked => go(bw, picked)); return }
+    keepGym(at)
+    // Built now, for the gym it starts at.
+    const { entries, skipped } = repeatSessionEntries(S(), w)
+    if (!entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
     update(s => {
       s.active = {
         id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [],
@@ -4438,7 +4481,7 @@ export function repeatWorkout(w, close) {
     })
     useUI.getState().stopRest()
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
-    autoGymHere()
+    if (!gymAsked) autoGymHere()
     if (skipped) toast(tn('{0} exercise no longer exists and was left out.', '{0} exercises no longer exist and were left out.', skipped))
   }
   if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
@@ -4449,11 +4492,14 @@ export function repeatWorkout(w, close) {
 // A built session (components/SessionBuilder.jsx, lib/session-builder.js) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
-export function startBuiltSession(cfgs, name, close) {
+export function startBuiltSession(cfgs, name, close, { gymAsked = false, gym = null } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
-  const go = bw => {
+  if (!gymAsked && asksGym(st)) { startGymSheet(picked => startBuiltSession(cfgs, name, close, { gymAsked: true, gym: picked })); return }
+  const go = (bw, at = gym) => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
+    if (gymGone(at)) { startGymSheet(picked => go(bw, picked)); return }
+    keepGym(at)
     const now = S()
     const entries = cfgs.map(c => ({ id: c.id, ...buildSessionEntry(now, c.id, c, null) }))
     update(s => {
@@ -4465,7 +4511,7 @@ export function startBuiltSession(cfgs, name, close) {
     })
     useUI.getState().stopRest()
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
-    autoGymHere()
+    if (!gymAsked) autoGymHere()
   }
   if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
   if (close) close()

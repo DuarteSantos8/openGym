@@ -4,7 +4,7 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { EXDB } from './exercises-data.js'
-import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.ts'
+import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, asksGym, INV_KEYS, workoutGymLabel } from './gym-inventory.ts'
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
 import { barTypeWeight } from './bar.ts'
@@ -299,5 +299,23 @@ describe('workoutGymLabel', () => {
     const S = { equipProfiles: [{ id: 'g1', name: 'Garage' }, club] }
     expect(workoutGymLabel(S, at({ id: 'g1', name: 'Home' }))).toBe('Garage')
     expect(workoutGymLabel(S, at({ id: 'g9', name: 'Hotel gym' }))).toBe('Hotel gym')
+  })
+})
+
+// "Ask which gym when I start" (#2014).
+describe('asksGym', () => {
+  const two = () => ({ ...before(), askGym: true })
+  it('asks once it is switched on, with two gyms or more', () => {
+    expect(asksGym(two())).toBe(true)
+    expect(asksGym({ ...two(), equipProfiles: before().equipProfiles.slice(0, 1) })).toBe(false)
+    expect(asksGym({ ...two(), equipProfiles: undefined })).toBe(false)
+  })
+  it('is off until someone switches it on', () => {
+    expect(asksGym(before())).toBe(false)
+    expect(asksGym({ ...two(), askGym: false })).toBe(false)
+    expect(asksGym(null)).toBe(false)
+  })
+  it('never while a session runs: that one switches gyms in its header', () => {
+    expect(asksGym({ ...two(), active: { id: 'w', entries: [] } })).toBe(false)
   })
 })
