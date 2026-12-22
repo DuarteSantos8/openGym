@@ -18,7 +18,7 @@
 // bounded by the plan (a few MB for a typical one) and each file goes once.
 //
 // Not in the phone app: it has no service worker, and its media comes from the CDN.
-import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf } from './exercises.ts'
+import { EXIDX, imgSrc, gifSrc, isCustomEx, figureOf, mediaSourceOf } from './exercises.ts'
 
 // The worker's media cache, public/sw.js MEDIA. Duplicated because the worker is not bundled;
 // sw-media.test.js pins the two together.
@@ -39,10 +39,12 @@ export function planMediaUrls(S, base = globalThis.location?.href, index = EXIDX
   const origin = new URL(base).origin
   const urls = new Set()
   for (const id of ids) {
-    const ex = index[id]
+    const entry = index[id]
     // A custom exercise's photo or video is not a file of the shipped dataset: it lives in the
-    // local media store and has its own prefetch (lib/media-sync.js). An unknown id has nothing.
-    if (!ex || isCustomEx(ex)) continue
+    // local media store and has its own prefetch (lib/media-sync.js). A custom copy that shows a
+    // catalogue exercise's files (mediaFrom) needs those. An unknown id has nothing.
+    const ex = isCustomEx(entry) ? mediaSourceOf(entry) : entry
+    if (!ex) continue
     for (const src of [ex.gif && gifSrc(ex, figureOf(S)), ex.img && imgSrc(ex, figureOf(S))]) {
       if (!src) continue
       const u = new URL(src, base)
@@ -113,6 +115,10 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   if (!sw || !cachesApi) return () => {}
   let timer = null
   let running = false
+  // Asked for while a run was going, which may have read the plan before it changed.
+  let again = false
+  // After stop(), a run the browser already queued for idle time must not start another.
+  let stopped = false
   // The URL set the last complete run covered; the same set again has nothing left to fetch.
   let done = ''
   // Asked on every run, and between files, not once at start: a desktop browser can move an open
@@ -120,8 +126,10 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   const allowed = () => installedApp(win, nav) && prefetchAllowed(nav)
   const run = async () => {
     timer = null
+    if (stopped) return
+    if (running) { again = true; return }
     // Only through a worker that is in charge of this page: without one nothing would be kept.
-    if (running || !sw.controller || !allowed()) return
+    if (!sw.controller || !allowed()) return
     const urls = planMediaUrls(store.getState().S)
     const key = urls.join('\n')
     if (!urls.length || key === done) return
@@ -130,9 +138,13 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
       const r = await prefetchMedia(urls, { cache: await cachesApi.open(MEDIA_CACHE), allowed })
       if (r.fetched === r.missing) done = key
     } catch (e) { /* best effort: the next change or reconnect tries again */ }
-    finally { running = false }
+    finally {
+      running = false
+      if (again) { again = false; schedule() }
+    }
   }
   const schedule = () => {
+    if (stopped) return
     if (timer) clearTimeout(timer)
     timer = setTimeout(() => {
       if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(() => run(), { timeout: 30000 })
@@ -142,7 +154,8 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   let seen = store.getState().S
   const unsubscribe = store.subscribe(st => {
     const S = st.S
-    if (S?.routines === seen?.routines && S?.active === seen?.active) return
+    // customEx too: a copy's own media decides whether it borrows a catalogue animation (mediaFrom).
+    if (S?.routines === seen?.routines && S?.active === seen?.active && S?.customEx === seen?.customEx) return
     seen = S
     schedule()
   })
@@ -155,6 +168,7 @@ export function startMediaPrefetch(store, { delay = PREFETCH_DELAY_MS, win = glo
   schedule()
   return () => {
     unsubscribe()
+    stopped = true
     if (timer) clearTimeout(timer)
     globalThis.removeEventListener?.('online', schedule)
     sw.removeEventListener?.('controllerchange', schedule)
