@@ -4,7 +4,7 @@
 //
 // What it records, in one bounded text-only ring buffer per browser context:
 //   - startup stages with per-document monotonic timestamps (performance.now),
-//   - the initial hash, history length and history.state,
+//   - the initial hash, history length and the shape of history.state (keys, no values),
 //   - native hashchange/popstate events (capture phase, so they are seen even if
 //     the app stops them),
 //   - navigation listener subscriptions and unsubscriptions (window.addEventListener
@@ -29,7 +29,7 @@
 //     closes its second device before fixture teardown runs, and that page is
 //     the one the failure usually sits on.
 //   - Text only, bounded (400 lines per buffer, snapshot count capped), synthetic
-//     fixtures only: route paths, same-origin URLs with query strings redacted,
+//     fixtures only: route paths, same-origin URLs with queries and non-route fragments redacted,
 //     event names and counters. No state dumps, no user content, no secrets.
 //   - Survives reloads within a context (sessionStorage carry-over), not
 //     contexts: each context starts clean, like the app's own storage.
@@ -38,6 +38,16 @@
 // natural CI failure carries the evidence). The proof test turns the switch into
 // a tested contract: disabled leaves no recorder in the page.
 import { writeFileSync } from 'node:fs'
+
+// Also stringified into the page script, so it uses nothing from this module.
+function cleanUrl(url) {
+  try {
+    var s = String(url), i = s.indexOf('#')
+    var base = i < 0 ? s : s.slice(0, i), hash = i < 0 ? '' : s.slice(i)
+    var cut = function (part) { var q = part.indexOf('?'); return q < 0 ? part : part.slice(0, q + 1) + '…' }
+    return cut(base) + (hash === '' || hash === '#' || hash.slice(0, 2) === '#/' ? cut(hash) : '#…')
+  } catch (e) { return '?' }
+}
 
 export const NAV_DIAG_SCRIPT = `
 ;(() => {
@@ -67,21 +77,16 @@ export const NAV_DIAG_SCRIPT = `
         if ((mem.length & 15) === 0) persist()
       } catch (e) {}
     }
-    // Same-origin route URLs only; a query string is redacted so nothing that
-    // could carry a credential or user content reaches the artifact.
-    function clean(u) {
-      try {
-        var s = String(u), q = s.indexOf('?'), h = s.indexOf('#')
-        if (q >= 0 && (h < 0 || q < h)) s = s.slice(0, q + 1) + '…' + (h >= 0 ? s.slice(h) : '')
-        return s
-      } catch (e) { return '?' }
-    }
-    function h() { try { return location.hash || '(none)' } catch (e) { return '?' } }
+    // Same-origin route URLs only. Queries (before or inside the hash) and fragments that are not
+    // routes are redacted, so nothing that could carry a credential or user content reaches the
+    // artifact. Shared with the page headers below.
+    var clean = ${cleanUrl}
+    function h() { try { return clean(location.hash) || '(none)' } catch (e) { return '?' } }
+    // history.state by shape: its keys, and the router's own idx. Never the values.
     function st(s) {
       try {
-        var v = JSON.stringify(s)
-        if (v === undefined) return 'null'
-        return v.length > 120 ? v.slice(0, 120) + '…' : v
+        if (s === null || typeof s !== 'object') return s == null ? 'null' : typeof s
+        return '{' + Object.keys(s).slice(0, 8).map(function (k) { return k === 'idx' ? 'idx:' + Number(s.idx) : k.slice(0, 20) }).join(',') + '}'
       } catch (e) { return '?' }
     }
 
@@ -198,13 +203,6 @@ const patched = new WeakSet()
 // sequentially, so one slot is enough): contexts it creates are tracked there
 // so the failure dump can read their pages too.
 let current = null
-
-// The same URL hygiene as the in-page recorder, for page.url() headers.
-const cleanUrl = url => {
-  const s = String(url), q = s.indexOf('?'), h = s.indexOf('#')
-  if (q >= 0 && (h < 0 || q < h)) return s.slice(0, q + 1) + '…' + (h >= 0 ? s.slice(h) : '')
-  return s
-}
 
 const readRecorder = async page => {
   try {

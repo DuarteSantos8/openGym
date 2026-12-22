@@ -12,7 +12,7 @@ import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
 // with the diagnostic disabled, no recorder is installed anywhere.
 const disabled = process.env.E2E_NAV_DIAG === '0'
 
-test('the navigation diagnostic records startup, subscription, navigation and commit', async ({ page, browser, navDiag: diag }) => {
+test('the navigation diagnostic records startup, subscription, navigation and commit', async ({ page, browser, baseURL, navDiag: diag }) => {
   if (disabled) {
     expect(await page.evaluate(() => typeof window.__ogNavDiag)).toBe('undefined')
     return
@@ -37,7 +37,7 @@ test('the navigation diagnostic records startup, subscription, navigation and co
   // A context the test creates and closes itself (the cloud journeys' second
   // device, closed in `finally` before fixture teardown) keeps its timeline:
   // the close wraps a snapshot, and collect() reads it back after the fact.
-  const second = await browser.newContext()
+  const second = await browser.newContext({ baseURL })
   const other = await second.newPage()
   await other.goto('/')
   await openRoute(other, '/settings')
@@ -45,6 +45,20 @@ test('the navigation diagnostic records startup, subscription, navigation and co
   const sections = (await diag.collect(page)).join('\n\n')
   expect(sections).toContain('page (context closing)')
   expect(sections).toMatch(/=== page \(context closing\).*path=\/settings/s)
+
+  // Nothing that could be a credential or typed text is written down: not a query, wherever it
+  // sits, not a fragment that is no route (a provider's tokens), not the values in history.state.
+  await page.evaluate(() => {
+    const back = location.href
+    history.replaceState({ idx: 7, usr: { note: 'SECRET-state' } }, '', '?code=SECRET-query#/history?q=SECRET-route')
+    history.replaceState(null, '', '#access_token=SECRET-fragment')
+    history.replaceState(history.state, '', back)
+  })
+  const redacted = await page.evaluate(() => window.__ogNavDiag())
+  expect(redacted).toContain('url=?…#/history?…')
+  expect(redacted).toContain('state={idx:7,usr}')
+  expect(redacted).toContain('url=#…')
+  expect(redacted).not.toContain('SECRET')
 
   // Reload: the buffer carries over within the context (the CI failures all
   // happen right after a seeded reload), each document numbered.
