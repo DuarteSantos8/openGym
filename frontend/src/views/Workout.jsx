@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.js'
 import { askLayout, shouldAskLayout } from '../components/LayoutPick.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
-import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
+import { openSideOf, sideHoldAfter, autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
@@ -2322,7 +2322,7 @@ function ActiveWorkout() {
     if (late) mutEntry(idx, en => { if (en.sets[i]?.done) en.sets[i].at = late })
     const rest = useUI.getState().timer
     if (rest && rest !== restBefore && !rest.ready && !rest.paused) { if (late) useUI.getState().backdateRest?.(late); return }
-    useUI.getState().autoAfterHold?.(late || Date.now())
+    useUI.getState().autoAfterHold?.(late || Date.now(), { forIdx: idx, forSet: i })
   }
   // What the chain needs from this screen (store/useUI.js bindAuto): the next hold that starts by
   // itself, the move to its exercise, its start, and the holds after it for the locked phone.
@@ -2350,18 +2350,20 @@ function ActiveWorkout() {
     if (ui.work || ui.countIn || ui.timer) return
     const live = useStore.getState().S.active
     if (!live || live.autoHoldsOff === true || live.editingWorkoutId || live.backfill) return
-    const en = live.entries?.[tm.forIdx]
-    const row = en?.sets?.[tm.forSet]
-    if (!row || isWarmupRow(row) || !timedAt(tm.forIdx)) return
-    const j = row.side === 'L' ? tm.forSet + 1 : row.side === 'R' ? tm.forSet - 1 : -1
-    const other = en.sets[j]
-    if (!other || other.done || isWarmupRow(other) || other.side !== (row.side === 'L' ? 'R' : 'L')) return
-    startTimed(tm.forIdx, j, undefined, { startedAt })
+    if (!timedAt(tm.forIdx)) return
+    const j = openSideOf(live.entries?.[tm.forIdx]?.sets, tm.forSet)
+    if (j >= 0) startTimed(tm.forIdx, j, undefined, { startedAt })
   }
   useEffect(() => useUI.getState().bindAuto?.({
     peek: () => {
       const live = useStore.getState().S
       const next = nextAutoHold(live, timedAt)
+      return next && { ...next, label: exerciseNameText(exOr(next.id)) }
+    },
+    // After a switch pause: the other side of its own set, not whatever the marker's exercise has
+    // next (#2073). null while that side is to do but waits for its tap, undefined with none left.
+    sideOwner: tm => {
+      const next = sideHoldAfter(useStore.getState().S, tm, timedAt)
       return next && { ...next, label: exerciseNameText(exOr(next.id)) }
     },
     focus: owner => { if (!owner.current) update(s => { if (s.active && s.active.entries?.[owner.idx]?.id === owner.id) s.active.cur = owner.idx }) },
@@ -2519,8 +2521,10 @@ function ActiveWorkout() {
       if (m === 'time' && partner && !partner.done) {
         const pause = sideRestFor(fresh.entries[idx].target, { timed: true, restAfter, switchSec: SWITCH_SIDES_SEC })
         if (pause > 0) { startRest(pause, idx, { kind: 'switch', forSet: i }); return }
-        // "No timer" between sides: straight on to the other side, the set's rest still to come.
-        if (fresh.entries[idx].target?.sideRestOff === true) { stopRest(); return }
+        // "No timer" between sides, or no rest at all: straight on to the other side, the set's rest
+        // still to come. A superset goes to its partner once both sides are held, not after one.
+        stopRest()
+        return
       }
 
       // Singleton units are ordinary exercises: they rest between sets and after the closing

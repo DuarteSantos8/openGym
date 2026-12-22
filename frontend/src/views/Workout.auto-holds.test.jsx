@@ -144,6 +144,54 @@ describe('holds that start by themselves', () => {
     expect(doneOf()).toEqual([true, true, false, false])
   })
 
+  // #2073: the switch pause belongs to the set it splits. With the marker on the superset partner,
+  // the partner's hold was counted in between the two sides.
+  describe('in a superset, with the partner current', () => {
+    const pair = extra => [{ ...plank(2, extra), sg: 'a' }, { ...sideHold(), id: '1002', sg: 'a' }]
+    const startRight = () => {
+      act(() => useStore.getState().update(s => { s.active.entries[1].sets[1].done = true }, true))
+      act(() => useUI.getState().startRest(10, 1, { kind: 'switch', forSet: 1 }))
+    }
+    it('counts in the other side, and says so on the bar', () => {
+      renderWorkout(pair())
+      startRight()
+      expect(useUI.getState().timer.autoNext).toBeTruthy()
+      wait(10_000)
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 1, i: 0 } })
+      wait(13_000)
+      expect(doneOf(1)).toEqual([true, true, false, false])
+      expect(doneOf(0)).toEqual([false, false])
+    })
+    it('Skip goes to the other side too', () => {
+      renderWorkout(pair())
+      startRight()
+      act(() => useUI.getState().skipRest())
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 1, i: 0 } })
+    })
+    it('a side whose holds wait for a tap starts on its own, never the partner', () => {
+      const [a, b] = pair()
+      b.target.autoHold = false
+      renderWorkout([a, b])
+      startRight()
+      expect(useUI.getState().timer.autoNext).toBeUndefined()
+      wait(10_000)
+      expect(useUI.getState().countIn).toBeNull()
+      expect(useUI.getState().work).toMatchObject({ owner: { idx: 1, i: 0 } })
+    })
+    it('with the rest timer off, one side leads to the other before the partner', () => {
+      const [a, b] = pair({ restSec: undefined })
+      delete b.target.restSec
+      renderWorkout([b, a], { restSec: 0 })
+      tapStart()
+      wait(10_000)
+      expect(useStore.getState().S.active.cur).toBe(0)
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 0, i: 1 } })
+      wait(13_000)
+      expect(doneOf(0)).toEqual([true, true, false, false])
+      expect(useUI.getState().countIn).toMatchObject({ owner: { idx: 1, i: 0 } })
+    })
+  })
+
   it('after Stop auto the other side waits for its play button again', () => {
     renderWorkout([sideHold()])
     tapStart()

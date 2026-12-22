@@ -15,7 +15,7 @@ vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime:
 let host, root, saved
 const spies = () => ({
   pauseAuto: vi.fn(), resumeAuto: vi.fn(), restartHold: vi.fn(), stopAuto: vi.fn(), goNow: vi.fn(),
-  finishWorkEarly: vi.fn(), stopWork: vi.fn(), skipRest: vi.fn(),
+  finishWorkEarly: vi.fn(), stopWork: vi.fn(), resumeWork: vi.fn(), skipRest: vi.fn(),
 })
 const owner = { idx: 0, i: 1, id: 'plank', plan: 30, label: 'Plank' }
 const buttons = () => [...host.querySelectorAll('#timer button')].map(b => b.textContent.trim() || b.getAttribute('aria-label'))
@@ -67,6 +67,12 @@ describe('the count-in', () => {
 })
 
 describe('a hold that runs itself', () => {
+  it('keeps a Resume once Stop auto has taken the chain’s row away from a paused one (#2106)', () => {
+    const s = show({ work: { left: 23, total: 30, endsAt: 0, label: 'Plank', owner, auto: false, paused: true } })
+    expect(buttons()).toEqual(['Cancel', 'Resume', 'Done'])
+    act(() => host.querySelector('#timer [aria-label="Resume"]').click())
+    expect(s.resumeWork).toHaveBeenCalledOnce()
+  })
   it('has Done and the chain’s row instead of Cancel', () => {
     const s = show({ work: { left: 20, total: 30, endsAt: Date.now() + 20_000, label: 'Plank', owner, auto: true } })
     expect(buttons()).toEqual(['Done', 'Pause', 'Restart', 'Stop auto'])

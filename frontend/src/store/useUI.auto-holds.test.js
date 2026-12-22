@@ -8,7 +8,7 @@ vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })
 const { beep, chime, vibrate } = vi.hoisted(() => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn() }))
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate, alertBuzz: vi.fn() }))
 
-import { useUI, bindAuto } from './useUI.js'
+import { useUI, bindAuto, restoreWork, WORK_KEY } from './useUI.js'
 import { useStore } from './useStore.js'
 import { nextAutoHold } from '../lib/auto-holds.js'
 
@@ -256,5 +256,75 @@ describe('timed holds that run themselves', () => {
     useUI.getState().startRest(REST, 0)
     vi.advanceTimersByTime(REST * 1000)
     expect(useUI.getState().countIn).toBeNull()
+  })
+
+  // #2094: past its target a hold has less than nothing left, and the pause clamped that to a second.
+  describe('paused past its target', () => {
+    const run = () => {
+      start([hold(30, { done: true }), hold(30), hold(30)], { timedSetOvertime: true })
+      hooks.startHold({ idx: 0, i: 1, id: 'plank', plan: 30 }, Date.now())
+      vi.advanceTimersByTime(50_000)
+      useUI.getState().pauseWork()
+      vi.advanceTimersByTime(6000)
+    }
+    it('Done logs everything held, without the pause', () => {
+      run()
+      expect(useUI.getState().work).toMatchObject({ paused: true, left: -20 })
+      useUI.getState().finishWorkEarly()
+      expect(sets()[1]).toMatchObject({ done: true, sec: 50 })
+    })
+    it('Resume counts on from there', () => {
+      run()
+      useUI.getState().resumeWork()
+      vi.advanceTimersByTime(5000)
+      useUI.getState().finishWorkEarly()
+      expect(sets()[1]).toMatchObject({ done: true, sec: 55 })
+    })
+    it('comes back paused after a reload', () => {
+      run()
+      const saved = localStorage.getItem(WORK_KEY)
+      useUI.getState().stopWork()
+      localStorage.setItem(WORK_KEY, saved)
+      expect(restoreWork()).toBe(true)
+      expect(useUI.getState().work).toMatchObject({ paused: true, left: -20 })
+      vi.advanceTimersByTime(60_000)
+      useUI.getState().finishWorkEarly()
+      expect(sets()[1]).toMatchObject({ done: true, sec: 50 })
+    })
+    it('a hold with no overtime still holds a second at least', () => {
+      start([hold(30)])
+      hooks.startHold({ idx: 0, i: 0, id: 'plank', plan: 30 }, Date.now())
+      vi.advanceTimersByTime(29_800)
+      useUI.getState().pauseWork()
+      expect(useUI.getState().work).toMatchObject({ paused: true, left: 1 })
+    })
+  })
+
+  it('a paused hold carries on after Stop auto (#2106)', () => {
+    start([hold(30), hold(30)])
+    hooks.startHold({ idx: 0, i: 0, id: 'plank', plan: 30 }, Date.now())
+    vi.advanceTimersByTime(7000)
+    useUI.getState().pauseWork()
+    useUI.getState().stopAuto()
+    expect(useUI.getState().work).toMatchObject({ paused: true, auto: false, left: 23 })
+    vi.advanceTimersByTime(20_000)
+    useUI.getState().resumeWork()
+    vi.advanceTimersByTime(23_000)
+    expect(sets()[0]).toMatchObject({ done: true, sec: 30 })
+    vi.advanceTimersByTime(REST * 1000)
+    expect(useUI.getState().countIn).toBeNull()
+  })
+
+  it('a set ticked by hand during the count-in: the rest still names the next hold (#2104)', () => {
+    start([hold(30, { done: true }), hold(30), hold(30)])
+    useUI.getState().startRest(REST, 0, { forSet: 0 })
+    vi.advanceTimersByTime(REST * 1000 + 1000)
+    expect(useUI.getState().countIn).toMatchObject({ owner: { i: 1 } })
+    useStore.getState().update(s => { s.active.entries[0].sets[1].done = true }, true)
+    useUI.getState().startRest(REST, 0, { forSet: 1 })
+    expect(useUI.getState().countIn).toBeNull()
+    expect(useUI.getState().timer).toMatchObject({ autoNext: 'Plank' })
+    vi.advanceTimersByTime(REST * 1000)
+    expect(useUI.getState().countIn).toMatchObject({ owner: { i: 2 } })
   })
 })

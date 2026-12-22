@@ -97,7 +97,7 @@ export default function RestTimer() {
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
-  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
+  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, resumeWork, goNow, stopAuto } = useUI()
   const on = countIn || work || timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
@@ -155,6 +155,8 @@ export default function RestTimer() {
       </div>
       <div className="acts">
         {!work.auto && <Button size="sm" onClick={stopWork}>{t('Cancel')}</Button>}
+        {/* Paused, then "Stop auto": the chain's row and its Resume are gone, the hold still waits (#2106). */}
+        {!work.auto && work.paused && <Button size="sm" className="pause" icon="play" aria-label={t('Resume')} onClick={() => resumeWork()} />}
         <Button size="sm" variant="primary" icon="check" onClick={() => finishWorkEarly()}>{t('Done')}</Button>
       </div>
       {work.auto && <AutoRow paused={work.paused} />}
