@@ -224,9 +224,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_ENV: ${{ needs.build.outputs.wrangler_env }}
+        # Upload, then switch traffic. Unlike `wrangler deploy` this never touches routes or the custom
+        # domain, which are already attached, so the token needs Editor on this one Worker and no more.
         run: |
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/upload.ndjson"
+          wrangler="$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler"
           cd release/cloudflare/ironvane-preview
-          "$RUNNER_TEMP/wrangler/node_modules/.bin/wrangler" deploy -c wrangler.toml --env "$WRANGLER_ENV" --message "$OPERATION $REF"
+          "$wrangler" versions upload -c wrangler.toml --env "$WRANGLER_ENV" --message "$OPERATION $REF"
+          version=$(jq -r 'select(.type == "version-upload") | .version_id // empty' "$WRANGLER_OUTPUT_FILE_PATH")
+          [[ "$version" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || { echo "::error::the upload gave no version id"; exit 1; }
+          echo "Uploaded \`$version\`" >> "$GITHUB_STEP_SUMMARY"
+          "$wrangler" versions deploy "$version@100%" -c wrangler.toml --env "$WRANGLER_ENV" --message "$OPERATION $REF" --yes
       - name: The public site serves this build
         if: env.OPERATION != 'rollback'
         run: node "$TOOL" verify "$TARGET" release/frontend/dist
