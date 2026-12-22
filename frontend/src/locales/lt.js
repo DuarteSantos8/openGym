@@ -6168,4 +6168,18 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Tavo serijos, svoriai ir raumenys patenka į atitinkamą Intervals.icu veiklą.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Kiekvienas pratimas ir serija tavo laikrodžio įraše, kaip Hevy treniruotėje.",
+  "Edits you make later are sent again.": "Vėliau atlikti pakeitimai siunčiami dar kartą.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Įkėlimai į Intervals.icu vyksta iš tavo paties openGym serverio, todėl jo reikia. Prijunk šį įrenginį prie jo skiltyje Paskyra.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu šiame serveryje išjungtas. Pridėk intervals prie INTEGRATIONS jo .env faile ir paleisk jį iš naujo.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Įklijuok savo intervals.icu API raktą iš Settings, Developer Settings.",
+  "Athlete ID (optional)": "Sportininko ID (nebūtina)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Serijos patenka į laikrodžio treniruotės įrašą. Jei per 12 valandų jo neatsiranda, openGym sukuria savo veiklą.",
+  "An activity of its own without a recording": "Atskira veikla be įrašo",
+  "Disconnect Intervals.icu?": "Atjungti Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Tavo serveris pamiršta API raktą ir nustoja siųsti. Tai, kas yra Intervals.icu, lieka.",
+  "Intervals.icu disconnected": "Intervals.icu atjungtas",
+  "Intervals.icu is listening": "Intervals.icu klausosi",
 }

@@ -3320,6 +3320,12 @@ paths:
         `workout.finished`). At most 10 webhooks a profile. The answer's `reveal.secret` is
         the signing secret, **shown this once**: the server keeps it sealed and never sends
         it again. Payloads and the signature: docs/INTEGRATIONS.md.
+
+        For `provider: intervals` (with `intervals` in `INTEGRATIONS`): `apiKey`, the key from
+        intervals.icu Settings, Developer Settings (sealed; the app tries it with `test` at
+        once), an optional `athleteId` (`0` or empty for the key's own athlete,
+        or `i123456`), and `fallback` (default true: an activity of its own when no watch
+        recording turns up within 12 hours). One a profile.
       requestBody:
         required: true
         content:
@@ -3332,6 +3338,9 @@ paths:
                 url: { type: string, maxLength: 2048, example: 'https://ha.example.com/api/webhook/opengym-7f3a' }
                 label: { type: string, maxLength: 60 }
                 events: { type: array, items: { $ref: '#/components/schemas/IntegrationEvent' } }
+                apiKey: { type: string, maxLength: 100, description: 'intervals: the Intervals.icu API key' }
+                athleteId: { type: string, maxLength: 13, example: 'i123456' }
+                fallback: { type: boolean, description: 'intervals: add an activity when no recording turns up' }
       responses:
         '200':
           description: Connected.

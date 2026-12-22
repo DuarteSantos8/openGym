@@ -6176,4 +6176,18 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "Твои подходы, веса и мышцы попадают в соответствующую активность на Intervals.icu.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "Каждое упражнение и каждый подход в записи с часов, как тренировка в Hevy.",
+  "Edits you make later are sent again.": "Изменения, внесённые позже, отправляются снова.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Загрузки в Intervals.icu идут с твоего собственного сервера openGym, поэтому он нужен. Подключи это устройство к нему в разделе «Аккаунт».",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "Intervals.icu на этом сервере выключен. Добавь intervals в INTEGRATIONS в его .env и перезапусти его.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "Вставь свой API-ключ intervals.icu из Settings, Developer Settings.",
+  "Athlete ID (optional)": "ID спортсмена (необязательно)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "Подходы попадают в запись тренировки с часов. Если за 12 часов она не появится, openGym создаст отдельную активность.",
+  "An activity of its own without a recording": "Отдельная активность без записи",
+  "Disconnect Intervals.icu?": "Отключить Intervals.icu?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "Твой сервер забудет API-ключ и перестанет отправлять. То, что уже на Intervals.icu, останется.",
+  "Intervals.icu disconnected": "Intervals.icu отключён",
+  "Intervals.icu is listening": "Intervals.icu на связи",
 }

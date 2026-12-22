@@ -6165,4 +6165,18 @@ export default {
   "Hold each rep (s)": "每下維持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一下：到位，維持 {0} 秒，回到放鬆。訓練中會有引導幫你計數。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "適合復健和控制訓練：每一下都在該姿勢停住。0 為關閉。",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "你的組數、重量和鍛鍊的肌肉會寫入 Intervals.icu 上對應的活動。",
+  "Every exercise and set on your watch recording, like a Hevy session.": "每個動作、每一組都記在手錶的紀錄上，就像 Hevy 的訓練一樣。",
+  "Edits you make later are sent again.": "之後做的修改會再次傳送。",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "上傳到 Intervals.icu 由你自己的 openGym 伺服器完成，所以需要一台伺服器。請在「帳號」中把這台裝置連線到伺服器。",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "這台伺服器上的 Intervals.icu 已關閉。在它的 .env 中把 intervals 加入 INTEGRATIONS，然後重新啟動。",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "貼上你在 intervals.icu 的 API 金鑰，位於 Settings, Developer Settings。",
+  "Athlete ID (optional)": "運動員 ID（選填）",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "組數會寫入手錶對這次訓練的紀錄。如果 12 小時內沒有紀錄出現，openGym 會自己建立一個活動。",
+  "An activity of its own without a recording": "沒有紀錄時另外建立活動",
+  "Disconnect Intervals.icu?": "要中斷 Intervals.icu 嗎？",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "你的伺服器會忘記 API 金鑰並停止傳送。Intervals.icu 上已有的內容會保留。",
+  "Intervals.icu disconnected": "已中斷 Intervals.icu",
+  "Intervals.icu is listening": "Intervals.icu 正在接收",
 }

@@ -3368,6 +3368,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </summary>
   <div class="ep-body">
 <p>For <code>provider: webhook</code>: <code>url</code> (https, or http to a home-network address when <code>INTEGRATIONS_ALLOW_LAN=1</code>; never loopback, link-local or, by default, a private address), an optional <code>label</code> (60 characters) and <code>events</code> (at least one; default <code>workout.finished</code>). At most 10 webhooks a profile. The answer's <code>reveal.secret</code> is the signing secret, <b>shown this once</b>: the server keeps it sealed and never sends it again. Payloads and the signature: docs/INTEGRATIONS.md.</p>
+<p>For <code>provider: intervals</code> (with <code>intervals</code> in <code>INTEGRATIONS</code>): <code>apiKey</code>, the key from intervals.icu Settings, Developer Settings (sealed; the app tries it with <code>test</code> at once), an optional <code>athleteId</code> (<code>0</code> or empty for the key's own athlete, or <code>i123456</code>), and <code>fallback</code> (default true: an activity of its own when no watch recording turns up within 12 hours). One a profile.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -3390,6 +3391,21 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">events</span>
     <span class="p-type"><a href="#schema-IntegrationEvent">IntegrationEvent</a>[]</span>
     <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">apiKey</span>
+    <span class="p-type">string <span class="p-hint">(&le; 100 chars)</span></span>
+    <span class="p-desc">intervals: the Intervals.icu API key</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">athleteId</span>
+    <span class="p-type">string <span class="p-hint">(&le; 13 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">fallback</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">intervals: add an activity when no recording turns up</span>
   </div>
 </div>
     <p class="ep-h">Responses</p>

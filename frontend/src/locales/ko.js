@@ -6172,4 +6172,18 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  // --- Integrations: Intervals.icu, sets onto the watch recording ---
+  "Your sets, weights and muscles go onto the matching Intervals.icu activity.": "세트, 무게, 운동한 근육이 Intervals.icu의 해당 활동에 들어갑니다.",
+  "Every exercise and set on your watch recording, like a Hevy session.": "모든 운동과 세트가 워치 기록에, Hevy 세션처럼.",
+  "Edits you make later are sent again.": "나중에 수정한 내용도 다시 보냅니다.",
+  "Intervals.icu uploads come from your own openGym server, so they need one. Connect this device to it in Account.": "Intervals.icu 업로드는 내 openGym 서버에서 보내므로 서버가 필요합니다. 계정에서 이 기기를 서버에 연결하세요.",
+  "Intervals.icu is off on this server. Add intervals to INTEGRATIONS in its .env and restart it.": "이 서버에서는 Intervals.icu가 꺼져 있습니다. .env의 INTEGRATIONS에 intervals를 추가하고 다시 시작하세요.",
+  "Paste your API key from intervals.icu, under Settings, Developer Settings.": "intervals.icu의 API 키를 붙여넣으세요. Settings, Developer Settings에 있습니다.",
+  "Athlete ID (optional)": "선수 ID (선택)",
+  "Sets go onto the watch recording of the session. If none turns up within 12 hours, openGym adds an activity of its own.": "세트는 워치가 기록한 세션에 들어갑니다. 12시간 안에 기록이 오지 않으면 openGym이 자체 활동을 만듭니다.",
+  "An activity of its own without a recording": "기록이 없으면 별도 활동",
+  "Disconnect Intervals.icu?": "Intervals.icu 연결을 해제할까요?",
+  "Your server forgets the API key and stops sending. What is on Intervals.icu stays.": "서버가 API 키를 잊고 더 이상 보내지 않습니다. Intervals.icu에 있는 내용은 그대로 남습니다.",
+  "Intervals.icu disconnected": "Intervals.icu 연결 해제됨",
+  "Intervals.icu is listening": "Intervals.icu가 듣고 있습니다",
 }
