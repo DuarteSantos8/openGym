@@ -147,7 +147,8 @@ describe('Settings — Health Connect', () => {
   // #1370: Samsung Health takes no workout with its sets in it.
   it('sends the sets as segments until switched off, once writing is on', async () => {
     await mount()
-    expect(row('Send sets as segments')).toBeUndefined()
+    // Off, it is there but greyed out: the settings search leads to this page for it.
+    expect(row('Send sets as segments').querySelector('[role="switch"]').disabled).toBe(true)
     mocks.health = { on: true, written: {}, error: null }
     act(() => root.unmount())
     root = createRoot(host)

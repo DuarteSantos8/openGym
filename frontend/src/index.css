@@ -1557,9 +1557,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    components/Media.jsx): your own photos and videos are never touched. invert(.9) and not 1: the
    white comes out #1a1a1a, the tile's colour, and the lines a soft white rather than glare. */
 :root[data-media="dark"] .exmedia.cat,
+:root[data-media="dark"] .exmedia.cat:has(> video.catvid){background:#1a1a1a}
+/* The filter turns an element's own background with it: white here is the tile's #1a1a1a on screen. */
 :root[data-media="dark"] .exmedia.cat video.catvid,
-:root[data-media="dark"] .exmedia.cat:has(> video.catvid),
-:root[data-media="dark"] .thumb.cat{background:#1a1a1a}
+:root[data-media="dark"] img.thumb.cat{background:#fff}
 :root[data-media="dark"] .exmedia.cat>img,
 :root[data-media="dark"] .exmedia.cat>video,
 :root[data-media="dark"] img.thumb.cat{filter:invert(.9) hue-rotate(180deg)}

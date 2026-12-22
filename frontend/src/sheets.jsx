@@ -4194,9 +4194,9 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
 export function repeatWorkout(w, close, { gymAsked = false } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
-  if (!gymAsked && askGymFirst(() => repeatWorkout(w, close, { gymAsked: true }))) return
   const { entries, skipped } = repeatSessionEntries(st, w)
   if (!entries.length) { toast(t('Nothing to repeat. Its exercises no longer exist.')); return }
+  if (!gymAsked && askGymFirst(() => repeatWorkout(w, null, { gymAsked: true }), close)) return
   const go = bw => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
     update(s => {
@@ -4222,7 +4222,7 @@ export function repeatWorkout(w, close, { gymAsked = false } = {}) {
 export function startBuiltSession(cfgs, name, close, { gymAsked = false } = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
-  if (!gymAsked && askGymFirst(() => startBuiltSession(cfgs, name, close, { gymAsked: true }))) return
+  if (!gymAsked && askGymFirst(() => startBuiltSession(cfgs, name, null, { gymAsked: true }), close)) return
   const go = bw => {
     if (S().active) { toast(t('Finish the current workout first.')); return }
     const now = S()
