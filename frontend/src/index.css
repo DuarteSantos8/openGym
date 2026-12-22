@@ -3612,6 +3612,7 @@ button.cal-wk:active{background:var(--press-fill)}
 .wl-hd .reorder-grip{width:28px;height:28px;margin-inline-start:-6px}
 .wl-summary{display:grid;gap:8px;padding-bottom:10px}
 .wl-sum-m{display:grid;gap:2px;min-width:0}
+.wl-summary .tag{flex:none;white-space:nowrap}   /* the name wraps, "2 sets" does not */
 /* the folded unit is a button (a tap opens it again): full width, text where it always sat */
 button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var(--r-sm)}
 

@@ -46,6 +46,7 @@ import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.js'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
 import { canAddStretchBlock } from '../lib/stretch-routines.ts'
+import { watchPageHeld } from '../lib/page-held.ts'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, addStretchBlockSheet, finishWorkoutSheet, finishWorkoutNow, swapActiveWorkoutToBackup, setNoteSheet } from '../sheets.jsx'
 import { afterScrollRestore, scrollRestorePending } from '../components/Modals.jsx'
 import { effortColor } from '../lib/effort.ts'
@@ -1674,9 +1675,10 @@ function ActiveWorkout() {
       frame = undefined
       const line = (hdrRef.current?.getBoundingClientRect().bottom || 0) + 24
       const rows = [...(listRef.current?.querySelectorAll('.wl-unit') || [])]
-        .map(el => ({ index: Number(el.dataset.exidx), rect: el.getBoundingClientRect() }))
+        .map(el => ({ index: Number(el.dataset.exidx), rect: el.getBoundingClientRect(), folded: !!el.querySelector('.wl-summary') }))
         .filter(({ rect }) => rect.height > 0 && rect.bottom > line && rect.top < window.innerHeight)
-      if (rows.length) setVisibleExercise(rows[0].index)
+      // A folded card at the top is not where you are: the first open one below it is.
+      if (rows.length) setVisibleExercise((rows.find(r => !r.folded) || rows[0]).index)
     }
     const onScroll = event => {
       // Revealing a chip scrolls the header horizontally, not the exercise list.
@@ -2828,25 +2830,50 @@ function ActiveWorkout() {
     adjust: (idx, i, field, v) => liveMoreRef.current.adjust(idx, i, field, v),
   }), [])
 
-  // After the finished exercise folded away (toggle, above): the new current one is the next thing
-  // to do, so if it now sits under the header or low on the screen with little more than its title
-  // showing, it glides up under the header. Where it is already in reach the page stays put. Run
-  // after a closing sheet has put the page back (the effort picker ticks the set as it closes).
+  // After the finished exercise folded away (toggle, above), or a stretch block was added behind a
+  // finished workout: the new current one is the next thing to do, so its name and its first open
+  // set belong on screen, above the rest bar. Where they are already, the page stays put; else it
+  // glides up under the header, and further when a full-size animation would still keep the set
+  // below the bar. Never while the person scrolls or drags. Run after a closing sheet has put the
+  // page back (the effort picker ticks the set as it closes).
   const revealCur = useRef(false)
+  const pageHeld = useRef(null)
   useEffect(() => {
+    if (!listMode) return
+    const watch = pageHeld.current = watchPageHeld()
+    return () => { watch.stop(); pageHeld.current = null }
+  }, [listMode])
+  const lenBefore = useRef(A.entries.length)
+  useEffect(() => {
+    const len = lenBefore.current
+    lenBefore.current = A.entries.length
+    // Everything was done and something was added at the end: the marker went to the first of it
+    // (sheets.jsx, AddRoutineToSession).
+    if (len > 0 && A.entries.length > len && cur === len && A.entries.slice(0, len).every(e => e.sets.every(x => x.done))) revealCur.current = true
     if (!revealCur.current) return
     revealCur.current = false
     if (!listMode) return
     return afterScrollRestore(() => {
       const el = listRef.current?.querySelector('.wl-unit.cur')
-      if (!el || typeof el.getBoundingClientRect !== 'function') return
+      if (!el || typeof el.getBoundingClientRect !== 'function' || pageHeld.current?.held()) return
+      const screen = window.innerHeight || 0
+      if (!screen) return
       const top = el.getBoundingClientRect().top
       const under = hdrRef.current?.getBoundingClientRect?.().bottom || 0
-      const screen = window.innerHeight || 0
-      if (!screen || (top >= under && top <= screen * 0.55)) return
-      scrollToUnit(el, true)
+      const open = (el.querySelector(`.ss-ex[data-exidx="${shown.current.cur}"]`) || el).querySelector('.setrow:not(.done)')
+      const row = (open?.closest('.setrow-side') || open)?.getBoundingClientRect()
+      if (!row) { if (top < under || top > screen * 0.55) scrollToUnit(el, true); return }
+      // 16: the page's own gap, and as far as the rest bar still slides up when it has just come.
+      const bar = document.getElementById('timer')?.getBoundingClientRect().top
+      const floor = (bar > 0 ? Math.min(bar, screen) : screen) - 16
+      if (top >= under && row.bottom <= floor) return
+      const toCard = top - under - 16
+      if (row.bottom - toCard <= floor) { scrollToUnit(el, true); return }
+      const by = Math.min(row.bottom - floor, row.top - under - 8)
+      const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: (window.scrollY || 0) + by, behavior: still ? 'instant' : 'smooth' })
     })
-  }, [cur])
+  }, [cur, A.entries.length])
   // Brings a list unit to the top of the screen, under the pinned header. The header grows when
   // the name wraps and by the chip row, so the unit's scroll margin (index.css) is fed its height
   // as it is right now. A jump the eye should follow glides, unless the system asks for less motion.

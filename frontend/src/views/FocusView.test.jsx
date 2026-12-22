@@ -138,6 +138,18 @@ describe('Focus workout view', () => {
     expect(container.querySelector('.focus-prescription').textContent).toContain('8–12 Reps')
   })
 
+  // QA 1.4.8: "8 Reps, @ 72.5 kg" stood over a warm-up of 35.
+  it('says a warm-up is one, with its own rest, and not the work sets\' numbers', () => {
+    const warm = done => ({ w: 45, r: 5, phase: 'warmup', done })
+    mount({ id: SQUAT, target: { sets: 1, reps: 8, weight: 95, restSec: 180, warmupRestSec: 60 }, sets: [warm(false), warm(false), { w: 95, r: 8, done: false }] })
+    const badges = () => [...container.querySelectorAll('.focus-prescription > .focus-badge:not(.plate)')].map(b => b.textContent)
+    expect(badges()).toEqual(['1/3', 'Warm-up', expect.stringContaining('60s')])
+    act(() => root.unmount()); container.remove()
+    mount({ id: SQUAT, target: { sets: 1, reps: 8, weight: 95, restSec: 180 }, sets: [warm(true), { w: 95, r: 8, done: false }] })
+    expect(badges().join(' ')).toContain('8 Reps')
+    expect(badges().join(' ')).not.toContain('Warm-up')
+  })
+
   it('offers the per-exercise progression switch and marks the current exercise', () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 5, weight: 95 }, sets: [{ w: 95, r: 5, done: false }] })
 

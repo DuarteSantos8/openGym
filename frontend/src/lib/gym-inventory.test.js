@@ -236,6 +236,32 @@ describe('mid-workout', () => {
     expect(S.active.gym).toEqual({ id: 'home', name: 'Home gym' })
   })
 
+  // QA 1.4.8: 50 with a 45 drop stayed 45 at a gym that only makes 40 and 50.
+  it('moves the drops of the open sets too, each under the weight it drops from', () => {
+    let S = migrated()
+    S = session(S)
+    switchGym(S, 'home', 3000)
+    const drop = (w, ...drops) => ({ w, r: 10, type: 'dropset', drops: drops.map(d => ({ w: d, r: 8 })) })
+    S.active.entries[1].sets = [
+      { ...drop(20, 16), done: true }, drop(20, 16, 12.5), drop(18, 16),
+      { w: 20, r: 20, sides: { L: drop(20, 16), R: drop(20, 16) } }, drop(20, 15),
+    ]
+    const same = S.active.entries[1].sets[4]
+    S.active.entries[0].sets = [drop(67.5, 66, 60)]
+    S.plates.kg = { 10: 2, 5: 2 }
+    reRoundOpenSets(S)
+    const sets = S.active.entries[1].sets
+    const w = s => [s.w, ...s.drops.map(d => d.w)]
+    expect(w(sets[0])).toEqual([20, 16])          // done: as logged
+    expect(w(sets[1])).toEqual([20, 15, 10])      // bells at home: 5, 10, 15, 20
+    expect(w(sets[2])).toEqual([15, 10])          // 16 would be 15 again, no drop at all
+    expect(w(sets[3].sides.L)).toEqual([20, 15])
+    expect(w(sets[3].sides.R)).toEqual([20, 15])
+    expect(sets[4]).toBe(same)
+    expect(sets[1].drops[0].r).toBe(8)
+    expect(w(S.active.entries[0].sets[0])).toEqual([65, 55, 45])   // on plates: 15 + 2 x 25, 20, 15
+  })
+
   it('the watch is handed the moved weights', () => {
     let S = migrated()
     S = session(S)

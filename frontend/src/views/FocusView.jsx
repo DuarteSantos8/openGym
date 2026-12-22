@@ -13,6 +13,7 @@ import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { dayPlanOf } from '../lib/day-entry.ts'
+import { warmupRestSecFor } from '../lib/supersetFlow.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
   isFailureSet, isSideSet, isWarmupRow, isRestPauseSet, nextBurstReps, restPauseParts, toggleFailure, nextDropWeight, setClusterAt,
@@ -107,7 +108,7 @@ const setBurst = (row, index, value) => {
   return { ...setClusterAt(row, index, { r: value }), r: Math.max(0, (row.r || 0) + delta) }
 }
 
-function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
+function Prescription({ entry, setIdx, unit, fallbackRest, warmupRest, children }) {
   const secs = n => t('Rest') + ' ' + isoRun(n + 's')
   const target = entry.target || {}
   // Double progression's range is the plan's (`planned`, as the Cards layout reads it). Today's
@@ -124,7 +125,11 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
     : ''
   // An exercise on 'No timer' (restOff) shows no rest, whatever the default is.
   const rest = target.restOff === true ? '' : target.restSec > 0 ? secs(target.restSec) : fallbackRest > 0 ? secs(fallbackRest) : ''
-  const badges = [reps && `${isoRun(reps)} ${t('Reps')}`, load, rpe, rest, target.tempo].filter(Boolean)
+  // A warm-up says so instead: the reps, load and RPE above are the work sets', and its own are in
+  // the fields below. Its rest is the one between warm-ups where there is one.
+  const restSec = target.restOff === true ? 0 : target.restSec > 0 ? target.restSec : fallbackRest
+  const warmRest = warmupRestSecFor(entry, setIdx, restSec, warmupRest)
+  const badges = isWarmupRow(entry.sets?.[setIdx]) ? [t('Warm-up'), warmRest > 0 && secs(warmRest)].filter(Boolean) : [reps && `${isoRun(reps)} ${t('Reps')}`, load, rpe, rest, target.tempo].filter(Boolean)
 
   const sets = entry.sets || []
   return <div className="focus-prescription">
@@ -427,7 +432,7 @@ export default function FocusView({
         {last && <div className="focus-last">{t('Last time')} · {fmtDate(last.d)}</div>}
         {guidance && <button className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
       </div>
-      <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec}>
+      <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec} warmupRest={S.warmupRestSec}>
         <PlanBadge entry={entry} mode={mode} unit={S.unit} />
         <PlateBadge S={S} entry={entry} set={set} />
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
