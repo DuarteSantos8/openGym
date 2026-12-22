@@ -228,6 +228,8 @@ const disposableOutputDir = (root, build) => {
 }
 
 // A root named through a symbolic link, or below one, would put the reserved dist in some other tree.
+// No exception for links the system itself makes, such as /tmp on macOS: nothing here can tell them from
+// one that leads to another checkout, and the refusal names the path that works.
 const linked = path => { const named = resolve(path); return realpathSync(named) !== named }
 // The shell's own name for the project root, when the build was started from inside it. The working
 // directory is already resolved by then, so a link the shell went through shows only in PWD.
@@ -247,7 +249,7 @@ const publicCloudConfig = {
     if (releaseFlag === 'production') {
       // Vite follows links before it sets `root`, so the root the build was started with counts too.
       if ([root, inlineConfig.root ?? root, shellRoot(root)].some(linked))
-        throw new Error('OPENGYM_CLOUD_RELEASE=production requires a dedicated disposable build output directory: the project root is reached through a symbolic link, build from the real path of the checkout; nothing was deleted')
+        throw new Error(`OPENGYM_CLOUD_RELEASE=production requires a dedicated disposable build output directory: the project root is reached through a symbolic link; nothing was deleted. Build from its real path instead: ${realpathSync(root)}`)
       // Vite uses per-environment build options when provided. Validate all destinations
       // before a failed configuration can clear even the nominal one.
       for (const options of [build, ...Object.values(environments).map(environment => environment.build)]) {

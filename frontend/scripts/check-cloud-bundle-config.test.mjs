@@ -476,6 +476,9 @@ describe('the production cleanup may only clear a dedicated, disposable output d
       expect(existsSync(kept)).toBe(true)
       expect(result.status).not.toBe(0)
       expect(result.stderr).toContain('reached through a symbolic link')
+      // The refusal names the path that works, and building from there gets past this check.
+      expect(result.stderr).toContain(`Build from its real path instead: ${project}`)
+      expect(runGuard({ root: project, outDir: 'dist' })).toBe(null)
     } finally { rmSync(base, { recursive: true, force: true }) }
   }, 20_000)
 

@@ -87,7 +87,8 @@ subscription screens. To test billing on staging, export it with staging's publi
 For production, start in a fresh checkout of the approved commit with no `frontend/dist`.
 `frontend/dist` is reserved for build artifacts. Do not share it, symlink it,
 choose another output path, override Rolldown output, or disable writes or cleanup. A root
-reached through a symbolic link is refused too, so build from the checkout's real path.
+reached through a symbolic link is refused too, including one under `/tmp` on macOS. The error
+prints the real path to build from.
 Run the following from the repository root after dependencies are installed:
 
 ```sh
