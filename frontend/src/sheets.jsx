@@ -4369,8 +4369,10 @@ export function startGymSheet(go) {
   menuSheet({
     title: t('Where are we training?'),
     items: gymsOf(S()).map(g => ({ icon: 'house', label: gymLabel(g), on: g.id === now?.id, onClick: () => {
-      // The gym can be gone since this opened (deleted on another device): ask again, from those left.
-      if (asksGym(S()) && !gymsOf(S()).some(p => p.id === g.id)) { startGymSheet(go); return }
+      // The gym can be gone since this opened (deleted on another device): ask again, from those left,
+      // even a single one, which is not the one picked.
+      const left = gymsOf(S())
+      if (!S().active && left.length && !left.some(p => p.id === g.id)) { startGymSheet(go); return }
       // A workout can have begun while this was open (the watch): it keeps the gym it started at.
       if (!S().active) { gymSaid(); update(s => { switchGym(s, g.id) }) }
       go()

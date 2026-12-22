@@ -148,6 +148,30 @@ describe('asking which gym on Start', () => {
     expect(S().active.gym).toMatchObject({ id: 'cabin' })
   })
 
+  it('and with only one left it asks too, so nobody starts at a gym they did not pick', () => {
+    install()
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => useStore.getState().update(s => { s.equipProfiles = s.equipProfiles.filter(g => g.id !== 'big') }))
+    pick(host, 'Big gym')
+    expect(S().active).toBeNull()
+    const again = mountTopSheet()
+    expect(rows(again).map(r => r.querySelector('.tt').textContent)).toEqual(['Home'])
+    pick(again, 'Home')
+    expect(S().active.gym).toMatchObject({ id: 'home' })
+    expect(sheets()).toHaveLength(0)
+  })
+
+  it('with none left there is nothing to ask, so it starts', () => {
+    install()
+    act(() => startFlow(['A']))
+    const host = mountTopSheet()
+    act(() => useStore.getState().update(s => { s.equipProfiles = []; s.activeEquipId = null }))
+    pick(host, 'Big gym')
+    expect(sheets()).toHaveLength(0)
+    expect(S().active).not.toBeNull()
+  })
+
   it('a start from the watch is never asked', () => {
     install()
     act(() => beginWorkout(['A'], null, { id: 'watch' }))
