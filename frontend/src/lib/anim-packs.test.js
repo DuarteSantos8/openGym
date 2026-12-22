@@ -81,6 +81,8 @@ describe('the native side', () => {
 })
 
 describe('downloads', () => {
+  // Said yes, in the offer or by a pick in Settings: what these are about is what happens then.
+  beforeEach(() => { packs.writePrefs({ offer: 'accepted' }) })
   it('auto on a phone fetches the 360 pack of the figure shown, over Wi-Fi only, with a probe the pack holds', async () => {
     await packs.refresh()
     expect(await packs.ensureWanted('female', phone)).toBe('ready')
@@ -191,7 +193,7 @@ describe('a build that names its packs', () => {
 
 // 1.4.5: on Google Play the app offers the download once instead of starting it, at the first
 // start on Wi-Fi with room to spare; Later is an answer that sticks.
-describe('the one-time offer (Google Play)', () => {
+describe('the one-time offer', () => {
   const wifi = { unmetered: true, freeBytes: 8 * 1024 ** 3 }
   beforeEach(async () => {
     mocks.offered = ['anim-240-male', 'anim-240-female', 'anim-360-male', 'anim-360-female']
@@ -211,12 +213,8 @@ describe('the one-time offer (Google Play)', () => {
     packs.writePrefs({ offer: null, choice: 'still' })
     expect(packs.offerFor('male', wifi, phone)).toBeNull()
   })
-  it('never on a build without packs (sideload, F-Droid) or one that names none (iOS)', async () => {
+  it('never on a build without packs (sideload, F-Droid)', async () => {
     mocks.available = false
-    packs._resetAnimPacks()
-    await packs.refresh()
-    expect(packs.offerFor('male', wifi, phone)).toBeNull()
-    mocks.available = true; mocks.offered = null
     packs._resetAnimPacks()
     await packs.refresh()
     expect(packs.needsConsent()).toBe(false)
@@ -234,5 +232,75 @@ describe('the one-time offer (Google Play)', () => {
     mocks.network = { unmetered: true, freeBytes: 123 }
     expect(await packs.networkInfo()).toEqual({ unmetered: true, freeBytes: 123 })
     mocks.network = null
+  })
+})
+
+// #2203: until 1.4.8 the iPhone app fetched its pack unasked and grew to about 1 GB.
+describe('the iPhone asks too', () => {
+  const wifi = { unmetered: true, freeBytes: 8 * 1024 ** 3 }
+  it('downloads nothing at start; the offer names the pack, and a yes fetches it', async () => {
+    await packs.refresh()
+    expect(packs.needsConsent()).toBe(true)
+    expect(packs.ensureWanted('male', phone)).toBeNull()
+    expect(mocks.calls).toEqual([])
+    expect(packs.offerFor('male', wifi, phone)).toBe('anim-360-male')
+    packs.writePrefs({ offer: 'accepted' })
+    expect(await packs.ensureWanted('male', phone)).toBe('ready')
+  })
+  it('someone who has the pack keeps it and is asked nothing', async () => {
+    mocks.ready.add('anim-360-male')
+    await packs.refresh()
+    expect(packs.ensureWanted('male', phone)).toBeNull()
+    expect(packs.offerFor('male', wifi, phone)).toBeNull()
+    expect(packs.installedBases()).toHaveProperty('anim-360-male')
+    expect(mocks.calls).toEqual([])
+  })
+  it('a pack that came unasked is no yes to the other figure’s: that one is offered', async () => {
+    mocks.ready.add('anim-360-male')
+    await packs.refresh()
+    expect(packs.ensureWanted('female', phone)).toBeNull()
+    expect(packs.offerFor('female', wifi, phone)).toBe('anim-360-female')
+    expect(mocks.calls).toEqual([])
+  })
+})
+
+describe('packs nothing shows any more', () => {
+  const have = async (...ids) => { ids.forEach(id => mocks.ready.add(id)); await packs.refresh() }
+  it('are the other sizes and the other figure, once the wanted one is here', async () => {
+    packs.writePrefs({ choice: 720 })
+    await have('anim-720-male', 'anim-480-male', 'anim-360-female')
+    expect(packs.unusedPacks('male', phone).sort()).toEqual(['anim-360-female', 'anim-480-male'])
+    packs.writePrefs({ choice: 'builtin' })
+    expect(packs.unusedPacks('male', phone)).toHaveLength(3)
+  })
+  it('none while the wanted one is missing: a smaller pack stands in for it', async () => {
+    packs.writePrefs({ choice: 720 })
+    await have('anim-480-male')
+    expect(packs.unusedPacks('male', phone)).toEqual([])
+  })
+  it('the figure’s 240 px pack is not one: the watch shows it', async () => {
+    await have('anim-360-male', 'anim-240-male', 'anim-240-female')
+    expect(packs.unusedPacks('male', phone)).toEqual(['anim-240-female'])
+  })
+  it('stay until someone removes them: a new download, another choice or a start takes none away', async () => {
+    packs.writePrefs({ offer: 'accepted', choice: 720 })
+    await have('anim-360-male')
+    await packs.ensureWanted('male', phone)
+    packs.writePrefs({ choice: 'still' })
+    packs.ensureWanted('male', phone)
+    await packs.refresh()
+    expect(mocks.calls.filter(c => c[0] === 'remove')).toEqual([])
+  })
+  it('deleting the pack in use does not bring it back at the next start', async () => {
+    packs.writePrefs({ offer: 'accepted' })
+    await have('anim-360-male', 'anim-480-male')
+    await packs.removeByHand('anim-480-male', 'male', phone)
+    expect(packs.readPrefs().offer).toBe('accepted')
+    await packs.removeByHand('anim-360-male', 'male', phone)
+    packs._resetAnimPacks()
+    await packs.refresh()
+    expect(packs.ensureWanted('male', phone)).toBeNull()
+    expect(packs.offerFor('male', { unmetered: true, freeBytes: 8e9 }, phone)).toBeNull()
+    expect(mocks.calls.filter(c => c[0] === 'download')).toEqual([])
   })
 })
