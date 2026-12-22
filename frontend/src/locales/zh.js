@@ -1185,6 +1185,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': '在同一重量下把次数从下限做到上限。每组都做到上限就加重，次数回到下限。',
   'Hold every set for the full duration and the target goes up.': '每组都保持满时长，目标就上调。',
   'Nothing logged yet, so this session sets the baseline.': '还没有记录，这次训练就是基准。',
+  'Only trained on edited days so far, so this session sets the baseline.': '目前只在修改过的日子练过，这次训练就是基准。',
   'Held every set for the full time. Target goes up by {0}s.': '每组都撑满了时长。目标增加 {0} 秒。',
   "Add time, then weight": "先加时间，再加重量",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "在同一重量下把时长从下限做到上限。每组都撑到上限就加重，时长回到下限。",

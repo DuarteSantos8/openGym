@@ -6,6 +6,7 @@ import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
 import { setLabel, setsFromRows } from '../lib/history.ts'
+import { keepRun } from '../lib/bidi.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus } from '../lib/day-sessions.js'
@@ -126,7 +127,7 @@ function setsLine(entry, speedUnit) {
   const sets = entry.sets || []
   const work = sets.filter(s => !isWarmupRow(s))
   const warm = sets.length - work.length
-  const labels = work.map(s => setLabel(entry.id, s, entry.target, speedUnit))
+  const labels = work.map(s => keepRun(setLabel(entry.id, s, entry.target, speedUnit)))
   const same = labels.length > 0 && labels.every(l => l === labels[0])
   // A per-side hold is a left and a right row per set (buildSets): 3 × 0:45 per side is 3 sets,
   // not 6 (QA 1.4.7), and says it is per side, as the finish summary does.

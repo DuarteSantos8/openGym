@@ -1227,6 +1227,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Se stejnou váhou postupně přidáváš opakování v daném rozsahu. Když ve všech sériích dosáhneš horní hranice, váha jde nahoru a opakování se vrátí na spodní hranici.',
   'Hold every set for the full duration and the target goes up.': 'Když každou sérii vydržíš po celou dobu, cíl jde nahoru.',
   'Nothing logged yet, so this session sets the baseline.': 'Zatím nic zapsáno, takže tento trénink určí výchozí hodnotu.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Zatím trénováno jen v upravené dny, takže tento trénink určí výchozí hodnotu.',
   'Held every set for the full time. Target goes up by {0}s.': 'Každá série vydržena po celou dobu. Cíl jde nahoru o {0} s.',
   "Add time, then weight": "Přidávat čas, pak váhu",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Se stejnou váhou postupně prodlužuješ výdrž v daném rozsahu. Když každou sérii udržíš až po horní hranici, váha jde nahoru a čas zpět na spodní.",

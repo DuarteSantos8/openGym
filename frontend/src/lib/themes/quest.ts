@@ -35,6 +35,7 @@ const quest: AppStyle = {
   vars: { '--qs-top': TOP, '--qs-bottom': BOTTOM, '--qs-frame': '#e4e9ff' },
   deco: `
 :style :is(.card-head-title,.hdr h1,.lrow-t){text-shadow:0 1px 0 rgba(0,0,0,.55)}
+:style .focus-card{background:var(--panel);box-shadow:var(--edge)}
 :style #tabbar{background:linear-gradient(180deg,var(--qs-top),var(--qs-bottom));border-top:2px solid var(--qs-frame)}
 `,
 }

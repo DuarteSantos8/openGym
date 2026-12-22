@@ -212,7 +212,8 @@ export default function Home() {
             </span>
             <div style={{ minWidth: 0 }}>
               <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(apartSessions.length))}</div>
-              <div className="ttl">{x.done ? t('{0} (done)', name) : name}{!x.done && anyDayEdited(S, todayISO(), x.ids) && <span className="day-edited"> · {t('edited for today')}</span>}</div>
+              <div className="ttl">{x.done ? t('{0} (done)', name) : name}</div>
+              {!x.done && anyDayEdited(S, todayISO(), x.ids) && <div className="ss day-edited">{t('edited for today')}</div>}
             </div>
           </div>
           {x.done ? <span className="tag today-done-tag">{t('Done')}</span>
@@ -241,8 +242,9 @@ export default function Home() {
             <div className="lbl2">{t('Today')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
             <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
               : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
-              : routine ? todayName : sportToday ? t('{0} (done)', sportToday.line) : t('Rest day')}
-              {!S.active && routine && !doneToday && todayEdited && <span className="day-edited"> · {t('edited for today')}</span>}</div>
+              : routine ? todayName : sportToday ? t('{0} (done)', sportToday.line) : t('Rest day')}</div>
+            {/* On a line of its own: behind a long name the title's clamp cut it off (QA 1.4.8). */}
+            {!S.active && routine && !doneToday && todayEdited && <div className="ss day-edited">{t('edited for today')}</div>}
             {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', weekdayInText(next.weekday), next.routine.name)}</div>}
           </div>
         </div>

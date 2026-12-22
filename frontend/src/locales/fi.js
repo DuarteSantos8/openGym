@@ -1255,6 +1255,7 @@ export default {
   "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.": "Etene toistoalueen läpi samalla painolla. Kun saavutat ylärajan joka sarjassa, paino nousee ja toistot palaavat alarajalle.",
   "Hold every set for the full duration and the target goes up.": "Pidä jokainen sarja täyden ajan, niin tavoite nousee.",
   "Nothing logged yet, so this session sets the baseline.": "Mitään ei ole vielä kirjattu, joten tämä treenikerta asettaa lähtötason.",
+  'Only trained on edited days so far, so this session sets the baseline.': 'Tähän asti treenattu vain muokattuina päivinä, joten tämä treenikerta asettaa lähtötason.',
   "Held every set for the full time. Target goes up by {0}s.": "Pidit jokaisen sarjan täyden ajan. Tavoite nousee {0} s.",
   "Add time, then weight": "Lisää aikaa, sitten painoa",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Etene aika-alueen läpi samalla painolla. Kun pidät jokaisen sarjan ylärajalle asti, paino nousee ja aika palaa alarajalle.",

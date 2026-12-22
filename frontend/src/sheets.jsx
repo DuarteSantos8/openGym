@@ -19,7 +19,7 @@ import { autoGymHere } from './lib/gym-auto.js'
 import { askGymFirst } from './components/AskGym.jsx'
 import { withDayApart } from './lib/day-sessions.js'
 import RoutineGroups, { RoutineName } from './components/RoutineGroups.jsx'
-import { isoRun, ltrRun } from './lib/bidi.js'
+import { isoRun, ltrRun, keepRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, dayHead, weekOrder, weekStartOf, weekKey, weekDayOffset, monthLong, weekdayInText, setCount, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, restPauseWhole, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres, entryExcluded, trainedApart } from './lib/history.ts'
@@ -1434,7 +1434,7 @@ function ExerciseHistory({ exId }) {
   }
   const tail = s => [
     s.volume > 0 && t('Volume') + ' ' + fmtVol(s.volume, st.unit),
-    s.e1rm != null && t('Est. 1RM') + ' ' + fmtNum(s.e1rm) + ' ' + st.unit,
+    s.e1rm != null && t('Est. 1RM') + ' ' + fmtWeight(s.e1rm, st.unit),
   ].filter(Boolean).join(' · ')
   return <>
     <h3 className={exerciseNameClass(ex)} style={{ marginBottom: 2 }}>{exerciseNameFor(ex)}</h3>
@@ -1466,7 +1466,7 @@ function ExerciseHistory({ exId }) {
         return <div key={s.id} className="item" style={{ alignItems: 'flex-start' }}>
           <div className="grow">
             <div className="tt">{fmtDate(s.d, true)} {pr && <span className="pr"><Icon name="trophy" />PR</span>}</div>
-            <div className="ss">{s.sets.map((x, j) => <Fragment key={j}>{j > 0 && '  ·  '}{setLabel(exId, x, s.target, speedUnitOf(st))}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(exId)} />}</Fragment>)}</div>
+            <div className="ss">{s.sets.map((x, j) => <Fragment key={j}>{j > 0 && '  ·  '}{keepRun(setLabel(exId, x, s.target, speedUnitOf(st)))}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(exId)} />}</Fragment>)}</div>
             {tail(s) && <div className="small dim" style={{ marginTop: 3 }}>{tail(s)}</div>}
           </div>
           {s.value != null && s.value > 0 && <b className="accent nocap" style={{ whiteSpace: 'nowrap' }}>{fmtNum(s.value)} {unit}</b>}
@@ -4862,7 +4862,7 @@ function CardioDone({ st, w }) {
       const ex = EXIDX[row.id]
       return <div key={i} className="item" style={{ display: 'block' }}>
         <span className={'tt ' + exerciseNameClass(ex)} style={{ fontWeight: 600 }}>{ex ? exerciseNameFor(ex) : row.id}</span>
-        <div className="small">{row.sets.map(x => setLabel(row.id, x, row.target, speedUnitOf(st)) + hrLabel(x)).join('  ·  ')}</div>
+        <div className="small">{row.sets.map(x => keepRun(setLabel(row.id, x, row.target, speedUnitOf(st))) + hrLabel(x)).join('  ·  ')}</div>
       </div>
     })}</div>
   </div>

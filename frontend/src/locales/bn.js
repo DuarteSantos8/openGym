@@ -1270,6 +1270,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'একই ওজনে একটি রেপ রেঞ্জ ধরে উপরে উঠুন। প্রতিটি সেটে রেঞ্জের শীর্ষে পৌঁছালে ওজন বাড়ে, রেপ আবার নিচে ফেরে।',
   'Hold every set for the full duration and the target goes up.': 'প্রতিটি সেট পুরো সময় ধরে রাখলে লক্ষ্য বাড়ে।',
   'Nothing logged yet, so this session sets the baseline.': 'এখনও কিছু লগ করা হয়নি, তাই এই সেশন ভিত্তি ঠিক করবে।',
+  'Only trained on edited days so far, so this session sets the baseline.': 'এখন পর্যন্ত শুধু বদলানো দিনেই করা হয়েছে, তাই এই সেশন ভিত্তি ঠিক করবে।',
   'Held every set for the full time. Target goes up by {0}s.': 'প্রতিটি সেট পুরো সময় ধরে রেখেছেন। লক্ষ্য {0} সে. বাড়ল।',
   "Add time, then weight": "আগে সময়, তারপর ওজন",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "একই ওজনে একটি সময়ের রেঞ্জ ধরে এগোন। প্রতিটি সেট রেঞ্জের শীর্ষ পর্যন্ত ধরে রাখলে ওজন বাড়ে, সময় আবার নিচ থেকে শুরু হয়।",

@@ -1227,6 +1227,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Tập trong một khoảng reps với cùng mức tạ. Đạt mức reps tối đa ở mọi hiệp để tăng mức tạ, sau đó số reps quay về mức tối thiểu.',
   'Hold every set for the full duration and the target goes up.': 'Giữ đủ thời gian trong mọi hiệp để tăng mục tiêu.',
   'Nothing logged yet, so this session sets the baseline.': 'Chưa có dữ liệu nào được ghi, buổi tập này sẽ thiết lập mức cơ sở.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Đến giờ mới chỉ tập vào những ngày đã sửa, buổi tập này sẽ thiết lập mức cơ sở.',
   'Held every set for the full time. Target goes up by {0}s.': 'Đã giữ đủ thời gian ở mọi hiệp. Mục tiêu tăng thêm {0}s.',
   "Add time, then weight": "Thêm thời gian, rồi thêm tạ",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Tập trong một khoảng thời gian với cùng mức tạ. Giữ mọi hiệp đến mức tối đa để tăng tạ, sau đó thời gian quay về mức tối thiểu.",

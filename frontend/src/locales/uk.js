@@ -1004,6 +1004,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Ростеш у діапазоні повторень на одній вазі. Досяг верхньої межі в усіх підходах, і вага зростає, а повторення повертаються до нижньої.',
   'Hold every set for the full duration and the target goes up.': 'Тримаєш кожен підхід повний час, і ціль зростає.',
   'Nothing logged yet, so this session sets the baseline.': 'Записів поки немає, тож це тренування задає відправну точку.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Поки ця вправа була лише у змінені дні, тож це тренування задає відправну точку.',
   'Held every set for the full time. Target goes up by {0}s.': 'Усі підходи витримано повністю. Ціль зростає на {0} с.',
   "Add time, then weight": "Спершу час, потім вага",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Ростеш у діапазоні часу на одній вазі. Втримав кожен підхід до верхньої межі, і вага зростає, а час повертається до нижньої.",

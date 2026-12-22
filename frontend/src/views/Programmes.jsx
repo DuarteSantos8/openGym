@@ -8,7 +8,7 @@ import { t, tn } from '../lib/i18n.js'
 import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { flowArrow } from '../lib/bidi.js'
+import { flowArrow, isoRun } from '../lib/bidi.js'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
 import { effortOf, modeOf, isBw } from '../lib/history.ts'
@@ -206,7 +206,7 @@ function WeekSheet({ id, index, close }) {
         const est = pct != null ? pctWeight(exView(S, cfg.id), cfg.id, pct, { step: weightIncrement(viewTarget(S, cfg.id, cfg), unit), as }) : null
         return <div key={cfg.id} className="lrow prog-lift">
           <span className="lrow-m"><span className="lrow-t">{exerciseNameText(exOr(cfg.id))}</span>
-            {pct != null && <span className="lrow-s">{est != null ? t('about {0}', fmtNum(est) + ' ' + unit) : t('Log a set first to work this out')}</span>}</span>
+            {pct != null && <span className="lrow-s">{est != null ? t('about {0}', isoRun(fmtNum(est) + ' ' + unit)) : t('Log a set first to work this out')}</span>}</span>
           <PctField pct={pct} onChange={v => setPct(cfg.id, v)} label={t('%1RM for {0}', exerciseNameText(exOr(cfg.id)))} />
         </div>
       })}

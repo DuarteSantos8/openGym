@@ -826,6 +826,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Treballa dins d\'un interval de repeticions amb el mateix pes. Quan assoleixis el màxim de l\'interval en cada sèrie, el pes puja i les repeticions tornen al mínim.',
   'Hold every set for the full duration and the target goes up.': 'Mantén cada sèrie durant tota la durada i l\'objectiu pujarà.',
   'Nothing logged yet, so this session sets the baseline.': 'Encara no s\'ha registrat res, així que aquesta sessió estableix el punt de partida.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Fins ara només l’has entrenat en dies editats, així que aquesta sessió estableix el punt de partida.',
   'Held every set for the full time. Target goes up by {0}s.': 'Has mantingut cada sèrie durant tot el temps. L\'objectiu puja {0} s.',
   "Add time, then weight": "Afegeix temps, després pes",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Avança dins d’un interval de temps amb el mateix pes. Aguanta cada sèrie fins al màxim i el pes puja, amb el temps de tornada al mínim.",

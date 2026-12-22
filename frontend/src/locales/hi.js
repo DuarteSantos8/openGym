@@ -1185,6 +1185,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'एक ही वज़न पर रेप रेंज में ऊपर बढ़ें। हर सेट में रेंज का ऊपरी सिरा छुएँ तो वज़न बढ़ता है और रेप्स नीचे लौट आते हैं।',
   'Hold every set for the full duration and the target goes up.': 'हर सेट पूरे समय तक होल्ड करें तो लक्ष्य बढ़ जाता है।',
   'Nothing logged yet, so this session sets the baseline.': 'अभी कुछ दर्ज नहीं, इसलिए यह सेशन आधार तय करेगा।',
+  'Only trained on edited days so far, so this session sets the baseline.': 'अब तक सिर्फ़ बदले गए दिनों में किया गया है, इसलिए यह सेशन आधार तय करेगा।',
   'Held every set for the full time. Target goes up by {0}s.': 'हर सेट पूरे समय तक होल्ड किया। लक्ष्य {0} सेकंड बढ़ा।',
   "Add time, then weight": "पहले समय, फिर वज़न",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "एक ही वज़न पर समय की रेंज में ऊपर बढ़ें। हर सेट को ऊपरी सिरे तक होल्ड करें तो वज़न बढ़ता है और समय नीचे लौट आता है।",

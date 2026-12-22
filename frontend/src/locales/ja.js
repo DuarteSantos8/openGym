@@ -916,6 +916,7 @@ export default {
   "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.": "同じ重量で、設定範囲内の回数を徐々に増やします。全セットで上限回数に達すると重量を増やし、回数を下限に戻します。",
   "Hold every set for the full duration and the target goes up.": "全セットで目標時間まで保持できると、目標時間が延びます。",
   "Nothing logged yet, so this session sets the baseline.": "まだ記録がないため、今回のトレーニングが基準になります。",
+  'Only trained on edited days so far, so this session sets the baseline.': 'これまで編集した日にしか行っていないため、今回のトレーニングが基準になります。',
   "Held every set for the full time. Target goes up by {0}s.": "全セットで目標時間を達成しました。目標を{0}秒延ばします。",
   "Add time, then weight": "時間を延ばしてから重量",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "同じ重量で、設定範囲内の時間を徐々に延ばします。全セットで上限まで保持すると重量を増やし、時間を下限に戻します。",

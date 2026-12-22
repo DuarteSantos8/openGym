@@ -1514,6 +1514,13 @@ body.chips-dragging *{cursor:inherit}
 button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .whdr-gym .icon,.whdr-gym svg{width:13px;height:13px;flex:none}
 .gym-of-list .icon,.gym-of-list svg{width:13px;height:13px;vertical-align:-2px}
+/* Large text on a phone: the four buttons leave the middle about 60 px, so its words stop growing a
+   little earlier and the count may take a third line ("1/16" was cut to "1/1…"). At the normal size
+   nothing changes. */
+@media (max-width:399px){
+  .whdr-name{font-size:min(var(--fs-callout),18px)}
+  .whdr-mid .sub{font-size:min(var(--fs-footnote),15px);-webkit-line-clamp:3;line-clamp:3}
+}
 .btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40%;position:relative}
 @media (max-width:359px){
   /* the workout's name keeps more than its first letter beside a large "Finish" */
@@ -1534,6 +1541,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   background:rgba(0,0,0,.55);color:#fff;--icon-stroke:2.4;
 }
 .exhd{align-items:center}
+/* the largest text on a phone: a long German name still fits on its lines whole */
+@media (max-width:399px){.exhd{--exname-max:22px}}
+@media (max-width:359px){.exhd{--exname-max:21px;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:12 5 4}}
 .wprog{height:4px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-bottom:16px}
 .wprog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width var(--med) var(--ease)}
 /* The bar with the session's volume at its end (#774): 12 px tall where the bar is 4, so it takes
@@ -1554,14 +1564,18 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wvol{flex:none;font-size:var(--fs-caption);line-height:12px;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .exmedia{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#fff;margin-bottom:12px}
 .exmedia img{width:100%;height:320px;object-fit:contain;display:block}
+/* Minimize at the start, the play hint at the end; with large text or a long language they stack
+   (both used to be placed on their own and the hint lay on top of the button). The bar itself lets
+   taps through to the picture. */
+.gifbar{position:absolute;inset-inline:9px;bottom:9px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:6px;pointer-events:none}
+.gifbar>*{pointer-events:auto}
 .exmedia .gifhint,.exmedia .giftoggle{
-  position:absolute;bottom:9px;display:inline-flex;align-items:center;gap:4px;
+  display:inline-flex;max-width:100%;align-items:center;gap:4px;
   background:rgba(0,0,0,.45);color:#fff;border-radius:99px;padding:5px 11px;
   font-size:var(--fs-caption);font-weight:500;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
 }
-.exmedia .gifhint{inset-inline-end:9px}
-.exmedia .giftoggle{inset-inline-start:9px}
+.exmedia .gifhint{margin-inline-start:auto}
 .exmedia .gifhint .icn,.exmedia .giftoggle .icn{font-size:var(--fs-footnote)}
 /* your own photo or video on a built-in exercise (lib/ex-media.js): the switch to the animation
    sits top-end on the picture, clear of the play hint and the minimize toggle at the bottom */
@@ -2475,7 +2489,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 #timer .acts .skip{position:relative}
 #timer .acts .skip > .skip-probe{position:absolute;inset-inline-start:0;top:0;visibility:hidden;pointer-events:none;display:block;overflow:visible;width:max-content}
 #timer .acts .skip > .skip-probe > span{display:block;width:max-content;white-space:nowrap}
-#timer .acts .skip.icon-only{min-width:0}
+#timer .acts .skip.icon-only{min-width:44px;flex:none}
 /* A paused rest reads as held: the clock and the bar step back until it runs again. */
 #timer.rest.paused .t,#timer.rest.paused .bar{opacity:.5}
 /* work timer (issue #16): the same bar doing the opposite job — outlined and tinted so a
@@ -2499,14 +2513,17 @@ body.no-tabbar #timer{
 body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
 @media (max-width:399px){
   #timer .acts{gap:4px}
-  #timer .acts .adj{padding-inline:6px;gap:1px}
+  /* large text: the numbers stop growing before they squeeze Skip and the clock */
+  #timer .acts .adj{padding-inline:6px;gap:1px;font-size:min(var(--fs-subhead),16px)}
+  #timer .acts .adj .icn{font-size:min(var(--fs-callout),17px)}
   #timer .acts .pause,#timer .acts .pause-slot{padding-inline:10px}
   #timer .acts .skip{padding-inline:10px}
 }
 @media (max-width:359px){
   body.no-tabbar #timer,#timer{padding-inline:10px}
   #timer .t{font-size:1.5625rem}
-  #timer .acts .skip{min-width:0}
+  #timer .acts .skip:not(.icon-only){min-width:0}
+  #timer .acts .adj{padding-inline:4px}
 }
 /* Timed holds that run themselves (lib/auto-holds.js): the chain's controls are a second row
    under the clock (RestTimer.jsx AutoRow), three buttons a thumb finds mid-plank, each as wide as its
@@ -3662,6 +3679,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    sentence case and the readable grey, one rule for all of them: the check-in and recovery cards
    never had one, so "At the gym" / "Check in" rendered as two equal 17px titles. The rest-day line under the title is a subtitle, not a second title. */
 .lbl2{font-size:var(--fs-footnote);color:var(--label-2);letter-spacing:var(--ls-small)}
+/* "edited for today" under the name (Home.jsx) */
+.today-row .ss.day-edited{color:var(--acc-ink)}
+.today-row .ss.day-edited::first-letter{text-transform:uppercase}
 .today-row .ss{font-size:var(--fs-footnote);line-height:1.3;color:var(--label-2);margin-top:2px}
 .checkin-card .ttl{font-weight:500;font-size:var(--fs-body);line-height:1.25;letter-spacing:-.012em;margin-top:1px}
 /* Today's locker number (components/LockerLine.jsx) under Check in: quiet until there is one, then

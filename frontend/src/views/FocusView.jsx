@@ -30,6 +30,7 @@ import { entryContext } from '../lib/gym-split.js'
 import { sessionHistory } from '../lib/backfill.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { isoRun } from '../lib/bidi.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { exView } from '../lib/ex-unit.js'
 import Icon from '../components/Icon.jsx'
 import { BandChips } from '../components/Bands.jsx'
@@ -157,7 +158,7 @@ function PlateBadge({ S, entry, set }) {
   if (!load) return null
   // One set at a time here, so the bar it counts with is always named (lib/plate-text.js).
   const text = plateText(load, { unit: S.unit, base, first: true, bar: usesBar(entry.id) })
-  return <span className="focus-badge plate"><Icon name="plate" />{text}{load.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(load.missing) + ' ' + S.unit)}</span></>}</span>
+  return <span className="focus-badge plate"><Icon name="plate" />{text}{load.missing > 0 && <> · <span className="short">{t('{0} short', isoRun(fmtPlate(load.missing) + ' ' + S.unit))}</span></>}</span>
 }
 
 export default function FocusView({
@@ -418,7 +419,7 @@ export default function FocusView({
           {set && (isSideSet(set) || holdSide) && <span className="tag acc">{t('Per side')}</span>}
           {mode === 'reps' && <TempoTag tempo={tempoOf(entry.target, set)} onClick={() => tempoGuideSheet({ tempo: tempoOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
           {mode === 'reps' && <RepHoldTag hold={repHoldOf(entry.target, set)} onClick={() => repHoldGuideSheet({ hold: repHoldOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
-          {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(ex.tg || ex.bp))}</span>}
+          {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp))}</span>}
           {ex.eq && <span className="tag">{capFirst(t(ex.eq))}</span>}
         </div>
         {entry.target?.note && <div className="focus-note">{entry.target.note}</div>}

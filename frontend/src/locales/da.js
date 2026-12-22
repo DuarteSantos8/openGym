@@ -1262,6 +1262,7 @@ export default {
   "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.": "Arbejd dig op gennem et rep-interval med samme vægt. Nå toppen af intervallet i hvert sæt, så stiger vægten, og reps går tilbage til bunden.",
   "Hold every set for the full duration and the target goes up.": "Hold hvert sæt hele tiden, så stiger målet.",
   "Nothing logged yet, so this session sets the baseline.": "Intet logget endnu, så denne træning sætter udgangspunktet.",
+  'Only trained on edited days so far, so this session sets the baseline.': 'Indtil nu kun trænet på rettede dage, så denne træning sætter udgangspunktet.',
   "Held every set for the full time. Target goes up by {0}s.": "Holdt hvert sæt hele tiden. Målet stiger med {0} s.",
   "Add time, then weight": "Læg tid til, så vægt",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Arbejd dig op gennem et tidsinterval med samme vægt. Hold hvert sæt til toppen, så stiger vægten, og tiden går tilbage til bunden.",

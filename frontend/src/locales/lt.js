@@ -1228,6 +1228,7 @@ export default {
   "Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.": "Atlikite pakartojimų diapazoną tuo pačiu svoriu. Pasiekę diapazono viršų kiekvienoje serijoje, svoris didėja, o pakartojimų skaičius grąžinamas į pradžią.",
   "Hold every set for the full duration and the target goes up.": "Laikykite kiekvieną seriją visą nustatytą laiką ir tikslas didėja.",
   "Nothing logged yet, so this session sets the baseline.": "Dar nieko neužregistruota, todėl ši sesija nustato bazinį lygį.",
+  'Only trained on edited days so far, so this session sets the baseline.': 'Kol kas treniruota tik pakeistomis dienomis, todėl ši sesija nustato bazinį lygį.',
   "Held every set for the full time. Target goes up by {0}s.": "Laikėte kiekvieną seriją visą laiką. Tikslas padidinamas {0} s.",
   "Add time, then weight": "Pridėti laiko, tada svorio",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Ilginkite laikymą nustatytame laiko diapazone tuo pačiu svoriu. Išlaikius kiekvieną seriją iki viršaus, svoris didėja, o laikas grįžta į pradžią.",

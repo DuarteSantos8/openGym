@@ -1185,6 +1185,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Sube por un rango de repeticiones con el mismo peso. Alcanza el tope del rango en todas las series y el peso sube, con las repeticiones de vuelta al mínimo.',
   'Hold every set for the full duration and the target goes up.': 'Aguanta todas las series el tiempo completo y el objetivo sube.',
   'Nothing logged yet, so this session sets the baseline.': 'Aún no hay nada registrado, así que esta sesión marca el punto de partida.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Hasta ahora solo lo has entrenado en días editados, así que esta sesión marca el punto de partida.',
   'Held every set for the full time. Target goes up by {0}s.': 'Aguantaste todas las series el tiempo completo. El objetivo sube {0} s.',
   "Add time, then weight": "Añadir tiempo, luego peso",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Sube por un rango de tiempo con el mismo peso. Aguanta todas las series hasta el tope y el peso sube, con el tiempo de vuelta al mínimo.",

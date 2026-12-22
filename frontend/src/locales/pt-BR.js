@@ -1272,6 +1272,7 @@ export const PT_BR_OVERRIDES = {
   'Hold logged': 'Isometria registrada',
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Avance por uma faixa de repetições com o mesmo peso. Ao atingir o topo da faixa em todas as séries, o peso aumenta e as repetições voltam ao mínimo.',
   'Nothing logged yet, so this session sets the baseline.': 'Nada registrado ainda, então esta sessão define o ponto de partida.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Até agora só treinado em dias editados, então esta sessão define o ponto de partida.',
   'Reminds you at this time on days that have a routine planned.': 'Lembra você neste horário nos dias em que há uma rotina planejada.',
   'Each profile keeps its own plan, workouts & body weight.': 'Cada perfil mantém seu próprio plano, seus treinos e seu peso corporal.',
   'Short {0} sessions in a row. Back off to {1}s and build up again.': '{0} sessões seguidas abaixo da meta. Reduza para {1} s e vá subindo de novo.',

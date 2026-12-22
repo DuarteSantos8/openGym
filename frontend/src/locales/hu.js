@@ -1157,6 +1157,7 @@ export default {
   'Work up through a rep range at the same weight. Reach the top of the range in every set and the weight goes up, reps back to the bottom.': 'Ugyanazon a súlyon dolgozz végig egy ismétléstartományon. Ha minden sorozatban eléred a tartomány tetejét, a súly emelkedik, az ismétlésszám pedig visszaáll az aljára.',
   'Hold every set for the full duration and the target goes up.': 'Ha minden sorozatot a teljes időn át tartasz, a célérték emelkedik.',
   'Nothing logged yet, so this session sets the baseline.': 'Még nincs rögzítve semmi, így ez az edzés adja a kiindulópontot.',
+  'Only trained on edited days so far, so this session sets the baseline.': 'Eddig csak szerkesztett napokon edzetted, így ez az edzés adja a kiindulópontot.',
   'Held every set for the full time. Target goes up by {0}s.': 'Minden sorozatot a teljes ideig tartottál. A cél {0} mp-cel emelkedik.',
   "Add time, then weight": "Előbb idő, aztán súly",
   "Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.": "Ugyanazon a súlyon haladj végig egy időtartományon. Ha minden sorozatot a tetejéig kitartasz, a súly emelkedik, az idő pedig visszaáll az aljára.",

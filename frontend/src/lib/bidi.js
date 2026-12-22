@@ -51,6 +51,14 @@ export function isoRun(text, rtl = rtlLang()) {
   return (RTL_LETTER.test(s) ? FSI : LRI) + balanceIso(s) + PDI
 }
 
+/**
+ * A short set label that stays on one line in a right-to-left language: "72.5×8 (RIR 3)" torn at its
+ * space goes on at the far end of the next line, beside the wrong set (QA 1.4.8). A long one (drops)
+ * may still wrap, or it would run off a narrow phone.
+ */
+export const KEEP_MAX = 24
+export const keepRun = (text, rtl = rtlLang()) => (rtl && typeof text === 'string' && stripBidi(text).length <= KEEP_MAX ? text.replace(/ /g, '\u00a0') : text)
+
 /** "from → to" the way the page reads: an arrow is not turned round with the line it stands in. */
 export const flowArrow = (rtl = rtlLang()) => (rtl ? '←' : '→')
 
