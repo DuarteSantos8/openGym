@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" role="img" aria-label="Karma logo">
+<rect width="1500" height="500" fill="#0C0E12"/>
+<g transform="translate(70 0) scale(.92)">
+
+<polygon points="110,72 218,72 153,207 48,286" fill="#7C3AED"/>
+<polygon points="264,72 458,72 273,224 174,224" fill="#7C3AED"/>
+<polygon points="165,268 270,268 132,448 28,448" fill="#7C3AED"/>
+<polygon points="292,268 378,268 488,448 366,448" fill="#7C3AED"/>
+</g>
+<text x="610" y="315" fill="#EEF1F6" font-family="Arial, Helvetica, sans-serif" font-size="230" font-weight="800" font-style="italic" letter-spacing="-10">KARMA</text>
+</svg>

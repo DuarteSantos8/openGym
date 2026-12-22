@@ -1,140 +1,108 @@
 <div align="center">
 
-# Karma
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/karma-lockup-dark.png">
+  <img src="docs/brand/karma-lockup-light.png" alt="Karma" width="420">
+</picture>
 
-**A self-hosted gym, nutrition and body-weight tracker.**
+**Train, eat and track your body on your own server.**
 
-[Source](https://github.com/MKR3M3R/Karma) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Self-hosting](docs/SELF_HOSTING.md)
+A self-hosted gym, nutrition and body tracker for the browser, Android, iPhone and your wrist.
+
+[Quick start](#quick-start) · [Features](#features) · [Docs](docs/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-7c3aed?style=flat-square&labelColor=0c0e12&color=7c3aed" alt="AGPL-3.0"></a>
 
 </div>
 
-> **Karma is a fork of [openGym](https://github.com/DuarteSantos8/openGym) by Duarte Santos**, licensed
-> AGPL-3.0-or-later like the original, and it keeps the original's copyright notices (see
-> [NOTICE.md](NOTICE.md)). It is a separate project: it has no releases, store listings, website,
-> donation pages or community channels of its own yet, and nothing here should be read as
-> openGym's. Debug APKs come from the artifacts of the `Tests` workflow. The sections below were
-> written for openGym and are being brought over one by one.
->
-> **Own identity.** Karma's Android application id and iPhone bundle id are `io.github.mkr3m3r.karma`
-> (App Group `group.io.github.mkr3m3r.karma`, link scheme `karma://`). It is a separate app from
-> openGym: it installs next to it and **no data moves automatically**. To bring your history over,
-> export a backup in openGym, install Karma and import it:
-> [docs/MIGRATING_FROM_OPENGYM.md](docs/MIGRATING_FROM_OPENGYM.md). The Zepp OS watch link is switched off
-> and Garmin is not distributed.
-
 ## Why Karma
 
-Most workout apps keep your data on their servers, push you towards a subscription, or vanish
-when the company does. openGym runs on your own box, keeps your data in a folder you control, and
-is yours to fork. It still behaves like a modern app: installable on the home screen, passkey
-sign-in, works offline, syncs between your phone and your laptop.
+Most training apps keep your data on their servers, push a subscription, or vanish when the company
+does. Karma runs on your own machine, keeps everything in a folder you own and is yours to fork. It
+still feels like a modern app: installable on the home screen, passkey sign-in, offline use, and
+sync between your phone, your watch and your laptop.
 
 No account on someone else's server, no subscription, no ads, no telemetry. One
-`docker compose up` and it's running.
-
-Karma has no hosted demo yet; `VITE_DEMO=1` builds the browser-only demo with example data.
+`docker compose up` and it is running.
 
 ## Features
 
-**Planning**
+**Plan**
 
-- A routine per weekday over a library of **over 5,600 exercises** with animated demos, searchable and
-  browsable by muscle on a body map. Filter by the equipment you own.
-- Four starter plans (Push/Pull/Legs, Upper/Lower, Full Body, 5×5) that load as ordinary,
-  editable routines.
-- Every session on the Plan page and today's on Home carries a tiny body map with the muscles it
-  works lit up, so you know Leg Day is legs before you open it.
-- Move a session to another day without touching the weekly plan. The week starts on Monday or
-  Sunday, your choice.
-- Or skip the weekdays altogether: a **rotation** (A, B, C, A, ...) where the next session is
-  simply the next one you haven't done, however the week went.
-- Supersets, warm-up sets, drop sets and rest-pause, timed exercises (planks, hangs, carries),
-  cardio by time and speed, rest time per exercise, planned deloads.
-- Your own exercises, with your own photo, GIF or short video. Location data is stripped on the
-  device before upload.
+- A routine per weekday over a library of **over 5,600 exercises** with animated demos, searchable
+  and browsable by muscle on a body map. Filter by the equipment you own.
+- Starter plans (Push/Pull/Legs, Upper/Lower, Full Body, 5×5) that load as ordinary, editable routines.
+- Skip the weekdays if you like: a **rotation** (A, B, C, A, ...) where the next session is simply the
+  next one you have not done.
+- Supersets, warm-up sets, drop sets, rest-pause, timed exercises, cardio, rest time per exercise and
+  planned deloads. Your own exercises, with your own photo or short video.
 
-**Training**
+**Train**
 
-- Guided sessions: today's workout starts itself, weights are pre-filled from last time, a rest
-  timer runs between sets, PRs are detected as you go. On a rest day it tells you when the next
-  session is.
-- A quiet workout screen: one menu per exercise, the set number as the set's own menu, card or
-  list view. Switches in Settings bring the old button rows back if you liked them.
-- Optional effort column as RIR or RPE, colour-coded, with a plain-language line per level.
-- Plate math for barbell, EZ bar, trap bar and Smith machine, worked out from the plates you own.
-  Train in more than one place? Each gym keeps its own plates, dumbbells, bars and machine stacks,
-  and the phone can switch to the gym you just walked into.
-- Bodyweight exercises know they carry no load: log reps, add a dip belt if you use one.
-- Per-side reps for lunges and single-arm work, the screen stays awake while you train, and a
-  rest-timer alert can flash the screen for loud gyms.
-- Swipe a set left to delete it (with Undo) or right to copy it. Pyramid sets with their own reps
-  and rest per set, and a scroll wheel for any rest time up to 15 minutes, or no timer at all.
-- Machine taken? A planned backup exercise swaps in with one tap and keeps the slot's sets and reps.
-  Machines can carry their real weight stack, odd steps included, and progression sticks to it.
-- The session's volume runs live at the end of the progress bar.
+- Guided sessions: today's workout starts itself, weights are pre-filled from last time, a rest timer
+  runs between sets and PRs are detected as you go.
+- Progression rules per routine or exercise: linear, Greyskull LP, double and triple progression, or
+  adding time. Every target explains why it is that number.
+- Plate math from the plates you own, with a separate set of gear for each gym you train in.
+- Optional effort column as RIR or RPE, per-side reps, swipe to delete or copy a set, a backup
+  exercise one tap away when the machine is taken.
 
-**Progress**
+**Eat**
 
-- Progression rules per routine or per exercise: linear, Greyskull LP, double progression through a
-  visible rep range, triple progression (reps, then sets, then load), or adding time. Each target explains why it is that number; missed reps never
-  add load, stalls trigger a deload.
-- Estimated 1RM per exercise with its own curve, Structural Balance ratios (Poliquin, Thibaudeau,
-  ATG), a year-long activity heatmap.
-- A muscle map in three modes: where your volume went, what is still recovering, and what has gone
+- Log meals by slot with calories and macros, track water, and work towards daily targets.
+- Search foods, import from other nutrition apps and reuse your recent foods:
+  [food search](docs/NUTRITION-FOOD-SEARCH.md) and [import](docs/NUTRITION-IMPORT.md).
+
+**Move and recover**
+
+- Mobility routines you can run step by step, with left and right sides, logged as sessions.
+- A muscle map in three modes: where your volume went, what is still recovering, what has gone
   untrained.
-- Body-weight chart against a goal line, with your weekly rate and an optional lose, gain or hold
-  range, and progress photos on a timeline with a before/after slider.
-- Lifts as a percentage of body weight, and a running total of everything you've ever lifted.
-- Edit any saved workout after the fact, log one you did on paper, or move it to the right date.
-  Records are re-read from the corrected history.
+
+**Track your body and progress**
+
+- Body weight against a goal line with your weekly rate, circumference measurements and custom
+  fields, and progress photos on a timeline with a before/after slider.
+- Goals (sessions per week, lift targets) with weekly history, estimated 1RM per exercise, structural
+  balance ratios and a year-long activity heatmap.
+- A daily journal for quick notes and tags such as sick, travelling or rest day.
+- Edit any saved workout after the fact, or log one you did on paper. Records are re-read from the
+  corrected history.
+
+**Phone and wrist**
+
+- Apps for Android and iPhone that work on their own (no server, no account) or synced to yours,
+  with a rest timer in the notification shade, reminders, and Health Connect or Apple Health.
+- **Wear OS**: run a workout from the wrist (sets, rest, heart rate), mark sets as warm-up, drop or
+  to failure, and use the same pages the phone has in small form: settings, body, diary, food,
+  mobility and progress. What you log on the watch reaches the phone and the other way round, and it
+  keeps working offline. See [docs/WEAR_OS.md](docs/WEAR_OS.md).
+- Apple Watch, Garmin and widgets live in the repository too; see [docs/MOBILE.md](docs/MOBILE.md).
 
 **Accounts and data**
 
 - Passkeys (Face ID, Touch ID, fingerprint) with per-profile data synced across devices. Password
   sign-in can be switched on per instance; new devices pair with a one-time code or QR.
-- Two devices editing at once merge field by field instead of overwriting each other (see
-  [sync](#how-sync-works)).
-- Import from FitNotes, Strong, Hevy (CSV or API key) and Apple Health weight exports. Export
-  everything as one JSON file, or your workouts and body data as a spreadsheet (CSV).
-- Share a plan as a small file or print it as a PDF.
+- Two devices editing at once merge field by field instead of overwriting each other.
+- Import from FitNotes, Strong, Hevy and Apple Health weight exports. Export everything as one JSON
+  file, or your workouts and body data as CSV.
+- 26 languages, including right-to-left Arabic and Persian.
 - Optional admin dashboard with invite-only signup and an activity log.
-- 26 languages, including right-to-left Arabic and Persian, and Traditional Chinese. Exercise names and
-  instructions are translated for most of them.
-
-**On the phone and the wrist**
-
-- Apps for iPhone, iPad and Android that work on their own (no server, no account) or connected to
-  yours. Rest timer in the notification shade, reminders, and Health Connect or Apple Health in both
-  directions: workouts go out, weigh-ins and heart rate per set come back in.
-- A gym reminder, off by default: walk into one of your gyms and the phone nudges you to hit
-  Start. Once a day at most, never after you trained, and your gyms stay on the phone.
-- An Apple Watch app: tick off sets with the Digital Crown, RPE or RIR right on the wrist, a
-  full-screen rest countdown, heart rate per set, a Lock button against stray crown presses, and
-  complications. No watch? AirPods Pro 3 do the heart rate on iOS 26.
-- Widgets and a Live Activity on the iPhone: log a set, skip the rest or jump to the next exercise
-  from the Lock Screen without opening the app.
 
 **Only what you use**
 
-- [Modules](docs/MODULES.md): switch whole parts of the app on and off in Settings → Modules, from
-  "Just training" to "Everything". Body, Health, Motivation, the Coach, seasonal themes and more
-  each disappear completely while they're off, and nothing is deleted.
+- [Modules](docs/MODULES.md) switch whole parts of the app on and off in Settings, from "Just
+  training" to "Everything". Nothing is deleted when a module is off.
 
 **Optional extras, off by default**
 
-- An [AI coach](docs/AI_COACH.md) that drafts a week of routines and later suggests changes based on
-  what you logged, and answers questions about your training. You approve every change. It runs
-  on your server, or on the phone alone, with your own provider key (Anthropic, OpenAI, Gemini or
-  any OpenAI-compatible endpoint, Ollama included).
-- An [MCP server](mcp/README.md) so an assistant like Claude Desktop can answer questions about your
-  training history, and log a workout you describe to it. Local; not part of the Docker build.
-- [Integrations](docs/INTEGRATIONS.md) in one place: Apple Health, Health Connect (Garmin, Fitbit,
-  Withings and friends come in through them), imports, and signed webhooks to Home Assistant, n8n or
-  ntfy when you finish a workout, set a record or weigh in.
-
-The full list of what changed release by release is in the [changelog](CHANGELOG.md).
+- An [AI coach](docs/AI_COACH.md) that drafts routines and suggests changes from what you logged.
+  You approve every change. It runs on your server or on the phone alone, with your own provider key
+  (Anthropic, OpenAI, Gemini or any OpenAI-compatible endpoint, Ollama included).
+- An [MCP server](mcp/README.md) so an assistant such as Claude Desktop can answer questions about
+  your history and log a workout you describe. Local; not part of the Docker build.
+- [Integrations](docs/INTEGRATIONS.md): Apple Health, Health Connect and signed webhooks to Home
+  Assistant, n8n or ntfy when you finish a workout, set a record or weigh in.
 
 ## Quick start
 
@@ -144,22 +112,18 @@ You need [Docker](https://docs.docker.com/get-docker/) with Compose.
 git clone https://github.com/MKR3M3R/Karma
 cd Karma
 cp .env.example .env
-docker compose up -d --build   # builds the images from source; Karma has no prebuilt images yet
+docker compose up -d --build
 ```
 
-Open <http://localhost:8080>, tap **Create profile**, and you're in. The exercise animations are
-part of the image, so there's nothing else to download.
+Open <http://localhost:8080>, tap **Create profile**, and you are in. The exercise animations are part
+of the image, so there is nothing else to download.
 
-To reach it from your phone with passkeys you need HTTPS on a domain; that's a two-line change in
-`.env`. The [self-hosting guide](docs/SELF_HOSTING.md) walks through Cloudflare Tunnel, Caddy,
-Traefik and nginx, and there are separate guides for
-[HTTPS on a LAN](docs/SELF_HOSTING_HTTPS.md), [a Mac with Tailscale](docs/SELF_HOSTING_MAC.md) and [Kubernetes](docs/SELF_HOSTING_KUBERNETES.md).
-
-> [!NOTE]
-> Karma does not publish Docker images yet, so there is nothing to pull: `docker compose up -d --build`
-> builds them on your machine (`karma-api:local`, `karma-web:local`) and you don't need Node on the
-> host. Do not use the openGym images (`ghcr.io/duartesantos8/opengym-*`) to run Karma: they are a
-> different project and do not contain Karma's changes.
+Karma does not publish Docker images yet: the command above builds them on your machine, and you do
+not need Node on the host. To reach the app from your phone with passkeys you need HTTPS on a domain,
+which is a two-line change in `.env`. The [self-hosting guide](docs/SELF_HOSTING.md) covers
+Cloudflare Tunnel, Caddy, Traefik and nginx, with separate guides for
+[HTTPS on a LAN](docs/SELF_HOSTING_HTTPS.md), [a Mac with Tailscale](docs/SELF_HOSTING_MAC.md) and
+[Kubernetes](docs/SELF_HOSTING_KUBERNETES.md).
 
 <details>
 <summary><b>Configuration reference</b> (all through <code>.env</code>)</summary>
@@ -172,7 +136,7 @@ Traefik and nginx, and there are separate guides for
 | `NGINX_PORT` | Port the web container listens on inside the container | `80` |
 | `BACKEND` | Name of the API service that `/api` is proxied to | `api` |
 | `PORT` | Port the API listens on; the web container proxies to the same value | `3000` |
-| `RP_NAME` | Name shown in the passkey prompt | `openGym` |
+| `RP_NAME` | Name shown in the passkey prompt | set it to `Karma` in `.env` |
 | `SESSION_DAYS` | How long a sign-in lasts, in days | `90` |
 | `ADMIN_UIDS` | User ids that get the admin dashboard, comma-separated | *(none)* |
 | `FIRST_USER_ADMIN` | `1`: the first profile created on an empty instance becomes its admin | *(off)* |
@@ -184,7 +148,7 @@ Traefik and nginx, and there are separate guides for
 | `AUDIT_MAX` | Events kept in the activity log; `0` for no limit | `5000` |
 | `AUDIT_DAYS` | Days kept in the activity log; `0` keeps until `AUDIT_MAX` | `90` |
 | `AUDIT_IP` | Record the caller's address: `off`, `net` (network only) or `full` | `off` |
-| `ALLOWED_PRIVATE_IPS` | Private addresses push endpoints may resolve to (FakeDNS, split-horizon DNS): comma-separated IPs, `a-b` ranges or CIDR blocks | *(none)* |
+| `ALLOWED_PRIVATE_IPS` | Private addresses push endpoints may resolve to: comma-separated IPs, `a-b` ranges or CIDR blocks | *(none)* |
 | `INTEGRATIONS` | Server integrations to offer, comma-separated: `webhook` ([integrations](docs/INTEGRATIONS.md)) | *(none)* |
 | `INTEGRATIONS_ALLOW_LAN` | `1`: webhooks may reach your home network (Home Assistant), http included; never loopback | *(off)* |
 | `VAPID_SUBJECT` | Contact URL sent with push notifications | your `ORIGIN` |
@@ -193,22 +157,22 @@ Traefik and nginx, and there are separate guides for
 | `COACH_EFFORT` | Effort level for the Claude (Anthropic) Coach provider: `low`, `medium`, `high`, `xhigh` or `max` | the model's default |
 
 Push-notification keys are generated on first run into `./data/vapid.json`. `DATA_DIR` is pinned to
-`/data` inside the container and mapped to `./data` on the host; change the volume, not the
-variable. The [self-hosting guide](docs/SELF_HOSTING.md) covers every option in detail.
+`/data` inside the container and mapped to `./data` on the host; change the volume, not the variable.
+The [self-hosting guide](docs/SELF_HOSTING.md) covers every option in detail.
 
 </details>
 
-## Phone app
+## Phone and watch apps
 
 The same codebase builds the phone apps with Capacitor. Use them on their own (everything stays on
 the phone, no account) or connect them to your server and sync.
 
 | | Get it |
 |---|---|
-| **Android** | Not published yet. A debug APK (its own package, `io.github.mkr3m3r.karma.test`) is built by the `Tests` workflow on every push to a `ci-*` branch and kept as a run artifact for 14 days. Building it yourself: [docs/MOBILE.md](docs/MOBILE.md) |
-| **iPhone, iPad and watches** | No Karma build is published. The code is in `frontend/ios`; it has not been built for Karma yet |
+| **Android and Wear OS** | Not published yet. Debug APKs (phone and watch, same signing key) are built by the `Tests` workflow on every push to a `ci-*` branch and kept as run artifacts for 14 days. Build it yourself: [docs/MOBILE.md](docs/MOBILE.md) and [docs/WEAR_OS.md](docs/WEAR_OS.md) |
+| **iPhone, iPad and Apple Watch** | No build is published. The code is in `frontend/ios` |
 
-Details, building it yourself and connecting to your server: [docs/MOBILE.md](docs/MOBILE.md).
+Karma's application id is `io.github.mkr3m3r.karma` on Android and iPhone (link scheme `karma://`).
 
 ## How it works
 
@@ -221,25 +185,22 @@ Details, building it yourself and connecting to your server: [docs/MOBILE.md](do
 
 - **`frontend/`** is React 19 and Vite (React Router, Zustand), built to static files inside Docker.
 - **`api/`** is plain `node:http` with three dependencies: `@simplewebauthn/server` for passkeys,
-  `web-push` for notifications and `undici` for the AI coach's provider calls. Everything is
-  stored as JSON under `./data`.
-- **`web/`** builds the frontend and serves it with nginx, proxying `/api` so the whole app sits on
-  one origin, which passkeys require.
+  `web-push` for notifications and `undici` for the AI coach's provider calls. Everything is stored as
+  JSON under `./data`.
+- **`web/`** builds the frontend and serves it with nginx, proxying `/api` so the whole app sits on one
+  origin, which passkeys require.
 
-The [architecture overview](docs/ARCHITECTURE.md) has the longer version, with diagrams of the
-frontend, sync, the exercise media and the watch.
-
-The training logic (progression rules, 1RM, how a logged session is read back) lives in pure
-functions under `frontend/src/lib/` with tests beside them. The HTTP API is documented as an
-OpenAPI spec in [`api/openapi.yaml`](api/openapi.yaml), browsable with any OpenAPI viewer.
+The [architecture overview](docs/ARCHITECTURE.md) has the longer version. The training logic
+(progression rules, 1RM, how a logged session is read back) lives in pure functions under
+`frontend/src/lib/` with tests beside them. The HTTP API is described in
+[`api/openapi.yaml`](api/openapi.yaml).
 
 ### How sync works
 
-Each profile's data is one document with a server revision. A device sends the revision it last
-saw along with its changes; if another device wrote in between, the server refuses and returns the
-current document so the device can merge and retry. Every change carries its own stamp, down to a
-single setting or routine field, so the merge keeps the newest edit of each one and a deletion stays
-deleted.
+Each profile is one document with a server revision. A device sends the revision it last saw along
+with its changes; if another device wrote in between, the server refuses and returns the current
+document so the device can merge and retry. Every change carries its own stamp, down to a single
+setting or routine field, so the merge keeps the newest edit of each one and a deletion stays deleted.
 
 <p align="center">
 <picture>
@@ -248,8 +209,9 @@ deleted.
 </picture>
 </p>
 
-Nothing that hasn't reached the server is discarded on disconnect or sign-out, and the app shows a
-banner whenever it's working offline.
+Nothing that has not reached the server is discarded on disconnect or sign-out, and the app shows a
+banner whenever it is working offline. The watch keeps its own changes on top of what the phone sends
+until the phone confirms them, so an older update never undoes something you just did on your wrist.
 
 ### Your data
 
@@ -258,99 +220,76 @@ Everything lives in `./data` on your host:
 | File | Contents |
 |---|---|
 | `db.json` | Profiles and public passkey data |
-| `db.json.bak` | A copy of the last good `db.json`, used if the main file can't be read |
-| `state-<user>.json` | Each user's plan, workouts, body weight and settings |
+| `db.json.bak` | A copy of the last good `db.json`, used if the main file cannot be read |
+| `state-<user>.json` | Each user's plan, workouts, nutrition, body data and settings |
 | `audit.log` | Admin activity log (no IP addresses unless you turn that on) |
 | `secret` | Session-cookie signing key |
 
-Back up `./data` and you've backed up everything. Passkey private keys never reach the server; they
+Back up `./data` and you have backed up everything. Passkey private keys never reach the server; they
 stay in your phone's secure hardware or your password manager.
 
 ## Documentation
 
-The [documentation index](docs/README.md) sorts every guide by who it's for. The most used ones:
+The [documentation index](docs/README.md) sorts every guide by who it is for. The most used ones:
 
 | I want to | Read |
 |---|---|
 | Get a quick answer | [FAQ](docs/FAQ.md) |
 | Set up my own instance | [Self-hosting](docs/SELF_HOSTING.md) |
 | Use the Android or iPhone app | [Phone app](docs/MOBILE.md) |
+| Use Karma on a Wear OS watch | [Wear OS](docs/WEAR_OS.md) |
 | Bring my history from another app | [Importing data](docs/DATA_IMPORTS.md) |
 | Turn on the AI coach | [AI coach](docs/AI_COACH.md) |
 | Contribute code | [Contributing](CONTRIBUTING.md) |
 | Report a security problem | [Security](SECURITY.md) |
 
-## Roadmap
+## Brand
 
-A release roughly every one to two weeks, each one whatever has passed testing by then. The full
-plan is in [ROADMAP.md](ROADMAP.md), and the issues sit in the
-GitHub milestones of the original project.
+The symbol is an abstract K made of diagonal planes, in Karma purple (`#7C3AED`) on ink
+(`#0C0E12`). Logos, symbols and app icons are in [`docs/brand`](docs/brand).
 
-| Release | When | Theme |
-|---|---|---|
-| v1.4.0 | released Oct 2026 | A new exercise database with 5,632 exercises, plus two rounds of community work |
-| v1.4.1 | released Oct 2026 | Bug fixes for v1.4.0 |
-| v1.4.2 | released Oct 2026 | The App Store, the Apple Watch, widgets, three APK sizes |
-| v1.4.3 | released Oct 2026 | The Halloween and community release: gym reminder, health data read back, watch upgrades, CSV export |
-| v1.4.4 | released Nov 2026 | Programmes, a fresh look, Modules, a tour with tutorials, AirPods heart rate, kg or lb per exercise, the Google Play closed test and a Wear OS beta |
-| v1.4.5 | released Nov 2026 | The watch redesign on all three watches with one shared rest timer, Garmin in its store, circuits, a live widget, a Coach that acts, trainers and gyms, OIDC, a community library |
-| v1.4.6 | Dec 2026 | Google Play for everyone, F-Droid, Wear OS out of beta, set marks and calories from the watch, routine folders, the fixes waiting in review |
-| later | dates are guesses | The rest of the progression engine, accounts, skins, more integrations, database storage |
+<p align="center">
+  <img src="docs/brand/karma-app-icon-purple.png" alt="Karma app icon" width="96">
+  &nbsp;
+  <img src="docs/brand/karma-app-icon-dark.png" alt="Karma app icon, dark" width="96">
+  &nbsp;
+  <img src="docs/brand/karma-app-icon-light.png" alt="Karma app icon, light" width="96">
+</p>
 
-## Community
+## Contributing and roadmap
 
-Karma has no Discord, discussions or issue tracker open yet. Changes go through
-[pull requests](https://github.com/MKR3M3R/Karma/pulls); start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Changes go through [pull requests](https://github.com/MKR3M3R/Karma/pulls); start with
+[CONTRIBUTING.md](CONTRIBUTING.md). The plan is in [ROADMAP.md](ROADMAP.md) and the history in the
+[changelog](CHANGELOG.md). There is no Contributor License Agreement: you keep the copyright in your
+work and contribute it under the AGPL-3.0-or-later.
 
-### Where the code lives
+### How Karma is built
 
-[github.com/MKR3M3R/Karma](https://github.com/MKR3M3R/Karma). The original project is
-[github.com/DuarteSantos8/openGym](https://github.com/DuarteSantos8/openGym). Karma has no mirror. In the changelog, `!NN` and `#NNN` refer to the original project's merge
-requests and issues.
+Karma is developed with [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. A
+large share of the code, tests and documentation is drafted in Claude Code sessions, and the
+repository carries a [`CLAUDE.md`](CLAUDE.md) with the project context those sessions start from.
 
-## How Karma is built
-
-People have asked about this, so plainly: **openGym is developed with
-[Claude Code](https://claude.com/claude-code)**, Anthropic's coding agent. A large share of the
-code, tests and documentation is drafted in Claude Code sessions, and the repository carries a
-[`CLAUDE.md`](CLAUDE.md) with the project context those sessions start from.
-
-What that does and doesn't mean:
-
-- **A person decides and ships.** What goes in, what gets reviewed and merged, and every release
-  are the maintainer's call. Changes are tested on a staging instance and on real phones before
-  they are tagged.
+- **A person decides and ships.** What goes in, what is reviewed and merged, and every release are
+  the maintainer's call.
 - **Tests hold the logic in place.** The training logic is covered by unit tests, and pull requests
-  run the frontend, API and MCP suites in CI. That is the guard against plausible-looking code
-  that is wrong, whoever or whatever wrote it.
-- **The app itself doesn't need an LLM.** Nothing in a default install calls an AI service. The AI
-  coach and the MCP server are opt-in, and the coach only talks to the provider you configure, with
-  your own key.
-
-Community pull requests are written by their authors, with whatever tools they like, and reviewed
-the same way.
-
-## Credits
-
-Karma is built on [openGym](https://github.com/DuarteSantos8/openGym), by Duarte Santos and its
-contributors. If the original project is useful to you, that is where to support it: its sponsors
-and donation pages belong to it, not to Karma.
+  run the frontend, API and MCP suites in CI.
+- **The app itself does not need an LLM.** Nothing in a default install calls an AI service. The coach
+  and the MCP server are opt-in and only talk to the provider you configure, with your own key.
 
 ## License
 
-**openGym's own code** is licensed under the [GNU AGPL v3.0](LICENSE). You can self-host, use,
-modify and share it; if you run a modified version as a network service, you have to offer that
-version's source under the same license.
+Karma is licensed under the [GNU AGPL v3.0 or later](LICENSE). You can self-host, use, modify and
+share it; if you run a modified version as a network service, you must offer that version's source
+under the same license.
 
 > [!IMPORTANT]
 > **The exercise media is not covered by that license.** The stills and animations are
-> © Aliaksandr Makatserchyk, [Gym visual](https://gymvisual.com/), licensed for use in openGym only:
-> 180 px in this repository and on self-hosted servers, larger only inside the app packages. A
+> © Aliaksandr Makatserchyk, [Gym visual](https://gymvisual.com/), licensed for use in this project
+> only: 180 px in this repository and on self-hosted servers, larger only inside the app packages. A
 > non-commercial fork may keep them unmodified with the notice; anything else needs your own licence
-> from gymvisual.com. The exercise text in `catalogue/` is openGym's and open to contributions.
+> from gymvisual.com. The exercise text in `catalogue/` is open to contributions.
 
-**Contributing:** Karma has no Contributor License Agreement. You keep the copyright in your work and
-contribute it under the AGPL-3.0-or-later, like the rest of the project (see
-[CONTRIBUTING.md](CONTRIBUTING.md)). The openGym notices stay in [NOTICE.md](NOTICE.md).
-
-Full third-party notices, including the body-diagram geometry, are in [NOTICE.md](NOTICE.md).
+Karma began as a fork of [openGym](https://github.com/DuarteSantos8/openGym) by Duarte Santos and
+keeps its copyright notices. Third-party notices, including the body-diagram geometry, are in
+[NOTICE.md](NOTICE.md); moving an old openGym backup over is covered in
+[docs/MIGRATING_FROM_OPENGYM.md](docs/MIGRATING_FROM_OPENGYM.md).
