@@ -74,10 +74,11 @@ export const lastAcrossRoutines = (S: HistoryState | null | undefined): boolean 
  * routine that has never trained the exercise falls back to its last session anywhere, so a new
  * or copied routine starts from what you actually lift rather than from nothing. With "Last time
  * means → Any workout" (lastAcrossRoutines) the routine is ignored and the newest session wins.
+ * `at`: the gym and brand an exercise kept per gym is read for, when that is not where you are now.
  */
-export function lastEntryFor(S: HistoryState, exId: string, rid?: string | null): LastEntry | null {
+export function lastEntryFor(S: HistoryState, exId: string, rid?: string | null, at?: { gym: unknown; brand: string } | null): LastEntry | null {
   // An exercise kept per gym (#988, lib/gym-split.js) reads only this gym's (or brand's) sessions.
-  S = gymSplitView(S, exId)
+  S = gymSplitView(S, exId, at)
   if (rid && !lastAcrossRoutines(S)) {
     const own = lastEntryIn(S, exId, rid)
     if (own) return own

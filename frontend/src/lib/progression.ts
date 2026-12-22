@@ -444,6 +444,8 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
  * "Last time means → Any workout" (#770) reads the whole history as one line, routine or not.
  */
 export function sessionsFor(S: State, exId: string | undefined, fallback?: ExerciseCfg | null, rid?: string | null): Session[] {
+  // An exercise kept per gym (#988) reads this gym's sessions, whoever asks (a deload week, a swap).
+  S = gymSplitView(S, exId)
   if (rid && !lastAcrossRoutines(S)) {
     const own = sessionsIn(S, exId, fallback, rid)
     if (own.length) return own

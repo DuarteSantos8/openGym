@@ -27,6 +27,7 @@ import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.ts'
 import { isAssisted } from './exercises.ts'
 import { entryAs, entryDbLoad } from './dumbbells.ts'
+import { entryContext } from './gym-split.js'
 import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
 import { fmtNum } from './format.ts'
@@ -124,12 +125,13 @@ function withBands(cur, prev, unit, list) {
 
 /**
  * Last time as of a saved workout `w`: the log as it stood before it (the workouts that came
- * earlier), asked the way the workout screen asks (lastEntryFor, by the entry's own routine).
+ * earlier), asked the way the workout screen asks (lastEntryFor, by the entry's own routine). An
+ * exercise kept per gym is held against the gym `w` was done at, wherever you look at it from.
  */
 export function lastTimeBefore(S, w, entry) {
   const at = workoutAt(w)
   const before = (S?.workouts || []).filter(x => x && x !== w && (w?.id == null || x.id !== w.id) && workoutAt(x) < at)
-  return lastEntryFor({ ...S, workouts: before }, entry.id, entryRoutineId(w, entry))
+  return lastEntryFor({ ...S, workouts: before }, entry.id, entryRoutineId(w, entry), entryContext(w, entry))
 }
 
 /** The glyph for a trend. */
