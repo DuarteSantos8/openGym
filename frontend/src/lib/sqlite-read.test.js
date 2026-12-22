@@ -13,7 +13,9 @@ const dir = mkdtempSync(join(tmpdir(), 'og-sqlite-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 let n = 0
 // Build a database with real SQLite and hand back its bytes. `pre` runs before any table exists
-// (page size, text encoding); `fill` gets the open database.
+// (page size, text encoding); `fill` gets the open database. A fill with many inserts puts them in one
+// transaction: outside one, SQLite commits and syncs to disk for every row, and on a slow or busy
+// disk that wait alone outgrew the test timeout.
 const makeDb = (fill, pre = '') => {
   const path = join(dir, `t${n++}.db`)
   const db = new DatabaseSync(path)
@@ -109,18 +111,17 @@ describe('rows', () => {
     expect(r2).toEqual({ a: 'short', b: null, c: 6 })
   })
 
-  // The three parity sweeps below are pure compute over hundreds of rows. Under CPU
-  // contention they can outgrow the global 20 s testTimeout (AGENTS.md notes the same
-  // worker-count flake), so they carry a budget of their own instead of a shared clock.
-  it('splits every payload size between page and overflow as SQLite does', { timeout: 120000 }, () => {
+  it('splits every payload size between page and overflow as SQLite does', () => {
     // On 512-byte pages the part kept on the page changes rule for some sizes; 600 sizes in a row
     // cover every case of it.
     const sizes = Array.from({ length: 600 }, (_, i) => 440 + i)
     const db = openSqlite(makeDb(d => {
       d.exec('create table b (n integer, x blob)')
+      d.exec('begin')
       for (const len of sizes) d.exec(`insert into b values (${len}, randomblob(${len}))`)
       d.exec(`create table h (n integer, hex text)`)
       d.exec('insert into h select n, hex(x) from b')
+      d.exec('commit')
     }, 'pragma page_size = 512'))
     const hex = new Map([...db.rows('h')].map(r => [r.n, r.hex]))
     const toHex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
@@ -176,13 +177,15 @@ describe('rows', () => {
     expect(got).toEqual(want)
   })
 
-  it('puts the columns of a WITHOUT ROWID table back in their declared order', { timeout: 60000 }, () => {
+  it('puts the columns of a WITHOUT ROWID table back in their declared order', () => {
     // Text from 90 to 1286 bytes: on 512-byte pages that crosses every rule for how much of an
     // index entry stays on the page.
     let want
     const bytes = makeDb(d => {
       d.exec('create table k (a integer, b text, c integer, primary key (c, a)) without rowid')
+      d.exec('begin')
       for (let i = 0; i < 300; i++) d.exec(`insert into k values (${i}, '${String(i).padEnd(90 + i * 4, '.')}', ${i % 10})`)
+      d.exec('commit')
       want = d.prepare('select * from k').all().map(r => ({ ...r }))
     }, 'pragma page_size = 512')
     const db = openSqlite(bytes)
@@ -191,11 +194,13 @@ describe('rows', () => {
     expect(all(db, 'k', ['b', 'c']).map(r => r.b)).toEqual(want.map(r => r.b))
   })
 
-  it('stops with an error on a cut-off or damaged file instead of looping', { timeout: 60000 }, () => {
+  it('stops with an error on a cut-off or damaged file instead of looping', () => {
     const bytes = makeDb(d => {
       d.exec('create table s (t integer, x text)')
       const ins = d.prepare('insert into s values (?, ?)')
+      d.exec('begin')
       for (let i = 0; i < 400; i++) ins.run(i, 'row ' + i)
+      d.exec('commit')
     }, 'pragma page_size = 512')
     expect(errCode(() => all(openSqlite(bytes.slice(0, 1800)), 's'))).toBe('corrupt')
     // Point the table's root page at itself through its right-most child: a cycle.
