@@ -1,5 +1,14 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- timed range, "Add time, then weight" ---
+  "Add time, then weight": "Lisää aikaa, sitten painoa",
+  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "Etene aika-alueen läpi samalla painolla. Kun jokainen sarja kestää ylärajaan asti, paino nousee ja aika palaa alarajaan.",
+  "Seconds from": "Sekunnit alkaen",
+  "Seconds up to": "Sekunnit enintään",
+  "Every set held {0}s. Same weight, {1}s this time.": "Jokainen sarja kesti {0} s. Sama paino, tällä kertaa {1} s.",
+  "Held the top of the range in every set. {0} {1} more, back to {2}s.": "Aika-alueen yläraja täynnä joka sarjassa. {0} {1} lisää, takaisin {2} s:iin.",
+  "Stuck for {0} sessions. Deload to {1} {2}, holding {3}s.": "Jumissa {0} treenikertaa. Kevennys painoon {1} {2}, pito {3} s.",
+  "Came up short last time. Same weight and time again ({0} of {1} to go).": "Viimeksi jäi vajaaksi. Sama paino ja aika uudelleen ({0}/{1} jäljellä).",
   // --- Community: someone else's routine or exercise says it is community-made (Discord 12-11) ---
   "Made by someone in the community, not by a coach. Train within your limits.": "Tämän on tehnyt joku yhteisöstä, ei valmentaja. Treenaa omissa rajoissasi.",
   // --- Home: change today's plan in rotation mode (#1974) ---
