@@ -34,14 +34,30 @@ export const hostOf = base => {
 // network and for a server that is down, or behind a proxy whose error page carries no CORS
 // header (the phone app is another origin): only this tells "offline" from "your server".
 export const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false
-// The same, for a screen that has to change its words when the network comes or goes.
+// When the device last lost its network, as far as it says; 0 while it says it has one. An Android
+// WebView can go on saying "no network" long after there is one, with no event to put it right, so
+// a sync that landed after this moment is the better witness (connectionView below).
+let lostAt = 0
+export const networkLostAt = () => {
+  if (isOnline()) lostAt = 0
+  else if (!lostAt) lostAt = Date.now()
+  return lostAt
+}
+if (typeof window !== 'undefined') {
+  networkLostAt()
+  window.addEventListener('offline', () => { lostAt = 0; networkLostAt() })
+  window.addEventListener('online', networkLostAt)
+}
+// The same, for a screen that has to change its words when the network comes or goes. Read again
+// when the app comes back to the front: a page asleep in the background can miss the event.
 export function useOnline() {
   const [online, setOnline] = useState(isOnline)
   useEffect(() => {
     const on = () => setOnline(isOnline())
     window.addEventListener('online', on)
     window.addEventListener('offline', on)
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on) }
+    document.addEventListener('visibilitychange', on)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); document.removeEventListener('visibilitychange', on) }
   }, [])
   return online
 }
@@ -60,8 +76,10 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
   const err = sync.lastError || {}
   // A device that says it has no network is offline whatever the last request found: said the
   // moment it goes, not at the next sync attempt, which may be a poll away. Only the states that
-  // claim a working connection give way; a refusal or an error keeps its own words.
-  const status = !online && (sync.status === 'ok' || sync.status === 'pending') ? 'offline' : sync.status
+  // claim a working connection give way; a refusal or an error keeps its own words. And not once a
+  // sync has landed since: then there is a network, whatever the device still says.
+  const down = !online && !((sync.lastSynced || 0) > (networkLostAt() || Infinity))
+  const status = down && (sync.status === 'ok' || sync.status === 'pending') ? 'offline' : sync.status
   switch (status) {
     case 'ok':
       return { tone: 'ok', icon: 'cloud', line: t('All synced'), banner: null, action: null }
