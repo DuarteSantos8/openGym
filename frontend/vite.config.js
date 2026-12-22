@@ -204,6 +204,15 @@ const publicCloudConfig = {
     // backslashes that break the concatenated auth endpoints. Staging and default builds set
     // no pin and are unaffected; an unpinned build's malformed origin stays the runtime Cloud
     // config's to reject, as before.
+    //
+    // OPENGYM_CLOUD_RELEASE=production marks the explicit production release path
+    // (cloudflare/ironvane-preview/README.md "Deploy production"): it fails closed and requires
+    // the owner-approved pin, so an unpinned production build against an unverified origin
+    // cannot produce artifacts at all. No other value is accepted, so a typo'd or blank flag
+    // cannot silently downgrade the guard. Nothing here names or guesses a project.
+    const releaseFlag = process.env.OPENGYM_CLOUD_RELEASE
+    if (releaseFlag !== undefined && releaseFlag !== 'production')
+      throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
     const urlRaw = typeof env.VITE_SUPABASE_URL === 'string' ? env.VITE_SUPABASE_URL : ''
     const expectedRaw = process.env.OPENGYM_EXPECTED_SUPABASE_URL
     const expected = typeof expectedRaw === 'string' ? expectedRaw.trim() : ''
@@ -216,6 +225,8 @@ const publicCloudConfig = {
     }
     if (expectedRaw !== undefined && !expected)
       throw new Error('OPENGYM_EXPECTED_SUPABASE_URL is set but blank; supply the expected HTTPS origin or unset it')
+    if (releaseFlag === 'production' && !expectedRaw)
+      throw new Error('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL: the owner-approved Supabase origin this release is built against')
     if (expected) {
       const expectedOrigin = httpsOrigin(expectedRaw)
       if (!expectedOrigin)

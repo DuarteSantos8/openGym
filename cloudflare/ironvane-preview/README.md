@@ -82,6 +82,25 @@ node ../scripts/catalogue/stage-photos.mjs dist
 test ! -e dist/exercise-media
 ```
 
+A production release build is fail-closed. Add the release flag and the
+owner-approved expected origin, and the build refuses to write anything unless
+`VITE_SUPABASE_URL` matches that origin exactly and a public key is present
+(`publicCloudConfig` in `frontend/vite.config.js`, the same guard that rejects
+privileged credentials and known placeholder origins):
+
+```sh
+OPENGYM_CLOUD_RELEASE=production \
+OPENGYM_EXPECTED_SUPABASE_URL=https://<project-ref>.supabase.co \
+VITE_EDITION=cloud \
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co \
+VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key> \
+  npm run build
+```
+
+Without the flag, a build stays permissive (staging, dev, previews), and the
+expected origin must come from the owner: nothing in the repository names or
+guesses a project.
+
 Do not use the old Vercel media-staging sequence for the Cloud edition.
 ADR 0009 excludes the Gym visual assets in `catalogue/media/` from public
 Cloud builds. The separately licensed `catalogue/photos/` and

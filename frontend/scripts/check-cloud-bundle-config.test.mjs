@@ -17,7 +17,7 @@ const serviceRole = [
   'not-a-real-signature',
 ].join('.')
 
-function cloudBuild(key, inspect, { url = 'https://public-config.example', expected } = {}) {
+function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release } = {}) {
   const out = mkdtempSync(join(tmpdir(), 'og-cloud-bundle-'))
   try {
     // Each build writes to its own temporary folder, and Vitest runs these files in parallel: Vite's
@@ -29,7 +29,8 @@ function cloudBuild(key, inspect, { url = 'https://public-config.example', expec
         ...process.env, NODE_ENV: 'production', VITE_EDITION: 'cloud',
         VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key,
         SUPABASE_SECRET_KEY: privileged, SUPABASE_SERVICE_ROLE_KEY: serviceRole,
-        ...(expected ? { OPENGYM_EXPECTED_SUPABASE_URL: expected } : {}),
+        ...(expected !== undefined ? { OPENGYM_EXPECTED_SUPABASE_URL: expected } : {}),
+        ...(release !== undefined ? { OPENGYM_CLOUD_RELEASE: release } : {}),
       },
     })
     if (result.error) throw result.error
@@ -149,5 +150,42 @@ describe('the Cloud build’s public configuration', () => {
       expect(js.includes('https://right-project.supabase.co:443')).toBe(true)
       expect(js.includes('OPENGYM_EXPECTED_SUPABASE_URL')).toBe(false)
     }, { url: 'https://right-project.supabase.co:443', expected: 'https://right-project.supabase.co' })
+  }, 60_000)
+
+  it('fails closed: a production release build without the owner-approved pin writes nothing', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://real-looking-project.supabase.co', release: 'production' })
+  }, 60_000)
+
+  it('fails closed: a production release build cannot bypass the pin with a wrong value', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('VITE_SUPABASE_URL does not match OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { url: 'https://wrong-project.supabase.co', expected: 'https://right-project.supabase.co', release: 'production' })
+  }, 60_000)
+
+  it.each([
+    'prod', '', 'staging',
+  ])('rejects a release flag that is not exactly "production" (%j)', value => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')).toBe(true)
+      expect(readdirSync(out)).toEqual([])
+    }, { release: value })
+  }, 60_000)
+
+  it('builds a production release with the pin, the key and the matching origin', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(0)
+      const js = readdirSync(out, { recursive: true }).filter(file => file.endsWith('.js'))
+        .map(file => readFileSync(join(out, file), 'utf8')).join('\n')
+      expect(js.includes('https://right-project.supabase.co')).toBe(true)
+      expect(js.includes('OPENGYM_EXPECTED_SUPABASE_URL')).toBe(false)
+      expect(js.includes('OPENGYM_CLOUD_RELEASE')).toBe(false)
+    }, { url: 'https://right-project.supabase.co', expected: 'https://right-project.supabase.co', release: 'production' })
   }, 60_000)
 })
