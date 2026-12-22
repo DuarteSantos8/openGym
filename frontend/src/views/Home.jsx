@@ -208,7 +208,7 @@ export default function Home() {
         return <div key={x.ids.join('+')} className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(() => startOrPreview(x.ids))}>
           <div className="row" style={{ gap: 9, minWidth: 0 }}>
             <span className="lrow-i" style={{ background: x.done ? 'var(--surface-3)' : 'var(--acc)' }}>
-              <Icon name={x.done ? 'checkCircle' : glyphOf(x.routines[0].emoji)} style={x.done ? { color: 'var(--green)' } : undefined} />
+              <Icon name={x.done ? 'checkCircle' : glyphOf(x.routines[0].emoji)} style={x.done ? { color: 'var(--acc-ink)' } : undefined} />
             </span>
             <div style={{ minWidth: 0 }}>
               <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(apartSessions.length))}</div>
@@ -220,7 +220,7 @@ export default function Home() {
         </div>
       }) : doneRows ? doneRows.map((w, i) => <div key={w.id} className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(() => workoutDetailSheet(w, againOpts()))}>
           <div className="row" style={{ gap: 9, minWidth: 0 }}>
-            <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="checkCircle" style={{ color: 'var(--green)' }} /></span>
+            <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="checkCircle" style={{ color: 'var(--acc-ink)' }} /></span>
             <div style={{ minWidth: 0 }}>
               <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(doneRows.length))}</div>
               <div className="ttl">{w.name ? t('{0} (done)', w.name) : t('Workout done')}</div>
@@ -233,7 +233,7 @@ export default function Home() {
             // the rest day's moon on the grey square: white on #e3e3e8 vanished in the light theme
             ...(!S.active && !doneToday && !routine && !sportToday ? { color: 'var(--label-2)' } : {}) }}>
             <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : sportToday ? sportToday.icon : 'moon'}
-              style={doneToday && !S.active ? { color: 'var(--green)' } : undefined} />
+              style={doneToday && !S.active ? { color: 'var(--acc-ink)' } : undefined} />
           </span>
           <div style={{ minWidth: 0 }}>
             {/* "rescheduled" rides on the label line: after two routines' names it was the part

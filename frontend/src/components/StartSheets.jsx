@@ -93,7 +93,7 @@ function StartPicker({ gymAsked, close }) {
       <h4 className="sec">{t('Today')} · {t(DAYN[new Date(today + 'T12:00:00').getDay()])}</h4>
       <div className="list menu-list start-today" style={{ marginBottom: 14 }}>
         {sessions.map((s, i) => <Row key={s.ids.join('+')} icon={s.done ? 'checkCircle' : glyphOf(s.routines[0].emoji)}
-          iconTint={s.done ? 'var(--green)' : 'var(--acc)'} title={nameOf(s)}
+          iconTint="var(--acc)" title={nameOf(s)}
           subtitle={s.done ? t('Done today. Again?') : exCount(s.routines.reduce((n, r) => n + (r.ex || []).length, 0))}
           accessory="chevron" className={!s.done && i === sessions.findIndex(x => !x.done) ? 'start-first' : ''}
           onClick={() => go(s.ids)} />)}
