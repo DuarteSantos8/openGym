@@ -5930,7 +5930,7 @@ export default {
   "Logging after training? Ticks the rest in one go": "Loggen na de training? Vink de rest in één keer aan",
   "Start another session": "Een nieuwe sessie starten",
   "Pick one routine or more. Sets, reps and weight come next.": "Kies één of meerdere routines. Daarna volgen de sets, herhalingen en het gewicht.",
-  "{0} is more than 15% off your last weigh-in, {1}.": "{0} is meer dan 15% lager dan je laatste gewicht, {1}.",
+  "{0} is more than 15% off your last weigh-in, {1}.": "{0} wijkt meer dan 15% af van je laatste weging, {1}.",
   "Save as typed": "Opslaan zoals ingevoerd",
   "Remove the changes kept for {0}?": "De bewaarde wijzigingen voor {0} verwijderen?",
   "They are gone for good. This device will not add them back, even if that account connects again. Save them as a backup file first if you might want them.": "Ze zijn definitief verdwenen. Dit apparaat zal ze niet opnieuw toevoegen, zelfs niet als dat account weer verbinding maakt. Sla ze eerst op als back-upbestand als je ze misschien nog nodig hebt.",

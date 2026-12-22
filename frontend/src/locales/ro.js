@@ -600,7 +600,7 @@ export default {
   "{1} animated exercises + 1 of your own": "{1} exerciții animate + 1 exercițiu propriu",
   "{1} animated exercises + {0} of your own": {
     "zero": "{1} exerciții animate + {0} proprii",
-    "one": "1 exercițiu animat + 1 propriu",
+    "one": "{1} exercițiu animat + {0} propriu",
     "two": "{1} exerciții animate + {0} proprii",
     "few": "{1} exerciții animate + {0} proprii",
     "many": "{1} exerciții animate + {0} de exerciții proprii",
@@ -5951,7 +5951,7 @@ export default {
   "Logging after training? Ticks the rest in one go": "Îți iei ziarul după antrenament? Bifează restul dintr-o singură mișcare",
   "Start another session": "Începe o altă sesiune",
   "Pick one routine or more. Sets, reps and weight come next.": "Alege una sau mai multe rutine. Urmează seriile, repetările și greutatea.",
-  "{0} is more than 15% off your last weigh-in, {1}.": "{0} reprezintă o scădere de peste 15% față de ultima ta cântărire, {1}.",
+  "{0} is more than 15% off your last weigh-in, {1}.": "{0} se abate cu peste 15% față de ultima ta cântărire, {1}.",
   "Save as typed": "Salvează așa cum ai tastat",
   "Remove the changes kept for {0}?": "Să eliminăm modificările păstrate pentru {0}?",
   "They are gone for good. This device will not add them back, even if that account connects again. Save them as a backup file first if you might want them.": "Au dispărut definitiv. Acest dispozitiv nu le va restabili, chiar dacă contul respectiv se conectează din nou. Salvează-le mai întâi într-un fișier de rezervă, dacă ai nevoie de ele.",
