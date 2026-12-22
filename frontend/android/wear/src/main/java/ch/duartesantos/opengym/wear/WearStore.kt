@@ -857,6 +857,14 @@ object WearStore {
         if (lasted >= 1 && !gone) completeSet(heldFor = lasted, held = held, heldW = heldW)
     }
 
+    /** The load of the running hold, as it will be logged (completeSet), or null without one (#2195). */
+    fun holdLoad(): String? {
+        val w = _state.value.workout ?: return null
+        val at = holdFor?.placeIn(_state.value) ?: return null
+        val e = w.entries[at.first]
+        return if ((e.sets[at.second].w ?: 0.0) > 0) loadText(e, holdFor?.w, w.unit) else null
+    }
+
     fun stopHold() { holdJob?.cancel(); _hold.value = null; holdFor = null; if (::app.isInitialized) Awake.release(HOLD) }
 
     private const val REST = "rest"

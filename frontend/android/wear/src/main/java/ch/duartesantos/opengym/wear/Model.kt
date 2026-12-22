@@ -241,24 +241,24 @@ data class WatchShow(
 
 /**
  * The weight and reps of set `si` of `e`, for the rest screen's "Next" (#911): "60 kg × 8",
- * "+10 kg × 8", "× 12" or "45 s", the side's own numbers on a per-side set. Null for cardio or a
- * set with nothing to say. The same line the Apple Watch shows (SessionStore.nextSetNumbers).
+ * "+10 kg × 8", "× 12", "45 s" or "45 s · 24 kg" for a weighted hold (#2195), the side's own numbers on
+ * a per-side set. Null for cardio or a set with nothing to say. The same line the Apple Watch shows (SessionStore.nextSetNumbers).
  */
 fun nextSetNumbers(e: Entry, si: Int, workoutUnit: String): String? {
     val s = e.sets.getOrNull(si) ?: return null
     if (e.isCardio) return null
-    if (e.isTimed) return s.sec?.takeIf { it > 0 }?.let { "${fmtNum(it)} s" }
     val side = s.sideUp
     val weight = (if (side != null) s.sides?.get(side)?.w else null) ?: s.w
+    val kg = loadText(e, weight, workoutUnit)
+    if (e.isTimed) return s.sec?.takeIf { it > 0 }?.let { listOfNotNull("${fmtNum(it)} s", kg).joinToString(" · ") }
     val reps = (if (side != null) s.sides?.get(side)?.r else null) ?: s.r
     val times = reps?.takeIf { it > 0 }?.let { "× ${fmtNum(it)}" }
-    val load = weight ?: 0.0
-    if (load > 0) {
-        val kg = (if (e.isBodyweight) "+" else "") + fmtNum(load) + " " + e.weightUnit(workoutUnit)
-        return if (times != null) "$kg $times" else kg
-    }
-    return times
+    return listOfNotNull(kg, times).joinToString(" ").ifEmpty { null }
 }
+
+/** "24 kg", or "+10 kg" on a bodyweight exercise, in the exercise's own unit; null without a load. */
+fun loadText(e: Entry, load: Double?, workoutUnit: String): String? =
+    load?.takeIf { it > 0 }?.let { (if (e.isBodyweight) "+" else "") + fmtNum(it) + " " + e.weightUnit(workoutUnit) }
 
 private fun fmtNum(v: Double): String {
     val r = Math.round(v * 100) / 100.0

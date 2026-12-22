@@ -1199,7 +1199,8 @@ fun HoldView(start: Long, end: Long) {
         Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = (minOf(46f * fs, room / 1.2f) / fs).coerceAtLeast(24f).sp, maxLines = 1,
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
-        Quiet(stringResource(R.string.hold), 12.sp, Modifier.padding(top = 3.dp))
+        // A weighted hold says what is on it while it runs (#2195).
+        Quiet(listOfNotNull(stringResource(R.string.hold), WearStore.holdLoad()).joinToString(" · "), 12.sp, Modifier.padding(top = 3.dp))
         Spacer(Modifier.weight(1f))
         if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp).insideCircle(), icon = G.STOP) { WearStore.endHold(early = true) }
         else Spacer(Modifier.height(Og.Tap))

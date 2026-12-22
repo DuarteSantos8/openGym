@@ -392,7 +392,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     /// The weight and reps of the set up next, for the rest screen's "Next" (#911): "60 kg × 8",
-    /// "+10 kg × 8", "× 12" or "45 s", the side's own numbers on a per-side set. Nil for cardio,
+    /// "+10 kg × 8", "× 12", "45 s" or "45 s · 24 kg" for a weighted hold (#2195), the side's own numbers on a per-side set. Nil for cardio,
     /// or when the set has nothing to say. Read from the snapshot's set rows, nothing new sent.
     var nextSetNumbers: String? {
         guard let w = workout, let e = entry, let si = setIndex, e.sets.indices.contains(si) else { return nil }
@@ -406,16 +406,28 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         if e.isCardio { return nil }
         if e.isTimed {
             guard let sec = s.sec, sec > 0 else { return nil }
-            return "\(formatNumber(sec)) s"
+            return holdText(sec, weight, e, w)
         }
-        let unit = e.weightUnit(w.unit)
         let times: String? = (reps ?? 0) > 0 ? "× \(formatNumber(reps ?? 0))" : nil
-        let load = weight ?? 0
-        if load > 0 {
-            let kg = e.isBodyweight ? "+\(formatNumber(load)) \(unit)" : "\(formatNumber(load)) \(unit)"
-            return times.map { "\(kg) \($0)" } ?? kg
-        }
-        return times
+        guard let kg = loadText(weight, e, w) else { return times }
+        return times.map { "\(kg) \($0)" } ?? kg
+    }
+
+    /// "24 kg", or "+10 kg" on a bodyweight exercise, in the exercise's own unit; nil without a load.
+    private func loadText(_ load: Double?, _ e: Entry, _ w: ActiveWorkout) -> String? {
+        guard let load = load, load > 0 else { return nil }
+        return "\(e.isBodyweight ? "+" : "")\(formatNumber(load)) \(e.weightUnit(w.unit))"
+    }
+
+    private func holdText(_ sec: Double, _ load: Double?, _ e: Entry, _ w: ActiveWorkout) -> String {
+        let time = "\(formatNumber(sec)) s"
+        return loadText(load, e, w).map { "\(time) · \($0)" } ?? time
+    }
+
+    /// The load of the hold on the screen, as it will be logged (completeSet), or nil without one (#2195).
+    var holdLoad: String? {
+        guard let w = workout, let e = entry, e.isTimed, let si = setIndex, (e.sets[si].w ?? 0) > 0 else { return nil }
+        return loadText(weight, e, w)
     }
 
     func pick(set si: Int, in ei: Int) {
@@ -625,7 +637,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 let s = e.sets[si]
                 let (weight, reps) = s.activeNumbers
                 let added = weight ?? 0
-                let numbers: String = e.isTimed ? "\(formatNumber(s.sec ?? 0)) s"
+                let numbers: String = e.isTimed ? holdText(s.sec ?? 0, weight, e, w)
                     : e.isCardio ? ""
                     : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
                     : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"

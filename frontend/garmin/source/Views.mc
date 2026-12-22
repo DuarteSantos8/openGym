@@ -731,10 +731,11 @@ class SessionView extends WatchUi.View {
             if (e != null && si != null) {
                 next = Lang.format(Ui.t(Rez.Strings.up_next_set), [Core.strOf(e["name"]), Core.place(e, si)[0]]);
                 var row = Core.dictOf(Core.arrOf(e["sets"])[si]);
+                var ww = Core.toF(row["w"]);
                 if (Core.isTimed(e)) {
-                    nums = Ui.clock(Core.toI(row["sec"], 0));
+                    // a weighted hold says what to load too (#2195)
+                    nums = Ui.clock(Core.toI(row["sec"], 0)) + (ww != null && ww > 0 ? " · " + Ui.fmtW(ww) + " " + Core.unitOf(s, e) : "");
                 } else if (Core.toF(row["r"]) != null) {
-                    var ww = Core.toF(row["w"]);
                     nums = (ww != null && ww > 0 ? Ui.fmtW(ww) + " " + Core.unitOf(s, e) + " × " : "") + Ui.fmtN(row["r"]) + " " + Ui.t(Rez.Strings.reps);
                 }
                 var sd = Core.sideUp(row);
@@ -879,7 +880,8 @@ class SessionView extends WatchUi.View {
         y += Ui.drawLines(dc, y, tl[0], tl[1], Graphics.COLOR_WHITE);
         var row = (e == null || si == null) ? null : Core.dictOf(Core.arrOf(e["sets"])[si]);
         var sd = Core.sideUp(row);
-        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : ""), Ui.teal());
+        var load = row == null ? null : Core.toF(row["w"]);
+        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (load != null && load > 0 ? " · " + Ui.fmtW(load) + " " + Core.unitOf(s, e) : "") + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : ""), Ui.teal());
         y += xh + gap;
         var sb = Ui.subscreen();
         if (sb != null && y < sb[1] + sb[3] + 4) { y = sb[1] + sb[3] + 4; }

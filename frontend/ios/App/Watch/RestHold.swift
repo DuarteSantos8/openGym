@@ -421,7 +421,10 @@ struct HoldView: View {
                     .frame(height: 5)
                     .padding(.horizontal, 8)
             }
-            Text("Hold").font(.system(.caption2, design: .rounded)).foregroundStyle(Theme.label2)
+            // A weighted hold says what is on it while it runs (#2195).
+            (Text("Hold") + Text(verbatim: store.holdLoad.map { " · \($0)" } ?? ""))
+                .font(.system(.caption2, design: .rounded)).foregroundStyle(Theme.label2)
+                .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
             Button { store.endHold(early: true) } label: {
                 Label { Text("Stop") } icon: { Image(systemName: "stop.fill") }

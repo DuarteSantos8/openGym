@@ -61,6 +61,19 @@ describe('Apple Watch: the exercise-done panel (#1639)', () => {
   })
 })
 
+describe('a weighted hold shows its load (#2195)', () => {
+  it('while it runs, the load that will be logged', () => {
+    expect(between(code('../../ios/App/Watch/RestHold.swift'), 'struct HoldView', '\n}')).toMatch(/Text\("Hold"\) \+ Text\(verbatim: store\.holdLoad/)
+    expect(code('../../ios/App/Watch/SessionStore.swift')).toMatch(/var holdLoad: String\? \{[^}]*\(e\.sets\[si\]\.w \?\? 0\) > 0[^}]*\}\s*return loadText\(weight, e, w\)/)
+    expect(between(code(WEAR + 'ui/Screens.kt'), 'fun HoldView', '\n}')).toMatch(/R\.string\.hold\), WearStore\.holdLoad\(\)/)
+    expect(between(code(GARMIN + 'Views.mc').split('(:big)\n    function hold(dc)')[1], '{', 'doneBox')).toMatch(/Rez\.Strings\.hold\) \+ \(load != null && load > 0/)
+  })
+  it('in Up next, after its seconds', () => {
+    expect(between(code('../../ios/App/Watch/SessionStore.swift'), 'var nextSetNumbers', '\n    }')).toMatch(/if e\.isTimed \{[\s\S]*?holdText\(sec, weight, e, w\)/)
+    expect(code(GARMIN + 'Views.mc')).toMatch(/if \(Core\.isTimed\(e\)\) \{\s*nums = Ui\.clock\([^\n]*Ui\.fmtW\(ww\)/)
+  })
+})
+
 describe('no RIR question after a timed set (#1582)', () => {
   it('Apple Watch and Wear OS: one rule, on the rest, the done panel and the set being fixed', () => {
     expect(code(CORE + 'RestMath.swift')).toMatch(/!e\.isCardio && !row\.warmup && !\(e\.isTimed && kind == "rir"\)/)
