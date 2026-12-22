@@ -111,6 +111,15 @@ test('the recording is the strength activity that started with the workout, or c
   assert.equal(findRecording([act('a', START, 50)], { ...at, start: NaN }), null);
 });
 
+test('another logging app\'s copy of the session is not the recording', () => {
+  const at = { start: START, end: END, zone: 'America/New_York', ext: 'opengym:w_1' };
+  // Hevy's copy came first, 3 minutes after the start; the watch's upload was still on its way.
+  const hevy = act('h', START + 3 * 60_000, 1, { source: 'HEVY', name: 'Push day' });
+  assert.equal(findRecording([hevy], at), null, 'keep waiting for the watch');
+  assert.equal(findRecording([hevy, act('watch', START, 50, { source: 'OAUTH_CLIENT' })], at)?.id, 'watch');
+  assert.equal(findRecording([act('strava', START, 50, { source: 'STRAVA' })], at)?.id, 'strava', 'a recording that came through Strava counts');
+});
+
 test('localTime is the wall clock of the zone', () => {
   assert.equal(localTime(START, 'America/New_York'), '2026-02-10T07:15:00');
   assert.equal(localTime(START, 'UTC'), '2026-02-10T12:15:00');
@@ -171,6 +180,24 @@ test('a name the person gave the recording stays, and so do another app\'s sets'
   assert.equal(res.ok, true);
   assert.match(res.msg, /another app/);
   assert.ok(!hevy.calls.some(c => c.method === 'PUT'));
+});
+
+test('only Hevy\'s copy there: openGym waits, and the watch\'s recording gets the sets when it lands', async () => {
+  let acts = [act('h', START + 3 * 60_000, 1, { source: 'HEVY' })];
+  const icu = fakeIcu({
+    'GET /athlete/0/activities': () => [200, acts],
+    'GET /activity/:id': (_, p) => [200, p.endsWith('/watch') ? { id: 'watch', name: 'Strength Training', strength: null } : { id: 'h', strength: { source: 'HEVY', exercises: [{ name: 'Face Pull', sets: [{ reps: 12 }] }] } }],
+    'PUT /activity/:id': () => [200, {}],
+  });
+  const p = intervalsProvider({ fetchFn: icu.fetchFn, now: () => NOW });
+  assert.deepEqual(await p.deliver(jobFor(workout()), reveal, { info: INFO }), { defer: LOOK_SOON_MS });
+  assert.ok(!icu.calls.some(c => c.method === 'PUT' || c.path === '/activity/h'), 'Hevy\'s copy left alone');
+  acts = [...acts, act('watch', START, 50, { source: 'OAUTH_CLIENT' })];
+  const res = await p.deliver(jobFor(workout()), reveal, { info: INFO });
+  assert.equal(res.ok, true);
+  const put = icu.calls.find(c => c.method === 'PUT');
+  assert.equal(put.path, '/activity/watch');
+  assert.equal(put.body.name, 'Push day');
 });
 
 test('no recording yet: look again later, then an activity of its own after the wait', async () => {

@@ -8,7 +8,8 @@
  * workout on the calendar.
  *
  *   1. Look for the recording: a strength activity (WeightTraining, Workout) that started
- *      within 10 minutes of the workout, or overlaps most of it.
+ *      within 10 minutes of the workout, or overlaps most of it. Another logging app's own copy
+ *      of the session (Hevy's) is not a recording: the watch's may still be on its way.
  *   2. Found: write the sets to its `strength` field (PUT /api/v1/activity/{id}), and give it
  *      the workout's name when it still has the watch's generic one ("Strength Training").
  *      Sets another app put there (Hevy) are left alone.
@@ -47,6 +48,9 @@ export const LOOK_SOON_MS = 2 * 60_000;
 export const SOON_MS = 30 * 60_000;
 export const lookAgainAfter = waited => (waited < SOON_MS ? LOOK_SOON_MS : LOOK_AGAIN_MS);
 const STRENGTH_TYPES = new Set(['WeightTraining', 'Workout']);
+// Activities another logging app makes of its own sessions: never the watch's recording. Taking
+// one for it (it arrived first, the watch's upload came hours later) left the recording bare.
+const LOGGING_APPS = new Set(['HEVY']);
 // The names a watch gives a strength session on its own; one of these is replaced by the workout's.
 const GENERIC_NAME = /^(traditional |functional )?(strength( training)?|weight ?training|workout|other)$/i;
 const LB = 0.45359237;
@@ -174,7 +178,8 @@ function startOf(a, zone) {
 /**
  * The watch's recording of the workout among `activities`, or null: a strength activity that
  * started within MATCH_START_MS of it, or covers MATCH_OVERLAP of the shorter of the two. The one
- * that overlaps most wins, then the closest start. openGym's own manual activity never counts.
+ * that overlaps most wins, then the closest start. openGym's own manual activity never counts,
+ * nor does another logging app's (LOGGING_APPS).
  */
 export function findRecording(activities, { start, end, zone = SERVER_ZONE, ext = null }) {
   if (!Number.isFinite(start)) return null;
@@ -182,6 +187,7 @@ export function findRecording(activities, { start, end, zone = SERVER_ZONE, ext 
   let best = null;
   for (const a of Array.isArray(activities) ? activities : []) {
     if (!a || a.deleted || !STRENGTH_TYPES.has(a.type) || (ext && a.external_id === ext)) continue;
+    if (LOGGING_APPS.has(String(a.source || '').toUpperCase())) continue;
     const s = startOf(a, zone);
     if (s == null) continue;
     const len = num(a.elapsed_time) > 0 ? a.elapsed_time * 1000 : num(a.moving_time) > 0 ? a.moving_time * 1000 : 0;

@@ -295,7 +295,8 @@ muscle map and the total lifted. A coach who follows you there sees the same.
    your workouts into Intervals.icu today (Intervals.icu Companion, Garmin Connect, a Health
    Connect sync) brings this one in too, with its heart rate.
 2. Finish the workout in openGym. Your server looks for the recording: a *Weight Training* or
-   *Workout* activity that started within 10 minutes of it, or covers most of it.
+   *Workout* activity that started within 10 minutes of it, or covers most of it. Another logging
+   app's own copy of the session (Hevy's) does not count: the watch's upload can come hours later.
 3. Found: the sets go onto it. A watch's generic name ("Strength Training") becomes the workout's
    name; a name you gave it yourself stays. An activity that already has sets from another app
    (Hevy) is left alone.
