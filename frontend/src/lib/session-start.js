@@ -7,7 +7,6 @@ import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, las
 import { isWarmupRow, isSideSet, makeSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor, profileRule } from './progression.ts'
 import { dropGrid } from './plates.ts'
-import { plateFloorFor, rowsOnPlates } from './gym-inventory.ts'
 import { backoffStepOf, applyBackoff, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
 import { dbLoadFor, dbLoadOf, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
 import { isAssisted } from './exercises.ts'
@@ -105,17 +104,13 @@ function carriedWarmups(st, cfg, routine, noProg) {
  * `own` is given when `cfg` was edited for one day only (lib/day-edit.ts): the routine's slot it
  * was edited from, or null for an exercise that is there for the day only. What the day changed
  * then opens exactly as typed, and what it left alone as the routine would open it.
- * `onPlates`: the weight comes down to what this gym's plates make (gym-inventory.ts plateFloorFor),
- * for a start; a weight typed for the day stays as typed.
  */
-export function buildPlannedEntry(stored, cfg, routine, { noProg = false, own, onPlates = false } = {}) {
-  // As a switch of gym leaves an exercise in a unit of its own where it is, so does a start.
-  const plates = onPlates && !exConverted(stored, cfg?.id)
-  if (own === undefined) return inExUnit(stored, cfg, null, (st, c) => planEntry(st, c, routine, { noProg, plates }))
+export function buildPlannedEntry(stored, cfg, routine, { noProg = false, own } = {}) {
+  if (own === undefined) return inExUnit(stored, cfg, null, (st, c) => planEntry(st, c, routine, { noProg }))
   const { typed, changed } = dayDiff(own, cfg, routine, profileRule(stored))
   // Nothing about its numbers changed: the routine's own exercise, built as on any other day.
-  if (own && !changed) return inExUnit(stored, cfg, null, (st, c) => planEntry(st, c, routine, { noProg, plates }))
-  return inExUnit(stored, cfg, own, (st, c, o) => planEntry(st, c, routine, { noProg, own: o, typed, plates }))
+  if (own && !changed) return inExUnit(stored, cfg, null, (st, c) => planEntry(st, c, routine, { noProg }))
+  return inExUnit(stored, cfg, own, (st, c, o) => planEntry(st, c, routine, { noProg, own: o, typed }))
 }
 
 // What the prescription is asked about on an edited day: the routine's own numbers, so it answers
@@ -179,7 +174,7 @@ function rowsAsTyped(rows, cfg, plan, typed) {
   })
 }
 
-function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = null, plates = false } = {}) {
+function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = null } = {}) {
   // What a dumbbell weight means for this exercise today (lib/dumbbells.js): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
   // 20, not at 40 a hand. Only a switch between the two explicit meanings converts anything.
@@ -251,8 +246,7 @@ function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = n
   const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
   // Typed numbers are applied whatever the rule had to say, so the warm-ups ramp to them too.
   const applied = typed ? { ...plan, kind: 'hold' } : plan
-  const floor = plates && !typed?.weight ? plateFloorFor(st, cfg) : null
-  const onRack = rowsOnPlates(rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), applied, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned), floor)
+  const onRack = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), applied, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
   const built = typed ? rowsAsTyped(onRack, cfg, plan, typed) : onRack
   const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null, dropGrid(st, cfg)) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
@@ -266,7 +260,6 @@ function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = n
   if (meaning !== 'as') target.dbLoad = meaning
   // The target says what the rows open at, so it sits on the same rack (rowsOnOwned above).
   if (owned && plan.weight > 0 && !typed?.weight) plan = { ...plan, weight: ownedFloor(owned, plan.weight) }
-  if (floor && plan.weight > 0) plan = { ...plan, weight: floor(plan.weight) }
   if (plan.weight != null) target.weight = plan.weight
   if (plan.reps != null) target.reps = plan.reps
   if (plan.sec != null) target.sec = plan.sec
@@ -418,17 +411,16 @@ export const builtOutOfProgression = (entry, routine) => entry?.noProg === true 
  * An exercise added to or swapped into a running session, beside `slot`. A planned slot builds
  * it the way its routine would; freestyle reproduces what you did last time, so swapping barbell
  * for dumbbell bench does not start you at an empty bar. Read from before the session's day when
- * it is logged into the past (sessionHistory). `onPlates`: a session that starts with it, on this
- * gym's plates (as in buildPlannedEntry).
+ * it is logged into the past (sessionHistory).
  */
-export function buildSessionEntry(st, id, cfg, routine, slot, { onPlates = false } = {}) {
+export function buildSessionEntry(st, id, cfg, routine, slot) {
   const full = { ...cfg, id }
   const past = sessionHistory(st)
   if (routine) return buildPlannedEntry(past, full, routine, { noProg: builtOutOfProgression(slot, routine) })
-  return inExUnit(st, full, null, v => freestyleEntry(v, id, viewTarget(st, id, cfg), onPlates && !exConverted(st, id)))
+  return inExUnit(st, full, null, v => freestyleEntry(v, id, viewTarget(st, id, cfg)))
 }
 
-function freestyleEntry(st, id, cfg, plates) {
+function freestyleEntry(st, id, cfg) {
   const full = { ...cfg, id }
   const past = sessionHistory(st)
   // Freestyle stamps the meaning of a dumbbell weight and reads last time in it, the way
@@ -436,7 +428,7 @@ function freestyleEntry(st, id, cfg, plates) {
   const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
   const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
-  const rows = applyIntensifierPlan(rowsOnPlates(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), plates ? plateFloorFor(st, full) : null), full, dropGrid(st, full))
+  const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
   return { target: withMeaning(st, cfg, id), plan: null, sets }
 }
@@ -464,7 +456,7 @@ export function buildSessionEntries(st, r, { day = null } = {}) {
   const noProg = r?.excludeFromProgression === true
   const entries = (r ? r.ex : []).map((cfg, i) => {
     const base = own ? saved.ex[own[i]] || null : undefined
-    const { deload, ...built } = buildPlannedEntry(st, cfg, r, { noProg, own: base, onPlates: true })
+    const { deload, ...built } = buildPlannedEntry(st, cfg, r, { noProg, own: base })
     if (edit) built.dayEdit = dayMark(edit.at, dayDiff(base, cfg, r, profileRule(st)), base, cfg)
     // A programme's deload week stays out of progression, as a deload routine does.
     return { id: cfg.id, sg: cfg.sg, ...built, ...(noProg || deload ? { noProg: true } : {}) }
