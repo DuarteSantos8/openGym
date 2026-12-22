@@ -137,6 +137,67 @@ describe('Modals sheet history accounting', () => {
     expect(historyMock.go).not.toHaveBeenCalled()
   })
 
+  // A browser fixes where history.go() lands when it is called and gets there later, whatever is
+  // pushed in between. Real entries, so a test can say which page the app ends up on.
+  function realHistory() {
+    const entries = ['home', 'history'], landings = []
+    let at = 1
+    historyMock.pushState = vi.fn(() => { entries.splice(at + 1, Infinity, 'sheet'); at++ })
+    historyMock.go = vi.fn(delta => { landings.push(at + delta) })
+    return {
+      where: () => entries[at],
+      land: async () => { while (landings.length) { at = landings.shift(); await popstate() } },
+    }
+  }
+
+  it('stays on its page when a sheet opens before the last one has finished closing', async () => {
+    const h = realHistory()
+    const past = sheet('past'), text = sheet('text')
+    await setSheets([past, text])
+    await setSheets([past, text, sheet('picker')])
+    await setSheets([past, text])
+    await setSheets([past, text, sheet('summary', { locked: true })])
+    await h.land()
+    expect(mocks.state.sheets).toHaveLength(3)
+    await setSheets([])
+    await h.land()
+    expect(h.where()).toBe('history')
+  })
+
+  it('closes every sheet entry when a second sheet closes before the first has finished', async () => {
+    const h = realHistory()
+    await setSheets([sheet('one')])
+    await setSheets([sheet('one'), sheet('two')])
+    await setSheets([sheet('one')])
+    await setSheets([])
+    await h.land()
+    expect(h.where()).toBe('history')
+  })
+
+  it('gives a sheet that waited its own entry, so back closes that sheet', async () => {
+    const h = realHistory()
+    await setSheets([sheet('one')])
+    await setSheets([])
+    await setSheets([sheet('two')])
+    await h.land()
+    expect(h.where()).toBe('sheet')
+    historyMock.go(-1)
+    await h.land()
+    expect(mocks.state.sheets).toEqual([])
+    expect(h.where()).toBe('history')
+  })
+
+  it('adds no entry for a sheet that opened and closed while the last one was closing', async () => {
+    const h = realHistory()
+    await setSheets([sheet('one')])
+    await setSheets([])
+    await setSheets([sheet('two')])
+    await setSheets([])
+    await h.land()
+    expect(h.where()).toBe('history')
+    expect(historyMock.pushState).toHaveBeenCalledTimes(1)
+  })
+
   it('pushes and rewinds the exact number of entries for batched sheets', async () => {
     await setSheets([sheet('one'), sheet('two')])
     expect(historyMock.pushState).toHaveBeenCalledTimes(2)
