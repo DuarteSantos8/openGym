@@ -81,14 +81,19 @@ node ../scripts/catalogue/stage-photos.mjs dist &&
 test ! -e dist/exercise-media
 ```
 
+`VITE_ENTITLEMENT_PUBLIC_JWK` is the public key that turns the paid plan on: without it, the app shows no
+subscription screens. To test billing on staging, export it with staging's public key before the build.
+
 For production, start in a fresh checkout of the approved commit with no `frontend/dist`.
 `frontend/dist` is reserved for build artifacts. Do not share it, symlink it,
-choose another output path, override Rolldown output, or disable writes or cleanup.
+choose another output path, override Rolldown output, or disable writes or cleanup. A root
+reached through a symbolic link is refused too, so build from the checkout's real path.
 Run the following from the repository root after dependencies are installed:
 
 ```sh
 cd frontend &&
 test ! -e dist && test ! -L dist &&
+unset VITE_ENTITLEMENT_PUBLIC_JWK &&
 OPENGYM_CLOUD_RELEASE=production \
 OPENGYM_EXPECTED_SUPABASE_URL="${APPROVED_SUPABASE_URL:?set the owner-approved origin}" \
 VITE_EDITION=cloud \
@@ -97,6 +102,11 @@ VITE_SUPABASE_PUBLISHABLE_KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:?set the producti
   npm run build &&
 test -s dist/index.html
 ```
+
+The command unsets `VITE_ENTITLEMENT_PUBLIC_JWK` on purpose: payments are off in production, so the
+subscription screens stay hidden. Once the owner approves selling the paid plan, replace that line with
+`VITE_ENTITLEMENT_PUBLIC_JWK="${PRODUCTION_ENTITLEMENT_PUBLIC_JWK:?set the production entitlement public key}" \`
+after `VITE_EDITION=cloud \`. The deploy workflow follows the same rule with its repository variable.
 
 A rejected production Cloud configuration can clear only the approved `dist`.
 An invalid release flag or refused output setting leaves earlier files alone,

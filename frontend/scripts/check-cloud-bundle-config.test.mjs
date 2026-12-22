@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { build as viteBuild } from 'vite'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -303,7 +303,8 @@ describe('the Cloud build’s public configuration', () => {
 const { default: viteConfig } = await import('../vite.config.js')
 const guard = viteConfig.plugins.find(plugin => plugin.name === 'opengym-public-cloud-config')
 
-const sandbox = () => mkdtempSync(join(tmpdir(), 'og-outdir-guard-'))
+// The real path: the guard refuses a root reached through a link, and macOS keeps its temp directory behind one.
+const sandbox = () => realpathSync(mkdtempSync(join(tmpdir(), 'og-outdir-guard-')))
 const sentinel = (dir, name = 'sentinel.txt') => {
   mkdirSync(dir, { recursive: true })
   const file = join(dir, name)
@@ -429,6 +430,27 @@ describe('the production cleanup may only clear a dedicated, disposable output d
       expect(error).toMatch(refused)
       expect(error).toContain('symbolic link')
     } finally { rmSync(base, { recursive: true, force: true }) }
+  })
+
+  it.each([
+    ['a linked project root', 'linked-proj', base => [join(base, 'proj'), join(base, 'linked-proj')]],
+    ['a project root below a linked directory', 'linked-base/proj', base => [join(base, 'real-base'), join(base, 'linked-base')]],
+  ])('refuses %s, sparing the dist of the tree it leads to', async (_label, rootPath, link) => {
+    const base = sandbox()
+    try {
+      const [target, alias] = link(base)
+      const project = rootPath === 'linked-proj' ? target : join(target, 'proj')
+      fixtureApp(project)
+      const kept = sentinel(join(project, 'dist'))
+      symlinkSync(target, alias, 'junction')
+      vi.stubEnv('OPENGYM_CLOUD_RELEASE', 'production')
+      vi.stubEnv('OPENGYM_EXPECTED_SUPABASE_URL', undefined)
+      // Through the real Vite build, so the root is the one Vite hands the guard.
+      const failure = await buildFixture(join(base, rootPath)).catch(error => error)
+      expect(existsSync(kept)).toBe(true)
+      expect(failure.message).toMatch(refused)
+      expect(failure.message).toContain('reached through a symbolic link')
+    } finally { vi.unstubAllEnvs(); rmSync(base, { recursive: true, force: true }) }
   })
 
   it.each(['src', 'data', 'shared', 'nested/dist'])('refuses an arbitrary in-root %s instead of treating it as disposable', outDir => {

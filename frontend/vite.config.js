@@ -227,15 +227,21 @@ const disposableOutputDir = (root, build) => {
   return { outDir: out }
 }
 
+// A root named through a symbolic link, or below one, would put the reserved dist in some other tree.
+const linked = path => { const named = resolve(path); return realpathSync(named) !== named }
+
 const publicCloudConfig = {
   name: 'opengym-public-cloud-config',
   apply: 'build',
-  configResolved({ env, build, root, environments = {} }) {
+  configResolved({ env, build, root, environments = {}, inlineConfig = {} }) {
     const releaseFlag = process.env.OPENGYM_CLOUD_RELEASE
     if (releaseFlag !== undefined && releaseFlag !== 'production')
       throw new Error('OPENGYM_CLOUD_RELEASE, when set, must be exactly "production"')
     let output
     if (releaseFlag === 'production') {
+      // Vite follows links before it sets `root`, so the root the build was started with counts too.
+      if (linked(root) || linked(inlineConfig.root ?? root))
+        throw new Error('OPENGYM_CLOUD_RELEASE=production requires a dedicated disposable build output directory: the project root is reached through a symbolic link, build from the real path of the checkout; nothing was deleted')
       // Vite uses per-environment build options when provided. Validate all destinations
       // before a failed configuration can clear even the nominal one.
       for (const options of [build, ...Object.values(environments).map(environment => environment.build)]) {
