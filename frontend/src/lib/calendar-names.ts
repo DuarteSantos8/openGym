@@ -46,14 +46,29 @@ export function nameLines(name: string, room: number, { lines = 2, width = rough
     else out.push(w)
   }
   if (out.length <= lines && out.every(fits)) return out
-  const head = fits(first) ? first : cut(first)
+  // As many whole words from `at` on as a line holds; `more` marks the ones that are left out.
+  const fill = (at: number, end: number, more: (n: number) => boolean): [string, number] => {
+    for (let n = end; n > at; n--) {
+      const s = words.slice(at, n).join(' ') + (more(n) ? '…' : '')
+      if (fits(s)) return [s, n]
+    }
+    return ['', at]
+  }
+  const count = words.length
+  const tail = words[count - 1]!
+  // One line, or a short last word that takes the second: the first says when words are missing,
+  // unless there is room for no more than the first word itself.
+  const short = lines > 1 && count > 1 && letters(tail).length <= 3 && fits(tail)
+  if (lines < 2 || count < 2 || short) {
+    const end = short ? count - 1 : count
+    const head = fill(0, end, n => n < end)[0] || (fits(first) ? first : cut(first))
+    return head ? (short ? [head, tail] : [head]) : []
+  }
+  const [line, used] = fill(0, count - 1, () => false)
+  const head = line || cut(first)
   if (!head) return []
-  if (lines < 2 || words.length < 2) return [head]
-  const tail = words[words.length - 1]!
-  if (letters(tail).length <= 3 && fits(tail)) return [head, tail]
-  const second = words[1]!
-  const next = words.length > 2 ? second + '…' : second
-  return [head, fits(next) ? next : cut(second)].filter(Boolean)
+  const at = line ? used : 1
+  return [head, fill(at, count, n => n < count)[0] || cut(words[at]!)].filter(Boolean)
 }
 
 const KEY = 'og_cal_names'

@@ -19,6 +19,13 @@ describe('nameLines (#1713)', () => {
     expect(at('Upper Body B', 5)).toEqual(['Upper', 'B'])
     expect(at('Chest Triceps Shoulders', 6)).toEqual(['Chest', 'Trice…'])
   })
+  it('uses the room there is before it leaves words out (QA 1.4.8)', () => {
+    expect(at('Full Body Hypertrophy Specialisation B', 12)).toEqual(['Full Body…', 'B'])
+    expect(at('Full Body Hypertrophy Specialisation B', 5)).toEqual(['Full…', 'B'])
+    expect(at('Full Body Hypertrophy Specialisation B', 4)).toEqual(['Full', 'B'])
+    expect(at('Upper Body Strength and Conditioning', 12)).toEqual(['Upper Body', 'Strength…'])
+    expect(at('Full Body Hypertrophy', 10, 1)).toEqual(['Full Body…'])
+  })
   it('cuts a word that is too long, and gives up when nothing readable is left', () => {
     expect(at('Shoulders', 5)).toEqual(['Shou…'])
     expect(at('Shoulders', 1)).toEqual([])

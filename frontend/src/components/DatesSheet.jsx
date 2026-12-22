@@ -6,10 +6,15 @@ import { fmtDate, todayISO, isoOf } from '../lib/format.ts'
 import DateField from './DateField.jsx'
 import { Button } from './ui.jsx'
 
-/** What a filter's dates say on its chip; a day of another year says which. */
+/**
+ * What a filter's dates say on its chip; a day of another year says which. Picked the wrong way round
+ * they read in order, as the list shows them (lib/history-filter.ts), and one day is just that day.
+ */
 export function datesLabel({ from, to }) {
+  if (from && to && from > to) [from, to] = [to, from]
   const year = todayISO().slice(0, 4)
   const day = iso => fmtDate(iso, false, iso.slice(0, 4) !== year)
+  if (from && from === to) return day(from)
   if (from && to) return t('{0} to {1}', day(from), day(to))
   return from ? t('Since {0}', day(from)) : to ? t('Until {0}', day(to)) : t('Any day')
 }
