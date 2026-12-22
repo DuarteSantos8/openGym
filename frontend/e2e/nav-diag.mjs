@@ -205,33 +205,65 @@ const patched = new WeakSet()
 // so the failure dump can read their pages too.
 let current = null
 
+// Bounded: a page that no longer answers must not hold up the close or teardown waiting on this.
+const READ_MS = 2000
 const readRecorder = async page => {
+  let timer
   try {
-    return await page.evaluate(() => (window.__ogNavDiag ? String(window.__ogNavDiag()) : '(nav-diag: recorder absent)'))
+    return await Promise.race([
+      page.evaluate(() => (window.__ogNavDiag ? String(window.__ogNavDiag()) : '(nav-diag: recorder absent)')),
+      new Promise(resolve => { timer = setTimeout(resolve, READ_MS, '(nav-diag: the page did not answer)') }),
+    ])
   } catch {
     return '(nav-diag: dump failed)'
-  }
+  } finally { clearTimeout(timer) }
 }
 
-// Snapshot a closing page's timeline into the currently running test's diag
-// (the patch below outlives one test, so it must not close over a single
-// test's arrays). Bounded and never throws.
+// Snapshot a closing page's timeline into the diag of the test running when the close began (the
+// patch below outlives one test, so it must not close over a single test's arrays). Trimmed after
+// the push, so closes that overlap keep to the cap too. Never throws.
 const captureClosedPage = async (page, label) => {
+  const diag = current
+  if (!diag) return
   try {
-    if (!current) return
-    if (current.snapshots.length >= 8) current.snapshots.shift()
-    current.snapshots.push(`=== ${label} (${routeShape(page.url())}) ===\n${await readRecorder(page)}`)
+    const url = routeShape(page.url())
+    diag.snapshots.push(`=== ${label} (${url}) ===\n${await readRecorder(page)}`)
+    if (diag.snapshots.length > 8) diag.snapshots.shift()
   } catch { /* the diagnostic must never add its own failure */ }
+}
+
+const attached = new WeakSet()
+
+// Give one context the recorder, and keep the timeline of pages the test closes itself: the
+// context's `close` and its pages' `close` (pages already open included) snapshot the recorder
+// first. Once per context; every wrapped call passes straight through.
+const attachTo = async context => {
+  if (attached.has(context)) return
+  attached.add(context)
+  try {
+    const wrapPage = page => {
+      const origPageClose = page.close.bind(page)
+      page.close = async (...closeArgs) => {
+        await captureClosedPage(page, 'page (closed)')
+        return origPageClose(...closeArgs)
+      }
+    }
+    context.on('page', wrapPage)
+    for (const page of context.pages()) wrapPage(page)
+    const origContextClose = context.close.bind(context)
+    context.close = async (...closeArgs) => {
+      for (const p of context.pages()) await captureClosedPage(p, 'page (context closing)')
+      return origContextClose(...closeArgs)
+    }
+    await context.addInitScript(NAV_DIAG_SCRIPT)
+  } catch { /* closing, or no recorder on this context: nothing to record */ }
 }
 
 /**
  * Make every context this browser later creates (including a test's own
  * `browser.newContext()` second browser, as in e2e/cloud/account.e2e.mjs)
- * carry the recorder, and keep the timeline of pages the test closes itself:
- * a context's `close` and its pages' `close` are wrapped to snapshot the
- * recorder first, because a cloud journey's `finally` closes the second
- * device before the fixture teardown could read it. Idempotent per browser;
- * every wrapped call passes straight through.
+ * carry the recorder: a cloud journey's `finally` closes the second device
+ * before the fixture teardown could read it. Idempotent per browser.
  */
 export function startNavDiag(browser) {
   const contexts = []
@@ -239,21 +271,7 @@ export function startNavDiag(browser) {
     const origNewContext = browser.newContext.bind(browser)
     browser.newContext = async (...args) => {
       const context = await origNewContext(...args)
-      try {
-        await context.addInitScript(NAV_DIAG_SCRIPT)
-        context.on('page', page => {
-          const origPageClose = page.close.bind(page)
-          page.close = async (...closeArgs) => {
-            await captureClosedPage(page, 'page (closed)')
-            return origPageClose(...closeArgs)
-          }
-        })
-        const origContextClose = context.close.bind(context)
-        context.close = async (...closeArgs) => {
-          for (const p of context.pages()) await captureClosedPage(p, 'page (context closing)')
-          return origContextClose(...closeArgs)
-        }
-      } catch { /* recorder absent on this context: nothing to record */ }
+      await attachTo(context)
       if (current) current.contexts.push(context)
       return context
     }
@@ -287,11 +305,9 @@ export function startNavDiag(browser) {
       }
       return [...snapshots, ...sections]
     },
-    // The default context was created before this call (page depends on it),
-    // so it needs the script directly; contexts made later go through the patch.
-    attachDirectly: async context => {
-      try { await context.addInitScript(NAV_DIAG_SCRIPT) } catch { /* closing: nothing to record */ }
-    },
+    // A worker's first test has its default context and page before this call (page depends on
+    // it), so they are attached directly; contexts made later go through the patch.
+    attachDirectly: attachTo,
     restore: () => { current = previous },
   }
   current = diag
