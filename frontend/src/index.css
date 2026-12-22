@@ -3546,6 +3546,16 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lbl2{font-size:var(--fs-footnote);color:var(--label-2);letter-spacing:var(--ls-small)}
 .today-row .ss{font-size:var(--fs-footnote);line-height:1.3;color:var(--label-2);margin-top:2px}
 .checkin-card .ttl{font-weight:500;font-size:var(--fs-body);line-height:1.25;letter-spacing:-.012em;margin-top:1px}
+/* Today's locker number (components/LockerLine.jsx) under Check in: quiet until there is one, then
+   big enough to read on the way out. */
+.locker{margin-top:10px;padding-top:4px;border-top:var(--hair) solid var(--sep)}
+.locker:not(form){display:flex;align-items:center;gap:4px}
+.locker-line{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;text-align:start;color:var(--label-2);font-size:var(--fs-subhead)}
+.locker-line .icn{flex:none}
+.locker-line:active{opacity:.6}
+.locker-n{color:var(--label);font-size:var(--fs-title2);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:end}
+.locker-edit{display:flex;align-items:center;gap:8px;margin:8px 0 6px}
+.locker-edit .input{position:relative;flex:1;min-width:0}
 .today-row .ttl{
   /* As typed and as translated, never capitalised by CSS: it turned a routine called "Beine und
      Po" into "Beine Und Po (Erledigt)" and "iPhone workout" into "IPhone Workout" (QA 1.4.5). */
@@ -4435,6 +4445,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .plan-folder.is-static{padding-inline:4px;cursor:default}
 [dir="rtl"] .plan-folder[aria-expanded="false"] .chev{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.plan-folder .chev{transition:none}}
+/* The routines to pick from (components/RoutineGroups.jsx): the same folders in a sheet and on the
+   Start screen, and the search over them from six routines on. */
+.rgroups{margin-bottom:8px}
+.list+.rgroups,.rgroups>.list+.list{margin-top:8px}
+.rgroups .plan-folder{min-height:44px}
+.rgroups>.list+.plan-stretch,.rgroups>.sec+.plan-stretch{margin-top:14px}
+.rg-search{margin-bottom:10px}
+.picker-search.rg-search{margin-bottom:0}
 
 /* Tempo (#572, components/Tempo.jsx): the tag on an exercise, the picker's big readout and the
    guide's stage. The phase tints the stage so a glance from the bench says lower or lift. */
@@ -4445,14 +4463,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .tag.tempo-tag::after{content:"";position:absolute;inset:50% -4px auto;height:44px;transform:translateY(-50%)}
 .tempo-big{font-size:2.125rem;font-weight:700;letter-spacing:.04em;text-align:center;margin:4px 0 12px;font-variant-numeric:tabular-nums;color:var(--label)}
 .tempo-stage{display:grid;place-items:center;gap:2px;min-height:168px;margin:6px 0 14px;padding:18px 12px;border-radius:18px;
-/* The routines to pick from (components/RoutineGroups.jsx): the same folders in a sheet and on the
-   Start screen, and the search over them from six routines on. */
-.rgroups{margin-bottom:8px}
-.list+.rgroups,.rgroups>.list+.list{margin-top:8px}
-.rgroups .plan-folder{min-height:44px}
-.rgroups>.list+.plan-stretch,.rgroups>.sec+.plan-stretch{margin-top:14px}
-.rg-search{margin-bottom:10px}
-.picker-search.rg-search{margin-bottom:0}
   background:var(--surface-2);text-align:center;transition:background-color .25s ease}
 .tempo-stage.ph-down,.tempo-stage.ph-back{background:var(--surface-2);background:color-mix(in srgb,var(--blue) 18%,var(--surface-2))}
 .tempo-stage.ph-up{background:var(--surface-2);background:color-mix(in srgb,var(--green) 20%,var(--surface-2))}
