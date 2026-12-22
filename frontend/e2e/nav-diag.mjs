@@ -4,7 +4,7 @@
 //
 // What it records, in one bounded text-only ring buffer per browser context:
 //   - startup stages with per-document monotonic timestamps (performance.now),
-//   - the initial hash, history length and the shape of history.state (keys, no values),
+//   - the initial route shape, history length and numeric history index,
 //   - native hashchange/popstate events (capture phase, so they are seen even if
 //     the app stops them),
 //   - navigation listener subscriptions and unsubscriptions (window.addEventListener
@@ -15,7 +15,7 @@
 //   - committed routes: .page[data-path] additions/removals and data-path,
 //     class and data-promoted attribute changes (the swipe-back shell's
 //     under/promoted transitions), only on elements that carry data-path,
-//   - lazy chunk loads (script resource entries, name and duration).
+//   - lazy chunk loads (script resource timings, without URLs).
 //
 // Guarantees:
 //   - Never alters pass/fail: no waits, no retries, no force clicks, no event
@@ -29,8 +29,8 @@
 //     closes its second device before fixture teardown runs, and that page is
 //     the one the failure usually sits on.
 //   - Text only, bounded (400 lines per buffer, snapshot count capped), synthetic
-//     fixtures only: route paths, same-origin URLs with queries and non-route fragments redacted,
-//     event names and counters. No state dumps, no user content, no secrets.
+//     fixtures only: allowlisted route shapes, event names and counters. No raw
+//     URLs, state dumps, user content or secrets.
 //   - Survives reloads within a context (sessionStorage carry-over), not
 //     contexts: each context starts clean, like the app's own storage.
 //
@@ -39,22 +39,31 @@
 // a tested contract: disabled leaves no recorder in the page.
 import { writeFileSync } from 'node:fs'
 
-// Also stringified into the page script, so it uses nothing from this module.
-function cleanUrl(url) {
+// Only literal app routes and fixed placeholders may enter the recorder. Used in
+// both realms so artifact headings and in-page events enforce the same policy.
+function routeShape(value) {
+  if (value === '' || value == null) return '(none)'
+  if (value === '(same)') return '(same)'
   try {
-    var s = String(url), i = s.indexOf('#')
-    var base = i < 0 ? s : s.slice(0, i), hash = i < 0 ? '' : s.slice(i)
-    var cut = function (part) { var q = part.indexOf('?'); return q < 0 ? part : part.slice(0, q + 1) + '…' }
-    return cut(base) + (hash === '' || hash === '#' || hash.slice(0, 2) === '#/' ? cut(hash) : '#…')
-  } catch (e) { return '?' }
+    const parsed = new URL(value, 'http://localhost/')
+    const path = parsed.hash ? parsed.hash.slice(1).split('?')[0] : parsed.pathname
+    if (path === '/' || /^\/(?:home|checkin|forge(?:\/enable)?|plan(?:\/programmes)?|workout|stats|history|replacements|library|muscles|community|structural-balance|tools|start|learn|journal|progress-photos|measurements|nutrition|addons|assistants|settings|app-help|admin|trainer|account|login)$/.test(path)) return path
+    if (/^\/plan\/r\/[^/]+$/.test(path)) return '/plan/r/:id'
+    if (/^\/plan\/prog\/[^/]+$/.test(path)) return '/plan/prog/:id'
+    if (/^\/connect\/[^/]+$/.test(path)) return '/connect/:id'
+    if (/^\/settings\/[^/]+$/.test(path)) return '/settings/:page'
+    if (/^\/trainer\/m\/[^/]+$/.test(path)) return '/trainer/m/:id'
+  } catch { /* Ignore non-URLs. */ }
+  return '(other)'
 }
 
 export const NAV_DIAG_SCRIPT = `
 ;(() => {
   try {
     if (window.__ogNavDiag) return
-    var KEY = 'og-e2e-nav-diag'
-    var DOC_KEY = 'og-e2e-nav-diag-doc'
+    var clean = ${routeShape.toString()}
+    var KEY = 'og-e2e-nav-diag-routes'
+    var DOC_KEY = 'og-e2e-nav-diag-routes-doc'
     var CAP = 400
     var CHUNK_CAP = 60
     var mem = []
@@ -77,20 +86,13 @@ export const NAV_DIAG_SCRIPT = `
         if ((mem.length & 15) === 0) persist()
       } catch (e) {}
     }
-    // Same-origin route URLs only. Queries (before or inside the hash) and fragments that are not
-    // routes are redacted, so nothing that could carry a credential or user content reaches the
-    // artifact. Shared with the page headers below.
-    var clean = ${cleanUrl}
-    function h() { try { return clean(location.hash) || '(none)' } catch (e) { return '?' } }
-    // history.state by shape: its keys, and the router's own idx. Never the values.
-    function st(s) {
-      try {
-        if (s === null || typeof s !== 'object') return s == null ? 'null' : typeof s
-        return '{' + Object.keys(s).slice(0, 8).map(function (k) { return k === 'idx' ? 'idx:' + Number(s.idx) : k.slice(0, 20) }).join(',') + '}'
-      } catch (e) { return '?' }
+    function h() { try { return clean(location.hash) } catch (e) { return '?' } }
+    function idx(state) {
+      try { return state && Number.isSafeInteger(state.idx) ? state.idx : '?' }
+      catch (e) { return '?' }
     }
 
-    push('init', 'rs=' + document.readyState + ' hash=' + h() + ' len=' + history.length + ' state=' + st(history.state))
+    push('init', 'rs=' + document.readyState + ' hash=' + h() + ' len=' + history.length + ' idx=' + idx(history.state))
     document.addEventListener('readystatechange', function () { push('readystatechange', 'rs=' + document.readyState) })
     document.addEventListener('DOMContentLoaded', function () { push('DOMContentLoaded', 'rs=' + document.readyState + ' hash=' + h()) })
     window.addEventListener('load', function () { push('load', 'hash=' + h() + ' len=' + history.length) })
@@ -98,8 +100,8 @@ export const NAV_DIAG_SCRIPT = `
 
     function navEvent(ev) {
       return function (e) {
-        push(ev, 'from=' + clean(e && e.oldURL ? e.oldURL : h()) + ' to=' + clean(e && e.newURL ? e.newURL : h())
-          + ' len=' + history.length + ' state=' + st(e && e.state))
+        push(ev, 'from=' + (e && e.oldURL ? clean(e.oldURL) : h()) + ' to=' + (e && e.newURL ? clean(e.newURL) : h())
+          + ' len=' + history.length + ' idx=' + idx(e && e.state))
       }
     }
     window.addEventListener('hashchange', navEvent('hashchange'), true)
@@ -121,11 +123,11 @@ export const NAV_DIAG_SCRIPT = `
     var pushStateOrig = history.pushState
     var replaceStateOrig = history.replaceState
     history.pushState = function (s, t, u) {
-      try { push('pushState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' state=' + st(s)) } catch (e) {}
+      try { push('pushState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' idx=' + idx(s)) } catch (e) {}
       return pushStateOrig.apply(history, arguments)
     }
     history.replaceState = function (s, t, u) {
-      try { push('replaceState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' state=' + st(s)) } catch (e) {}
+      try { push('replaceState', 'url=' + clean(u == null ? '(same)' : u) + ' len=' + history.length + ' idx=' + idx(s)) } catch (e) {}
       return replaceStateOrig.apply(history, arguments)
     }
 
@@ -138,7 +140,7 @@ export const NAV_DIAG_SCRIPT = `
     // app's deferred module scripts execute.
     function pageInfo(el) {
       try {
-        return 'path=' + el.getAttribute('data-path')
+        return 'path=' + clean(el.getAttribute('data-path'))
           + (el.classList && el.classList.contains('under') ? ' under' : '')
           + (el.hasAttribute && el.hasAttribute('data-promoted') ? ' promoted' : '')
       } catch (e) { return 'path=?' }
@@ -183,8 +185,7 @@ export const NAV_DIAG_SCRIPT = `
             var n = e.name || ''
             if (n.slice(-3) !== '.js' || chunks >= CHUNK_CAP) return
             chunks++
-            var slash = n.lastIndexOf('/')
-            push('chunk', (slash >= 0 ? n.slice(slash + 1) : n) + ' ' + Math.round(e.duration) + 'ms')
+            push('chunk', '#' + chunks + ' ' + Math.round(e.duration) + 'ms')
           } catch (e2) {}
         })
       }).observe({ type: 'resource', buffered: true })
@@ -193,7 +194,7 @@ export const NAV_DIAG_SCRIPT = `
     persist()
     window.__ogNavDiag = function () { persist(); return mem.length ? mem.join('\\n') : '(nav-diag: no events)' }
   } catch (e) {
-    try { window.__ogNavDiag = function () { return '(nav-diag failed: ' + e + ')' } } catch (e2) {}
+    try { window.__ogNavDiag = function () { return '(nav-diag: setup failed)' } } catch (e2) {}
   }
 })()
 `
@@ -207,8 +208,8 @@ let current = null
 const readRecorder = async page => {
   try {
     return await page.evaluate(() => (window.__ogNavDiag ? String(window.__ogNavDiag()) : '(nav-diag: recorder absent)'))
-  } catch (e) {
-    return '(dump failed: ' + String(e && e.message).split('\n')[0] + ')'
+  } catch {
+    return '(nav-diag: dump failed)'
   }
 }
 
@@ -219,18 +220,42 @@ const captureClosedPage = async (page, label) => {
   try {
     if (!current) return
     if (current.snapshots.length >= 8) current.snapshots.shift()
-    current.snapshots.push(`=== ${label} (${cleanUrl(page.url())}) ===\n${await readRecorder(page)}`)
+    current.snapshots.push(`=== ${label} (${routeShape(page.url())}) ===\n${await readRecorder(page)}`)
   } catch { /* the diagnostic must never add its own failure */ }
+}
+
+const attached = new WeakSet()
+
+// Give one context the recorder, and keep the timeline of pages the test closes itself: the
+// context's `close` and its pages' `close` (pages already open included) snapshot the recorder
+// first. Once per context; every wrapped call passes straight through.
+const attachTo = async context => {
+  if (attached.has(context)) return
+  attached.add(context)
+  try {
+    const wrapPage = page => {
+      const origPageClose = page.close.bind(page)
+      page.close = async (...closeArgs) => {
+        await captureClosedPage(page, 'page (closed)')
+        return origPageClose(...closeArgs)
+      }
+    }
+    context.on('page', wrapPage)
+    for (const page of context.pages()) wrapPage(page)
+    const origContextClose = context.close.bind(context)
+    context.close = async (...closeArgs) => {
+      for (const p of context.pages()) await captureClosedPage(p, 'page (context closing)')
+      return origContextClose(...closeArgs)
+    }
+    await context.addInitScript(NAV_DIAG_SCRIPT)
+  } catch { /* closing, or no recorder on this context: nothing to record */ }
 }
 
 /**
  * Make every context this browser later creates (including a test's own
  * `browser.newContext()` second browser, as in e2e/cloud/account.e2e.mjs)
- * carry the recorder, and keep the timeline of pages the test closes itself:
- * a context's `close` and its pages' `close` are wrapped to snapshot the
- * recorder first, because a cloud journey's `finally` closes the second
- * device before the fixture teardown could read it. Idempotent per browser;
- * every wrapped call passes straight through.
+ * carry the recorder: a cloud journey's `finally` closes the second device
+ * before the fixture teardown could read it. Idempotent per browser.
  */
 export function startNavDiag(browser) {
   const contexts = []
@@ -238,21 +263,7 @@ export function startNavDiag(browser) {
     const origNewContext = browser.newContext.bind(browser)
     browser.newContext = async (...args) => {
       const context = await origNewContext(...args)
-      try {
-        await context.addInitScript(NAV_DIAG_SCRIPT)
-        context.on('page', page => {
-          const origPageClose = page.close.bind(page)
-          page.close = async (...closeArgs) => {
-            await captureClosedPage(page, 'page (closed)')
-            return origPageClose(...closeArgs)
-          }
-        })
-        const origContextClose = context.close.bind(context)
-        context.close = async (...closeArgs) => {
-          for (const p of context.pages()) await captureClosedPage(p, 'page (context closing)')
-          return origContextClose(...closeArgs)
-        }
-      } catch { /* recorder absent on this context: nothing to record */ }
+      await attachTo(context)
       if (current) current.contexts.push(context)
       return context
     }
@@ -275,22 +286,20 @@ export function startNavDiag(browser) {
       let index = 0
       for (const p of page.context().pages()) {
         seen.add(p)
-        sections.push(`=== page ${++index} (${cleanUrl(p.url())}) ===\n${await readRecorder(p)}`)
+        sections.push(`=== page ${++index} (${routeShape(p.url())}) ===\n${await readRecorder(p)}`)
       }
       for (const c of contexts) {
         for (const p of c.pages()) {
           if (seen.has(p)) continue
           seen.add(p)
-          sections.push(`=== page ${++index} (${cleanUrl(p.url())}) ===\n${await readRecorder(p)}`)
+          sections.push(`=== page ${++index} (${routeShape(p.url())}) ===\n${await readRecorder(p)}`)
         }
       }
       return [...snapshots, ...sections]
     },
-    // The default context was created before this call (page depends on it),
-    // so it needs the script directly; contexts made later go through the patch.
-    attachDirectly: async context => {
-      try { await context.addInitScript(NAV_DIAG_SCRIPT) } catch { /* closing: nothing to record */ }
-    },
+    // A worker's first test has its default context and page before this call (page depends on
+    // it), so they are attached directly; contexts made later go through the patch.
+    attachDirectly: attachTo,
     restore: () => { current = previous },
   }
   current = diag

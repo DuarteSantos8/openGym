@@ -6,14 +6,45 @@
 // (a closed second device's timeline landing beside error-context.md) is
 // proven locally with a temporary failing spec, kept out of the tree: a
 // deliberately failing test would turn CI red.
-import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
+import { test, expect, answerAge, enterAsGuest, openRoute } from './fixtures.mjs'
 
 // The proof also turns the documented escape hatch into a tested contract:
 // with the diagnostic disabled, no recorder is installed anywhere.
 const disabled = process.env.E2E_NAV_DIAG === '0'
 
+test('the diagnostic records route shapes but not URL or history payloads', async ({ page, navDiag: diag }) => {
+  test.skip(disabled, 'no recorder is installed in disabled mode')
+  await page.route('**/nav-diag-fixture*', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main></main>' }))
+  await page.goto('/nav-diag-fixture?query=synthetic-query-secret#/history?token=synthetic-fragment-secret')
+  const dump = await page.evaluate(() => {
+    history.replaceState({ idx: 7, usr: 'synthetic-state-secret' }, '', '#/plan/r/synthetic-path-secret')
+    const el = document.createElement('div')
+    el.className = 'page'
+    el.dataset.path = '/plan/r/synthetic-dom-secret'
+    document.body.append(el)
+    return new Promise(resolve => requestAnimationFrame(() => resolve(window.__ogNavDiag())))
+  })
+  expect(dump).toContain('hash=/history')
+  expect(dump).toContain('url=/plan/r/:id')
+  expect(dump).toContain('idx=7')
+  expect(dump).toContain('path=/plan/r/:id')
+  expect(dump).not.toContain('-secret')
+  const artifact = (await diag.collect(page)).join('\n')
+  expect(artifact).toContain('=== page 1 (/plan/r/:id) ===')
+  expect(artifact).not.toContain('-secret')
+})
+
+test('a page of the default context that the test closes keeps its timeline', async ({ page, navDiag: diag }) => {
+  test.skip(disabled, 'no recorder is installed in disabled mode')
+  // Run alone, this is the worker's first test: its page was open before the recorder started.
+  await page.goto('/')
+  await page.close()
+  expect((await diag.collect(page)).join('\n')).toMatch(/=== page \(closed\).*init rs=/s)
+})
+
 test('the navigation diagnostic records startup, subscription, navigation and commit', async ({ page, browser, baseURL, navDiag: diag }) => {
   if (disabled) {
+    await page.goto('/')
     expect(await page.evaluate(() => typeof window.__ogNavDiag)).toBe('undefined')
     return
   }
@@ -37,28 +68,17 @@ test('the navigation diagnostic records startup, subscription, navigation and co
   // A context the test creates and closes itself (the cloud journeys' second
   // device, closed in `finally` before fixture teardown) keeps its timeline:
   // the close wraps a snapshot, and collect() reads it back after the fact.
-  const second = await browser.newContext({ baseURL })
-  const other = await second.newPage()
-  await other.goto('/')
-  await openRoute(other, '/settings')
-  await second.close()
+  const second = await browser.newContext({ baseURL, reducedMotion: 'reduce' })
+  try {
+    await answerAge(second)
+    const other = await second.newPage()
+    await enterAsGuest(other)
+    await openRoute(other, '/settings')
+    await expect(other.locator('.page[data-path="/settings"]')).toBeVisible()
+  } finally { await second.close() }
   const sections = (await diag.collect(page)).join('\n\n')
   expect(sections).toContain('page (context closing)')
   expect(sections).toMatch(/=== page \(context closing\).*path=\/settings/s)
-
-  // Nothing that could be a credential or typed text is written down: not a query, wherever it
-  // sits, not a fragment that is no route (a provider's tokens), not the values in history.state.
-  await page.evaluate(() => {
-    const back = location.href
-    history.replaceState({ idx: 7, usr: { note: 'SECRET-state' } }, '', '?code=SECRET-query#/history?q=SECRET-route')
-    history.replaceState(null, '', '#access_token=SECRET-fragment')
-    history.replaceState(history.state, '', back)
-  })
-  const redacted = await page.evaluate(() => window.__ogNavDiag())
-  expect(redacted).toContain('url=?…#/history?…')
-  expect(redacted).toContain('state={idx:7,usr}')
-  expect(redacted).toContain('url=#…')
-  expect(redacted).not.toContain('SECRET')
 
   // Reload: the buffer carries over within the context (the CI failures all
   // happen right after a seeded reload), each document numbered.
