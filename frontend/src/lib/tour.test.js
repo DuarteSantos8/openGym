@@ -11,9 +11,10 @@ beforeEach(() => { localStorage.clear(); closeTour() })
 afterEach(() => { localStorage.clear(); closeTour() })
 
 describe('steps', () => {
-  it('runs Home, Plan, Library, the workout, Stats, Settings and a closing card, in that order', () => {
+  it('is short: today, Start, a set, the tick, the rest, Finish, Stats and a closing card', () => {
+    expect(tourSteps({ rest: true }).map(s => s.id)).toEqual(['today', 'start', 'set', 'tick', 'rest', 'finish', 'stats', 'done'])
     const routes = tourSteps({}).map(s => s.route).filter((r, i, all) => r !== all[i - 1])
-    expect(routes).toEqual(['/home', '/plan', '/library', '/workout', '/home', '/stats', '/home', '/settings', null])
+    expect(routes).toEqual(['/home', '/workout', '/stats', null])
     expect(tourSteps({}).at(-1)).toMatchObject({ id: 'done', anchor: null })
   })
   it('never jumps between screens: each change of screen is a stop on the real control that leads there', () => {
@@ -27,10 +28,8 @@ describe('steps', () => {
         if (a && b && a !== b) expect(reached(prev, b) || prev.id === 'p-save', flow + ': ' + prev.id + ' → ' + s.id).toBe(true)
       })
     }
-    // the tab bar's own buttons, the gear and the back buttons
-    expect(STEPS.filter(s => s.go).map(s => s.anchor)).toEqual(['tab-plan', 'tab-library', 'tab-stats', 'tab-home', 'settings-gear'])
     // into the practice workout through the Start button, which the tour takes for itself
-    expect(STEPS.find(s => s.id === 'start')).toMatchObject({ anchor: 'start', intercept: true, route: '/library' })
+    expect(STEPS.find(s => s.id === 'start')).toMatchObject({ anchor: 'start', intercept: true, route: '/home' })
   })
   it('the tutorials each open with a card that says what they do and end with one', () => {
     expect(TUTORIALS).toEqual(['plan', 'custom', 'edit', 'backup'])
@@ -64,16 +63,17 @@ describe('steps', () => {
     expect(sheet.map(s => [s.id, s.anchor])).toEqual([['e-edit', 'wd-edit'], ['e-note', 'wd-note'], ['e-options', 'wd-options']])
     expect(sheet.every(s => s.sheet)).toBe(true)
   })
-  it('leaves out what a profile has nothing to show for, and keeps it for one that has', () => {
-    const empty = tourSteps({}).map(s => s.id)
-    expect(empty).not.toContain('plan-body')
-    expect(empty).not.toContain('stats-records')
-    expect(empty).not.toContain('rest')
-    const full = tourSteps({ plannedDays: true, rest: true, swipe: true, balance: true, workouts: true }).map(s => s.id)
-    expect(full).toEqual(STEPS.map(s => s.id))
+  it('leaves the rest stop out for a profile with its rest timer off', () => {
+    expect(tourSteps({}).map(s => s.id)).not.toContain('rest')
+    expect(tourSteps({ rest: true })).toEqual(STEPS)
+  })
+  it('a stop that waits for the user can always be done by the main button', () => {
+    for (const [flow, steps] of Object.entries(FLOWS)) for (const s of steps) {
+      if (s.until) expect(typeof s.press, flow + ' ' + s.id).toBe('function')
+    }
   })
   it('only the workout stops run on the practice session, and they sit together', () => {
-    const steps = tourSteps({ rest: true, swipe: true })
+    const steps = tourSteps({ rest: true })
     const idx = steps.map((s, i) => (s.sandbox === 'practice' ? i : -1)).filter(i => i >= 0)
     expect(idx.length).toBeGreaterThan(3)
     expect(idx.at(-1) - idx[0] + 1).toBe(idx.length)
@@ -84,9 +84,9 @@ describe('steps', () => {
     expect(stepFrom(steps, 0, 1)).toBe(1)
     expect(stepFrom(steps, 0, -1)).toBe(-1)
     expect(stepFrom(steps, steps.length - 1, 1)).toBe(-1)
-    expect(indexOfStep(steps, 'lib-search')).toBe(steps.findIndex(s => s.id === 'lib-search'))
+    expect(indexOfStep(steps, 'finish')).toBe(steps.findIndex(s => s.id === 'finish'))
     // a stop this profile does not have (the record came from another one) starts from the top
-    expect(indexOfStep(steps, 'plan-body')).toBe(0)
+    expect(indexOfStep(steps, 'rest')).toBe(0)
   })
 })
 
@@ -106,11 +106,24 @@ describe('the record on this device', () => {
     expect(resumeAt(readTour())).toBe('stats')
     markResumeAsked()
     expect(resumeAt(readTour())).toBe(null)
-    noteStep('look')   // they said yes and went on: a new halfway point asks again
-    expect(resumeAt(readTour())).toBe('look')
+    noteStep('finish')   // they said yes and went on: a new halfway point asks again
+    expect(resumeAt(readTour())).toBe('finish')
     markTourDone()
     expect(resumeAt(readTour())).toBe(null)
     expect(shouldOffer(readTour(), fresh)).toBe(false)
+  })
+  it('a stop of the longer tour before 1.4.8 becomes the one that comes next now', () => {
+    const at = id => { localStorage.clear(); noteStep(id); return resumeAt(readTour()) }
+    for (const id of ['go-plan', 'plan-mode', 'plan-views', 'plan-body', 'plan-menu', 'go-library', 'lib-search', 'lib-filters']) expect(at(id), id).toBe('start')
+    for (const id of ['swipe', 'more']) expect(at(id), id).toBe('finish')
+    expect(at('go-stats')).toBe('stats')
+    // past Stats there is nothing left to see: no question, and the first-run one is not asked either
+    for (const id of ['stats-body', 'stats-records', 'go-home', 'go-settings', 'units', 'look', 'data']) {
+      expect(at(id), id).toBe(null)
+      expect(shouldOffer(readTour(), fresh), id).toBe(false)
+    }
+    for (const id of ['today', 'start', 'set', 'tick', 'rest', 'finish', 'stats', 'done']) expect(at(id), id).toBe(id)
+    expect(at('from-the-future')).toBe('today')
   })
   it('keeps no record in the synced state, only in this browser', () => {
     noteStep('today')
@@ -144,7 +157,7 @@ describe('open or not', () => {
   })
   it('back closes it, and a running tour closed by back counts as seen', () => {
     expect(tourBack()).toBe(false)
-    openTour({ kind: 'run', at: 'plan-mode' })
+    openTour({ kind: 'run', at: 'set' })
     expect(tourBack()).toBe(true)
     expect(tourState()).toBe(null)
     expect(readTour().done).toBeGreaterThan(0)
@@ -154,8 +167,8 @@ describe('open or not', () => {
 describe('ways to another screen', () => {
   const step = id => Object.values(FLOWS).flat().find(s => s.id === id)
   it('is reached on its path, or one its pattern matches', () => {
-    expect(reached(step('go-plan'), '/plan')).toBe(true)
-    expect(reached(step('go-plan'), '/plan/r/x')).toBe(false)
+    expect(reached(step('p-go'), '/plan')).toBe(true)
+    expect(reached(step('p-go'), '/plan/r/x')).toBe(false)
     expect(reached(step('p-new'), '/plan/r/abc')).toBe(true)
     expect(reached(step('p-new'), '/plan')).toBe(false)
     expect(reached(step('today'), '/home')).toBe(false)
