@@ -86,7 +86,9 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         // One said to be without it, maybe wrongly: the page makes its snapshot, to try (#2144).
         let garminTry = GarminLink.onMain { g.anyToTry() }
         guard WCSession.isSupported() else {
-            call.resolve(["supported": garmin, "paired": garmin, "installed": garmin, "reachable": GarminLink.onMain { g.anyReachable() }, "garmin": garmin, "garminTry": garminTry])
+            // An iPad: no Apple Watch pairs with it, so the Apple Watch page must not count the Garmin.
+            let apple: [String: Any] = ["activated": true, "paired": false, "installed": false, "reachable": false]
+            call.resolve(["apple": apple, "supported": garmin, "paired": garmin, "installed": garmin, "reachable": GarminLink.onMain { g.anyReachable() }, "garmin": garmin, "garminTry": garminTry])
             return
         }
         let s = WCSession.default
