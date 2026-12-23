@@ -121,7 +121,6 @@ describe('Stats redesign: Muscles', () => {
     expect(host.querySelector('[data-weekly-sets]')).toBeNull()
     expect(host.querySelector('[data-weekly-muscle-volume]')).toBeNull()
     expect(muscles().id).toBe('weekly-volume')
-    expect(muscles().dataset.tour).toBe('stats-body')
   })
 
   it('draws each main muscle against its range, five rows until Show more, the plan as a tick', () => {

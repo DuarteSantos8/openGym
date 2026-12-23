@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   STEPS, FLOWS, TUTORIALS, TUTORIAL_COPY, tourSteps, stepFrom, indexOfStep, readTour, noteStep, markTourDone, markOffered, markResumeAsked,
@@ -9,6 +11,24 @@ import {
 const fresh = { workouts: [], routines: [], active: null }
 beforeEach(() => { localStorage.clear(); closeTour() })
 afterEach(() => { localStorage.clear(); closeTour() })
+
+describe('markers in the screens', () => {
+  // Every data-tour in the app is one a flow points at or reads: a stop that goes takes its marker along.
+  it('are all used by a flow', () => {
+    const src = join(process.cwd(), 'src')
+    const used = new Set(Object.values(FLOWS).flat().map(s => s.anchor).filter(Boolean))
+    const flows = readFileSync(join(src, 'lib/tour.js'), 'utf8')
+    for (const m of flows.matchAll(/data-tour="([^"]+)"|\.has\('([^']+)'\)/g)) used.add((m[1] || m[2]).replace(/\$\{.*/, ''))
+    const idle = []
+    for (const f of readdirSync(src, { recursive: true })) {
+      if (!/\.(jsx|tsx)$/.test(f) || /\.test\./.test(f) || f.endsWith('Tour.jsx')) continue
+      for (const m of readFileSync(join(src, f), 'utf8').matchAll(/(?:data-)?\btour=(?:"([^"]+)"|\{([^}]*'[^}]*)\})/g)) {
+        for (const name of m[1] ? [m[1]] : [...m[2].replace(/=== '[^']*'/g, '').matchAll(/'([^']+)'/g)].map(x => x[1])) if (!used.has(name)) idle.push(f + ': ' + name)
+      }
+    }
+    expect(idle).toEqual([])
+  })
+})
 
 describe('steps', () => {
   it('is short: today, Start, a set, the tick, the rest, Finish, Stats and a closing card', () => {

@@ -29,8 +29,8 @@ import { openTour, closeTour, tourState, tourBack, readTour, noteStep, resumeAt,
 import Tour, { _setAnchorWait, _setTapGuard } from './Tour.jsx'
 
 const clone = o => JSON.parse(JSON.stringify(o))
-const ANCHORS = ['today', 'start', 'plan-mode', 'plan-views', 'plan-menu', 'lib-search', 'lib-filters', 'set', 'tick', 'swipe', 'workout-more', 'finish', 'stats-tiles',
-  'settings-look', 'settings-units', 'settings-data', 'tab-home', 'tab-plan', 'tab-stats', 'tab-library', 'settings-gear']
+const ANCHORS = ['today', 'start', 'plan-views', 'set', 'tick', 'finish', 'stats-tiles',
+  'settings-data', 'tab-home', 'tab-plan', 'tab-stats', 'tab-library', 'settings-gear']
 const TABS = { 'tab-home': '/home', 'tab-plan': '/plan', 'tab-stats': '/stats', 'tab-library': '/library', 'settings-gear': '/settings' }
 let root, host, where, tapped, made, goTo
 function Screens({ skip = [], hidden = [] }) {
