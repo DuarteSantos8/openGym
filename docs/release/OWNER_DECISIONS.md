@@ -1,7 +1,7 @@
 # What is left before launch
 
-Read again on 2026-12-23, at `main` `238780604`. This is the short list: the current state of each gate and
-who can move it. The gate numbers are the ones older records use. **IronVane is not ready to launch.** Nothing
+Read again on 2026-12-23, at `main` `fc1734232`, whose [full test run](https://github.com/sorensadrgit-art/openGym/actions/runs/51255984521)
+passed. This is the short list: the current state of each gate and who can move it. The gate numbers are the ones older records use. **IronVane is not ready to launch.** Nothing
 here is a go to merge, deploy, migrate or spend money.
 
 ## Decided by the owner
@@ -23,6 +23,28 @@ here is a go to merge, deploy, migrate or spend money.
 | **O2. Real phones** | [Check 4](RELEASE-CHECKS.md#check-4-real-phones) | One iPhone and one Android phone, after staging runs the candidate | Owner |
 | **O3. Legal** | Pages are built, and hidden until a build sets their date | A lawyer answers every open mark in [the legal pages](../legal/HOSTED-LEGAL-PAGES.md) | Lawyer, through the owner |
 | **O4. Go** | [Release order and way back](../deployment/restore-tests/README.md#order-for-the-release) | One named commit, approved in writing after everything above has passed | Owner |
+
+## Your steps, in order
+
+Steps 1 to 4 do not wait for each other. Start with the lawyer, because that takes longest and can change the app.
+
+| # | Step | Waits for | Done when |
+|---|---|---|---|
+| 1 | Send [the approved text](https://claude.ai/artifact/ENT6ZihpHSFaWFtuCDZGQf) and the three questions in [the legal pages](../legal/HOSTED-LEGAL-PAGES.md#before-they-go-live) to a lawyer. The text is private, so share it or export it first | nothing | Every mark and question has an answer |
+| 2 | Run the [workouts restore test](../deployment/restore-tests/README.md#b-training) on your computer. Free | nothing | Both commands print `PASS` |
+| 3 | Decide on the [accounts restore test](../deployment/restore-tests/README.md#a-accounts). It needs a paid copy for a few hours, [a few cents by the list price](../deployment/restore-tests/README.md#a-accounts) | nothing | Yes: the copy exists and an agent has the backup's date. Then the comparison passes and you delete the copy |
+| 4 | Set up [staging access](RELEASE-CHECKS.md#set-up-staging-access-once) | nothing | An agent can read staging |
+| 5 | Approve the staging deploy, and any database update staging lacks | 4 | Checks 1 and 3 pass there |
+| 6 | Do the [phone steps](RELEASE-CHECKS.md#check-4-real-phones) on one iPhone and one Android phone | 5 | Every row passes on both |
+| 7 | Give the go in writing, with the full commit | 1 to 6 | An agent starts the [release order](../deployment/restore-tests/README.md#order-for-the-release) |
+
+**The commit in step 7 cannot be `main` as it is today.** The lawyer's answers go into the app's text, and that makes a
+new commit. Steps 5 and 6 are still worth doing before that, because they find faults early. Afterwards, compare the tested
+commit with the final one, using the command at the top of [the release checks](RELEASE-CHECKS.md):
+
+- Only the legal text changed: deploy the final commit to staging, run the public check and read the pages.
+- Sign-up changed, for example with a consent step: repeat check 3 and phone rows 1, 2 and 13 as well.
+- Anything in `supabase/` changed: repeat the accounts restore test too.
 
 Keep changes to `supabase/` out of pull requests until the release all the same. On 2026-12-23 one such pull request made
 Supabase create a temporary preview database, which may be billed.
