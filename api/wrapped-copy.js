@@ -45,6 +45,10 @@ export const WRAPPED_COPY = {
     "title": "Ton année {0} sur openGym est prête 🎉",
     "body": "Séances, records et un test de personnalité très honnête. Touche pour voir ton année."
   },
+  "gl": {
+    "title": "O teu {0} en openGym está listo 🎉",
+    "body": "Entrenos, marcas e un test de personalidade moi sincero. Toca para ver o teu ano."
+  },
   "he": {
     "title": "ה-{0} שלך ב-openGym מוכן 🎉",
     "body": "אימונים, שיאים ומבחן אישיות אחד כנה מאוד. הקשה כדי לראות את השנה שלך."

@@ -320,6 +320,35 @@ export const NUDGE_COPY = {
       ]
     }
   },
+  "gl": {
+    "friendly": {
+      "title": "Todo ben?",
+      "lines": [
+        "{0} segue esperando. Que pasa?",
+        "Hoxe non houbo {0}? Mañá, até unha sesión curta conta.",
+        "Día difícil? {0} pode esperar. Mañá empezas de novo.",
+        "Ouve, hoxe non houbo {0}. Todo ben?"
+      ]
+    },
+    "guilt": {
+      "title": "Bótote de menos",
+      "lines": [
+        "{0} esperouche na porta toda a tarde. A ti.",
+        "A barra preguntou por ti hoxe. Non supe que lle dicir.",
+        "Foi algo que dixe? {0} bótate de menos.",
+        "Gardeiche un sitio no banco. Segue baleiro."
+      ]
+    },
+    "drill": {
+      "title": "Atención, recruta!",
+      "lines": [
+        "As túas ganancias están a facer as maletas. {0} mañá, sen escusas!",
+        "{0} non se fai só, recruta. Móveche!",
+        "As escusas non levantan pesas. Mañá te presentas a {0}!",
+        "Os teus músculos presentaron unha denuncia por desaparición. Preséntate a {0}!"
+      ]
+    }
+  },
   "he": {
     "friendly": {
       "title": "הכול בסדר?",

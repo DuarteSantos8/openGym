@@ -331,6 +331,36 @@ export const TRAINER_COPY = {
       "body": "Continuer à vous entraîner ensemble en privé ? Tu as 30 jours pour décider."
     }
   },
+  "gl": {
+    "connected": {
+      "title": "{0} é agora o teu adestrador",
+      "body": "Ven o que compartiches, nada máis. Cámbiao cando queiras en Adestrador e ximnasio."
+    },
+    "scopes": {
+      "title": "O teu uso compartido ha cambiado",
+      "body": "O que ve {0} acaba de cambiar. Non fuches ti? Revisa Adestrador e ximnasio."
+    },
+    "joined": {
+      "title": "Dámosche a benvida a {0}",
+      "body": "O teu responsable do ximnasio só ve o que marcaches."
+    },
+    "change": {
+      "title": "{0} actualizou o teu adestramento",
+      "body": "Bótalle unha ollada. Se non é para ti, desfacer está a un toque en Adestrador e ximnasio."
+    },
+    "suggest": {
+      "title": "{0} ten unha idea para ti",
+      "body": "Acéptaa ou rexéitaa en Adestrador e ximnasio."
+    },
+    "comment": {
+      "title": "{0} deixouche unha nota",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0} deixou {1}",
+      "body": "Seguir adestrando xuntos en privado? Tes 30 días para decidir."
+    }
+  },
   "he": {
     "connected": {
       "title": "{0} הוא עכשיו המאמן שלך",
