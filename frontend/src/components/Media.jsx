@@ -96,6 +96,7 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
         if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) setPlaying(false) })
       } else syncClip(el)
     } else {
+      delete el.dataset.userPlayed
       el.dataset.paused = '1'
       el.pause?.()
     }
@@ -120,7 +121,8 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
     // where it refuses autoplay, and the effect above runs after the gesture is over (Discord,
     // "tap to play does nothing on iPhone").
     const el = videoRef.current
-    if (!playing && hasClip && el) { delete el.dataset.paused; autoplayMuted(el) }
+    if (!playing && hasClip && el) { el.dataset.userPlayed = '1'; delete el.dataset.paused; autoplayMuted(el) }
+    else if (playing && el) delete el.dataset.userPlayed
     setPlaying(p => !p)
   }
   return (
@@ -130,7 +132,7 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
         : hasClip
           // No poster: Android's WebView went back to it at every loop and stalled there (the
           // still below stands in while the clip loads, so nothing is lost without it).
-          ? <video ref={videoRef} className="catvid" src={clipSrc} autoPlay={playing} muted loop playsInline disablePictureInPicture
+          ? <video ref={videoRef} className="catvid" src={clipSrc} muted loop playsInline disablePictureInPicture
               aria-label={exerciseNameFor(ex)} onError={onError} />
           : showGif && clip
             // the phone app is still reading the clip into memory: the still holds its place
@@ -234,7 +236,7 @@ const watchedClips = new Map()   // video element -> { visible, onRefused }
 function onClipScroll() {
   clipScrolling = true
   for (const el of watchedClips.keys()) {
-    if (el.dataset?.paused) continue
+    if (el.dataset?.paused || el.dataset?.userPlayed) continue
     if (el.paused !== true) el.pause?.()
   }
   if (clipIdleTimer) clearTimeout(clipIdleTimer)
@@ -247,7 +249,7 @@ function onClipScroll() {
 function syncClip(el) {
   const state = watchedClips.get(el)
   if (!state) return null
-  if (!state.visible || clipScrolling || el.dataset?.paused) {
+  if (!state.visible || (clipScrolling && !el.dataset?.userPlayed) || el.dataset?.paused) {
     if (el.paused !== true) el.pause?.()
     return null
   }
