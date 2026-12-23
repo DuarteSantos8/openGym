@@ -6209,4 +6209,7 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  "Repeat last workout": "前回のトレーニングを繰り返す",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "どの種目も前回の重量と回数で始まります。プログレッションのルールでは変わりません。",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "このルーティンは前回のトレーニングを繰り返すため、上のプログレッションは適用されません。",
 }

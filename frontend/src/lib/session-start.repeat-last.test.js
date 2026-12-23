@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildPlannedEntry, buildSessionEntries, opensFromLast, repeatsLast } from './session-start.js'
 import { finishCompare } from './finish-compare.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 const BENCH = '0025'   // barbell bench press, loaded, 2.5 kg step
 const work = e => e.sets.filter(s => !isWarmupRow(s))

@@ -6306,4 +6306,7 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Es queda en aquest dispositiu i demà s'esborra sol.",
   "Add to another routine": "Afegeix a una altra rutina",
+  "Repeat last workout": "Repeteix l'últim entrenament",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Cada exercici s'obre amb el pes i les repeticions de l'última vegada. Cap regla de progressió els canvia.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Aquesta rutina repeteix l'últim entrenament, així que la progressió de dalt no s'hi aplica.",
 }

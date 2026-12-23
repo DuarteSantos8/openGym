@@ -6184,4 +6184,7 @@ export default {
   "Locker number": "Lokeron numero",
   "Stays on this device and clears itself tomorrow.": "Pysyy tällä laitteella ja katoaa huomenna itsestään.",
   "Add to another routine": "Lisää toiseen ohjelmaan",
+  "Repeat last workout": "Toista edellinen treeni",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Jokainen liike alkaa viime kerran painolla ja toistoilla. Mikään progressiosääntö ei muuta niitä.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Tämä ohjelma toistaa edellisen treenisi, joten yllä oleva progressio ei koske sitä.",
 }
