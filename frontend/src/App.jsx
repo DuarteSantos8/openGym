@@ -157,7 +157,12 @@ function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
   const navType = useNavigationType()
-  const { S, user, ready } = useStore()
+  // The three it reads, not the whole store: every save also moves the sync state (sending, sent, the
+  // time) and each of those steps drew the page on screen again (@cubetes, #2151). Still all of S,
+  // not single fields: sheets and settings under it count on being drawn when the profile changes.
+  const S = useStore(s => s.S)
+  const user = useStore(s => s.user)
+  const ready = useStore(s => s.ready)
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
