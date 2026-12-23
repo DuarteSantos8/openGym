@@ -31,6 +31,7 @@ const api = spawn(process.execPath, ['server.js'], {
   },
 })
 const stop = () => { api.kill(); idp.close().finally(() => process.exit(0)) }
+process.on('message', ({ next }) => { idp.next = { ...next, email_verified: true } })
 process.on('disconnect', stop)
 process.on('SIGTERM', stop)
 process.on('SIGINT', stop)
