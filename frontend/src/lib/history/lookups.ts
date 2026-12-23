@@ -211,11 +211,15 @@ export function freestyleConfig(S: State, cfg: ExerciseCfg & { id: string }): Ex
     sets: Math.max(1, sets)
   }
 }
+let bestKept: { workouts: State['workouts'] | undefined; customEx: State['customEx'] | undefined; best: Map<string, number> } | null = null
 /**
  * The best weight of every exercise ever logged, in one pass over the workouts: what bestWeightFor
  * says for each, for the lists that show it on every row. Without a weight an id is not in it.
  */
 export function bestWeights(S: Partial<State> | null | undefined): Map<string, number> {
+  // Kept for the next list that asks (the Exercises tab, By muscle, coming back to either): it
+  // reads nothing but the log and, for which way is better on an assistance machine, your own exercises.
+  if (bestKept && bestKept.workouts === S?.workouts && bestKept.customEx === S?.customEx) return bestKept.best
   const best = new Map<string, number>()
   for (const w of S?.workouts || []) {
     for (const e of w?.entries || []) {
@@ -225,6 +229,7 @@ export function bestWeights(S: Partial<State> | null | undefined): Map<string, n
       best.set(e.id, was === undefined ? load : betterWeight(e.id, was, load))
     }
   }
+  bestKept = { workouts: S?.workouts, customEx: S?.customEx, best }
   return best
 }
 export function bestWeightFor(S: State, exId: string, as?: string | null): number {
