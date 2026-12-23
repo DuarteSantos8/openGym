@@ -96,7 +96,8 @@ export function beep(enabled, freq, dur, when) {
 // A run of beeps queued at once ([freq, dur, when] each, `when` in seconds from now), all through
 // one gain node, so the whole run can be called off: the tempo guide (components/Tempo.jsx)
 // queues a set's every phase inside the Start tap, where it plays on the audio clock even with
-// the screen locked, and Stop takes it back. Answers the function that calls it off.
+// the screen locked, and Stop takes it back. The 3-2-1 of a rest or a hold is queued the same way
+// (store/useUI.js queueCount). Answers the function that calls it off.
 export function queueTones(enabled, notes) {
   if (!enabled || !Array.isArray(notes) || !notes.length) return () => {}
   try {
@@ -104,7 +105,12 @@ export function queueTones(enabled, notes) {
     const bus = ctx.createGain()
     bus.connect(ctx.destination)
     for (const [freq, dur, when] of notes) tone(freq || 880, dur || 0.18, Math.max(0, when || 0), {}, bus)
-    return () => { try { bus.disconnect() } catch (e) { /* already gone */ } }
+    const until = idleAt
+    return () => {
+      try { bus.disconnect() } catch (e) { /* already gone */ }
+      // Kept awake for tones that no longer come: asleep in a second, unless a later sound needs it.
+      if (idleTm && idleAt === until) { idleAt = 0; sleepAfter(0) }
+    }
   } catch (e) { return () => {} }
 }
 

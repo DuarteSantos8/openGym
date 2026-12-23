@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { uid } from '../lib/format.ts'
-import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
+import { beep, chime, vibrate, alertBuzz, queueTones } from '../lib/sound.js'
 import { restSoundOf } from '../lib/rest-sounds.js'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
 import { api } from '../lib/api.js'
@@ -156,6 +156,7 @@ let timerTick = null
 let workInt = null
 let workTick = null
 let workDone = null
+let queuedFor = null   // the end whose 3-2-1 is queued (queueCount, below); any other is beeped by its tick
 const MAX_WORK_OVERTIME_SEC = 15 * 60
 // A tick that finds its end this far behind it did not see it happen (see seenLive below).
 const LATE_END_MS = 2500
@@ -197,7 +198,7 @@ const runWork = (set, get) => {
       if (done) done(wk.total - left, { chimed: seenLive && !wk.alerted, endedAt: Math.min(Date.now(), wk.endsAt - Math.min(0, left) * 1000) })
       return
     }
-    if (left <= 3) { beep(snd, 660, 0.1); if (seenLive) cues.count(left) }
+    if (left <= 3) { if (queuedFor !== wk.endsAt) beep(snd, 660, 0.1); if (seenLive) cues.count(left) }
     set({ work: { ...wk, left } })
   }
   // Each tick aims at the next whole second before the end, from where the clock is now: a late
@@ -290,7 +291,7 @@ const runRest = (set, get) => {
       set({ timer: { ...tm, left: 0, ready: true } })
       return
     }
-    if (left <= 3) beep(snd, 660, 0.1)
+    if (left <= 3 && queuedFor !== tm.endsAt) beep(snd, 660, 0.1)
     if (seenLive) cues.restLeft(left, tm.total)
     set({ timer: { ...tm, left } })
   }
@@ -905,6 +906,28 @@ export function restoreWork(now = Date.now()) {
 }
 useUI.subscribe((s, prev) => { if (s.work !== prev.work && (!s.work || !useStore.getState().tourSandbox) && (!s.work || !prev.work || s.work.owner !== prev.work.owner || s.work.endsAt !== prev.work.endsAt || s.work.alerted !== prev.work.alerted || s.work.paused !== prev.work.paused || s.work.auto !== prev.work.auto)) saveWork(s.work) })
 restoreWork()
+
+// The 3-2-1 of a rest or a hold, queued on the audio clock when it starts: a page in the background
+// ticks late or not at all, and the queue keeps the audio awake, which is what an iPhone's volume
+// buttons need to turn the timer up. Web only: the phone apps ring natively. A timer that a reload
+// brought back is restored above, before this listens, and beeps by its ticks: no tap has let that
+// page play sound yet.
+const countsTo = ({ timer: tm, work: wk }) => tm ? (tm.paused || tm.ready ? null : tm.endsAt) : wk && !wk.paused && !wk.alerted ? wk.endsAt : null
+let silenceCount = () => {}
+const queueCount = () => {
+  silenceCount()
+  silenceCount = () => {}
+  queuedFor = countsTo(useUI.getState())
+  if (!queuedFor) return
+  const left = (queuedFor - Date.now()) / 1000
+  silenceCount = queueTones(useStore.getState().S.sound, [3, 2, 1].filter(n => n < left).map(n => [660, 0.1, left - n]))
+}
+if (!MOBILE) {
+  useUI.subscribe((s, prev) => { if (countsTo(s) !== countsTo(prev)) queueCount() })
+  useStore.subscribe?.((s, prev) => { if (s.S.sound !== prev.S.sound) queueCount() })
+  // A locked iPhone stops the audio clock, so what was queued would now come late.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && queuedFor) queueCount() })
+}
 
 // Buttons on the rest notification (pause, ±15s, skip) change the countdown in the
 // service first, then mirror that into the in-app timer. skip ends it. Seconds round up, as the

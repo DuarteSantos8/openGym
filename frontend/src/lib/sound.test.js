@@ -149,6 +149,32 @@ describe('the context sleeps between beeps', () => {
   })
 })
 
+describe('a queued run of beeps (queueTones)', () => {
+  it('keeps the context awake until its last beep', () => {
+    sound.queueTones(true, [[660, 0.1, 58], [660, 0.1, 59]])
+    vi.advanceTimersByTime(59_000)
+    expect(ctx().state).toBe('running')
+    vi.advanceTimersByTime(1200)
+    expect(ctx().state).toBe('suspended')
+  })
+
+  it('called off, lets the context sleep a second later', () => {
+    const callOff = sound.queueTones(true, [[660, 0.1, 59]])
+    vi.advanceTimersByTime(10_000)
+    callOff()
+    vi.advanceTimersByTime(1000)
+    expect(ctx().state).toBe('suspended')
+  })
+
+  it('called off under a later sound, leaves that sound its time', () => {
+    const callOff = sound.queueTones(true, [[660, 0.1, 1]])
+    sound.beep(true, 880, 3)
+    callOff()
+    vi.advanceTimersByTime(3500)
+    expect(ctx().state).toBe('running')
+  })
+})
+
 describe('unlock from a tap', () => {
   it('gets the context created and running, without a tone', () => {
     sound.unlock(true)
