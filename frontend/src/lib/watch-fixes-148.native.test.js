@@ -81,12 +81,12 @@ describe('the Garmin link', () => {
     expect(java).toMatch(/if \(!GarminUse\.sendsTo\(connected\(id\), has, took\.contains\(id\), wid, tried\.get\(id\)\)\) continue;/)
     expect(java).toMatch(/trustsNotInstalled\(connected\([^\n]*spoke\.contains/)
     expect(swift).toMatch(/where GarminLink\.sendsTo\(connected: connected\(d\), installed: installed\[d\.uuid\]/)
-    expect(swift).toMatch(/return installed != false \|\| took \|\| \(wid != nil && wid != tried\)/)
+    expect(swift).toMatch(/return installed != false \|\| took \|\| \(wid \?\? ""\) != tried/)
     for (const p of ['../../android/app/src/gms/java/ch/duartesantos/opengym/WatchBridgePlugin.java', '../../ios/App/App/WatchBridgePlugin.swift']) expect(code(p)).toMatch(/"garminTry"/)
   })
   it('iPhone: a snapshot lost on the way goes once more, while it is the latest (#2167)', () => {
     expect(swift).toMatch(/first && \[1, 2, 5, 8, 9\]\.contains\(result\)/)
-    expect(swift).toMatch(/sendsAgain\(code, first: first\)[\s\S]*?self\.snapshotNo == no[\s\S]*?self\.sendTo\(d, snap, first: false\)/)
+    expect(swift).toMatch(/sendsAgain\(code, first: first\)[\s\S]*?lane\.stillLatest\(n, self\.lastSnapshot\)[\s\S]*?self\.pump\(d, first: false\)/)
   })
 })
 

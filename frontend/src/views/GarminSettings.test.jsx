@@ -8,6 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 vi.mock('../lib/mobile.js', async original => ({ ...await original(), MOBILE: true, nativePlatform: async () => 'android' }))
 
+vi.mock('../lib/gym-reminder.js', async original => ({ ...await original(), openAppSettings: vi.fn(async () => true) }))
+
+import { openAppSettings } from '../lib/gym-reminder.js'
 import GarminSettingsPage from './GarminSettings.jsx'
 import { readWatchPrefs } from '../lib/watch-settings.js'
 import { GARMIN_STORE } from '../lib/garmin-view.js'
@@ -51,6 +54,19 @@ describe('Settings → Garmin', () => {
     await act(async () => { rowTitled('Get openGym for Garmin').click() })
     expect(api).toHaveBeenCalledWith('garminStore')
     expect(open).not.toHaveBeenCalled()
+  })
+
+  it('the same screen helps someone who has the app on the watch already', async () => {
+    await mount(fake({ supported: true, state: 'ready', installed: false, store: true, devices: [{ id: '7', name: 'fenix 8', connected: true, installed: false }] }))
+    expect(host.textContent).toContain('Already there? Just open it.')
+  })
+
+  it('Bluetooth refused on the iPhone: names it and leads to openGym’s settings', async () => {
+    await mount(fake({ supported: true, state: 'ready', picker: true, bluetooth: 'denied', devices: [{ id: '7', name: 'fenix 8', connected: false }] }))
+    expect(host.textContent).toContain('openGym isn’t allowed to use Bluetooth')
+    expect(host.textContent).not.toContain('Your Garmin isn’t in reach right now.')
+    await act(async () => { rowTitled('Open Settings').click() })
+    expect(openAppSettings).toHaveBeenCalled()
   })
 
   it('and when Garmin Connect cannot open it, the store page on the web does (never a dead button)', async () => {
