@@ -2650,8 +2650,10 @@ function ActiveWorkout() {
         } else if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
         else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
         else {
-          // No rest here, so a finished one still counting on would time the lifting (#2063).
-          if (useUI.getState().timer?.ready) stopRest()
+          // No rest here, so a finished one still counting on would time the lifting (#2063), and so
+          // would this set's own pause between its sides, both of them ticked by now.
+          const tm = useUI.getState().timer
+          if (tm?.ready || (tm?.kind === 'switch' && tm.forIdx === idx && tm.forSet === i)) stopRest()
           if (step.nextIdx != null) cues.movedOn(idx)
         }
       }
