@@ -520,7 +520,9 @@ export function buildSnapshot(S: WatchProfile | null | undefined, { timer = null
   const A = S && S.active
   const unit = S && S.unit === 'lb' ? 'lb' : 'kg'
   const restSec = num(S && S.restSec) || 0
-  if (!A || !Array.isArray(A.entries)) return { v: SNAPSHOT_VERSION, unit, restSec, active: null, ready }
+  // A saved workout open in the editor, or one being logged into the past, is no workout going on: a
+  // watch took it for one, and counted heart rate and an Apple Health workout for it.
+  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || A.backfill) return { v: SNAPSHOT_VERSION, unit, restSec, active: null, ready }
   let H: HistoryState | null = null
   try { H = sessionHistory(S) } catch { H = null }
   const healthType = plannedType(A.entries)
@@ -635,7 +637,7 @@ const inPackage = (p: unknown, kind: RegExp): p is string => typeof p === 'strin
 export const wearClip = (path: unknown, builtin: number = BUILTIN_PX): boolean => builtin === 180 && inPackage(path, /\.webp$/i)
 export function clipsFor (S: WatchProfile | null | undefined, packs: Record<string, { state?: string } | undefined> = animPacks().packs || {}): WatchClip[] {
   const A = S && S.active
-  if (!A || !Array.isArray(A.entries)) return []
+  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || A.backfill) return []   // the watch shows no workout then (buildSnapshot)
   const figure = figureOf(S)
   const pid = packId(WATCH_PACK_PX, figure)
   const pack = packs[pid] && packs[pid].state === 'ready' ? pid : null

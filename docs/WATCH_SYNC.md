@@ -247,7 +247,10 @@ order, before the ticks, until acked). #1162's four cases, settled:
   the watch ends it, and its events still in the outbox are delivered and merged afterwards.
 - The watch app relaunched: the application context the system kept is skipped when its stamp is
   older than the newest snapshot this watch had applied (`SnapshotOrder.acceptStored`, the stamp is
-  on disk), or a workout finished meanwhile would run again from it.
+  on disk), or a workout finished meanwhile would run again from it. One still on its way then is
+  held against the same stamp when it arrives.
+- A saved workout open in the phone's editor, or one being logged into the past, is not a running
+  workout: the snapshot has no `active` while it is open.
 
 ## Where each side keeps what
 

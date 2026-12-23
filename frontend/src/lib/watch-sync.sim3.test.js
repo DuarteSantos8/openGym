@@ -5,7 +5,8 @@
 // workout done without the phone. The real page against lib/watch-sim.js.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeWorld } from './watch-sim.js'
-import { _resetWatchSync } from './watch-sync.ts'
+import { _resetWatchSync, buildSnapshot, clipsFor } from './watch-sync.ts'
+import { editCompletedSession } from './session-edit.js'
 
 const T0 = 1_800_000_000_000
 const sets = (n, w, r) => Array.from({ length: n }, () => ({ w, r, done: false }))
@@ -149,5 +150,46 @@ describe('the end of a workout', () => {
     await W.settle()
     expect(saved(wid)).toHaveLength(1)
     expect(saved(wid)[0].entries.flatMap(e => e.sets).filter(s => s.done)).toHaveLength(90)
+  })
+
+  it('a workout finished at the wrist, opened again in the editor from History: no workout runs on the watch', async () => {
+    const wid = W.watch.start('r1')
+    W.watch.tick(0, 0)
+    await W.run(1000)
+    W.watch.finish()
+    await W.run(3000)
+    expect(saved(wid)).toHaveLength(1)
+    W.phone.useStore.getState().update(S => { editCompletedSession(S, wid) })
+    expect(W.phone.S.active.id).toBe(wid)
+    await W.run(1000)
+    expect(W.watch.workout).toBeNull()
+    expect(JSON.parse(W.link.received.snapshot).active).toBeNull()
+  })
+
+  it('nor while a workout is logged into the past: no workout and no animations for the watch', () => {
+    const S = { unit: 'kg', workouts: [], active: { id: 'p', start: T0 - 864e5, cur: 0, entries: [{ id: '0025', target: null, sets: sets(1, 60, 8) }] } }
+    expect(buildSnapshot(S).active.id).toBe('p')
+    S.active.backfill = { durationMin: 60 }
+    expect(buildSnapshot(S).active).toBeNull()
+    expect(clipsFor(S)).toEqual([])
+  })
+
+  it('a context that was still on its way when the watch app was closed does not bring a finished workout back', async () => {
+    W.contextDelay = () => 120_000
+    const wid = W.phone.start('r1')
+    await W.run(1000)
+    expect(W.watch.workout.id).toBe(wid)
+    // The end gets there as a message; its own context is refused, so the one before stays queued.
+    W.refuseContext = () => true
+    W.phone.finish()
+    await W.run(1000)
+    expect(W.watch.workout).toBeNull()
+    // The phone app is gone too: no newer snapshot comes to put it right.
+    await W.phone.kill()
+    W.watch.kill()
+    W.watch.launch()
+    await W.run(130_000)
+    expect(W.link.context).toBeNull()
+    expect(W.watch.workout).toBeNull()
   })
 })
