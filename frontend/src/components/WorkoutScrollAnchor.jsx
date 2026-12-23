@@ -30,9 +30,11 @@ export default class WorkoutScrollAnchor extends Component {
         return rect.bottom > top && rect.top < window.innerHeight
       })
       if (!anchor) return null
-      // A card already half-scrolled under the pinned header comes back out under it, so the
-      // expanded animation is not born behind the header.
-      return { anchor, top: Math.max(top, anchor.getBoundingClientRect().top) }
+      // Expanding the animation lifts the tapped card under the pinned header, so its media is
+      // on screen even when the card sat halfway down (or partly under the header). Minimize
+      // keeps the card where it is, only clearing the header if it was hiding under it.
+      const expanding = this.props.gifSize === 'full'
+      return { anchor, top: expanding ? top : Math.max(top, anchor.getBoundingClientRect().top) }
     }
     const collapsing = new Set(this.props.collapsed.split(',').filter(k => !prev.collapsed.split(',').includes(k)))
     const visible = [...root.querySelectorAll('.wl-unit')].filter(el => {

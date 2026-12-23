@@ -132,19 +132,32 @@ it('leaves no blank strip when a tile at the page end folds while scrolled to th
   expect(tileTop('2') + 100).toBeLessThanOrEqual(window.innerHeight)
 })
 
-it('keeps the exercise that expanded its animation in place through the global size switch', async () => {
+it('brings the exercise that expanded its animation up under the header', async () => {
   // List mode with Small animations: tapping a still grows every exercise's media, not only
-  // this one. The tapped exercise must stay at its pixel instead of drifting down (or off).
+  // this one. The tapped exercise must come into view with its animation, not drift off screen.
   scrollY = 1400
   await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1500, 900]], 2400, 'mini')
   const btn = document.createElement('button')
   btn.className = 'wthumb'
   container.querySelector('[data-unit-key="2"]').appendChild(btn)
   await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
-  const top = tileTop('2')
+  expect(tileTop('2')).toBe(100)
   await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
-  expect(tileTop('2')).toBe(top)
-  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1400 + 590, left: 0, behavior: 'instant' })
+  expect(tileTop('2')).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1400 + 610, left: 0, behavior: 'instant' })
+})
+
+it('moves to a lower exercise whose image was tapped while another card is above it', async () => {
+  scrollY = 400
+  await render('', [['0', 100, 700], ['1', 800, 650]], 2400, 'mini')
+  const btn = document.createElement('button')
+  btn.className = 'wthumb'
+  container.querySelector('[data-unit-key="1"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  expect(tileTop('1')).toBe(400)
+  await render('', [['0', 100, 1020], ['1', 1120, 970]], 3000, 'full')
+  expect(tileTop('1')).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 400 + 640, left: 0, behavior: 'instant' })
 })
 
 it('brings a half-scrolled exercise out from under the pinned header when its animation expands', async () => {
