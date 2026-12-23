@@ -17,6 +17,7 @@ import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
+import { loadCachedCatalog } from './coach/models-catalog.js';
 import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
 import { verifyError, isMisconfigured, originHint } from './verify-error.js';
@@ -3699,6 +3700,9 @@ coachJobs.setProposalHook((uid, pending) => {
 integrations.start();
 startCadence({ users: () => db.users.filter(u => !u.disabled), userNow, skip: uid => !stateSummary(uid)?.consent });
 startWarmup();
+// Read the models.dev catalog saved by the last provider switch, so the first job can size its
+// conversation from it. No network at boot: a refresh happens when the admin switches provider.
+loadCachedCatalog();
 
 // node's requestTimeout is one number for every route, and it is half an hour (below) for the
 // sake of one: a video uploaded over a slow uplink. Every other request keeps node's old five

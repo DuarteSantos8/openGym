@@ -273,6 +273,10 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
     model, timeoutMs: timeoutFor(d.provider),
+    // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
+    // history for its messages; the other kinds ignore both.
+    state: S,
+    history: kind === 'ask' || kind === 'adapt' ? (S.coach?.chat || []) : null,
     invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()

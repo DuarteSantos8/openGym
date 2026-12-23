@@ -396,7 +396,9 @@ export function mergeChallenges(a, b) {
 // ones rather than replaced, for a writer that does not stamp. It keeps `coach` as one value it read
 // earlier, so its push dropped every line another device had added since (#779). An Undo's log
 // entry names the snapshot it used, which then stays out.
-export const COACH_CAPS = { chat: 40, log: 50, snapshots: 3 };
+// chat: the Coach's conversation is append-only memory now (core/conversation.js compresses it
+// for the prompt when over budget), so the synced log keeps a long stretch rather than 40 lines.
+export const COACH_CAPS = { chat: 200, log: 50, snapshots: 3 };
 const COACH_NAMESPACE_MAX = 256 * 1024;
 export const snapshotKey = x => (isMap(x) ? (x.id != null ? String(x.id) : `${Number(x.at) || 0}|${x.proposalId ?? ''}`) : null);
 const coachKey = { chat: x => (isMap(x) && x.id != null ? String(x.id) : null), log: x => (isMap(x) && x.id != null ? String(x.id) : null), snapshots: snapshotKey };

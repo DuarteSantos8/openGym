@@ -256,7 +256,7 @@ const isMap = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.i
 // that still holds it: that would offer the same Undo twice.
 // The bounds of lib/coach.js (SNAPSHOT_MAX, LOG_MAX, CHAT_MAX, NAMESPACE_MAX), copied rather than
 // imported: coach.js pulls in the plan code, the merge must not. sync-merge.test.js checks them.
-export const COACH_CAPS = { chat: 40, log: 50, snapshots: 3 }
+export const COACH_CAPS = { chat: 200, log: 50, snapshots: 3 }
 const COACH_NAMESPACE_MAX = 256 * 1024
 export const snapshotKey = (x: unknown): string | null => (isMap(x) ? (x.id != null ? String(x.id) : `${Number(x.at) || 0}|${x.proposalId ?? ''}`) : null)
 const coachKey = { chat: (x: unknown) => (isMap(x) && x.id != null ? String(x.id) : null), log: (x: unknown) => (isMap(x) && x.id != null ? String(x.id) : null), snapshots: snapshotKey }

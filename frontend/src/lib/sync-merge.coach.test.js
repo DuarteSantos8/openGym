@@ -77,7 +77,8 @@ describe('two devices talking to the Coach', () => {
   it('keeps the newest ones within the caps', () => {
     const S0 = base()
     const many = (prev, wall, tag) => change(prev, wall, s => {
-      for (let i = 0; i < 35; i++) {
+      const n = CHAT_MAX + 5
+      for (let i = 0; i < n; i++) {
         appendChat(s, { id: `${tag}${i}`, role: 'user', kind: 'text', text: 'x', at: wall + i * 2 })
         appendLog(s, { id: `L${tag}${i}`, kind: 'review', at: wall + i * 2 })
       }
@@ -88,7 +89,7 @@ describe('two devices talking to the Coach', () => {
       expect(out.coach.chat).toHaveLength(CHAT_MAX)
       expect(out.coach.log).toHaveLength(LOG_MAX)
       expect(out.coach.snapshots).toHaveLength(SNAPSHOT_MAX)
-      expect(chatIds(out).at(-1)).toBe('b34')                 // the newest stays
+      expect(chatIds(out).at(-1)).toBe(`b${CHAT_MAX + 4}`)      // the newest stays
       expect(chatIds(out)).not.toContain('c0')                 // the oldest goes first
     }
   })

@@ -195,3 +195,11 @@ export const ADAPT_SCHEMA = {
 };
 
 export const SCHEMAS = { review: REVIEW_SCHEMA, create: CREATE_SCHEMA, refine: CREATE_SCHEMA, debrief: DEBRIEF_SCHEMA, ask: ASK_SCHEMA, adapt: ADAPT_SCHEMA };
+
+// The one shape the ask/adapt agent loop asks for besides the task's own: the summary of an
+// earlier stretch of the conversation when it outgrows its budget (core/agent.js).
+export const SUMMARY_SCHEMA = {
+  type: 'object',
+  properties: { summary: STR },
+  required: ['summary']
+};

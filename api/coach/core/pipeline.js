@@ -10,13 +10,13 @@
  * config it needs, and whatever the adapter's `invoke` wants passed through (`jobDir`, `env`,
  * a `fetch`), and gets back a plain object.
  */
-import { CONTRACT } from './payload.js';
 import { buildPrompt, buildPromptParts } from './prompt.js';
 import { SCHEMAS } from './schemas.js';
-import { extractJSON, contractOK } from './parse.js';
 import { classifyFailure, redact } from './failure.js';
-import { validatePlan, validateReview, validateDebrief, validateAsk, validateAdapt } from './validate.js';
-import { isChangeList, changesOntoPlan } from './refine-changes.js';
+import { judgeAnswer } from './judge.js';
+import { runAgent } from './agent.js';
+
+export { judgeAnswer };
 
 /**
  * One attempt: prompt → provider → parse → validate.
@@ -24,10 +24,12 @@ import { isChangeList, changesOntoPlan } from './refine-changes.js';
  * @returns {{ ok:true, nochange?:boolean, reading?:string, result?:object }
  *        | { ok:false, errorClass:string, detail?:string, repairable?:boolean, errors?:string[], raw?:string }}
  */
-export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {} }, repair) {
+export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {}, history = null }, repair) {
   // HTTP providers get the rules/payload split (prefix caching, schema-constrained decoding);
   // the runtime-backed CLIs still get one flat prompt — they have no message roles to split over.
-  const parts = buildPromptParts(kind, payload, repair);
+  // ask/adapt carry the conversation as text ahead of the payload when they take this one-shot
+  // path (a provider without tool calling, or web research); the same history the loop gets.
+  const parts = buildPromptParts(kind, payload, repair, { history });
   const split = adapter.spawns === false;
   const r = await adapter.invoke({
     cfg,
@@ -53,12 +55,6 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
     return { ok: false, errorClass: classifyFailure({ text }), detail: redact(text) };
   }
 
-  const parsed = extractJSON(r.text);
-  if (parsed.error) return { ok: false, repairable: !repair, errors: [parsed.error], raw: r.text, errorClass: 'unusable' };
-  if (!contractOK(parsed.value)) {
-    return { ok: false, repairable: !repair, errors: [`coach_contract must be ${CONTRACT}`], raw: r.text, errorClass: 'unusable' };
-  }
-
   // Everything above is transport: did the provider answer, is there a JSON object in what it
   // said, does it claim the contract this build speaks. None of it has judged whether the
   // contents are safe to act on. That judgement is validate.js's, and the validator — not the
@@ -67,48 +63,29 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   // Its errors join the parse failures above on the same one repair round: a model that named
   // an exercise that does not exist is told which one, and usually gets it right the second
   // time. A model that cannot be told is a failed job, not a retry loop.
-  // The user's own exercises are in the library slice the model was given (flagged `custom`),
-  // so they are a legitimate thing for it to name back — the validator has to agree.
-  const customIds = (payload.library || []).filter(e => e && e.custom).map(e => e.id);
-  // The names the slice already resolved for those ids, so a proposal that names one of them
-  // does not show the person `null` where their own exercise should be.
-  const customNames = new Map((payload.library || [])
-    .filter(e => e && e.custom && typeof e.n === 'string' && e.n)
-    .map(e => [e.id, e.n]));
-  const equipment = payload.coachProfile?.equipment || [];
-  const offered = new Set((payload.library || []).map(e => e && e.id));
-  const noDumbbells = payload.noDumbbells === true;
-  const machines = Array.isArray(payload.machines) ? payload.machines.filter(k => typeof k === 'string') : null;
-  // A revision answered as a review-style change list (#471) is laid onto the plan it revises
-  // when every change can be placed exactly, and then judged as the plan it now is.
-  const answer = kind === 'create' && isChangeList(parsed.value)
-    ? changesOntoPlan(payload.refine?.previous, parsed.value) || parsed.value
-    : parsed.value;
-  const checked = kind === 'review'
-    ? validateReview(parsed.value, payload.plan, { customIds, customNames, equipment, offered, noDumbbells, machines })
-    : kind === 'debrief'
-      ? validateDebrief(parsed.value)
-      : kind === 'ask'
-      ? validateAsk(parsed.value, payload, { customIds, customNames, equipment, offered, noDumbbells, machines })
-      : kind === 'adapt'
-      ? validateAdapt(parsed.value, payload.today, { customIds, customNames, equipment, offered, noDumbbells, machines })
-      : validatePlan(answer, {
-      customIds, customNames, equipment, offered, noDumbbells, machines,
-      workingWeights: payload.history?.workingWeights,
-      daysPerWeek: payload.coachProfile?.daysPerWeek
-    });
+  const judged = judgeAnswer(kind, payload, r.text, r.sources);
+  if (!judged.ok) return { ...judged, repairable: !repair, raw: r.text };
+  return judged;
+}
 
-  if (!checked.ok) return { ok: false, repairable: !repair, errors: checked.errors, raw: r.text, errorClass: 'unusable' };
-  if (checked.nochange) return { ok: true, nochange: true, reading: checked.reading };
-  const result = checked.proposal || { bundle: checked.bundle, summary: checked.bundle.summary };
-  // The pages a web-researched answer read, shown under it as links (coach-146).
-  const sources = kind === 'ask' && Array.isArray(r.sources) && r.sources.length ? { sources: r.sources.slice(0, 8) } : {};
-  // An answer that turned into a plan or a change-set is pending as that kind, with its own card.
-  return { ok: true, result: { ...result, ...sources }, ...(checked.kind && checked.kind !== kind ? { kind: checked.kind } : {}) };
+/**
+ * Whether this job runs the ask/adapt tool loop: a chat question or a mid-workout ask, on a
+ * provider that speaks native tool calling, with no web research (which stays one-shot).
+ * Everything else (create/review/debrief/refine) and every CLI/compatible provider takes the
+ * one-shot pipeline below exactly as before.
+ */
+export function usesAgentLoop({ kind, adapter, invokeOpts, state, history } = {}) {
+  if (kind !== 'ask' && kind !== 'adapt') return false;
+  if (!adapter || !adapter.supportsTools) return false;
+  if (invokeOpts && invokeOpts.web) return false;
+  return !!(state && (history || state.coach));
 }
 
 /** The whole loop: one attempt, then one repair round if the answer was fixable (FR-48). */
 export async function runPipeline(opts) {
+  // The ask/adapt tool loop (core/agent.js) when the provider can hold one; the one-shot
+  // pipeline below otherwise, unchanged.
+  if (usesAgentLoop(opts)) return runAgent(opts);
   let attempt = await attemptOnce(opts, null);
   if (!attempt.ok && attempt.repairable) {
     // One repair round, then done. Two failures is a provider problem, not a prompting

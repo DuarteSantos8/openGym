@@ -39,7 +39,10 @@ export const CONSENT_VERSION = 3
 // ~75 KB; the namespace guard is the backstop for the case nobody predicted.
 export const SNAPSHOT_MAX = 3
 export const LOG_MAX = 50
-export const CHAT_MAX = 40
+// Append-only conversation memory: the Coach reads the chat as messages (api/coach/core/
+// conversation.js) and compresses only the oldest stretch when over budget, so the synced
+// log keeps a long stretch. The 256 KB namespace guard below is still the hard stop.
+export const CHAT_MAX = 200
 export const TIMINGS_MAX = 5
 const NAMESPACE_MAX = 256 * 1024
 

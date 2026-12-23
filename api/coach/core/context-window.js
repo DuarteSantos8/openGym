@@ -1,0 +1,131 @@
+/* How much the model can hold, and how many tokens the conversation may spend.
+ *
+ * Until now the conversation budget was one fixed number of characters for every provider and
+ * model. That fits neither end: a 200k-window model was compressed (and paid for a summary
+ * call) far too early, and a small local model (8k-16k) could be handed more than its window
+ * once the payload, rules, tool definitions and output reservation were added.
+ *
+ * The window comes from the provider where it tells us: Gemini's model list carries
+ * `inputTokenLimit`, OpenRouter's `context_length`, Anthropic's `max_input_tokens` when its
+ * list includes it (adapters/http.js caches what a model listing returned, like it does for
+ * prices). Otherwise a small static table by model family, in the spirit of opencode's
+ * models.dev catalog (limit.context), and finally a conservative default.
+ *
+ * The models.dev catalog itself is loaded at runtime by api/coach/models-catalog.js (fetched
+ * once, cached on disk, refreshed after a TTL) and set here with setModelCatalog(); a model
+ * that appears there after an app update needs no code change to get its window.
+ *
+ * Tokens are estimated, never counted by a tokenizer: ASCII is taken at about a third of a
+ * character per token and everything else (CJK, accents, emoji) at 1.2 tokens per character,
+ * both on the generous side. Same idea as opencode's Token.estimate (chars / 4), with a
+ * multilingual margin because this app speaks 29 languages.
+ */
+import { modelLimits, MAX_OUTPUT_TOKENS } from './adapters/http.js';
+
+// Used when neither the provider nor the static table knows the model (a local endpoint whose
+// /v1/models carries no window). Most cloud models are 128k or more; this leaves room for the
+// conversation without assuming a large one.
+export const DEFAULT_CONTEXT_TOKENS = 32000;
+// The most the conversation may spend, however large the window is: context is billed by the
+// token, and a fitness chat has no use for a 200k-character transcript.
+export const MAX_CONVERSATION_TOKENS = 10000;
+// Kept free for the provider's own tokenisation differences and for the reply's scaffolding.
+export const SAFETY_RATIO = 0.05;
+
+/**
+ * A generous token estimate for a string. `chars / 4` is the usual English rule (opencode's
+ * Token.estimate); non-ASCII text tokenises far less densely, so those characters cost 1.2.
+ * Never throws: anything that is not a string counts as empty.
+ */
+export function estimateTokens(text) {
+  if (typeof text !== 'string' || !text) return 0;
+  // Tenths of a token, in integers, so a 100-character string is 30 tokens and not
+  // ceil(30.000000000000004) = 31.
+  let tenths = 0;
+  for (const ch of text) tenths += ch.codePointAt(0) > 0x7f ? 12 : 3;
+  return Math.ceil(tenths / 10);
+}
+
+// Model families whose window is not returned by any model list. First match wins. Values are
+// the documented input windows (or the conservative one of a family); a model not here falls
+// through to DEFAULT_CONTEXT_TOKENS.
+const STATIC = [
+  [/claude/i, 200_000],
+  [/gpt-4\.1/i, 1_000_000],
+  [/gpt-5/i, 400_000],
+  [/gpt-4o|gpt-4-turbo|gpt-4(?!\.1)/i, 128_000],
+  [/(?:^|\/)o[134](?:[-.]|$)/i, 200_000],
+  [/gemini/i, 1_000_000],
+  [/deepseek/i, 128_000],
+  [/qwen/i, 32_768],
+  [/llama-?(3\.[123]|4)/i, 128_000],
+  [/llama|mistral|mixtral|gemma|phi/i, 32_768],
+  [/minimax/i, 200_000]
+];
+
+/** The static window for a model id, or null when the family is unknown. */
+export function staticContextTokens(model) {
+  const id = String(model || '');
+  if (!id) return null;
+  for (const [re, n] of STATIC) if (re.test(id)) return n;
+  return null;
+}
+
+/* The models.dev catalog, as compacted by api/coach/models-catalog.js:
+ *   { [provider]: { [modelId]: { context, input?, output? } } }
+ * Kept in memory here (setModelCatalog) so a lookup at job time is synchronous. */
+let catalog = {};
+export function setModelCatalog(providers) {
+  catalog = providers && typeof providers === 'object' ? providers : {};
+}
+// Our provider ids against models.dev's: Gemini is "google" there, the CLI runtimes are their
+// API parents, and a compatible endpoint is usually a local server (Ollama / LM Studio).
+const PROVIDER_ALIASES = Object.freeze({
+  gemini: ['google', 'google-vertex'],
+  claude: ['anthropic'],
+  codex: ['openai'],
+  chatgpt: ['openai'],
+  compatible: ['ollama-cloud', 'lmstudio']
+});
+/** The catalog's entry for this provider/model, trying the vendor prefix and a `:tag` suffix. */
+export function catalogModelLimit(provider, model) {
+  const key = String(model || '').trim();
+  if (!key) return null;
+  const providers = [String(provider || ''), ...(PROVIDER_ALIASES[provider] || [])].filter(Boolean);
+  const ids = [key];
+  if (key.includes(':')) ids.push(key.replace(/:.*$/, ''));
+  if (key.includes('/')) ids.push(key.split('/').pop());
+  for (const p of providers) {
+    const models = catalog[p];
+    if (!models) continue;
+    for (const id of ids) if (models[id] && models[id].context > 0) return models[id];
+  }
+  return null;
+}
+
+/**
+ * The context window for the model this job runs on: what the last model listing reported,
+ * else the models.dev catalog, else the static table, else DEFAULT_CONTEXT_TOKENS.
+ */
+export function resolveContextTokens({ id, cfg, model } = {}) {
+  const told = id ? modelLimits(id, cfg, model) : null;
+  if (told && told.context > 0) return told.context;
+  const known = catalogModelLimit(id, model);
+  if (known && known.context > 0) return known.context;
+  return staticContextTokens(model) || DEFAULT_CONTEXT_TOKENS;
+}
+
+/**
+ * The token budget for the conversation given the window, the output reservation, and how many
+ * tokens the rules, tool definitions and payload already take. Zero (no history at all) when
+ * the window cannot hold those fixed parts. The result is capped at MAX_CONVERSATION_TOKENS.
+ */
+export function conversationBudgetTokens({ contextTokens, maxOutputTokens = 0, fixedTokens = 0 } = {}) {
+  const ctx = contextTokens > 0 ? contextTokens : DEFAULT_CONTEXT_TOKENS;
+  // An unset ceiling is the adapter's own default reservation, not zero: the reply still needs
+  // its room in the window.
+  const out = maxOutputTokens > 0 ? maxOutputTokens : MAX_OUTPUT_TOKENS;
+  const fixed = Number.isFinite(fixedTokens) && fixedTokens > 0 ? fixedTokens : 0;
+  const available = ctx - out - Math.ceil(ctx * SAFETY_RATIO) - fixed;
+  return Math.max(0, Math.min(MAX_CONVERSATION_TOKENS, available));
+}

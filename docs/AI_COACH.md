@@ -401,6 +401,51 @@ you say yes, and the plan-shaped ones go through the same validators as everythi
 Catalogue ids only, checked against your equipment. A question gets a library slice to pick from
 (only exercises that need nothing, when it asks for bodyweight).
 
+### The question's tool loop (ask and adapt)
+
+A `review`, a `create`, a `refine` and a `debrief` stay one prompt and one answer: they read a
+bounded payload and answer in one shape. A question in the chat (`ask`) and a mid-workout ask
+(`adapt`) can let the model look things up for itself, on the providers with native tool calling
+(Anthropic, OpenAI, Gemini, OpenRouter — not the CLI runtimes, MiniMax, a generic compatible
+endpoint, or a request with web research on):
+
+- the tools are **read-only** (`api/coach/core/tools.js`) and follow the names and meanings of
+  the mcp server's read tools: `list_workouts`, `get_workout`, `estimate_1rm`, `muscle_balance`,
+  `list_routines`, `get_routine`, `get_week_plan`, `get_programme`, `get_bodyweight`,
+  `get_measurements`, `search_exercises`, `list_favourites`;
+- the model decides which to call and how often, up to **five tool rounds** per answer; at the
+  cap (or when it gives its final answer) the answer is judged by the same `validateAsk` /
+  `validateAdapt` as before, with the same single repair round;
+- no write tool exists in the loop: a change still reaches the app only as a proposal you
+  confirm (`ask-actions.js` / the review change types), and the validator stays the security
+  boundary;
+- the whole loop shares the job's timeout, and the caps are unchanged (10 runs a day per
+  profile, one job at a time, ten minutes).
+
+### The conversation
+
+A question's chat (`ask` and the mid-workout `adapt`) is read as append-only messages: the
+lifter's own turns and the Coach's answers (`text`, `nochange`) travel ahead of the payload, in
+order, with no six-line cut. The budget is in estimated tokens and comes from the model's own
+context window where it is known — Gemini's `inputTokenLimit` and OpenRouter's `context_length`
+from the model list, Anthropic's `max_input_tokens` when its list carries it, then the
+models.dev catalog (fetched when the admin switches the Coach's provider in the admin card,
+into `./data/models-dev.json`; `COACH_MODELS_URL=off` switches it off), then a static table by
+model family, and a conservative 32k default — minus
+the configured output ceiling, the rules, the tool definitions and the payload; capped at 10k
+tokens for the conversation (`api/coach/core/context-window.js`, `api/coach/models-catalog.js`).
+An instance with no internet keeps the last catalog copy, or the built-in table. Only when the
+conversation outgrows that budget is the
+oldest stretch compressed: in the agent loop the model writes a short summary of it first
+(`api/coach/prompts/summary.md`, one extra call on the same provider inside the same job, in the
+lifter's language), and the newest turns stay verbatim (`api/coach/core/conversation.js`).
+If that call fails, a plain per-line digest stands in so the answer still runs. The synced chat
+log keeps the last 200 lines (it was 40);
+the 256 KB namespace guard still trims from the oldest if a profile ever outgrows it. Providers
+without tool calling (and web research) get the same conversation as text ahead of the payload
+in their single prompt, with the plain digest when it is over the default 6k-token budget.
+Reviews and plan jobs still carry the short `conversation` list in the payload, as before.
+
 ### Routines library
 
 The Coach can suggest routines from a library: the built-in starter plans, and community routines

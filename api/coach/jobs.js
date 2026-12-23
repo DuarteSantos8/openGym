@@ -410,6 +410,10 @@ async function execute(job) {
 
     const attempt = await runPipeline({
       adapter, cfg, kind: job.kind, payload, model: cfgStore.modelFor(cfg), timeoutMs: TIMEOUT_MS,
+      // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
+      // history for its messages (core/agent.js). The other kinds ignore both.
+      state: S,
+      history: job.kind === 'ask' || job.kind === 'adapt' ? (S.coach?.chat || []) : null,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.
       invokeOpts: { jobDir, env, fetch: fetchFor(TIMEOUT_MS), signal: ctl.signal, maxTokens: cfg.maxOutputTokens, ...(useWeb ? { web: true } : {}) }
