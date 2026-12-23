@@ -15,7 +15,7 @@ import { countsWarmups, workoutDay } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
 import { streakInfo } from '../lib/streak.ts'
 import { speedUnitOf } from '../lib/speed.js'
-import { isOn } from '../lib/modules.js'
+import { partOn } from '../lib/modules.js'
 import { workoutMediaOf } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fetchToStore } from '../lib/media-sync.js'
@@ -158,7 +158,7 @@ export default function ShareWorkout({ w, close }) {
   const day = workoutDay(w) || todayISO()
   const warmups = countsWarmups(st)
   // The streak is Motivation's: with that module off the picture has no streak to offer.
-  const streakOn = isOn(st, 'motivation')
+  const streakOn = partOn(st, 'motivation', 'streak')
   const model = useMemo(() => shareCardModel(w, {
     unit: st.unit, warmups, streak: streakOn ? streakInfo(st, day).current : 0, state: st, speedUnit: speedUnitOf(st),
     nameOf: e => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : (e.n || e.id)),

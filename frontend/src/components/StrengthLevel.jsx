@@ -15,7 +15,7 @@ import { EXIDX } from '../lib/exercises.ts'
 import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.js'
 import Icon from './Icon.jsx'
 import { Button, Segmented, Stepper } from './ui.jsx'
-import { isOn } from '../lib/modules.js'
+import { partOn } from '../lib/modules.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 
 const weightOf = (lv, w, unit) => { const v = fmtWeight(w, unit); return lv.perBell ? t('{0} each', v) : v }
@@ -38,8 +38,8 @@ function SexHint({ S }) {
 /** Exercise details: this lift's level, hidden when it has no standard, no estimate or no weigh-in. */
 export function StrengthLevelBlock({ exId }) {
   const S = useStore(s => s.S)
-  // Settings → Modules: Strength levels off hides the block; nothing is computed for it.
-  if (!liftOf(exId) || !isOn(S, 'strength')) return null
+  // Settings → Modules: Strength levels (or this part of it) off hides the block; nothing is computed for it.
+  if (!liftOf(exId) || !partOn(S, 'strength', 'details')) return null
   const lv = strengthLevel(S, exId)
   if (!lv) return null
   return <div className="slevel" data-strength-level>
