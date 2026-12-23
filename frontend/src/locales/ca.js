@@ -6306,4 +6306,9 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Es queda en aquest dispositiu i demà s'esborra sol.",
   "Add to another routine": "Afegeix a una altra rutina",
+  "Workouts to link to their routine: {0}": "Entrenaments per vincular a la seva rutina: {0}",
+  "Workouts linked to their routine: {0}": "Entrenaments vinculats a la seva rutina: {0}",
+  "Import body measurements": "Importa les mesures corporals",
+  "Body measurements imported: {0}": "Mesures corporals importades: {0}",
+  "Your Hevy account shows weights in {0}, this app in {1}: they come in as {1}.": "El teu compte de Hevy mostra els pesos en {0} i aquesta app en {1}: s'importen en {1}.",
 }

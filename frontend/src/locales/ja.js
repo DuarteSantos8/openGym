@@ -6209,4 +6209,9 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  "Workouts to link to their routine: {0}": "ルーティンに紐付けるトレーニング：{0}",
+  "Workouts linked to their routine: {0}": "ルーティンに紐付けたトレーニング：{0}",
+  "Import body measurements": "身体の測定値をインポート",
+  "Body measurements imported: {0}": "インポートした身体の測定値：{0}",
+  "Your Hevy account shows weights in {0}, this app in {1}: they come in as {1}.": "Hevyアカウントの重量は{0}、このアプリは{1}で表示しています。{1}で取り込みます。",
 }

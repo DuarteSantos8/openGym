@@ -8,7 +8,7 @@ import {
 } from './import-hevy.js'
 import { mergeImport, importId } from './import-csv.js'
 import { DEFAULT_MEASUREMENT_KEYS } from './measurements.js'
-import { MUSCLE_MODEL } from './muscles.js'
+import { MUSCLE_MODEL } from './muscles.ts'
 
 const kg = { unit: 'kg' }
 const reply = body => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body })

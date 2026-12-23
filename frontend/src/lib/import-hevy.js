@@ -13,9 +13,9 @@ import { bpFromName, daysBetween, importId, mergeImport, priorCustom, roundWeigh
 import { NOTE_MAX } from './history.ts'
 import { pickFor, nameKey, inRange } from './import-choices.js'
 import { cleanFolder, folderOf } from './routine-folders.js'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 import { splitSportWorkouts } from './activities.js'
-import { MUSCLE_MODEL, inMuscleOrder } from './muscles.js'
+import { MUSCLE_MODEL, inMuscleOrder } from './muscles.ts'
 import { MEASUREMENT_KEYS } from './measurements.js'
 
 export { HEVY_ID_MAP, HEVY_TITLE_MAP }

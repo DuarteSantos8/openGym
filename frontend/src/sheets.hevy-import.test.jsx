@@ -31,7 +31,10 @@ function render(sheet) {
 const button = (host, label) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === label)
 
 async function fetched() {
+  const before = useUI.getState().sheets.length
   importFromHevy()
+  // The sheet's code is loaded when it is asked for.
+  await vi.waitFor(() => expect(useUI.getState().sheets).toHaveLength(before + 1), { timeout: 5000 })
   const host = render(useUI.getState().sheets.at(-1))
   const input = host.querySelector('input')
   act(() => {
