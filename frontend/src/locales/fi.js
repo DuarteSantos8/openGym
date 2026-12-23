@@ -1442,7 +1442,7 @@ export default {
   "New equipment profile": "Uusi välineprofiili",
   "Name it after where you train (like \"Home\" or \"Gym\"), then tick what you’ve got there.": "Nimeä se treenipaikkasi mukaan (kuten ”Koti” tai ”Sali”) ja valitse, mitä välineitä siellä on.",
   "Profile name": "Profiilin nimi",
-  "Body-weight exercises are always available, unless they need a pull-up bar or a bench.": "Kehonpainoliikkeet ovat aina käytettävissä, elleivät ne vaadi leuanvetotankoa tai penkkiä.",
+  "Untick body weight to hide body-weight exercises here. One that needs a pull-up bar or a bench shows when that is ticked.": "Poista kehonpainon valinta, niin kehonpainoliikkeet piilotetaan tästä. Leuanvetotankoa tai penkkiä vaativa liike näkyy, kun kyseinen väline on valittu.",
   "{0} of {1} exercises need equipment outside \"{2}\"": "{0}/{1} liikkeestä vaatii välineitä profiilin ”{2}” ulkopuolelta",
   "Needs {0}, which isn’t in your active profile": "Vaatii välineen {0}, jota ei ole aktiivisessa profiilissasi",
   "Filter by equipment": "Suodata välineiden mukaan",

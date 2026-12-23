@@ -21,7 +21,7 @@ function mountTopSheet() {
 }
 const S = () => useStore.getState().S
 const chip = (host, text) => [...host.querySelectorAll('.chip')].find(c => c.textContent.trim() === text)
-const on = host => chip(host, 'body weight').classList.contains('on')
+const on = host => chip(host, 'Body weight').classList.contains('on')
 const save = host => act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click())
 const withProfile = p => useStore.setState(s => ({ S: { ...s.S, equipProfiles: [p] } }))
 
@@ -60,7 +60,7 @@ describe('equipment profile sheet: body weight', () => {
     act(() => equipmentProfileSheet(S().equipProfiles[0]))
     const host = mountTopSheet()
     expect(on(host)).toBe(false)
-    act(() => chip(host, 'body weight').click())
+    act(() => chip(host, 'Body weight').click())
     save(host)
     expect(S().equipProfiles[0].equipment).toContain('body weight')
   })
@@ -69,7 +69,7 @@ describe('equipment profile sheet: body weight', () => {
     withProfile({ id: 'g', name: 'Gym', equipment: ['dumbbell', 'body weight'], accV: ACC_V })
     act(() => equipmentProfileSheet(S().equipProfiles[0]))
     const host = mountTopSheet()
-    act(() => chip(host, 'body weight').click())
+    act(() => chip(host, 'Body weight').click())
     save(host)
     expect(S().equipProfiles[0].equipment).not.toContain('body weight')
     expect(S().equipProfiles[0].bwV).toBe(BW_V)

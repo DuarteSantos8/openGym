@@ -1021,7 +1021,7 @@ export default {
   'New equipment profile': 'Perfil d\'equipament nou',
   'Name it after where you train (like "Home" or "Gym"), then tick what you’ve got there.': 'Posa-li el nom del lloc on t\'entraines (com ara «Casa» o «Gimnàs») i marca el que hi tens.',
   'Profile name': 'Nom del perfil',
-  'Body-weight exercises are always available, unless they need a pull-up bar or a bench.': 'Els exercicis amb pes corporal sempre estan disponibles, llevat que necessitin una barra de dominades o un banc.',
+  "Untick body weight to hide body-weight exercises here. One that needs a pull-up bar or a bench shows when that is ticked.": "Desmarca el pes corporal per amagar aquí els exercicis amb pes corporal. Els que necessiten una barra de dominades o un banc es mostren quan aquest equipament està marcat.",
   '{0} of {1} exercises need equipment outside "{2}"': '{0} de {1} exercicis necessiten material fora de «{2}»',
   'Needs {0}, which isn’t in your active profile': 'Requereix {0}, que no és al perfil actiu',
   'Filter by equipment': 'Filtra per material',

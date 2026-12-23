@@ -1106,7 +1106,7 @@ export default {
   "New equipment profile": "פרופיל ציוד חדש",
   "Name it after where you train (like \"Home\" or \"Gym\"), then tick what you’ve got there.": "קוראים לו על שם המקום שבו מתאמנים (כמו ״בית״ או ״חדר כושר״) ומסמנים את הציוד שיש שם.",
   "Profile name": "שם הפרופיל",
-  "Body-weight exercises are always available, unless they need a pull-up bar or a bench.": "תרגילי משקל גוף זמינים תמיד, אלא אם הם דורשים מתח או ספסל.",
+  "Untick body weight to hide body-weight exercises here. One that needs a pull-up bar or a bench shows when that is ticked.": "ביטול הסימון של משקל גוף מסתיר כאן תרגילי משקל גוף. תרגיל שדורש מתח או ספסל מופיע כשהציוד הזה מסומן.",
   "{0} of {1} exercises need equipment outside \"{2}\"": "{0} מתוך {1} תרגילים דורשים ציוד שלא נמצא ב״{2}״",
   "Needs {0}, which isn’t in your active profile": "דורש {0}, שלא נמצא בפרופיל הפעיל",
   "Filter by equipment": "סינון לפי ציוד",

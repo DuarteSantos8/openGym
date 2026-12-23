@@ -1102,7 +1102,7 @@ export default {
   "New equipment profile": "新しい器具プロフィール",
   "Name it after where you train (like \"Home\" or \"Gym\"), then tick what you’ve got there.": "「自宅」「ジム」など、トレーニングする場所の名前を付け、そこにある器具を選んでください。",
   "Profile name": "プロフィール名",
-  "Body-weight exercises are always available, unless they need a pull-up bar or a bench.": "自重種目は常に選択できます。ただし、懸垂バーやベンチが必要な種目は除きます。",
+  "Untick body weight to hide body-weight exercises here. One that needs a pull-up bar or a bench shows when that is ticked.": "体重のチェックを外すと、ここで自重種目が非表示になります。懸垂バーやベンチが必要な種目は、その器具にチェックがあると表示されます。",
   "{0} of {1} exercises need equipment outside \"{2}\"": "{1}種目中{0}種目に「{2}」にない器具が必要です",
   "Needs {0}, which isn’t in your active profile": "現在のプロフィールにない{0}が必要です",
   "Filter by equipment": "器具で絞り込む",

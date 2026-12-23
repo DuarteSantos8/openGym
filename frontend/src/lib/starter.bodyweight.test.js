@@ -1,7 +1,7 @@
 // A starter plan fitted to a profile with body weight unticked (#1159) gets no exercise that
 // needs only your body; left out, the argument changes nothing.
 import { describe, expect, it } from 'vitest'
-import { EXIDX, registerCustom } from './exercises.js'
+import { EXIDX, registerCustom } from './exercises.ts'
 import { ALL_EQUIPMENT, accessoriesOf } from './equipment.js'
 import { buildStarterPlan, fitRoutines, starterPlanOptions } from './starter.js'
 
