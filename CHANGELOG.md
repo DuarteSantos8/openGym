@@ -6,6 +6,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 ## v1.4.8 (unreleased)
 
+**Security: if you run your own server, update it**
+- The server now runs on Node 26.15.1 or newer. Older Node 26 versions have a critical security hole (CVE-2026-143945) that a request can use without signing in. Building the image yourself? A cached older Node now stops the build and tells you to use `--pull` (thanks @Drawmonster for #2265).
+
 **Styles: a whole new look in one tap**
 - Settings, Look & Home, Style: Classic as before, plus four new ones. Midnight (true black for OLED, the most contrast), Paper (warm and light, like a notebook page), Hazard (a control room at night: violet panels, mono labels, a warning stripe on the tab bar) and Quest (the blue framed menu windows of an old console RPG).
 - Each style shows a little picture of itself with your accent on it. Your accent colour stays yours in every style, and seasonal themes still decorate on top.
