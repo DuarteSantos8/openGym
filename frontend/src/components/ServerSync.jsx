@@ -103,6 +103,9 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
     case 'error':
       // Cloudflare Access in front of the server said no (#1529): its token, not the server.
       if (err.code === 'cf-access') return { tone: 'bad', icon: 'lock', action: 'retry', line: t('Cloudflare Access refused the request'), banner: mobile ? t('Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.') : t('Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.') }
+      // Reading works, the upload does not: a firewall that will not take it (#1947), or a proxy's size limit.
+      if (err.push && err.status === 413) return { tone: 'bad', icon: 'warning', action: 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Sync failed: the server refused the upload as too large. Your changes have not reached the server.') }
+      if (err.code === 'push-blocked' || (err.push && err.foreign && err.status >= 400 && err.status < 500)) return { tone: 'bad', icon: 'warning', action: 'retry', line: t('Uploads don’t get through'), banner: t('Your server answers, but uploads don’t get through. A firewall or proxy in front of it may be blocking them. Your changes are kept here.') }
       return err.code === 'bad-response'
         ? { tone: 'bad', icon: 'warning', action: 'retry', line: t('Not an openGym answer (HTTP {0})', err.status), banner: t('Your server’s address answered with something other than openGym (HTTP {0}). Your changes are kept here.', err.status) }
         : { tone: 'bad', icon: 'warning', action: 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status) }
@@ -123,6 +126,14 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
         ? { tone: 'quiet', icon: 'lock', action: 'connect', line: t('On this phone only, not connected to a server'), banner: null }
         : { tone: 'quiet', icon: 'lock', action: canSignIn() ? 'signin' : null, line: t('Guest mode: your data lives only in this browser.'), banner: t('Guest mode: your data lives only in this browser.') }
   }
+}
+
+// Which request failed and how, under the status line: "PUT /api/data · HTTP 403". The address is
+// the row above; null when nothing failed or the app is not talking to a server at all.
+export function failureLine(sync) {
+  const e = sync?.lastError
+  if (!e?.req || !['offline', 'error', 'auth'].includes(sync.status) || e.code === 'not-paired') return null
+  return e.req + ' · ' + (e.status ? 'HTTP ' + e.status : t('No answer'))
 }
 
 // The word on the indicator's button: the view's own `label` when it has one (null for none),
@@ -287,13 +298,21 @@ export function ServerSyncSection({ children }) {
     setBusy(true)
     try { await syncNowWithToast() } finally { setBusy(false) }
   }
+  const copy = async () => {
+    const probe = await probeServer().catch(() => null)
+    const text = syncDetails({ sync: useStore.getState().sync, version: __APP_VERSION__, environment: environmentOf(navigator.userAgent, { app: MOBILE }), online: isOnline(), probe })
+    toast(await copyText(text) ? t('Copied') : t('Something went wrong. Try again.'))
+  }
+  const failure = failureLine(sync)
   return <Section title={t('Server & sync')}>
     {/* No address: a phone an earlier version unpaired. The status row below already says it is
         not connected; this row only says which server, and there is none to name. */}
     <Row icon="globe" iconTint="var(--blue)" title={sync.server ? hostOf(sync.server) : t('Server address unknown')}
       subtitle={t('Signed in as {0}', user.name)} />
-    <Row icon={view.icon} iconTint={TINT[view.tone]} title={view.line} subtitle={sub} className="sync-status" />
+    <Row icon={view.icon} iconTint={TINT[view.tone]} title={view.line} subtitle={failure ? <>{sub}<br /><bdi dir="ltr">{failure}</bdi></> : sub} className="sync-status" />
     <Row icon="reset" iconTint="var(--acc)" title={busy ? t('Syncing…') : t('Sync now')} onClick={now} />
+    {(view.tone === 'off' || view.tone === 'bad') && <Row icon="copy" iconTint="var(--grey)" title={t('Copy details')}
+      subtitle={t('For whoever runs the server, or a bug report. No address, no names.')} onClick={copy} />}
     {MOBILE && <Row icon="key" iconTint="var(--orange)" title={t('Cloudflare Access')} accessory="chevron"
       onClick={() => ui().openSheet(close => <CfAccessSheet close={close} server={sync.server || ''} />)} />}
     {sync.status === 'auth' && (MOBILE

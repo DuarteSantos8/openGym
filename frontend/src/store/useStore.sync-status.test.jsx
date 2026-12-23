@@ -72,7 +72,7 @@ describe('sync status', () => {
 
     api.mockRejectedValueOnce(httpError(502))
     await useStore.getState().pushState()
-    expect(useStore.getState().sync.lastError).toEqual({ status: 502, code: 'http' })   // a new code is news
+    expect(useStore.getState().sync.lastError).toMatchObject({ status: 502, code: 'http' })   // a new code is news
 
     api.mockRejectedValueOnce(httpError(401))
     await useStore.getState().pushState()
@@ -274,7 +274,7 @@ describe('signing out never loses a change silently', () => {
     expect(useStore.getState().user).toEqual(USER)
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
     expect(JSON.parse(localStorage.getItem('gym_state_v1')).workouts).toHaveLength(2)
-    expect(paths()).toEqual(['PUT /api/data'])   // the retry, and no /api/logout
+    expect(paths()).toEqual(['PUT /api/data', 'GET /api/config'])   // the retry, whether the server is there at all, and no /api/logout
   })
 
   it('goes ahead once the retry lands', async () => {
@@ -332,7 +332,7 @@ describe('signing out never loses a change silently', () => {
     api.mockReset()
     api.mockRejectedValue(netError())
     expect(await useStore.getState().signOutAll()).toEqual({ owed: true, count: 1 })
-    expect(paths()).toEqual(['PUT /api/data'])
+    expect(paths()).toEqual(['PUT /api/data', 'GET /api/config'])
     expect(useStore.getState().user).toEqual(USER)
   })
 

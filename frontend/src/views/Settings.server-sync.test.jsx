@@ -45,7 +45,9 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
 vi.mock('../lib/api.js', () => ({
   api: vi.fn(() => Promise.resolve({})), webauthnOK: () => true, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  probeServer: async () => 'opengym',
 }))
+vi.mock('../lib/clipboard.js', () => ({ copyText: (...a) => mocks.copied(...a) }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
 vi.mock('../lib/mobile.js', () => ({
@@ -146,6 +148,24 @@ describe('Server & sync', () => {
     expect(status.textContent).toContain('Not on your server yet: 1 change')
     // The browser's account rows follow in their own section.
     expect(rowByTitle(page, 'Sign out')).toBeTruthy()
+  })
+
+  // "Not syncing with my home server" (Discord), with nothing to go on: the row names the request.
+  it('a failure names the request that failed, and its details can be copied without the address', async () => {
+    mocks.sync = sync('error', { pending: true, lastError: { status: 0, code: 'push-blocked', push: true, req: 'PUT /api/data', at: Date.now() } })
+    const page = mount(<Settings page="account" />)
+    expect(rowByTitle(block(page), 'Uploads don’t get through').textContent).toContain('PUT /api/data · No answer')
+    await act(async () => { rowByTitle(block(page), 'Copy details').click() })
+    const text = mocks.copied.mock.calls.at(-1)[0]
+    expect(text).toContain('Failed: PUT /api/data')
+    expect(text).toContain('Health check just now: openGym answers')
+    expect(text).not.toMatch(/gym\.example|andi/)
+    expect(mocks.toast).toHaveBeenCalledWith('Copied')
+  })
+
+  it('nothing to copy while all is well', () => {
+    const page = mount(<Settings page="account" />)
+    expect(rowByTitle(block(page), 'Copy details')).toBeUndefined()
   })
 
   it('while everything is fine, a change still in its debounce is not counted as waiting', () => {

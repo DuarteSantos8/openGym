@@ -320,6 +320,12 @@ paths:
                       True when `PUT /api/data` takes a gzipped body (`Content-Encoding: gzip`).
                       Sent to a signed-in caller only. Since v1.4.6; absent on an older server,
                       where the app sends the body plain.
+                  raw_body:
+                    type: boolean
+                    description: >-
+                      True when `PUT /api/data` takes its JSON sent as
+                      `application/octet-stream`. Sent to a signed-in caller only. Since
+                      v1.4.8; absent on an older server, which answers 415 to it.
                   coach:
                     description: >-
                       Present for a signed-in caller and absent otherwise; `null` when this
@@ -2335,6 +2341,11 @@ paths:
         says so with `gzip_body`; since v1.4.6). The 5 MiB limit then applies to the
         unzipped body as well. A plain body works as it always did. Only this route
         unzips: anywhere else a gzipped body is `invalid json`.
+
+        The same JSON may also be sent as `application/octet-stream` (`raw_body` in
+        `GET /api/config`; since v1.4.8), for a web application firewall that counts every
+        value of a JSON body as an argument and refuses a long training log. The session
+        and the origin check are the same.
       parameters:
         - name: Content-Encoding
           in: header
@@ -2344,6 +2355,8 @@ paths:
       requestBody:
         required: true
         content:
+          application/octet-stream:
+            schema: { type: string, description: 'The same JSON document as text (see above).' }
           application/json:
             schema:
               type: object
