@@ -1,0 +1,502 @@
+<template>
+  <scroll class="page" scroll-y="true">
+    <div class="inner">
+      <div class="status-row" onclick="goPair">
+        <div class="{{statusDotClass}}"></div>
+        <text class="status-text">{{statusText}}</text>
+      </div>
+
+      <text class="brand">openGym</text>
+
+      <div class="err-card" if="{{errorText}}">
+        <text class="err-text">{{errorText}}</text>
+      </div>
+
+      <div class="card-unpaired" if="{{!isPaired}}">
+        <text class="card-title">尚未配对服务器</text>
+        <text class="card-sub">输入自建域名和 12 位配对码即可同步训练</text>
+        <div class="btn-lime" onclick="goPair">
+          <text class="btn-lime-text">前往配对</text>
+        </div>
+      </div>
+
+      <div class="block" if="{{isPaired}}">
+        <div class="streak-pill" if="{{streakWeeks > 0}}">
+          <text class="{{streakTextClass}}">连续训练 {{streakWeeks}} 周</text>
+        </div>
+
+        <div class="card-active" if="{{hasActive}}" onclick="goWorkout">
+          <text class="tag-lime">正在进行</text>
+          <text class="card-title-dark">{{activeName}}</text>
+          <text class="card-sub-dark">{{activeProgressText}}</text>
+          <text class="btn-continue-hint">点按继续训练 ></text>
+        </div>
+
+        <div class="card-today" if="{{hasToday && !hasActive}}" onclick="startToday">
+          <text class="tag-muted">今日计划</text>
+          <text class="card-title">{{todayName}}</text>
+          <text class="card-sub">{{todayMeta}}</text>
+          <div class="btn-lime-sm">
+            <text class="btn-lime-text">开始训练</text>
+          </div>
+        </div>
+
+        <div class="empty-card" if="{{!hasActive && !hasToday && others.length === 0}}">
+          <text class="card-title">暂无待开始计划</text>
+          <text class="card-sub">请在手机 openGym 中打开或新建计划，然后点击刷新</text>
+        </div>
+
+        <text class="section-label" if="{{others.length > 0}}">其他计划</text>
+        <div class="routine-item" for="{{others}}" onclick="startOther($idx)">
+          <text class="routine-name">{{$item.name}}</text>
+          <text class="routine-meta">{{$item.count}} 个动作</text>
+        </div>
+
+        <div class="action-row">
+          <div class="btn-ghost" onclick="refreshSync">
+            <text class="btn-ghost-text">{{syncing ? '同步中...' : '刷新同步'}}</text>
+          </div>
+          <div class="btn-ghost" onclick="goPair">
+            <text class="btn-ghost-text">设置</text>
+          </div>
+        </div>
+        <text class="outbox-hint" if="{{outboxCount > 0}}">待补传记录: {{outboxCount}} 条</text>
+        <text class="sync-ago">{{syncAgoText}}</text>
+      </div>
+    </div>
+  </scroll>
+</template>
+
+<script>
+import router from '@system.router'
+import { getRt } from '../../common/get-rt.js'
+
+var unsub = null
+var rawToday = null
+var rawOthers = []
+
+export default {
+  private: {
+    isPaired: false,
+    errorText: '',
+    statusText: '检查连接中...',
+    statusDotClass: 'dot-muted',
+    hasActive: false,
+    activeName: '',
+    activeProgressText: '',
+    hasToday: false,
+    todayName: '',
+    todayMeta: '',
+    others: [],
+    streakWeeks: 0,
+    streakTextClass: 'streak-text',
+    outboxCount: 0,
+    syncAgoText: '',
+    syncing: false
+  },
+
+  onInit () {
+    var self = this
+    try {
+      var rt = getRt(this)
+      if (!rt) {
+        this.errorText = '运行时未初始化，请重装应用'
+        return
+      }
+      rt.initRuntime().then(function () {
+        self.refreshUI()
+      }, function (e) {
+        self.errorText = '启动异常: ' + String(e && e.message ? e.message : e).slice(0, 80)
+      })
+      if (unsub) unsub()
+      unsub = rt.subscribe(function () {
+        self.refreshUI()
+      })
+    } catch (e) {
+      this.errorText = '初始化异常: ' + String(e && e.message ? e.message : e).slice(0, 80)
+    }
+  },
+
+  onShow () {
+    try {
+      var rt = getRt(this)
+      if (rt) rt.onPageShow()
+      this.refreshUI()
+    } catch (e) {
+      this.errorText = '显示异常: ' + String(e && e.message ? e.message : e).slice(0, 80)
+    }
+  },
+
+  onHide () {
+    var rt = getRt(this)
+    if (rt) rt.onPageHide()
+  },
+
+  onDestroy () {
+    if (unsub) {
+      unsub()
+      unsub = null
+    }
+    rawToday = null
+    rawOthers = []
+  },
+
+  refreshUI () {
+    var rt = getRt(this)
+    if (!rt) {
+      this.errorText = '无法访问运行时对象'
+      return
+    }
+    this.errorText = rt.getLastError() || ''
+    var store = rt.getStore()
+    if (!store) return
+    var st = store.state
+    var link = store.link
+    this.isPaired = store.isPaired
+    this.outboxCount = store.outbox.length
+    this.syncAgoText = rt.fmt.fmtSyncAgo(link.at, Date.now())
+
+    if (!this.isPaired) {
+      this.statusText = '未配对'
+      this.statusDotClass = 'dot-warn'
+    } else if (link.away) {
+      this.statusText = '离线 · 仅本地记录'
+      this.statusDotClass = 'dot-warn'
+    } else if (link.at > 0) {
+      this.statusText = '已连接服务器'
+      this.statusDotClass = 'dot-lime'
+    } else {
+      this.statusText = '正在连接...'
+      this.statusDotClass = 'dot-muted'
+    }
+
+    this.streakWeeks = st.streak ? st.streak.weeks : 0
+    this.streakTextClass = (st.streak && st.streak.thisWeekDone) ? 'streak-text-lime' : 'streak-text'
+
+    if (st.workout) {
+      this.hasActive = true
+      this.activeName = st.workout.name || '当前训练'
+      var p = rt.C.progress(st)
+      this.activeProgressText = '已完成 ' + p[0] + ' / ' + p[1] + ' 正式组'
+    } else {
+      this.hasActive = false
+    }
+
+    var today = st.ready && st.ready.today ? st.ready.today : null
+    rawToday = today
+    if (today) {
+      this.hasToday = true
+      this.todayName = today.name || '今日训练'
+      this.todayMeta = today.entries.length + ' 个动作'
+    } else {
+      this.hasToday = false
+    }
+
+    var list = st.ready && Array.isArray(st.ready.others) ? st.ready.others : []
+    rawOthers = list
+    this.others = list.map(function (r) {
+      return { name: r.name || '未命名计划', count: r.entries.length }
+    })
+  },
+
+  refreshSync () {
+    var self = this
+    var rt = getRt(this)
+    if (!rt || this.syncing) return
+    this.syncing = true
+    rt.syncNow().then(function () {
+      self.syncing = false
+      self.refreshUI()
+    })
+  },
+
+  startToday () {
+    var rt = getRt(this)
+    if (!rt || !rawToday) return
+    rt.startRoutine(rawToday)
+    router.push({ uri: '/pages/workout' })
+  },
+
+  startOther (idx) {
+    var rt = getRt(this)
+    var target = rawOthers[idx]
+    if (!rt || !target) return
+    rt.startRoutine(target)
+    router.push({ uri: '/pages/workout' })
+  },
+
+  goWorkout () {
+    router.push({ uri: '/pages/workout' })
+  },
+
+  goPair () {
+    router.push({ uri: '/pages/pair' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 466px;
+  height: 466px;
+  background-color: #000000;
+  flex-direction: column;
+}
+.inner {
+  width: 466px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+  padding-bottom: 64px;
+  padding-left: 44px;
+  padding-right: 44px;
+}
+.status-row {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.dot-lime {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  margin-right: 10px;
+  background-color: #a3e635;
+}
+.dot-warn {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  margin-right: 10px;
+  background-color: #f59e0b;
+}
+.dot-muted {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  margin-right: 10px;
+  background-color: #71717a;
+}
+.status-text {
+  font-size: 22px;
+  color: #a1a1a6;
+}
+.brand {
+  font-size: 36px;
+  font-weight: bold;
+  color: #ffffff;
+  margin-bottom: 18px;
+}
+.err-card {
+  width: 378px;
+  border-radius: 18px;
+  background-color: #2c1517;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 16px;
+  padding-right: 16px;
+  margin-bottom: 12px;
+}
+.err-text {
+  font-size: 20px;
+  color: #ff6b6b;
+  text-align: center;
+}
+.block {
+  width: 378px;
+  flex-direction: column;
+  align-items: center;
+}
+.streak-pill {
+  background-color: #18181b;
+  border-radius: 20px;
+  padding-left: 18px;
+  padding-right: 18px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+.streak-text {
+  font-size: 22px;
+  color: #a1a1a6;
+}
+.streak-text-lime {
+  font-size: 22px;
+  color: #a3e635;
+}
+.card-unpaired {
+  width: 378px;
+  border-radius: 28px;
+  padding-top: 22px;
+  padding-bottom: 22px;
+  padding-left: 24px;
+  padding-right: 24px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 16px;
+  background-color: #141416;
+  border-width: 2px;
+  border-color: #27272a;
+}
+.card-today {
+  width: 378px;
+  border-radius: 28px;
+  padding-top: 22px;
+  padding-bottom: 22px;
+  padding-left: 24px;
+  padding-right: 24px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 16px;
+  background-color: #141416;
+  border-width: 2px;
+  border-color: #2e2e32;
+}
+.card-active {
+  width: 378px;
+  border-radius: 28px;
+  padding-top: 22px;
+  padding-bottom: 22px;
+  padding-left: 24px;
+  padding-right: 24px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 16px;
+  background-color: #a3e635;
+}
+.empty-card {
+  width: 378px;
+  border-radius: 24px;
+  background-color: #141416;
+  padding-top: 20px;
+  padding-bottom: 20px;
+  padding-left: 20px;
+  padding-right: 20px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.tag-lime {
+  font-size: 20px;
+  color: #1a2e05;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+.tag-muted {
+  font-size: 20px;
+  color: #a3e635;
+  margin-bottom: 6px;
+}
+.card-title {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.card-title-dark {
+  font-size: 32px;
+  font-weight: bold;
+  color: #000000;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.card-sub {
+  font-size: 22px;
+  color: #a1a1a6;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.card-sub-dark {
+  font-size: 24px;
+  color: #1a2e05;
+  text-align: center;
+  margin-bottom: 10px;
+}
+.btn-continue-hint {
+  font-size: 22px;
+  font-weight: bold;
+  color: #000000;
+}
+.btn-lime {
+  width: 300px;
+  height: 70px;
+  border-radius: 35px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+}
+.btn-lime-sm {
+  width: 240px;
+  height: 62px;
+  border-radius: 31px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+}
+.btn-lime-text {
+  font-size: 26px;
+  font-weight: bold;
+  color: #000000;
+}
+.section-label {
+  width: 378px;
+  font-size: 22px;
+  color: #a1a1a6;
+  margin-top: 8px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.routine-item {
+  width: 378px;
+  border-radius: 22px;
+  background-color: #141416;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  padding-left: 22px;
+  padding-right: 22px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.routine-name {
+  font-size: 26px;
+  color: #ffffff;
+  width: 220px;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.routine-meta {
+  font-size: 22px;
+  color: #a1a1a6;
+}
+.action-row {
+  width: 378px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
+.btn-ghost {
+  width: 180px;
+  height: 64px;
+  border-radius: 32px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.btn-ghost-text {
+  font-size: 24px;
+  color: #ffffff;
+}
+.outbox-hint {
+  font-size: 20px;
+  color: #f59e0b;
+  margin-bottom: 4px;
+}
+.sync-ago {
+  font-size: 20px;
+  color: #71717a;
+}
+</style>

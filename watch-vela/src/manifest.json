@@ -1,0 +1,45 @@
+{
+  "package": "com.opengym.vela",
+  "name": "openGym",
+  "versionName": "1.0.2",
+  "versionCode": 2,
+  "minPlatformVersion": 1000,
+  "deviceTypeList": [
+    "watch"
+  ],
+  "icon": "/common/logo.png",
+  "features": [
+    { "name": "system.fetch" },
+    { "name": "system.storage" },
+    { "name": "system.vibrator" },
+    { "name": "system.brightness" },
+    { "name": "system.router" }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 466
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": {
+        "component": "index"
+      },
+      "pages/workout": {
+        "component": "index"
+      },
+      "pages/rest": {
+        "component": "index"
+      },
+      "pages/overview": {
+        "component": "index"
+      },
+      "pages/summary": {
+        "component": "index"
+      },
+      "pages/pair": {
+        "component": "index"
+      }
+    }
+  }
+}

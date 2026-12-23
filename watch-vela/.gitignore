@@ -1,0 +1,8 @@
+node_modules/
+build/
+dist/
+.vela-home/
+sign/
+*.log
+package-lock.json
+.DS_Store
