@@ -1169,17 +1169,18 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
 // written back over newer state.
 //
 // Rows have no id of their own, so whatever points at a row by its index has to move with it:
-// the running hold (its callback writes the seconds to a row) and the rest a set started
+// the running hold (useUI.work.owner, the row its seconds go to) and the rest a set started
 // (timer.forSet). Removing the set either one belongs to stops it first; Undo does not start it
 // again. Rows above or below just shift.
-let holdAt = null    // { owner, idx, i }: the row a running hold will write to (startTimed)
 let flashSeq = 0
 // UI state written from here and from effects; a test that stubs the UI store without setState
 // simply does not see it.
 const setUI = patch => useUI.setState?.(patch)
+// Where the running hold's set is now. The hold is already gone from the store when its end is
+// handed back (holdDone), so its last place is kept here.
+let heldRow = null
+useUI.subscribe?.(s => { if (s.work) heldRow = s.work.owner })
 const shiftRowRefs = (idx, from, by) => {
-  if (holdAt && holdAt.idx === idx && holdAt.i >= from) holdAt = { ...holdAt, i: holdAt.i + by }
-  // The hold's saved owner (useUI.work.owner, what a reload brings it back to) moves with it.
   const wk = useUI.getState().work
   if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
   const rest = useUI.getState().timer
@@ -1208,8 +1209,7 @@ export function deleteActiveSet(idx, i, { editing = false, onExerciseDone } = {}
   if (!editing && e.sets.length <= count) { ui.toast(t('Keep at least one set, champ')); return false }
   const inSpan = j => j != null && j >= start && j < start + count
   let stopped = false
-  const holdHere = ui.work && ((holdAt && holdAt.idx === idx && inSpan(holdAt.i)) || (ui.work.owner && ui.work.owner.idx === idx && inSpan(ui.work.owner.i)))
-  if (holdHere) { holdAt = null; ui.stopWork(); stopped = true }
+  if (ui.work?.owner && ui.work.owner.idx === idx && inSpan(ui.work.owner.i)) { ui.stopWork(); stopped = true }
   const rest = ui.timer
   if (rest && rest.forIdx === idx && inSpan(rest.forSet)) { ui.stopRest(); stopped = !rest.ready || stopped }
   shiftRowRefs(idx, start + count, -count)
@@ -1686,7 +1686,9 @@ function ActiveWorkout() {
     // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
     e.sets[i] = markWarmupEdited(e.sets[i], field)
   })
-  const modeAt = idx => modeOf({ ...(A.entries[idx].target || {}), id: A.entries[idx].id })
+  // Read live: a hold's end ticks its set through the render that started it, and an exercise added
+  // since has moved the rows.
+  const modeAt = idx => { const en = useStore.getState().S.active.entries[idx]; return modeOf({ ...(en.target || {}), id: en.id }) }
   const addSet = idx => mutEntry(idx, e => {
     const l = e.sets[e.sets.length - 1]
     const m = modeOf({ ...(e.target || {}), id: e.id })
@@ -2279,23 +2281,18 @@ function ActiveWorkout() {
     // the row is held to the end, ticked, or given a duration you typed yourself, and it never
     // reaches S.workouts (lib/finish-workout.js).
     const plan = (!e.sets[i].done && e.sets[i].planSec) || e.sets[i].sec || 45
-    const owner = { idx, i }
+    const owner = { idx, i, id: e.id }
     // A hold of an exercise whose holds run themselves gets the chain's controls on its bar, also
     // when it was started by hand: after it the chain carries on by itself.
     const auto = autoHoldsFor(useStore.getState().S, e.target)
-    useUI.getState().startWork(plan, exerciseNameText(exOr(e.id)), holdDone(owner, plan, onFocusProgress), { idx, i, id: e.id }, { startedAt, auto })
-    // After startWork: a hold it displaced has already written its seconds to its own row.
-    holdAt = { owner, idx, i }
+    useUI.getState().startWork(plan, exerciseNameText(exOr(e.id)), holdDone(owner, plan, onFocusProgress), owner, { startedAt, auto })
   }
   // What a hold hands back to its row: on its end, its Done, or a rest displacing it. Also bound
   // again to a hold restored after a reload (useUI.bindWork, below).
   const holdDone = (owner, plan, onFocusProgress) => (elapsed, { abandoned = false, chimed = false, endedAt = null } = {}) => {
-    const { idx } = owner
-    // The row may have moved while the hold ran (a set copied or removed above it): write to
-    // where it is now. holdAt is that place (deleteActiveSet, copyActiveSet).
-    const mine = holdAt?.owner === owner
-    const i = mine ? holdAt.i : owner.i
-    if (mine) holdAt = null
+    // The row may have moved while the hold ran (a set copied or removed above it, an exercise added
+    // above its own): write to where it is now.
+    const { idx, i } = heldRow || owner
     // A hold a rest displaced (useUI.abandonWork: a set ticked on another row, or another
     // exercise) keeps its seconds and nothing else. It is not a finish: the row stays unticked
     // and starts no rest, because the rest that displaced the hold is already counting down —
@@ -2370,13 +2367,7 @@ function ActiveWorkout() {
   const holdDoneRef = useRef(holdDone)
   holdDoneRef.current = holdDone
   useEffect(() => {
-    useUI.getState().bindWork?.(wk => {
-      // From here on it is tracked like a hold started on this screen (holdAt), so a set copied or
-      // removed above it moves it along.
-      const owner = { idx: wk.owner.idx, i: wk.owner.i }
-      holdAt = { owner, idx: owner.idx, i: owner.i }
-      return (...a) => holdDoneRef.current(owner, wk.total)(...a)
-    })
+    useUI.getState().bindWork?.(wk => (...a) => holdDoneRef.current(wk.owner, wk.total)(...a))
   }, [])
 
   // `quiet`: the hold that ticks this set has just ended with the chime and its buzz pattern
