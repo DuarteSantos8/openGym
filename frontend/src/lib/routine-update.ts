@@ -145,9 +145,10 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
   const sets = Math.min(MAX_SETS, Math.max(1, basePlan + (now - opened)))
   if (sets !== planSets) out.push({ key: `sets:${at}`, kind: 'sets', at, id: slot.id, from: planSets, to: sets })
 
-  // The routine fixes the numbers: no prescription moved them, and the rows opened at the plan.
+  // The routine fixes the numbers: no prescription moved them, and the rows opened at the plan. One
+  // that repeats its last workout (session-start.js repeatsLast) opened at last time's instead.
   const prog = obj(e.plan)
-  const fixed = prog?.kind === 'off' && (!ctx.fromLast || routine.excludeFromProgression === true)
+  const fixed = prog?.kind === 'off' && (!(ctx.fromLast || routine.startFromLast === true) || routine.excludeFromProgression === true)
 
   const from = repsPlanOf(plan as Record<string, unknown>, mode)
   let to: RepsPlan | null = null
