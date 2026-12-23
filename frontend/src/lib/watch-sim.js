@@ -287,10 +287,11 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
       const payload = { snapshot: json, at: phone.snapshotAt }
       phone.sent = (phone.sent || 0) + 1
       for (const w of watches) {
-        w.link.context = { payload, readyAt: Date.now() + W.contextDelay() }
+        // updateApplicationContext can throw: the context before stays, the message goes all the same.
+        if (!W.refuseContext?.()) w.link.context = { payload, readyAt: Date.now() + W.contextDelay() }
         if (w.reachable && w.running && W.snapshotMessage()) w.receive(payload, { live: true })
       }
-      return { sent: true }
+      return { sent: !W.refuseContext?.() }
     },
     sendClips: async () => ({}), dropClips: async () => ({}), openOnWatch: async () => ({ ok: true }),
     drain: async () => ({ events: clone(phone.queueFile) }),
@@ -481,7 +482,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
 
       launch () {
         watch.state = clone(watch.disk.state)
-        Object.assign(watch, { running: true, snapshotAt: null, phoneRestEnd: null, echoOf: null, restEndsAt: watch.disk.restEndsAt ?? null, restPausedLeft: null, generation: (watch.generation || 0) + 1 })
+        Object.assign(watch, { running: true, snapshotAt: watch.disk.snapshotAt ?? null, phoneRestEnd: null, echoOf: null, restEndsAt: watch.disk.restEndsAt ?? null, restPausedLeft: null, generation: (watch.generation || 0) + 1 })
         // activationDidComplete: the newest context, what waits in the outbox, the watch's status.
         // One older than what this watch had applied before it was closed is skipped (SnapshotOrder.acceptStored).
         if (link.received && snapshotAccepted(link.received.at, watch.disk.snapshotAt)) watch.receive(link.received)

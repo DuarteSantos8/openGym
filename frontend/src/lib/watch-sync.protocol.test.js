@@ -282,7 +282,7 @@ describe('the Apple Watch never applies an older snapshot over a newer one', () 
     expect(store.match(/receive\((applicationContext|message(, live: true)?)\)/g)).toHaveLength(3)   // + a message sent with a reply handler (the link check's)
     // the context the system kept goes through receiveStored first (1.4.8), which hands it to receive()
     expect(store.match(/receiveStored\((session|WCSession\.default)\.receivedApplicationContext\)/g)).toHaveLength(2)
-    expect(store).toMatch(/private func receiveStored[\s\S]{0,400}acceptStored[\s\S]{0,300}\n {8}receive\(payload\)/)
+    expect(store).toMatch(/private func receiveStored[\s\S]{0,800}acceptStored[\s\S]{0,300}\n {8}receive\(payload\)/)
     // watch-apple, protocol 2 rule 1: only a message gives a clock sample, never the application context
     expect(store).toMatch(/receive\(message, live: true\)/)
     expect(store).not.toMatch(/receive\((applicationContext|payload), live: true\)/)

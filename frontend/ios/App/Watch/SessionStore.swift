@@ -1915,6 +1915,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// applied before it was closed, or a workout finished meanwhile would run again here.
     private func receiveStored(_ payload: [String: Any]) {
         let saved = UserDefaults.standard.object(forKey: SessionStore.snapshotKey) as? Double
+        // This run goes on from that stamp: an older context still on its way when the app was closed
+        // arrives later (didReceiveApplicationContext) and is held against it too (receive).
+        DispatchQueue.main.async { if self.snapshotAt == nil { self.snapshotAt = saved } }
         guard SnapshotOrder.acceptStored(SnapshotOrder.stamp(payload), saved: saved) else {
             log("the kept snapshot is older than the last one applied: skipped")
             return

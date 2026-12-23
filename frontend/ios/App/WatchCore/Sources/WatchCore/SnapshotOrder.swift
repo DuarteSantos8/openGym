@@ -21,8 +21,8 @@ enum SnapshotOrder {
 
     /// Whether the application context the system kept goes on at launch: not one older than what this
     /// watch had applied before it was closed (`saved`, on disk). The end of a workout often comes as
-    /// a message; the context it holds can still be the one before, with the workout running. Only
-    /// for the kept context: what arrives is held against this run's own newest stamp (`accept`).
+    /// a message; the context it holds can still be the one before, with the workout running.
+    /// What arrives later is held against the same stamp (SessionStore.receiveStored, `accept`).
     static func acceptStored(_ at: Double?, saved: Double?) -> Bool { accept(at, after: saved) }
 
     /// The stamp to remember once a snapshot was accepted.

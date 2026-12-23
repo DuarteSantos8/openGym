@@ -11,6 +11,8 @@ describe('the end of a workout on the Apple Watch', () => {
 
   it('the application context the system kept never goes past the newest snapshot applied before', () => {
     expect(body(store, 'func receiveStored(')).toContain('SnapshotOrder.acceptStored')
+    // and this run goes on from that stamp, for a context that arrives after the launch
+    expect(body(store, 'func receiveStored(')).toContain('if self.snapshotAt == nil { self.snapshotAt = saved }')
     // every reader of the kept context goes through it
     expect(store.match(/receivedApplicationContext\)/g)).toHaveLength(2)
     expect(store.match(/receiveStored\((WCSession\.default|session)\.receivedApplicationContext\)/g)).toHaveLength(2)
