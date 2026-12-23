@@ -5512,6 +5512,7 @@ export default {
   "Not started": "Chưa bắt đầu",
   "Not this week": "Không phải tuần này",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Không có bài nào tập phần đó với thiết bị bạn có. Thử nhóm cơ khác hoặc Hiển thị tất cả thiết bị.",
+  "Nothing in this plan works with the equipment you have.": "Không có bài nào trong kế hoạch này tập được với dụng cụ bạn có.",
   "One left this year.": "Còn một lần trong năm nay.",
   "One more mini-set": "Thêm một mini-set",
   "One of your favourites": "Một trong những bài yêu thích của bạn",

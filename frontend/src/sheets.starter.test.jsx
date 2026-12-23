@@ -187,6 +187,13 @@ describe('loadStarterPlan', () => {
     expect(new Set([...first, ...second]).size).toBe(6)
   })
 
+  it('says so and changes nothing when no exercise is left for the profile', () => {
+    const before = structuredClone(S())
+    expect(loadStarterPlan('home-bw', { id: 'bare', name: 'Bare', equipment: [], bwV: 1, accV: 3 })).toBe(false)
+    expect(S()).toEqual(before)
+    expect(useUI.getState().toastMsg).toBe('Nothing in this plan works with the equipment you have.')
+  })
+
   it('refuses a plan it does not know and changes nothing', () => {
     const before = structuredClone(S())
     expect(loadStarterPlan('nope')).toBe(false)

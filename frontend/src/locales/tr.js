@@ -5546,6 +5546,7 @@ export default {
   "Not started": "Başlanmadı",
   "Not this week": "Bu hafta değil",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Elindeki ekipmanla burada bunu çalıştıran bir şey yok. Başka bir kas dene ya da Tüm ekipmanı göster.",
+  "Nothing in this plan works with the equipment you have.": "Bu plandaki hiçbir şey elinizdeki ekipmanla yapılamaz.",
   "One left this year.": "Bu yıl bir tane kaldı.",
   "One more mini-set": "Bir mini set daha",
   "One of your favourites": "Favorilerinden biri",

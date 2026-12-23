@@ -5550,6 +5550,7 @@ export default {
   "Not started": "Не начата",
   "Not this week": "Не на этой неделе",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "С твоим инвентарём здесь ничего это не тренирует. Попробуй другую мышцу или «Показать весь инвентарь».",
+  "Nothing in this plan works with the equipment you have.": "Ничего из этого плана нельзя выполнить с вашим оборудованием.",
   "One left this year.": "В этом году осталась одна.",
   "One more mini-set": "Ещё мини-подход",
   "One of your favourites": "Одна из избранных",

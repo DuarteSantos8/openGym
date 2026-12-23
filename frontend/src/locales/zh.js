@@ -5546,6 +5546,7 @@ export default {
   "Not started": "未开始",
   "Not this week": "这周先不",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "用你现有的器械，这里没有能练到它的动作。换块肌肉试试，或者点显示全部器械。",
+  "Nothing in this plan works with the equipment you have.": "这个计划里没有能用你现有器材完成的动作。",
   "One left this year.": "今年还剩一次。",
   "One more mini-set": "再加一个迷你组",
   "One of your favourites": "你的收藏之一",

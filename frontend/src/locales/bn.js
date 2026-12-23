@@ -5625,6 +5625,7 @@ export default {
   "Not started": "শুরু হয়নি",
   "Not this week": "এই সপ্তাহে না",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "আপনার ইকুইপমেন্ট দিয়ে এখানে ওটা ট্রেন করার কিছু নেই। অন্য পেশি চেষ্টা করুন বা সব ইকুইপমেন্ট দেখান।",
+  "Nothing in this plan works with the equipment you have.": "আপনার কাছে থাকা সরঞ্জাম দিয়ে এই প্ল্যানের কিছুই করা যায় না।",
   "One left this year.": "এ বছর একটা বাকি।",
   "One more mini-set": "আরও একটা মিনি-সেট",
   "One of your favourites": "আপনার প্রিয়গুলোর একটা",

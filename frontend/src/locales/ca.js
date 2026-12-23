@@ -3893,6 +3893,7 @@ export default {
   "Not started": "Sense iniciar",
   "Not this week": "Aquesta setmana no",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "No hi ha cap exercici aquí per treballar-ho amb el material disponible. Prova un altre múscul o selecciona «Mostra tot el material».",
+  "Nothing in this plan works with the equipment you have.": "Res d'aquest pla no es pot fer amb l'equipament que tens.",
   "One left this year.": "En queda una enguany.",
   "One more mini-set": "Una minisèrie més",
   "One of your favourites": "Un dels preferits",

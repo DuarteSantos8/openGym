@@ -583,6 +583,7 @@ export const PT_BR_OVERRIDES = {
   "Not started": "Não começada",
   "Not this week": "Esta semana não",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Nada aqui treina isso com o seu equipamento. Tente outro músculo ou “Mostrar todo o equipamento”.",
+  "Nothing in this plan works with the equipment you have.": "Nada neste plano dá para fazer com o equipamento que você tem.",
   "One left this year.": "Resta uma este ano.",
   "One more mini-set": "Mais uma mini-série",
   "One of your favourites": "Uma das suas favoritas",

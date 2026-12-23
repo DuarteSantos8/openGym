@@ -5546,6 +5546,7 @@ export default {
   "Not started": "शुरू नहीं हुआ",
   "Not this week": "इस हफ़्ते नहीं",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "आपके उपकरणों से यहाँ उसे ट्रेन करने वाला कुछ नहीं है। कोई और मांसपेशी आज़माएँ या सभी उपकरण दिखाएँ।",
+  "Nothing in this plan works with the equipment you have.": "आपके पास जो उपकरण हैं, उनसे इस प्लान का कुछ भी नहीं हो सकता।",
   "One left this year.": "इस साल एक बचा है।",
   "One more mini-set": "एक और मिनी-सेट",
   "One of your favourites": "आपके पसंदीदा में से एक",

@@ -5542,6 +5542,7 @@ export default {
   "Not started": "Nepradėta",
   "Not this week": "Ne šią savaitę",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Su tavo įranga čia niekas šio raumens netreniruoja. Išbandyk kitą raumenį arba „Rodyti visą įrangą“.",
+  "Nothing in this plan works with the equipment you have.": "Su tavo turima įranga nieko iš šio plano atlikti negalima.",
   "One left this year.": "Šiemet liko viena.",
   "One more mini-set": "Dar viena mini serija",
   "One of your favourites": "Viena iš mėgstamiausių",

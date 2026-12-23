@@ -5511,6 +5511,7 @@ export default {
   "Not started": "Belum dimulai",
   "Not this week": "Jangan minggu ini",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Tidak ada yang melatih itu dengan peralatan yang kamu punya. Coba otot lain atau Tunjukkan semua peralatan.",
+  "Nothing in this plan works with the equipment you have.": "Tidak ada latihan dalam program ini yang bisa dilakukan dengan alat yang kamu punya.",
   "One left this year.": "Tersisa satu tahun ini.",
   "One more mini-set": "Satu mini-set lagi",
   "One of your favourites": "Salah satu favoritmu",

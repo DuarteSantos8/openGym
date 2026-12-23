@@ -5539,6 +5539,7 @@ export default {
   "Not started": "尚未開始",
   "Not this week": "這週先不要",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "用你現有的器材，這裡沒有能練到它的動作。換一塊肌肉試試，或點顯示全部器材。",
+  "Nothing in this plan works with the equipment you have.": "這個計畫裡沒有能用你現有器材完成的動作。",
   "One left this year.": "今年還剩一次。",
   "One more mini-set": "再加一個迷你組",
   "One of your favourites": "你的最愛之一",

@@ -5512,6 +5512,7 @@ export default {
   "Not started": "شروع نشده",
   "Not this week": "این هفته نه",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "با تجهیزاتی که داری اینجا چیزی آن را تمرین نمی‌دهد. عضلهٔ دیگری را امتحان کن یا نمایش تمام تجهیزات را بزن.",
+  "Nothing in this plan works with the equipment you have.": "هیچ‌چیز در این برنامه با تجهیزاتی که دارید قابل انجام نیست.",
   "One left this year.": "امسال یکی مانده.",
   "One more mini-set": "یک مینی‌ست دیگر",
   "One of your favourites": "یکی از موارد دلخواهت",

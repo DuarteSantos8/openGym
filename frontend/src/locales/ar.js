@@ -5601,6 +5601,7 @@ export default {
   "Not started": "لم يبدأ",
   "Not this week": "ليس هذا الأسبوع",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "لا شيء هنا يدرب ذلك بالمعدات التي لديك. جرّب عضلة أخرى أو عرض جميع المعدات.",
+  "Nothing in this plan works with the equipment you have.": "لا شيء في هذه الخطة يناسب المعدات المتوفرة لديك.",
   "One left this year.": "بقي واحد هذه السنة.",
   "One more mini-set": "مجموعة صغيرة أخرى",
   "One of your favourites": "من مفضلاتك",

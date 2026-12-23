@@ -5482,6 +5482,7 @@ export default {
   "Not started": "לא התחיל",
   "Not this week": "לא השבוע",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "אין כאן תרגיל שמאמן את זה עם הציוד שיש לך. נסו שריר אחר או \"הצגת כל הציוד\".",
+  "Nothing in this plan works with the equipment you have.": "אין בתוכנית הזו שום דבר שמתאים לציוד שיש לך.",
   "One left this year.": "נותר אחד השנה.",
   "One more mini-set": "עוד מיני-סט אחד",
   "One of your favourites": "אחד מהמועדפים שלך",

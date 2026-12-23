@@ -5549,6 +5549,7 @@ export default {
   "Not started": "Nincs elkezdve",
   "Not this week": "Most nem",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "A meglévő eszközeiddel itt semmi sem edzi ezt. Próbálj másik izmot, vagy a „Minden eszköz megjelenítése” gombot.",
+  "Nothing in this plan works with the equipment you have.": "Ebből a tervből semmi sem végezhető el a meglévő eszközeiddel.",
   "One left this year.": "Idén még egy maradt.",
   "One more mini-set": "Még egy minisorozat",
   "One of your favourites": "Az egyik kedvenced",

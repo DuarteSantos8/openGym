@@ -5546,6 +5546,7 @@ export default {
   "Not started": "Sin empezar",
   "Not this week": "Esta semana no",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Nada de aquí trabaja eso con tu equipo. Prueba otro músculo o «Mostrar todo el equipo».",
+  "Nothing in this plan works with the equipment you have.": "Nada de este plan se puede hacer con el equipo que tienes.",
   "One left this year.": "Te queda una este año.",
   "One more mini-set": "Una miniserie más",
   "One of your favourites": "Una de tus favoritas",

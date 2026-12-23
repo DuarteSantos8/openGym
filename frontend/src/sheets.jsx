@@ -297,6 +297,7 @@ const PLAN_COPY = {
 export function loadStarterPlan(planId, profile) {
   const plan = buildStarterPlan(planId, profile ? profileEquipment(profile) : undefined, profileMachines(profile), bodyWeightOf(profile))
   if (!plan) return false
+  if (!plan.routines.length) { toast(t('Nothing in this plan works with the equipment you have.')); return false }
   update(st => {
     // Loading the same plan again reuses the routines it added last time (same name, same
     // exercises) for the weekdays instead of a second Upper A, Lower A, ... under the same names.

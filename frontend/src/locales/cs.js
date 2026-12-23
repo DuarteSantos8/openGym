@@ -5512,6 +5512,7 @@ export default {
   "Not started": "Nezačato",
   "Not this week": "Tento týden ne",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "S tvým vybavením tu nic tenhle sval netrénuje. Zkus jiný sval nebo „Zobrazit veškeré vybavení“.",
+  "Nothing in this plan works with the equipment you have.": "Nic z tohoto plánu se s vaším vybavením nedá cvičit.",
   "One left this year.": "Letos zbývá jedna.",
   "One more mini-set": "Ještě jedna minisérie",
   "One of your favourites": "Jedna z oblíbených",

@@ -5493,6 +5493,7 @@ export default {
   "Not started": "Ikke startet",
   "Not this week": "Ikke denne uge",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Intet her træner det med det udstyr, du har. Prøv en anden muskel eller Vis alt udstyr.",
+  "Nothing in this plan works with the equipment you have.": "Intet i denne plan kan laves med det udstyr, du har.",
   "One left this year.": "Én tilbage i år.",
   "One more mini-set": "Ét minisæt mere",
   "One of your favourites": "En af dine favoritter",

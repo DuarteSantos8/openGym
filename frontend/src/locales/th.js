@@ -5557,6 +5557,7 @@ export default {
   "Not started": "ยังไม่เริ่ม",
   "Not this week": "ไม่ใช่สัปดาห์นี้",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "ไม่มีท่าไหนที่ฝึกส่วนนั้นได้ด้วยอุปกรณ์ที่คุณมี ลองกล้ามเนื้ออื่นหรือแสดงอุปกรณ์ทั้งหมด",
+  "Nothing in this plan works with the equipment you have.": "ไม่มีท่าไหนในแผนนี้ที่ทำได้ด้วยอุปกรณ์ที่คุณมี",
   "One left this year.": "ปีนี้เหลืออีกหนึ่งครั้ง",
   "One more mini-set": "อีกหนึ่งมินิเซ็ต",
   "One of your favourites": "หนึ่งในรายการโปรดของคุณ",

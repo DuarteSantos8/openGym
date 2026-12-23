@@ -5482,6 +5482,7 @@ export default {
   "Not started": "Ei aloitettu",
   "Not this week": "Ei tällä viikolla",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "Mikään tässä ei treenaa sitä nykyisillä välineilläsi. Kokeile toista lihasta tai valitse ”Näytä kaikki välineet”.",
+  "Nothing in this plan works with the equipment you have.": "Mitään tässä ohjelmassa ei voi tehdä nykyisillä välineilläsi.",
   "One left this year.": "Yksi jäljellä tänä vuonna.",
   "One more mini-set": "Yksi minisarja lisää",
   "One of your favourites": "Yksi suosikeistasi",

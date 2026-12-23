@@ -5546,6 +5546,7 @@ export default {
   "Not started": "시작 전",
   "Not this week": "이번 주는 말고",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "가진 장비로는 여기서 그 부위를 훈련할 운동이 없어요. 다른 근육을 고르거나 모든 장비 표시를 눌러 보세요.",
+  "Nothing in this plan works with the equipment you have.": "이 플랜에는 가지고 있는 기구로 할 수 있는 운동이 없습니다.",
   "One left this year.": "올해 하나 남았어요.",
   "One more mini-set": "미니 세트 하나 더",
   "One of your favourites": "즐겨찾기 중 하나",

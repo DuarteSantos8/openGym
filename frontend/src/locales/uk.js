@@ -5543,6 +5543,7 @@ export default {
   "Not started": "Не розпочато",
   "Not this week": "Не цього тижня",
   "Nothing here trains that with the equipment you have. Try another muscle or Show all equipment.": "З твоїм інвентарем тут ніщо це не тренує. Спробуй інший м’яз або «Показати весь інвентар».",
+  "Nothing in this plan works with the equipment you have.": "Нічого з цього плану не можна виконати з вашим обладнанням.",
   "One left this year.": "Цього року залишився один.",
   "One more mini-set": "Ще один міні-підхід",
   "One of your favourites": "Одна з обраних",
