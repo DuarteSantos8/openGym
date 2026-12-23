@@ -21,7 +21,10 @@ The build variable `VITE_LEGAL_EFFECTIVE`, in Cloud builds only:
    data needed at sign-up (the app has none), does the FTC Health Breach Notification Rule apply, and
    should a company run the service instead of a person?
 2. The owner checks both `[CONFIRM: ...]` marks on the live server: IP logging (`AUDIT_IP`) is off, and
-   member sharing and trainer access are off.
+   member sharing and trainer access are off. Read on 2026-12-23: the live API has none of the settings that
+   turn these on (`AUDIT_IP`, `LIBRARY`, `TRAINERS`), and all three are off by default. The marks stay in the text
+   until its final edit. Look at the names once more on the release day, in Render > `ironvane-api` > Environment,
+   along with any linked environment group.
 3. Change the text, delete the marks, then set `PRODUCTION_LEGAL_EFFECTIVE` to the date
    ([CLOUDFLARE-RELEASES.md](../deployment/CLOUDFLARE-RELEASES.md)).
 

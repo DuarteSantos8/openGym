@@ -92,14 +92,9 @@ The owner chose on 2026-12-22 to release the latest `main`, with the legal pages
 instead of rebuilding the live commit. That choice is not a go to deploy.
 
 The web app is the last part. With the old API or the old Supabase functions it would fail, for
-example when someone deletes an account. The full order, with its stop points, is in the
-[promotion order](../acceptance/RELEASE-READINESS-2026-12-15.md#promotion-order). What is new since it
-was written:
-
-- **Four migrations are pending, not two:** `20261213094500_billing_operation_guard`,
-  `20261213120000_billing_review`, `20261216130000_stripe_snapshot`,
-  `20261218151000_billing_reservation_confirmation`, in that order. Read production's list again first.
-- **Step 10 is this workflow**, not a deploy by hand.
+example when someone deletes an account. The full order, with its stop points and
+the way back, is the [release order](restore-tests/README.md#order-for-the-release). This workflow is its
+last step.
 
 Before asking for the go, all of these are done:
 
