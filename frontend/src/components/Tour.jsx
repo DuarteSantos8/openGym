@@ -7,7 +7,8 @@
 // (a scroll, a keyboard, a turned phone, a card that grows) and brings it back on screen when it
 // slips off; while it is off, the card speaks from the middle instead of pointing at nothing.
 // A way to another screen is shown on the real control (a tab, the gear, a back button) and waits
-// for the tap, with "Show me" to do it for you. The workout stops run on a sample session, the
+// for the tap, with "Show me" to do it for you; so does every other stop that needs a tap, so the
+// card's main button alone walks any run to its end (Tour.walk.test.jsx). The workout stops run on a sample session, the
 // plan tutorial builds its routine in a copy until Save, and the data tutorial edits a copy with a
 // pretend workout in it (useStore enterTourSandbox): none of those copies is saved or synced, and
 // each is gone the moment the tour leaves the stops that use it, finished, skipped or closed.
@@ -17,78 +18,64 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.ts'
-import { scheduleModeOf } from '../lib/rotation.js'
-import { workoutControls } from '../lib/workout-controls.js'
 import {
   useTour, tourSteps, stepFrom, indexOfStep, noteStep, markTourDone, markTutorialDone, markOffered, markResumeAsked,
-  openTour, closeTour, placeCard, visiblePart, aboveBar, routeOf, reached, passOver, TUTORIALS, TUTORIAL_COPY, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID,
+  openTour, closeTour, placeCard, visiblePart, aboveBar, routeOf, reached, passOver, planned, canCreate, TUTORIAL_COPY, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID,
 } from '../lib/tour.js'
-import { beginWorkout } from '../sheets.jsx'
+import { beginWorkout, starterPlanSheet } from '../sheets.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { PRESETS, presetOf, applyPreset } from '../lib/modules.js'
 import { presetCopy } from '../lib/modules-copy.js'
 import './Tour.css'
 
-// What each stop says. Literal t() calls, so check-source-strings sees every one.
+// What each stop says, one thing in a short sentence or two. Literal t() calls, so
+// check-source-strings sees every one. `c` is ctxNow() below: a few stops say what really happened.
 const COPY = {
-  today: () => [t('Today at a glance'), t('Today’s session lives here. One tap and you’re lifting. On a rest day it says so, no guilt trip.')],
-  'go-plan': () => [t('Off to Plan'), t('Your routines live behind this tab. Tap Plan.')],
-  'plan-mode': () => [t('Week or rotation'), t('Train on fixed weekdays, or run your routines in a loop where the next one waits for you.')],
-  'plan-views': () => [t('Your routines'), t('Schedule says when, Routines says what. Build your own or grab a starter plan.')],
-  'plan-body': () => [t('Muscles at a glance'), t('The little body shows what each day works, so leg day can’t hide.')],
-  'plan-menu': () => [t('Programmes and sharing'), t('Programmes, starter plans and sharing a plan with a friend live behind this button.')],
-  'go-library': () => [t('The exercise library'), t('Every exercise is one tap away. Tap Exercises.')],
-  'lib-search': () => [t('Find any exercise'), t('Search thousands of exercises in your language. Star your favourites and they float to the top.')],
-  'lib-filters': () => [t('Filter it down'), t('Narrow the list by body part, type or the equipment you have.')],
+  today: () => [t('Today at a glance'), t('On training days, your workout waits right here.')],
   start: () => [t('The big Start button'), t('It starts today’s plan, or lets you pick something else. Tap it for a practice run.')],
-  set: () => [t('A practice workout'), t('This one is pretend, nothing gets saved. Each row is a set: weight, then reps. Tap a number to change it.')],
+  set: () => [t('This is one set'), t('A set is a few reps in a row, without a break. Here you see its weight and reps.')],
   tick: () => [t('Tick it off'), t('Done with a set? Tick it. Go on, try it.')],
-  rest: () => [t('Catch your breath'), t('The rest timer starts by itself. Add time, or skip it if you feel heroic.')],
-  swipe: () => [t('Swipe a set'), t('Swipe a set sideways to copy or remove it. Its number opens even more.')],
-  more: () => [t('The ⋯ menu'), t('Layouts live in here: one exercise per page, or the whole workout as a list. Notes, extra exercises and workout settings too.')],
+  rest: () => [t('Catch your breath'), t('Muscles need a break before the next set. The timer starts by itself.')],
   finish: () => [t('Finish line'), t('Finish saves the session and moves your weights along. This practice one just quietly disappears.')],
-  'go-stats': () => [t('Your progress'), t('Back home, practice over. Stats is where the gains pile up. Tap it.')],
-  stats: () => [t('Your numbers'), t('Workouts, streaks and everything you’ve lifted. It fills up as you train.')],
-  'stats-body': () => [t('Body map'), t('See which muscles got the work and which still need rest. Tap one for details.')],
-  'stats-records': () => [t('Records'), t('Pick an exercise to see its best sets, estimated max and where it’s heading.')],
-  'go-home': () => [t('Settings are on Home'), t('Head back to Home first. Tap it.')],
-  'go-settings': () => [t('The gear'), t('Everything you can tweak hides behind this little gear. Tap it.')],
-  look: () => [t('Make it yours'), t('Theme, accent colour and what Home shows.')],
-  units: () => [t('Units & language'), t('Kilos or pounds, and the language you like best.')],
-  data: () => [t('Your data, your backups'), t('Backups, imports and syncing with your own server.')],
-  done: () => [t('You’re set'), t('Want more? Each of these is a short guided run. You’ll find them again in Settings → About & updates.')],
+  stats: () => [t('Your numbers'), t('Every workout adds up here, under Stats. Watch it grow.')],
+  done: c => [t('You’re set'), !c.S.routines.length ? t('All you need now is a plan. There are ready-made ones.')
+    : !c.S.workouts.length ? t('Your plan is ready when you are.') : t('Start is always one tap away.')],
 
-  'p-intro': () => [t('Build your first plan'), t('This one is for real: we build a routine together and it lands in your plan when you tap Save. Bail before that and nothing stays behind.')],
+  'p-intro': () => [t('Build your first plan'), t('Make a routine and give it a day. Nothing is kept until you tap Save plan.')],
   'p-go': () => [t('Off to Plan'), t('Routines are made in Plan. Tap it.')],
   'p-views': () => [t('Routines'), t('New routines start on the Routines side. Tap Routines.')],
   'p-new': () => [t('A new routine'), t('Tap New routine. It stays a draft until you save it.')],
   'p-name': () => [t('Name it'), t('Push Day, Legs, Monday Misery. Tap the name and type your own.')],
   'p-add': () => [t('Add exercises'), t('Tap Add exercise to pick what goes in.')],
-  'p-pick': () => [t('Pick your exercises'), t('Tap one to set its sets, reps and weight, or + to take the usual. Close the list when you’re done.')],
-  'p-row': () => [t('Fine-tune it'), t('Tap an exercise any time to change sets, reps or weight. The arrows reorder, the link makes a superset.')],
+  'p-pick': c => [t('Pick your exercises'), c.S.routines.find(r => r.id === c.made)?.ex.length ? t('It’s in. Add another one, or tap Done.')
+    : t('Tap + to add one, or its name to set the sets and reps first.')],
+  'p-row': () => [t('Fine-tune it'), t('Tap an exercise to change sets, reps or weight. Hold it to move it.')],
   'p-save': () => [t('Save your plan?'), t('This is your real plan now, if you want it. Save keeps it. Skip and it was never here.')],
   'p-back': () => [t('Saved!'), t('Now give it a day. Tap back to Plan.')],
   'p-sched': () => [t('When do you train it?'), t('Tap Schedule to put it on a day.')],
-  'p-day': () => [t('Pick a day'), t('Tap a weekday and choose your new routine. Two on one day works too.')],
-  'p-loop': () => [t('Add it to the loop'), t('Tap Add and pick your new routine. The loop runs in that order.')],
-  'p-done': () => [t('That’s a plan'), t('Home shows it on its day and Start opens it. Change it any time right here.')],
+  'p-day': c => [t('Pick a day'), !c.sheets ? t('Tap a weekday and choose your new routine. Two on one day works too.')
+    : planned(c) ? t('That’s its day. Tap Done.') : t('Now tap your new routine.')],
+  'p-loop': c => [t('Add it to the loop'), c.sheets ? t('Now tap your new routine.') : t('Tap Add and pick your new routine. The loop runs in that order.')],
+  'p-done': c => [t('That’s a plan'), planned(c) ? t('Home shows it when it’s due, and Start opens it.')
+    : t('Your routine is saved under Routines. Give it a day whenever you like.')],
 
-  'c-intro': () => [t('Your own exercise'), t('Missing one? Make it. It works like any other: routines, workouts, records, the body map, backups and sync. Nothing is created until you tap Create.')],
+  'c-intro': () => [t('Your own exercise'), t('Missing one? Make it. Nothing is created until you tap Create exercise.')],
   'c-go': () => [t('The exercise library'), t('Custom exercises live with the rest. Tap Exercises.')],
   'c-new': () => [t('Create your own exercise'), t('It’s the first row of the list. Tap it.')],
   'c-name': () => [t('Name it'), t('Call it what you call it. Other names you add help the search find it.')],
   'c-bp': () => [t('Body part'), t('Pick one. Muscle groups are optional, but they feed the body map and muscle balance.')],
   'c-eq': () => [t('Equipment'), t('So the equipment filter and your gym profiles know about it.')],
   'c-media': () => [t('A photo or video'), t('Optional: your own picture or clip of the setup. Handy for that one weird machine.')],
-  'c-save': () => [t('Create it'), t('Tap Create exercise when it looks right. Or Next to just look around.')],
+  'c-save': c => [t('Create it'), canCreate(c) ? t('Looks right? Then create it.') : t('It needs a name, a body part and equipment. Only looking? Tap Next.')],
   'c-unit': () => [t('Its own page'), t('Weight unit, plates and stack live here. Edit or delete the exercise from here too.')],
-  'c-done': () => [t('That’s the lot'), t('Search finds your exercises like any other, and they go into routines and workouts the same way.')],
+  'c-done': c => [t('That’s the lot'), c.created ? t('Search finds your exercises like any other, and they go into routines and workouts the same way.')
+    : t('Nothing was created. Make one under Exercises whenever you miss it.')],
 
-  'e-intro': () => [t('Edit your data'), t('We swapped in a practice copy with a pretend workout and weigh-in. Poke at anything, nothing here sticks.')],
+  'e-intro': () => [t('Edit your data'), t('This is a practice copy with a pretend workout and weigh-in. Poke at anything, nothing here sticks.')],
   'e-go-home': () => [t('Weigh-ins first'), t('They’re on Home. Tap it.')],
   'e-weighins': () => [t('Every weigh-in'), t('Tap All weigh-ins.')],
-  'e-weighin': () => [t('Fix a weigh-in'), t('The bin deletes one, and Undo pops up right after. Wrong number? Log that day again and the new one wins.')],
+  'e-weighin': () => [t('Fix a weigh-in'), t('Wrong number? Tap the weigh-in and correct it. The bin deletes it.')],
   'e-go-stats': () => [t('Now your workouts'), t('They live under Stats. Tap it.')],
   'e-history': () => [t('History'), t('Every workout you’ve logged. Tap the clock.')],
   'e-past': () => [t('Forgot one?'), t('Log a past workout with its own date and time. It counts like any other.')],
@@ -102,13 +89,13 @@ const COPY = {
   'e-cant': () => [t('What you can’t edit'), t('An exercise’s history, records and progress are worked out from your workouts. Fix the workout and they follow.')],
   'e-done': () => [t('Practice copy gone'), t('Your real data is exactly as you left it.')],
 
-  'b-intro': () => [t('Export & import'), t('Where your data goes in and out. We only point, nothing runs until you tap it yourself.')],
+  'b-intro': () => [t('Export & import'), t('Where your data goes in and out. This only points, nothing runs until you tap it yourself.')],
   'b-up': () => [t('Up one level'), t('Tap back to Settings.')],
   'b-go-home': () => [t('Settings are on Home'), t('Head back to Home first. Tap it.')],
   'b-go-settings': () => [t('The gear'), t('Everything you can tweak hides behind this little gear. Tap it.')],
   'b-data': () => [t('Data & backup'), t('Tap it.')],
   'b-export': () => [t('Back it all up'), t('One file with everything. Keep it somewhere safe, Import backup brings it back.')],
-  'b-csv': () => [t('Spreadsheet'), t('Your sets, weigh-ins and measurements as CSV. Our importer reads it back too.')],
+  'b-csv': () => [t('Spreadsheet'), t('Your sets, weigh-ins and measurements as CSV. The importer reads it back too.')],
   'b-auto': () => [t('Hands-free backups'), t('The phone saves a fresh backup by itself after changes.')],
   'b-health': () => [t('Health apps'), t('Share weigh-ins and workouts with the phone’s health app.')],
   'b-import': () => [t('Restore a backup'), t('Pick a backup file and it’s all back.')],
@@ -120,6 +107,8 @@ const COPY = {
 
 // How long a stop waits for its element to appear (a screen still loading its chunk). Tests shorten it.
 let anchorWait = 2000
+// How long the card waits unseen for its element to scroll into view.
+const SETTLE = 1500
 export const _setAnchorWait = ms => { anchorWait = ms }
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -128,12 +117,16 @@ const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: 
     shows underneath or a card preview (both inert). */
 export function findAnchor(name) {
   if (!name) return null
+  let ticked = null
   for (const el of document.querySelectorAll(`[data-tour="${name}"]`)) {
     if (el.closest('[inert]') || el.closest('.page.under') || el.closest('[hidden]')) continue
+    // The next set to tick, not one ticked already: a tap on that would take the tick back.
+    if (name === 'tick' && el.getAttribute('aria-checked') === 'true') { ticked = ticked || el; continue }
     return el
   }
-  return null
+  return ticked
 }
+const topSheet = () => [...document.querySelectorAll('.sheet')].at(-1) || null
 
 // What a screen reader hears the spotlight is on: the element's own name, kept short.
 const nameOf = el => {
@@ -144,13 +137,7 @@ const nameOf = el => {
 }
 
 // Which optional stops this profile gets (lib/tour.js tourSteps).
-const profileOf = S => ({
-  plannedDays: scheduleModeOf(S) !== 'rotation' && Object.values(S.week || {}).some(v => [].concat(v || []).some(id => S.routines.some(r => r.id === id))),
-  rest: (S.restSec ?? 90) > 0,
-  swipe: !!workoutControls(S).swipeSets && (S.workoutView || 'cards') !== 'focus',
-  balance: S.workouts.length > 0 || S.routines.some(r => r.ex?.length),
-  workouts: S.workouts.length > 0,
-})
+const profileOf = S => ({ rest: (S.restSec ?? 90) > 0 })
 
 /* ---------------- the sandboxes ---------------- */
 
@@ -315,7 +302,7 @@ function Question({ kind, at }) {
         <p className="tour-pick-f">{t('Change it anytime in Settings → Modules.')}</p>
       </>}
       <h2 id="tour-t" className={resume ? '' : 'tour-q2'}>{resume ? t('Finish the tour?') : t('Want a 1-minute tour?')}</h2>
-      <p id="tour-b">{resume ? t('You stopped halfway. Want to see the rest?') : t('We’ll point at the good bits on the real screens. Bail out anytime.')}</p>
+      <p id="tour-b">{resume ? t('You stopped halfway. Want to see the rest?') : t('A practice workout on the real screens. Bail out anytime.')}</p>
       <div className="tour-acts">
         <Button onClick={no}>{resume ? t('No thanks') : t('Skip')}</Button>
         <Button variant="primary" onClick={yes}>{resume ? t('Continue') : t('Show me')}</Button>
@@ -324,7 +311,7 @@ function Question({ kind, at }) {
   </div>
 }
 
-// A tutorial from the closing card: the tour counts as seen, the tutorial runs from its start.
+// "Build your first plan" from the closing card: the tour counts as seen, the tutorial runs from its start.
 const runTutorial = flow => { markTourDone(); leaveSandbox(); openTour({ kind: 'run', at: null, flow }) }
 
 function Run({ at, flow = 'tour' }) {
@@ -346,20 +333,25 @@ function Run({ at, flow = 'tour' }) {
   const dirRef = useRef(1)
   const madeRef = useRef(null)
   const entryRef = useRef({})
+  const customAtStart = useRef((S0.customEx || []).length).current
+  const bounced = useRef(new Set()).current   // stops the tour went back from once, their element missing
   const shownAt = useRef(0)
+  const placed = useRef(false)   // the card stood at its element in the last frame
   const pathRef = useRef(loc.pathname)
   pathRef.current = loc.pathname
   const insets = useMemo(() => safeInsets(), [])
   const reduced = useMemo(reducedMotion, [])
   const step = steps[i]
-  const [title, body] = (COPY[step.id] || (() => [step.id, '']))()
   const tutorial = flow !== 'tour'
 
-  // What the stops' rules read (lib/tour.js until / lost / skip).
+  // What the stops' rules and texts read (lib/tour.js until / lost / skip / press, COPY).
   const ctxNow = () => ({
     S: useStore.getState().S, path: pathRef.current, sheets: useUI.getState().sheets.length,
     made: madeRef.current, entry: entryRef.current, has: name => !!findAnchor(name),
+    anchor: findAnchor(step.anchor), top: topSheet(),
+    created: (useStore.getState().S.customEx || []).length > customAtStart,
   })
+  const [title, body] = (COPY[step.id] || (() => [step.id, '']))(ctxNow())
 
   const finish = (completed = false) => {
     if (!tutorial) markTourDone()
@@ -390,6 +382,7 @@ function Run({ at, flow = 'tour' }) {
     let gone = false, tm = null
     setReadyAt(-1)
     setRect(null)
+    useUI.getState().dismissToast?.()   // what the last stop's tap said would lie over this card
     anchorRef.current = null
     if (!tutorial) noteStep(step.id)
     sandboxFor(step.sandbox)
@@ -409,6 +402,14 @@ function Run({ at, flow = 'tour' }) {
       const el = findAnchor(step.anchor)
       if (!el && step.anchor && Date.now() - started < anchorWait) { tm = setTimeout(look, 60); return }
       if (step.skip && passOver(step, ctxNow())) { go(dirRef.current); return }
+      // Going back over a stop that is done already: on past it, or it would send you forward again.
+      if (dirRef.current < 0 && step.until?.(ctxNow())) { go(-1); return }
+      // Nothing to tap here: back to the stop that brings it up, once.
+      if (!el && step.anchor && !step.optional && !step.sheet && dirRef.current > 0 && (step.press || step.go instanceof RegExp) && !bounced.has(step.id)) {
+        bounced.add(step.id)
+        go(-1)
+        return
+      }
       // Not there after all: an optional stop is passed over, any other one speaks from the middle.
       if (!el && step.anchor && step.optional) { go(dirRef.current); return }
       anchorRef.current = el
@@ -451,7 +452,7 @@ function Run({ at, flow = 'tour' }) {
     }
     tick()
     // The card waits unseen while its element scrolls in (settling below); then it shows anyway.
-    const late = setTimeout(() => setTick(n => n + 1), 750)
+    const late = setTimeout(() => setTick(n => n + 1), SETTLE + 50)
     return () => { cancelAnimationFrame(raf); clearTimeout(late); document.removeEventListener('scroll', onScroll, true) }
   }, [ready, i])
 
@@ -520,11 +521,15 @@ function Run({ at, flow = 'tour' }) {
   // The browser's back to another screen closes the tour; so does leaving it mounted (an error, a
   // sign-out). A back that only spent a sheet's history entry (components/Modals.jsx: every sheet
   // pushes one, and closing it goes back over it) leaves the address as it was and the tour open.
+  // So does the back a stop asks for: Settings' own back button goes back in the history.
   const hereRef = useRef('')
+  const stepRef = useRef(step)
+  stepRef.current = step
   useEffect(() => { hereRef.current = window.location.pathname + window.location.hash }, [loc.pathname])
   useEffect(() => {
     const onPop = () => {
       if (window.location.pathname + window.location.hash === hereRef.current) return
+      if (reached(stepRef.current, window.location.hash.replace(/^#/, '').split('?')[0])) return
       if (!tutorial) markTourDone()
       leaveSandbox()
       closeTour()
@@ -535,14 +540,43 @@ function Run({ at, flow = 'tour' }) {
   useEffect(() => () => leaveSandbox(), [])
   useCardKeys(cardRef, () => finish(false), !(step.open || step.free || step.go))
 
-  // "Show me": the tap a way-to-a-screen stop waits for, done for the user.
+  // The main button of a stop that waits for a tap: does that tap for the user. With nothing to
+  // tap it goes back to where there is.
+  const backUp = () => (step.back ? jump(step.back) : go(-1))
   const showMe = () => {
     if (step.intercept) { go(1); return }
-    const el = anchorRef.current || findAnchor(step.anchor)
+    if (step.press) {
+      const p = step.press(ctxNow())
+      const ui = useUI.getState()
+      if (p === 'next') go(1)
+      else if (p === 'done') ui.closeAll()
+      else if (p === 'close') ui.sheets.length ? ui.closeSheet(ui.sheets.at(-1).id) : backUp()
+      else if (p) p.click()
+      else backUp()
+      setTick(n => n + 1)
+      return
+    }
+    const el = findAnchor(step.anchor)
     if (el) el.click()
     else if (typeof step.go === 'string') nav(step.go, { replace: true })
+    else backUp()
+  }
+  const mainLabel = () => {
+    if (step.id === 'tick') return t('Next')
+    const p = step.press?.(ctxNow())
+    if (p === 'next') return t('Next')
+    if (p === 'done' || p === 'close') return t('Done')
+    return step.id === 'c-save' ? t('Create exercise') : t('Show me')
   }
   const save = () => { if (commitPlan(madeRef.current)) go(1) }
+  // The tour's last button: the starter plans, or Start itself, once the tour is off the screen.
+  const S1 = useStore.getState().S
+  const next = tutorial ? null : !S1.routines.length ? 'plan' : !S1.workouts.length ? 'start' : null
+  const goOn = () => {
+    finish(true)
+    if (next === 'plan') setTimeout(() => starterPlanSheet(), 0)
+    else if (next === 'start') setTimeout(() => findAnchor('start')?.click(), 0)
+  }
 
   const view = band || viewBand(insets)
   const pad = 6
@@ -553,14 +587,19 @@ function Run({ at, flow = 'tour' }) {
   })()
   const pos = placeCard(hole, card, { vw: view.vw, vh: view.vh, top: view.top, bottom: view.bottom })
   const motion = reduced ? 'none' : undefined
+  // From the middle of the screen (or from unseen) the card is simply there: sliding over from
+  // there would carry its buttons past a finger about to tap.
+  const cardMotion = placed.current ? motion : 'none'
   const open = step.tap || step.open || step.go || step.intercept
   const last = i === steps.length - 1
-  const what = nameOf(anchorRef.current)
+  // A row whose only label is its Delete button has nothing to add to the text.
+  const what = step.plain ? '' : nameOf(anchorRef.current)
   // Between stops, and for a moment while the element scrolls into view, the card waits unseen
   // rather than flashing up in the middle.
-  const settling = !ready || (step.anchor && !rect && Date.now() - shownAt.current < 700)
+  const settling = !ready || (step.anchor && !rect && Date.now() - shownAt.current < SETTLE)
+  useLayoutEffect(() => { placed.current = !!hole && !settling })
   const counter = <span className="tour-count">{t('Step {0} of {1}', i + 1, steps.length)}</span>
-  const skip = !last && <button type="button" className="tour-skip" onClick={() => finish(false)}>{tutorial ? t('Skip') : t('Skip tour')}</button>
+  const skip = !last && <button type="button" className="tour-skip" onClick={() => finish(false)}>{t('Skip')}</button>
   const routine = step.commit ? useStore.getState().S.routines.find(r => r.id === madeRef.current) : null
 
   // The screen is the user's: a bar out of the way of the open sheet, and a ring, not a dimmer.
@@ -574,8 +613,9 @@ function Run({ at, flow = 'tour' }) {
         <h2 id="tour-t">{title}</h2>
         <p id="tour-b">{body}</p>
         <div className="tour-acts">
-          {i > 0 && <Button size="sm" onClick={() => go(-1)}>{t('Back')}</Button>}
-          <Button size="sm" variant="primary" onClick={() => go(1)}>{t('Next')}</Button>
+          {step.later ? <Button size="sm" onClick={() => go(1)}>{t('Later')}</Button>
+            : i > 0 && <Button size="sm" onClick={() => go(-1)}>{t('Back')}</Button>}
+          <Button size="sm" variant="primary" onClick={showMe}>{mainLabel()}</Button>
         </div>
       </div>
     </div>
@@ -593,27 +633,30 @@ function Run({ at, flow = 'tour' }) {
     </> : <div className="tour-block tour-dim" />}
     <div className={'tour-card' + (hole ? '' : ' tour-center') + (step.id === 'done' ? ' tour-wide' : '')} ref={cardRef} tabIndex={-1}
       role="dialog" aria-modal="true" aria-labelledby="tour-t" aria-describedby="tour-b" data-side={hole ? pos.side : 'center'}
-      style={{ ...(hole ? { top: pos.top, left: pos.left, transition: motion } : null), visibility: settling ? 'hidden' : undefined }}>
+      style={{ ...(hole ? { top: pos.top, left: pos.left, transition: cardMotion } : null), visibility: settling ? 'hidden' : undefined }}>
       {hole && pos.arrow != null && <span className={'tour-arrow ' + pos.side} aria-hidden="true" style={{ left: pos.arrow }} />}
       <div className="tour-top">{counter}{skip}</div>
       <h2 id="tour-t">{title}</h2>
       <p id="tour-b">{body}{step.commit && !routine?.ex.length ? ' ' + t('Add an exercise first, then it’s worth saving.') : ''}{what && <span className="tour-sr"> {t('Pointing at: {0}', what)}</span>}</p>
-      {step.id === 'done' && <div className="tour-list" role="group" aria-label={t('Tutorials')}>
-        {TUTORIALS.map(f => {
-          const [tt, ss] = TUTORIAL_COPY[f]()
-          return <button key={f} type="button" className="tour-tut" onClick={() => runTutorial(f)}>
-            <span className="tour-tut-m"><span className="tour-tut-t">{tt}</span><span className="tour-tut-s">{ss}</span></span>
+      {step.id === 'done' && <>
+        {next === 'plan' && <div className="tour-list">
+          <button type="button" className="tour-tut" onClick={() => runTutorial('plan')}>
+            <span className="tour-tut-m"><span className="tour-tut-t">{TUTORIAL_COPY.plan()[0]}</span><span className="tour-tut-s">{TUTORIAL_COPY.plan()[1]}</span></span>
             <Icon name="chevronRight" />
           </button>
-        })}
-      </div>}
+        </div>}
+        <p className="tour-pick-f">{t('More short tutorials: Settings → About & updates.')}</p>
+      </>}
       <div className="tour-acts">
-        {i > 0 && <Button onClick={() => go(-1)}>{t('Back')}</Button>}
+        {i > 0 && !step.noBack && <Button onClick={() => go(-1)}>{t('Back')}</Button>}
+        {next && last && <Button onClick={() => finish(true)}>{t('Later')}</Button>}
         {step.commit
-          ? <Button variant="primary" disabled={!routine?.ex.length} onClick={save}>{t('Save plan')}</Button>
-          : step.go || step.intercept
-            ? <Button variant="primary" onClick={showMe}>{t('Show me')}</Button>
-            : <Button variant="primary" onClick={() => go(1)}>{last ? (tutorial ? t('Done') : t('Let’s go')) : t('Next')}</Button>}
+          ? (routine?.ex.length ? <Button variant="primary" onClick={save}>{t('Save plan')}</Button>
+            : <Button variant="primary" onClick={() => jump('p-add')}>{t('Add exercise')}</Button>)
+          : step.go || step.intercept || step.press
+            ? <Button variant="primary" onClick={showMe}>{mainLabel()}</Button>
+            : <Button variant="primary" onClick={() => (last ? goOn() : go(1))}>{!last ? t('Next') : tutorial ? t('Done')
+              : next === 'plan' ? t('Pick a plan') : next === 'start' ? t('Start your first workout') : t('Let’s go')}</Button>}
       </div>
     </div>
   </div>

@@ -353,7 +353,7 @@ function Schedule({ S, update, nav, mode }) {
       <h4 className="sec">{t('This week')}</h4>
       <div className="list plan-week" data-tour="plan-week">{weekOrder(ws).map(d => dayRow(d))}</div>
       <p className="sect-f">{t('Want two routines on one day? Tap the day and pick both.')}</p>
-    </> : <div className="rotation">
+    </> : <div className="rotation" data-tour="plan-loop">
       <div className="row between plan-sec-h">
         <h4 className="sec">{t('The loop')}{external && <span className="tag" style={{ marginInlineStart: 8 }}>{t('Externally managed')}</span>}</h4>
         {/* A coach's own queue is read-only here: the one way to change what it holds is to
@@ -478,7 +478,7 @@ function AddToLoop({ routines, seq, add, close }) {
     </div>}
     <RoutineGroups routines={routines} listClass="list menu-list"
       folderRow={(folder, rs) => rs.length > 1 && !isArchive(folder) && <Row icon="folder" title={t('All of {0}', folder)} onClick={() => add(rs.map(r => r.id))} />}
-      row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={<RoutineName r={r} />}
+      row={(r, folder) => <Row key={r.id} tour={'loop-' + r.id} icon={glyphOf(r.emoji)} title={<RoutineName r={r} />}
         subtitle={[seq.includes(r.id) && t('Already in the loop: adds it again'), folder].filter(Boolean).join(' · ') || undefined} onClick={() => add([r.id])} />} />
     <Button variant="ghost" className="dim" style={{ marginTop: 8 }} onClick={close}>{t('Cancel')}</Button>
   </>

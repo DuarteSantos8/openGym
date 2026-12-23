@@ -25,7 +25,14 @@ const KEY = 'gym_tour_v1'
    `open`: the element takes taps and typing while the stop shows (a field to fill in).
    `free`: the screen is the user's: no dimming, a small bar instead of a card, for the stops where
      a sheet has to be used (picking exercises, giving a routine a day).
-   `until(ctx)`: the stop moves on by itself once this holds (see ctxOf in Tour.jsx for ctx).
+   `until(ctx)`: the stop moves on by itself once this holds (see ctxNow in Tour.jsx for ctx).
+   `press(ctx)`: what the card's main button does on a stop that waits for the user, so it never
+     leads nowhere: the element it taps for them ("Show me"), 'done' (closes the sheets), 'close'
+     (closes the top one), 'next', or null when its element is missing (the tour goes back a stop).
+     Every stop with an `until` has one; Tour.walk.test.jsx walks all of them that way.
+   `later`: the stop can be put off; "Later" goes on without it.
+   `plain`: the element's own label would only confuse a screen reader (a row's Delete button).
+   `noBack`: something real was just saved, there is nothing to go back to.
    `lost(ctx)` + `back`: the stop no longer makes sense (its sheet was closed): go back to `back`.
    `sheet`: the element lives in a bottom sheet, which stays open for it. Any other stop closes
      what sheets are open, so the next spotlight is not under one.
@@ -40,37 +47,44 @@ const KEY = 'gym_tour_v1'
      tick, a row this device does not have) is passed over rather than shown pointing at nothing. */
 export const STEPS = [
   { id: 'today', route: '/home', anchor: 'today' },
-  { id: 'go-plan', route: '/home', anchor: 'tab-plan', go: '/plan' },
-  { id: 'plan-mode', route: '/plan', anchor: 'plan-mode' },
-  { id: 'plan-views', route: '/plan', anchor: 'plan-views' },
-  { id: 'plan-body', route: '/plan', anchor: 'plan-body', when: c => c.plannedDays, optional: true },
-  { id: 'plan-menu', route: '/plan', anchor: 'plan-menu' },
-  { id: 'go-library', route: '/plan', anchor: 'tab-library', go: '/library' },
-  { id: 'lib-search', route: '/library', anchor: 'lib-search' },
-  { id: 'lib-filters', route: '/library', anchor: 'lib-filters' },
-  { id: 'start', route: '/library', anchor: 'start', intercept: true },
+  { id: 'start', route: '/home', anchor: 'start', intercept: true },
   { id: 'set', route: '/workout', anchor: 'set', sandbox: 'practice' },
-  { id: 'tick', route: '/workout', anchor: 'tick', sandbox: 'practice', tap: true },
+  // The main button ticks the set for real, so the rest timer is there for the next stop.
+  { id: 'tick', route: '/workout', anchor: 'tick', sandbox: 'practice', tap: true, press: c => c.anchor || 'next' },
   { id: 'rest', route: '/workout', anchor: 'rest', sandbox: 'practice', when: c => c.rest, optional: true },
-  { id: 'swipe', route: '/workout', anchor: 'swipe', sandbox: 'practice', when: c => c.swipe, optional: true },
-  { id: 'more', route: '/workout', anchor: 'workout-more', sandbox: 'practice' },
   { id: 'finish', route: '/workout', anchor: 'finish', sandbox: 'practice' },
-  { id: 'go-stats', route: '/home', anchor: 'tab-stats', go: '/stats' },
   { id: 'stats', route: '/stats', anchor: 'stats-tiles' },
-  { id: 'stats-body', route: '/stats', anchor: 'stats-body', when: c => c.balance, optional: true },
-  { id: 'stats-records', route: '/stats', anchor: 'stats-records', when: c => c.workouts, optional: true },
-  { id: 'go-home', route: '/stats', anchor: 'tab-home', go: '/home' },
-  { id: 'go-settings', route: '/home', anchor: 'settings-gear', go: '/settings' },
-  // Top to bottom, as the Settings screen lists them (#1105).
-  { id: 'units', route: '/settings', anchor: 'settings-units' },
-  { id: 'look', route: '/settings', anchor: 'settings-look' },
-  { id: 'data', route: '/settings', anchor: 'settings-data' },
-  { id: 'done', route: null, anchor: null },
+  // Ends on the next thing to do: pick a plan, or start the first workout (Tour.jsx).
+  { id: 'done', route: null, anchor: null, noBack: true },
 ]
 
+// The tour had 23 stops up to 1.4.7. One closed halfway there goes on at the stop that comes next
+// now; past Stats there is nothing left to see (null), so it is not asked about.
+const MOVED = {
+  'go-plan': 'start', 'plan-mode': 'start', 'plan-views': 'start', 'plan-body': 'start', 'plan-menu': 'start',
+  'go-library': 'start', 'lib-search': 'start', 'lib-filters': 'start',
+  swipe: 'finish', more: 'finish', 'go-stats': 'stats',
+  'stats-body': null, 'stats-records': null, 'go-home': null, 'go-settings': null, units: null, look: null, data: null,
+}
+
+// The main button's tap: the stop's own element, or the side of a two-way switch that is off.
+const tapIt = c => c.anchor
+const otherSide = c => c.anchor?.querySelector('button[aria-pressed="false"]')
 const routineOf = c => c.S?.routines?.find(r => r.id === c.made)
 const inSettings = c => /^\/settings(\/|$)/.test(c.path || '')
-const scheduled = c => c.has('plan-week') || c.has('plan-loop-add')
+const onDay = c => Object.values(c.S?.week || {}).some(v => [].concat(v || []).includes(c.made))
+const inLoop = c => (c.S?.rotation?.sequence || []).includes(c.made)
+/** Whether the routine the plan tutorial made has a day (or a place in the loop) by now. */
+export const planned = c => onDay(c) || inLoop(c)
+// The day "Show me" picks: the first one with nothing on it, from today on.
+const freeDay = c => {
+  const today = new Date().getDay()
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => (today + k) % 7)
+  const d = days.find(k => ![].concat(c.S?.week?.[k] || []).length) ?? today
+  return c.anchor?.querySelector(`[data-day="${d}"]`)
+}
+// The Schedule side is showing. A loop written elsewhere is read-only there, with no Add to tap.
+const scheduled = c => c.has('plan-week') || c.has('plan-loop')
 
 // Build your first plan: a real routine, built in a copy (sandbox 'plan') so that quitting halfway
 // leaves nothing behind, and saved into the real plan only by the Save on its card.
@@ -78,35 +92,44 @@ const PLAN = [
   { id: 'p-intro', route: null, anchor: null },
   { id: 'p-go', route: null, anchor: 'tab-plan', go: '/plan' },
   // "New routine" is on the Routines side of Plan; already there, this one is passed over.
-  { id: 'p-views', route: '/plan', anchor: 'plan-views', open: true, until: c => c.has('plan-new'), skip: c => c.has('plan-new') },
+  { id: 'p-views', route: '/plan', anchor: 'plan-views', open: true, until: c => c.has('plan-new'), skip: c => c.has('plan-new'), press: otherSide },
   { id: 'p-new', route: '/plan', anchor: 'plan-new', go: /^\/plan\/r\/[^/]+$/, sandbox: 'plan' },
   { id: 'p-name', route: c => '/plan/r/' + c.made, anchor: 'routine-name', open: true, sandbox: 'plan' },
-  { id: 'p-add', route: c => '/plan/r/' + c.made, anchor: 'routine-add', open: true, sandbox: 'plan', until: c => c.sheets > 0 },
+  { id: 'p-add', route: c => '/plan/r/' + c.made, anchor: 'routine-add', open: true, sandbox: 'plan', until: c => c.sheets > 0, press: tapIt },
   { id: 'p-pick', route: c => '/plan/r/' + c.made, anchor: null, free: true, sheet: true, sandbox: 'plan',
-    until: c => !c.sheets && (routineOf(c)?.ex.length || 0) > 0, lost: c => !c.sheets && !routineOf(c)?.ex.length, back: 'p-add' },
-  { id: 'p-row', route: c => '/plan/r/' + c.made, anchor: 'routine-ex', sandbox: 'plan', optional: true },
+    until: c => !c.sheets && (routineOf(c)?.ex.length || 0) > 0, lost: c => !c.sheets && !routineOf(c)?.ex.length, back: 'p-add',
+    // One added with the list's own +, then the list closed; a sheet opened over the list saves or closes.
+    press: c => (c.sheets > 1 ? c.top?.querySelector('[data-tour="ex-save"]') || 'close'
+      : routineOf(c)?.ex.length ? 'done' : c.top?.querySelector('[data-tour="pick-add"]')) },
+  { id: 'p-row', route: c => '/plan/r/' + c.made, anchor: 'routine-ex', sandbox: 'plan', optional: true, plain: true },
   { id: 'p-save', route: c => '/plan/r/' + c.made, anchor: null, sandbox: 'plan', commit: true },
-  { id: 'p-back', route: c => '/plan/r/' + c.made, anchor: 'routine-back', go: '/plan' },
-  { id: 'p-sched', route: '/plan', anchor: 'plan-views', open: true, until: scheduled, skip: scheduled },
+  { id: 'p-back', route: c => '/plan/r/' + c.made, anchor: 'routine-back', go: '/plan', noBack: true },
+  { id: 'p-sched', route: '/plan', anchor: 'plan-views', open: true, until: scheduled, skip: scheduled, press: otherSide, noBack: true },
   // A weekday, or a place in the loop, whichever way this profile trains (the other is passed over).
-  { id: 'p-day', route: '/plan', anchor: 'plan-week', free: true, sheet: true, optional: true, skip: c => c.has('plan-loop-add'),
-    until: c => !c.sheets && Object.values(c.S?.week || {}).some(v => [].concat(v || []).includes(c.made)) },
-  { id: 'p-loop', route: '/plan', anchor: 'plan-loop-add', free: true, sheet: true, optional: true, skip: c => c.has('plan-week'),
-    until: c => !c.sheets && (c.S?.rotation?.sequence || []).includes(c.made) },
-  { id: 'p-done', route: null, anchor: null },
+  { id: 'p-day', route: '/plan', anchor: 'plan-week', free: true, sheet: true, optional: true, later: true, skip: c => c.has('plan-loop'),
+    until: c => !c.sheets && onDay(c),
+    press: c => (!c.sheets ? freeDay(c) : onDay(c) ? 'done' : c.top?.querySelector(`[data-routine="${c.made}"]`) || 'close') },
+  { id: 'p-loop', route: '/plan', anchor: 'plan-loop-add', free: true, sheet: true, optional: true, later: true, skip: c => !c.has('plan-loop-add') && scheduled(c),
+    until: c => !c.sheets && inLoop(c),
+    press: c => (!c.sheets ? c.anchor : c.top?.querySelector(`[data-tour="loop-${c.made}"]`) || 'close') },
+  { id: 'p-done', route: null, anchor: null, noBack: true },
 ]
 
 // Create your own exercise: the real form. Nothing exists until its own Create button.
 const madeEx = c => (c.S?.customEx?.length || 0) > (c.entry.customEx || 0)
+// Create only works with a name, a body part and equipment: until then the main button goes on.
+export const canCreate = c => !!c.top?.querySelector('[data-tour="cx-name"]')?.value?.trim()
+  && ['cx-bp', 'cx-eq'].every(a => c.top.querySelector(`[data-tour="${a}"] .chip.on`))
 const CUSTOM = [
   { id: 'c-intro', route: null, anchor: null },
   { id: 'c-go', route: null, anchor: 'tab-library', go: '/library' },
-  { id: 'c-new', route: '/library', anchor: 'lib-new', open: true, until: c => c.sheets > 0 },
+  { id: 'c-new', route: '/library', anchor: 'lib-new', open: true, until: c => c.sheets > 0, press: tapIt },
   { id: 'c-name', route: '/library', anchor: 'cx-name', open: true, sheet: true, lost: c => !c.sheets, back: 'c-new' },
   { id: 'c-bp', route: '/library', anchor: 'cx-bp', open: true, sheet: true, lost: c => !c.sheets, back: 'c-new' },
   { id: 'c-eq', route: '/library', anchor: 'cx-eq', open: true, sheet: true, lost: c => !c.sheets, back: 'c-new' },
   { id: 'c-media', route: '/library', anchor: 'cx-media', open: true, sheet: true, optional: true, lost: c => !c.sheets, back: 'c-new' },
-  { id: 'c-save', route: '/library', anchor: 'cx-save', open: true, sheet: true, until: madeEx, lost: c => !c.sheets && !madeEx(c), back: 'c-new' },
+  { id: 'c-save', route: '/library', anchor: 'cx-save', open: true, sheet: true, until: madeEx, lost: c => !c.sheets && !madeEx(c), back: 'c-new',
+    press: c => (canCreate(c) ? c.anchor : 'next') },
   // Created: its page opens on its own. Not created (Next instead): there is no page to show.
   { id: 'c-unit', route: '/library', anchor: 'ex-unit', sheet: true, optional: true },
   { id: 'c-done', route: null, anchor: null },
@@ -117,18 +140,18 @@ const CUSTOM = [
 const EDIT = [
   { id: 'e-intro', route: null, anchor: null, sandbox: 'edit' },
   { id: 'e-go-home', route: null, anchor: 'tab-home', go: '/home', sandbox: 'edit' },
-  { id: 'e-weighins', route: '/home', anchor: 'home-weighins', open: true, sandbox: 'edit', optional: true, until: c => c.sheets > 0 },
-  { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true },
+  { id: 'e-weighins', route: '/home', anchor: 'home-weighins', open: true, sandbox: 'edit', optional: true, until: c => c.sheets > 0, press: tapIt },
+  { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true, plain: true },
   { id: 'e-go-stats', route: '/home', anchor: 'tab-stats', go: '/stats', sandbox: 'edit' },
   { id: 'e-history', route: '/stats', anchor: 'stats-history', go: '/history', sandbox: 'edit' },
   { id: 'e-past', route: '/history', anchor: 'history-add', sandbox: 'edit' },
-  { id: 'e-row', route: '/history', anchor: 'history-row', open: true, sandbox: 'edit', until: c => c.sheets > 0 },
+  { id: 'e-row', route: '/history', anchor: 'history-row', open: true, sandbox: 'edit', until: c => c.sheets > 0, press: tapIt },
   { id: 'e-edit', route: '/history', anchor: 'wd-edit', sheet: true, sandbox: 'edit', lost: c => !c.sheets, back: 'e-row' },
   { id: 'e-note', route: '/history', anchor: 'wd-note', sheet: true, sandbox: 'edit', optional: true, lost: c => !c.sheets, back: 'e-row' },
   // Date & time, duration, sharing and Delete sit behind one row since v1.4.4 (was: e-date on its own button).
   { id: 'e-options', route: '/history', anchor: 'wd-options', sheet: true, sandbox: 'edit', lost: c => !c.sheets, back: 'e-row' },
   { id: 'e-back', route: '/history', anchor: 'history-back', go: '/stats', sandbox: 'edit' },
-  { id: 'e-measure', route: '/stats', anchor: 'stats-measure', sandbox: 'edit' },
+  { id: 'e-measure', route: '/stats', anchor: 'stats-measure', sandbox: 'edit', optional: true },
   { id: 'e-routines', route: '/stats', anchor: 'tab-plan', sandbox: 'edit' },
   { id: 'e-cant', route: null, anchor: null, sandbox: 'edit' },
   { id: 'e-done', route: null, anchor: null },
@@ -164,7 +187,7 @@ export const TUTORIAL_COPY = {
 }
 
 
-/** The stops of `flow` for this profile, in order. `ctx`: { plannedDays, rest, swipe, balance, workouts }. */
+/** The stops of `flow` for this profile, in order. `ctx`: { rest }, whether its rest timer is on. */
 export function tourSteps(ctx = {}, flow = 'tour') {
   return (FLOWS[flow] || STEPS).filter(s => !s.when || s.when(ctx))
 }
@@ -279,9 +302,12 @@ export function shouldOffer(record, S, { synced = true } = {}) {
   return synced && !S.active && !(S.workouts || []).length
 }
 
-/** The step a tour closed halfway can resume from, once: its id, or null. */
+/** The step a tour closed halfway can resume from, once: its id, or null. A step of the longer
+    tour before 1.4.8 becomes the one that comes next now, an unknown one the first. */
 export function resumeAt(record) {
-  return record.at && !record.done && !record.resumeAsked ? record.at : null
+  if (!record.at || record.done || record.resumeAsked) return null
+  if (Object.hasOwn(MOVED, record.at)) return MOVED[record.at]
+  return STEPS.some(s => s.id === record.at) ? record.at : STEPS[0].id
 }
 
 /* ---------------- open or not (the main bundle's side) ---------------- */
