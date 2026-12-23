@@ -188,11 +188,23 @@ describe('log_measurements (#1426)', () => {
     const dry = await logMeasurements.handler({ ...call, dry_run: true }, { env, fetchImpl })
     expect(dry.revision).toBe(7)
     s.rev = 8
-    const stale = await logMeasurements.handler({ ...call, expected_revision: dry.revision }, { env, fetchImpl })
+    const stale = await logMeasurements.handler({ ...call, expected_revision: dry.revision, expected_write_id: dry.write_id }, { env, fetchImpl })
     expect(stale).toMatchObject({ saved: false, conflict: true, revision: 8 })
     expect(s.puts).toHaveLength(0)
-    const ok = await logMeasurements.handler({ ...call, expected_revision: 8 }, { env, fetchImpl })
+    const again = await logMeasurements.handler({ ...call, dry_run: true }, { env, fetchImpl })
+    const ok = await logMeasurements.handler({ ...call, expected_revision: again.revision, expected_write_id: again.write_id }, { env, fetchImpl })
     expect(ok).toMatchObject({ saved: true, revision: 9 })
+  })
+
+  test('expected_revision and expected_write_id only together', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', measurements: [], customMeasurements: [], _wid: 'w-seen' })
+    const call = { days: [{ date: '2026-12-10', values: { bodyFat: 19 } }] }
+    for (const half of [{ expected_revision: 7 }, { expected_write_id: 'w-seen' }]) {
+      const r = await logMeasurements.handler({ ...call, ...half }, { env, fetchImpl })
+      expect(r.saved).toBe(false)
+      expect(r.problems[0]).toMatch(/go together/)
+    }
+    expect(s.puts).toHaveLength(0)
   })
 
   test('expected_write_id: a revision number that came back with other data is refused', async () => {

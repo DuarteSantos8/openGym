@@ -206,15 +206,18 @@ export const logMeasurements = {
       unit: z.enum(CUSTOM_MEASUREMENT_UNITS).describe('cm, in, %, kg, lb, or none for a score or count.'),
     })).max(20).optional().describe('Custom fields to create first, if the profile has none of that name.'),
     dry_run: z.boolean().optional(),
-    expected_revision: z.number().int().min(0).optional().describe('The revision a dry run answered. Given, the save lands on exactly that revision or not at all, so what is saved is what the user saw.'),
-    expected_write_id: z.string().min(1).max(64).optional().describe('With expected_revision: the write_id the dry run answered, so a revision number that came back after a restore is not taken for the data the user saw.'),
+    expected_revision: z.number().int().min(0).optional().describe('The revision a dry run answered. Send it together with expected_write_id (one without the other is refused): the save then lands on exactly that revision of the data the dry run read, or not at all.'),
+    expected_write_id: z.string().min(1).max(64).optional().describe('The write_id the same dry run answered, sent with expected_revision: a revision number that came back after a restore is not taken for the data the user saw. On a profile stored before write ids it is a digest of the data, checked here just before the save; the API cannot check it, so a restore in that moment is not caught.'),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
     const now = Date.now()
+    if (Number.isInteger(p.expected_revision) !== (typeof p.expected_write_id === 'string')) {
+      return { saved: false, problems: ['expected_revision and expected_write_id go together: send both, as the dry run answered them, or neither'], next: 'Nothing was saved. Call again with both values from the dry run the user agreed to.' }
+    }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true,
       exact: Number.isInteger(p.expected_revision) ? p.expected_revision : null,
-      exactWid: Number.isInteger(p.expected_revision) && typeof p.expected_write_id === 'string' ? p.expected_write_id : null,
+      exactWid: typeof p.expected_write_id === 'string' ? p.expected_write_id : null,
       change: S => addMeasurements(S, p, now),
       view: (S, out) => ({
         days: out.days.map(x => ({ ...dayView(S, x.d, out.lengthUnit), action: x.action })),
