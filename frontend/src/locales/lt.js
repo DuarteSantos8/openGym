@@ -6273,7 +6273,6 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Rodyk, ką naudoji, suskleisk, ką atidarai retai, o kitką paslėpk. Rodyklės keičia tvarką.",
   // --- cardio set clock (#131) ---
   "Start timing": "Pradėti laiko matavimą",
   "Stop timing": "Sustabdyti laiko matavimą",

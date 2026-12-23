@@ -6277,7 +6277,6 @@ export default {
   "Locker number": "Número do cacifo",
   "Stays on this device and clears itself tomorrow.": "Fica neste dispositivo e apaga-se sozinho amanhã.",
   "Add to another routine": "Adicionar a outra rotina",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Mostra o que usas, recolhe o que abres raramente e oculta o resto. As setas mudam a ordem.",
   // --- cardio set clock (#131) ---
   "Start timing": "Iniciar o cronómetro",
   "Stop timing": "Parar o cronómetro",

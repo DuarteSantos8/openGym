@@ -6297,7 +6297,6 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Zeig, was du nutzt, klapp ein, was du selten öffnest, und blende den Rest aus. Die Pfeile ändern die Reihenfolge.",
   // --- cardio set clock (#131) ---
   "Start timing": "Zeitmessung starten",
   "Stop timing": "Zeitmessung stoppen",

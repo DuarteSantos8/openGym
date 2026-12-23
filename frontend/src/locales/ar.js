@@ -6332,7 +6332,6 @@ export default {
   "Locker number": "رقم الخزانة",
   "Stays on this device and clears itself tomorrow.": "يبقى على هذا الجهاز ويُمحى غدًا من تلقاء نفسه.",
   "Add to another routine": "أضف إلى روتين آخر",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "أظهر ما تستخدمه، واطوِ ما تفتحه نادراً، وأخفِ الباقي. الأسهم تغيّر الترتيب.",
   // --- cardio set clock (#131) ---
   "Start timing": "بدء التوقيت",
   "Stop timing": "إيقاف التوقيت",

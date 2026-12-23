@@ -11,7 +11,7 @@ import { useUI } from '../store/useUI.js'
 import { CARDIO_CLOCK_KEY, restoreCardioClock, useCardioClock } from '../store/useCardioClock.js'
 import { pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 // The Lock Screen's Log set (lib/live-activity.js): the handler the workout screen binds.
 const live = vi.hoisted(() => ({ h: null }))

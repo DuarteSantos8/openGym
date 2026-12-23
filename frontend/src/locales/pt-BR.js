@@ -4662,7 +4662,6 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Mostre o que você usa, recolha o que abre raramente e oculte o resto. As setas mudam a ordem.",
   // --- cardio set clock (#131) ---
   "Start timing": "Iniciar o cronômetro",
   "Stop timing": "Parar o cronômetro",

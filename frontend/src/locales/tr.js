@@ -6277,7 +6277,6 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Kullandığını göster, nadiren açtığını daralt, gerisini gizle. Oklar sırayı değiştirir.",
   // --- cardio set clock (#131) ---
   "Start timing": "Süre tutmayı başlat",
   "Stop timing": "Süre tutmayı durdur",
