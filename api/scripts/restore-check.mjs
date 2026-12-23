@@ -24,7 +24,7 @@ const GUARD = new URL('./local-only.mjs', import.meta.url).href;
 const ORIGIN = 'http://localhost:8080';
 const PROBE = 'restore-check-probe';
 // What the server keeps for itself in a document. Everything else belongs to the person.
-const OWN = new Set(['_rev', '_ts', '_wid', '_wids', 'active']);
+const OWN = new Set(['_rev', '_ts', '_wid', '_wids', '_prior', '_unstamped', 'active']);
 
 const records = v => (Array.isArray(v) ? v : []);
 const training = (doc, { probe = true } = {}) => Object.fromEntries(Object.entries(doc || {})

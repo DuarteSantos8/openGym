@@ -22,7 +22,8 @@ function dataDir(t) {
   const put = (f, v) => fs.writeFileSync(path.join(dir, f), typeof v === 'string' ? v : JSON.stringify(v));
   put('secret', crypto.randomBytes(32).toString('hex'));
   put('db.json', { users: [{ id: 'uA', name: 'A', sv: 2 }, { id: 'uB', name: 'B' }, { id: 'uC', name: 'C' }], creds: [], subs: [], invites: [] });
-  put('state-uA.json', { _rev: 4, _wid: 'aaaa', unit: 'kg', routines: [{ id: 'r1', name: 'Push' }], workouts: [workout('w1', '2026-11-01'), workout('w2', '2026-11-03')] });
+  // With the notes the server keeps on a saved document and leaves out of its answers.
+  put('state-uA.json', { _rev: 4, _wid: 'aaaa', _prior: { unit: ['x'] }, _unstamped: { fp: 'x' }, unit: 'kg', routines: [{ id: 'r1', name: 'Push' }], workouts: [workout('w1', '2026-11-01'), workout('w2', '2026-11-03')] });
   put('state-uB.json', { _rev: 1, unit: 'lb', routines: [], workouts: [workout('w3', '2026-11-02')] });
   put('uploads/uA/photo.jpg', 'not really a photo');
   return dir;
