@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { build as viteBuild } from 'vite'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,11 +18,22 @@ const serviceRole = [
   'not-a-real-signature',
 ].join('.')
 
-function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release, edition = 'cloud', stale, legal, out: customOut } = {}) {
-  // A dedicated, disposable output directory inside the project root: the production cleanup may
-  // clear exactly this and nothing else (see the output-directory contract tests below).
-  const out = customOut ?? mkdtempSync(join(frontend, 'tmp-cloud-bundle-'))
+// The real path: the guard refuses a root reached through a link, and macOS keeps its temp directory behind one.
+const sandbox = (prefix = 'og-outdir-guard-') => realpathSync(mkdtempSync(join(tmpdir(), prefix)))
+
+function cloudBuild(key, inspect, { url = 'https://public-config.example', expected, release, edition = 'cloud', stale, legal, besideCwd, out: customOut } = {}) {
+  // Production can only clear root/dist. Use a disposable Vite project for flagged tests, never
+  // the real checkout’s dist. The unflagged tests still build and inspect the full frontend.
+  const fixture = release === undefined ? null : sandbox('og-release-guard-')
+  const root = fixture ? join(fixture, 'proj') : frontend
+  const out = customOut ?? (fixture ? join(root, 'dist') : mkdtempSync(join(frontend, 'tmp-cloud-bundle-')))
   try {
+    if (fixture) {
+      fixtureApp(root)
+      mkdirSync(out, { recursive: true })
+      fixtureConfig(root)
+    }
+    if (besideCwd) sentinel(join(fixture, 'dist'), 'unrelated.txt')
     // A test that does not name a release or Cloud variable must not inherit one from the
     // process running Vitest; every one of them is set (or deleted) per test below.
     const inherited = { ...process.env }
@@ -39,8 +51,10 @@ function cloudBuild(key, inspect, { url = 'https://public-config.example', expec
     }
     // Each build writes to its own temporary folder, and Vitest runs these files in parallel: Vite's
     // one-build-per-project lock would fail whichever build starts second.
-    const result = spawnSync(process.execPath, [vite, 'build', '--outDir', out, '--logLevel', 'error', '--bypass-lock'], {
-      cwd: frontend,
+    const target = fixture && !customOut ? 'dist' : out
+    const result = spawnSync(process.execPath, [vite, 'build', root, '--outDir', target, '--logLevel', 'error', '--bypass-lock',
+      ...(fixture ? ['--configLoader', 'native'] : [])], {
+      cwd: fixture ?? frontend,
       encoding: 'utf8',
       env: {
         ...inherited, NODE_ENV: 'production',
@@ -53,8 +67,11 @@ function cloudBuild(key, inspect, { url = 'https://public-config.example', expec
       },
     })
     if (result.error) throw result.error
-    inspect(result, out)
-  } finally { rmSync(out, { recursive: true, force: true }) }
+    inspect(result, out, fixture)
+  } finally {
+    if (fixture) rmSync(fixture, { recursive: true, force: true })
+    else if (!customOut) rmSync(out, { recursive: true, force: true })
+  }
 }
 
 describe('the Cloud build’s public configuration', () => {
@@ -212,40 +229,13 @@ describe('the Cloud build’s public configuration', () => {
   }, 60_000)
 
   it('removes the root-resolved output directory, not one beside the working directory', () => {
-    // Vite runs with the project root as its own directory argument from anywhere; the cleanup
-    // must resolve the relative outDir against that root, or "vite build frontend" from the
-    // repository root would delete <repo>/dist and leave frontend/dist deployable.
-    const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
-    const rel = 'tmp-guard-out-dir-test'
-    const besideRoot = join(frontend, rel)
-    const besideCwd = join(repoRoot, rel)
-    try {
-      mkdirSync(besideRoot, { recursive: true })
-      writeFileSync(join(besideRoot, 'stale-bundle.js'), '// artifact from an earlier successful build\n')
-      mkdirSync(besideCwd, { recursive: true })
-      writeFileSync(join(besideCwd, 'unrelated.txt'), 'this directory is not the build output\n')
-      const inherited = { ...process.env }
-      delete inherited.OPENGYM_CLOUD_RELEASE
-      delete inherited.OPENGYM_EXPECTED_SUPABASE_URL
-      delete inherited.VITE_EDITION
-      delete inherited.VITE_SUPABASE_URL
-      delete inherited.VITE_SUPABASE_PUBLISHABLE_KEY
-      const result = spawnSync(process.execPath, [vite, 'build', 'frontend', '--outDir', rel, '--logLevel', 'error', '--bypass-lock'], {
-        cwd: repoRoot,
-        encoding: 'utf8',
-        env: { ...inherited, NODE_ENV: 'production', VITE_EDITION: 'cloud',
-          VITE_SUPABASE_URL: 'https://right-project.supabase.co',
-          VITE_SUPABASE_PUBLISHABLE_KEY: publishable,
-          OPENGYM_CLOUD_RELEASE: 'production' },
-      })
+    // A different CWD also has a dist. Only the Vite fixture’s root-relative dist may be cleared.
+    cloudBuild(publishable, (result, out, fixture) => {
       expect(result.status).toBe(1)
-      expect(result.stderr.includes('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL')).toBe(true)
-      expect(existsSync(besideRoot)).toBe(false)
-      expect(existsSync(join(besideCwd, 'unrelated.txt'))).toBe(true)
-    } finally {
-      rmSync(besideRoot, { recursive: true, force: true })
-      rmSync(besideCwd, { recursive: true, force: true })
-    }
+      expect(result.stderr).toContain('OPENGYM_CLOUD_RELEASE=production requires OPENGYM_EXPECTED_SUPABASE_URL')
+      expect(existsSync(out)).toBe(false)
+      expect(existsSync(join(fixture, 'dist', 'unrelated.txt'))).toBe(true)
+    }, { release: 'production', stale: true, besideCwd: true })
   }, 60_000)
 
   it('fails closed: a production release build cannot bypass the pin with a wrong value', () => {
@@ -316,7 +306,6 @@ describe('the Cloud build’s public configuration', () => {
 const { default: viteConfig } = await import('../vite.config.js')
 const guard = viteConfig.plugins.find(plugin => plugin.name === 'opengym-public-cloud-config')
 
-const sandbox = () => mkdtempSync(join(tmpdir(), 'og-outdir-guard-'))
 const sentinel = (dir, name = 'sentinel.txt') => {
   mkdirSync(dir, { recursive: true })
   const file = join(dir, name)
@@ -356,7 +345,156 @@ function runGuard({ root, outDir, build = {}, release = 'production', expected =
 // The reason a production build's output settings are refused: it may not clear that directory.
 const refused = /dedicated disposable build output directory/
 
+// Use the real, resolved Vite output settings with only synthetic HTML and a synthetic Cloud origin.
+function buildFixture(root, build = {}, environments) {
+  return viteBuild({ configFile: false, root, publicDir: false, logLevel: 'silent', plugins: [guard], build, environments })
+}
+
+function fixtureApp(root) {
+  mkdirSync(root, { recursive: true })
+  writeFileSync(join(root, 'index.html'), '<!doctype html><script type="module" src="/entry.js"></script>')
+  writeFileSync(join(root, 'entry.js'), 'document.body.dataset.origin = import.meta.env.VITE_SUPABASE_URL')
+}
+
+// A config file with only the guard in it, for a fixture built by the vite command.
+function fixtureConfig(root) {
+  writeFileSync(join(root, 'vite.config.mjs'), `
+    import app from ${JSON.stringify(new URL('../vite.config.js', import.meta.url).href)};
+    export default { plugins: app.plugins.filter(p => p.name === 'opengym-public-cloud-config') };
+  `)
+}
+
 describe('the production cleanup may only clear a dedicated, disposable output directory', () => {
+  it.each([
+    ['Rolldown override', out => ({ rolldownOptions: { output: { dir: out } } })],
+    ['Rollup compatibility alias', out => ({ rollupOptions: { output: { dir: out } } })],
+    ['output array', out => ({ rolldownOptions: { output: [{ dir: out }] } })],
+  ])('refuses a production %s without removing its prior bundle or unrelated nominal dist', async (_label, options) => {
+    const base = sandbox()
+    try {
+      const root = join(base, 'proj'), shared = join(base, 'shared'), dist = join(root, 'dist')
+      fixtureApp(root)
+      for (const [name, value] of Object.entries(pinnedEnv)) vi.stubEnv(name, value)
+      vi.stubEnv('OPENGYM_CLOUD_RELEASE', undefined)
+      vi.stubEnv('OPENGYM_EXPECTED_SUPABASE_URL', undefined)
+      await buildFixture(root, options(shared))
+      const bundle = join(shared, 'index.html'), prior = readFileSync(bundle)
+      const unrelated = sentinel(dist)
+      const marker = readFileSync(unrelated)
+      vi.stubEnv('OPENGYM_CLOUD_RELEASE', 'production')
+      // Check on disk before matching the error, to detect cleanup of the wrong directory.
+      const failure = await buildFixture(root, options(shared)).catch(error => error)
+      expect(existsSync(unrelated)).toBe(true)
+      expect(readFileSync(unrelated)).toEqual(marker)
+      expect(readFileSync(bundle)).toEqual(prior)
+      expect(failure.message).toMatch(refused)
+      expect(failure.message).toContain('output overrides')
+      vi.stubEnv('OPENGYM_EXPECTED_SUPABASE_URL', pinnedEnv.VITE_SUPABASE_URL)
+      await expect(buildFixture(root, options(shared))).rejects.toThrow(/output overrides/)
+      expect(readFileSync(bundle)).toEqual(prior)
+    } finally { vi.unstubAllEnvs(); rmSync(base, { recursive: true, force: true }) }
+  }, 20_000)
+
+  it('clears a real prior bundle from the reserved dist on a pin failure', async () => {
+    const base = sandbox()
+    try {
+      const root = join(base, 'proj'), dist = join(root, 'dist')
+      fixtureApp(root)
+      for (const [name, value] of Object.entries(pinnedEnv)) vi.stubEnv(name, value)
+      vi.stubEnv('OPENGYM_CLOUD_RELEASE', 'production')
+      vi.stubEnv('OPENGYM_EXPECTED_SUPABASE_URL', pinnedEnv.VITE_SUPABASE_URL)
+      await buildFixture(root)
+      expect(existsSync(join(dist, 'index.html'))).toBe(true)
+      vi.stubEnv('OPENGYM_EXPECTED_SUPABASE_URL', undefined)
+      await expect(buildFixture(root)).rejects.toThrow(/requires OPENGYM_EXPECTED_SUPABASE_URL/)
+      expect(existsSync(dist)).toBe(false)
+      expect(existsSync(join(root, 'entry.js'))).toBe(true)
+    } finally { vi.unstubAllEnvs(); rmSync(base, { recursive: true, force: true }) }
+  })
+
+  it('refuses a client-only Vite output override before touching either location', async () => {
+    const base = sandbox()
+    try {
+      const root = join(base, 'proj'), alternate = join(base, 'shared')
+      fixtureApp(root)
+      const first = sentinel(join(root, 'dist')), second = sentinel(alternate)
+      vi.stubEnv('OPENGYM_CLOUD_RELEASE', 'production')
+      vi.stubEnv('OPENGYM_EXPECTED_SUPABASE_URL', undefined)
+      await expect(buildFixture(root, {}, {
+        client: { build: { rolldownOptions: { output: { dir: alternate } } } },
+      })).rejects.toThrow(/output overrides/)
+      expect(existsSync(first)).toBe(true)
+      expect(existsSync(second)).toBe(true)
+    } finally { vi.unstubAllEnvs(); rmSync(base, { recursive: true, force: true }) }
+  })
+
+  it('preserves the target of an in-root symlinked output ancestor', () => {
+    const base = sandbox()
+    try {
+      const root = join(base, 'proj'), target = join(root, 'shared')
+      const kept = sentinel(join(target, 'child'))
+      symlinkSync(target, join(root, 'alias'), 'junction')
+      const error = runGuard({ root, outDir: 'alias/child', expected: null })
+      expect(existsSync(kept)).toBe(true)
+      expect(error).toMatch(refused)
+      expect(error).toContain('symbolic link')
+    } finally { rmSync(base, { recursive: true, force: true }) }
+  })
+
+  it.each([
+    ['a linked project root', 'linked-proj', base => [join(base, 'proj'), join(base, 'linked-proj')]],
+    ['a project root below a linked directory', 'linked-base/proj', base => [join(base, 'real-base'), join(base, 'linked-base')]],
+  ])('refuses %s, sparing the dist of the tree it leads to', async (_label, rootPath, link) => {
+    const base = sandbox()
+    try {
+      const [target, alias] = link(base)
+      const project = rootPath === 'linked-proj' ? target : join(target, 'proj')
+      fixtureApp(project)
+      const kept = sentinel(join(project, 'dist'))
+      symlinkSync(target, alias, 'junction')
+      vi.stubEnv('OPENGYM_CLOUD_RELEASE', 'production')
+      vi.stubEnv('OPENGYM_EXPECTED_SUPABASE_URL', undefined)
+      // Through the real Vite build, so the root is the one Vite hands the guard.
+      const failure = await buildFixture(join(base, rootPath)).catch(error => error)
+      expect(existsSync(kept)).toBe(true)
+      expect(failure.message).toMatch(refused)
+      expect(failure.message).toContain('reached through a symbolic link')
+    } finally { vi.unstubAllEnvs(); rmSync(base, { recursive: true, force: true }) }
+  })
+
+  it('refuses a build run from inside a linked checkout, sparing its dist', () => {
+    const base = sandbox()
+    try {
+      const project = join(base, 'proj'), alias = join(base, 'linked-proj')
+      fixtureApp(project)
+      fixtureConfig(project)
+      const kept = sentinel(join(project, 'dist'))
+      symlinkSync(project, alias, 'junction')
+      // As `cd linked-proj && npm run build` starts it: no root argument, a working directory the
+      // system has already resolved, and the link's name only in PWD.
+      const result = spawnSync(process.execPath, [vite, 'build', '--logLevel', 'error', '--configLoader', 'native'], {
+        cwd: alias, encoding: 'utf8',
+        env: { ...process.env, NODE_ENV: 'production', PWD: alias, OPENGYM_CLOUD_RELEASE: 'production', OPENGYM_EXPECTED_SUPABASE_URL: '' },
+      })
+      expect(existsSync(kept)).toBe(true)
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain('reached through a symbolic link')
+      // The refusal names the path that works, and building from there gets past this check.
+      expect(result.stderr).toContain(`Build from its real path instead: ${project}`)
+      expect(runGuard({ root: project, outDir: 'dist' })).toBe(null)
+    } finally { rmSync(base, { recursive: true, force: true }) }
+  }, 20_000)
+
+  it.each(['src', 'data', 'shared', 'nested/dist'])('refuses an arbitrary in-root %s instead of treating it as disposable', outDir => {
+    const base = sandbox()
+    try {
+      const root = join(base, 'proj'), kept = sentinel(join(root, outDir))
+      const error = runGuard({ root, outDir, expected: null })
+      expect(existsSync(kept)).toBe(true)
+      expect(error).toMatch(refused)
+      expect(error).toContain('Vite root’s dist directory')
+    } finally { rmSync(base, { recursive: true, force: true }) }
+  })
   it('clears its own stale output when a production preflight fails', () => {
     const base = sandbox()
     try {
