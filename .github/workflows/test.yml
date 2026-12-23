@@ -13,6 +13,7 @@ name: Tests
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main, 'ci-*']
   workflow_dispatch:
