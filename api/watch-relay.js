@@ -100,10 +100,17 @@ export function findWatchLink(db, token, svOf, now = Date.now()) {
   return sv != null && sv === link.sv ? link : null;
 }
 
-/** Marks a link used; true when that is worth a save (at most once an hour per link). */
+const savedSeen = new WeakMap();   // link -> the `seen` last worth a save
+/**
+ * Marks a link used; true when that is worth a save (at most once an hour per link). `seen` itself
+ * moves with every request: the app calls a watch in reach when it checked in within two minutes,
+ * and with the hourly value one that was syncing all along read as offline most of the time.
+ */
 export function touchWatchLink(link, now = Date.now()) {
-  if (now - (link.seen || 0) < 3600e3) return false;
-  link.seen = now;
+  const saved = savedSeen.get(link) ?? (link.seen || 0);
+  link.seen = Math.max(link.seen || 0, now);
+  if (now - saved < 3600e3) { savedSeen.set(link, saved); return false; }
+  savedSeen.set(link, now);
   return true;
 }
 
