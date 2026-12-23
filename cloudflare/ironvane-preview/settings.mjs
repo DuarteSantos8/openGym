@@ -7,7 +7,6 @@
 import { ECDH } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { TARGETS, checkEntitlementKey, checkKey, entryOf } from './release.mjs'
-import { verifyEntitlement } from '../../frontend/src/lib/cloud/entitlement.js'
 import { liveEnv, STAGING_REF } from './live-env.mjs'
 
 const { origin } = TARGETS.staging
@@ -126,6 +125,7 @@ export async function checkStaging({ env = process.env, fetchImpl = fetch, signI
   if (entitlement) await check('Paid plan keys are a pair', 'staging Supabase function secret ENTITLEMENT_SIGNING_JWK, and GitHub variable STAGING_ENTITLEMENT_PUBLIC_JWK', async () => {
     need(entitlement.status === 200, `the function entitlement-token answered ${entitlement.status}`)
     const { token } = await entitlement.json()
+    const { verifyEntitlement } = await import('../../frontend/src/lib/cloud/entitlement.js')
     try { await verifyEntitlement(token, JSON.parse(built.entitlement)) } catch { need(false, 'the build cannot verify what the function signs') }
   })
   return results

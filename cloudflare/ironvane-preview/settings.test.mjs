@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict'
 import { createECDH } from 'node:crypto'
 import { test } from 'node:test'
-import { generateKeyPair, signEntitlement } from '../../supabase/functions/_shared/token.js'
 import { STAGING_REF } from './live-env.mjs'
 import { bundleSettings, checkStaging, readBuild } from './settings.mjs'
 
+const { generateKeyPair, signEntitlement } = await import('../../supabase/functions/_shared/token.js')
 const origin = 'https://ironvane-staging.sorensadr.workers.dev', project = `https://${STAGING_REF}.supabase.co`
 const key = 'sb_publishable_test_0123456789'
 const env = { LIVE_SUPABASE_URL: project, LIVE_SUPABASE_KEY: key, LIVE_USER_A: 'a@example.test:secret-a', LIVE_USER_B: 'b@example.test:secret-b' }
