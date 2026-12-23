@@ -2,6 +2,10 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-23 · Test-only Node-RED dependency mitigation
+
+The Node-RED E2E lockfile upgrades node-red-admin to 4.1.9 and axios to 1.21.1 without changing runtime packages. Local audit high-severity package findings fell from 19 to 17; moderate findings remain, including axios, and major transitive upgrades need separate compatibility review. All 22 signature/flow tests and 17 isolated E2E cases passed.
+
 ### Production Cloud build output
 
 The production guard accepts only the reserved, unlinked `frontend/dist` with standard Vite
