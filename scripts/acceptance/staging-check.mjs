@@ -135,16 +135,18 @@ async function fence(context, allowed) {
   return outside
 }
 const go = (page, hash) => page.evaluate(h => { location.hash = h }, hash)
-const quietTour = context => context.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
+const quietTour = context => context.addInitScript(() => {
+  try { localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })) } catch { /* a blank page has no storage */ }
+})
 
 export async function guestChecks(check, browser, { base = STAGING, auth = STAGING_AUTH }) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   try {
     await quietTour(context)
     const outside = await fence(context, [base, auth])
-    const page = await context.newPage()
     const errors = []
-    page.on('pageerror', e => errors.push(e.message))
+    context.on('weberror', e => errors.push(e.error().message))     // every page, the offline one too
+    const page = await context.newPage()
     await check('a guest gets in without an account', async () => {
       await page.goto(base + '/')
       await page.getByRole('button', { name: 'Continue without account' }).click()
@@ -220,6 +222,16 @@ async function serverDays(page) {
 }
 const once = (list, days) => days.every(d => list.filter(x => x === d).length === 1)
 
+/** Two pairs of days long ago that `taken` does not hold: earlier runs leave theirs in the profile. */
+export function freeDays(taken, pick = randomInt) {
+  for (let i = 0; i < 1000; i++) {
+    const month = `${pick(1980, 2010)}-${String(pick(1, 13)).padStart(2, '0')}`, first = pick(10, 25)
+    const days = [0, 1, 2, 3].map(n => `${month}-${first + n}`)
+    if (!days.some(d => taken.includes(d))) return [days.slice(0, 2), days.slice(2)]
+  }
+  throw new Error('no free days left in this profile: use a new test user')
+}
+
 /** `prepare(context, page)` and `person(user)` let the browser suite stand in for the hosted project. */
 export async function accountChecks(check, browser, { base = STAGING, auth = STAGING_AUTH, a, b, contextOptions = {}, prepare = async () => {}, person = () => {} }) {
   const outside = [], errors = []
@@ -227,22 +239,23 @@ export async function accountChecks(check, browser, { base = STAGING, auth = STA
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...contextOptions, baseURL: base, serviceWorkers: 'block' })
     await quietTour(context)
     outside.push(await fence(context, [base, auth]))
+    context.on('weberror', e => errors.push(e.error().message))
     const page = await context.newPage()
-    page.on('pageerror', e => errors.push(e.message))
     await prepare(context, page)
     return { context, page }
   }
   const enter = (page, user) => { person(user); return signIn(page, user) }
-  // Days long ago, new on every run, so earlier runs in the same profile do not matter.
-  const month = `${randomInt(1980, 2010)}-${String(randomInt(1, 13)).padStart(2, '0')}`, first = randomInt(10, 25)
-  const [d1, d2, d3, d4] = [0, 1, 2, 3].map(i => `${month}-${first + i}`)
-  const online = [d1, d2], offline = [d3, d4], all = [...online, ...offline]
+  let online, offline, all
   const hash = createHash('sha256').update(PNG).digest('hex')
   const one = await open(), two = await open()
   let idA
   try {
     const steps = [
-      ['A signs in', async () => { idA = await enter(one.page, a) }],
+      ['A signs in', async () => {
+        idA = await enter(one.page, a);
+        [online, offline] = freeDays(await serverDays(one.page))
+        all = [...online, ...offline]
+      }],
       ['workouts A logs reach the server', async () => {
         await logPast(one.page, online)
         await until('the workouts on the server', async () => once(await serverDays(one.page), online))

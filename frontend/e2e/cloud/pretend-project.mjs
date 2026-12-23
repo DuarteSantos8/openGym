@@ -9,7 +9,7 @@ export async function pretendProject(page, { users = [{ id: 'u-1', email: 'sam@e
   const byToken = new Map()
   const seen = []                                   // every request, for the test to read
   let n = 0
-  const state = { users: users.map(u => ({ ...u })), deleted: [], emails: [], consents: [] }
+  const state = { users: users.map(u => ({ ...u })), deleted: [], emails: [], consents: [], sendOn: null }
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
   const session = u => { const t = `at-${++n}`; byToken.set(t, u.id); return { access_token: t, refresh_token: `rt-${n}`, expires_in: 3600, token_type: 'bearer', user: { id: u.id, email: u.email } } }
   const who = req => state.users.find(u => u.id === byToken.get((req.headers().authorization || '').replace(/^Bearer /, '')))
@@ -65,6 +65,8 @@ export async function pretendProject(page, { users = [{ id: 'u-1', email: 'sam@e
     if (az && !az[2] && state.allowedBefore) return json(route, 200, { redirect_url: `${PROJECT}/api/oidc/callback?code=c-2` })
     if (az && state.allowedBefore) return json(route, 400, { error_code: 'validation_failed', msg: 'authorization request is no longer pending' })
     if (az && !az[2]) return json(route, 200, { authorization_id: az[1], client: { name: 'Ironvane server' }, scope: 'openid email' })
+    // `sendOn`: where a test wants the approved sign-in to continue, in place of the page played above.
+    if (az && state.sendOn && body.action === 'approve') { state.consents.push({ id: az[1], action: body.action }); return json(route, 200, { redirect_url: state.sendOn }) }
     if (az) { state.consents.push({ id: az[1], action: body.action }); return json(route, 200, { redirect_url: `${PROJECT}/api/oidc/callback?${body.action === 'approve' ? 'code=c-1' : 'error=access_denied'}` }) }
     return json(route, 404, { error_code: 'not_found' })
   })

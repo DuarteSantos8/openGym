@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseArgs, parseUser, redact, reporter } from './staging-check.mjs'
+import { freeDays, parseArgs, parseUser, redact, reporter } from './staging-check.mjs'
 
 const commit = 'a'.repeat(40)
 const users = { LIVE_USER_A: 'a@example.com:one:two', LIVE_USER_B: 'b@example.com:three' }
@@ -29,4 +29,9 @@ test('a failure is reported without the typed password', async () => {
   assert.equal(results[0].ok, false)
   assert.match(lines[0], /^FAIL .*\[hidden\]/)
   assert.equal(redact('hunter2 hunter2', ['hunter2', '']), '[hidden] [hidden]')
+})
+test('a day an earlier run used is not picked again', () => {
+  const picks = [1990, 5, 10, 1990, 5, 14]
+  assert.deepEqual(freeDays(['1990-05-13'], () => picks.shift()), [['1990-05-14', '1990-05-15'], ['1990-05-16', '1990-05-17']])
+  assert.throws(() => freeDays(['1990-05-13'], (from) => ({ 1980: 1990, 1: 5, 10: 10 })[from]), /new test user/)
 })

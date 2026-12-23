@@ -78,6 +78,9 @@ What staging runs, read from public pages on 2026-12-23:
   `main` is 368 commits ahead of it, and that branch has no commits of its own. MCP answers 0.4.0; this
   version's is 0.5.1.
 - **Settings:** no new environment variable is needed to go from that API and MCP to this version.
+- **Data:** a made-up `/data` folder written by the `c46faeecf` API opened on this version and again on the
+  old one, on 2026-12-23. Every workout, picture and API token still worked both ways. So going forward,
+  and back if needed, is not blocked by the stored files.
 - **Database:** one update was added after that commit,
   `20261218151000_billing_reservation_confirmation.sql`, so staging probably lacks it. Nobody has been
   able to look yet.
