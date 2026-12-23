@@ -453,14 +453,16 @@ export const useUI = create((set, get) => ({
     set({ timer: { ...tm, left, total, endsAt } })
     bookRestEnd(endsAt, total, tm.kind)
   },
-  // The active list changed shape (an exercise removed or inserted at `at`): keep the rest, and a
-  // running hold, pointing at the same exercise. Returns nothing; the caller decides whether to
-  // stop instead.
+  // The active list changed shape (an exercise removed or inserted at `at`): keep the rest, a
+  // running hold and the count-in before one pointing at the same exercise. Returns nothing; the
+  // caller decides whether to stop instead.
   shiftRestOwner(at, delta) {
     const tm = get().timer
     if (tm && tm.forIdx >= at) set({ timer: { ...tm, forIdx: tm.forIdx + delta } })
-    const wk = get().work
-    if (wk?.owner && wk.owner.idx >= at) set({ work: { ...wk, owner: { ...wk.owner, idx: wk.owner.idx + delta } } })
+    for (const key of ['work', 'countIn']) {
+      const v = get()[key]
+      if (v?.owner?.idx >= at) set({ [key]: { ...v, owner: { ...v.owner, idx: v.owner.idx + delta } } })
+    }
   },
   // Android: the rest notification's own Pause, −15 s and +15 s (#296) change the countdown there
   // first, and this brings the bar in the app to the same place — a pause stops the ticking here
