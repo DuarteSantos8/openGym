@@ -185,7 +185,7 @@ describe('workout Timer', () => {
     act(() => vi.advanceTimersByTime(21_000))
     expect(useUI.getState().toastMsg).toBe('Time’s up.')
     act(() => useUI.getState().startRest(30, 0))   // a rest after a set still does both
-    expect(said).toHaveBeenCalledWith(0)
+    expect(said).toHaveBeenCalledWith(0, undefined)
     act(() => vi.advanceTimersByTime(31_000))
     expect(useUI.getState().toastMsg).toBe('Rest’s over. Next set!')
   })
