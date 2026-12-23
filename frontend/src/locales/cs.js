@@ -6243,4 +6243,7 @@ export default {
   "Locker number": "Číslo skříňky",
   "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
   "Add to another routine": "Přidat do jiné sestavy",
+  "Repeat last workout": "Zopakovat poslední trénink",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Každý cvik začne na váze a opakováních z minula. Žádné pravidlo progrese je nemění.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Tato sestava opakuje tvůj poslední trénink, takže se na ni progrese výše nevztahuje.",
 }

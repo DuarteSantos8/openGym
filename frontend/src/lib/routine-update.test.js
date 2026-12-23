@@ -132,6 +132,8 @@ describe('routineOffers: what changed', () => {
     expect(offerFor(r, [entry('0025', three(60, 10))])).toBeUndefined()
     // Starting from the last session, the rows were last time's.
     expect(offerFor(r, [entry('0025', three(60, 10), { plan: off })], { fromLast: true })).toBeUndefined()
+    // The same for a routine set to repeat its last workout, with the profile on the plan.
+    expect(offerFor(routine([slot('0025')], { startFromLast: true }), [entry('0025', three(60, 10), { plan: off })])).toBeUndefined()
     // Sets that did not agree: a hard last set.
     expect(offerFor(r, [entry('0025', [row(60, 8), row(60, 8), row(60, 6)], { plan: off })])).toBeUndefined()
   })

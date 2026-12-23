@@ -30,7 +30,7 @@ import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
 import { convertStep } from '../../frontend/src/lib/units.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.ts'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
-import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
+import { buildSessionEntries, startsFromLast, opensFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
@@ -844,7 +844,7 @@ function sourceOf(S, cfg, plan, field, routine) {
     if (field === 'reps') return 'routine_plan'
   }
   if (plan.kind === 'off') {
-    const fromLast = startsFromLast(S) && routine?.excludeFromProgression !== true
+    const fromLast = opensFromLast(S, routine, cfg.id) && routine?.excludeFromProgression !== true
     return fromLast && lastEntryFor(S, cfg.id, routine && routine.id) ? 'last_session' : 'routine_plan'
   }
   // A first session decides nothing, unless it carries per-set rows (steady, triple, ladder)
@@ -855,7 +855,7 @@ function sourceOf(S, cfg, plan, field, routine) {
   // edited, a bodyweight hold at the plan's count — is the plan speaking, not an override.
   if (decided) return field !== 'weight' && plan[field] === cfg[field] ? 'routine_plan' : 'progression'
   const last = lastEntryFor(S, cfg.id, routine && routine.id)
-  if (field === 'reps') return startsFromLast(S) && last ? 'last_session' : 'routine_plan'
+  if (field === 'reps') return opensFromLast(S, routine, cfg.id) && last ? 'last_session' : 'routine_plan'
   if (last) return 'last_session'
   // An exercise kept per gym never opens at the confirmed weight (build-sets.ts): it may be another gym's.
   const conf = isGymSplit(S, cfg.id) ? null : (S.exWeights || {})[cfg.id]
@@ -980,9 +980,10 @@ export const previewSession = {
       routine_name: r.name,
       ...(r !== saved ? { edited_for_day: true } : {}),
       unit,
-      // The profile's "Planned sessions start from" setting: 'plan' opens at the routine's own
+      // The profile's "Planned sessions start from" setting, or the routine's own "Repeat last
+      // workout": 'plan' opens at the routine's own
       // reps, 'last_session' carries them over from the last time.
-      starts_from: startsFromLast(S) ? 'last_session' : 'plan',
+      starts_from: opensFromLast(S, r) ? 'last_session' : 'plan',
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
       exercises,

@@ -6324,4 +6324,7 @@ export default {
   "Locker number": "Skåpnummer",
   "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
   "Add to another routine": "Lägg till i en annan rutin",
+  "Repeat last workout": "Upprepa senaste passet",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Varje övning börjar med vikten och repetitionerna du gjorde förra gången. Ingen progressionsregel ändrar dem.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Den här rutinen upprepar ditt senaste pass, så progressionen ovan gäller inte för den.",
 }

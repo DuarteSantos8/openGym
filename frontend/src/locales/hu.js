@@ -6280,4 +6280,7 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  "Repeat last workout": "Legutóbbi edzés megismétlése",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Minden gyakorlat a legutóbbi súllyal és ismétlésszámmal indul. Egyetlen progressziós szabály sem változtat rajtuk.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Ez a rutin a legutóbbi edzésedet ismétli, így a fenti progresszió nem vonatkozik rá.",
 }

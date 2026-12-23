@@ -6281,4 +6281,7 @@ export default {
   "Locker number": "Номер шкафчика",
   "Stays on this device and clears itself tomorrow.": "Остаётся на этом устройстве и завтра исчезнет сам.",
   "Add to another routine": "Добавить в другую программу",
+  "Repeat last workout": "Повторять последнюю тренировку",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Каждое упражнение начинается с веса и повторений прошлого раза. Никакое правило прогрессии их не меняет.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Эта программа повторяет вашу последнюю тренировку, поэтому прогрессия выше к ней не применяется.",
 }

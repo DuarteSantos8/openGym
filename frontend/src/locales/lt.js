@@ -6273,4 +6273,7 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
+  "Repeat last workout": "Kartoti paskutinę treniruotę",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Kiekvienas pratimas prasideda nuo svorio ir pakartojimų, kuriuos atlikote praėjusį kartą. Jokia progresijos taisyklė jų nekeičia.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Ši programa kartoja paskutinę jūsų treniruotę, todėl aukščiau nurodyta progresija jai netaikoma.",
 }

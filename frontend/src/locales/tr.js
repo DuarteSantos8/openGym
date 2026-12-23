@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
+  "Repeat last workout": "Son antrenmanı tekrarla",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Her egzersiz geçen seferki ağırlık ve tekrarlarla başlar. Hiçbir ilerleme kuralı bunları değiştirmez.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Bu rutin son antrenmanını tekrarlar, bu yüzden yukarıdaki ilerleme ona uygulanmaz.",
 }

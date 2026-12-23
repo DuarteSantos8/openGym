@@ -339,6 +339,7 @@ export function buildPlanBundle(S, name) {
     id: r.id, name: r.name, emoji: r.emoji,
     ...(r.prog ? { prog: r.prog } : {}),
     ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
+    ...(r.startFromLast === true ? { startFromLast: true } : {}),
     ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
     ex: (r.ex || []).map(e => cleanEx(e, unit))
   }))
@@ -514,6 +515,7 @@ export function mergePlan(s, bundle, { schedule, rename = false } = {}) {
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
+      ...(r.startFromLast === true ? { startFromLast: true } : {}),
       ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
     })

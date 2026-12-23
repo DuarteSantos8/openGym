@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
+  "Repeat last workout": "마지막 운동 반복",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "모든 운동이 지난번의 무게와 반복 횟수로 시작합니다. 어떤 점진적 증가 규칙도 이를 바꾸지 않습니다.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "이 루틴은 마지막 운동을 반복하므로 위의 점진적 증가가 적용되지 않습니다.",
 }

@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Se queda en este dispositivo y mañana se borra solo.",
   "Add to another routine": "Añadir a otra rutina",
+  "Repeat last workout": "Repetir el último entreno",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Cada ejercicio empieza con el peso y las repeticiones de la última vez. Ninguna regla de progresión los cambia.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Esta rutina repite tu último entreno, así que la progresión de arriba no se le aplica.",
 }

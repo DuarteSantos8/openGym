@@ -6356,4 +6356,7 @@ export default {
   "Locker number": "লকার নম্বর",
   "Stays on this device and clears itself tomorrow.": "শুধু এই ডিভাইসে থাকে, আগামীকাল নিজে থেকেই মুছে যায়।",
   "Add to another routine": "অন্য রুটিনে যোগ করুন",
+  "Repeat last workout": "শেষ ওয়ার্কআউট আবার করুন",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "প্রতিটি এক্সারসাইজ গতবার যে ওজন ও রেপ করেছিলেন তা দিয়েই শুরু হয়। কোনো প্রগ্রেশন নিয়ম সেগুলো বদলায় না।",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "এই রুটিন আপনার শেষ ওয়ার্কআউট আবার করে, তাই উপরের প্রগ্রেশন এতে প্রযোজ্য নয়।",
 }

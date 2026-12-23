@@ -6242,4 +6242,7 @@ export default {
   "Locker number": "Nomor loker",
   "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
   "Add to another routine": "Tambahkan ke rutinitas lain",
+  "Repeat last workout": "Ulangi latihan terakhir",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Setiap latihan dimulai dengan beban dan repetisi yang kamu lakukan terakhir kali. Tidak ada aturan progresi yang mengubahnya.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Rutinitas ini mengulang latihan terakhirmu, jadi progresi di atas tidak berlaku untuknya.",
 };

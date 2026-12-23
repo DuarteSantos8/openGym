@@ -6332,4 +6332,7 @@ export default {
   "Locker number": "رقم الخزانة",
   "Stays on this device and clears itself tomorrow.": "يبقى على هذا الجهاز ويُمحى غدًا من تلقاء نفسه.",
   "Add to another routine": "أضف إلى روتين آخر",
+  "Repeat last workout": "كرّر آخر تمرين",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "يبدأ كل تمرين بالوزن والتكرارات التي أديتها في المرة الماضية. لا تغيّرها أي قاعدة تقدم.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "يكرّر هذا الروتين آخر تمرين لك، لذا لا ينطبق عليه التقدم أعلاه.",
 }

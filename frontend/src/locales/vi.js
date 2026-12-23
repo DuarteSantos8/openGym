@@ -6243,4 +6243,7 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  "Repeat last workout": "Lặp lại buổi tập gần nhất",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Mỗi bài tập bắt đầu với mức tạ và số lần lặp của lần trước. Không quy tắc tăng tiến nào thay đổi chúng.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Lịch tập này lặp lại buổi tập gần nhất của bạn, vì vậy tiến trình tăng tiến ở trên không áp dụng cho lịch này.",
 };

@@ -6184,4 +6184,7 @@ export default {
   "Locker number": "מספר לוקר",
   "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
   "Add to another routine": "הוספה לשגרה אחרת",
+  "Repeat last workout": "חזרה על האימון האחרון",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "כל תרגיל נפתח במשקל ובחזרות של הפעם הקודמת. אף כלל התקדמות לא משנה אותם.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "השגרה הזו חוזרת על האימון האחרון, ולכן ההתקדמות שלמעלה לא חלה עליה.",
 }
