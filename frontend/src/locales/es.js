@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Se queda en este dispositivo y mañana se borra solo.",
   "Add to another routine": "Añadir a otra rutina",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Iniciar el cronómetro",
+  "Stop timing": "Detener el cronómetro",
 }

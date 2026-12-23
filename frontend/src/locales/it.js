@@ -6287,4 +6287,7 @@ export default {
   "Locker number": "Numero dell’armadietto",
   "Stays on this device and clears itself tomorrow.": "Resta su questo dispositivo e domani si cancella da solo.",
   "Add to another routine": "Aggiungi a un’altra routine",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Avvia il cronometro",
+  "Stop timing": "Ferma il cronometro",
 }

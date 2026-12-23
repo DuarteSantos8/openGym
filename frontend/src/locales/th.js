@@ -6288,4 +6288,7 @@ export default {
   "Locker number": "หมายเลขล็อกเกอร์",
   "Stays on this device and clears itself tomorrow.": "อยู่ในเครื่องนี้เท่านั้น และจะลบตัวเองพรุ่งนี้",
   "Add to another routine": "เพิ่มในรูทีนอื่น",
+  // --- cardio set clock (#131) ---
+  "Start timing": "เริ่มจับเวลา",
+  "Stop timing": "หยุดจับเวลา",
 }

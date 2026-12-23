@@ -4662,6 +4662,9 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Iniciar o cronômetro",
+  "Stop timing": "Parar o cronômetro",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

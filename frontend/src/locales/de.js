@@ -6297,4 +6297,7 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Zeitmessung starten",
+  "Stop timing": "Zeitmessung stoppen",
 }

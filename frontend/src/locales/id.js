@@ -6242,4 +6242,7 @@ export default {
   "Locker number": "Nomor loker",
   "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
   "Add to another routine": "Tambahkan ke rutinitas lain",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Mulai hitung waktu",
+  "Stop timing": "Hentikan hitung waktu",
 };

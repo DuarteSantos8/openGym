@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
+  // --- cardio set clock (#131) ---
+  "Start timing": "시간 재기 시작",
+  "Stop timing": "시간 재기 멈춤",
 }

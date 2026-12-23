@@ -6184,4 +6184,6 @@ export default {
   "Locker number": "Lokeron numero",
   "Stays on this device and clears itself tomorrow.": "Pysyy tällä laitteella ja katoaa huomenna itsestään.",
   "Add to another routine": "Lisää toiseen ohjelmaan",
+  "Start timing": "Aloita ajanotto",
+  "Stop timing": "Lopeta ajanotto",
 }

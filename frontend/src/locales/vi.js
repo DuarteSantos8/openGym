@@ -6243,4 +6243,7 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Bắt đầu bấm giờ",
+  "Stop timing": "Dừng bấm giờ",
 };

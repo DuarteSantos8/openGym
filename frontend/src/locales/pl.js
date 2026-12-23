@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Numer szafki",
   "Stays on this device and clears itself tomorrow.": "Zostaje na tym urządzeniu i jutro sam znika.",
   "Add to another routine": "Dodaj do innego planu",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Włącz stoper",
+  "Stop timing": "Zatrzymaj stoper",
 }

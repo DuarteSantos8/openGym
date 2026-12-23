@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Numéro de casier",
   "Stays on this device and clears itself tomorrow.": "Reste sur cet appareil et s’efface tout seul demain.",
   "Add to another routine": "Ajouter à une autre routine",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Démarrer le chrono",
+  "Stop timing": "Arrêter le chrono",
 }

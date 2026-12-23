@@ -6280,4 +6280,7 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Időmérés indítása",
+  "Stop timing": "Időmérés leállítása",
 }

@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "储物柜号码",
   "Stays on this device and clears itself tomorrow.": "只保存在这台设备上，明天自动清除。",
   "Add to another routine": "添加到其他训练日",
+  // --- cardio set clock (#131) ---
+  "Start timing": "开始计时",
+  "Stop timing": "停止计时",
 }

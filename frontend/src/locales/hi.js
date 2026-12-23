@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "लॉकर नंबर",
   "Stays on this device and clears itself tomorrow.": "सिर्फ़ इसी डिवाइस पर रहता है और कल अपने आप मिट जाता है।",
   "Add to another routine": "किसी और रूटीन में जोड़ें",
+  // --- cardio set clock (#131) ---
+  "Start timing": "समय गिनना शुरू करें",
+  "Stop timing": "समय गिनना रोकें",
 }

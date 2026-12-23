@@ -6356,4 +6356,7 @@ export default {
   "Locker number": "লকার নম্বর",
   "Stays on this device and clears itself tomorrow.": "শুধু এই ডিভাইসে থাকে, আগামীকাল নিজে থেকেই মুছে যায়।",
   "Add to another routine": "অন্য রুটিনে যোগ করুন",
+  // --- cardio set clock (#131) ---
+  "Start timing": "সময় গোনা শুরু করুন",
+  "Stop timing": "সময় গোনা থামান",
 }

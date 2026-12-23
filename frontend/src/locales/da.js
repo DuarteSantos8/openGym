@@ -6217,4 +6217,7 @@ export default {
   "Locker number": "Skabsnummer",
   "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
   "Add to another routine": "Føj til en anden rutine",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Start tidtagning",
+  "Stop timing": "Stop tidtagning",
 }

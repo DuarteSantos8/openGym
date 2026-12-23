@@ -6281,4 +6281,7 @@ export default {
   "Locker number": "Номер шкафчика",
   "Stays on this device and clears itself tomorrow.": "Остаётся на этом устройстве и завтра исчезнет сам.",
   "Add to another routine": "Добавить в другую программу",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Запустить секундомер",
+  "Stop timing": "Остановить секундомер",
 }

@@ -6209,4 +6209,6 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  "Start timing": "計測を開始",
+  "Stop timing": "計測を停止",
 }
