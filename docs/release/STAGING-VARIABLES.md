@@ -18,7 +18,8 @@ The computer or cloud environment must be allowed to reach `ironvane-staging.sor
 `bdcxmnjcohvufgzweuzt.supabase.co`.
 
 Result on 2026-12-23, signed out: everything it could reach passed. The Supabase host was not allowed
-from there, so the key check, and everything that needs a test user, is still open.
+from there, but that day's staging deploy test showed that the project accepts the key. Everything that
+needs a test user is still open.
 
 ## Push notifications: nothing to set
 
@@ -73,6 +74,7 @@ Supabase provides `SUPABASE_URL` and the service key to functions itself.
 | Actions variables | `STAGING_SUPABASE_URL` | `https://bdcxmnjcohvufgzweuzt.supabase.co` | no |
 | | `STAGING_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | no |
 | | `STAGING_ENTITLEMENT_PUBLIC_JWK` | the **public** half: no `"d"` in it | no |
+| | `STAGING_LEGAL_EFFECTIVE` | optional: `draft` shows the legal pages on staging, marked as drafts. Unset: no pages | no |
 
 A deploy stops before the build if the Supabase project refuses the publishable key, or if the
 entitlement variable holds a private key.
