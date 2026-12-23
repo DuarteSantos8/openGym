@@ -5028,6 +5028,7 @@ export default {
   "Level {0}": "Nivell {0}",
   "Rest before the next exercise": "Descans abans del pròxim exercici",
   "After the last set of an exercise, while you walk to the next machine.": "Després de l'última sèrie d'un exercici, mentre vas cap a la següent màquina.",
+  "For reps done one side at a time. A hold keeps its short pause to switch sides.": "Per a repeticions fetes un costat cada vegada. Un manteniment conserva la pausa curta per canviar de costat.",
   "The break after this exercise’s last set, to change machines before the next one.": "La pausa després de l'última sèrie d'aquest exercici per canviar de màquina abans del següent.",
   "Archive": "Arxiu",
   "Folder": "Carpeta",

@@ -363,6 +363,11 @@ describe('Workout set completion flow', () => {
     await mount([lunge({})], 0, { active: { workoutView: 'focus' } })
     await click(container.querySelector('[data-focus-side="L"] button[aria-label="Complete left side"]'))
     expect(mocks.startRest).not.toHaveBeenCalled()
+    await unmount()
+    // the profile's break between sides, for an exercise without its own
+    await mount([lunge({})], 0, { sideRestSec: 15, active: { workoutView: 'focus' } })
+    await click(container.querySelector('[data-focus-side="L"] button[aria-label="Complete left side"]'))
+    expect(mocks.startRest).toHaveBeenLastCalledWith(15, 0, { kind: 'switch', forSet: 0 })
   })
 
   it('a per-side set with its own rest pauses that long between its sides (#853)', async () => {
@@ -4290,6 +4295,20 @@ describe('the Lock Screen\'s Done (Live Activity)', () => {
     await act(async () => { mocks.live.setDone(0, 1, { at: Date.now() }) })
     sets = mocks.S.active.entries[0].sets
     expect([sets[1].sides.L.done, sets[1].sides.R.done, sets[1].done]).toEqual([true, true, true])
+  })
+
+  it('Log set on a per-side row of a superset leaves no switch pause counting into the partner', async () => {
+    mocks.startRest.mockImplementation((sec, forIdx, o) => { mocks.timer = { left: sec, total: sec, forIdx, ...o } })
+    const half = () => ({ w: 20, r: 8, done: false, sides: { L: { w: 20, r: 4, done: false }, R: { w: 20, r: 4, done: false } } })
+    await mount([
+      exercise('split-squat', [false], { sg: 'g', target: { mode: 'reps', reps: 8, weight: 20, side: true }, sets: [half(), half()] }),
+      exercise('live-row', [false, false], { sg: 'g' }),
+    ], 0, { sideRestSec: 15 })
+    await act(async () => { mocks.live.setDone(0, 0, { at: Date.now() }) })
+    expect(mocks.startRest).toHaveBeenCalledWith(15, 0, { kind: 'switch', forSet: 0 })
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.timer).toBeNull()
+    mocks.startRest.mockReset()
   })
 
   it('leaves a set already ticked alone, and a saved workout being edited', async () => {

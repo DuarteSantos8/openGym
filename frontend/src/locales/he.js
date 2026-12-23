@@ -4805,6 +4805,7 @@ export default {
   "Level {0}": "רמה {0}",
   "Rest before the next exercise": "מנוחה לפני התרגיל הבא",
   "After the last set of an exercise, while you walk to the next machine.": "אחרי הסט האחרון של תרגיל, בזמן ההליכה למכשיר הבא.",
+  "For reps done one side at a time. A hold keeps its short pause to switch sides.": "לחזרות שמבוצעות צד אחד בכל פעם. החזקה שומרת על ההפסקה הקצרה שלה להחלפת צד.",
   "The break after this exercise’s last set, to change machines before the next one.": "ההפסקה אחרי הסט האחרון של התרגיל הזה, כדי לעבור מכשיר לפני הבא.",
   "Archive": "ארכיון",
   "Folder": "תיקייה",

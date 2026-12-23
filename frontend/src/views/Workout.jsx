@@ -2532,15 +2532,15 @@ function ActiveWorkout() {
     else if (exJustDone && m === 'time') useUI.getState().toast(t('Hold logged'))
 
     // One side of a per-side reps set ticked, the other still to go: the set's own rest when it
-    // has one ("Rest after this set", #853), else the exercise's break between sides
-    // (sideRestFor); none otherwise, as before.
+    // has one ("Rest after this set", #853), else the exercise's break between sides, else the
+    // profile's (sideRestFor); none otherwise, as before.
     if (side && !checked) {
       const sets = useStore.getState().S.active?.entries[idx]?.sets
       const row = sets?.[i]
       const other = side === 'L' ? 'R' : 'L'
       if (row?.sides?.[side]?.done && !row.sides[other]?.done) {
         const ownSec = ownSetRest(sets[setSpanAt(sets, i)[0]])
-        const pause = sideRestFor(useStore.getState().S.active.entries[idx].target, { timed: false, ownSec })
+        const pause = sideRestFor(useStore.getState().S.active.entries[idx].target, { timed: false, ownSec, profileSec: useStore.getState().S.sideRestSec })
         if (pause > 0) startRest(pause, idx, { kind: 'switch', forSet: i })
       }
     }
@@ -2650,8 +2650,10 @@ function ActiveWorkout() {
         } else if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
         else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
         else {
-          // No rest here, so a finished one still counting on would time the lifting (#2063).
-          if (useUI.getState().timer?.ready) stopRest()
+          // No rest here, so a finished one still counting on would time the lifting (#2063), and so
+          // would this set's own pause between its sides, both of them ticked by now.
+          const tm = useUI.getState().timer
+          if (tm?.ready || (tm?.kind === 'switch' && tm.forIdx === idx && tm.forSet === i)) stopRest()
           if (step.nextIdx != null) cues.movedOn(idx)
         }
       }
