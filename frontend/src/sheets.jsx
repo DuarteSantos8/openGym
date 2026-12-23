@@ -2060,6 +2060,9 @@ function commitActiveSwap(index, ex, cfg) {
         useUI.setState({ timer: kept })
       }
     }
+    // A cardio clock on the row just replaced goes with it: it would find another entry of the same
+    // exercise by its id and time a set nobody started.
+    if (swapped && !swapped.inserted && useCardioClock.getState().run?.idx === swapped.index) useCardioClock.getState().drop()
   }
   const logged = (current.sets || []).some(hasCompletedWork)
   if (!logged) { apply(); return }

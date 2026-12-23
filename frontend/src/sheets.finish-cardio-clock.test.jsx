@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { CARDIO_CLOCK_KEY, useCardioClock } from './store/useCardioClock.js'
-import { finishWorkoutNow } from './sheets.jsx'
+import { finishWorkoutNow, swapActiveWorkoutToBackup } from './sheets.jsx'
 
 vi.mock('./lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 
@@ -111,5 +111,29 @@ describe('finishing while a cardio set is timed', () => {
       finishWorkoutNow()
       expect(savedEnd()).toBe(T0)
     })
+  })
+})
+
+describe('swapping an exercise while a cardio set is timed', () => {
+  const row = done => ({ min: 20, speed: 5, done })
+  const entry = (id, sets) => ({ id, target: { sets: sets.length, min: 20, speed: 5 }, sets })
+  const live = (entries, idx) => {
+    const st = JSON.parse(JSON.stringify(DEF))
+    st.active = { id: 'swap-clock', d: '2026-11-18', start: T0, routineId: null, name: 'Cardio', bw: null, cur: 0, entries }
+    useStore.setState({ S: st, user: null })
+    useCardioClock.getState().start(idx, 0)
+  }
+
+  it('lets the clock go with the row it timed, not on to another row of the same exercise', () => {
+    live([entry('2259', [row(false)]), entry('2259', [row(false)])], 0)
+    swapActiveWorkoutToBackup(0, '0025')
+    expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual(['0025', '2259'])
+    expect(useCardioClock.getState().run).toBeNull()
+  })
+
+  it('keeps timing when another exercise is swapped', () => {
+    live([entry('0025', [{ w: 60, r: 5, done: false }]), entry('2259', [row(false)])], 1)
+    swapActiveWorkoutToBackup(0, '0047')
+    expect(useCardioClock.getState().run).toMatchObject({ idx: 1, i: 0, id: '2259' })
   })
 })
