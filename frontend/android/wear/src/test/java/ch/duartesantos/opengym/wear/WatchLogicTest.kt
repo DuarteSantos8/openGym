@@ -532,6 +532,22 @@ class WatchLogicTest {
         assertFalse("both allowed", PermissionAsk.due(true, true, false, false))
     }
 
+    /** #2047: "allow" on the Metrics page ends somewhere useful, also after two refusals. */
+    @Test fun allowLeadsToTheSettingsOnlyWhenNoDialogCame() {
+        assertTrue("refused for good: no dialog came", PermissionAsk.openSettings(granted = false, couldBefore = false, canAfter = false))
+        assertFalse("allowed", PermissionAsk.openSettings(true, false, false))
+        assertFalse("refused the first time just now", PermissionAsk.openSettings(false, false, true))
+        assertFalse("refused the second time just now", PermissionAsk.openSettings(false, true, false))
+    }
+
+    /** #2122: the service that keeps the rest's buzz alive does not hang on the heart rate alone. */
+    @Test fun theServiceRunsWithEitherPermission() {
+        assertTrue("Wear OS 4 and older ask for none", ServicePlan.mayRun(33, heartRate = false, activity = false))
+        assertTrue(ServicePlan.mayRun(34, heartRate = true, activity = false))
+        assertTrue(ServicePlan.mayRun(34, heartRate = false, activity = true))
+        assertFalse(ServicePlan.mayRun(34, heartRate = false, activity = false))
+    }
+
     // Watch round 1.4.5: the Metrics page's last row lost its first digit on a 192 dp round watch
     @Test fun testTheRoundEdgeClosesInTowardTheBottom() {
         assertEquals("the middle: the full width", 0f, RoundEdge.inset(192f, 192f, 96f), 0.01f)

@@ -103,11 +103,8 @@ object Haptics {
         try { v.vibrate(VibrationEffect.createWaveform(timings, amps, -1)) } catch (_: Exception) {}
     }
 
-    /** One beat of a 3-2-1 (and the last seconds of a hold): a light tick. */
-    fun count(ctx: Context) {
-        val v = vibrator(ctx) ?: return
-        try { v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)) } catch (_: Exception) {}
-    }
+    /** One beat of a 3-2-1 (and the last seconds of a hold): a light tick. An alarm too: in a plank the screen is off. */
+    fun count(ctx: Context) = alarm(ctx, VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
 
     /** One beat of the rest's last 3 seconds: a heavy click, a tick is lost with the wrist down. */
     fun restCount(ctx: Context) = alarm(ctx, VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))

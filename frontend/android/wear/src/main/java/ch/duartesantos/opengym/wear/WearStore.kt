@@ -79,6 +79,9 @@ object WearStore {
     // heartRate skips equal values; this counts every reading so the Pulse page redraws on each
     private val _readingCount = MutableStateFlow(0)
     val readingCount: StateFlow<Int> = _readingCount
+    /** The heart rate is not allowed on this watch: the Metrics page says so instead of a bare "‒‒" (#2047). */
+    val hrMissing = MutableStateFlow(false)
+    fun noteHrAllowed(allowed: Boolean) { hrMissing.value = !allowed && !demoOn }
     /** Whether the phone is connected right now. */
     val phoneNear = MutableStateFlow(true)
 

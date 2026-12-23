@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.scaleIn
 import ch.duartesantos.opengym.wear.RestMath
 import ch.duartesantos.opengym.wear.Stills
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
@@ -1627,11 +1628,16 @@ private fun MusclesPage() {
     } }
 }
 
+/** Leads to the heart-rate permission (MainActivity.allowHr). */
+val LocalAllowHr = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 /** The numbers of the whole workout, like Apple Workout's: the time as the hero, then heart rate, volume, sets. */
 @Composable
 fun MetricsPage() {
     val s by WearStore.state.collectAsState()
     val hr by WearStore.heartRate.collectAsState()
+    val hrMissing by WearStore.hrMissing.collectAsState()
+    val allowHr = LocalAllowHr.current
     val kcal by WearStore.calories.collectAsState()
     val dim = LocalAmbient.current
     val w = s.workout ?: return
@@ -1677,7 +1683,12 @@ fun MetricsPage() {
                 val inset = RoundEdge.inset(pageW, pageH, foot) + 4f
                 return Modifier.padding(start = (inset - base).coerceAtLeast(0f).dp, end = (inset - 10f).coerceAtLeast(0f).dp)
             }
-            if (showHr) MetricRow(hr?.toString() ?: "‒‒", null, G.HEART, rowSize, Og.Red, edge())
+            // Not allowed on this watch: the row says so and leads there, instead of "‒‒" for ever (#2047).
+            if (showHr && hr == null && hrMissing) {
+                val why = stringResource(R.string.hr_why)
+                MetricRow("‒‒", stringResource(R.string.allow).uppercase(locale), G.HEART, rowSize, Og.Red,
+                    edge().clickable(onClickLabel = why) { allowHr() })
+            } else if (showHr) MetricRow(hr?.toString() ?: "‒‒", null, G.HEART, rowSize, Og.Red, edge())
             if (showKcal) MetricRow(Math.round(kcal ?: 0.0).toString(), "KCAL", null, rowSize, Og.Text, edge())
             if (sum.volume > 0) MetricRow(java.text.NumberFormat.getIntegerInstance(locale).format(Math.round(sum.volume)), w.unit.uppercase(), null, rowSize, Og.Text, edge())
             MetricRow("$done/$total", stringResource(R.string.sets).uppercase(), null, rowSize, Og.Text, edge())

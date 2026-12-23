@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.compose.material3.AppScaffold
 import ch.duartesantos.opengym.wear.ui.Accent
+import ch.duartesantos.opengym.wear.ui.LocalAllowHr
 import ch.duartesantos.opengym.wear.ui.OgTimeText
 import ch.duartesantos.opengym.wear.ui.OpenGymTheme
 import ch.duartesantos.opengym.wear.ui.WearApp
@@ -45,6 +47,22 @@ class MainActivity : ComponentActivity() {
 
     private val askHr = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         WorkoutService.sync(this)
+        val before = couldAsk ?: return@registerForActivityResult
+        couldAsk = null
+        if (!PermissionAsk.openSettings(WorkoutService.hasHrPermission(this), before, shouldShowRequestPermissionRationale(WorkoutService.hrPermission()))) return@registerForActivityResult
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
+        } catch (_: Exception) { /* a watch without that page: nothing to open */ }
+    }
+    /** Set while the dialog is up because the lifter tapped "allow": whether Android said it would show one. */
+    private var couldAsk: Boolean? = null
+
+    private val wanted get() = arrayOf(WorkoutService.hrPermission(), android.Manifest.permission.ACTIVITY_RECOGNITION, android.Manifest.permission.POST_NOTIFICATIONS)
+
+    /** "Allow" on the Metrics page's heart rate: the dialog, or the watch's settings where Android shows none any more. */
+    private fun allowHr() {
+        couldAsk = shouldShowRequestPermissionRationale(WorkoutService.hrPermission())
+        askHr.launch(wanted)
     }
 
     private var burnIn = false
@@ -115,7 +133,7 @@ class MainActivity : ComponentActivity() {
             OpenGymTheme(accent = Accent.of(s.settings), ambient = dim, reduceMotion = reduceMotion.value, round = round) {
                 Box(Modifier.offset { (if (dim) BurnIn.offset(minute.intValue) else 0 to 0).let { (x, y) -> IntOffset(x.dp.roundToPx(), y.dp.roundToPx()) } }) {
                     AppScaffold(timeText = { OgTimeText() }) {
-                        WearApp(onWorkoutShown = { onWorkout() })
+                        CompositionLocalProvider(LocalAllowHr provides { allowHr() }) { WearApp(onWorkoutShown = { onWorkout() }) }
                     }
                 }
             }
@@ -165,7 +183,7 @@ class MainActivity : ComponentActivity() {
             askedHr = true
             prefs.edit().putBoolean("askedActivity", true).apply()
             // The heart rate, the calories (physical activity), and the notification that keeps the workout on the watch face.
-            askHr.launch(arrayOf(WorkoutService.hrPermission(), android.Manifest.permission.ACTIVITY_RECOGNITION, android.Manifest.permission.POST_NOTIFICATIONS))
+            askHr.launch(wanted)
         } else WorkoutService.sync(this)
     }
 
