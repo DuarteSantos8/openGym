@@ -512,6 +512,7 @@ export default {
   'Export backup (JSON)': 'Exporta la còpia de seguretat (JSON)',
   'Import backup': 'Importa la còpia de seguretat',
   'Auto-backup on changes': 'Còpia de seguretat automàtica en fer canvis',
+  "Copies to keep": "Còpies que es conserven",
   'Saves a dated copy to Documents/openGym after finishing a workout or editing a routine, and keeps the newest {0}. Point a sync app at that folder, or copy it out by hand.': 'Desa una còpia amb data a Documents/openGym en acabar un entrenament o editar una rutina, i conserva les {0} més recents. Apunta una app de sincronització a aquesta carpeta o copia-la manualment.',
   'Reset everything?': 'Vols restablir-ho tot?',
   'Reset everything': 'Restableix-ho tot',

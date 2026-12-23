@@ -687,6 +687,7 @@ export default {
   "Export backup (JSON)": "ייצוא גיבוי (JSON)",
   "Import backup": "ייבוא גיבוי",
   "Auto-backup on changes": "גיבוי אוטומטי בכל שינוי",
+  "Copies to keep": "עותקים לשמירה",
   "Saves a dated copy to Documents/openGym after finishing a workout or editing a routine, and keeps the newest {0}. Point a sync app at that folder, or copy it out by hand.": "שומר עותק עם תאריך ב-Documents/openGym אחרי סיום אימון או עריכת שגרה, ומשאיר את {0} האחרונים. אפשר לכוון אפליקציית סנכרון לתיקייה הזו או להעתיק ממנה ידנית.",
   "Reset everything?": "לאפס הכול?",
   "Reset everything": "איפוס הכול",

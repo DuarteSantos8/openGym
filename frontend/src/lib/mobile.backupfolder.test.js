@@ -94,6 +94,14 @@ describe('writing into the chosen folder', () => {
     h.calls.length = 0
   })
 
+  it('prunes there by the count picked by the time it prunes', async () => {
+    let now = { autoBackupKeep: 5 }
+    const writing = writeAutoBackup(now, () => now)
+    now = { autoBackupKeep: 60 }
+    await writing
+    expect(h.calls.find(c => c[0] === 'prune')[1].keep).toBe(60)
+  })
+
   it('writes today\'s copy there and prunes there to the same fourteen, nothing in Documents', async () => {
     await writeAutoBackup({ n: 2 })
     expect(methods()).toEqual(['check', 'write', 'prune'])

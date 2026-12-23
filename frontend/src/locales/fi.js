@@ -865,6 +865,7 @@ export default {
   "Export backup (JSON)": "Vie varmuuskopio (JSON)",
   "Import backup": "Tuo varmuuskopio",
   "Auto-backup on changes": "Varmuuskopioi muutokset automaattisesti",
+  "Copies to keep": "Säilytettävät kopiot",
   "Saves a dated copy to Documents/openGym after finishing a workout or editing a routine, and keeps the newest {0}. Point a sync app at that folder, or copy it out by hand.": "Tallentaa päivätyn kopion kansioon Documents/openGym treenin päättämisen tai ohjelman muokkauksen jälkeen ja säilyttää {0} uusinta. Ohjaa synkronointisovellus siihen kansioon tai kopioi tiedostot käsin.",
   "Reset everything?": "Nollataanko kaikki?",
   "Reset everything": "Nollaa kaikki",
