@@ -2422,18 +2422,30 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    number stops growing past Large and the buttons give back what the bigger text took. */
 .cfgrow .stp .num{font-size:min(var(--fs-body), calc(17px * 1.12))}
 .cfgrow .stp-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* The double-progression row holds four (Step / Reps from / Reps up to / Deload 1RM). Each stepper
+/* Some rows hold four or five: a rule's step, rep range and deload, a target with a rep range, a
+   cross trainer's intervals, minutes, speed, incline and level. Counted here and not named by rule
+   in the JSX, which missed Steady double progression (#2247) and all of cardio. Each stepper
    already spends 64px on its two buttons, so four abreast left the input 1px at 320 and 13px at
-   368 — "1.25" showed as "1.2", "90" as "9(". Below 480px the row wraps into two pairs instead;
+   368 — "1.25" showed as "1.2", "90" as "9(". Below 500px the row wraps into two pairs instead;
    from there up four abreast still leaves the input 40px or more. The basis is half the row minus
    half the gap, so each line takes exactly two. */
-@media (max-width:479px){
-  .cfgrow.cfgrow-4{flex-wrap:wrap}
-  .cfgrow.cfgrow-4>div{flex-basis:calc(50% - 4px)}
+@media (max-width:499px){
+  .cfgrow:has(>:nth-child(4)){flex-wrap:wrap}
+  .cfgrow:has(>:nth-child(4))>div{flex-basis:calc(50% - 4px)}
+}
+/* Five abreast need more room than four: three and two on a small phone held sideways. */
+@media (min-width:500px) and (max-width:639px){
+  .cfgrow:has(>:nth-child(5)){flex-wrap:wrap}
+  .cfgrow:has(>:nth-child(5))>div{flex-basis:calc((100% - 16px) / 3)}
 }
 /* Three abreast at 320 (Sets / Reps / Weight) left the weight 25px: "72.5" read "72." (night QA
-   146). Narrower buttons below 360px give it back 16px; they stay 44px tall, the tap target. */
-@media (max-width:359px){.cfgrow:not(.cfgrow-4) .stp button{width:min(22px, calc(30px / var(--text-k, 1)))}}
+   146). Narrower buttons below 360px give it back 20px; they stay 44px tall, the tap target. "102.5"
+   needs 43px and lost its last digit up to 389px too, by a hair. */
+@media (max-width:389px){.cfgrow:has(>:nth-child(3)):not(:has(>:nth-child(4))) .stp button{width:min(26px, calc(30px / var(--text-k, 1)))}}
+@media (max-width:359px){
+  .cfgrow:not(:has(>:nth-child(4))) .stp button,.cfgrow:has(>:nth-child(3)):not(:has(>:nth-child(4))) .stp button{width:20px}
+  .cfgrow:has(>:nth-child(3)):not(:has(>:nth-child(4))) .stp .num{font-size:min(var(--fs-body), 17px)}
+}
 
 /* --- rest timer --- */
 /* One row: the clock (a button, tap to set the time left), then the controls; the progress is a
