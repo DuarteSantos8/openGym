@@ -50,6 +50,7 @@ public class MainActivity extends BridgeActivity {
         // Settings → Screen orientation (#821), before the first frame: no turn on the way in.
         OrientationPlugin.applySaved(this);
         super.onCreate(savedInstanceState);
+        if (getPackageName().contains(".offline")) requestCatalogueStorage();
         // After super: BridgeActivity swaps the splash theme for the app's own there, and the
         // overlay has to go on top of that one (AccentTheme.java, #980).
         AccentTheme.apply(this);
@@ -66,6 +67,27 @@ public class MainActivity extends BridgeActivity {
      * but that stretch is the WebView's own and does not hear it. Off here, the page stops at its
      * edges.
      */
+    private void requestCatalogueStorage() {
+        if (Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) {
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Local exercise catalogue")
+                .setMessage("Allow all files access to load exercise images and animations from local storage.")
+                .setPositiveButton("Open settings", (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:" + getPackageName())));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                    }
+                })
+                .setNegativeButton("Not now", null)
+                .show();
+        } else if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 30 &&
+            checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, 901);
+        }
+    }
+
     private void stopOverscrollStretch() {
         if (getBridge() == null || getBridge().getWebView() == null) return;
         getBridge().getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
