@@ -6,7 +6,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { repeatWorkout } from './sheets.jsx'
 import { setNav } from './lib/nav.js'
-import { EXDB } from './lib/exercises.js'
+import { EXDB } from './lib/exercises.ts'
 
 const A = EXDB.find(e => e.bp !== 'cardio').id
 const saved = { id: 'w-old', d: '2026-09-10', start: 1, end: 2, name: 'Push', prs: [], routineIds: [],

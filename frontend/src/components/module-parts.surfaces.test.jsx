@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { RecapHomeCard } from './Recap.jsx'
-import { watchExtras } from '../lib/watch-sync.js'
+import { watchExtras } from '../lib/watch-sync.ts'
 
 const BENCH = '0025'
 const mounted = []

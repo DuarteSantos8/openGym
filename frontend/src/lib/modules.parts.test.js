@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MODULE, MODULE_IDS, PARTS, partsOf, partSwitch, partOn, anyPartOn, partsOnCount, setPart, setModule, applyPreset, presetOf, onCount, moduleStates, turnedOff } from './modules.js'
 import { partCopy } from './modules-copy.js'
-import { stampEdits, mergeStates } from './sync-merge.js'
+import { stampEdits, mergeStates } from './sync-merge.ts'
 
 describe('the parts of a module (#1087)', () => {
   it('every part belongs to a module and has its copy', () => {
