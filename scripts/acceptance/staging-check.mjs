@@ -148,8 +148,8 @@ export async function guestChecks(check, browser, { base = STAGING, auth = STAGI
     context.on('weberror', e => errors.push(e.error().message))     // every page, the offline one too
     const page = await context.newPage()
     await check('a guest gets in without an account', async () => {
-      await page.goto(base + '/')
-      await page.getByRole('button', { name: 'Continue without account' }).click()
+      await landing(page, base)
+      await page.getByRole('button', { name: 'Continue without account' }).click({ timeout: 30_000 })
       const band = page.getByRole('button', { name: '18 or older' })
       await until('Home', async () => {
         if (await band.isVisible()) await band.click()
@@ -173,10 +173,20 @@ export async function guestChecks(check, browser, { base = STAGING, auth = STAGI
   } finally { await context.close() }
 }
 
+// A fresh browser lands on The First Rep (frontend/src/first-rep), whose sign-in panel a person
+// reaches by lifting or by "Skip to sign in"; clicking the panel under the 3D stage is not a path
+// anyone takes, and on WebKit it sometimes left the age question unreachable.
+async function landing(page, base = '') {
+  await page.goto(base + '/')
+  const skip = page.getByRole('button', { name: 'Skip to sign in' })
+  await skip.or(page.locator('.iv-first-do')).first().waitFor({ timeout: 30_000 })
+  // the scene's fallback removes the button; a click still waiting for it must not hold the run
+  if (await skip.isVisible()) await skip.click({ timeout: 5000 }).catch(() => {})
+}
 async function signIn(page, user) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sign in or create account' }).click()
-  await page.getByRole('button', { name: '18 or older' }).click()
+  await landing(page)
+  await page.getByRole('button', { name: 'Sign in or create account' }).click({ timeout: 30_000 })
+  await page.getByRole('button', { name: '18 or older' }).click({ timeout: 30_000 })
   await page.fill('input[name="email"]', user.email)
   await page.fill('input[name="password"]', user.password)
   await page.click('[data-submit]')
@@ -191,11 +201,13 @@ async function signIn(page, user) {
   let settled = 0
   await until('the app after signing in', async () => {
     for (const button of [allow, band]) {
-      if (await button.isVisible() && await button.isEnabled()) { settled = 0; await button.click({ timeout: 5000 }).catch(() => {}) }
+      // isEnabled waits for the element with no timeout, isVisible does not: a button gone in between must not hold the step
+      if (await button.isVisible() && await button.isEnabled({ timeout: 1000 }).catch(() => false)) { settled = 0; await button.click({ timeout: 5000 }).catch(() => {}) }
     }
     const inside = /#\/home$/.test(page.url()) && await page.getByRole('heading', { level: 1 }).first().isVisible()
     settled = inside ? settled + 1 : 0
-    return settled > 10 && (await page.request.get('/api/me')).ok()     // the age question can come a moment after Home
+    // the age question can come a moment after Home; one reset connection on a poll is a retry, not a verdict
+    return settled > 10 && !!(await page.request.get('/api/me').catch(() => null))?.ok()
   }, 60_000)
   return (await (await page.request.get('/api/me')).json()).user.id
 }

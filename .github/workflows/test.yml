@@ -68,6 +68,7 @@ jobs:
               - 'frontend/index.html'
               # Test-only changes must run the tests they change.
               - 'frontend/e2e/**'
+              - 'scripts/acceptance/**'   # frontend/e2e/cloud/staging-check.e2e.mjs runs this script
               - 'frontend/playwright.config.*'
               - 'frontend/vite.config.js'
               - 'frontend/package*.json'

@@ -21,6 +21,7 @@ is cleared or has a fixed, regression-tested change on this branch. Seven gates 
 | D2 | MEDIUM | `POST /api/tokens`, `/api/oauth/approve`, `/api/calendar`, `/api/inbox/address` mint a credential after a mid-body sign-out of every session | one recheck line each (`api/server.js`, `api/inbox-routes.js`) | `api/test/server-token-session-recheck.test.js`, 6 tests |
 | D3 | LOW (visual) | 1000 to 1239 px rail breaks tab labels mid-word (`Explor/e`, `Progr/ess`) | `frontend/src/adaptive.css` specificity | e2e "compact desktop rail keeps every tab label on whole words" |
 | D4 | LOW (test env) | `check-privacy-headers.test.mjs` fails on Windows paths | regex order | 8/8 on Windows |
+| D5 | LOW (acceptance harness, flaky) | `scripts/acceptance/staging-check.mjs` sign-in helper hangs until the test timeout: `isEnabled()` waits with no timeout after `isVisible()` passed, and the landing click reaches the sign-in panel under the First Rep 3D stage, a path no person takes (first CI run on the PR, then 2 of 15 local WebKit repeats) | bounded `isEnabled`, landing through "Skip to sign in" (`landing`), bounded clicks | 2 of 15 red before; after: 0 of 18 on this hang, 1 of 18 on a separate connection reset of one poll, since made a retry |
 
 Found and documented, not changed (see [SECURITY-PRIVACY-REPORT.md](SECURITY-PRIVACY-REPORT.md)): production bundle
 placeholder (cleared by the release build), missing `no-transform`/HSTS on production (cleared by the candidate
@@ -76,9 +77,7 @@ was not rerun (last recorded 2026-12-20). Stale evidence rule: any further commi
 branch-level test rows above; the base-SHA rows stand.
 
 First CI run on the PR (run 51331440933): every job green except e2e shard 4, where one cloud-iphone-webkit test
-(`e2e/cloud/staging-check.e2e.mjs`, the two-account staging steps) hit its 180 s timeout in the first step, waiting
-for the age question after "Sign in or create account". Not reproduced here on the same browser project: full run
-39.9 s, isolated rerun 11/11 in 56.6 s, and a three-condition probe of that step (First Rep scene normal, scene
-chunk aborted, scene chunk delayed 8 s) 3/3. The step runs no code this branch changes. The job log and the
-`e2e-report-4` artifact need a GitHub sign-in this session does not have, so the cause is unconfirmed; the CI
-rerun on this evidence commit is the next signal (VERIFICATION-EVIDENCE.json, CI entry).
+(`e2e/cloud/staging-check.e2e.mjs`, the two-account staging steps) hit its 180 s timeout in its sign-in step. The
+rerun on the same code (run on ca063cd) was green in every job, and local repeats reproduced the hang in 2 of 15
+runs with two signatures, both in the acceptance script's sign-in helper (defect D5, fixed in this branch). The
+CI job log and the `e2e-report-4` artifact of the failed run need a GitHub sign-in this session does not have.

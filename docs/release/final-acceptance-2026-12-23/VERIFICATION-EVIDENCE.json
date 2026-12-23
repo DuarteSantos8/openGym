@@ -189,9 +189,58 @@
   {
    "name": "CI on PR #355 (run 51331440933, commit baf4aba2)",
    "command": "GitHub Actions test.yml on pull_request",
-   "result": "frontend, api, mcp, worker, images, ui-layout, e2e shards 1-3: success. e2e (4): failure, 1 of 183 tests: [cloud-iphone-webkit] e2e/cloud/staging-check.e2e.mjs 'the two-account staging steps pass on this build', test timeout 180 s inside its first step ('A signs in', waiting for the '18 or older' button). The same test passed locally on cloud-iphone-webkit in the full run (39.9 s) and in an isolated rerun (11/11 steps, 56.6 s), and a three-condition probe of that step (scene normal, scene chunk aborted, scene chunk delayed 8 s) passed 3/3 on the same project. The failing step runs no code this branch changes (no Forge, no 1000-1239 px CSS, no credential route). The CI job log and the e2e-report-4 artifact need a GitHub sign-in and were not readable from this session. The evidence commit re-runs CI on the same code; result recorded below when known.",
+   "result": "frontend, api, mcp, worker, images, ui-layout, e2e shards 1-3: success. e2e (4): failure, 1 of 183 tests: [cloud-iphone-webkit] e2e/cloud/staging-check.e2e.mjs 'the two-account staging steps pass on this build', test timeout 180 s inside its first step ('A signs in', waiting for the '18 or older' button). The same test passed locally on cloud-iphone-webkit in the full run (39.9 s) and in an isolated rerun (11/11 steps, 56.6 s), and a three-condition probe of that step (scene normal, scene chunk aborted, scene chunk delayed 8 s) passed 3/3 on the same project. The failing step runs no code this branch changes (no Forge, no 1000-1239 px CSS, no credential route). The CI job log and the e2e-report-4 artifact need a GitHub sign-in and were not readable from this session. Rerun on the same code (commit ca063cd1b, evidence docs only): every job success, tests-ok success. Flake confirmed; cause found in the acceptance script's sign-in helper (next entries).",
    "exit_code": 1,
    "log": "ci-355/ (annotations), repro-staging-check-webkit.log, probe-firstrep-webkit.log"
+  },
+  {
+   "name": "staging-check e2e, cloud-iphone-webkit, repeats before the fix",
+   "command": "cd frontend && npm run test:e2e -- e2e/cloud/staging-check.e2e.mjs --project=cloud-iphone-webkit --repeat-each=3 (then --repeat-each=4, timestamped)",
+   "result": "3 repeats: 2 passed, 1 failed in step 4 (second browser sign-in) with 'locator.isEnabled: Test ended, waiting for 18 or older': isEnabled() waits for the element with no timeout, isVisible() does not. 4 repeats: 3 passed, 1 failed in step 4 with 'locator.click: Test ended, waiting for 18 or older' (the CI signature), 160 s on the first age-button click after 'Sign in or create account', page still at / with no navigation. Instrumented 8 repeats with a 20 s click bound: 8 passed. Total 2 of 15 red; the passing repeats take 45 to 56 s each.",
+   "exit_code": 1,
+   "log": "repro-staging-check-webkit-x3.log, repro-staging-check-webkit-x4-timed.log, probe-ageclick-x8.log, probe-firstrep-webkit.log"
+  },
+  {
+   "name": "staging-check e2e after the D5 fix, cloud-iphone-webkit and cloud-chromium",
+   "command": "cd frontend && npm run test:e2e -- e2e/cloud/staging-check.e2e.mjs --project=cloud-iphone-webkit --project=cloud-chromium --repeat-each=6",
+   "result": "18 runs of the fixed helper: 6 cloud-chromium passed, 12 cloud-iphone-webkit with 11 passed and 1 failed on a different signature (step 1, 'apiRequestContext.get: read ECONNRESET' on one /api/me poll through the test's loopback proxy; never seen before in this pass or in CI). The poll was then made to treat one reset connection as a retry; the last 6 WebKit repeats started before that edit. 1 of 18 red, 0 of 18 on the original hang. Final single run of the fully patched script on both projects: see next entry.",
+   "exit_code": 1,
+   "log": "fix-staging-check-x6-both.log, fix-staging-check-x6-webkit-2.log"
+  },
+  {
+   "name": "acceptance script unit tests after the D5 fix",
+   "command": "node --test scripts/acceptance/",
+   "result": "20 tests, 20 passed in 3 of 4 runs; one run during the concurrent e2e batch reported 19 passed, 1 failed (output not captured, not reproduced in three immediate reruns)",
+   "exit_code": 0,
+   "log": "(inline)"
+  },
+  {
+   "name": "staging-check e2e, fully patched script, one run per cloud project",
+   "command": "cd frontend && npm run test:e2e -- e2e/cloud/staging-check.e2e.mjs --project=cloud-iphone-webkit --project=cloud-chromium",
+   "result": "2 passed (cloud-iphone-webkit 11 of 11 steps, cloud-chromium 11 of 11 steps), 1.7 min",
+   "exit_code": 0,
+   "log": "fix-staging-check-final-both.log"
+  },
+  {
+   "name": "CI on PR #357 (D5 fix), head 93db1a55",
+   "command": "GET /repos/sorensadrgit-art/openGym/commits/93db1a55.../check-runs (run 51414185806)",
+   "result": "tests-ok success, but every suite (api, e2e, frontend, worker, mcp, ui-layout, images) skipped: the path filter had no entry for scripts/acceptance/**, so a change to the acceptance script ran nothing although frontend/e2e/cloud/staging-check.e2e.mjs imports it. Filter extended in this commit; the next run on the PR is the one that tests the fix. No CI job runs node --test scripts/acceptance/ (20 tests, local only).",
+   "exit_code": 0,
+   "log": "(public check-runs API)"
+  },
+  {
+   "name": "CI on PR #357 (D5 fix), head 191e01b, run 51417612890",
+   "command": "GET /repos/sorensadrgit-art/openGym/commits/191e01b47/check-runs; /actions/jobs/158877845543",
+   "result": "changes, frontend, ui-layout, images, mcp, worker success; e2e (1) (2) (3) (4) success, so the two-account staging test that timed out on the first #355 run passed on Linux WebKit with the fixed script; api failure in its 'API tests' step after 1m51s (green runs take about 2 min, so a test failed, not the job). The log needs a GitHub sign-in this session lacks; the public annotation only says exit code 1. Locally the same tree passes the suite twice (npm test; the exact CI command with coverage and reporters): 1349 tests, 1348 passed, 1 skipped. No api test reads CI environment variables; the git-dependent ones use only ls-files. Rerun on the next commit decides flake or Linux-only break.",
+   "exit_code": 1,
+   "log": "api-tests-7-after-d5.log, api-tests-8-ci-flags.log"
+  },
+  {
+   "name": "CI on PR #357, head b5bb382 (Skip click bound), full run",
+   "command": "GET /repos/sorensadrgit-art/openGym/commits/b5bb382e8/check-runs",
+   "result": "Every job success: changes, frontend, ui-layout, images, mcp, worker, api, e2e (1) (2) (3) (4), report, tests-ok; 17 checks passing, 0 failing. The api/ tree is identical to the previous head, so the API job failure on 191e01b was a flake (test unknown: log not readable without a GitHub sign-in). The two-account staging test passed on Linux WebKit in both runs with the fixed script.",
+   "exit_code": 0,
+   "log": "(public check-runs API)"
   }
  ],
  "ci": [
