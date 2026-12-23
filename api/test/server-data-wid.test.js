@@ -52,4 +52,14 @@ test('PUT /api/data: write ids, their ancestry, and a stale write id refused at 
   // its rev check sees the other write id
   const rev = await (await fetch(`${base}/api/data/rev`, { headers })).json();
   assert.deepEqual(rev, { rev: 2, wid: other.body.wid });
+  // a backup from before write ids, restored at the same revision: the id a device quotes is not
+  // this document's, so it is refused too; a client that quotes none still writes over the number
+  const legacy = JSON.parse(fs.readFileSync(file, 'utf8')); delete legacy._wid; delete legacy._wids;
+  fs.writeFileSync(file, JSON.stringify(legacy));
+  const unmarked = await put({ state: { _ts: 5, workouts: [], routines: [] }, baseRev: 2, baseWid: other.body.wid });
+  assert.equal(unmarked.status, 409);
+  assert.deepEqual(unmarked.body.state.workouts.map(w => w.id), ['B']);
+  const plain = await put({ state: { _ts: 6, workouts: [{ id: 'C', d: '2026-10-03' }], routines: [] }, baseRev: 2 });
+  assert.equal(plain.status, 200);
+  assert.equal(plain.body.rev, 3);
 });
