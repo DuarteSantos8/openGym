@@ -63,6 +63,18 @@ describe('workouts left this week on Home (#753)', () => {
       expect(line()).toBe('2 of 3 left this week')
     } finally { vi.useRealTimers() }
   })
+  it('does not reopen a completed week for an early-fulfilled future coach pin', () => {
+    vi.setSystemTime(new Date('2026-10-28T12:00:00'))
+    try {
+      const workouts = [
+        { id: 'w1', d: '2026-10-26', start: Date.parse('2026-10-26T10:00:00'), name: 'Push', routineIds: ['A'], entries: [] },
+        { id: 'w2', d: '2026-10-27', start: Date.parse('2026-10-27T10:00:00'), name: 'Pull', routineIds: ['B'], entries: [] },
+      ]
+      const queue = { ids: ['B'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+      mountWith({ week: { 1: ['A'] }, workouts, queue, dayPlan: { '2026-10-30': 'B' } })
+      expect(line()).toBe('All done this week. Nice.')
+    } finally { vi.useRealTimers() }
+  })
   it('says nothing without a plan', () => {
     mountWith({})
     expect(line()).toBeUndefined()

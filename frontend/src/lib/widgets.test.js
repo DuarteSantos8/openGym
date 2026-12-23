@@ -69,6 +69,16 @@ describe('buildWidgetSnapshot', () => {
     expect(snap.week).toEqual({ done: 2, planned: 2 })
     expect(snap.weekLeft).toEqual({ left: 1, of: 2 })
   })
+  it('keeps an early-fulfilled future coach pin out of the fixed-week countdown', () => {
+    const workouts = [
+      { id: 'w1', d: '2026-10-12', start: Date.parse('2026-10-12T10:00:00'), end: 2, routineIds: ['r1'], entries: [] },
+      { id: 'w2', d: '2026-10-13', start: Date.parse('2026-10-13T10:00:00'), end: 2, routineIds: ['r2'], entries: [] },
+    ]
+    const queue = { ids: ['r2'], since: Date.parse('2026-10-13T09:00:00'), startsOn: '2026-10-15', label: '' }
+    const snap = buildWidgetSnapshot(S({ week: { 1: ['r1'] }, queue, workouts, dayPlan: { '2026-10-16': 'r2' } }), { today: TODAY })
+    expect(snap.week).toEqual({ done: 2, planned: 1 })
+    expect(snap.weekLeft).toEqual({ left: 0, of: 1 })
+  })
   it('shows a running workout, but not a saved one being edited', () => {
     const active = { id: 'a1', name: 'Push', start: 1000, entries: [{ id: '0025', sets: [{ done: true }, { done: false }, { done: false }] }] }
     expect(buildWidgetSnapshot(S({ active }), { today: TODAY }).active).toEqual({ id: 'a1', name: 'Push', start: 1000, done: 1, total: 3 })

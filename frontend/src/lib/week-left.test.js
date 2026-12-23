@@ -79,6 +79,49 @@ describe('workouts left this week (#753)', () => {
     const S = base({ week: { 5: ['A'] }, queue, workouts: [wk('2026-10-30')] })
     expect(workoutsLeft(S, '2026-10-30')).toEqual({ left: 0, of: 1, done: 1 })
   })
+  test('a fulfilled future pin stays closed while the coach queue is waiting', () => {
+    const queue = { ids: ['B'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+    const S = base({
+      week: { 1: ['A'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-27', 'B')],
+      dayPlan: { '2026-10-30': 'B' },
+    })
+    const before = JSON.stringify(S)
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 0, of: 1, done: 2 })
+    expect(JSON.stringify(S)).toBe(before)
+    // Removing a fulfilled override exposes the ordinary weekday, not an artificial rest day.
+    expect(workoutsLeft({ ...S, week: { ...S.week, 5: ['C'] } }, TODAY)).toEqual({ left: 1, of: 2, done: 2 })
+    // A pin dated in next week's own calendar week is not fulfilled by this week's early log.
+    const nextWeek = { ...S, queue: { ...queue, startsOn: '2026-11-02' }, dayPlan: { '2026-11-02': 'B' } }
+    expect(workoutsLeft(nextWeek, TODAY)).toEqual({ left: 0, of: 1, done: 2 })
+    expect(workoutsLeft({ ...nextWeek, week: {} }, '2026-11-02')).toEqual({ left: 1, of: 1, done: 1 })
+
+  })
+  test('a combined future pick of fulfilled pins stays closed while waiting', () => {
+    const queue = { ids: ['B', 'C'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+    const S = base({
+      week: { 1: ['A'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-27', 'B'), wk('2026-10-27', 'C')],
+      dayPlan: { '2026-10-30': 'B' }, dayPlanIds: { '2026-10-30': ['B', 'C'] },
+    })
+    const before = JSON.stringify(S)
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 0, of: 1, done: 3 })
+    expect(JSON.stringify(S)).toBe(before)
+    // An outstanding routine in the same combined pick must still count.
+    expect(workoutsLeft({ ...S, workouts: S.workouts.slice(0, 2) }, TODAY)).toEqual({ left: 1, of: 1, done: 2 })
+  })
+  test('a combined pick of a fulfilled pin and an already logged own routine stays closed', () => {
+    const queue = { ids: ['B'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+    const S = base({
+      week: { 1: ['A'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-27', 'B'), wk(TODAY)],
+      dayPlan: { [TODAY]: 'B' }, dayPlanIds: { [TODAY]: ['B', 'A'] },
+    })
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 0, of: 1, done: 3 })
+    expect(workoutsLeft({ ...S, workouts: S.workouts.slice(0, 2) }, TODAY)).toEqual({ left: 1, of: 1, done: 2 })
+    // The completed pin can be the second pick too.
+    expect(workoutsLeft({ ...S, dayPlan: { [TODAY]: 'A' }, dayPlanIds: { [TODAY]: ['A', 'B'] } }, TODAY)).toEqual({ left: 0, of: 1, done: 3 })
+  })
   test('day overrides do not change the recurring weekday plan count', () => {
     const S = base({ week: { 1: ['A'] }, dayPlan: { '2026-10-28': 'B', '2026-10-30': 'C' } })
     expect(workoutsLeft(S, '2026-10-26')).toEqual({ left: 1, of: 1, done: 0 })

@@ -15,7 +15,8 @@
 //    Overrides can move a day's training but don't redefine the streak card's planned count.
 //
 // Nothing is stored here; null means "nothing to say" (no plan, or no target).
-import { weekTally, queueOf } from './queue.ts'
+import { weekTally, queueOf, pinState } from './queue.ts'
+import { dayPick, setDayPick } from './day-pick.ts'
 import { scheduleModeOf } from './rotation.js'
 import { isoOf, weekKey, weekStartOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
@@ -46,22 +47,34 @@ export function workoutsLeft(S, today = todayISO()) {
   try { tally = weekTally(st, today) } catch { return null }
   if (!(tally?.planned > 0)) return null
   // Like weekTally, a coach queue that hasn't started belongs to the upcoming plan, not this
-  // fixed one. Don't let its future session or pins, or a stale rotation flag, affect this count.
+  // fixed one. Hide its floating session and any stale rotation flag, but keep fulfilled pins closed.
   const open = q && today >= q.startsOn
     ? Number(dayOpen(st, today, today))
-    : openWeekDays(q ? { ...st, queue: null, scheduleMode: 'week' } : st, today)
+    : openWeekDays(st, today, !!q)
   const left = Math.max(0, tally.planned - tally.done, Math.min(tally.planned, open))
   return { left, of: tally.planned, done: tally.done }
 }
 
 // Count scheduled days only through this week's end, not the next week's plan.
-function openWeekDays(S, today) {
+function openWeekDays(S, today, waitingQueue) {
+  // Copy the dated overrides so projecting fulfilled pins never edits the saved plan.
+  const fixed = waitingQueue
+    ? { ...S, queue: null, scheduleMode: 'week', dayPlan: { ...S.dayPlan }, dayPlanIds: { ...S.dayPlanIds } }
+    : S
   const ws = weekStartOf(S)
   const week = weekKey(today, ws)
   const date = new Date(today + 'T12:00:00')
   let count = 0
   for (let i = 0; i < 7 && weekKey(isoOf(date), ws) === week; i++, date.setDate(date.getDate() + 1)) {
-    if (dayOpen(S, isoOf(date), today)) count++
+    const iso = isoOf(date)
+    if (waitingQueue) {
+      // Resolve pins against the original queue before its absence turns them into ordinary picks.
+      // setDayPick retains any remaining combined routines, or reveals the weekday if all are done.
+      const picked = dayPick(S, iso)
+      const remaining = picked.filter(id => pinState(S, id, today, iso) !== 'done')
+      if (remaining.length !== picked.length) setDayPick(fixed, iso, remaining)
+    }
+    if (dayOpen(fixed, iso, today)) count++
   }
   return count
 }
