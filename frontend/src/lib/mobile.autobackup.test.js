@@ -82,6 +82,16 @@ describe('writeAutoBackup', () => {
     expect(dated.filter(n => n !== backup(todayISO()))).toEqual([...Array(4)].map((_, i) => backup(day(19 - i))).sort())
   })
 
+  it('prunes by the count picked by the time it prunes, not the one it started with', async () => {
+    for (let i = 0; i < 20; i++) put('openGym/' + backup(day(i)))
+    let now = { autoBackupKeep: 5 }
+    const writing = writeAutoBackup(now, () => now)
+    now = { autoBackupKeep: 60 }
+    await writing
+    expect(h.deleted).toEqual([])
+    expect(inFolder()).toHaveLength(21)
+  })
+
   it('never touches the Documents root, where older versions wrote and where a manual export may sit', async () => {
     for (let i = 0; i < 30; i++) put(backup(day(i)))
     put('holiday.pdf')

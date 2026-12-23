@@ -1836,7 +1836,7 @@ export const useStore = create((set, get) => {
     // setting off; the private file mirror (nativePersist, above) already covers every change.
     autoBackupNow() {
       const S = get().S
-      if (MOBILE && S.autoBackup) writeAutoBackup(S)
+      if (MOBILE && S.autoBackup) writeAutoBackup(S, () => get().S)
     },
 
     isGuest: () => localStorage.getItem('gym_guest') === '1',

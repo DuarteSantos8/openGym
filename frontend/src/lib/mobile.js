@@ -412,13 +412,16 @@ const AUTO_BACKUP_NAME = /^opengym-backup-\d{4}-\d{2}-\d{2}(-[2-9])?\.json$/
 // to the other install: writing it fails with EACCES, and that day went without a copy, silently.
 // The copy then goes under the day's next name (-2 up to -9), which this install owns after its first write.
 // The other install's files stay where they are; this one cannot see them to prune them.
-export async function writeAutoBackup(state) {
+//
+// `stateNow` answers the state as it is by the time old copies are pruned: a slow write must not
+// delete by a count that Settings has raised since.
+export async function writeAutoBackup(state, stateNow = () => state) {
   const day = todayISO()
   // A folder the person chose (#161, #1542) comes first. When it can no longer be written —
   // the permission revoked, the folder deleted, the sync app gone — the copy goes to the default
   // folder after all, and Settings says so: a backup that silently stops is the one thing this
   // feature must not do.
-  if (await writeToChosenFolder(state, day)) return
+  if (await writeToChosenFolder(state, day, stateNow)) return
   let fs
   try { fs = await import('@capacitor/filesystem') } catch (e) { return }
   const write = name => fs.Filesystem.writeFile({
@@ -437,10 +440,10 @@ export async function writeAutoBackup(state) {
   }
   if (!name) return   // best effort — the private mirror in Directory.Data still has the data
   // Pruning waits for a successful write: a full disk must never cost the copies already there.
-  await pruneAutoBackups(fs, name, autoBackupKeepOf(state))
+  await pruneAutoBackups(fs, name, stateNow)
 }
 
-async function pruneAutoBackups({ Filesystem, Directory }, written, keep) {
+async function pruneAutoBackups({ Filesystem, Directory }, written, stateNow) {
   let files
   try { files = (await Filesystem.readdir({ path: AUTO_BACKUP_DIR, directory: Directory.Documents })).files || [] } catch (e) { return }
   const older = files
@@ -453,7 +456,7 @@ async function pruneAutoBackups({ Filesystem, Directory }, written, keep) {
     // Newest first by the date in the name, which a sync app or a copy cannot disturb the way
     // it can a modification time.
     .sort().reverse()
-  for (const n of older.slice(keep - 1)) {
+  for (const n of older.slice(autoBackupKeepOf(stateNow()) - 1)) {
     try { await Filesystem.deleteFile({ path: `${AUTO_BACKUP_DIR}/${n}`, directory: Directory.Documents }) } catch (e) { /* one stuck file does not stop the rest */ }
   }
 }
@@ -529,7 +532,7 @@ async function releaseFolder(uri) {
 
 // True when today's copy is in the chosen folder. False with no folder chosen, and after a
 // failure, which is recorded so Settings can say the copies went to the default folder.
-async function writeToChosenFolder(state, day) {
+async function writeToChosenFolder(state, day, stateNow) {
   const folder = await backupFolder()
   if (!folder.uri) return false
   const name = `opengym-backup-${day}.json`
@@ -554,7 +557,7 @@ async function writeToChosenFolder(state, day) {
   }
   if (folder.missed && current()) await setFolderState({ uri: folder.uri, label: folder.label || null })
   // Pruning waits for a successful write, and only ever touches the app's own dated names.
-  try { await folderPlugin.prune({ uri: folder.uri, keep: autoBackupKeepOf(state), pattern: AUTO_BACKUP_NAME.source, written: name }) } catch (e) { /* housekeeping */ }
+  try { await folderPlugin.prune({ uri: folder.uri, keep: autoBackupKeepOf(stateNow()), pattern: AUTO_BACKUP_NAME.source, written: name }) } catch (e) { /* housekeeping */ }
   return true
 }
 
