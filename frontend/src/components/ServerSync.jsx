@@ -6,8 +6,11 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { fmtAgo, changeCount } from '../lib/format.ts'
-import { passkeyLogin, passkeyError, webauthnOK } from '../lib/api.js'
+import { fmtAgo, fmtDate, changeCount } from '../lib/format.ts'
+import { passkeyLogin, passkeyError, webauthnOK, probeServer } from '../lib/api.js'
+import { copyText } from '../lib/clipboard.js'
+import { environmentOf } from '../lib/bug-report.js'
+import { syncDetails } from '../lib/sync-details.ts'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import { offlineBuild } from '../lib/build-caps.js'
 import { syncMedia } from '../lib/media-sync.js'
@@ -362,12 +365,26 @@ export function KeptChangesRows() {
       useUI.getState().toast(ok ? t('Kept changes removed') : t('Something went wrong. Try again.'))
     },
   })
+  // "Keep profile as is" set this one aside (#1730): it is no account's, so it comes back only when asked.
+  const add = k => confirmSheet({
+    title: t('Add this copy to your profile?'),
+    message: t('Workouts, weigh-ins and routines your profile doesn’t have are added. What is already there stays as it is.'),
+    confirmText: t('Add them'),
+    onConfirm: async () => {
+      const ok = await useStore.getState().addKept(k.server, k.uid)
+      useUI.getState().toast(ok ? t('Added to your profile') : t('Something went wrong. Try again.'))
+    },
+  })
+  const own = k => String(k.uid).startsWith('device-')
   return rows.map(k => <Row key={(k.server || '') + '|' + k.uid} icon="history" iconTint="var(--orange)"
     title={t('Changes kept for {0}', k.name || k.uid)}
-    subtitle={(k.server ? hostOf(k.server) + ' · ' : '') + t('Added back when this device connects as that account again.')}
+    subtitle={[k.server ? hostOf(k.server) : '', k.last ? t('Last workout: {0}', fmtDate(k.last, false, true)) : '',
+      !own(k) ? t('Added back when this device connects as that account again.') : user ? t('Tap to add it to your profile or save it as a file.') : t('Sign in to add it to your profile, or save it as a file.'),
+    ].filter(Boolean).join(' · ')}
     accessory="chevron"
     onClick={() => menuSheet({ title: t('Changes kept for {0}', k.name || k.uid), items: [
+      own(k) && user && { icon: 'plusCircle', label: t('Add to your profile'), onClick: () => add(k) },
       { icon: 'download', label: t('Save as a backup file'), onClick: () => save(k) },
       { icon: 'trash', label: t('Remove'), danger: true, onClick: () => remove(k) },
-    ] })} />)
+    ].filter(Boolean) })} />)
 }

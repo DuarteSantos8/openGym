@@ -301,7 +301,7 @@ describe('signing out never loses a change silently', () => {
     expect(useStore.getState().S.workouts).toEqual([])
     const stash = JSON.parse(localStorage.getItem('gym_stash'))
     expect(Object.values(stash).map(e => [e.uid, ids(e.state.workouts)])).toEqual([[USER.id, ['w1', 'w2']]])
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-02' }])
 
     // Another account signs in here first: the stash is not theirs.
     api.mockReset()
@@ -511,7 +511,7 @@ describe('another account signing in on a copy that still owes the first', () =>
 
     expect(ids(useStore.getState().S.workouts)).toEqual(['b1'])
     expect(puts()).toHaveLength(0)
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-18' }])
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
 
     api.mockReset()
@@ -545,7 +545,7 @@ describe('another account signing in on a copy that still owes the first', () =>
     } finally { full.mockRestore() }
 
     expect(ids(useStore.getState().S.workouts)).toEqual(['b1'])
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-18' }])
     expect(ids(JSON.parse(localStorage.getItem('gym_stash'))[location.origin + '|' + USER.id].state.workouts)).toEqual(['w1', 'w-week'])
   })
 
@@ -560,7 +560,7 @@ describe('another account signing in on a copy that still owes the first', () =>
     api.mockImplementation(twosServer)
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
     await useStore.getState().adoptProfile(async () => false)
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-18' }])
     expect(useStore.getState().keptRev).toBeGreaterThan(before)
 
     const listed = useStore.getState().keptRev

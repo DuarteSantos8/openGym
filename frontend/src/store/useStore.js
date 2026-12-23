@@ -2103,13 +2103,43 @@ export const useStore = create((set, get) => {
     },
 
     // The changes a forced sign-out or disconnect kept on this device, waiting for their server
-    // and account: [{ server, uid, name, at }] — server null for a phone whose pairing was lost
-    // with its address. The copies themselves stay inside the store. `keptRev` moves whenever
+    // and account: [{ server, uid, name, at, last }] — server null for a phone whose pairing was
+    // lost with its address, `last` the day of its newest workout (null without one), which tells a
+    // copy worth having from an old one (#1730). The copies themselves stay inside the store. `keptRev` moves whenever
     // they change, for a screen listing them to ask again.
     keptRev: 0,
     async keptChanges() {
       const all = await readStashes()
-      return Object.values(all).map(({ server, uid, name, at }) => ({ server: server || null, uid, name, at }))
+      const last = S => (Array.isArray(S?.workouts) ? S.workouts : []).reduce((m, w) => (typeof w?.d === 'string' && w.d > (m || '') ? w.d : m), null)
+      return Object.values(all).map(({ server, uid, name, at, state }) => ({ server: server || null, uid, name, at, last: last(state) }))
+    },
+    // A copy "Keep profile as is" set aside, added to the profile after all (#1730). It belongs to
+    // no account, so no sign-in ever brought it back. Exactly what "Add them" would have done at the
+    // sign-in: what the profile lacks is added, its own entries, plan and settings stay. A kept
+    // copy's resets and removals were about that copy, and are left out. False when there is
+    // nothing to add or it could not be saved; the kept copy then stays where it is.
+    async addKept(server, uid) {
+      if (!get().user || !String(uid).startsWith('device-')) return false
+      const tok = currentSession()
+      const key = stashKey(server, uid)
+      const kept = (await readStashes())[key]?.state
+      if (!kept || !isCurrent(tok)) return false
+      const { resetAt: _r, resetIds: _i, deleted: _d, edited: _e, undone: _u, ...own } = kept
+      const S = get().S
+      const merged = Object.assign(clone(DEF), mergeStates(S, own, { prefer: 'a' }))
+      merged.active = S.active || carryActive(kept, merged)
+      persist(merged, false)
+      markOwed(true)
+      if (MOBILE) await nativePersist(true)
+      await get().pushState()
+      if (!isCurrent(tok)) return false
+      // Neither stored here nor on the server (a full device, offline), or a running workout only
+      // this device would hold: the kept copy is still the only one that lasts.
+      if (storeLag && (metaOf().owed || merged.active)) return false
+      const now = await readStashes()
+      delete now[key]
+      await writeStashes(now)
+      return true
     },
     // The copy kept for one account (keptChanges' server and uid), to save as a backup file.
     async keptState(server, uid) {
