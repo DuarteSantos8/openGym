@@ -228,6 +228,27 @@ plain `http://` address on your LAN (type the `http://`; #428). Sign in on the w
 to make the code, since passkeys need https. Over http the code and the app's token cross your
 network unencrypted, so keep it to a network you trust.
 
+#### Behind a web application firewall (CrowdSec, ModSecurity)
+
+The app uploads a profile as one JSON document. A WAF that inspects JSON turns every number in it into
+one argument, so a few months of training look like an attack: CrowdSec's AppSec refuses it with
+`protocol error: too_many_args`, whatever the rules say about the method.
+
+Since v1.4.8 app and server get along with that on their own: when an upload is refused by something
+that is not openGym, the app sends the same JSON again as `application/octet-stream`, which a WAF does
+not take apart. The session and the origin check stay as they are, and the app remembers what got
+through for a week. Both sides need v1.4.8.
+
+With an older server or app, raise CrowdSec's limit instead of switching the WAF off: a new file
+under `appsec-configs/`, added to the AppSec configs your acquisition loads.
+
+```yaml
+name: myrules/appsec-args
+on_load:
+  - apply:
+      - SetArgumentsLimit(100000)
+```
+
 ## 4. Multiple users
 
 Anyone who can reach the URL can create their own profile — each gets isolated data. That's the
@@ -1416,6 +1437,8 @@ browser (see section 2).
 | The app says "Your server no longer accepts this phone" (or "this browser") | The server answered 401. Usual causes: "sign out everywhere" was used, the account was disabled, `data/secret` was lost or replaced when the stack was moved (every session and pairing dies with it), or a proxy with its own login rejects requests that carry `Authorization: Bearer`. Nothing on the device is lost: pair the phone again (browser: Settings → "Pair the mobile app"), or sign in again in the browser, and what the device kept is merged into the account. |
 | The app says the server "answered with something other than openGym (HTTP 200)" | Something other than the API answered `/api/*` with a success page — an auth proxy's sign-in page, or a catch-all route serving `index.html`. Every API answer is JSON; forward `/api/*` to the API unchanged. |
 | The app says "Your server answered with an error (HTTP …)" | The code is what the server or its proxy sent: 502/504 usually means the API container is down or unreachable from `web`, 413 that the proxy's upload limit is too small. Changes stay on the device and go through once the server answers. |
+| The app says "Your server answers, but uploads don't get through" | Reading works and `PUT /api/data` is stopped on the way. Usually a web application firewall: see [Behind a firewall](#behind-a-web-application-firewall-crowdsec-modsecurity). |
+| Something else does not sync, and you want to know what | Settings → Account → Server & sync names the request that failed and its status. "Copy details" there gives the rest as text, without your address or name. |
 | `docker compose pull` fails with "denied" / "unauthorized" | The prebuilt images aren't published yet, or need to be, or the GHCR package is still private — build from source instead (`docker compose up -d --build`). |
 | Exercise images/GIFs blank when a routine is open | Fixed in current images (issue #79). On an older build, see the note below. |
 | An exercise shows a plain tile instead of its animation when offline | The web app installed on the home screen keeps the media of every exercise in your plan and your current workout, fetched in the background once the app has settled (not on a cellular or Data Saver connection, where the browser says so), plus everything it has shown you, up to 150 MB, across updates. In an ordinary browser tab nothing is fetched ahead: only what it has shown you is kept. An exercise outside your plan that was never shown while online has nothing to show offline. The phone app carries its exercise media inside the package, so it has them offline anyway. |

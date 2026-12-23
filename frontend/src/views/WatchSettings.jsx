@@ -8,12 +8,31 @@ import { useNavigate } from 'react-router-dom'
 import { t } from '../lib/i18n.js'
 import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, readWatchStatus, onWatchPrefs, watchLinkState, lastHeardAt, routinesSync, readRoutinesSent } from '../lib/watch-settings.js'
-import { watchStatus } from '../lib/watch-sync.ts'
+import { appleStatus, pingWatch } from '../lib/watch-sync.ts'
 import { loadHealth, onHealthChange } from '../lib/health-sync.js'
 import { useStore } from '../store/useStore.js'
 import { isOn } from '../lib/modules.js'
 import Icon from '../components/Icon.jsx'
 import WatchPill from '../components/WatchPill.jsx'
+import WatchCheck, { DeviceOnly } from '../components/WatchCheck.jsx'
+
+// The next step on trouble, in one line ('' when there is none): under the pill, and in the check.
+const todoOf = (state, rs) => (state === 'live'
+  ? { sending: t('Keep openGym open on the watch for a moment.'), unknown: t('Update openGym on the watch.') }[rs]
+  : {
+      starting: t('Still connecting. Try again in a moment.'),
+      unpaired: t('Pair a watch in the Watch app.'),
+      missing: t('Install openGym from the Watch app.'),
+      silent: t('Open openGym on the watch once.'),
+      away: t('Open openGym on the watch, or bring it closer.'),
+    }[state]) || ''
+// One look at the watch, for "Check the connection".
+const loadCheck = async () => {
+  const link = await appleStatus()
+  const status = readWatchStatus(), enabled = readWatchPrefs().enabled
+  const routines = routinesSync({ link, phone: readRoutinesSent(), status, enabled })
+  return { link, status, enabled, routines, todo: todoOf(watchLinkState(link, status), routines) }
+}
 
 // The two rest screens as the watch draws them (simulator screenshots of the effort screen from #1100, in public/watch/).
 const REST_LOOKS = [
@@ -59,7 +78,7 @@ export default function WatchSettingsPage() {
   // watch app opened) without leaving the page.
   useEffect(() => {
     let gone = false, tries = 0, tm = null
-    const ask = () => watchStatus()
+    const ask = () => appleStatus()
       .then(st => {
         if (gone) return
         if (st.activated === false && tries++ < 8) { tm = setTimeout(ask, 750); return }
@@ -86,15 +105,7 @@ export default function WatchSettingsPage() {
   // Whether the watch has every routine (it reports what it shows, each time it takes in a new file).
   const sent = readRoutinesSent()
   const rs = routinesSync({ link, phone: sent, status, enabled: prefs.enabled })
-  const todo = state === 'live'
-    ? { sending: t('Keep openGym open on the watch for a moment.'), unknown: t('Update openGym on the watch.') }[rs]
-    : {
-        starting: t('Still connecting. Try again in a moment.'),
-        unpaired: t('Pair a watch in the Watch app.'),
-        missing: t('Install openGym from the Watch app.'),
-        silent: t('Open openGym on the watch once.'),
-        away: t('Open openGym on the watch, or bring it closer.'),
-      }[state]
+  const todo = todoOf(state, rs)
   const denied = healthOn && status?.health === 'denied'
   const healthValue = healthOn == null ? '' : denied ? t('Not allowed') : healthOn ? t('On') : t('Off')
   const healthLine = denied ? t('Not allowed on the watch. Allow it in the Health app on your iPhone.')
@@ -114,6 +125,7 @@ export default function WatchSettingsPage() {
         <Switch checked={prefs.enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
       </Row>
     </Section>
+    <WatchCheck kind="apple" load={loadCheck} ping={pingWatch} />
     {prefs.enabled && <>
       <Section footer={t('Start a workout on the phone and openGym pops up on your wrist.')}>
         <Row icon="bolt" iconTint="var(--green)" title={t('Open on the watch')}>
@@ -146,5 +158,6 @@ export default function WatchSettingsPage() {
         </Row>
       </Section>
     </>}
+    <DeviceOnly />
   </>
 }

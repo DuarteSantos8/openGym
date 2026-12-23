@@ -1007,7 +1007,12 @@ const gunzipBody = raw => {
     throw new HttpError(400, 'invalid gzip');
   }
 };
-function readBody(req, { gzip = false } = {}) {
+// `raw`: the route also takes the JSON text as application/octet-stream (the sync push again, #1947).
+// A web application firewall flattens a body that says application/json into one argument per value
+// and refuses a training log for having too many. Like JSON's own, this type is one no form and no
+// no-cors fetch can send, so a browser still has to ask first (the preflight), and the origin check
+// and the session come before it as ever.
+function readBody(req, { gzip = false, raw: opaque = false } = {}) {
   return new Promise((resolve, reject) => {
     let size = 0, over = false; const chunks = [];
     req.on('data', d => {
@@ -1037,7 +1042,8 @@ function readBody(req, { gzip = false } = {}) {
       // let another site's form reach any route that reads a body, and on the passkey sign-in
       // that meant setting the victim's session to an account the attacker holds. Every client
       // in the tree already sends application/json (lib/api.js, sw.js).
-      if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '')) {
+      const type = req.headers['content-type'] || '';
+      if (!/^application\/json\s*(;|$)/i.test(type) && !(opaque && /^application\/octet-stream\s*(;|$)/i.test(type))) {
         return reject(new HttpError(415, 'content-type must be application/json'));
       }
       let raw = Buffer.concat(chunks);
@@ -2621,7 +2627,8 @@ const routes = {
       // signed-in profile only, which is who can make one, so a stranger's answer stays as it was.
       // PUT /api/data takes a gzipped body (readBody, #1489). For a session only, which is who
       // pushes; an older server leaves it out and the app sends the body plain, as it always did.
-      ...(readSession(req) ? { gzip_body: true } : {}),
+      // And it takes the JSON as application/octet-stream, for a firewall that refuses it as JSON.
+      ...(readSession(req) ? { gzip_body: true, raw_body: true } : {}),
       ...(API_TOKENS && readSession(req) ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the flags above: the sign-in screen draws its provider button from it.
       ...(oidcApi ? { oidc: { label: OIDC.label, ...(OIDC.only ? { only: true } : {}) } } : {}),
@@ -2947,7 +2954,9 @@ const routes = {
   'GET /api/watch/links': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    json(res, 200, { links: listWatchLinks(db, user.id) });
+    const links = listWatchLinks(db, user.id);
+    // `snapAt`: when the app last left a workout state here for the watches (Settings → Zepp OS watch).
+    json(res, 200, { links, snapAt: links.length ? readBox(user.id).snapAt : 0 });
   },
   'POST /api/watch/unlink': async (req, res) => {
     const user = readSession(req);
@@ -3224,7 +3233,7 @@ const routes = {
   'PUT /api/data': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req, { gzip: true });
+    const body = await readBody(req, { gzip: true, raw: true });
     // The upload awaited: the account may have been deleted meanwhile (removeAccount), and a write
     // now would put its whole history back on disk with no profile left to remove it.
     if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });

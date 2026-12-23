@@ -22,12 +22,14 @@ const mocks = vi.hoisted(() => {
   state.signOutAll = vi.fn()
   state.shareExport = vi.fn(async () => {})
   state.dropKept = vi.fn(async () => true)
+  state.addKept = vi.fn(async () => true)
+  state.copied = vi.fn(async () => true)
   state.snapshot = () => ({
     S: state.S, user: state.user, sync: state.sync, coachLocal: null,
     update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
     syncNow: state.syncNow, unsyncedChanges: () => state.unsynced, keptChanges: async () => state.kept,
     disconnectServer: state.disconnectServer, signOut: state.signOut, signOutAll: state.signOutAll,
-    adoptProfile: vi.fn(), dropKept: state.dropKept,
+    adoptProfile: vi.fn(), dropKept: state.dropKept, addKept: state.addKept,
   })
   return state
 })
@@ -45,7 +47,9 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
 vi.mock('../lib/api.js', () => ({
   api: vi.fn(() => Promise.resolve({})), webauthnOK: () => true, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  probeServer: async () => 'opengym',
 }))
+vi.mock('../lib/clipboard.js', () => ({ copyText: (...a) => mocks.copied(...a) }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
 vi.mock('../lib/mobile.js', () => ({
@@ -148,6 +152,24 @@ describe('Server & sync', () => {
     expect(rowByTitle(page, 'Sign out')).toBeTruthy()
   })
 
+  // "Not syncing with my home server" (Discord), with nothing to go on: the row names the request.
+  it('a failure names the request that failed, and its details can be copied without the address', async () => {
+    mocks.sync = sync('error', { pending: true, lastError: { status: 0, code: 'push-blocked', push: true, req: 'PUT /api/data', at: Date.now() } })
+    const page = mount(<Settings page="account" />)
+    expect(rowByTitle(block(page), 'Uploads don’t get through').textContent).toContain('PUT /api/data · No answer')
+    await act(async () => { rowByTitle(block(page), 'Copy details').click() })
+    const text = mocks.copied.mock.calls.at(-1)[0]
+    expect(text).toContain('Failed: PUT /api/data')
+    expect(text).toContain('Health check just now: openGym answers')
+    expect(text).not.toMatch(/gym\.example|andi/)
+    expect(mocks.toast).toHaveBeenCalledWith('Copied')
+  })
+
+  it('nothing to copy while all is well', () => {
+    const page = mount(<Settings page="account" />)
+    expect(rowByTitle(block(page), 'Copy details')).toBeUndefined()
+  })
+
   it('while everything is fine, a change still in its debounce is not counted as waiting', () => {
     mocks.unsynced = { owed: true, count: 1 }
     const page = mount(<Settings page="account" />)
@@ -184,6 +206,25 @@ describe('Server & sync', () => {
     await act(async () => { await ask.onConfirm() })
     expect(mocks.dropKept).toHaveBeenCalledWith(BASE, 'u1')
     expect(mocks.toast).toHaveBeenCalledWith('Kept changes removed')
+  })
+
+  // #1730: a copy "Keep profile as is" set aside is no account's; it said it would be added back.
+  it('the copy a sign-in set aside says when it last trained, and can be added to the profile', async () => {
+    mocks.MOBILE = false
+    mocks.kept = [{ server: BASE, uid: 'device-abc', name: 'This device, before signing in', at: 1, last: '2026-12-02' }]
+    const page = mount(<Settings page="account" />)
+    await settle()
+    const row = rowByTitle(page, 'Changes kept for This device, before signing in')
+    expect(row.textContent).toContain('Last workout: ')
+    expect(row.textContent).toContain('2026')
+    expect(row.textContent).not.toContain('Added back when')
+    act(() => { row.click() })
+    const menu = menuSheet.mock.calls.at(-1)[0]
+    expect(menu.items.map(i => i.label)).toEqual(['Add to your profile', 'Save as a backup file', 'Remove'])
+    act(() => { menu.items[0].onClick() })
+    await act(async () => { await mocks.confirmSheet.mock.calls.at(-1)[0].onConfirm() })
+    expect(mocks.addKept).toHaveBeenCalledWith(BASE, 'device-abc')
+    expect(mocks.toast).toHaveBeenCalledWith('Added to your profile')
   })
 
   it('signed in as another account, the changes kept for the first are listed in the block', async () => {

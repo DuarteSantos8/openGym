@@ -52,6 +52,8 @@ test('a link is a hashed token that ends with the sessions, the account, or 90 i
   // idle
   assert.equal(findWatchLink(db, token, svOf, 1000 + WATCH_IDLE_MS), null);
   assert.equal(touchWatchLink(link, 1000 + 60e3), false, 'not saved for every request');
+  assert.equal(link.seen, 1000 + 60e3, 'but known: "in reach" is two minutes, not an hour');
+  assert.equal(touchWatchLink(link, 1000 + 3599e3), false);
   assert.equal(touchWatchLink(link, 1000 + 3600e3), true);
   assert.equal(findWatchLink(db, token, svOf, 1000 + WATCH_IDLE_MS), link, 'used since');
 

@@ -44,6 +44,8 @@ final class GarminLink: NSObject {
     /// Counts the page's snapshots: one lost on the way goes again only while it is the latest.
     private var snapshotNo = 0
     private var lastSnapshot: [String: Any]?
+    /// How the last message to a watch ended, since the app started (IQSendMessageResult, 0: delivered).
+    private var lastSend: Int?
     /// Garmin Connect Mobile said it is missing (needsToInstallConnectMobile): Settings → Garmin says so.
     private var noConnect = false
     #else
@@ -108,7 +110,10 @@ final class GarminLink: NSObject {
             return o
         }
         return ["supported": true, "state": noConnect ? "no-gcm" : started ? "ready" : "idle", "installed": anyInstalled(), "reachable": anyReachable(),
-                "store": GarminLink.storeId != nil, "devices": list, "picker": true]
+                "store": GarminLink.storeId != nil, "devices": list, "picker": true,
+                // For "Check the connection": ms since 1970, 0 for never; the SDK's IQSendMessageResult.
+                "heardAt": WatchBridgePlugin.noted("garminHeardAt"), "deliveredAt": WatchBridgePlugin.noted("garminDeliveredAt"),
+                "lastSend": lastSend.map { String($0) } ?? ""]
         #else
         return ["supported": false, "state": "build", "installed": false, "reachable": false, "store": false, "devices": [], "picker": false]
         #endif
@@ -293,6 +298,8 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
             let code = result.rawValue // 0: delivered
             GarminLink.hop {
                 guard let self else { return }
+                self.lastSend = Int(code)
+                if code == 0 { WatchBridgePlugin.note("garminDeliveredAt") }
                 if code == 0 { self.took.insert(d.uuid) } else { self.took.remove(d.uuid) }
                 guard GarminLink.sendsAgain(code, first: first) else { return }
                 // Lost on the way: once more, while it is still the latest (it names the events the watch
@@ -343,6 +350,7 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
         GarminLink.hop {
             guard let d = app.device, self.devices.contains(where: { $0.uuid == d.uuid }) else { return }
             self.spoke.insert(d.uuid)
+            WatchBridgePlugin.note("garminHeardAt")
             let new = self.installed[d.uuid] != true
             if new { self.installed[d.uuid] = true }
             if hello { self.sendTo(d, self.lastSnapshot) }

@@ -71,7 +71,12 @@ export async function api(path, opts) {
   // is served, so a subpath deployment reaches its own API instead of the proxy's root.
   const url = remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path
   const ms = timeout != null ? timeout : (init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS
-  return request(url, Object.assign({}, init, { headers }), ms)
+  try { return await request(url, Object.assign({}, init, { headers }), ms) }
+  catch (e) {
+    // Which request it was, for the sync's own words ("Failed to fetch" names none).
+    try { e.req = (init.method || 'GET').toUpperCase() + ' ' + path.split('?')[0] } catch { /* not an object */ }
+    throw e
+  }
 }
 
 // One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to
@@ -338,6 +343,8 @@ async function nativeWhy(base, ms) {
     return String(e?.message || e || '').replace(/\s+/g, ' ').trim().slice(0, 200)
   } finally { clearTimeout(timer) }
 }
+/** The sync details (lib/sync-details.ts): what the paired server's /api/health says right now. */
+export const probeServer = (ms = PROBE_MS) => (MOBILE && !remoteBase ? Promise.resolve(null) : healthAnswer(remoteBase || appBase().replace(/\/$/, ''), ms))
 async function whyUnreachable(base, ms) {
   let reached = false
   const ctl = typeof AbortController === 'function' ? new AbortController() : null

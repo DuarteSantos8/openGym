@@ -18,6 +18,7 @@ import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stam
 import { convertStateUnit, relabelStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
+import { pushForms, pushInit, formRefused, rememberedForm, rememberForm, forgetForm, REFUSED_MS, SILENT_MS, RETRY_FORMS_MS } from '../lib/push-form.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
@@ -544,7 +545,7 @@ export const useStore = create((set, get) => {
   // 'held': a sign-in's question about this device's own entries is still open (adoptProfile), and
   // nothing syncs until it is answered — said after a failed connection, which is why it is held.
   const statusOf = (x, user) => x.auth ? 'auth' : !user ? 'local' : x.offline ? 'offline' : x.lastError ? 'error' : x.held ? 'held' : x.pending ? 'pending' : 'ok'
-  const sameError = (a, b) => (a && b ? a.status === b.status && a.code === b.code : a === b)
+  const sameError = (a, b) => (a && b ? a.status === b.status && a.code === b.code && a.req === b.req : a === b)
   const setSync = patch => {
     const cur = get().sync
     const next = { ...cur, ...patch }
@@ -557,14 +558,27 @@ export const useStore = create((set, get) => {
   const foreign = e => e?.code === 'cf-access' || e?.code === 'bad-response'
   const refused = e => (e?.status === 401 && !foreign(e)) || e?.code === 'not-paired'
   // The server answered: whatever was wrong with the connection is over.
-  const reached = (extra = {}) => setSync({ offline: false, auth: false, lastError: null, ...extra })
+  // Not a refused upload, though: reading works then and the change is still owed, and a look at
+  // the server every few seconds used to turn the reason into a bare "Not synced yet" (#1947).
+  const reached = (extra = {}) => {
+    const cur = get().sync
+    setSync({ offline: false, auth: false, lastError: (extra.pending ?? cur?.pending) && cur?.lastError?.push ? cur.lastError : null, ...extra })
+  }
   // What a failed request says about the connection. A refused token and a phone without a
   // pairing are the same thing to the person holding it — the device has to be paired or signed
   // in again, and nothing on it is lost meanwhile.
   const failed = (e, extra = {}) => {
-    const lastError = { status: e?.status ?? 0, code: e?.code || (e?.status === 401 ? 'auth' : isNetworkError(e) ? 'network' : 'http') }
+    const lastError = {
+      status: e?.status ?? 0, code: e?.code || (e?.status === 401 ? 'auth' : isNetworkError(e) ? 'network' : 'http'),
+      // For whoever has to find out why (components/ServerSync.jsx, lib/sync-details.ts): which
+      // request, since when, and whether the answer was openGym's own.
+      ...(e?.req ? { req: e.req } : {}), at: Date.now(),
+      ...(e?.status && typeof e?.data?.error !== 'string' ? { foreign: true } : {}),
+    }
+    // The upload was turned away while the server answers: it stays said until one gets through.
+    if (e?.code === 'push-blocked' || (e?.status && e.status !== 409 && !refused(e) && /^PUT /.test(e?.req || ''))) lastError.push = true
     if (refused(e)) setSync({ auth: true, offline: false, lastError, ...extra })
-    else if (isNetworkError(e)) setSync({ offline: true, lastError, ...extra })
+    else if (isNetworkError(e) && e.code !== 'push-blocked') setSync({ offline: true, lastError, ...extra })
     else setSync({ offline: false, lastError, ...extra })
   }
   // This device and the server hold the same copy: a push landed, a pull adopted, or a check found
@@ -900,7 +914,46 @@ export const useStore = create((set, get) => {
   // Take the server's copy as this device's own, timestamp and all (see persist).
   const adopt = (next, rev) => { persist(next, false, false); writeSync(rev, next._ts, next._wid); markOwed(false) }
 
-  let noGzip = false   // a gzipped push was refused this run: send plain from now on
+  // The form of push that got through to this server, for the run (lib/push-form.ts keeps it longer).
+  let pushFrom = null   // { server, form, at }: `at`, when the forms before it were refused
+  // Whether the server answers at all, asked when a push got no answer: then it is the upload that
+  // is stopped on the way, not the connection.
+  const serverAnswers = async () => {
+    try { const c = await api('/api/config', { timeout: 8000 }); return !!c && typeof c === 'object' } catch { return false }
+  }
+  // One push, in the form this server takes: gzipped to one that said it takes it (#1489). A form
+  // that is refused on the way (a firewall, a proxy that mangles it, a config read from a server
+  // this phone has since left) is followed by the next one at once (#1947).
+  const sendPush = async (tok, body) => {
+    const server = serverBase() || ''
+    const forms = pushForms(get().config, pushFrom?.server === server ? pushFrom.form : rememberedForm(server))
+    const text = JSON.stringify(body)
+    let silent = false
+    for (let i = 0; ; i++) {
+      try {
+        const r = await api('/api/data', pushInit(forms[i], text))
+        if (i) rememberForm(server, forms[i], silent ? SILENT_MS : REFUSED_MS)
+        return r
+      } catch (e) {
+        const why = formRefused(e, forms[i])
+        // Not for an account or server this device has left: that body must not go out again.
+        if (!why || !isCurrent(tok)) throw e
+        if (why === 'silent') {
+          // It may have landed with only the answer lost. Sent again against the revision it was
+          // made from, that is a 409 and merged; without one (a deliberate replace) it could write
+          // over another device, so that stays one attempt.
+          if (body.baseRev == null || !(await serverAnswers()) || !isCurrent(tok)) throw e
+          silent = true
+        }
+        if (i + 1 < forms.length) { pushFrom = { server, form: forms[i + 1], at: Date.now() }; continue }
+        // The form that used to get through is refused now (the firewall's rules changed): the ones
+        // before it get their turn again with the next push, but not with every retry (see REFUSED_MS).
+        if (!(pushFrom?.server === server && Date.now() - pushFrom.at < RETRY_FORMS_MS)) { pushFrom = null; forgetForm(server) }
+        if (why === 'silent') throw Object.assign(new Error(e.message), { code: 'push-blocked', req: e.req })
+        throw e
+      }
+    }
+  }
   const doPush = async (tok, attempt = 0) => {
     const S = get().S
     const { base } = metaOf()
@@ -920,23 +973,7 @@ export const useStore = create((set, get) => {
     if (asReplace != null) { body.baseRev = asReplace.rev; if (asReplace.wid) body.baseWid = asReplace.wid }
     else if (!force && base) { body.baseRev = base.rev; if (base.wid) body.baseWid = base.wid }
     try {
-      // Gzipped only to a server that said it takes it (#1489). One that refuses the gzipped body
-      // anyway (a proxy that mangles it, a config read from a server this phone has since left)
-      // gets the same push plain right away, and plain for the rest of the run.
-      const gzip = !noGzip && !!get().config?.gzip_body
-      let r
-      try { r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body), gzip }) }
-      catch (e) {
-        // An older server reads the gzip bytes as JSON and says `invalid json`; a proxy that
-        // broke them on the way gets `invalid gzip`; 415 is an encoding it does not take. A 403
-        // without openGym's JSON is a firewall that refuses the Content-Encoding header (#1947).
-        const refusedGzip = e?.status === 415 || (e?.status === 400 && /^invalid (json|gzip)$/.test(e?.data?.error || ''))
-          || (e?.status === 403 && typeof e?.data?.error !== 'string')
-        // Not for an account or server this device has left: that body must not go out again.
-        if (!gzip || !refusedGzip || !isCurrent(tok)) throw e
-        noGzip = true
-        r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body) })
-      }
+      const r = await sendPush(tok, body)
       // Answered for an account or a server this device has left: none of it is this copy's.
       if (!isCurrent(tok)) return
       // A server from before revisions answers without one — then there is nothing to hold the
@@ -972,7 +1009,7 @@ export const useStore = create((set, get) => {
       // Whatever went wrong — no network, a refused token, a phone without a pairing, a server
       // error — the copy stays owed to the server and the next check retries it.
       markOwed(true)
-      if (isNetworkError(e)) offlineChanges = true
+      if (isNetworkError(e) && e.code !== 'push-blocked') offlineChanges = true
       failed(e, { pending: true })
       // A 413 comes from the proxy in front of the API (nginx: client_max_body_size), which
       // caps the request body. Every later push is at least as big, so nothing reaches the
@@ -1367,8 +1404,10 @@ export const useStore = create((set, get) => {
   // "Keep profile as is": what this device held before the sign-in leaves the screen, but not the
   // device. It is kept aside like a kept change (its own key, never added back on its own) and can
   // be saved as a backup file from Settings, in case the answer was the wrong one.
-  const keepAside = async (S, name, keepUid) => {
-    if (!hasData(S)) return
+  // `always`: the sign-in asked about it, so there is something in it hasData does not count (gym
+  // cards, notes, a plan's days): "Keep profile as is" used to drop such a copy (#1730).
+  const keepAside = async (S, name, keepUid, always = false) => {
+    if (!always && !hasData(S)) return
     const state = clone(S)
     const all = await readStashes()
     const uid = keepUid || 'device-' + Date.now().toString(36)
@@ -1376,7 +1415,30 @@ export const useStore = create((set, get) => {
     await writeStashes(all)
     set({ keptRev: get().keptRev + 1 })
   }
-  const keepDeviceCopy = () => keepAside(get().S, t('This device, before signing in'))
+  const keepDeviceCopy = () => keepAside(get().S, t('This device, before signing in'), undefined, true)
+
+  // The plan days of a device's copy `S`, into `merged` (that copy joined to its account with
+  // `prefer: 'a'`, which leaves them out): when it is added at the sign-in, or later (addKept).
+  const joinPlan = (merged, S) => {
+    // The account's plan wins; a day it has nothing planned for takes the device's.
+    // A date's combined list (dayPlanIds) goes with its dayPlan entry: the device's only for a
+    // date the account has no pick for.
+    const planned = new Set(Object.keys(merged.dayPlan || {}))
+    for (const f of ['week', 'dayPlan']) {
+      const mine = S[f] && typeof S[f] === 'object' ? S[f] : {}
+      merged[f] = { ...mine, ...(merged[f] || {}) }
+    }
+    const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
+    if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
+    // A day edited only on this device (lib/day-edit.ts) comes along, the account's own dates first.
+    // In the account's unit, as its routines were merged; a date both edited holds both routines.
+    const myEdits = Object.entries(inUnitOf(S, merged).dayEdits || {})
+    if (myEdits.length) {
+      const days = { ...(merged.dayEdits || {}) }
+      for (const [iso, day] of myEdits) days[iso] = { ...day, ...(days[iso] || {}) }
+      merged.dayEdits = days
+    }
+  }
 
   // adoptProfile's work (see there). Every way out answers the question — releaseAdopt — before
   // the decision is written and pushed; only a server that could not be reached leaves it owed.
@@ -1480,24 +1542,7 @@ export const useStore = create((set, get) => {
       const S = get().S
       const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
       merged.active = carryActive(S, merged)
-      // The account's plan wins; a day it has nothing planned for takes the device's.
-      // A date's combined list (dayPlanIds) goes with its dayPlan entry: the device's only for a
-      // date the account has no pick for.
-      const planned = new Set(Object.keys(merged.dayPlan || {}))
-      for (const f of ['week', 'dayPlan']) {
-        const mine = S[f] && typeof S[f] === 'object' ? S[f] : {}
-        merged[f] = { ...mine, ...(merged[f] || {}) }
-      }
-      const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
-      if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
-      // A day edited only on this device (lib/day-edit.ts) comes along, the account's own dates first.
-      // In the account's unit, as its routines were merged; a date both edited holds both routines.
-      const myEdits = Object.entries(inUnitOf(S, merged).dayEdits || {})
-      if (myEdits.length) {
-        const days = { ...(merged.dayEdits || {}) }
-        for (const [iso, day] of myEdits) days[iso] = { ...day, ...(days[iso] || {}) }
-        merged.dayEdits = days
-      }
+      joinPlan(merged, S)
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
@@ -2069,13 +2114,44 @@ export const useStore = create((set, get) => {
     },
 
     // The changes a forced sign-out or disconnect kept on this device, waiting for their server
-    // and account: [{ server, uid, name, at }] — server null for a phone whose pairing was lost
-    // with its address. The copies themselves stay inside the store. `keptRev` moves whenever
+    // and account: [{ server, uid, name, at, last }] — server null for a phone whose pairing was
+    // lost with its address, `last` the day of its newest workout (null without one), which tells a
+    // copy worth having from an old one (#1730). The copies themselves stay inside the store. `keptRev` moves whenever
     // they change, for a screen listing them to ask again.
     keptRev: 0,
     async keptChanges() {
       const all = await readStashes()
-      return Object.values(all).map(({ server, uid, name, at }) => ({ server: server || null, uid, name, at }))
+      const last = S => (Array.isArray(S?.workouts) ? S.workouts : []).reduce((m, w) => (typeof w?.d === 'string' && w.d > (m || '') ? w.d : m), null)
+      return Object.values(all).map(({ server, uid, name, at, state }) => ({ server: server || null, uid, name, at, last: last(state) }))
+    },
+    // A copy "Keep profile as is" set aside, added to the profile after all (#1730). It belongs to
+    // no account, so no sign-in ever brought it back. Exactly what "Add them" would have done at the
+    // sign-in: what the profile lacks is added, its own entries, plan and settings stay. A kept
+    // copy's resets and removals were about that copy, and are left out. False when there is
+    // nothing to add or it could not be saved; the kept copy then stays where it is.
+    async addKept(server, uid) {
+      if (!get().user || !String(uid).startsWith('device-')) return false
+      const tok = currentSession()
+      const key = stashKey(server, uid)
+      const kept = (await readStashes())[key]?.state
+      if (!kept || !isCurrent(tok)) return false
+      const { resetAt: _r, resetIds: _i, deleted: _d, edited: _e, undone: _u, ...own } = kept
+      const S = get().S
+      const merged = Object.assign(clone(DEF), mergeStates(S, own, { prefer: 'a' }))
+      joinPlan(merged, own)
+      merged.active = S.active || carryActive(kept, merged)
+      persist(merged, false)
+      markOwed(true)
+      if (MOBILE) await nativePersist(true)
+      await get().pushState()
+      if (!isCurrent(tok)) return false
+      // Neither stored here nor on the server (a full device, offline), or a running workout only
+      // this device would hold: the kept copy is still the only one that lasts.
+      if (storeLag && (metaOf().owed || merged.active)) return false
+      const now = await readStashes()
+      delete now[key]
+      await writeStashes(now)
+      return true
     },
     // The copy kept for one account (keptChanges' server and uid), to save as a backup file.
     async keptState(server, uid) {
@@ -2312,7 +2388,7 @@ export const useStore = create((set, get) => {
               return
             }
             await get().pullState()
-            if (!get().sync.lastError) await applyStash()   // only once the server really answered
+            if (!get().sync.lastError || get().sync.lastError.push) await applyStash()   // only once the server really answered
           } catch (e) {
             // Whatever the answer — no network, a server error, a token the server no longer
             // accepts — the pairing, this copy and the account all stay, and what is owed stays
@@ -2414,7 +2490,7 @@ export const useStore = create((set, get) => {
           return
         }
         await get().pullState()
-        if (!get().sync.lastError) await applyStash()   // only once the server really answered
+        if (!get().sync.lastError || get().sync.lastError.push) await applyStash()   // only once the server really answered
         restampTz()
       } catch (e) {
         // The session ended (expired, revoked, signed out everywhere): back to the sign-in

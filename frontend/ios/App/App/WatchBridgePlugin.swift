@@ -86,11 +86,21 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         // One said to be without it, maybe wrongly: the page makes its snapshot, to try (#2144).
         let garminTry = GarminLink.onMain { g.anyToTry() }
         guard WCSession.isSupported() else {
-            call.resolve(["supported": garmin, "paired": garmin, "installed": garmin, "reachable": GarminLink.onMain { g.anyReachable() }, "garmin": garmin, "garminTry": garminTry])
+            // An iPad: no Apple Watch pairs with it, so the Apple Watch page must not count the Garmin.
+            let apple: [String: Any] = ["activated": true, "paired": false, "installed": false, "reachable": false]
+            call.resolve(["apple": apple, "supported": garmin, "paired": garmin, "installed": garmin, "reachable": GarminLink.onMain { g.anyReachable() }, "garmin": garmin, "garminTry": garminTry])
             return
         }
         let s = WCSession.default
+        // The Apple Watch by itself, for its page and "Check the connection": the fields below
+        // count a Garmin as a watch too. Times are ms since 1970, 0 for never.
+        let apple: [String: Any] = [
+            "activated": s.activationState == .activated, "paired": s.isPaired,
+            "installed": s.isWatchAppInstalled, "reachable": s.isReachable,
+            "sentAt": WatchBridgePlugin.noted("watchSentAt"), "heardAt": WatchBridgePlugin.noted("watchHeardAt"),
+        ]
         call.resolve([
+            "apple": apple,
             "supported": true,
             // A Garmin needs no WatchConnectivity session to be up.
             "activated": s.activationState == .activated || garmin,
@@ -191,12 +201,17 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         do { try s.updateApplicationContext(payload) } catch { refused = error.localizedDescription }
         // The message on its own even when the context was refused: a watch in reach still hears now.
         // The page is told, so it sends the same snapshot again at the next chance, context included.
+        if refused == nil { WatchBridgePlugin.note("watchSentAt") }
         if s.isReachable {
             s.sendMessage(payload, replyHandler: nil, errorHandler: nil)
         }
         if let refused = refused { call.resolve(["sent": garminSent, "error": refused]); return }
         call.resolve(["sent": true])
     }
+
+    /// When something last happened on a watch link, for "Check the connection" (ms since 1970).
+    static func note(_ key: String) { UserDefaults.standard.set(Date().timeIntervalSince1970 * 1000, forKey: key) }
+    static func noted(_ key: String) -> Double { UserDefaults.standard.double(forKey: key).rounded() }
 
     static let snapshotAtKey = "watchSnapshotAt"
     private static let stampLock = NSLock()
@@ -417,7 +432,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     public func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         if let list = message["events"] as? [String] {
             let got = list.compactMap { store($0) }
-            if !got.isEmpty { tell("watchEvent", [:]) }
+            if !got.isEmpty { WatchBridgePlugin.note("watchHeardAt"); tell("watchEvent", [:]) }
             replyHandler(["got": got])
             return
         }
@@ -433,6 +448,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         guard let json = userInfo["event"] as? String, store(json) != nil else { return }
+        WatchBridgePlugin.note("watchHeardAt")
         tell("watchEvent", [:])
     }
 

@@ -196,6 +196,14 @@ describe('not connected — it says so, and what to do', () => {
     expect(bar().className).toContain('bad')
   })
 
+  it('an upload a firewall stops is said as that, not as being offline (#1947)', () => {
+    for (const lastError of [{ status: 0, code: 'push-blocked', push: true }, { status: 403, code: 'bad-response', foreign: true, push: true }]) {
+      mocks.sync = sync('error', { pending: true, lastError })
+      render()
+      expect(text()).toBe('Your server answers, but uploads don’t get through. A firewall or proxy in front of it may be blocking them. Your changes are kept here.')
+    }
+  })
+
   it('an answer that is not openGym\'s (a proxy\'s login page) is named as such', () => {
     mocks.sync = sync('error', { lastError: { status: 200, code: 'bad-response' } })
     render()

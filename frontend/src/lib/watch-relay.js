@@ -14,7 +14,7 @@ import { startLinkSync } from './watch-sync.ts'
 // pocket anyway; what waits on the server is picked up when it wakes (watch-sync.js onVisible).
 export const RELAY_POLL_MS = 15000
 // "The watch is there right now": it checked in within this.
-const REACHABLE_MS = 2 * 60 * 1000
+export const REACHABLE_MS = 2 * 60 * 1000
 
 const stateListeners = new Set()
 /** Settings paired or unpaired a watch: the sync asks the server again. */
@@ -24,6 +24,11 @@ export function relayChanged () { for (const fn of stateListeners) { try { fn() 
 export async function relayLinks (call = api) {
   const r = await call('/api/watch/links')
   return Array.isArray(r?.links) ? r.links : []
+}
+/** The same with when the app last left a workout state for them, for "Check the connection" (an older server does not say). */
+export async function relayCheck (call = api) {
+  const r = await call('/api/watch/links')
+  return { links: Array.isArray(r?.links) ? r.links : [], ...(typeof r?.snapAt === 'number' && { snapAt: r.snapAt }) }
 }
 /** A code for the Zepp app's openGym settings page: { code, exp }. */
 export async function relayPairCode (call = api) {

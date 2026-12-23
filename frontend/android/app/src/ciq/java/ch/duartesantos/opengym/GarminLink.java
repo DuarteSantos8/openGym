@@ -92,6 +92,11 @@ final class GarminLink {
         } catch (Exception ignored) {}
     }
 
+    /** How the last message to a watch ended, since the app started (IQMessageStatus). */
+    private volatile String lastSend = "";
+    private void note(String key) { try { prefs().edit().putLong(key, System.currentTimeMillis()).apply(); } catch (Exception ignored) {} }
+    private long noted(String key) { try { return prefs().getLong(key, 0); } catch (Exception e) { return 0; } }
+
     private SharedPreferences prefs() { return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     /** Whether openGym is on a watch, remembered for the next launch. */
@@ -154,6 +159,7 @@ final class GarminLink {
         if (status != ConnectIQ.IQMessageStatus.SUCCESS) return;
         // The watch talks to us: it has the app, and it is there.
         spoke.add(device.getDeviceIdentifier());
+        note("heardAt");
         setInstalled(device.getDeviceIdentifier(), true);
         deviceState.put(device.getDeviceIdentifier(), IQDevice.IQDeviceStatus.CONNECTED.name());
         List<String> events = GarminMessages.events(message);
@@ -355,6 +361,10 @@ final class GarminLink {
             list.put(d);
         }
         out.put("devices", list);
+        // For "Check the connection": ms since 1970, 0 for never; the SDK's word on the last message.
+        out.put("heardAt", noted("heardAt"));
+        out.put("deliveredAt", noted("deliveredAt"));
+        out.put("lastSend", lastSend);
         return out;
     }
 
@@ -386,6 +396,8 @@ final class GarminLink {
             try {
                 // its `now` is when it goes, not when the page made it (a kept one goes again later)
                 ciq.sendMessage(d, new IQApp(APP_ID), GarminMessages.stamped(snap, System.currentTimeMillis()), (device, app, status) -> {
+                    lastSend = status == null ? "" : status.name();
+                    if (status == ConnectIQ.IQMessageStatus.SUCCESS) note("deliveredAt");
                     if (status == ConnectIQ.IQMessageStatus.SUCCESS) took.add(device.getDeviceIdentifier());
                     else took.remove(device.getDeviceIdentifier());
                     // Not there after all: the next connect or hello sends the latest again.

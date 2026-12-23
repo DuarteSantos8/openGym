@@ -1739,7 +1739,7 @@ export async function garminCall (name: string, args: Record<string, unknown> = 
  * { supported, paired, installed, reachable, watches }. A phone app from before the plugin said it
  * that way answers with the plain fields, which are the same thing where there is no Garmin.
  */
-export async function wearStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; reachable: boolean; watches: unknown[] }> {
+export async function wearStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; reachable: boolean; watches: unknown[]; sentAt?: number; heardAt?: number }> {
   const none = { supported: false, paired: false, installed: false, reachable: false, watches: [] }
   const p = await watchPlugin()
   if (!p) return none
@@ -1747,18 +1747,30 @@ export async function wearStatus (): Promise<{ supported: boolean; paired: boole
     const st = await p.WatchBridge.status()
     const w = st?.wear && typeof st.wear === 'object' ? st.wear : (st?.garmin ? null : st)
     if (!w) return none
-    return { supported: !!w.supported, paired: !!w.paired, installed: !!w.installed, reachable: !!w.reachable, watches: Array.isArray(w.watches) ? w.watches : [] }
+    return { supported: !!w.supported, paired: !!w.paired, installed: !!w.installed, reachable: !!w.reachable, watches: Array.isArray(w.watches) ? w.watches : [],
+      // An app from before 1.4.8 says neither (lib/watch-check.ts).
+      ...(typeof w.sentAt === 'number' && { sentAt: w.sentAt }), ...(typeof w.heardAt === 'number' && { heardAt: w.heardAt }) }
   } catch { return none }
 }
 
-export async function watchStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; activated?: boolean; reachable?: boolean; wear?: WatchLinkStatus['wear'] }> {
+/**
+ * The Apple Watch by itself, for Settings → Apple Watch: watchStatus counts a Garmin as a watch too,
+ * and that page said "Connected" on an iPhone with only a Garmin. An app from before 1.4.8 has just
+ * the one answer.
+ */
+export async function appleStatus (): Promise<Awaited<ReturnType<typeof watchStatus>> & { sentAt?: number; heardAt?: number }> {
+  const st = await watchStatus()
+  return st.apple ? { ...st, ...st.apple } : st
+}
+
+export async function watchStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; activated?: boolean; reachable?: boolean; wear?: WatchLinkStatus['wear']; apple?: WatchLinkStatus['apple'] }> {
   const p = await watchPlugin()
   if (!p) return { supported: false, paired: false, installed: false }
   try {
     const st = await p.WatchBridge.status()
     // `activated` false: the link is still starting (right after launch), paired/installed not known yet.
     // `reachable`: the watch app is there right now (open, or running its workout session).
-    return { supported: true, paired: !!st?.paired, installed: !!st?.installed, activated: st?.activated !== false, reachable: !!st?.reachable, ...(st?.wear && { wear: st.wear }) }
+    return { supported: true, paired: !!st?.paired, installed: !!st?.installed, activated: st?.activated !== false, reachable: !!st?.reachable, ...(st?.wear && { wear: st.wear }), ...(st?.apple && { apple: st.apple }) }
   } catch { return { supported: true, paired: false, installed: false } }
 }
 

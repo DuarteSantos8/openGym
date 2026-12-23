@@ -72,7 +72,7 @@ describe('sync status', () => {
 
     api.mockRejectedValueOnce(httpError(502))
     await useStore.getState().pushState()
-    expect(useStore.getState().sync.lastError).toEqual({ status: 502, code: 'http' })   // a new code is news
+    expect(useStore.getState().sync.lastError).toMatchObject({ status: 502, code: 'http' })   // a new code is news
 
     api.mockRejectedValueOnce(httpError(401))
     await useStore.getState().pushState()
@@ -274,7 +274,7 @@ describe('signing out never loses a change silently', () => {
     expect(useStore.getState().user).toEqual(USER)
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
     expect(JSON.parse(localStorage.getItem('gym_state_v1')).workouts).toHaveLength(2)
-    expect(paths()).toEqual(['PUT /api/data'])   // the retry, and no /api/logout
+    expect(paths()).toEqual(['PUT /api/data', 'GET /api/config'])   // the retry, whether the server is there at all, and no /api/logout
   })
 
   it('goes ahead once the retry lands', async () => {
@@ -301,7 +301,7 @@ describe('signing out never loses a change silently', () => {
     expect(useStore.getState().S.workouts).toEqual([])
     const stash = JSON.parse(localStorage.getItem('gym_stash'))
     expect(Object.values(stash).map(e => [e.uid, ids(e.state.workouts)])).toEqual([[USER.id, ['w1', 'w2']]])
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-02' }])
 
     // Another account signs in here first: the stash is not theirs.
     api.mockReset()
@@ -332,7 +332,7 @@ describe('signing out never loses a change silently', () => {
     api.mockReset()
     api.mockRejectedValue(netError())
     expect(await useStore.getState().signOutAll()).toEqual({ owed: true, count: 1 })
-    expect(paths()).toEqual(['PUT /api/data'])
+    expect(paths()).toEqual(['PUT /api/data', 'GET /api/config'])
     expect(useStore.getState().user).toEqual(USER)
   })
 
@@ -511,7 +511,7 @@ describe('another account signing in on a copy that still owes the first', () =>
 
     expect(ids(useStore.getState().S.workouts)).toEqual(['b1'])
     expect(puts()).toHaveLength(0)
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-18' }])
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
 
     api.mockReset()
@@ -545,7 +545,7 @@ describe('another account signing in on a copy that still owes the first', () =>
     } finally { full.mockRestore() }
 
     expect(ids(useStore.getState().S.workouts)).toEqual(['b1'])
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-18' }])
     expect(ids(JSON.parse(localStorage.getItem('gym_stash'))[location.origin + '|' + USER.id].state.workouts)).toEqual(['w1', 'w-week'])
   })
 
@@ -560,7 +560,7 @@ describe('another account signing in on a copy that still owes the first', () =>
     api.mockImplementation(twosServer)
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
     await useStore.getState().adoptProfile(async () => false)
-    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number) }])
+    expect(await useStore.getState().keptChanges()).toEqual([{ server: location.origin, uid: USER.id, name: 'One', at: expect.any(Number), last: '2026-09-18' }])
     expect(useStore.getState().keptRev).toBeGreaterThan(before)
 
     const listed = useStore.getState().keptRev
