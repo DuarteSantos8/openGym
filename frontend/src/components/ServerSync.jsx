@@ -367,7 +367,7 @@ export function KeptChangesRows() {
   })
   // "Keep profile as is" set this one aside (#1730): it is no account's, so it comes back only when asked.
   const add = k => confirmSheet({
-    title: t('Add this copy to your profile?'),
+    title: t('Add to your profile'),
     message: t('Workouts, weigh-ins and routines your profile doesn’t have are added. What is already there stays as it is.'),
     confirmText: t('Add them'),
     onConfirm: async () => {

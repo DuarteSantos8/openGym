@@ -2954,7 +2954,9 @@ const routes = {
   'GET /api/watch/links': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
-    json(res, 200, { links: listWatchLinks(db, user.id) });
+    const links = listWatchLinks(db, user.id);
+    // `snapAt`: when the app last left a workout state here for the watches (Settings → Zepp OS watch).
+    json(res, 200, { links, snapAt: links.length ? readBox(user.id).snapAt : 0 });
   },
   'POST /api/watch/unlink': async (req, res) => {
     const user = readSession(req);

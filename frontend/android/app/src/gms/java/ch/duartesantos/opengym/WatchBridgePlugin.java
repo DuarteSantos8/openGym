@@ -147,6 +147,9 @@ public class WatchBridgePlugin extends Plugin {
             wear.put("installed", installed);
             wear.put("reachable", reachable);
             wear.put("watches", watches);
+            // For "Check the connection": ms since 1970, 0 for never.
+            wear.put("sentAt", noted(getContext(), "sentAt"));
+            wear.put("heardAt", noted(getContext(), "heardAt"));
             out.put("wear", wear);
             // A Garmin with the openGym app counts as a watch for the page: it then sends snapshots.
             GarminLink g = GarminLink.get(getContext());
@@ -186,7 +189,7 @@ public class WatchBridgePlugin extends Plugin {
             req.getDataMap().putLong("at", at);
             PutDataRequest put = req.asPutDataRequest().setUrgent();
             Wearable.getDataClient(getContext()).putDataItem(put)
-                .addOnSuccessListener(item -> call.resolve(new JSObject().put("sent", true)))
+                .addOnSuccessListener(item -> { note(getContext(), "sentAt"); call.resolve(new JSObject().put("sent", true)); })
                 .addOnFailureListener(e -> call.resolve(new JSObject().put("sent", garminSent).put("error", String.valueOf(e.getMessage()))));
             // And as a message to the watches in reach (protocol 2): on time, for the watch's clock offset.
             byte[] msg = WatchEventQueue.snapshotMessage(at, json);
@@ -429,6 +432,14 @@ public class WatchBridgePlugin extends Plugin {
 
     /* ---------- the watch's events ---------- */
 
+    /** When something last happened on the Wear OS link, for "Check the connection". */
+    private static void note(Context ctx, String key) {
+        try { ctx.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).edit().putLong(key, System.currentTimeMillis()).apply(); } catch (Exception ignored) {}
+    }
+    private static long noted(Context ctx, String key) {
+        try { return ctx.getSharedPreferences("opengym-wear", Context.MODE_PRIVATE).getLong(key, 0); } catch (Exception e) { return 0; }
+    }
+
     /** One data item from the watch into the queue file, then out of the Data Layer. */
     static boolean store(Context ctx, DataItem item) {
         Uri uri = item.getUri();
@@ -442,6 +453,7 @@ public class WatchBridgePlugin extends Plugin {
             JSONArray next = json == null ? null : WatchEventQueue.add(readQueue(ctx), json, seq);
             if (next != null) added = writeQueue(ctx, next);
         }
+        if (added) note(ctx, "heardAt");
         // On disk first: only then is the watch's copy let go of. A bad item is let go of too.
         if (added || json == null) {
             try { Wearable.getDataClient(ctx).deleteDataItems(uri); } catch (Exception ignored) {}

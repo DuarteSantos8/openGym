@@ -401,6 +401,8 @@ export interface WatchLinkStatus {
   garmin?: boolean
   /** A Garmin is there, and only Garmin Connect says openGym is not on it (#2144): worth a try. */
   garminTry?: boolean
+  /** The Apple Watch without the Garmin the fields above count in (1.4.8); times in ms, 0 for never. */
+  apple?: { activated: boolean; paired: boolean; installed: boolean; reachable: boolean; sentAt?: number; heardAt?: number } | null
   wear?: { supported?: boolean; paired?: boolean; installed?: boolean; reachable?: boolean; watches?: unknown[]; [key: string]: unknown } | null
   watches?: unknown[]
   [key: string]: unknown

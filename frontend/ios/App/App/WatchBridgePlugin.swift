@@ -90,7 +90,15 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let s = WCSession.default
+        // The Apple Watch by itself, for its page and "Check the connection": the fields below
+        // count a Garmin as a watch too. Times are ms since 1970, 0 for never.
+        let apple: [String: Any] = [
+            "activated": s.activationState == .activated, "paired": s.isPaired,
+            "installed": s.isWatchAppInstalled, "reachable": s.isReachable,
+            "sentAt": WatchBridgePlugin.noted("watchSentAt"), "heardAt": WatchBridgePlugin.noted("watchHeardAt"),
+        ]
         call.resolve([
+            "apple": apple,
             "supported": true,
             // A Garmin needs no WatchConnectivity session to be up.
             "activated": s.activationState == .activated || garmin,
@@ -193,11 +201,16 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["sent": garminSent, "error": error.localizedDescription])
             return
         }
+        WatchBridgePlugin.note("watchSentAt")
         if s.isReachable {
             s.sendMessage(payload, replyHandler: nil, errorHandler: nil)
         }
         call.resolve(["sent": true])
     }
+
+    /// When something last happened on a watch link, for "Check the connection" (ms since 1970).
+    static func note(_ key: String) { UserDefaults.standard.set(Date().timeIntervalSince1970 * 1000, forKey: key) }
+    static func noted(_ key: String) -> Double { UserDefaults.standard.double(forKey: key).rounded() }
 
     static let snapshotAtKey = "watchSnapshotAt"
     private static let stampLock = NSLock()
@@ -418,7 +431,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     public func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
         if let list = message["events"] as? [String] {
             let got = list.compactMap { store($0) }
-            if !got.isEmpty { tell("watchEvent", [:]) }
+            if !got.isEmpty { WatchBridgePlugin.note("watchHeardAt"); tell("watchEvent", [:]) }
             replyHandler(["got": got])
             return
         }
@@ -434,6 +447,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     public func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
         guard let json = userInfo["event"] as? String, store(json) != nil else { return }
+        WatchBridgePlugin.note("watchHeardAt")
         tell("watchEvent", [:])
     }
 

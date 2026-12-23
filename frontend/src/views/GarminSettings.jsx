@@ -7,6 +7,9 @@ import { t } from '../lib/i18n.js'
 import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, onWatchPrefs } from '../lib/watch-settings.js'
 import { garminCall } from '../lib/watch-sync.ts'
+import { nativePlatform } from '../lib/mobile.js'
+import { getChannel } from '../lib/channel.js'
+import WatchCheck, { DeviceOnly } from '../components/WatchCheck.jsx'
 import { garminView, garminDeviceLine, GARMIN_STORE } from '../lib/garmin-view.js'
 
 const lineOf = key => ({
@@ -22,6 +25,11 @@ const lineOf = key => ({
   away: t('Your Garmin isn’t in reach right now. Bring it close with Bluetooth on, and this page catches up by itself.'),
   'get-app': t('Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.'),
 }[key] || '')
+
+// What the check gives as the next step: the line above, where there is something to do.
+const todoOf = key => (['checking', 'on-watch'].includes(key) ? '' : key === 'on-watch-away' ? t('Open openGym on the watch, or bring it closer.') : lineOf(key))
+// Where the app came from says something on Android only.
+const channelOf = async () => (await nativePlatform() === 'android' ? getChannel() : '')
 
 const deviceLine = d => ({
   connected: t('Connected'),
@@ -46,6 +54,11 @@ export default function GarminSettingsPage ({ api = garminCall }) {
     return () => { gone = true; clearInterval(tm); document.removeEventListener('visibilitychange', onVisible) }
   }, [api])
   const view = garminView(status)
+  // One look at the watch, for "Check the connection".
+  const [loadCheck] = useState(() => async () => {
+    const st = await api('garminStatus') || { supported: false, state: 'build' }
+    return { link: st, enabled: readWatchPrefs().enabled, todo: todoOf(garminView(st).key) }
+  })
   const set = patch => setPrefs(writeWatchPrefs(patch))
   const pick = () => api('garminPick').then(() => api('garminStatus')).then(st => st && setStatus(st))
   const getApp = async () => {
@@ -60,6 +73,7 @@ export default function GarminSettingsPage ({ api = garminCall }) {
         <Switch checked={prefs.enabled} onChange={v => set({ enabled: v })} aria-label={t('Send workouts to the watch')} />
       </Row>
     </Section>
+    <WatchCheck kind="garmin" load={loadCheck} channel={channelOf} />
     {view.devices.length > 0 && <Section title={t('Your Garmins')}>
       {view.devices.map(d => <Row key={d.id} icon="watch" iconTint={d.connected ? 'var(--green)' : 'var(--grey)'} title={d.name || 'Garmin'} subtitle={deviceLine(d)} />)}
     </Section>}
@@ -73,5 +87,6 @@ export default function GarminSettingsPage ({ api = garminCall }) {
         <Switch checked={prefs.autoShow} onChange={v => set({ autoShow: v })} aria-label={t('Open on the watch')} />
       </Row>
     </Section>}
+    <DeviceOnly />
   </>
 }

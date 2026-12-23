@@ -1293,6 +1293,9 @@ paths:
                         name: { type: string }
                         created: { type: integer }
                         seen: { type: integer }
+                  snapAt:
+                    type: integer
+                    description: When a device last left a snapshot for the watches (ms, 0 for never). Since v1.4.8.
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/watch/unlink:
     post:

@@ -3526,6 +3526,12 @@ button.cal-wk:active{background:var(--press-fill)}
 .wpill-m i{position:absolute;inset-inline-end:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--surface);background:var(--label-3);color:var(--surface)}
 .wpill-m.ok i{background:var(--green);color:#000}.wpill-m.warn i{background:var(--orange);color:#000}.wpill-m.sync i{background:var(--blue);color:#fff}
 .wpill-m i svg{fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.wcheck-next{font-size:var(--fs-subhead);line-height:1.4;margin:12px 4px 0;text-wrap:pretty}
+.wcheck-next b{display:block;font-size:var(--fs-footnote);color:var(--label-2)}
+.wcheck-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.wcheck-btns .btn{flex:1 1 140px;min-height:44px;margin:0}
+.wcheck-foot{font-size:var(--fs-footnote);line-height:1.38;color:var(--label-2);margin:10px 4px 0}
+.device-only{margin-bottom:12px}
 .wpill-todo{font-size:var(--fs-footnote);color:var(--label);padding:8px 4px 0;line-height:1.38}
 /* Settings → Apple Watch → Rest timer: two watch screens side by side, the chosen one ticked (like Display & Brightness). */
 .looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:12px;padding:16px}
