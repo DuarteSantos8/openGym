@@ -100,8 +100,7 @@ import { loadHealth, healthCaps } from './lib/health-sync.js'
 import { vitalsReadable } from './lib/health-caps.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
-import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
-import { countedPrs } from './lib/counted-log.js'
+import { savedEntryRecords, recordExercises, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd, deviceZone } from './lib/finish-workout.ts'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
@@ -168,8 +167,8 @@ const snd = () => S().sound
 // permission dialog (App Review 5.1.1(iv)); pass `locked` with it so the sheet can't be swiped away.
 function ConfirmDialog({ title, message, confirmText, cancelText, danger, noCancel, onConfirm, onCancel, close }) {
   return <div style={{ textAlign: 'center', padding: '4px 0' }}>
-    {title && <h3 style={{ marginBottom: 8 }}>{title}</h3>}
-    <div className="muted" style={{ marginBottom: 18, lineHeight: 1.5 }}>{message}</div>
+    {title && <h3 style={{ marginBottom: 8, overflowWrap: 'anywhere' }}>{title}</h3>}
+    <div className="muted" style={{ marginBottom: 18, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{message}</div>
     <button className={'btn ' + (danger ? 'danger' : 'primary')} onClick={() => { close(); onConfirm && onConfirm() }}>{confirmText || t('Confirm')}</button>
     {!noCancel && <>
       <div style={{ height: 8 }} />
@@ -3769,6 +3768,8 @@ function WorkoutDetail({ w, close, again }) {
     })
   }, [])
   const nameOf = e => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : (e.n || e.id))
+  // The exercises with a record, the same ones the list of workouts counts (#2259).
+  const recordIds = recordExercises(st, w)
   // How long each exercise took, from its ticks (lib/exercise-time.js); none for imported history.
   const times = entryTimes(w)
   // Tapping an exercise opens its history (Discord 'Improvement ideas'): from one session to the
@@ -3804,7 +3805,7 @@ function WorkoutDetail({ w, close, again }) {
     // (.tap-main), and the picture is its own button above it for the exercise's details.
     return <div key={i} className="row wd-ex tap-host" style={{ alignItems: 'flex-start' }}>
       {ex && <button type="button" className="wd-thumb" aria-label={nameIn(exerciseNameText(ex), t('Details'))} aria-haspopup="dialog" onClick={() => exerciseDetailSheet(ex)}><Thumb ex={ex} /></button>}
-      <button type="button" className="grow item-open tap-main" aria-haspopup="dialog" onClick={() => exerciseHistorySheet(e.id)}><span className={`tt ${exerciseNameClass(ex)}`} style={{ fontWeight: 600 }}>{nameOf(e)} {countedPrs(w).includes(e.id) && !entryExcluded(w, e) && <span className="pr"><Icon name="trophy" />PR</span>}</span>
+      <button type="button" className="grow item-open tap-main" aria-haspopup="dialog" onClick={() => exerciseHistorySheet(e.id)}><span className={`tt ${exerciseNameClass(ex)}`} style={{ fontWeight: 600 }}>{nameOf(e)} {recordIds.includes(e.id) && !entryExcluded(w, e) && <span className="pr"><Icon name="trophy" />PR</span>}</span>
         {/* An exercise in a unit of its own (#657) reads in it, and says which. */}
         <span className="ss">{detailSets(e)}{exUnitTag(st, e.id)}</span>
         {times[i] > 0 && <span className="small dim" style={{ marginTop: 3 }}>
@@ -4111,7 +4112,8 @@ export function WorkoutRow({ w, onClick, tour }) {
   const mediaN = workoutMediaCount(w)
   // The gym it was done at, with two gyms or more (#1097): the same house as the workout's gym chip.
   const gym = workoutGymLabel(st, w)
-  const prs = countedPrs(w).length
+  // Every exercise with a record, as the workout itself marks them (#2259).
+  const prs = recordExercises(st, w).length
   return <div className={'item' + (mediaN > 0 || prs > 0 ? ' wrow-tagged' : '')} data-tour={tour} {...tappable(onClick)}>
     <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={glyph} /></span>
     <div className="grow"><div className="tt">{w.name}</div>

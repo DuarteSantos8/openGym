@@ -133,8 +133,10 @@ function Prescription({ entry, setIdx, unit, fallbackRest, warmupRest, children 
   const badges = isWarmupRow(entry.sets?.[setIdx]) ? [t('Warm-up'), warmRest > 0 && secs(warmRest)].filter(Boolean) : [reps && `${isoRun(reps)} ${t('Reps')}`, load, rpe, rest, target.tempo].filter(Boolean)
 
   const sets = entry.sets || []
+  // Both sides of a timed hold are one set: 2/3 after the first, not 3/6 (as setNumberAt counts).
+  const setsIn = n => sets.slice(0, n).filter((s, i) => !(s.side === 'R' && sets[i - 1]?.side === 'L')).length
   return <div className="focus-prescription">
-    {sets.length > 0 && <span className="focus-badge focus-progress">{setIdx + 1}/{sets.length}</span>}
+    {sets.length > 0 && <span className="focus-badge focus-progress">{setsIn(setIdx + 1)}/{setsIn(sets.length)}</span>}
     {badges.map(label => <span className="focus-badge" key={label}>{label}</span>)}
     {children}
   </div>
@@ -142,7 +144,8 @@ function Prescription({ entry, setIdx, unit, fallbackRest, warmupRest, children 
 
 function PlanBadge({ entry, mode, unit }) {
   const planned = mode !== 'cardio' ? dayPlanOf(entry) : null
-  if (!planned) return null
+  const racked = entry.racked ? <span className="focus-badge plan">{t('moved to a weight on your list')}</span> : null
+  if (!planned) return racked
   const today = entry.target || {}
   // A training-max rule's plan is its own sets for today (and its TM), not the slot's (QA 1.4.7).
   const plan = entryPlan(planned, today, mode, unit)
@@ -151,8 +154,8 @@ function PlanBadge({ entry, mode, unit }) {
     ? today.sec == null || (planned.secMin > 0 ? today.sec >= planned.secMin && today.sec <= planned.sec : today.sec === planned.sec)
     : today.reps == null || (planned.repsMin > 0 ? today.reps >= planned.repsMin && today.reps <= planned.reps : today.reps === planned.reps))
   if (todaySets === plan.sets && inPlan)
-    return entry.carried ? <span className="focus-badge plan">{t('reps from your last session')}</span> : null
-  return <span className="focus-badge plan">{t('Plan: {0}', plan.text)}</span>
+    return entry.carried ? <><span className="focus-badge plan">{t('reps from your last session')}</span>{racked}</> : racked
+  return <><span className="focus-badge plan">{t('Plan: {0}', plan.text)}</span>{racked}</>
 }
 
 function PlateBadge({ S, entry, set }) {

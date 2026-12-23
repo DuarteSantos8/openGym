@@ -27,6 +27,7 @@ import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.ts'
 import { dayPickList } from './day-pick.ts'
+import { sealSnapshot, undoChange, undoPlan } from './coach-undo.ts'
 import { swapInActive, unswapInActive, withoutMovementSetup } from './coach-adapt.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
@@ -286,7 +287,7 @@ function sweepDayPlan(s, fromIso) {
   recordDayPlanDrops(s, dropped, lists)
 }
 
-/** Snapshot `{routines, week}` before touching either. The unit of revert (FR-30/31). */
+/** Snapshot `{routines, week}` before touching either. The unit of revert (FR-30/31); sealSnapshot adds what came of it. */
 export function pushSnapshot(s, proposalId, label) {
   const c = coachOf(s)
   c.snapshots = [...(c.snapshots || []), {
@@ -296,8 +297,17 @@ export function pushSnapshot(s, proposalId, label) {
   trim(s)
 }
 
+const lastSnapshot = S => (S?.coach?.snapshots || []).at(-1) || null
+
 /**
- * Put the plan back the way it was before the last applied change-set.
+ * What Undo would do now (lib/coach-undo.ts): `{ ok, at, kept }`, or null with nothing to undo.
+ * `at` is when the change was made, `kept` what stays because it was changed again since.
+ */
+export const revertPreview = S => { const snap = lastSnapshot(S); return snap ? undoPlan(S, snap) : null }
+
+/**
+ * Take back what the last applied change-set did, and only that: what was made or changed by hand
+ * since stays (#2262). False, with nothing touched, when none of it can go back safely.
  *
  * Logged workouts are untouched, and that is not an oversight: the log is what happened. (A swap
  * that also went into the running workout comes back out of it while nothing is logged there.) Reverting a
@@ -306,27 +316,14 @@ export function pushSnapshot(s, proposalId, label) {
  */
 export function revertLast(s) {
   const c = coachOf(s)
-  const snap = (c.snapshots || []).pop()
+  const snap = lastSnapshot(s)
   if (!snap) return false
-  s.routines = clone(snap.routines)
-  s.week = clone(snap.week)
-  unswapInActive(s, snap.activeRestore)
-  // Snapshots taken before this field existed have nothing to put back.
-  if (snap.dayPlanRestore) Object.assign(s.dayPlan, snap.dayPlanRestore)
-  if (snap.dayPlanIdsRestore) s.dayPlanIds = { ...(s.dayPlanIds || {}), ...snap.dayPlanIdsRestore }
-  // A created plan that took over the rotation (useInRotation) gives the old loop and its pass back.
-  if (snap.rotationRestore) {
-    s.rotation = clone(snap.rotationRestore.rotation)
-    s.queue = clone(snap.rotationRestore.queue)
-  }
-  // A programme the Coach wrote goes away again, one it revised gets its weeks back.
-  if (snap.programmeRestore?.id) {
-    const { id, prev } = snap.programmeRestore
-    const all = { ...(s.programmes && typeof s.programmes === 'object' ? s.programmes : {}) }
-    if (prev) all[id] = clone(prev)
-    else if (s.programme?.id !== id) delete all[id]
-    s.programmes = all
-  }
+  const done = undoChange(s, snap)
+  if (!done.ok) return false
+  c.snapshots = c.snapshots.slice(0, -1)
+  // The running workout follows its routine: one that stays as it is keeps its swap there too.
+  const stays = new Set(done.kept.filter(k => k.kind === 'routine').map(k => k.id))
+  if (snap.activeRestore) unswapInActive(s, { ...snap.activeRestore, rows: (snap.activeRestore.rows || []).filter(r => !stays.has(r.entry?.rid)) })
   // Which snapshot this used (`snap`): the sync merge keeps it off the ring when another device's
   // copy still holds it, so the same Undo is not offered twice (lib/sync-merge.js mergeCoach).
   appendLog(s, { kind: 'revert', at: Date.now(), proposalId: snap.proposalId, snap: snapshotKey(snap), summary: t('Reverted the last Coach changes.') })
@@ -473,6 +470,7 @@ export function applyCreatedPlan(s, proposal, { schedule } = {}) {
   // so do the reschedules made against it.
   if (schedule) sweepDayPlan(s, todayISO())
   const rotation = !!schedule && useInRotation(s, res.ids, bundle.name)
+  sealSnapshot(s, lastSnapshot(s))
   res.logId = appendLog(s, {
     kind: 'create', at: Date.now(), proposalId: proposal.id,
     summary: proposal.summary || '', routines: res.routines, iteration: proposal.iteration || 1,
@@ -684,7 +682,8 @@ export function applyChangeSet(s, proposal, acceptedIds) {
   // After all of them, so the running workout gets the sets and reps the plan ended up with (#1930).
   const today = changes.filter(c => c.type === 'swap-exercise')
     .map(c => swapInActive(s, c.target.routineId, c.target.exId, canonicalExId(c.after.id))).filter(Boolean)
-  const snap = coachOf(s).snapshots.at(-1)
+  const snap = lastSnapshot(s)
+  sealSnapshot(s, snap)
   if (today.length && snap) snap.activeRestore = { id: today[0].id, rows: today.flatMap(x => x.rows) }
   // Turned-down changes keep their before/after too: the chat shows the whole proposal back
   // later, and "you declined something about sets" is not a memory anyone can use.

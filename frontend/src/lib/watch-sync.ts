@@ -838,7 +838,8 @@ function claim (ev: WatchEvent): void {
  *   workoutNote { wid, note, was, at }   the running workout's note from the watch's Overview (setWatchNote)
  *
  * A tick for a workout already saved (finished on the phone while the watch was away) is written
- * into that saved workout, stamped so the next sync keeps it. A tick while the workout screen is
+ * into that saved workout, stamped so the next sync keeps it; while that one is open in the editor
+ * the tick stays queued until the editor closes. A tick while the workout screen is
  * not open opens it (appHandlers.openWorkout), and the queue drains once it is there. Of two
  * changes of the same set, the later one (`at`) wins.
  */
@@ -881,6 +882,11 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
     // with it however old it is, a heart rate without a time of its own too.
     if (ev.type !== 'start' && wid && wid.startsWith('watch-') && !ours && !saved && WORKOUT_EVENTS.includes(ev.type) &&
         !seen.includes(wid) && !discardedFor(now).includes(wid) && (startWaits.has(wid) || (ev.type === 'setHr' && num(ev.at) == null) || (num(ev.at) && now - num(ev.at)! < DEFER_MAX_MS))) { waited.add(wid); continue }
+    // The saved workout is open in the editor: a late set, and its heart rate, wait in the queue until
+    // the editor closes, then go into the saved workout. In the draft, closing without Save would
+    // lose them; in the record, Save would write the draft's sets over them.
+    const editing = ours && A!.editingWorkoutId != null
+    if (editing && wid && (ev.type === 'setDone' || ev.type === 'setHr')) continue
     // A copy of a start for a workout this phone already had (saved, discarded, or running) is
     // not a new workout: nothing starts again (no zombie session after a resend).
     const had = ev.type === 'start' && wid && (seen.includes(wid) || saved || discardedFor(now).includes(wid))
@@ -985,6 +991,8 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
           if (!appHandlers) break
           appHandlers.patchSet({ wid: ev.wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) }, fields)
         }
+      } else if ((ev.type === 'finish' || ev.type === 'discard') && editing) {
+        // Saved already, and only looked at or corrected here: nothing to finish or throw away.
       } else if (ev.type === 'finish' && ours && staleWatchFinish(A, ev)) {
         // The watch took the workout for forgotten while it was being logged here (#904): it keeps
         // running, and the phone says why the watch has let go of it.
@@ -1345,7 +1353,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   getStateRef = () => useStore.getState()
   uiRef = useUI
   // `sentAt`: when the last snapshot went, for the next change to go at once (sendSoon).
-  let lastSent: string | null = null, lastClips: string | null = null, tm: ReturnType<typeof setTimeout> | null = null, sentAt = 0
+  let lastSent: string | null = null, lastClips: string | null = null, clipsEnd = '', tm: ReturnType<typeof setTimeout> | null = null, sentAt = 0
   // The routines file: made once per ready list, sent once per change (lastRoutines).
   // `routinesAt`: when it went; `retriedAt`: the watch's report that last had it sent again.
   let fileOf: WatchReady | null | undefined = null, file: { hash: string; json: string } | null = null, lastRoutines: string | null = null, routinesAt = 0, retriedAt: unknown = null
@@ -1477,8 +1485,13 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       // The workout's animations, once per workout and exercise (the native side remembers).
       // Not with the watch's Animation switch off: nothing on the watch would draw them (Wear OS hides them too).
       const clips = prefs.enabled && withClips && (prefs.show as Record<string, unknown>).clip !== false ? clipsFor(S) : []
-      const key = S.active ? S.active.id + '|' + clips.map(c => c.exId).join(',') : ''
+      // The watch deletes its animations when it finishes. A workout that goes on here (Reopen, or a
+      // Finish not followed) gets them again: the native side has to forget what it sent first.
+      const end = keptEnds(S.active?.id).at(-1) || ''
+      const key = S.active ? S.active.id + '|' + end + '|' + clips.map(c => c.exId).join(',') : ''
       if (clips.length && key !== lastClips) {
+        if (end && end !== clipsEnd) try { await p.WatchBridge.dropClips?.() } catch { /* a build without it */ }
+        clipsEnd = end
         await p.WatchBridge.sendClips({ wid: S.active!.id, clips })
         lastClips = key
       } else if (!S.active && lastClips) {

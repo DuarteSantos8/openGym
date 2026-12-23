@@ -198,6 +198,7 @@ function draftRecord(active, current, key) {
     const merged = { ...clone(logged[i]), ...entry }
     delete merged.plan
     delete merged.carried
+    delete merged.racked
     for (const k of ['note', 'notePin', 'swapPins', 'noProg', 'muscleSnapshot', 'rid', 'planned', 'dayEdit']) if (!(k in entry)) delete merged[k]
     return merged
   })

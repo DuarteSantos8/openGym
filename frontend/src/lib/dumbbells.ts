@@ -390,11 +390,12 @@ export function ownedAround(ideal: number, ws: number[] | null | undefined, max:
  * reRoundOpenSets). Without it a start seeded from the confirmed working weight or last time
  * could open at 30 kg total on a rack of 14s and 16s, and only a gym switch fixed it (Discord).
  * `owned` is ownedWeightsFor's list; null leaves the rows as they are. Warm-ups, done rows and
- * rows without a load stay untouched; a per-side row moves both sides.
+ * rows without a load stay untouched; a per-side row moves both sides. So does a weight in `keep`,
+ * the routine's own (#2197).
  */
-export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined): SetRow[] | null | undefined {
+export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined, keep: number[] = []): SetRow[] | null | undefined {
   if (!Array.isArray(owned) || !owned.length || !Array.isArray(rows)) return rows
-  const snap = (w: number | null | undefined) => (Number(w) > 0 ? ownedFloor(owned, Number(w)) : w)
+  const snap = (w: number | null | undefined) => (Number(w) > 0 && !keep.includes(Number(w)) ? ownedFloor(owned, Number(w)) : w)
   const warm = (s: SetRow) => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
   return rows.map(s => {
     if (!s || typeof s !== 'object' || s.done || warm(s)) return s
@@ -403,4 +404,10 @@ export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] |
       : null
     return { ...s, w: snap(s.w), ...(sides ? { sides } : {}) }
   })
+}
+
+/** Whether rowsOnOwned moved a load: the card says so, a weight never changes without a word (#2197). */
+export function movedOnOwned(was: SetRow[] | null | undefined, now: SetRow[] | null | undefined): boolean {
+  const loads = (rows: SetRow[] | null | undefined) => JSON.stringify((rows || []).map(s => [Number(s?.w) || 0, Number(s?.sides?.L?.w) || 0, Number(s?.sides?.R?.w) || 0]))
+  return loads(was) !== loads(now)
 }

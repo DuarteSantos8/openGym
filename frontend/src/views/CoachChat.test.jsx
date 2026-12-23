@@ -4,7 +4,8 @@ import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
 import { resolvePending } from '../lib/coach-api.js'
-import { CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
+import { confirmSheet } from '../sheets.jsx'
+import { applyCreatedPlan, CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
 import { effectiveRoutine } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
 
@@ -114,6 +115,39 @@ beforeEach(() => { vi.clearAllMocks(); mocks.last = null; mocks.lastError = null
 afterEach(async () => {
   if (root) { await act(async () => { root.unmount() }); root = null }
   container = null; dom = null
+})
+
+describe('Undo the last Coach changes (#2262)', () => {
+  const open = async mut => {
+    const S = state()
+    S.routines = [{ id: 'old', name: 'Old', ex: [] }]
+    applyCreatedPlan(S, { id: 'p1', kind: 'create', bundle: bundle({ 1: 'x1' }) }, { schedule: true })
+    S.coach.snapshots[0].at = new Date(todayISO() + 'T12:00:00').getTime()
+    mut(S)
+    await mount(null, null, { S })
+    await click(container.querySelector('[aria-label="More options"]'))
+    const sheet = mocks.openSheet.mock.calls.at(-1)[0](() => {})
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const r2 = createRoot(host)
+    await act(async () => { r2.render(sheet) })
+    await click([...host.querySelectorAll('button')].find(b => /Undo the last Coach changes/.test(b.textContent)))
+    await act(async () => { r2.unmount() })
+    return confirmSheet.mock.calls.at(-1)[0]
+  }
+  it('says from when the change is and what stays, and does just that', async () => {
+    const ask = await open(S => { S.routines.push({ id: 'mine', name: 'Mine', ex: [] }); S.routines[1].name = 'My A' })
+    expect(ask.message).toMatch(/^Takes back what the Coach changed on .*\d.*\. What you changed yourself since then stays\. Changed again since, so this stays: My A\.$/)
+    await act(async () => { ask.onConfirm() })
+    expect(mocks.S.routines.map(r => r.name)).toEqual(['Old', 'My A', 'Mine'])
+    expect(mocks.S.coach.chat.at(-1).kind).toBe('reverted')
+  })
+  it('explains why it cannot, with nothing to confirm', async () => {
+    const ask = await open(S => { S.unit = 'lb' })
+    expect(ask.message).toMatch(/^Your plan has changed since the Coach changes from .*, so they can’t be undone safely\.$/)
+    expect(ask.onConfirm).toBeUndefined()
+    expect(ask.noCancel).toBe(true)
+  })
 })
 
 describe('the Coach chat', () => {

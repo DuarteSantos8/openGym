@@ -400,12 +400,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // climb, a deload, an added set), or they carry last session's reps ("Your last session").
   // An entry built before plans were stamped, and a freestyle one, has no plan to show.
   const planned = mode !== 'cardio' ? dayPlanOf(entry) : null
+  // The weight your list of dumbbells or the machine's stack turned the planned one into (#2197).
+  const racked = entry.racked ? t('moved to a weight on your list') : null
   const planLine = (() => {
-    if (!planned) return null
+    if (!planned) return racked ? <span className="small dim planline">{racked}</span> : null
     const today = entry.target || {}
     // A pyramid reads as its targets, as on the routine row: "12 · 8 · 6 · Max · 12", never the
     // set count times the first target (#367). Its rows are the plan; nothing moves them.
-    if (isPyramid(today)) return <span className="small dim planline">{t('Plan: {0}', pyramidLabel(today.pyramid) + failureSuffix(today, today.pyramid.length))}</span>
+    if (isPyramid(today)) return <span className="small dim planline">{t('Plan: {0}', pyramidLabel(today.pyramid) + failureSuffix(today, today.pyramid.length))}{racked ? ' · ' + racked : ''}</span>
     // The plan with its failure mark, "3 × 12(+)", as the routine row reads it; a training-max
     // rule's own sets and TM for the week or phase it built today, "3 × 5+ · TM 100 kg" (QA 1.4.7).
     const plan = entryPlan(planned, today, mode, S.unit)
@@ -416,7 +418,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const note = todaySets !== plan.sets || !inPlan
       ? t('today {0}', setsRepsOf({ mode, sets: todaySets, reps: today.reps, sec: today.sec, m: today.m }))
       : entry.carried ? t('reps from your last session') : null
-    return <span className="small dim planline">{t('Plan: {0}', plan.text)}{note ? ' · ' + note : ''}</span>
+    return <span className="small dim planline">{t('Plan: {0}', plan.text)}{note ? ' · ' + note : ''}{racked ? ' · ' + racked : ''}</span>
   })()
   // What the rows are held against (#173): the last time in this routine (#216), or the best set
   // of the exercise ever logged — after a bad day, "last time" puts the bad day on the screen as
@@ -2312,6 +2314,8 @@ function ActiveWorkout() {
         if (own) activeEntry.dayEdit = { ...dayMark(mark.at, dayDiff(own, full, activeRoutine), own, full), ...(mark.apart ? { apart: true } : {}) }
         if (built.carried) activeEntry.carried = true
         else delete activeEntry.carried
+        if (built.racked) activeEntry.racked = true
+        else delete activeEntry.racked
         activeEntry.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...freshWork.slice(doneWork.length)]
       })
     }, null, routine, null, null, undefined, { freestyle: routine ? false : 'edit', keepOnClose: true })
