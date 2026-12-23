@@ -83,7 +83,8 @@ const freeDay = c => {
   const d = days.find(k => ![].concat(c.S?.week?.[k] || []).length) ?? today
   return c.anchor?.querySelector(`[data-day="${d}"]`)
 }
-const scheduled = c => c.has('plan-week') || c.has('plan-loop-add')
+// The Schedule side is showing. A loop written elsewhere is read-only there, with no Add to tap.
+const scheduled = c => c.has('plan-week') || c.has('plan-loop')
 
 // Build your first plan: a real routine, built in a copy (sandbox 'plan') so that quitting halfway
 // leaves nothing behind, and saved into the real plan only by the Save on its card.
@@ -105,10 +106,10 @@ const PLAN = [
   { id: 'p-back', route: c => '/plan/r/' + c.made, anchor: 'routine-back', go: '/plan', noBack: true },
   { id: 'p-sched', route: '/plan', anchor: 'plan-views', open: true, until: scheduled, skip: scheduled, press: otherSide, noBack: true },
   // A weekday, or a place in the loop, whichever way this profile trains (the other is passed over).
-  { id: 'p-day', route: '/plan', anchor: 'plan-week', free: true, sheet: true, optional: true, later: true, skip: c => c.has('plan-loop-add'),
+  { id: 'p-day', route: '/plan', anchor: 'plan-week', free: true, sheet: true, optional: true, later: true, skip: c => c.has('plan-loop'),
     until: c => !c.sheets && onDay(c),
     press: c => (!c.sheets ? freeDay(c) : onDay(c) ? 'done' : c.top?.querySelector(`[data-routine="${c.made}"]`) || 'close') },
-  { id: 'p-loop', route: '/plan', anchor: 'plan-loop-add', free: true, sheet: true, optional: true, later: true, skip: c => c.has('plan-week'),
+  { id: 'p-loop', route: '/plan', anchor: 'plan-loop-add', free: true, sheet: true, optional: true, later: true, skip: c => !c.has('plan-loop-add') && scheduled(c),
     until: c => !c.sheets && inLoop(c),
     press: c => (!c.sheets ? c.anchor : c.top?.querySelector(`[data-tour="loop-${c.made}"]`) || 'close') },
   { id: 'p-done', route: null, anchor: null, noBack: true },

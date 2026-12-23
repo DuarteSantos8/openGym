@@ -153,6 +153,17 @@ describe('the main button alone walks every run to its end', () => {
   }, 60000)
 })
 
+// A loop another device or tool planned can only be read here: no Add button, nothing to pick.
+it('Build your first plan ends without a day when somebody else runs the loop', async () => {
+  const queue = { ids: ['mine'], startsOn: '2026-12-21', label: 'Coach' }
+  await start('plan', { state: { ...LIVED, week: {}, scheduleMode: 'rotation', queue } })
+  const stops = await walk()
+  expect(stops).toContain('p-back')
+  expect(stops).not.toContain('p-loop')
+  expect(stops.at(-1)).toBe('p-done')
+  expect(useStore.getState().S.queue).toEqual(queue)
+}, 60000)
+
 const typeName = async v => {
   const el = document.querySelector('[data-tour="cx-name"]')
   await act(async () => {
