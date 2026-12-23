@@ -4,11 +4,34 @@ import { Component, createRef } from 'react'
 // brackets the collapse itself, including changes made while the Layout sheet locks the body.
 export default class WorkoutScrollAnchor extends Component {
   root = createRef()
+  // The unit whose media control (mini still or Minimize) was just tapped. The media size is a
+  // global setting, so switching it changes every unit; anchoring the tapped one keeps the
+  // exercise the person is looking at in place instead of jumping to another part of the list.
+  mediaUnit = null
+
+  onClickCapture = e => {
+    const btn = e.target?.closest?.('.wthumb, .giftoggle')
+    if (!btn || btn.classList.contains('dense')) return
+    const unit = btn.closest?.('.wl-unit')
+    if (unit) this.mediaUnit = unit
+  }
 
   getSnapshotBeforeUpdate(prev) {
-    if (prev.collapsed === this.props.collapsed) return null
+    const collapsedChanged = prev.collapsed !== this.props.collapsed
+    const mediaChanged = prev.gifSize !== this.props.gifSize
+    if (!collapsedChanged && !mediaChanged) return null
     const root = this.root.current
     const top = Math.max(0, root.querySelector('.whdr')?.getBoundingClientRect().bottom || 0)
+    if (mediaChanged && !collapsedChanged) {
+      const pressed = this.mediaUnit?.isConnected ? this.mediaUnit : null
+      this.mediaUnit = null
+      if (pressed) return { anchor: pressed, top: pressed.getBoundingClientRect().top }
+      const visible = [...root.querySelectorAll('.wl-unit')].filter(el => {
+        const rect = el.getBoundingClientRect()
+        return rect.bottom > top && rect.top < window.innerHeight
+      })
+      return visible.length ? { anchor: visible[0], top: visible[0].getBoundingClientRect().top } : null
+    }
     const collapsing = new Set(this.props.collapsed.split(',').filter(k => !prev.collapsed.split(',').includes(k)))
     const visible = [...root.querySelectorAll('.wl-unit')].filter(el => {
       const rect = el.getBoundingClientRect()
@@ -53,6 +76,6 @@ export default class WorkoutScrollAnchor extends Component {
   }
 
   render() {
-    return <div ref={this.root} className="narrow" style={{ overflowAnchor: this.props.enabled ? 'none' : undefined }}>{this.props.children}</div>
+    return <div ref={this.root} className="narrow" style={{ overflowAnchor: this.props.enabled ? 'none' : undefined }} onClickCapture={this.onClickCapture}>{this.props.children}</div>
   }
 }

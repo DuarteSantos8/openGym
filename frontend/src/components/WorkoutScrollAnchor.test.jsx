@@ -32,11 +32,11 @@ beforeEach(() => {
 
 afterEach(async () => { await act(async () => { root.unmount() }) })
 
-async function render(collapsed, tiles, nextHeight = pageHeight) {
+async function render(collapsed, tiles, nextHeight = pageHeight, gifSize) {
   // Changing height during commit models the browser clamping scrollY when the page shrinks.
   const committed = el => { if (el) pageHeight = nextHeight }
   await act(async () => {
-    root.render(<WorkoutScrollAnchor collapsed={collapsed}>
+    root.render(<WorkoutScrollAnchor collapsed={collapsed} gifSize={gifSize}>
       <div className="whdr" />
       <div className="workout-list" ref={committed}>
         {tiles.map(([key, top, height]) => <section className="wl-unit" key={key} data-unit-key={key} data-top={top} data-height={height} />)}
@@ -130,4 +130,32 @@ it('leaves no blank strip when a tile at the page end folds while scrolled to th
   expect(window.scrollY).toBe(1000)
   expect(tileTop('2')).toBe(500)
   expect(tileTop('2') + 100).toBeLessThanOrEqual(window.innerHeight)
+})
+
+it('keeps the exercise that expanded its animation in place through the global size switch', async () => {
+  // List mode with Small animations: tapping a still grows every exercise's media, not only
+  // this one. The tapped exercise must stay at its pixel instead of drifting down (or off).
+  scrollY = 1400
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1500, 900]], 2400, 'mini')
+  const btn = document.createElement('button')
+  btn.className = 'wthumb'
+  container.querySelector('[data-unit-key="2"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  const top = tileTop('2')
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
+  expect(tileTop('2')).toBe(top)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1400 + 590, left: 0, behavior: 'instant' })
+})
+
+it('keeps the exercise in place when Minimize shrinks every animation too', async () => {
+  scrollY = 1400
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
+  const btn = document.createElement('button')
+  btn.className = 'giftoggle'
+  container.querySelector('[data-unit-key="2"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  const top = tileTop('2')
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1500, 900]], 2400, 'mini')
+  expect(tileTop('2')).toBe(top)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1400 - 590, left: 0, behavior: 'instant' })
 })
