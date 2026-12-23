@@ -348,6 +348,39 @@ test('10. a corrected day moves its own session and no other', async ({ page }) 
   expect(await stored(page)).toEqual(before)
 })
 
+test('10b. a sheet opened while the date picker is still closing does not cost a page', async ({ page }) => {
+  await guestOnHistory(page)
+  await openTextSheet(page)
+  await paste(page, TWO_SESSIONS)
+  await click(page.locator('[data-log-text-date] [data-datefield]'))
+  // A day last month: a workout today can start later than now, which the app rightly refuses.
+  await click(page.locator('[data-datepicker]').getByRole('button', { name: 'Previous month' }))
+  const day = page.locator('[data-datepicker] [data-iso$="-15"]')
+  await expect(day).toBeEnabled()
+  const iso = await day.getAttribute('data-iso')
+  // The second tap comes the moment the picker is gone, before its step back in history has
+  // landed: from inside the page, as a round trip per tap from here is usually slow enough to hide it.
+  await page.evaluate(iso => new Promise(done => {
+    const root = document.getElementById('modal-root')
+    const watch = new MutationObserver(() => {
+      if (root.querySelector('[data-datepicker]')) return
+      watch.disconnect()
+      setTimeout(() => {
+        [...root.querySelectorAll('button')].find(b => b.textContent.trim() === 'Log all workouts').click()
+        done()
+      }, 0)
+    })
+    watch.observe(root, { childList: true, subtree: true })
+    root.querySelector(`[data-datepicker] [data-iso="${iso}"]`).click()
+  }), iso)
+  await expect(summary(page)).toContainText('Saved 2 of 2')
+  await click(doneButton(page))
+  await expect(summary(page)).toHaveCount(0)
+  await page.waitForTimeout(500) // the step back lands after the sheets are gone
+  await expect(page).toHaveURL(/#\/history$/)
+  await expect(page.getByRole('button', { name: 'Log a past workout' })).toBeVisible()
+})
+
 test('11. a replacement target deleted before submission writes nothing', async ({ page }) => {
   const keep = oldWorkout('keep', '2020-01-09', 'Old legs', SQUAT)
   const drop = oldWorkout('drop', '2020-01-10', 'Old push', BENCH)
