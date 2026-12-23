@@ -67,6 +67,12 @@ export const CHECKIN_COPY = {
     "photos": "Jour de photo de progrès. Même endroit, même lumière, même air fier.",
     "both": "Bilan et photo de progrès à faire. Cinq minutes, max."
   },
+  "gl": {
+    "title": "Hora do rexistro",
+    "measure": "Tócache o rexistro. Uns números, dous minutos e a seguir co teu día.",
+    "photos": "Día de foto de progreso. Mesmo sitio, mesma luz, mesma cara de orgullo.",
+    "both": "Toca rexistro e foto de progreso. Cinco minutos, como moito."
+  },
   "he": {
     "title": "זמן צ׳ק-אין",
     "measure": "הגיע הזמן לצ׳ק-אין. כמה מספרים, שתי דקות, ואז ממשיכים ביום.",
