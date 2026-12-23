@@ -31,6 +31,7 @@ const KEY = 'gym_tour_v1'
      (closes the top one), 'next', or null when its element is missing (the tour goes back a stop).
      Every stop with an `until` has one; Tour.walk.test.jsx walks all of them that way.
    `later`: the stop can be put off; "Later" goes on without it.
+   `plain`: the element's own label would only confuse a screen reader (a row's Delete button).
    `noBack`: something real was just saved, there is nothing to go back to.
    `lost(ctx)` + `back`: the stop no longer makes sense (its sheet was closed): go back to `back`.
    `sheet`: the element lives in a bottom sheet, which stays open for it. Any other stop closes
@@ -99,7 +100,7 @@ const PLAN = [
     // One added with the list's own +, then the list closed; a sheet opened over the list saves or closes.
     press: c => (c.sheets > 1 ? c.top?.querySelector('[data-tour="ex-save"]') || 'close'
       : routineOf(c)?.ex.length ? 'done' : c.top?.querySelector('[data-tour="pick-add"]')) },
-  { id: 'p-row', route: c => '/plan/r/' + c.made, anchor: 'routine-ex', sandbox: 'plan', optional: true },
+  { id: 'p-row', route: c => '/plan/r/' + c.made, anchor: 'routine-ex', sandbox: 'plan', optional: true, plain: true },
   { id: 'p-save', route: c => '/plan/r/' + c.made, anchor: null, sandbox: 'plan', commit: true },
   { id: 'p-back', route: c => '/plan/r/' + c.made, anchor: 'routine-back', go: '/plan', noBack: true },
   { id: 'p-sched', route: '/plan', anchor: 'plan-views', open: true, until: scheduled, skip: scheduled, press: otherSide, noBack: true },
@@ -139,7 +140,7 @@ const EDIT = [
   { id: 'e-intro', route: null, anchor: null, sandbox: 'edit' },
   { id: 'e-go-home', route: null, anchor: 'tab-home', go: '/home', sandbox: 'edit' },
   { id: 'e-weighins', route: '/home', anchor: 'home-weighins', open: true, sandbox: 'edit', optional: true, until: c => c.sheets > 0, press: tapIt },
-  { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true },
+  { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true, plain: true },
   { id: 'e-go-stats', route: '/home', anchor: 'tab-stats', go: '/stats', sandbox: 'edit' },
   { id: 'e-history', route: '/stats', anchor: 'stats-history', go: '/history', sandbox: 'edit' },
   { id: 'e-past', route: '/history', anchor: 'history-add', sandbox: 'edit' },

@@ -32,9 +32,9 @@ import './Tour.css'
 // What each stop says, one thing in a short sentence or two. Literal t() calls, so
 // check-source-strings sees every one. `c` is ctxNow() below: a few stops say what really happened.
 const COPY = {
-  today: () => [t('Today at a glance'), t('Your workout for today waits right here.')],
+  today: () => [t('Today at a glance'), t('On training days, your workout waits right here.')],
   start: () => [t('The big Start button'), t('It starts today’s plan, or lets you pick something else. Tap it for a practice run.')],
-  set: () => [t('This row is one set'), t('A set is a few reps in a row, without a break. Here you see its weight and reps.')],
+  set: () => [t('This is one set'), t('A set is a few reps in a row, without a break. Here you see its weight and reps.')],
   tick: () => [t('Tick it off'), t('Done with a set? Tick it. Go on, try it.')],
   rest: () => [t('Catch your breath'), t('Muscles need a break before the next set. The timer starts by itself.')],
   finish: () => [t('Finish line'), t('Finish saves the session and moves your weights along. This practice one just quietly disappears.')],
@@ -54,8 +54,9 @@ const COPY = {
   'p-save': () => [t('Save your plan?'), t('This is your real plan now, if you want it. Save keeps it. Skip and it was never here.')],
   'p-back': () => [t('Saved!'), t('Now give it a day. Tap back to Plan.')],
   'p-sched': () => [t('When do you train it?'), t('Tap Schedule to put it on a day.')],
-  'p-day': () => [t('Pick a day'), t('Tap a weekday and choose your new routine. Two on one day works too.')],
-  'p-loop': () => [t('Add it to the loop'), t('Tap Add and pick your new routine. The loop runs in that order.')],
+  'p-day': c => [t('Pick a day'), !c.sheets ? t('Tap a weekday and choose your new routine. Two on one day works too.')
+    : planned(c) ? t('That’s its day. Tap Done.') : t('Now tap your new routine.')],
+  'p-loop': c => [t('Add it to the loop'), c.sheets ? t('Now tap your new routine.') : t('Tap Add and pick your new routine. The loop runs in that order.')],
   'p-done': c => [t('That’s a plan'), planned(c) ? t('Home shows it when it’s due, and Start opens it.')
     : t('Your routine is saved under Routines. Give it a day whenever you like.')],
 
@@ -106,6 +107,8 @@ const COPY = {
 
 // How long a stop waits for its element to appear (a screen still loading its chunk). Tests shorten it.
 let anchorWait = 2000
+// How long the card waits unseen for its element to scroll into view.
+const SETTLE = 1500
 export const _setAnchorWait = ms => { anchorWait = ms }
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -333,6 +336,7 @@ function Run({ at, flow = 'tour' }) {
   const customAtStart = useRef((S0.customEx || []).length).current
   const bounced = useRef(new Set()).current   // stops the tour went back from once, their element missing
   const shownAt = useRef(0)
+  const placed = useRef(false)   // the card stood at its element in the last frame
   const pathRef = useRef(loc.pathname)
   pathRef.current = loc.pathname
   const insets = useMemo(() => safeInsets(), [])
@@ -378,6 +382,7 @@ function Run({ at, flow = 'tour' }) {
     let gone = false, tm = null
     setReadyAt(-1)
     setRect(null)
+    useUI.getState().dismissToast?.()   // what the last stop's tap said would lie over this card
     anchorRef.current = null
     if (!tutorial) noteStep(step.id)
     sandboxFor(step.sandbox)
@@ -447,7 +452,7 @@ function Run({ at, flow = 'tour' }) {
     }
     tick()
     // The card waits unseen while its element scrolls in (settling below); then it shows anyway.
-    const late = setTimeout(() => setTick(n => n + 1), 750)
+    const late = setTimeout(() => setTick(n => n + 1), SETTLE + 50)
     return () => { cancelAnimationFrame(raf); clearTimeout(late); document.removeEventListener('scroll', onScroll, true) }
   }, [ready, i])
 
@@ -582,14 +587,19 @@ function Run({ at, flow = 'tour' }) {
   })()
   const pos = placeCard(hole, card, { vw: view.vw, vh: view.vh, top: view.top, bottom: view.bottom })
   const motion = reduced ? 'none' : undefined
+  // From the middle of the screen (or from unseen) the card is simply there: sliding over from
+  // there would carry its buttons past a finger about to tap.
+  const cardMotion = placed.current ? motion : 'none'
   const open = step.tap || step.open || step.go || step.intercept
   const last = i === steps.length - 1
-  const what = nameOf(anchorRef.current)
+  // A row whose only label is its Delete button has nothing to add to the text.
+  const what = step.plain ? '' : nameOf(anchorRef.current)
   // Between stops, and for a moment while the element scrolls into view, the card waits unseen
   // rather than flashing up in the middle.
-  const settling = !ready || (step.anchor && !rect && Date.now() - shownAt.current < 700)
+  const settling = !ready || (step.anchor && !rect && Date.now() - shownAt.current < SETTLE)
+  useLayoutEffect(() => { placed.current = !!hole && !settling })
   const counter = <span className="tour-count">{t('Step {0} of {1}', i + 1, steps.length)}</span>
-  const skip = !last && <button type="button" className="tour-skip" onClick={() => finish(false)}>{tutorial ? t('Skip') : t('Skip tour')}</button>
+  const skip = !last && <button type="button" className="tour-skip" onClick={() => finish(false)}>{t('Skip')}</button>
   const routine = step.commit ? useStore.getState().S.routines.find(r => r.id === madeRef.current) : null
 
   // The screen is the user's: a bar out of the way of the open sheet, and a ring, not a dimmer.
@@ -623,7 +633,7 @@ function Run({ at, flow = 'tour' }) {
     </> : <div className="tour-block tour-dim" />}
     <div className={'tour-card' + (hole ? '' : ' tour-center') + (step.id === 'done' ? ' tour-wide' : '')} ref={cardRef} tabIndex={-1}
       role="dialog" aria-modal="true" aria-labelledby="tour-t" aria-describedby="tour-b" data-side={hole ? pos.side : 'center'}
-      style={{ ...(hole ? { top: pos.top, left: pos.left, transition: motion } : null), visibility: settling ? 'hidden' : undefined }}>
+      style={{ ...(hole ? { top: pos.top, left: pos.left, transition: cardMotion } : null), visibility: settling ? 'hidden' : undefined }}>
       {hole && pos.arrow != null && <span className={'tour-arrow ' + pos.side} aria-hidden="true" style={{ left: pos.arrow }} />}
       <div className="tour-top">{counter}{skip}</div>
       <h2 id="tour-t">{title}</h2>
