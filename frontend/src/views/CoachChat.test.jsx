@@ -142,6 +142,13 @@ describe('Undo the last Coach changes (#2262)', () => {
     expect(mocks.S.routines.map(r => r.name)).toEqual(['Old', 'My A', 'Mine'])
     expect(mocks.S.coach.chat.at(-1).kind).toBe('reverted')
   })
+  it('says which dates given by hand are free again, and nothing about them when there are none', async () => {
+    const ask = await open(S => { S.dayPlan = { '2099-02-03': S.routines[1].id } })
+    expect(ask.message).toMatch(/ The Coach’s routines also come off the dates you gave them: .*3.*\.$/)
+    await act(async () => { ask.onConfirm() })
+    expect(mocks.S.dayPlan).toEqual({})
+    expect((await open(() => {})).message).not.toContain('come off')
+  })
   it('explains why it cannot, with nothing to confirm', async () => {
     const ask = await open(S => { S.unit = 'lb' })
     expect(ask.message).toMatch(/^Your plan has changed since the Coach changes from .*, so they can’t be undone safely\.$/)

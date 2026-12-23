@@ -318,6 +318,58 @@ const rotate = (seq, afterId) => {
   return i < 0 ? seq : [...seq.slice(i + 1), ...seq.slice(0, i + 1)]
 }
 
+const sameList = (a, b) => a.length === b.length && a.every((id, i) => id === b[i])
+
+// `ids` back in the loop `cur`, which was `old` when they were taken out. Only taken out: `old` again,
+// every place of theirs. Changed since: that order stays, each goes in once, after the routine it followed.
+function placeBack(cur, ids, old) {
+  const there = id => id === REST || cur.includes(id)
+  if (sameList(old.filter(there), cur)) return old.filter(id => there(id) || ids.includes(id))
+  const out = [...cur]
+  for (const id of ids.filter(x => old.includes(x)).sort((a, b) => old.indexOf(a) - old.indexOf(b))) {
+    const before = old.slice(0, old.indexOf(id)).filter(x => x !== REST && out.includes(x)).at(-1)
+    out.splice(before ? out.indexOf(before) + 1 : 0, 0, id)
+  }
+  return out
+}
+
+/**
+ * Undo of a Coach change that removed routines (lib/coach-undo.ts), once `ids` are back in S.routines:
+ * they get their place in the loop again, and in the running pass this app manages. A pass begun
+ * without them no longer matches its loop, and one like that is never refilled (refillAfter).
+ * `was`: the loop as it was before, `{ id, sequence }`; without it (a snapshot from an older app) only
+ * a loop that still names them can take them back. Another loop, and a planner's queue, stay as they are.
+ * @param {any} s @param {string[]} ids @param {{ id: string, sequence: string[] } | null} [was]
+ */
+export function putBackInLoop(s, ids, was = null) {
+  const r = s.rotation
+  if (!r || !Array.isArray(r.sequence)) return
+  const kept = id => id === REST || (!ids.includes(id) && s.routines.some(x => x.id === id))
+  const before = r.sequence.filter(kept)
+  const missing = ids.filter(id => !r.sequence.includes(id))
+  const sequence = missing.length && was?.id === r.id && Array.isArray(was.sequence) ? placeBack(r.sequence, missing, was.sequence) : r.sequence
+  if (!ids.some(id => sequence.includes(id))) return
+  if (sequence !== r.sequence) s.rotation = { ...r, sequence }
+  const q = s.queue
+  // No pass, or the pass from before, which still names them: `at` is that of the whole loop.
+  if (!q || !Array.isArray(q.ids) || q.rotationId !== r.id || q.ids.some(id => ids.includes(id))) return
+  const run = q.ids.filter(id => s.routines.some(x => x.id === id))
+  if (!run.length) return
+  const full = sequenceOf(s), wasSimple = isSimpleSequence(before)
+  if (isSimpleSequence(full)) {
+    if (sameList(run, before)) s.queue = { ...q, ids: full }
+    else if (isCircular(run, before)) { const i = full.indexOf(run[0]); s.queue = { ...q, ids: [...full.slice(i), ...full.slice(0, i)] } }
+    return
+  }
+  // A loop with rest days or repeats: `at` counts in the longer loop now, and the pass is its stretch there.
+  const old = wasSimple ? null : segmentAt(before, r.at)
+  if (wasSimple ? !isCircular(run, before) : !old || !sameList(run, old.ids)) return
+  const places = full.map((id, i) => (ids.includes(id) ? -1 : i)).filter(i => i >= 0)
+  const seg = segmentAt(full, wasSimple ? full.indexOf(run[0]) : places[old.start])
+  s.rotation = { ...s.rotation, at: seg.start }
+  s.queue = { ...q, ids: seg.ids }
+}
+
 /**
  * Called with the state a finished workout has just been written into, before refillAfter. A
  * workout on a session the running pass this app manages already counted done (a redo) starts

@@ -3,7 +3,7 @@
 // synced devices too.
 import { describe, expect, it } from 'vitest'
 import { applyChangeSet, applyCreatedPlan, canRevert, markStale, pushSnapshot, revertLast, revertPreview, CONSENT_VERSION } from './coach.js'
-import { chooseFixedWeek, rotationIds, scheduleModeOf, startPass } from './rotation.js'
+import { chooseFixedWeek, refillAfter, rotationIds, saveRotation, scheduleModeOf, segmentAt, sequenceOf, startNewPass, startPass } from './rotation.js'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import * as server from '../../../api/sync-stamps.js'
 
@@ -174,6 +174,158 @@ describe('a part changed again since', () => {
     revertLast(S)
     expect(S.programmes[id]).toBeTruthy()
     expect(S.routines[0].ex[0].sets).toBe(3)
+  })
+})
+
+describe('a routine the Coach removed goes back into the rotation (r149)', () => {
+  const T0 = '2026-12-01'
+  const loop = (sequence, over = {}) => {
+    const S = base({ scheduleMode: 'rotation', rotation: { id: 'rot', sequence, label: 'Mine', at: 0 }, queue: null, ...over })
+    startPass(S, T0, 1000)
+    return S
+  }
+  const drop = S => accept(S, [{ type: 'remove-routine', target: { routineId: 'legs' }, after: null }])
+  // the pass and the loop agree, so a finished pass is followed by the next one
+  const runsOn = S => {
+    const q = clone(S.queue)
+    S.workouts = q.ids.map((id, i) => ({ id: 'w' + i, routineIds: [id], name: id, d: q.startsOn, start: q.since + 1 + i, entries: [] }))
+    return refillAfter(S, S.workouts.at(-1), q.startsOn, q.since + 1000)
+  }
+
+  it('nothing done since: the loop is as it was', () => {
+    const S = loop(['push', 'legs', 'pull']), was = clone(S)
+    drop(S)
+    revertLast(S)
+    expect(S.rotation).toEqual(was.rotation)
+    expect(S.queue).toEqual(was.queue)
+  })
+
+  it('the loop saved without it since: in its old place, in the loop and the running pass', () => {
+    const S = loop(['push', 'legs', 'pull'])
+    drop(S)
+    saveRotation(S, ['push', 'pull'], 'Mine', T0, 2000)
+    revertLast(S)
+    expect(rotationIds(S)).toEqual(['push', 'legs', 'pull'])
+    expect(S.queue.ids).toEqual(['push', 'legs', 'pull'])
+    expect(S.queue.since).toBe(1000)
+    expect(runsOn(S)).toBe(true)
+  })
+
+  it('a new pass started since: the pass gets it too, or the loop would never go on', () => {
+    for (const sequence of [['push', 'legs', 'pull'], ['legs', 'push', 'pull'], ['push', 'pull', 'legs']]) {
+      const S = loop(sequence)
+      drop(S)
+      expect(runsOn(S)).toBe(true)
+      S.workouts = []
+      expect(S.queue.ids).not.toContain('legs')
+      revertLast(S)
+      expect(rotationIds(S)).toEqual(sequence)
+      expect([...S.queue.ids].sort()).toEqual(['legs', 'pull', 'push'])
+      expect(runsOn(S)).toBe(true)
+    }
+  })
+
+  it('a loop you changed since keeps your order, with the routine after the one it followed', () => {
+    const S = loop(['push', 'legs', 'pull'], { routines: [...base().routines, { id: 'mine', name: 'Mine', ex: [], _ts: T }] })
+    drop(S)
+    saveRotation(S, ['pull', 'mine', 'push'], 'Mine', T0, 2000)
+    revertLast(S)
+    expect(rotationIds(S)).toEqual(['pull', 'mine', 'push', 'legs'])
+    expect(S.queue.ids).toEqual(['pull', 'mine', 'push', 'legs'])
+  })
+
+  it('with rest days and repeats: every place, and the running stretch stays the one it was', () => {
+    const seq = ['push', 'legs', 'rest', 'pull', 'legs', 'rest']
+    const S = loop(seq)
+    drop(S)
+    saveRotation(S, sequenceOf(S), 'Mine', T0, 2000)
+    expect(S.rotation.sequence).toEqual(['push', 'rest', 'pull', 'rest'])
+    expect(runsOn(S)).toBe(true)                        // on to the second stretch: pull
+    S.workouts = []
+    revertLast(S)
+    expect(S.rotation.sequence).toEqual(seq)
+    expect(S.queue.ids).toEqual(['pull', 'legs'])
+    expect(segmentAt(seq, S.rotation.at).ids).toEqual(['pull', 'legs'])
+    expect(runsOn(S)).toBe(true)
+  })
+
+  it('another loop, a planner’s queue or a fixed week since are left alone', () => {
+    const S = loop(['push', 'legs', 'pull'])
+    drop(S)
+    S.rotation = { id: 'other', sequence: ['push', 'pull'], label: 'New', at: 0 }
+    startNewPass(S, T0, 3000)
+    const was = clone([S.rotation, S.queue])
+    revertLast(S)
+    expect([S.rotation, S.queue]).toEqual(was)
+
+    const P = loop(['push', 'legs', 'pull'])
+    drop(P)
+    P.queue = { ids: ['pull'], since: 5, startsOn: '2026-01-01', label: 'US W1' }
+    revertLast(P)
+    expect(P.queue.ids).toEqual(['pull'])
+
+    const W = loop(['push', 'legs', 'pull'])
+    drop(W)
+    chooseFixedWeek(W, T0)
+    revertLast(W)
+    expect(W.queue).toBeNull()
+    expect(rotationIds(W)).toEqual(['push', 'legs', 'pull'])
+  })
+
+  it('a snapshot without the note of the loop (an older app) still mends the pass', () => {
+    const S = loop(['push', 'legs', 'pull'])
+    drop(S)
+    delete S.coach.snapshots.at(-1).loopRestore
+    runsOn(S)
+    S.workouts = []
+    revertLast(S)
+    expect(runsOn(S)).toBe(true)
+  })
+
+  it('the note of the loop comes through the merges, here and on the server', () => {
+    const phone = change(base({ rotation: { id: 'rot', sequence: ['push', 'legs'], label: '', at: 0 } }), T + 1000, drop)
+    const want = { id: 'rot', sequence: ['push', 'legs'] }
+    const other = change(base({ rotation: phone.rotation }), T + 2000, s => { s.restSec = 50 })
+    expect(phone.coach.snapshots[0].loopRestore).toEqual(want)
+    for (const out of [mergeStates(phone, other).coach, mergeStates(other, phone).coach, server.mergeCoach(clone(phone.coach), clone(other.coach)), server.mergeCoach(clone(other.coach), clone(phone.coach))]) {
+      expect(out.snapshots[0].loopRestore).toEqual(want)
+    }
+  })
+})
+
+it('a date with several routines gets the removed one back, unless it was planned again since', () => {
+  for (const both of [false, true]) {
+    const S = base({ dayPlan: { '2099-01-01': 'legs', '2099-01-02': 'legs' }, dayPlanIds: { '2099-01-01': ['legs', 'pull'], '2099-01-02': ['legs', 'pull'] } })
+    accept(S, ['legs', ...(both ? ['pull'] : [])].map(routineId => ({ type: 'remove-routine', target: { routineId }, after: null })))
+    expect(S.dayPlan['2099-01-01']).toBe(both ? undefined : 'pull')
+    S.dayPlan['2099-01-02'] = 'push'
+    revertLast(S)
+    expect(S.dayPlan).toEqual({ '2099-01-01': 'legs', '2099-01-02': 'push' })
+    expect(S.dayPlanIds).toEqual({ '2099-01-01': ['legs', 'pull'] })
+  }
+})
+
+describe('dates you gave to a routine that goes with the undo', () => {
+  it('are named before, from today on, and cleared; a combined date keeps the other routine', () => {
+    const S = base()
+    applyCreatedPlan(S, plan, { schedule: false })
+    const a = S.routines.find(r => r.name === 'Coach A').id
+    Object.assign(S.dayPlan, { '2099-02-03': a, '2099-02-01': 'push', '2099-02-02': 'pull', '2001-01-01': a })
+    S.dayPlanIds = { '2099-02-02': ['pull', a] }
+    expect(revertPreview(S)).toEqual({ ok: true, at: expect.any(Number), kept: [], dates: ['2099-02-02', '2099-02-03'] })
+    revertLast(S)
+    expect(S.dayPlan).toEqual({ '2099-02-01': 'push', '2099-02-02': 'pull' })
+    expect(S.dayPlanIds).toBeUndefined()
+  })
+  it('are not named when the routine stays', () => {
+    const S = base()
+    applyCreatedPlan(S, plan, { schedule: false })
+    const a = S.routines.find(r => r.name === 'Coach A')
+    a.ex[0].weight = 60
+    S.dayPlan['2099-02-03'] = a.id
+    expect(revertPreview(S).dates).toBeUndefined()
+    revertLast(S)
+    expect(S.dayPlan['2099-02-03']).toBe(a.id)
   })
 })
 

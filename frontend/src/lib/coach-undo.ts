@@ -11,6 +11,9 @@
 // such an app is judged by the edit stamps of the sync instead (legacyAfter). When those cannot
 // show that the plan is still the Coach's, Undo refuses.
 import { deleteRoutine } from './routines.ts'
+import { putBackInLoop } from './rotation.js'
+import { dayPick, dayPicks, setDayPick } from './day-pick.ts'
+import { todayISO } from './format.ts'
 import type { ISODate, Routine, State } from '../types/model.ts'
 
 type Bag = Record<string, unknown>
@@ -32,12 +35,15 @@ export interface PlanSnapshot {
   dayPlanRestore?: Record<ISODate, string>
   dayPlanIdsRestore?: Record<ISODate, string[]>
   rotationRestore?: { rotation: unknown; queue: unknown }
+  /** The loop a removed routine was in (1.4.9 on): which one, and its order then. */
+  loopRestore?: { id: string; sequence: string[] }
   programmeRestore?: { id: string; prev: unknown }
   [key: string]: unknown
 }
 /** A part that was changed again since and stays: a routine or programme by name, a weekday, the rotation. */
 export type KeptPart = { kind: 'routine' | 'programme'; id: string; name: string } | { kind: 'day'; day: number } | { kind: 'rotation' }
-export interface UndoPlan { ok: boolean; at: number; kept: KeptPart[] }
+/** `dates`: from today on, the dates given by hand to a routine that goes (left out when there are none). */
+export interface UndoPlan { ok: boolean; at: number; kept: KeptPart[]; dates?: ISODate[] }
 interface Work extends UndoPlan { back: string[]; gone: string[]; days: string[]; rotation: boolean; programme: boolean }
 
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T
@@ -165,8 +171,10 @@ function work(S: State, snap: PlanSnapshot): Work {
 
 /** What Undo of `snap` would do now: whether it can, and what stays because it was changed since. */
 export function undoPlan(S: State, snap: PlanSnapshot): UndoPlan {
-  const { ok, at, kept } = work(S, snap)
-  return { ok, at, kept }
+  const { ok, at, kept, gone } = work(S, snap)
+  const today = todayISO()
+  const dates = ok ? dayPicks(S).filter(([iso, ids]) => iso >= today && ids.some(id => gone.includes(id))).map(([iso]) => iso).sort() : []
+  return { ok, at, kept, ...(dates.length ? { dates } : {}) }
 }
 
 /** Takes the change behind `snap` back, in place on a store draft. Nothing is touched when it says not ok. */
@@ -175,6 +183,7 @@ export function undoChange(s: State, snap: PlanSnapshot): UndoPlan {
   if (!w.ok) return { ok: false, at: w.at, kept: w.kept }
   for (const id of w.gone) deleteRoutine(s, id)
   const old = snap.routines || []
+  const returned = w.back.filter(id => !s.routines.some(r => r.id === id))
   for (const id of w.back) {
     const i = old.findIndex(r => r.id === id)
     const at = s.routines.findIndex(r => r.id === id)
@@ -195,9 +204,12 @@ export function undoChange(s: State, snap: PlanSnapshot): UndoPlan {
   const plan = (s.dayPlan = s.dayPlan || {}) as Record<ISODate, string>
   for (const [iso, id] of Object.entries(snap.dayPlanRestore || {})) {
     if (iso in plan || (id !== 'rest' && !has(id))) continue
-    plan[iso] = id
     const list = snap.dayPlanIdsRestore?.[iso]
-    if (list?.every(has)) s.dayPlanIds = { ...(s.dayPlanIds || {}), [iso]: [...list] }
+    setDayPick(s, iso, id === 'rest' ? 'rest' : list?.every(has) ? list : [id])
+  }
+  // A date that kept another routine gets the whole pick back, unless it was planned again since.
+  for (const [iso, list] of Object.entries(snap.dayPlanIdsRestore || {})) {
+    if (list.every(has) && sameDay(dayPick(s, iso), list.filter(id => !returned.includes(id)))) setDayPick(s, iso, list)
   }
   if (w.rotation) {
     // The pass goes back with the loop only while the Coach's still runs: after a switch to the
@@ -206,6 +218,7 @@ export function undoChange(s: State, snap: PlanSnapshot): UndoPlan {
     s.rotation = clone(snap.rotationRestore!.rotation) as State['rotation']
     if (ours) s.queue = clone(snap.rotationRestore!.queue) as State['queue']
   }
+  else if (returned.length && !snap.rotationRestore) putBackInLoop(s, returned, snap.loopRestore)
   // A programme the Coach wrote goes away again; one it revised gets its weeks back.
   if (w.programme) {
     const { id, prev } = snap.programmeRestore!
