@@ -258,6 +258,9 @@ describe('the search lands on a row', () => {
     expect(titles('record hints', { ...guestWeb, recordHints: false })).not.toContain('Record hints')
     expect(titles('rests', { ...guestWeb, mobile: true, ios: true })).toContain('+15 s on rests')
     expect(titles('rests', { ...guestWeb, mobile: true, android: true })).not.toContain('+15 s on rests')
+    // the Play build has no such switch, so its search does not lead to one (1.4.8)
+    expect(titles('segments', { ...guestWeb, mobile: true, android: true })).toContain('Send sets as segments')
+    expect(titles('segments', { ...guestWeb, mobile: true, android: true, play: true })).not.toContain('Send sets as segments')
     for (const q of ['voice', 'gym reminder']) {
       const keys = searchSettings(q, { ...guestWeb, mobile: true, spokenCues: true }, s => s).map(h => h.page + ':' + h.title)
       expect(keys.length, q).toBe(new Set(keys).size)
