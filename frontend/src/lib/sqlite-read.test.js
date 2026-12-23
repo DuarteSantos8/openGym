@@ -13,7 +13,9 @@ const dir = mkdtempSync(join(tmpdir(), 'og-sqlite-'))
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 let n = 0
 // Build a database with real SQLite and hand back its bytes. `pre` runs before any table exists
-// (page size, text encoding); `fill` gets the open database.
+// (page size, text encoding); `fill` gets the open database. A fill with many inserts puts them in one
+// transaction: outside one, SQLite commits and syncs to disk for every row, and on a slow or busy
+// disk that wait alone outgrew the test timeout.
 const makeDb = (fill, pre = '') => {
   const path = join(dir, `t${n++}.db`)
   const db = new DatabaseSync(path)
@@ -115,9 +117,11 @@ describe('rows', () => {
     const sizes = Array.from({ length: 600 }, (_, i) => 440 + i)
     const db = openSqlite(makeDb(d => {
       d.exec('create table b (n integer, x blob)')
+      d.exec('begin')
       for (const len of sizes) d.exec(`insert into b values (${len}, randomblob(${len}))`)
       d.exec(`create table h (n integer, hex text)`)
       d.exec('insert into h select n, hex(x) from b')
+      d.exec('commit')
     }, 'pragma page_size = 512'))
     const hex = new Map([...db.rows('h')].map(r => [r.n, r.hex]))
     const toHex = u => Array.from(u, b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
@@ -179,7 +183,9 @@ describe('rows', () => {
     let want
     const bytes = makeDb(d => {
       d.exec('create table k (a integer, b text, c integer, primary key (c, a)) without rowid')
+      d.exec('begin')
       for (let i = 0; i < 300; i++) d.exec(`insert into k values (${i}, '${String(i).padEnd(90 + i * 4, '.')}', ${i % 10})`)
+      d.exec('commit')
       want = d.prepare('select * from k').all().map(r => ({ ...r }))
     }, 'pragma page_size = 512')
     const db = openSqlite(bytes)
@@ -192,7 +198,9 @@ describe('rows', () => {
     const bytes = makeDb(d => {
       d.exec('create table s (t integer, x text)')
       const ins = d.prepare('insert into s values (?, ?)')
+      d.exec('begin')
       for (let i = 0; i < 400; i++) ins.run(i, 'row ' + i)
+      d.exec('commit')
     }, 'pragma page_size = 512')
     expect(errCode(() => all(openSqlite(bytes.slice(0, 1800)), 's'))).toBe('corrupt')
     // Point the table's root page at itself through its right-most child: a cycle.
