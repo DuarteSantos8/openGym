@@ -26,21 +26,19 @@ export function bundleSettings(js) {
   }
 }
 
-/** The settings of the running build. The entry only starts the app, so this goes down through the
- *  scripts it loads, one layer at a time, and stops at the first layer that carries a project or key.
- *  The deploy workflow has already checked every file of the build (release.mjs, inspectDist). */
+/** The settings of the running build. The entry only starts the app, so this reads every script it
+ *  leads to: stopping early could miss the paid plan key and report the plan as off. */
 export async function readBuild(entry, load) {
-  const seen = new Set()
+  const seen = new Set(), texts = []
   let layer = [entry]
   while (layer.length) {
     layer.forEach(f => seen.add(f))
     const text = (await Promise.all(layer.map(load))).join('\n')
-    const found = bundleSettings(text)
-    if (found.projects.length || found.keys.length) return found
+    texts.push(text)
     const names = [...text.matchAll(/["'`](?:\.?\/)?(?:assets\/)?([A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.js)["'`]/g)].map(m => `assets/${m[1]}`)
     layer = [...new Set(names)].filter(f => !seen.has(f))
   }
-  return bundleSettings('')
+  return bundleSettings(texts.join('\n'))
 }
 
 export async function checkStaging({ env = process.env, fetchImpl = fetch, signIn = false } = {}) {

@@ -92,14 +92,12 @@ test('a private key in the bundle is found, however the build wrote the object',
   assert.equal(bundleSettings('no key here').entitlement, '')
 })
 
-test('the settings are found below the entry, and a build without any ends the search', async () => {
+test('the settings are found in any script the entry leads to, the paid plan key below the others too', async () => {
   const files = {
     'assets/index-AAAAAAAA.js': 'import("./App-BBBBBBBB.js")',
-    'assets/App-BBBBBBBB.js': 'import"./index-AAAAAAAA.js";import("./client-CCCCCCCC.js")',
-    'assets/client-CCCCCCCC.js': script('0'),
+    'assets/App-BBBBBBBB.js': `import"./index-AAAAAAAA.js";var a="${project}",b="${key}";import("./Account-CCCCCCCC.js")`,
+    'assets/Account-CCCCCCCC.js': `var c={"kty":"EC","crv":"P-256","x":"${x}","y":"${y}"}`,
   }
   const found = await readBuild('assets/index-AAAAAAAA.js', async f => files[f])
-  assert.deepEqual([found.projects, found.keys], [[project], [key]])
-  files['assets/client-CCCCCCCC.js'] = ''
-  assert.deepEqual((await readBuild('assets/index-AAAAAAAA.js', async f => files[f])).keys, [])
+  assert.deepEqual([found.projects, found.keys, JSON.parse(found.entitlement).x], [[project], [key], x])
 })
