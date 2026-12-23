@@ -25,6 +25,108 @@ describe('workouts left this week (#753)', () => {
     // Today moved to rest: nothing open.
     expect(workoutsLeft({ ...S, dayPlan: { [TODAY]: 'rest' } }, TODAY).left).toBe(0)
   })
+  test('extra sessions cannot clear the upcoming scheduled days (#2205)', () => {
+    const week = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [i, ['A']]))
+    const workouts = ['14', '15', '16', '17', '18'].map(d => wk('2026-12-' + d))
+    workouts.push(wk('2026-12-14', 'B'), wk('2026-12-16', 'B'))
+    const S = base({ week, workouts })
+    expect(workoutsLeft(S, '2026-12-18')).toEqual({ left: 2, of: 7, done: 7 })
+    expect(workoutsLeft(S, '2026-12-19')).toEqual({ left: 2, of: 7, done: 7 })
+    S.workouts = [...workouts, wk('2026-12-19')]
+    expect(workoutsLeft(S, '2026-12-19')).toEqual({ left: 1, of: 7, done: 8 })
+    expect(workoutsLeft(S, '2026-12-20').left).toBe(1)
+    expect(workoutsLeft({ ...S, workouts: [...S.workouts, wk('2026-12-20')] }, '2026-12-20').left).toBe(0)
+  })
+  test('upcoming days respect the configured week boundary and day overrides', () => {
+    const S = base({
+      week: { 1: ['A'], 5: ['B'], 6: ['C'], 0: ['A'] },
+      workouts: [wk('2026-12-14'), wk('2026-12-14', 'B'), wk('2026-12-15', 'C'), wk('2026-12-18', 'B')],
+      dayPlan: { '2026-12-19': 'rest' },
+    })
+    // Saturday was excused, but Sunday still belongs to this Monday-start week.
+    expect(workoutsLeft(S, '2026-12-18').left).toBe(1)
+    // With a Sunday start, Sunday instead belongs to the following week.
+    expect(workoutsLeft({ ...S, weekStart: 0 }, '2026-12-18').left).toBe(0)
+    // A removed routine isn't a planned day; an override to a real routine is.
+    const gone = { ...S, week: { ...S.week, 0: ['gone'] } }
+    expect(workoutsLeft(gone, '2026-12-18').left).toBe(0)
+    expect(workoutsLeft({ ...gone, dayPlan: { ...gone.dayPlan, '2026-12-20': 'C' } }, '2026-12-18').left).toBe(1)
+  })
+  test('a combined upcoming day counts once and a coach queue keeps its session count', () => {
+    const workouts = [wk('2026-10-26'), wk('2026-10-26', 'B'), wk('2026-10-27')]
+    const S = base({ week: { 1: ['A'], 5: ['B', 'C'] }, workouts })
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 1, of: 2, done: 3 })
+    const queue = { ids: ['B', 'C'], since: 0, startsOn: '2026-10-26', label: '' }
+    const coach = base({ queue, workouts: [] })
+    expect(workoutsLeft(coach, TODAY)).toEqual({ left: 2, of: 2, done: 0 })
+  })
+  test('a waiting coach queue does not replace or double-count this fixed week', () => {
+    // The queue starts on a rest day and includes today's routine. It must not add a fourth
+    // planned day or reopen Monday when that routine was logged before the coach week.
+    const queue = { ids: ['A', 'B'], since: Date.parse('2026-10-26T18:00:00'), startsOn: '2026-10-27', label: '' }
+    const S = base({
+      week: { 1: ['A'], 3: ['B'], 5: ['C'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-26', 'B'), wk('2026-10-26', 'C')],
+    })
+    expect(workoutsLeft(S, '2026-10-26')).toEqual({ left: 2, of: 3, done: 3 })
+    // A stale local rotation selection must not hide those weekdays under the waiting coach.
+    expect(workoutsLeft({ ...S, scheduleMode: 'rotation', rotation: { id: 'old', sequence: ['A', 'B', 'C'] } }, '2026-10-26')).toEqual({ left: 2, of: 3, done: 3 })
+    // Once the coach queue actually starts, its sessions count normally.
+    expect(workoutsLeft(S, '2026-10-27')).toEqual({ left: 1, of: 3, done: 3 })
+  })
+  test('a waiting queue repeating the last fixed routine does not reopen a completed week', () => {
+    const queue = { ids: ['A'], since: Date.parse('2026-10-30T18:00:00'), startsOn: '2026-11-02', label: '' }
+    const S = base({ week: { 5: ['A'] }, queue, workouts: [wk('2026-10-30')] })
+    expect(workoutsLeft(S, '2026-10-30')).toEqual({ left: 0, of: 1, done: 1 })
+  })
+  test('a fulfilled future pin stays closed while the coach queue is waiting', () => {
+    const queue = { ids: ['B'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+    const S = base({
+      week: { 1: ['A'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-27', 'B')],
+      dayPlan: { '2026-10-30': 'B' },
+    })
+    const before = JSON.stringify(S)
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 0, of: 1, done: 2 })
+    expect(JSON.stringify(S)).toBe(before)
+    // Removing a fulfilled override exposes the ordinary weekday, not an artificial rest day.
+    expect(workoutsLeft({ ...S, week: { ...S.week, 5: ['C'] } }, TODAY)).toEqual({ left: 1, of: 2, done: 2 })
+    // A pin dated in next week's own calendar week is not fulfilled by this week's early log.
+    const nextWeek = { ...S, queue: { ...queue, startsOn: '2026-11-02' }, dayPlan: { '2026-11-02': 'B' } }
+    expect(workoutsLeft(nextWeek, TODAY)).toEqual({ left: 0, of: 1, done: 2 })
+    expect(workoutsLeft({ ...nextWeek, week: {} }, '2026-11-02')).toEqual({ left: 1, of: 1, done: 1 })
+
+  })
+  test('a combined future pick of fulfilled pins stays closed while waiting', () => {
+    const queue = { ids: ['B', 'C'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+    const S = base({
+      week: { 1: ['A'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-27', 'B'), wk('2026-10-27', 'C')],
+      dayPlan: { '2026-10-30': 'B' }, dayPlanIds: { '2026-10-30': ['B', 'C'] },
+    })
+    const before = JSON.stringify(S)
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 0, of: 1, done: 3 })
+    expect(JSON.stringify(S)).toBe(before)
+    // An outstanding routine in the same combined pick must still count.
+    expect(workoutsLeft({ ...S, workouts: S.workouts.slice(0, 2) }, TODAY)).toEqual({ left: 1, of: 1, done: 2 })
+  })
+  test('a combined pick of a fulfilled pin and an already logged own routine stays closed', () => {
+    const queue = { ids: ['B'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+    const S = base({
+      week: { 1: ['A'] }, queue,
+      workouts: [wk('2026-10-26'), wk('2026-10-27', 'B'), wk(TODAY)],
+      dayPlan: { [TODAY]: 'B' }, dayPlanIds: { [TODAY]: ['B', 'A'] },
+    })
+    expect(workoutsLeft(S, TODAY)).toEqual({ left: 0, of: 1, done: 3 })
+    expect(workoutsLeft({ ...S, workouts: S.workouts.slice(0, 2) }, TODAY)).toEqual({ left: 1, of: 1, done: 2 })
+    // The completed pin can be the second pick too.
+    expect(workoutsLeft({ ...S, dayPlan: { [TODAY]: 'A' }, dayPlanIds: { [TODAY]: ['A', 'B'] } }, TODAY)).toEqual({ left: 0, of: 1, done: 3 })
+  })
+  test('day overrides do not change the recurring weekday plan count', () => {
+    const S = base({ week: { 1: ['A'] }, dayPlan: { '2026-10-28': 'B', '2026-10-30': 'C' } })
+    expect(workoutsLeft(S, '2026-10-26')).toEqual({ left: 1, of: 1, done: 0 })
+    expect(workoutsLeft({ ...S, week: {} }, '2026-10-26')).toBeNull()
+  })
   test('last week does not count', () => {
     const S = base({ week: { 1: ['A'], 3: ['B'] }, workouts: [wk('2026-10-20')] })
     expect(workoutsLeft(S, TODAY).left).toBe(2)

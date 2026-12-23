@@ -38,6 +38,43 @@ describe('workouts left this week on Home (#753)', () => {
     mountWith({ week: { 1: ['A'] }, workouts: [{ id: 'w', d: todayISO(), start: Date.now(), name: 'Push', routineIds: ['A'], entries: [] }] })
     expect(line()).toBe('All done this week. Nice.')
   })
+  it('does not celebrate before upcoming planned days are done (#2205)', () => {
+    vi.setSystemTime(new Date('2026-12-18T12:00:00'))
+    try {
+      const week = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [i, ['A']]))
+      const workouts = ['14', '15', '16', '17', '18', '14', '16'].map((d, i) => ({
+        id: 'w' + i, d: '2026-12-' + d, start: new Date('2026-12-' + d + 'T10:00:00').getTime(),
+        name: 'Push', routineIds: ['A'], entries: [],
+      }))
+      mountWith({ week, workouts })
+      expect(host.querySelectorAll('.week .dot.plan')).toHaveLength(2)
+      expect(line()).toBe('2 of 7 left this week')
+    } finally { vi.useRealTimers() }
+  })
+  it('shows remaining fixed days while the next coach week is waiting', () => {
+    vi.setSystemTime(new Date('2026-10-26T12:00:00'))
+    try {
+      const workouts = [0, 1, 2].map(i => ({
+        id: 'w' + i, d: '2026-10-26', start: new Date('2026-10-26T10:00:00').getTime(),
+        name: 'Push', routineIds: ['A'], entries: [],
+      }))
+      const queue = { ids: ['B'], since: new Date('2026-10-26T18:00:00').getTime(), startsOn: '2026-10-27', label: '' }
+      mountWith({ week: { 1: ['A'], 3: ['B'], 5: ['A'] }, workouts, queue })
+      expect(line()).toBe('2 of 3 left this week')
+    } finally { vi.useRealTimers() }
+  })
+  it('does not reopen a completed week for an early-fulfilled future coach pin', () => {
+    vi.setSystemTime(new Date('2026-10-28T12:00:00'))
+    try {
+      const workouts = [
+        { id: 'w1', d: '2026-10-26', start: Date.parse('2026-10-26T10:00:00'), name: 'Push', routineIds: ['A'], entries: [] },
+        { id: 'w2', d: '2026-10-27', start: Date.parse('2026-10-27T10:00:00'), name: 'Pull', routineIds: ['B'], entries: [] },
+      ]
+      const queue = { ids: ['B'], since: Date.parse('2026-10-27T09:00:00'), startsOn: '2026-10-29', label: '' }
+      mountWith({ week: { 1: ['A'] }, workouts, queue, dayPlan: { '2026-10-30': 'B' } })
+      expect(line()).toBe('All done this week. Nice.')
+    } finally { vi.useRealTimers() }
+  })
   it('says nothing without a plan', () => {
     mountWith({})
     expect(line()).toBeUndefined()
