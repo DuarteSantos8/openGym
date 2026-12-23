@@ -6282,4 +6282,7 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Dữ liệu cân nặng chỉ lấy từ Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Dữ liệu cân nặng chỉ lấy từ Apple Health.",
 };

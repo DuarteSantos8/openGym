@@ -6282,4 +6282,7 @@ export default {
   "Locker number": "Číslo skříňky",
   "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
   "Add to another routine": "Přidat do jiné sestavy",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Vážení přichází jen z Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Vážení přichází jen z Apple Health.",
 }

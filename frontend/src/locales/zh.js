@@ -6316,4 +6316,7 @@ export default {
   "Locker number": "储物柜号码",
   "Stays on this device and clears itself tomorrow.": "只保存在这台设备上，明天自动清除。",
   "Add to another routine": "添加到其他训练日",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "称重记录只来自 Health Connect。",
+  "Weigh-ins come from Apple Health only.": "称重记录只来自 Apple 健康。",
 }

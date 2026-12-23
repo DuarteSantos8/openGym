@@ -4701,6 +4701,9 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "As pesagens vêm apenas do Health Connect.",
+  "Weigh-ins come from Apple Health only.": "As pesagens vêm apenas do Apple Saúde.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

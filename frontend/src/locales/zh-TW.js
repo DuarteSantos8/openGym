@@ -6309,4 +6309,7 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "體重紀錄只來自 Health Connect。",
+  "Weigh-ins come from Apple Health only.": "體重紀錄只來自 Apple 健康。",
 }

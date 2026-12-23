@@ -6312,4 +6312,7 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Svorio matavimai ateina tik iš Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Svorio matavimai ateina tik iš Apple Health.",
 }

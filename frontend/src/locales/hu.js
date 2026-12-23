@@ -6319,4 +6319,7 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "A mérések csak a Health Connectből érkeznek.",
+  "Weigh-ins come from Apple Health only.": "A mérések csak az Apple Egészségből érkeznek.",
 }

@@ -6336,4 +6336,7 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Wiegungen kommen nur aus Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Wiegungen kommen nur aus Apple Health.",
 }

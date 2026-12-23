@@ -6326,4 +6326,7 @@ export default {
   "Locker number": "Numero dell’armadietto",
   "Stays on this device and clears itself tomorrow.": "Resta su questo dispositivo e domani si cancella da solo.",
   "Add to another routine": "Aggiungi a un’altra routine",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Le pesate arrivano solo da Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Le pesate arrivano solo da Apple Salute.",
 }

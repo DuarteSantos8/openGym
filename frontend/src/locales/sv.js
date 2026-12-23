@@ -6363,4 +6363,7 @@ export default {
   "Locker number": "Skåpnummer",
   "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
   "Add to another routine": "Lägg till i en annan rutin",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Vägningar kommer bara från Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Vägningar kommer bara från Apple Hälsa.",
 }

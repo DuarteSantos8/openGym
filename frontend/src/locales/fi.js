@@ -6223,4 +6223,6 @@ export default {
   "Locker number": "Lokeron numero",
   "Stays on this device and clears itself tomorrow.": "Pysyy tällä laitteella ja katoaa huomenna itsestään.",
   "Add to another routine": "Lisää toiseen ohjelmaan",
+  "Weigh-ins come from Health Connect only.": "Punnitukset tulevat vain Health Connectista.",
+  "Weigh-ins come from Apple Health only.": "Punnitukset tulevat vain Apple Terveydestä.",
 }

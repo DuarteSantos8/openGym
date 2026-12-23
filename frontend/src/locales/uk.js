@@ -6313,4 +6313,7 @@ export default {
   "Locker number": "Номер шафки",
   "Stays on this device and clears itself tomorrow.": "Лишається на цьому пристрої й завтра зникне сам.",
   "Add to another routine": "Додати до іншої програми",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Зважування надходять лише з Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Зважування надходять лише з Apple Здоров’я.",
 }

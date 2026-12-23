@@ -6371,4 +6371,7 @@ export default {
   "Locker number": "رقم الخزانة",
   "Stays on this device and clears itself tomorrow.": "يبقى على هذا الجهاز ويُمحى غدًا من تلقاء نفسه.",
   "Add to another routine": "أضف إلى روتين آخر",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "قياسات الوزن تأتي من Health Connect فقط.",
+  "Weigh-ins come from Apple Health only.": "قياسات الوزن تأتي من Apple صحتي فقط.",
 }

@@ -6345,4 +6345,6 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Es queda en aquest dispositiu i demà s'esborra sol.",
   "Add to another routine": "Afegeix a una altra rutina",
+  "Weigh-ins come from Health Connect only.": "Els pesatges només provenen de Health Connect.",
+  "Weigh-ins come from Apple Health only.": "Els pesatges només provenen d'Apple Health.",
 }
