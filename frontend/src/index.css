@@ -1600,6 +1600,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia-x{width:100%;height:320px;display:flex;align-items:center;justify-content:center;color:var(--label-3);font-size:2.125rem}
 .exmedia.compact .exmedia-x{height:120px}
 .exmedia.mini .exmedia-x{height:84px}
+/* In a workout the large picture also follows the screen's height: on a short phone or a phone held
+   sideways 320px was the whole screen, with no name and no set in sight. */
+.exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(320px,34vh)}
 /* a custom exercise's own video (components/CustomMedia.jsx): the same box as a picture, on black
    so a clip that does not fill it is letterboxed like any player */
 .exmedia video{width:100%;height:320px;object-fit:contain;display:block;background:#000}
@@ -3790,6 +3793,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ci-card{
   scroll-snap-align:center;flex:0 0 100%;box-sizing:border-box;
   background:var(--surface);border-radius:var(--r-xl);padding:22px 18px;
+  .exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(380px,50vh)}
   display:flex;flex-direction:column;align-items:center;gap:14px;
   transition:transform var(--fast),box-shadow var(--fast),opacity var(--fast);
 }

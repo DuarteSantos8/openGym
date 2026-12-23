@@ -2526,6 +2526,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const setFailure = v => {
     setFailurePick(v === 'pick')
     setC(x => {
+  const [bigPicture, setBigPicture] = useState(false)
       const { lastToFailure: _last, failureSets: was, ...rest } = x
       if (v === 'last') return { ...rest, lastToFailure: true }
       if (v === 'all') return { ...rest, failureSets: 'all' }
@@ -2767,7 +2768,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
           <FavButton id={ex.id} />
         </div>}
-    <Media ex={ex} notes={c.notes} />
+    {/* Opened for the numbers, so the picture starts small; a tap makes it big. What the exercise is
+        in words stands on its detail sheet. */}
+    <Media ex={ex} notes={c.notes} expand={{ on: bigPicture, toggle: () => setBigPicture(v => !v) }} />
     {/* The same tags the exercise detail sheet shows, secondaries included: choosing what goes
         into a plan is exactly when "what else does this hit" matters, and until now that was
         only visible from the Exercises tab, after the fact. Custom exercises and the newer
@@ -2785,7 +2788,6 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         return <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>
       })}
     </div>
-    {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
     <div style={{ marginBottom: 14 }}>
       <Segmented className="seg-range" value={mode} onChange={setMode}
         options={[...(cardioEx ? [{ value: 'cardio', label: t('Cardio') }] : []), { value: 'reps', label: t('Reps') }, { value: 'time', label: t('Time') }, { value: 'distance', label: t('Distance') }]} />
