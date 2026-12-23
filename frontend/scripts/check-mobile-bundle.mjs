@@ -51,10 +51,17 @@ export function checkMobileMedia(root, exdb) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = resolve(process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '..'))
   const problems = checkMobileBundle(root)
-  if (!problems.length) problems.push(...checkMobileMedia(root, await loadCatalogue()))
+  const html = existsSync(join(root, 'dist/index.html')) ? readFileSync(join(root, 'dist/index.html'), 'utf8') : ''
+  const external = /<meta\s+name="opengym-catalogue"\s+content="external"/.test(html)
+  if (external) {
+    for (const rel of COPIES) {
+      if (existsSync(join(root, rel, 'exercise-media'))) problems.push(rel + ': bundled exercise media in external catalogue build')
+    }
+  } else if (!problems.length) problems.push(...checkMobileMedia(root, await loadCatalogue()))
   if (problems.length) {
     for (const p of problems) console.error('✗ ' + p)
     process.exit(1)
   }
-  console.log('Mobile bundle OK in ' + COPIES.filter(rel => existsSync(join(root, rel))).join(', ') + '.')
+  const copies = COPIES.filter(rel => existsSync(join(root, rel)))
+  console.log('Mobile bundle OK in ' + copies.join(', ') + '.')
 }

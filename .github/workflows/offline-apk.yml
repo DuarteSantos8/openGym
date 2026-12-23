@@ -33,7 +33,7 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci --no-audit --no-fund
-      - name: Build offline webview and bundle 180px exercise media
+      - name: Build offline webview without the catalogue
         working-directory: frontend
         run: npm run build:offline
       - name: Build offline Android debug APK

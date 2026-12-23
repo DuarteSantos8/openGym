@@ -1,7 +1,7 @@
 # openGym — offline Android APK fork
 
-This fork targets **only the standalone offline Android app**, with local exercise catalogue,
-built-in 180px still images and animations, local workout logging, plans and backup files.
+This fork targets **only the standalone offline Android app**, with a locally imported exercise catalogue,
+workout logging, plans and backup files.
 
 **No backend/server deployment and no online Coach.** The offline Android flavor removes
 `android.permission.INTERNET` and `ACCESS_NETWORK_STATE`. It uses
@@ -24,16 +24,30 @@ bash scripts/android/check-offline.sh frontend/android/app/build/outputs/apk/off
 The generated debug APK is under `frontend/android/app/build/outputs/apk/offline/debug/`.
 GitHub Actions (`.github/workflows/offline-apk.yml`) builds and uploads the APK.
 
-### Built-in exercise media — DO NOT REMOVE
+### Importing the catalogue
 
-`catalogue/media/` contains the checked-in 180px stills and MP4 animations, plus a media
-license notice. `scripts/catalogue/stage-media.mjs` copies them to
-`frontend/dist/exercise-media/{still,clip}/` before `cap sync` packages them.
-Do **not** set `APP_MEDIA_DIR` or `VITE_CLIP_EXT=webp` for this repository-only build;
-those values are for private high-resolution release assets.
+The offline APK ships without the exercise catalogue or its media. To create a local
+archive from a checkout containing the catalogue and its licensed media, run
 
-The mobile bundle check verifies that required catalogue exercise files are present.
-The APK check verifies network permissions, ML Kit exclusion, and non-free/network SDK absence.
+```bash
+node scripts/catalogue/export-local.mjs /path/to/openGym-catalogue.zip
+```
+
+Copy the ZIP to the device, open **Exercises**, and select **Import catalogue from file**.
+The app installs the catalogue into its private storage and reloads. Importing another
+archive replaces the installed catalogue after the new one has been written successfully.
+Existing workout history is retained. The archive must be stored without ZIP compression,
+as produced by the export command. Allow space for both the old and new catalogue during an update.
+
+The offline manifest declares Android's all-files access permission. On Android 11 and
+later, the user must enable **All files access** in Android Settings to grant it. The system
+file picker can import a selected ZIP without this permission. Google Play restricts use of
+all-files access. The other build flavors retain their existing bundled catalogue behavior.
+
+The catalogue media is licensed for openGym only. Keep the media notice with the archive
+and use the media according to `catalogue/media/NOTICE.md`.
+
+Run the local catalogue checks with `cd frontend && npm run test:catalogue-local`.
 
 ## Scope
 

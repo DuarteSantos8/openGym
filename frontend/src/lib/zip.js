@@ -60,8 +60,8 @@ function dosTime(d) {
  * bit 11), so a name any archiver shows as written. Refuses more entries or data than readZip
  * accepts, and anything needing ZIP64.
  */
-export async function zipStore(entries, { now = new Date() } = {}) {
-  if (entries.length > MAX_ENTRIES) throw new ZipError('too-many')
+export async function zipStore(entries, { now = new Date(), maxEntries = MAX_ENTRIES } = {}) {
+  if (entries.length > Math.min(maxEntries, 0xfffe)) throw new ZipError('too-many')
   const enc = new TextEncoder()
   const { time, date } = dosTime(now)
   const parts = []
@@ -130,7 +130,7 @@ export async function looksLikeZip(file) {
  * or Blob) — nothing is read beyond the headers. Throws ZipError with code 'not-zip',
  * 'compressed' (repacked by an archiver), 'encrypted', 'too-many', 'bad-name' or 'too-large'.
  */
-export async function readZip(file) {
+export async function readZip(file, { maxEntries = MAX_ENTRIES } = {}) {
   const size = file.size
   const tailStart = Math.max(0, size - EOCD_SEARCH)
   const tail = await readBytes(file, tailStart, size)
@@ -144,7 +144,7 @@ export async function readZip(file) {
   const cdSize = e.getUint32(12, true)
   const cdOffset = e.getUint32(16, true)
   if (count === 0xffff || cdOffset === LIMIT_32) throw new ZipError('too-large')   // ZIP64
-  if (count > MAX_ENTRIES) throw new ZipError('too-many')
+  if (count > maxEntries) throw new ZipError('too-many')
   if (cdOffset + cdSize > size) throw new ZipError('not-zip')
   const cd = await readBytes(file, cdOffset, cdOffset + cdSize)
   const dv = new DataView(cd.buffer, cd.byteOffset, cd.byteLength)
