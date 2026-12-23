@@ -1353,7 +1353,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   getStateRef = () => useStore.getState()
   uiRef = useUI
   // `sentAt`: when the last snapshot went, for the next change to go at once (sendSoon).
-  let lastSent: string | null = null, lastClips: string | null = null, tm: ReturnType<typeof setTimeout> | null = null, sentAt = 0
+  let lastSent: string | null = null, lastClips: string | null = null, clipsEnd = '', tm: ReturnType<typeof setTimeout> | null = null, sentAt = 0
   // The routines file: made once per ready list, sent once per change (lastRoutines).
   // `routinesAt`: when it went; `retriedAt`: the watch's report that last had it sent again.
   let fileOf: WatchReady | null | undefined = null, file: { hash: string; json: string } | null = null, lastRoutines: string | null = null, routinesAt = 0, retriedAt: unknown = null
@@ -1485,8 +1485,13 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       // The workout's animations, once per workout and exercise (the native side remembers).
       // Not with the watch's Animation switch off: nothing on the watch would draw them (Wear OS hides them too).
       const clips = prefs.enabled && withClips && (prefs.show as Record<string, unknown>).clip !== false ? clipsFor(S) : []
-      const key = S.active ? S.active.id + '|' + clips.map(c => c.exId).join(',') : ''
+      // The watch deletes its animations when it finishes. A workout that goes on here (Reopen, or a
+      // Finish not followed) gets them again: the native side has to forget what it sent first.
+      const end = keptEnds(S.active?.id).at(-1) || ''
+      const key = S.active ? S.active.id + '|' + end + '|' + clips.map(c => c.exId).join(',') : ''
       if (clips.length && key !== lastClips) {
+        if (end && end !== clipsEnd) try { await p.WatchBridge.dropClips?.() } catch { /* a build without it */ }
+        clipsEnd = end
         await p.WatchBridge.sendClips({ wid: S.active!.id, clips })
         lastClips = key
       } else if (!S.active && lastClips) {
