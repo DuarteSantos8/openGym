@@ -43,12 +43,14 @@ import kotlin.math.roundToInt
  * The running workout, kept alive with the screen off: heart rate from Health Services (an
  * exercise of the strength-training type, the sensor at workout rate), the rest's buzz on time, and
  * the workout on the watch face as an ongoing activity (a tap opens the app). It runs only while a
- * workout does, and only with the heart-rate permission (a health-type foreground service needs
- * it). Without it the same ongoing notification is shown without the service.
+ * workout does, and only where Android lets a health-type service run (ServicePlan). Without it the
+ * same ongoing notification is shown without the service, and with the screen off Android may freeze
+ * the app: no buzz at the end of a rest then (#2122).
  */
 class WorkoutService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var exerciseOn = false
+    private var hrJob: kotlinx.coroutines.Job? = null
 
     private val hrCallback = object : ExerciseUpdateCallback {
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
@@ -81,6 +83,7 @@ class WorkoutService : Service() {
     override fun onCreate() {
         super.onCreate()
         alive = true
+        running = this
         starting = false
         WearStore.init(this)
         val n = notification(this, WearStore.state.value, WearStore.rest.value)
@@ -94,7 +97,7 @@ class WorkoutService : Service() {
         }
         // Restarted by Android for a workout idle for hours (SensorPlan): no sensor, the plain notification.
         if (WearStore.sensorsResting) { stopSelf(); return }
-        scope.launch { startHeartRate() }
+        measure()
         scope.launch {
             WearStore.state.combine(WearStore.rest) { s, r -> s to r }.collect { (s, r) ->
                 if (s.workout == null) { stopSelf(); return@collect }
@@ -104,6 +107,12 @@ class WorkoutService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
+
+    /** The heart rate, once: at the start, or when its permission comes while the service already runs without. */
+    private fun measure() {
+        if (exerciseOn || measuring || hrJob?.isActive == true) return
+        hrJob = scope.launch { startHeartRate() }
+    }
 
     private suspend fun startHeartRate() {
         if (!hasHrPermission(this)) return
@@ -158,6 +167,7 @@ class WorkoutService : Service() {
 
     override fun onDestroy() {
         alive = false
+        if (running === this) running = null
         if (exerciseOn) {
             val client = HealthServices.getClient(this).exerciseClient
             try { client.endExerciseAsync() } catch (_: Exception) {}
@@ -170,12 +180,12 @@ class WorkoutService : Service() {
         }
         WearStore.clearHeartRate()
         scope.cancel()
-        val running = WearStore.state.value.workout != null
-        if (!running) getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+        val going = WearStore.state.value.workout != null
+        if (!going) getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
         super.onDestroy()
         // Stopped with the workout still on (the sensor resting): the system took the service's
         // notification with it, so the plain one comes back.
-        if (running) post(this)
+        if (going) post(this)
     }
 
     companion object {
@@ -192,6 +202,8 @@ class WorkoutService : Service() {
         )
         private const val CHANNEL = "workout"
         @Volatile private var alive = false
+        /** The service that is up (set and cleared on the main thread, with it). */
+        @SuppressLint("StaticFieldLeak") private var running: WorkoutService? = null
         /** Asked to start, onCreate not run yet: Android kills the app if it is stopped before startForeground. */
         @Volatile private var starting = false
 
@@ -226,14 +238,19 @@ class WorkoutService : Service() {
         fun hrPermission(): String =
             if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE" else Manifest.permission.BODY_SENSORS
 
+        /** Whether the service may run here: Android 14 and later want one of its permissions (ServicePlan). */
+        private fun mayRun(ctx: Context) = ServicePlan.mayRun(Build.VERSION.SDK_INT, hasHrPermission(ctx),
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED)
+
         /**
-         * The service follows the workout: started when one runs (with the permission; not from a
+         * The service follows the workout: started when one runs (where it may run; not from a
          * phone message, which may not start one in the background), stopped when none does.
          * Otherwise the plain ongoing notification, whose tap opens the app, which starts it.
          */
         fun sync(ctx: Context, fromPhone: Boolean = false) {
             val app = ctx.applicationContext
             val active = WearStore.state.value.workout != null
+            WearStore.noteHrAllowed(hasHrPermission(app))
             // No sensor is wanted (no workout, or it rests) but one may run on from a process that died.
             if ((!active || WearStore.sensorsResting) && !strayChecked) { strayChecked = true; endStrayExercise(app) }
             if (!active) {
@@ -249,8 +266,10 @@ class WorkoutService : Service() {
                 post(app)
                 return
             }
-            if (alive || starting) return
-            if (hasHrPermission(app) && !fromPhone) {
+            // Up already: the heart rate joins in if it was allowed just now.
+            if (alive) { if (!fromPhone && hasHrPermission(app)) running?.measure(); return }
+            if (starting) return
+            if (mayRun(app) && !fromPhone) {
                 starting = true
                 try { ContextCompat.startForegroundService(app, Intent(app, WorkoutService::class.java)); return } catch (_: Exception) { starting = false }
             }

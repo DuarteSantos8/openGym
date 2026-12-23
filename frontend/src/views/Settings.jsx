@@ -6,7 +6,7 @@ import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
 import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setSegments, allowBirthDate } from '../lib/health-sync.js'
-import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
+import { capsOf, gatedHealth, vitalsReadable, writesHeartRate, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { speedUnitOf } from '../lib/speed.js'
@@ -489,7 +489,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     recordHints: recordHintsOn(S), effortScale: effortOf(S) !== 'none',
     profiles: (S.equipProfiles || []).length > 0, manyGyms: (S.equipProfiles || []).length > 1, nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
     pushOK: !MOBILE && pushSupported(), reminderOn: !!S.reminder?.on, nudge: !!S.reminder?.nudge,
-    nfc: nfcOK, gymReminder,
+    nfc: nfcOK, gymReminder, play,
     autoBackup: !!S.autoBackup, synced: !!sync, installTip: !MOBILE && !standalone(), androidWeb: IS_ANDROID, desktopWeb: !IS_ANDROID && !APPLE_UA,
     integrations: config?.integrations?.providers || [],
     trainers: !!config?.trainers?.on,
@@ -2415,8 +2415,9 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       {h.on && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron" onClick={turnOn} />}
       {/* Samsung Health takes a workout only without its sets (#1370, lib/health-sync.js setSegments).
-          There while writing is off too, greyed out: the settings search leads to it. */}
-      {!ios && <Row icon="list" iconTint="var(--grey)" title={t('Send sets as segments')}
+          There while writing is off too, greyed out: the settings search leads to it. Not in a build
+          that may not write heart rate (Play): Samsung Health takes nothing from it either way. */}
+      {!ios && (writesHeartRate(st) || h.segments === false) && <Row icon="list" iconTint="var(--grey)" title={t('Send sets as segments')}
         subtitle={t('Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.')}>
         <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy || !h.on} onChange={toggleSegments} />
       </Row>}

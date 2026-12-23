@@ -544,6 +544,13 @@ class TouchLock {
 
 /** When a workout shows: whether to ask for the heart rate and physical activity (calories) now. */
 object PermissionAsk {
+    /**
+     * The lifter tapped "allow" and the heart rate is still not there: whether Android showed no dialog
+     * at all (refused for good), so the app's own page in the watch's settings is the way. `couldBefore`
+     * and `canAfter`: shouldShowRequestPermissionRationale before and after. A "no" just given is a no.
+     */
+    fun openSettings(granted: Boolean, couldBefore: Boolean, canAfter: Boolean): Boolean = !granted && !couldBefore && !canAfter
+
     fun due(hrOk: Boolean, activityOk: Boolean, askedThisLaunch: Boolean, activityAskedBefore: Boolean): Boolean =
         !askedThisLaunch && (!hrOk || (!activityOk && !activityAskedBefore))
 }
@@ -797,6 +804,16 @@ object CheckIn {
         put("id", id); put("type", "watchStatus"); put("version", version); put("platform", "wear"); put("at", at)
         routines?.let { put("routinesHash", it.first); put("routinesCount", it.second) }
     }
+}
+
+/**
+ * Whether the workout's foreground service (type health) may run. Before Android 14 always. From then
+ * on it needs one of its permissions, and physical activity is one as good as the heart rate. Until
+ * 1.4.8 only the heart rate counted: without it there was no service, and with the screen off the
+ * rest ended without a buzz (#2122).
+ */
+object ServicePlan {
+    fun mayRun(sdk: Int, heartRate: Boolean, activity: Boolean): Boolean = sdk < 34 || heartRate || activity
 }
 
 /**

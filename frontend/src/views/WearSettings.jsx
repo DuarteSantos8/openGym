@@ -14,12 +14,13 @@ import { wearView, wearWatchLine, WEAR_DOCS } from '../lib/wear-view.js'
 import WatchPill from '../components/WatchPill.jsx'
 
 // The next step under the pill, on trouble: one short line. (F-Droid builds have no Google Play
-// services, the only way to a Wear OS watch; a watch app pairs only with the phone app from the same place.)
+// services, the only way to a Wear OS watch.)
 const lineOf = key => ({
   build: t('This version can’t reach a watch. Get openGym from Google Play or opengym.ch.'),
   'no-watch': t('Pair your watch in its own app, like Galaxy Wearable.'),
-  'get-app-play': t('On the watch, install openGym from the Play Store.'),
-  'get-app-apk': t('Install the Wear OS APK of this release. The Play Store one won’t pair.'),
+  // A watch the phone has no sign of the app on yet: opened there, it says so itself (WatchNodes.java).
+  'get-app-play': t('On the watch, install openGym from the Play Store.') + ' ' + t('Already there? Open it on the watch once.'),
+  'get-app-apk': t('Install the Wear OS APK of this release on the watch.') + ' ' + t('Already there? Open it on the watch once.'),
   'on-watch-away': t('Open openGym on the watch, or bring it closer.'),
 }[key] || '')
 

@@ -378,12 +378,11 @@ public class HealthConnectPlugin extends Plugin {
                 // Health Connect deletes only then.
                 if (got.contains(WRITE_CALORIES)) delete(ActiveCaloriesBurnedRecord.class, ids(sessions, HealthWrite.KCAL));
                 if (got.contains(WRITE_TOTAL_CALORIES)) delete(TotalCaloriesBurnedRecord.class, ids(sessions, HealthWrite.TOTAL_KCAL));
-                boolean hr = got.contains(WRITE_HEART_RATE);
-                if (hr) delete(HeartRateRecord.class, ids(sessions, HealthWrite.HEART_RATE));
+                if (got.contains(WRITE_HEART_RATE)) delete(HeartRateRecord.class, ids(sessions, HealthWrite.HEART_RATE));
                 delete(WeightRecord.class, ids(weights));
                 // The permission taken back since: said, so it is tried again once it is there.
                 JSObject out = new JSObject();
-                out.put("left", new JSArray(hr ? Collections.emptyList() : ids(withHeartRate)));
+                out.put("left", new JSArray(HealthRead.heartRateLeft(got, declared()) ? ids(withHeartRate) : Collections.emptyList()));
                 call.resolve(out);
             } catch (SecurityException e) {
                 call.reject(e.getMessage(), "permission");

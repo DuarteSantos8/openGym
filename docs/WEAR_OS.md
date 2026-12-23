@@ -118,8 +118,8 @@ adb shell am start -n ch.duartesantos.opengym.test/ch.duartesantos.opengym.wear.
 
 ## Installing
 
-The watch app has to come from where the phone app came from. The Data Layer only links two apps
-with the same package name **and the same signing key**, so:
+The Data Layer only links two apps with the same package name **and the same signing key**. The
+builds on GitHub and on Google Play share theirs, so either watch app fits either phone app:
 
 | Phone app | Watch app |
 | --- | --- |
@@ -127,8 +127,8 @@ with the same package name **and the same signing key**, so:
 | The APK from opengym.ch / GitHub | `openGym-WearOS-watch-only-<version>.apk` of the same release (same key; up to 1.4.5 it was `openGym-Wear-<version>.apk`) |
 | F-Droid, openGym Offline | none: no Google Play services, no Wear OS link |
 
-A watch with the other one looks to the phone exactly like a watch without the app. Settings →
-Wear OS watch on the phone says which of the two you need.
+A build signed with another key (your own, or a debug build) looks to the phone exactly like a watch
+without the app.
 
 Sideloading the APK (Galaxy Watch 4 and newer, Pixel Watch):
 
@@ -142,14 +142,16 @@ Sideloading the APK (Galaxy Watch 4 and newer, Pixel Watch):
 
 If it does not connect:
 
-- "Your watch is here, openGym isn't on it yet" although it is installed: the two apps are from
-  different sources (different keys). Install the matching one.
+- "openGym isn't on it yet" although it is installed: open openGym on the watch once while the phone
+  is near. Some phones never list the watch app (#1870), so from 1.4.8 the phone also asks the watch
+  itself and takes any event from it as the sign. Still nothing: one of the two has another signing key.
 - "Not synced yet" on the watch: open openGym on the phone once. The routines come with the first snapshot.
 - Sets arrive only when the phone app is opened: the phone keeps the app from running in the
   background (Samsung: Settings → Apps → openGym → Battery → Unrestricted, and take it off "Deep
   sleeping apps"). Nothing is lost either way: the sets wait on the watch and in the Data Layer.
-- No heart rate, or no rest buzz with the screen off: allow the sensor permission the watch asks
-  for at the first workout. Without it the workout service may not run in the background.
+- No heart rate ("‒‒" on the Metrics page): tap the row, it leads to the permission.
+- No rest buzz with the screen off: allow the heart rate or physical activity. From Wear OS 5 the
+  workout service may only run with one of the two, and without it Android can freeze the app.
 
 ## How it talks to the phone
 
@@ -162,7 +164,9 @@ path: it only lets Android in as a platform with a watch link.
 | --- | --- | --- | --- |
 | `/opengym/snapshot` | data item | phone → watch | `snapshot` (buildSnapshot's JSON, plus `streak`), `at` |
 | `/opengym/event/<id>` | data item | watch → phone | `event` (one event's JSON), `seq` (order) |
+| `/opengym/routines` | data item | phone → watch | every routine as an asset (`json`), its hash (`h`) |
 | `/opengym/open` | message | phone → watch | a workout started on the phone: show it |
+| `/opengym/ping` | request | phone → watch | is the app there? One byte back |
 
 Events are data items, so the Data Layer keeps them while the phone is asleep or away, the way
 `transferUserInfo` does on the Apple Watch. The phone deleting an item is the watch's sign that it
@@ -172,7 +176,10 @@ the link every 30 s while a workout runs. The watch also checks in (`watchStatus
 hours and after an update), which is what "Last heard" in the status pill of the phone's Settings shows. `WatchListenerService` on the phone writes each to a
 queue file (even with the app closed), then deletes the item; the page drains the queue, applies
 each event once by its id and acknowledges it (`WatchEventQueue.java`). Capabilities:
-`opengym_phone` (phone app) and `opengym_wear` (watch app) let each side find the other.
+`opengym_phone` (phone app) and `opengym_wear` (watch app) let each side find the other. A connected
+watch that is not listed under `opengym_wear` is sent `/opengym/ping` (once a minute at most, while
+something asks for the status); an answer, or any event item from it, counts as "has the app" for a
+day, also while it is out of reach (`WatchNodes.anyInstalled`), and messages go to it too.
 
 Without Google Play services or without the watch app, `status()` says "no watch" and the page
 sends nothing: the phone behaves as before.

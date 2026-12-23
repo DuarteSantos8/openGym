@@ -155,4 +155,11 @@ public class WatchEventQueueTest {
         queued.remove(0).run();
         assertEquals("f", ran.get(ran.size() - 1));
     }
+
+    @Test
+    public void onlyAnEventWithIdAndTypeIsOne() {
+        org.junit.Assert.assertTrue(WatchEventQueue.isEvent("{\"id\":\"a\",\"type\":\"setDone\"}"));
+        for (String bad : new String[] { null, "", "nope", "{}", "{\"id\":\"a\"}", "{\"type\":\"setDone\"}" })
+            org.junit.Assert.assertFalse(String.valueOf(bad), WatchEventQueue.isEvent(bad));
+    }
 }
