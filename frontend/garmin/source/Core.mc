@@ -26,7 +26,8 @@
 //   ra   the newest change of the rest on purpose this watch has followed or made (ms, phone clock:
 //        protocol 2, docs/WATCH_SYNC.md "One rest"); 0 for none in this workout
 //   rh   seconds the rest holds at while it is paused on the phone, or null
-//   ck   the clock samples [[arrival (ms, watch), watch clock - snapshot's now]], newest last
+//   ck   the clock samples [[arrival (ms, watch), watch clock - snapshot's now]], newest last,
+//        with the least it can be as a third when the snapshot named an event from here (noteClock)
 import Toybox.Lang;
 import Toybox.Math;
 import Toybox.System;
@@ -143,25 +144,38 @@ module Core {
 
     /* ---------- the two clocks (protocol 2, docs/WATCH_SYNC.md "Clocks") ---------- */
 
-    //! A snapshot came as a message (a Garmin gets nothing else): how far the watch's clock is
-    //! ahead of the phone's, as seen now. The newest 8 are kept. The watches with 128 KB or less
-    //! ((:small)) leave this out for memory: a Garmin sets its clock from the phone, so the two are
-    //! a second or so apart at most, and their events go on the watch's clock (no `off`).
+    //! A snapshot came as a message (a Garmin gets nothing else): the watch's clock is ahead of the
+    //! phone's by at most what it reads now less the phone's `now`, for the message was on its way for
+    //! a while, seconds on a busy link. And by at least the time of the newest event of ours the
+    //! snapshot names (`acked`) less `now`: the phone had that event when it wrote `now`. (Not a
+    //! "rest": its time can be moved on past the phone's last one, restEvent.) The newest 8 are kept
+    //! (`ck`). The watches with 128 KB or less ((:small)) leave this out for memory: a Garmin has its
+    //! clock from the phone, so the two are hardly apart.
     (:small)
-    function noteClock(s, phoneNow) {
+    function noteClock(s, phoneNow, acked) {
     }
     (:big)
-    function noteClock(s, phoneNow) {
+    function noteClock(s, phoneNow, acked) {
         if (phoneNow == null || phoneNow <= 0) { return; }
         var now = nowMs();
+        var at = null;
+        var ob = s["ob"];
+        for (var i = 0; i < ob.size(); i += 1) {
+            var t = toMs(evField(ob[i], 2));
+            if (t != null && (at == null || t > at) && !same(evField(ob[i], 1), "rest") && inArr(acked, evField(ob[i], 0))) { at = t; }
+        }
         var ck = arrOf(s["ck"]);
-        ck.add([now, now - phoneNow]);
+        ck.add(at == null ? [now, now - phoneNow] : [now, now - phoneNow, at - phoneNow]);
         if (ck.size() > 8) { ck = ck.slice(ck.size() - 8, null); }
         s["ck"] = ck;
     }
 
-    //! The watch's clock minus the phone's (ms): the smallest of the last five minutes' samples
-    //! (the link only ever adds delay), else the newest, else 0.
+    //! The watch's clock minus the phone's (ms), from the samples of the last five minutes (else the
+    //! newest): at most the smallest of them, at least the largest lower bound, and 0 when that is
+    //! between the two, for a Garmin has its clock from the phone. The smallest sample alone made
+    //! the link's delay part of the clock: with messages four seconds on their way, the phone's
+    //! rest ended four seconds late here, and one begun here four seconds early there (#2167).
+    //! With no lower bound yet, up to LATE is taken for delay, more for a clock set by hand.
     (:small)
     function off(s) {
         return 0l;
@@ -169,18 +183,22 @@ module Core {
     (:big)
     function off(s) {
         var ck = arrOf(s["ck"]);
-        if (ck.size() == 0) { return 0l; }
         var now = nowMs();
-        var best = null;
-        for (var i = 0; i < ck.size(); i += 1) {
+        var hi = null;
+        var lo = null;
+        for (var i = ck.size() - 1; i >= 0; i -= 1) {
             var c = ck[i];
+            if (hi != null && now - toMs(c[0]) > 300000l) { break; }
             var d = toMs(c[1]);
-            if (d != null && now - toMs(c[0]) <= 300000l && (best == null || d < best)) { best = d; }
+            var l = c.size() > 2 ? toMs(c[2]) : null;
+            if (d != null && (hi == null || d < hi)) { hi = d; }
+            if (l != null && (lo == null || l > lo)) { lo = l; }
         }
-        if (best != null) { return best; }
-        var last = toMs(ck[ck.size() - 1][1]);
-        return last == null ? 0l : last;
+        if (hi == null) { return 0l; }
+        if (hi <= 0 || (lo == null && hi > LATE)) { return hi; }
+        return (lo == null || lo <= 0) ? 0l : (lo < hi ? lo : hi);
     }
+    const LATE = 15000;
 
     function entries(s) {
         var w = dictOf(s["w"]);
@@ -403,9 +421,10 @@ module Core {
     function applySnapshot(s, snap) {
         rx = false;
         ptick = null;
+        noteClock(s, toMs(snap["now"]), arrOf(snap["acked"]));
         ackOutbox(s, arrOf(snap["acked"]));
-        noteClock(s, toMs(snap["now"]));
         s["rd"] = dictOf(snap["ready"]);
+        tidy(s["rd"] == null ? null : dictOf(s["rd"]["today"]));
         trimToday(s["rd"]);
         s["sy"] = true;
         if (snap["unit"] instanceof Lang.String) { s["u"] = snap["unit"]; }
@@ -422,6 +441,9 @@ module Core {
         var unconfirmed = wid != null && same(wid, s["sh"]);
         var nx = dictOf(snap["active"]);
         var nid = nx == null ? null : nx["id"];
+        // Something where the workout should be that is none: no word about the workout.
+        if (snap["active"] != null && !(nid instanceof Lang.String)) { return null; }
+        tidy(nx);
 
         if (nx == null || (nid != null && inArr(s["fh"], nid))) {
             // No workout on the phone, or one the watch has finished already.
@@ -521,30 +543,51 @@ module Core {
         // the phone is (its window starts with the exercise up now). The phone moved to another
         // exercise (its Next, or the last set of one ticked there) with every set from here in:
         // the watch goes along, as the other watches do (#1066). A page picked on the wrist stays
-        // while the phone stays put.
+        // while the phone stays put. The exercise on screen gone from the workout (swapped or
+        // removed on the phone): where the phone is, too (#2167).
         if (!sameOne) { s["mv"] = null; }
         var pos = 0;
         var curIdx = toI(nx["cur"], 0);
         var moved = sameOne && !held && followsCur(cur, curIdx, s, onId);
         var at2 = null;
-        if (!sameOne || moved) {
-            for (var k2 = 0; k2 < es.size(); k2 += 1) {
-                var e2 = dictOf(es[k2]);
-                if (e2 != null && toI(e2["i"], k2) == curIdx) { at2 = k2; break; }
-            }
+        for (var k2 = 0; k2 < es.size(); k2 += 1) {
+            if (toI(es[k2]["i"], k2) == curIdx) { at2 = k2; break; }
         }
-        if (at2 != null) {
+        var k3 = (sameOne && onId != null) ? posIn(es, onId) : null;
+        if (at2 != null && (!sameOne || moved)) {
             pos = at2;
         } else if (sameOne && atEnd && es.size() > 0 && !hasMore(s)) {
             pos = es.size();
-        } else if (sameOne && onId != null) {
-            var k3 = posIn(es, onId);
-            if (k3 != null) { pos = k3; }
+        } else if (k3 != null) {
+            pos = k3;
+        } else if (at2 != null && setIndex(s, at2) != null) {
+            pos = at2;
         }
         s["pos"] = pos;
 
         followRest(s, nx);
         return null;
+    }
+
+    //! A workout (or today's routine) as it came, made safe to read: `entries` a list of exercises
+    //! with an id, each with a list of rows. What is none goes; a row that is none stays in its place
+    //! as a done one, so the sets after it keep their numbers. The phone sends no such thing, but
+    //! an error in Monkey C cannot be caught: one null in the wrong place would end the app.
+    function tidy(w) {
+        if (w == null) { return; }
+        var es = arrOf(w["entries"]);
+        var ok = [];
+        for (var i = 0; i < es.size(); i += 1) {
+            var e = dictOf(es[i]);
+            if (e == null || !(e["id"] instanceof Lang.String)) { continue; }
+            var rows = arrOf(e["sets"]);
+            for (var j = 0; j < rows.size(); j += 1) {
+                if (dictOf(rows[j]) == null) { rows[j] = { "done" => true }; }
+            }
+            e["sets"] = rows;
+            ok.add(e);
+        }
+        w["entries"] = ok;
     }
 
     //! The rest, as the snapshot says. Protocol 2 (the snapshot has `restAt`): one rest for the
@@ -586,12 +629,12 @@ module Core {
     }
 
     //! Whether the phone moved to another exercise with every set from here in (the watch goes
-    //! along, #1066). Not on the watches with 128 KB or less ((:small)): they stay where they are.
-    //! A move that came while sets from here were still on their way is made up for once they are
-    //! through (`mv`: the exercise shown then), unless another one was opened here meanwhile.
+    //! along, #1066). A move that came while sets from here were still on their way is made up for
+    //! once they are through (`mv`: the exercise shown then), unless another one was opened here
+    //! meanwhile; not on the watches with 128 KB or less ((:small)).
     (:small)
     function followsCur(cur, curIdx, s, onId) {
-        return false;
+        return toI(cur["cur"], curIdx) != curIdx && waiting(s) == 0;
     }
     (:big)
     function followsCur(cur, curIdx, s, onId) {
@@ -670,6 +713,14 @@ module Core {
     function restMinus(end, now, by) {
         var to = end - by;
         return to - now >= 1000 ? to : null;
+    }
+
+    //! The rest after set `si` in seconds: its own when the phone gave it one (a warm-up's, a
+    //! pyramid step's, one set in its menu: `rest`), else the exercise's; null for neither.
+    function restFor(e, si) {
+        var row = dictOf(arrOf(e["sets"])[si]);
+        var own = row == null ? null : toF(row["rest"]);
+        return own != null ? own : toF(e["restSec"]);
     }
 
     //! The rest a set done here starts, `sec` seconds from the tick (0 or null: none). The tick

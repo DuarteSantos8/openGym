@@ -43,6 +43,13 @@ on some, MIP and black-and-white screens, and as little as 92 KB for the whole a
 | Still training? | after 20 minutes without a set ("No set for 23 min. Still at it?"), or at once when the phone left the gym during the workout (`active.leftGymAt`, forgotten workouts): "Looks like you left the gym" | START or BACK: keep going (the phone hears it, a `stillHere` event, and stops asking too), DOWN: Finish (the Overview, with its Finish) | Keep going / Finish |
 | Summary | "Workout saved" (or "Ended on your phone"), the name, the time big, sets, volume, average and max heart rate, "Waiting to sync 3" / "All synced" | any button (not in its first second) | a tap |
 
+- **Which button does it** (`Ui.keys`): a watch without touch, or with touch switched off in its
+  settings, has a mark at the screen's edge beside START in the colour of the button it presses
+  (the Instinct: in its small round window), "+" beside UP and "−" beside DOWN while they change a
+  number or the rest, and a mark beside DOWN for a second button ("Still training?"). Without them
+  Done and Skip looked like buttons to tap on a Forerunner 255 or a fēnix 6.
+- A set rests as long as its own `rest` says (a warm-up's, one set in its menu), else its exercise's
+  `restSec`, else the workout's, else the phone's default (`Core.restFor`, `Actions.tick`); 0 is no rest.
 - A buzz ten seconds before the rest ends and a clear double buzz at the end (the phone's
   "rest haptics" setting turns them off), a tick for each number of a 3-2-1 and each of a hold's
   last three seconds. **One rest** for the phone and the watch (protocol 2, `docs/WATCH_SYNC.md`
@@ -141,7 +148,7 @@ fēnix 5S (the first 218 px round one), the D2 Charlie and the Approach S62 (tou
 None has met a real watch. Before 3.2 the
 sport constants were `ActivityRecording`'s, not `Activity`'s (`App.begin` picks by `has`; the
 missing symbol crashed the start). The 128 KB ones (fēnix 5 / 5S / Chronos, Forerunner 645 and
-935) are (:small) like the fēnix 6, in `monkey.jungle` and `sim/monkey.jungle` both: peak 102.3 of
+935) are (:small) like the fēnix 6, in `monkey.jungle` and `sim/monkey.jungle` both: peak 104.7 (1.4.8) of
 123.8 KB, as the Forerunner 245. A new API in the watch app needs a `has` check from now on.
 Left out: the vívoactive 3 family (one button and no BACK, a kind of watch nobody tried here) and
 everything below Connect IQ 3.0.
@@ -221,8 +228,12 @@ since 1970 as `Long`.
 **Protocol 2** (`docs/WATCH_SYNC.md`): every row of the snapshot has its id (`sid`) and the watch
 names the set by it (pending ticks are kept as `s:<sid>`, else `e<entryIdx>:<exId>#<set>`, so one
 exercise twice is two exercises). The snapshot carries the phone's clock (`now`); the watch keeps
-the gap to its own clock for the last 8 snapshots and sends the smallest of the last five minutes
-as `off` with every event (`Core.noteClock`, `Core.off`). Both bridges stamp `now` as the snapshot
+the gap to its own clock for the last 8 snapshots, with the least it can be when the snapshot named
+an event of the watch's (its time less `now`), and sends what lies between the two over the last
+five minutes as `off` with every event (`Core.noteClock`, `Core.off`): 0 whenever that fits, for a
+Garmin has its clock from the phone. The smallest gap alone, as before 1.4.8, took the link's delay
+for a clock that is off: with messages four to eight seconds on their way the two rests ended that
+far apart (#2167). Both bridges stamp `now` as the snapshot
 leaves (`GarminMessages.stamped`, `GarminLink.stamped`), because they send the kept one again at a
 hello or a reconnect, maybe minutes later. A set ticked here keeps its time on the phone's clock
 (`at − off`), as the phone will. The watch's own clock has milliseconds (`Core.nowMs`: Time.now()'s
@@ -231,10 +242,30 @@ seconds refined by `System.getTimer()`), so two presses within a second are two 
 **Memory, the watches with 128 KB or less** ((:small) in `monkey.jungle`): protocol 2 costs about
 4 KB of code. To keep a long workout with the phone away within their memory they leave out the
 clock offset (a Garmin sets its clock from the phone; their events carry no `off`), following a set
-ticked on the phone or the phone's next exercise, the hold counted in after a rest, and the outbox's
+ticked on the phone, the hold counted in after a rest, and the outbox's
 pairs packing; and once less than 30 KB is free a new set past 6 waiting is held back as a pending
 tick and goes out when there is room (`Core.full` / `refill`, the Instinct 2 family's rule since
 1.4.5, now on all of them; such a set goes without its heart rate).
+
+**How big a snapshot may be** (`garminSnapshot`): 3 KB of JSON, and at most 24 sets
+(`GARMIN_ROWS_MAX`; the superset up now goes whole), because on the watch every set is a dictionary,
+held twice while a message comes in. Looking ahead from one long superset at another used to send up
+to 40, and in the simulator a Forerunner 245 ran out of memory on such a workout (`sim/run.sh soak`
+with `SIM_BIG=1`). The watch app in the store gets the same snapshots, so it gains too.
+
+**The Instinct 2 family (92 KB)** has the least to spare: the builds are optimised for code space
+(`project.optimization = 2z` in both jungles, 1.7 KB less), and it leaves out the lines around a
+superset on the Overview (`Ui.rule`). A 40-set workout with the phone away peaks at 84.6 of 91.8 KB
+(1.4.6: 83.0). Check it with `sim/run.sh long instinct2 40` before adding code to (:small).
+
+**Storing the state** (`G.save`, `G.flush`): what changed is written once at the next second, not at
+every change (a Done with the phone's answers to it wrote everything four or five times over), and
+at once when the app closes. An event is stored the moment it is made (`G.saveOb`), so a set done is
+safe either way.
+
+**Messages that make no sense** (`Core.tidy`): an error in Monkey C cannot be caught and ends the app,
+so a snapshot's exercises and rows are made safe to read before anything touches them, and an
+`active` without an id says nothing about the workout.
 
 While the lifter stands at "Next exercise is on its way from your phone" (or a workout started by
 name waits for its exercises, `Core.needsPhone`), all of that runs on 10 s instead of a minute,
@@ -325,9 +356,14 @@ Android: the link only starts once that page was opened).
    (`GarminUse`, with JVM tests). `onApplicationNotInstalled` only counts from a connected watch,
    the watches that have the app are remembered (`has` in the `opengym-garmin` prefs) so the page
    makes the Garmin snapshot from its first send, and a snapshot lost in transfer goes once more.
+   One snapshot is on its way to a watch at a time and only the newest waits behind it
+   (`GarminUse.Lane`, `GarminLink.Lane` in Swift): each is the whole state, and sent one after the
+   other they queued up on a slow link and the watch showed the phone's last change when it had
+   played through them all (#2167). A send never answered is given up on after 20 s, and the page's
+   copy of what a hello was just answered with is left out.
    Garmin Connect says "not installed" about some watches that have openGym (a fenix 9, #2144), so
    that answer blocks nothing for good, on the iPhone either (`GarminUse.sendsTo`, `GarminLink.sendsTo`):
-   such a watch gets one snapshot per workout, and every later one once a message got through; the page
+   such a watch gets one snapshot per workout and one without a workout, and every later one once a message got through; the page
    makes them because the bridge's status says `garminTry`. A watch whose app has talked to the phone
    since openGym started is never taken for one without it. "Look again" (iPhone: picking the watches
    again) forgets what was learned. Settings → Garmin still shows what Garmin Connect says until then.
@@ -462,6 +498,7 @@ You need the Connect IQ SDK and the device files:
    sim/run.sh key fr55 enter        # by hand: enter | up | down | esc | menu (UP held) | hold-enter
    sim/run.sh tap venusq2 160 300   # a tap, in screen pixels
    sim/run.sh shot fr55 /tmp/a.png  # the screen only (round ones masked)
+   sim/run.sh soak fr245 60         # a 60-set workout by itself with the phone's snapshots coming all the while: the memory peak or the error
    sim/run.sh stop                  # stops what start started, nothing else
    ```
 

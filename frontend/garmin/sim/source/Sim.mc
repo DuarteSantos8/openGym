@@ -24,7 +24,7 @@ module Sim {
         SimPhone.begin();
         G.save();
         timer = new Timer.Timer();
-        timer.start(new Lang.Method(Sim, :mem), 2000, true);
+        timer.start(new Lang.Method(Sim, :mem), SimData.every(), true);
     }
 
     function mem() as Void {

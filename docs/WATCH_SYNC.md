@@ -280,7 +280,9 @@ order, before the ticks, until acked). #1162's four cases, settled:
   message** (never the application context, which can wait for minutes), `its clock on arrival −
   snapshot.now`; its offset `off` is the smallest of those of the last five minutes (at most 8),
   the newest alone when none is that recent (the transport only ever adds delay, and a clock set
-  meanwhile is followed within five minutes). It sends `off` with every event and adds it to the
+  meanwhile is followed within five minutes). A Garmin also uses the lower bound an acknowledged
+  event gives and takes 0 when it fits (docs/GARMIN.md): its messages can be seconds on their way
+  every time, and the smallest sample then has that delay in it. It sends `off` with every event and adds it to the
   phone's times it shows (`rest.endsAt + off`; a set's `at + off` against its own pending ticks).
   The phone moves the event's times onto its own clock (`phoneClock`), so the rest agrees to the
   second and "later wins" goes by real time across a watch some seconds or minutes off. An offset
