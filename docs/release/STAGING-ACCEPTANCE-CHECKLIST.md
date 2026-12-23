@@ -2,6 +2,8 @@
 
 Use this with [hosted release operations](../next/HOSTED-RELEASE-OPERATIONS.md) after the owner approves an isolated staging run. It defines evidence and stop conditions, not deployment authority. Record `PASS`, `FAIL`, `BLOCKED`, or `NOT RUN` per row. A public health response, a historical local drill, and an emulated device are different evidence.
 
+The short version, with the owner's setup steps and the phone steps, is [RELEASE-CHECKS.md](RELEASE-CHECKS.md). `scripts/acceptance/staging-check.mjs` runs the parts of sections 2 and 3 marked with it below. Settings are in [STAGING-VARIABLES.md](STAGING-VARIABLES.md).
+
 ## 1. Pin the candidate and prove isolation before writing
 
 - Record UTC, reviewer, authorized full Git SHA and tree, CI and check-attempt URLs, API/MCP deployment IDs and their source SHAs, Worker version and traffic split, and its artifact digest and served full `APP_BUILD`. The staging branch tip and a matching short build label are not deployment receipts. Recheck all identities after a redeploy or a candidate change.
@@ -9,6 +11,8 @@ Use this with [hosted release operations](../next/HOSTED-RELEASE-OPERATIONS.md) 
 - After separate staging approval, follow the existing order: API at the pinned SHA, MCP at the same SHA, then Cloudflare `--env preview` only. Verify the dry-run target and bindings and record the previously active Worker version and both previous deployment IDs for rollback. Do not use a bare Worker deploy, a production environment or a production backup in this checklist.
 
 ## 2. Public smoke and privacy
+
+`node scripts/acceptance/staging-check.mjs public --commit <full SHA>` checks the JSON values, the sign-in destination, signed-out refusals, headers, the build's commit, every listed script, an offline reopen and requests to other hosts. The quick manual version follows.
 
 Run only against the verified staging public origin. The following uses no sessions or keys, requires HTTP 200 on all four paths, and refuses redirects. `STAGING_ORIGIN` is the exact approved HTTPS origin with no trailing slash.
 
@@ -29,6 +33,8 @@ done
 ## 3. Synthetic hosted journey and isolation
 
 Only after §1. Use three fresh fixture profiles, A (source), B (isolated control) and C (empty import target), and separate fresh browser profiles. Record fixture labels, expected set values and revisions, not credentials or personal identities.
+
+`node scripts/acceptance/staging-check.mjs accounts --commit <full SHA>` covers the first two rows with A and B, except activity files and scoped tokens. The other rows are done by hand.
 
 | Step | Expected evidence / stop condition |
 |---|---|
@@ -66,7 +72,7 @@ The repo's `scripts/acceptance/two-account-isolation.mjs --spawn api` is **loopb
    ```
 
    Require `dbReadable:true`, the independently expected counts for the seeded fixtures, matching digest on the encrypted round trip and authenticated extraction, and compare exit 0 with `equal:true` both times. Compare exit 1 means differing bytes/paths; exit 2 means no trustworthy comparison. Matching hashes can describe equally unreadable data; they are not evidence of a usable restore.
-3. Boot the pinned API on an isolated listener over the disposable copy, prove writable health, login and both exact fixture records/revisions. Record the separate Supabase restore receipt if that store is in scope: API `/data` and client workout export cannot recover the auth database. Stop if a disposable restore is unavailable on the plan, a provider target differs, the key cannot be recovered, manifest/behavior differs, or a rollback target is missing. Preserve the active copy.
+3. Boot the pinned API on an isolated listener over the disposable copy, with outgoing connections blocked: a copy still holds push subscriptions and due reminders, and the server would send them again. Then prove writable health, login and both exact fixture records/revisions. Record the separate Supabase restore receipt if that store is in scope: API `/data` and client workout export cannot recover the auth database. Stop if a disposable restore is unavailable on the plan, a provider target differs, the key cannot be recovered, manifest/behavior differs, or a rollback target is missing. Preserve the active copy.
 4. For an authorized **code-only** rollback rehearsal, select the recorded known-good Worker version at 100%; switch API/MCP only if needed, using their recorded deployment IDs and the same verified volume. Check compatibility first (no opaque rollback across a schema change). Re-read active IDs, the served entry/build, both health routes, OAuth and the existing synthetic workout/MCP read. Failure or ambiguity means isolate the target and escalate to the owner, not restore over the active volume or touch production. Record the return to the candidate separately and re-read revisions and health.
 
 ## 5. Final acceptance, not inferred from CI

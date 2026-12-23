@@ -24,6 +24,7 @@ want. Run them from the repository root with Node 22 unless noted.
 | `build-hevy-id-map.mjs` | Regenerates `frontend/src/lib/hevy-id-map.js` after Hevy adds templates (needs a Hevy API key) |
 | `store/feature-graphic.mjs` | Renders the Google Play feature graphic (`fastlane/.../featureGraphic.png`) from `store/feature-graphic.html` and a Home screenshot of the plain build (headless Chrome, Roboto) |
 | `de-name-rules.mjs` | The German exercise-name rules. `frontend/src/lib/exercise-names.test.js` holds every German name to them |
+| `acceptance/staging-check.mjs` | After a staging deploy: checks the public pages, and with two test users the sign-in, sync, offline and two-account steps ([RELEASE-CHECKS.md](../docs/release/RELEASE-CHECKS.md)). Talks to staging only |
 | `catalogue/migration-check.mjs` | Before a catalogue change ships: compares old and new catalogue on copies of real profiles |
 
 Frontend-only helpers (locale checks, bundle size, the service worker stamp) live in
