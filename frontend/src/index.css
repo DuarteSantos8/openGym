@@ -2893,6 +2893,8 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sharew-els .chip.on,.folder-chips .chip.on{background:var(--surface-3);background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc-ink);font-weight:500}
 @media (prefers-reduced-motion:reduce){.sharew-thumb,.sharew-add{transition:none}}
 /* The finish summary's way out and its Share, side by side right under the numbers. */
+.fin-first{margin:0 0 14px;color:var(--label-2);font-size:var(--fs-subhead);text-wrap:balance}
+.fin-next{margin:0 0 14px;color:var(--label-2);text-align:center;text-wrap:balance}
 .fin-actions{display:flex;gap:10px}
 .fin-actions .btn{width:auto;flex:none}
 .fin-actions .btn:first-child{flex:1 1 auto;min-width:0}
@@ -3252,6 +3254,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .center .tiles.fin{grid-template-columns:repeat(6,1fr)}
 .tiles.fin .tile{grid-column:span 3;min-width:0}
 .tiles.fin .tile.wide{grid-column:span 4}
+.tiles.fin .tile.wide.all{grid-column:1/-1}
 .tiles.fin .tile.narrow{grid-column:span 2}
 
 /* Stats → exercise progress, one row per workout: the date on one line in its own column, the sets

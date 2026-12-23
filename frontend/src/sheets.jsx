@@ -122,6 +122,7 @@ import { useAutoMore } from './lib/use-auto-more.js'
 import { isFav, toggleFav, sortFavouritesFirst, sortForBrowsing, sortYoursFirst } from './lib/favourites.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, startsFromLast } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
+import { nextUpAfter } from './lib/next-up.ts'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
 import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
@@ -2021,7 +2022,8 @@ export function swapActiveWorkoutExercise(index, { askCoach } = {}) {
 
 /**
  * One tap from the exercise's ⋯ menu (#649): a planned backup takes the slot with the slot's own
- * plan, and the exercise it replaces becomes its first backup (backupSlotConfig).
+ * plan, and the exercise it replaces becomes its first backup (backupSlotConfig). The card's Swap
+ * chip runs the same. `onUndo` runs right before an Undo puts the exercise back.
  */
 export function swapActiveWorkoutToBackup(index, backupId) {
   const st = S()
@@ -4984,7 +4986,14 @@ function UpdateRoutine({ offers }) {
   </div>
 }
 
-function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], close }) {
+// "Next up: Full Body C on Friday" (lib/next-up.ts): the plan's next session, for a workout of today.
+function NextUp({ st, w }) {
+  const n = w.d === todayISO() ? nextUpAfter(st, w.d) : null
+  if (!n) return null
+  return <p className="fin-next small">{n.today ? t('Next: {0}, today', n.name) : n.weekday == null ? t('Next: {0}', n.name) : t('Next up: {0} on {1}', n.name, weekdayInText(n.weekday))}</p>
+}
+
+function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], first = false, close }) {
   const st = useStore(s => s.S)
   const trained = loadOfWorkouts([w])
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
@@ -4992,18 +5001,21 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], close 
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
     <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)', position: 'relative' }}><Icon name="trophy" /><SeasonDeco spot="finish" workout /></div>
     <h3 style={{ margin: '8px 0' }}>{t('Workout complete!')}</h3>
+    {/* The very first workout beats nothing: every weight in it would read as a record. */}
+    {first && <p className="fin-first">{t('First one done. These are your starting numbers.')}</p>}
     <AutoEndedNote w={w} />
     <div className="tiles fin" style={{ textAlign: 'start' }}>
       <div className="tile"><div className="l">{t('Duration')}</div><div className="v v-sm">{fmtDur(w.end - w.start)}</div></div>
       <div className="tile"><div className="l">{t('Volume')}</div><div className="v v-sm">{fmtVol(sessionVolume(w, st), st.unit)}</div></div>
-      <div className="tile wide"><div className="l">{t('Sets')}</div><div className="v v-sm">{setsWorkCount(setsDone(w), workSetsDone(w))}</div></div>
-      <div className="tile narrow"><div className="l">{t('PRs')}</div><div className="v v-sm">{prs.length || '–'}</div></div>
+      <div className={'tile wide' + (first ? ' all' : '')}><div className="l">{t('Sets')}</div><div className="v v-sm">{setsWorkCount(setsDone(w), workSetsDone(w))}</div></div>
+      {!first && <div className="tile narrow"><div className="l">{t('PRs')}</div><div className="v v-sm">{prs.length || '–'}</div></div>}
     </div>
-    {(prs.length > 0 || e1prs.length > 0) && <div style={{ textAlign: 'start', marginBottom: 12 }}>
+    {!first && (prs.length > 0 || e1prs.length > 0) && <div style={{ textAlign: 'start', marginBottom: 12 }}>
       {prs.map(id => <div key={id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="trophy" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('New PR:')} <span className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</span></span></div>)}
       {e1prs.map(p => <div key={p.id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('Best estimated 1RM:')} <span className={exerciseNameClass(EXIDX[p.id])}>{EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id}</span> · {fmtNum(p.est)} {st.unit}</span></div>)}
     </div>}
     <CircuitResults w={w} />
+    <NextUp st={st} w={w} />
     {/* Done is one tap away right under the numbers: the body map, what's next and the photo
         corner sit below it for whoever wants them, nobody has to scroll to leave (Discord). */}
     <div className="fin-actions">
@@ -5141,7 +5153,9 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // workout" leaves that routine out.
   const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), restSec: st.restSec, addedSlot: slotFromEntry, dayEdit: rid => dayEditOf(st, A.d, rid) }).filter(offersMoreThanAdditions)
   const kept = additions.filter(a => !offers.some(o => o.routineId === a.routineId))
-  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} close={close} />, { kind: 'center', locked: true, wide: true })
+  // Read once here: another device's workouts may sync in while the summary is open.
+  const first = S().workouts.length === 1
+  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} first={first} close={close} />, { kind: 'center', locked: true, wide: true })
 }
 
 /**

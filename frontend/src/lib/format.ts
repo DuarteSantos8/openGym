@@ -151,8 +151,9 @@ export const exCount = (n: number): string => tn('{0} exercise', '{0} exercises'
 export const setCount = (n: number, shown: unknown = fmtNum(n)): string => tnf('{0} set', '{0} sets', n, shown)
 export const routineCount = (n: number): string => tn('{0} routine', '{0} routines', n)
 export const changeCount = (n: number): string => tn('{0} change', '{0} changes', n)
-// The Sets tile of the finish summary: all the sets logged, then how many of them were work sets.
-export const setsWorkCount = (n: number, work: number): string => tn('{0} set · {1} work', '{0} sets · {1} work', n, work)
+// The Sets tile of the finish summary: all the sets logged, then how many of them were work sets,
+// said only when some were not: "9 sets", "12 sets · 9 work".
+export const setsWorkCount = (n: number, work: number): string => n === work ? setCount(n) : tn('{0} set · {1} work', '{0} sets · {1} work', n, work)
 
 // "5 minutes ago", "yesterday", "now" — in the UI language, from the platform's own rules
 // (Intl.RelativeTimeFormat), so no pack has to carry a word for every unit and plural. Used for
