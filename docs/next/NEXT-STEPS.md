@@ -36,8 +36,9 @@ say they live in the United States, and Settings no longer asks for donations to
 ### 2026-12-22 · Cloudflare deploys through GitHub Actions
 
 [CLOUDFLARE-RELEASES.md](../deployment/CLOUDFLARE-RELEASES.md) has the setup, the rollback and the
-checks after a deploy. The token stays in GitHub. The owner still has to create the two GitHub
-environments, their secrets and the variables. No production deploy has been made with it.
+checks after a deploy. The token stays in GitHub. The two environments (`cloudflare-staging`,
+`cloudflare-production`), their Cloudflare secrets and the variables were created on 2026-12-23 and
+read back the same day, names only, no values. No production deploy has been made with it.
 
 ### 2026-12-22 · Release checks
 
