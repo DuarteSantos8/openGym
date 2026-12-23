@@ -58,6 +58,7 @@ import { persistStorage } from './lib/backup-nudge.js'
 import FirstRep from './first-rep/FirstRep.jsx'
 import PanelWait from './first-rep/PanelWait.jsx'
 import { EntranceContext } from './first-rep/entrance.js'
+import MissedMove from './components/MissedMove.jsx'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
@@ -647,5 +648,6 @@ export default function App({ skipBoot = false }) {
   }, [])
   // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.js)
   useEffect(() => installEdgeSwipeBack(), [])
-  return <HashRouter><Shell /></HashRouter>
+  const [seen] = useState(() => window.location.hash)
+  return <HashRouter><Shell /><MissedMove seen={seen} /></HashRouter>
 }
