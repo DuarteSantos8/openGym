@@ -91,10 +91,11 @@ module Actions {
             // (between the two sides of a timed set: the pause to switch)
             var turn = Core.turnAfter(s, pos, si);
             rs = turn != null ? turn : restSec;
-            if (rs == null || rs <= 0) {
+            // (0 is said: no rest after this one, as on the phone; only nothing said asks further)
+            if (rs == null) {
                 rs = wk == null ? null : Core.toF(wk["restSec"]);
             }
-            if (rs == null || rs <= 0) {
+            if (rs == null) {
                 rs = Core.toF(s["rs"]);
             }
         }
@@ -304,7 +305,7 @@ module Actions {
         var e = Core.entryAt(s, pos);
         var row = Core.dictOf(Core.arrOf(e["sets"])[si]);
         var w = Core.toF(row["w"]);
-        tick(pos, si, at[2], w != null && w > 0 ? w : null, null, sec.toFloat(), Core.toF(e["restSec"]));
+        tick(pos, si, at[2], w != null && w > 0 ? w : null, null, sec.toFloat(), Core.restFor(e, si));
     }
 
     //! Where the set a hold is logged on is, as [pos, si, side], or null.

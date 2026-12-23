@@ -637,7 +637,13 @@ module Ui {
 
     //! A title (an exercise's or a routine's name) set as big as it fits: whole on one line at the
     //! biggest of fonts that takes it, else on two (up to maxLines), else the smallest font, cut
-    //! with "..." at the end. Returns [font, lines]: kept for the next draw, so not to be changed.
+    //! with "..." at the end. Returns [font, lines]: kept for the next draw, so not to be changed
+    //! (not on the watches with 128 KB or less: ten of them are kilobytes those need for a message).
+    (:small)
+    function title(dc, s, fonts, y, maxLines) {
+        return setTitle(dc, s, fonts, y, maxLines);
+    }
+    (:big)
     function title(dc, s, fonts, y, maxLines) {
         var key = y.toString() + "/" + inset + "/" + maxLines;
         for (var i = 0; i < fonts.size(); i += 1) {
@@ -655,6 +661,7 @@ module Ui {
         }
         return kept;
     }
+    (:big)
     var titles = {};
 
     function setTitle(dc, s, fonts, y, maxLines) {
@@ -722,6 +729,48 @@ module Ui {
         }
         dc.drawText(cx, cy, font, fit(dc, label, font, w - 12), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         return [x, y, w, h];
+    }
+
+    //! The buttons that do it, on a watch without touch: a mark at the edge beside START in the
+    //! colour of the button on screen (without it that button looked like one to tap: a Forerunner
+    //! 255's owner wrote that it "can not be pressed"). what: 0 START alone, 1 also "+" beside UP
+    //! and "-" beside DOWN, 2 also a mark beside DOWN (the second button on screen). On every watch
+    //! here START sits at 30 degrees, UP at 180, DOWN at 210; the Instinct's START is beside its window.
+    function keys(dc, col, what) {
+        if (isTouch()) {
+            return;
+        }
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        var round = isRound();
+        var r = w / 2 - 4;
+        var sb = subscreen();
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(6);
+        if (sb != null) {
+            dc.drawArc(sb[0] + sb[2] / 2, sb[1] + sb[3] / 2, sb[2] / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 335, 25);
+        } else if (round) {
+            dc.drawArc(w / 2, h / 2, r, Graphics.ARC_COUNTER_CLOCKWISE, 22, 38);
+        } else {
+            dc.drawLine(w - 4, h * 0.25, w - 4, h * 0.37);
+        }
+        var y = (h * 0.75).toNumber();
+        var x = (round ? w / 2 - (w / 2 - inset) * 0.866 : 0).toNumber() + 6;
+        if (what == 2) {
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            if (round) {
+                dc.drawArc(w / 2, h / 2, r, Graphics.ARC_COUNTER_CLOCKWISE, 202, 218);
+            } else {
+                dc.drawLine(4, y - h * 0.06, 4, y + h * 0.06);
+            }
+        }
+        dc.setPenWidth(1);
+        if (what == 1) {
+            dc.setColor(quiet(), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x - 3, y - 1, 7, 2);
+            dc.fillRectangle(inset + 2, h / 2 - 1, 7, 2);
+            dc.fillRectangle(inset + 4, h / 2 - 4, 2, 7);
+        }
     }
 
     function pillH(dc) {

@@ -26,6 +26,7 @@ export const QUIET_MAX = 4            // the waits double up to 60 s << 4
 export const NEED_MS = 10000          // Link.NEED: the waits while the lifter waits for the phone (#1295)
 export const CLOCK_SAMPLES = 8        // Core.noteClock
 export const CLOCK_WINDOW_MS = 300000 // Core.off: the last five minutes' samples
+export const CLOCK_LATE_MS = 15000    // Core.LATE: a gap up to this is the link's delay while nothing says more
 export const REST_SLACK_MS = 250      // Core.followRest: a phone end this close is the watch's own
 
 const isNum = v => typeof v === 'number' && Number.isFinite(v)
@@ -240,17 +241,22 @@ export class GarminWatch {
   }
 
   /* ---------- Core: the clocks ---------- */
-  noteClock (phoneNow) {
+  noteClock (phoneNow, acked) {
     if (!isNum(phoneNow) || phoneNow <= 0) return
     const now = this.nowMs()
-    this.s.ck = [...arrOf(this.s.ck), [now, now - phoneNow]].slice(-CLOCK_SAMPLES)
+    // the newest event from here the phone had when it wrote `now`: the least the offset can be
+    const ats = this.s.ob.filter(e => !same(evField(e, 1), 'rest') && acked.includes(evField(e, 0))).map(e => evField(e, 2))
+    this.s.ck = [...arrOf(this.s.ck), ats.length ? [now, now - phoneNow, Math.max(...ats) - phoneNow] : [now, now - phoneNow]].slice(-CLOCK_SAMPLES)
   }
   off () {
     const ck = arrOf(this.s.ck)
     if (!ck.length) return 0
     const now = this.nowMs()
-    const recent = ck.filter(c => now - c[0] <= CLOCK_WINDOW_MS).map(c => c[1])
-    return recent.length ? Math.min(...recent) : ck[ck.length - 1][1]
+    const recent = ck.filter((c, i) => i === ck.length - 1 || now - c[0] <= CLOCK_WINDOW_MS)
+    const hi = Math.min(...recent.map(c => c[1]))
+    const los = recent.filter(c => c.length > 2).map(c => c[2])
+    if (hi <= 0 || (!los.length && hi > CLOCK_LATE_MS)) return hi
+    return los.length ? Math.min(hi, Math.max(0, ...los)) : 0
   }
 
   doneKeys () {
@@ -267,8 +273,8 @@ export class GarminWatch {
     const s = this.s
     this.rx = false
     this.ptick = null
+    this.noteClock(snap.now, arrOf(snap.acked))
     this.ackOutbox(arrOf(snap.acked))
-    this.noteClock(snap.now)
     s.rd = dictOf(snap.ready)
     s.sy = true
     if (typeof snap.unit === 'string') s.u = snap.unit
@@ -347,14 +353,13 @@ export class GarminWatch {
       moved = behind && this.waiting() === 0
       s.mv = behind && !moved ? onId : null
     }
-    let at2 = null
-    if (!sameOne || moved) {
-      const k2 = es.findIndex((e, k) => dictOf(e) && toI(e.i, k) === curIdx)
-      if (k2 >= 0) at2 = k2
-    }
-    if (at2 != null) pos = at2
+    const at2 = es.findIndex((e, k) => dictOf(e) && toI(e.i, k) === curIdx)
+    const k3 = sameOne && onId != null ? posIn(es, onId) : null
+    if (at2 >= 0 && (!sameOne || moved)) pos = at2
     else if (sameOne && atEnd && es.length > 0 && !this.hasMore()) pos = es.length
-    else if (sameOne && onId != null) { const k3 = posIn(es, onId); if (k3 != null) pos = k3 }
+    else if (k3 != null) pos = k3
+    // the exercise on screen is gone (swapped or removed on the phone): where the phone is
+    else if (at2 >= 0 && this.setIndex(at2) != null) pos = at2
     s.pos = pos
     this.followRest(nx)
     return null

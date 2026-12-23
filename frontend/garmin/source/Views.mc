@@ -15,6 +15,9 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
+// A watch without touch (or with it switched off) shows which button does it at the screen's edge
+// (Ui.keys): a mark beside START, "+" and "-" beside UP and DOWN.
+
 //! The numbers on the set page (or on a set being fixed) until Done or Save: UP / DOWN move the
 //! outlined one, BACK picks the other.
 module Ed {
@@ -163,7 +166,7 @@ module Ed {
             Actions.holdCount();
             return;
         }
-        Actions.tick(c[0], c[1], c[4], w, r, null, Core.toF(e["restSec"]));
+        Actions.tick(c[0], c[1], c[4], w, r, null, Core.restFor(e, c[1]));
     }
 }
 
@@ -251,6 +254,7 @@ class IdleView extends WatchUi.View {
             }
             y2 += gap * 2;
             startBox = Ui.pill(dc, y2 + ph / 2, Ui.t(today != null ? Rez.Strings.start_workout : Rez.Strings.quick_start), true);
+            Ui.keys(dc, Ui.accent(), 0);
         }
         Ui.syncLine(dc, bottom + xh / 2, false);
     }
@@ -482,6 +486,10 @@ class SessionView extends WatchUi.View {
             doneBox = Ui.pill(dc, h * 0.76, Ui.t(Rez.Strings.next_exercise), false);
         } else {
             set(dc, Ed.cur());
+        }
+        // which buttons do it: the filled button on screen is the accent's, an outlined one white
+        if (m != :wait && m != :hcd && m != :met && m != :rest) {
+            Ui.keys(dc, m == :hold || m == :card ? Graphics.COLOR_WHITE : Ui.accent(), m == :set || m == :fix ? 1 : (m == :ask ? 2 : 0));
         }
     }
 
@@ -784,6 +792,7 @@ class SessionView extends WatchUi.View {
         } else {
             doneBox = Ui.pill(dc, y + ph / 2, Ui.t(Rez.Strings.skip), false);
         }
+        Ui.keys(dc, Graphics.COLOR_WHITE, 1);
         Ui.inset = 0;
     }
 
