@@ -147,6 +147,19 @@ it('keeps the exercise that expanded its animation in place through the global s
   expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1400 + 590, left: 0, behavior: 'instant' })
 })
 
+it('brings a half-scrolled exercise out from under the pinned header when its animation expands', async () => {
+  scrollY = 1450
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1500, 900]], 2400, 'mini')
+  const btn = document.createElement('button')
+  btn.className = 'wthumb'
+  container.querySelector('[data-unit-key="2"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  expect(tileTop('2')).toBe(50)
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
+  expect(tileTop('2')).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1450 + 560, left: 0, behavior: 'instant' })
+})
+
 it('keeps the exercise in place when Minimize shrinks every animation too', async () => {
   scrollY = 1400
   await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')

@@ -25,12 +25,14 @@ export default class WorkoutScrollAnchor extends Component {
     if (mediaChanged && !collapsedChanged) {
       const pressed = this.mediaUnit?.isConnected ? this.mediaUnit : null
       this.mediaUnit = null
-      if (pressed) return { anchor: pressed, top: pressed.getBoundingClientRect().top }
-      const visible = [...root.querySelectorAll('.wl-unit')].filter(el => {
+      const anchor = pressed || [...root.querySelectorAll('.wl-unit')].find(el => {
         const rect = el.getBoundingClientRect()
         return rect.bottom > top && rect.top < window.innerHeight
       })
-      return visible.length ? { anchor: visible[0], top: visible[0].getBoundingClientRect().top } : null
+      if (!anchor) return null
+      // A card already half-scrolled under the pinned header comes back out under it, so the
+      // expanded animation is not born behind the header.
+      return { anchor, top: Math.max(top, anchor.getBoundingClientRect().top) }
     }
     const collapsing = new Set(this.props.collapsed.split(',').filter(k => !prev.collapsed.split(',').includes(k)))
     const visible = [...root.querySelectorAll('.wl-unit')].filter(el => {
