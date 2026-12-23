@@ -22,6 +22,14 @@ beforeEach(() => {
   inTap = false
   calls = []
   refuse = true
+  // happy-dom's IntersectionObserver is a stub that never reports; a clip now waits for its
+  // first answer before starting, so report the video on screen the way a browser would.
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(cb) { this.cb = cb }
+    observe(el) { setTimeout(() => this.cb([{ target: el, isIntersecting: true }]), 0) }
+    unobserve() {}
+    disconnect() {}
+  })
   // Like WebKit: a refused play() leaves the clip paused, one that went through is playing.
   HTMLMediaElement.prototype.play = vi.fn(function () {
     calls.push(inTap)
@@ -35,7 +43,7 @@ beforeEach(() => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks() })
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 const hint = () => host.querySelector('.gifhint').textContent
 const tap = () => act(() => { inTap = true; host.querySelector('.exmedia').click(); inTap = false })
 
@@ -63,5 +71,20 @@ describe('a built-in clip', () => {
     expect(calls.length).toBe(before)
     expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled()
     expect(hint()).toContain('tap to play')
+  })
+
+  it('keeps a clip the user just tapped playing through a scroll hold, and has no native autoplay', async () => {
+    act(() => root.render(<Media ex={EX} />))
+    await settle()
+    expect(hint()).toContain('tap to play')
+    const video = host.querySelector('video')
+    expect(video.hasAttribute('autoplay')).toBe(false)
+    window.dispatchEvent(new Event('scroll'))
+    tap()
+    await settle()
+    expect(calls).toContain(true)
+    await act(async () => { await new Promise(r => setTimeout(r, 150)) })
+    expect(hint()).toContain('tap to pause')
+    expect(video.paused).toBe(false)
   })
 })
