@@ -121,6 +121,17 @@ describe('the copy "Keep profile as is" set aside', () => {
     expect(server.state.gymCards.map(c => c.id)).toEqual(['c1'])
   })
 
+  it('its plan days are added too, and the account keeps the days it planned itself', async () => {
+    const edit = id => ({ r1: { ex: [{ id }] } })
+    const k = await answered({ week: { 1: ['r1'], 2: ['r1'] }, dayPlan: { '2026-12-30': 'r1' }, dayEdits: { '2026-12-30': edit('bench') } },
+      { workouts: [w('s1', '2026-11-20')], week: { 2: ['r2'] } })
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(server.state.week).toMatchObject({ 1: ['r1'], 2: ['r2'] })
+    expect(server.state.dayPlan).toEqual({ '2026-12-30': 'r1' })
+    expect(server.state.dayEdits).toEqual({ '2026-12-30': edit('bench') })
+    expect(await useStore.getState().keptChanges()).toEqual([])
+  })
+
   it('another account’s kept changes cannot be added to this one', async () => {
     olgasCopy()
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })

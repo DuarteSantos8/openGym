@@ -1417,6 +1417,29 @@ export const useStore = create((set, get) => {
   }
   const keepDeviceCopy = () => keepAside(get().S, t('This device, before signing in'), undefined, true)
 
+  // The plan days of a device's copy `S`, into `merged` (that copy joined to its account with
+  // `prefer: 'a'`, which leaves them out): when it is added at the sign-in, or later (addKept).
+  const joinPlan = (merged, S) => {
+    // The account's plan wins; a day it has nothing planned for takes the device's.
+    // A date's combined list (dayPlanIds) goes with its dayPlan entry: the device's only for a
+    // date the account has no pick for.
+    const planned = new Set(Object.keys(merged.dayPlan || {}))
+    for (const f of ['week', 'dayPlan']) {
+      const mine = S[f] && typeof S[f] === 'object' ? S[f] : {}
+      merged[f] = { ...mine, ...(merged[f] || {}) }
+    }
+    const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
+    if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
+    // A day edited only on this device (lib/day-edit.ts) comes along, the account's own dates first.
+    // In the account's unit, as its routines were merged; a date both edited holds both routines.
+    const myEdits = Object.entries(inUnitOf(S, merged).dayEdits || {})
+    if (myEdits.length) {
+      const days = { ...(merged.dayEdits || {}) }
+      for (const [iso, day] of myEdits) days[iso] = { ...day, ...(days[iso] || {}) }
+      merged.dayEdits = days
+    }
+  }
+
   // adoptProfile's work (see there). Every way out answers the question — releaseAdopt — before
   // the decision is written and pushed; only a server that could not be reached leaves it owed.
   // An adoption another sign-in (or a sign-out, a new pairing) overtook: it answers nothing and
@@ -1519,24 +1542,7 @@ export const useStore = create((set, get) => {
       const S = get().S
       const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
       merged.active = carryActive(S, merged)
-      // The account's plan wins; a day it has nothing planned for takes the device's.
-      // A date's combined list (dayPlanIds) goes with its dayPlan entry: the device's only for a
-      // date the account has no pick for.
-      const planned = new Set(Object.keys(merged.dayPlan || {}))
-      for (const f of ['week', 'dayPlan']) {
-        const mine = S[f] && typeof S[f] === 'object' ? S[f] : {}
-        merged[f] = { ...mine, ...(merged[f] || {}) }
-      }
-      const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
-      if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
-      // A day edited only on this device (lib/day-edit.ts) comes along, the account's own dates first.
-      // In the account's unit, as its routines were merged; a date both edited holds both routines.
-      const myEdits = Object.entries(inUnitOf(S, merged).dayEdits || {})
-      if (myEdits.length) {
-        const days = { ...(merged.dayEdits || {}) }
-        for (const [iso, day] of myEdits) days[iso] = { ...day, ...(days[iso] || {}) }
-        merged.dayEdits = days
-      }
+      joinPlan(merged, S)
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
@@ -2132,6 +2138,7 @@ export const useStore = create((set, get) => {
       const { resetAt: _r, resetIds: _i, deleted: _d, edited: _e, undone: _u, ...own } = kept
       const S = get().S
       const merged = Object.assign(clone(DEF), mergeStates(S, own, { prefer: 'a' }))
+      joinPlan(merged, own)
       merged.active = S.active || carryActive(kept, merged)
       persist(merged, false)
       markOwed(true)
