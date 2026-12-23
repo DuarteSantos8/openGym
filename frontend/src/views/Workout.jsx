@@ -1612,8 +1612,10 @@ function ActiveWorkout() {
   const listRef = useRef(null)
   const hdrRef = useRef(null)
   const [visibleExercise, setVisibleExercise] = useState(cur)
+  const chipJump = useRef(null)
   useEffect(() => { setVisibleExercise(cur) }, [cur, listMode, A.id])
   useEffect(() => {
+    chipJump.current = null
     if (!listMode) return
     let frame
     const measure = () => {
@@ -1622,18 +1624,35 @@ function ActiveWorkout() {
       const rows = [...(listRef.current?.querySelectorAll('.wl-unit') || [])]
         .map(el => ({ index: Number(el.dataset.exidx), rect: el.getBoundingClientRect() }))
         .filter(({ rect }) => rect.height > 0 && rect.bottom > line && rect.top < window.innerHeight)
-      if (rows.length) setVisibleExercise(rows[0].index)
+      if (!rows.length) return
+      const at = rows[0].index
+      // A chip tap glides to its exercise: keep its chip lit and let the intermediate exercises
+      // pass underneath instead of lighting each one on the way.
+      if (chipJump.current != null) {
+        if (at === chipJump.current) chipJump.current = null
+        return
+      }
+      setVisibleExercise(at)
     }
     const onScroll = event => {
       // Revealing a chip scrolls the header horizontally, not the exercise list.
       if (event.target instanceof Node && hdrRef.current?.contains(event.target)) return
       if (frame === undefined) frame = window.requestAnimationFrame(measure)
     }
+    const cancelJump = () => { chipJump.current = null }
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     window.addEventListener('resize', onScroll)
+    window.addEventListener('pointerdown', cancelJump, true)
+    window.addEventListener('wheel', cancelJump, { passive: true, capture: true })
+    window.addEventListener('touchmove', cancelJump, { passive: true, capture: true })
+    window.addEventListener('keydown', cancelJump, true)
     return () => {
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onScroll)
+      window.removeEventListener('pointerdown', cancelJump, true)
+      window.removeEventListener('wheel', cancelJump, true)
+      window.removeEventListener('touchmove', cancelJump, true)
+      window.removeEventListener('keydown', cancelJump, true)
       if (frame !== undefined) window.cancelAnimationFrame(frame)
     }
   }, [listMode, A.id])
@@ -2755,7 +2774,9 @@ function ActiveWorkout() {
   // the same as scrolling there by hand; the frame wait is the one opening the list uses (above).
   const pickChip = chip => {
     if (listMode) {
-      setVisibleExercise(chip.unit[0])
+      const target = chip.unit[0]
+      setVisibleExercise(target)
+      if (visibleExercise !== target) chipJump.current = target
       // A folded unit opens as you jump to it: you tapped it to see it.
       if (collapsed.has(chip.key)) setUnitOpen(chip.key, true)
       const go = () => scrollToUnit(listRef.current?.querySelector(`.wl-unit[data-unit-key="${chip.key}"]`), true)

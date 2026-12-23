@@ -136,6 +136,30 @@ describe('workout keys (issue #133)', () => {
     expect(container.querySelector('.wchip[aria-current]').dataset.unitKey).toBe('0')
   })
 
+  it('keeps the tapped chip lit while the list glides to it, then follows manual scroll again', () => {
+    renderWorkout([entry('1001', [false]), entry('1002', [false]), entry('1003', [false])], 0, { workoutView: 'list' })
+    const rows = [...container.querySelectorAll('.wl-unit')]
+    const rect = (top, bottom) => ({ top, bottom, height: bottom - top })
+    container.querySelector('.whdr').getBoundingClientRect = () => rect(0, 100)
+    let tops = [110, 450, 790]
+    rows.forEach((row, i) => { row.getBoundingClientRect = () => rect(tops[i], tops[i] + 300) })
+    const chips = () => [...container.querySelectorAll('.wchip')]
+    act(() => chips()[2].click())
+    expect(chips()[2].getAttribute('aria-current')).toBe('step')
+    // Passing exercise 2 on the way does not light it up.
+    tops = [-300, 110, 450]
+    act(() => { window.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(50) })
+    expect(chips()[2].getAttribute('aria-current')).toBe('step')
+    expect(chips()[1].hasAttribute('aria-current')).toBe(false)
+    // The jump lands on exercise 3, and manual scrolling takes over after that.
+    tops = [-500, -200, 110]
+    act(() => { window.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(50) })
+    expect(chips()[2].getAttribute('aria-current')).toBe('step')
+    tops = [110, 450, 790]
+    act(() => { window.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(50) })
+    expect(chips()[0].getAttribute('aria-current')).toBe('step')
+  })
+
   it('in the list, an arrow that moves the current exercise brings it into view', () => {
     const scrolled = []
     const original = Element.prototype.scrollIntoView
