@@ -631,7 +631,7 @@ export default {
   "Pick at least one day.": "Wähl mindestens einen Tag.",
   "No day left for {0}. Start it whenever you like.": "Kein Tag mehr frei für {0}. Starte es, wann du willst.",
   "Use this plan": "Diesen Plan nehmen",
-  "Just start, pick as you go": "Einfach starten, unterwegs wählen",
+  "Just start, pick as you go": "Loslegen, unterwegs wählen",
   "No plan yet": "Noch kein Plan",
   "No plan yet. Pick one, or just start.": "Noch kein Plan. Such dir einen aus oder leg einfach los.",
   "Undone, but {0} stays: you’re already using it.": "Rückgängig gemacht, aber {0} bleibt: Das nutzt du schon.",
