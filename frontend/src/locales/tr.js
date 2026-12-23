@@ -6277,4 +6277,9 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
+  "Workouts to link to their routine: {0}": "Rutinine bağlanacak antrenmanlar: {0}",
+  "Workouts linked to their routine: {0}": "Rutinine bağlanan antrenmanlar: {0}",
+  "Import body measurements": "Vücut ölçülerini içe aktar",
+  "Body measurements imported: {0}": "İçe aktarılan vücut ölçüleri: {0}",
+  "Your Hevy account shows weights in {0}, this app in {1}: they come in as {1}.": "Hevy hesabın ağırlıkları {0} olarak gösteriyor, bu uygulama {1} olarak: {1} olarak gelecekler.",
 }

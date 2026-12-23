@@ -6270,4 +6270,9 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  "Workouts to link to their routine: {0}": "將連結到對應訓練課表的訓練：{0}",
+  "Workouts linked to their routine: {0}": "已連結到對應訓練課表的訓練：{0}",
+  "Import body measurements": "匯入身體測量",
+  "Body measurements imported: {0}": "已匯入身體測量：{0}",
+  "Your Hevy account shows weights in {0}, this app in {1}: they come in as {1}.": "你的 Hevy 帳號以 {0} 顯示重量，本 App 以 {1} 顯示：匯入後為 {1}。",
 }

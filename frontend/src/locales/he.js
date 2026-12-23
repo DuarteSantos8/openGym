@@ -6184,4 +6184,9 @@ export default {
   "Locker number": "מספר לוקר",
   "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
   "Add to another routine": "הוספה לשגרה אחרת",
+  "Workouts to link to their routine: {0}": "אימונים שיקושרו לשגרה שלהם: {0}",
+  "Workouts linked to their routine: {0}": "אימונים שקושרו לשגרה שלהם: {0}",
+  "Import body measurements": "ייבוא מדידות גוף",
+  "Body measurements imported: {0}": "מדידות גוף שיובאו: {0}",
+  "Your Hevy account shows weights in {0}, this app in {1}: they come in as {1}.": "חשבון Hevy שלך מציג משקלים ב-{0}, והאפליקציה הזו ב-{1}: הם ייובאו ב-{1}.",
 }

@@ -6243,4 +6243,9 @@ export default {
   "Locker number": "شماره کمد",
   "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
   "Add to another routine": "افزودن به روتین دیگر",
+  "Workouts to link to their routine: {0}": "تمرین‌هایی که به روتین خود پیوند می‌خورند: {0}",
+  "Workouts linked to their routine: {0}": "تمرین‌هایی که به روتین خود پیوند خوردند: {0}",
+  "Import body measurements": "وارد کردن اندازه‌گیری‌های بدن",
+  "Body measurements imported: {0}": "اندازه‌گیری‌های بدن واردشده: {0}",
+  "Your Hevy account shows weights in {0}, this app in {1}: they come in as {1}.": "حساب Hevy شما وزن‌ها را بر حسب {0} نشان می‌دهد و این برنامه بر حسب {1}: بر حسب {1} وارد می‌شوند.",
 }

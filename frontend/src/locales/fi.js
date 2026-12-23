@@ -6184,4 +6184,9 @@ export default {
   "Locker number": "Lokeron numero",
   "Stays on this device and clears itself tomorrow.": "Pysyy tällä laitteella ja katoaa huomenna itsestään.",
   "Add to another routine": "Lisää toiseen ohjelmaan",
+  "Workouts to link to their routine: {0}": "Ohjelmaansa liitettäviä treenejä: {0}",
+  "Workouts linked to their routine: {0}": "Ohjelmaansa liitettyjä treenejä: {0}",
+  "Import body measurements": "Tuo kehon mitat",
+  "Body measurements imported: {0}": "Tuotuja kehon mittoja: {0}",
+  "Your Hevy account shows weights in {0}, this app in {1}: they come in as {1}.": "Hevy-tilisi näyttää painot yksikössä {0}, tämä sovellus yksikössä {1}: ne tuodaan yksikössä {1}.",
 }
