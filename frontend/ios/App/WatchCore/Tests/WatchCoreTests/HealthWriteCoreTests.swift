@@ -63,6 +63,19 @@ final class HealthWriteCoreTests: XCTestCase {
         XCTAssertEqual(verdict(now, now - 1), .skip("end not after start"))
     }
 
+    /// #2109: the resting calories beside the active ones, measured where a watch was worn throughout.
+    func testBasal() {
+        XCTAssertEqual(HealthWriteCore.basal(estimate: 80, measured: nil)?.kcal, 80)
+        XCTAssertEqual(HealthWriteCore.basal(estimate: 80, measured: nil)?.measured, false)
+        XCTAssertEqual(HealthWriteCore.basal(estimate: 80, measured: 74)?.kcal, 74)
+        XCTAssertEqual(HealthWriteCore.basal(estimate: 80, measured: 74)?.measured, true)
+        XCTAssertEqual(HealthWriteCore.basal(estimate: 80, measured: 12)?.kcal, 80, "worn for the last ten minutes only")
+        XCTAssertEqual(HealthWriteCore.basal(estimate: 80, measured: .nan)?.kcal, 80)
+        for none: Double? in [nil, 0, -5, .nan, .infinity, 30_000] {
+            XCTAssertNil(HealthWriteCore.basal(estimate: none, measured: 74)?.kcal)
+        }
+    }
+
     func testCalories() {
         XCTAssertEqual(HealthWriteCore.kcal(350), 350)
         XCTAssertEqual(HealthWriteCore.kcal(20_000), 20_000)

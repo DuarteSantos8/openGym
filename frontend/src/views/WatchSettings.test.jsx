@@ -45,6 +45,15 @@ describe('Settings → Apple Watch', () => {
     expect(where.state).toEqual({ find: 'Write to Apple Health' })
   })
 
+  it('lets the crown wait for a tap, off until you say so (#1557)', async () => {
+    const el = await mount()
+    const sw = () => row(el, 'Tap a number before the crown turns it').querySelector('[role="switch"]')
+    expect(sw().getAttribute('aria-checked')).toBe('false')
+    await act(async () => { sw().click() })
+    expect(sw().getAttribute('aria-checked')).toBe('true')
+    expect(readWatchPrefs().crownTap).toBe(true)
+  })
+
   // CodeRabbit on #1109: with the Health module off, Apple Health's page is not there (Settings sends
   // the tap back to its first screen), so the row leads to the module's switch instead.
   it('with the Health module off, leads to the Health module in Modules', async () => {

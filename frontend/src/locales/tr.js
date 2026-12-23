@@ -2785,6 +2785,8 @@ export default {
   'Not allowed': 'İzin yok',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Apple Sağlık’ı aç, saat her sette nabzını ölçsün.',
   'Tap the wrist when a rest is over': 'Dinlenme bitince bileğe dokun',
+  'Tap a number before the crown turns it': 'Kurma kolu değiştirmeden önce sayıya dokun',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'Kurma kolu, sen birine dokunana kadar sayılarını rahat bırakır. Kol ağızları ve bükülen bilekler tekrar saymaz.',
   'No Apple Watch paired with this iPhone': 'Bu iPhone ile eşlenmiş Apple Watch yok',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'openGym henüz Apple Watch’unda değil. Watch uygulamasından yükle.',
   'openGym is on your Apple Watch': 'openGym Apple Watch’unda',

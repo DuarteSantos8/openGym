@@ -2789,6 +2789,8 @@ export default {
   'Not allowed': 'Không được phép',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Bật Apple Health và đồng hồ sẽ đo nhịp tim cho từng hiệp.',
   'Tap the wrist when a rest is over': 'Rung cổ tay khi hết giờ nghỉ',
+  'Tap a number before the crown turns it': 'Chạm vào số trước khi núm xoay đổi nó',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'Núm xoay để yên các con số cho đến khi bạn chạm vào một số. Tay áo và cổ tay gập không đếm lần lặp nào.',
   'No Apple Watch paired with this iPhone': 'Chưa có Apple Watch nào ghép nối với iPhone này',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'openGym chưa có trên Apple Watch của bạn. Hãy cài trong ứng dụng Watch.',
   'openGym is on your Apple Watch': 'openGym đã có trên Apple Watch của bạn',

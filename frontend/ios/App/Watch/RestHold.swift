@@ -32,90 +32,16 @@ struct RestView: View {
             // Paused on the phone: only Skip (it ends the phone's rest too); −15 and +15 stand greyed out
             // until the phone's Resume brings the rest back.
             let paused = store.restPausedAt != nil
-            VStack(spacing: 3) {
-                // Level with the system clock (the page has no title to push it down): the ‹ glass circle,
-                // and the heart rate just left of the clock. The row is always there, so the first reading moves nothing.
-                HStack(spacing: 4) {
-                    if store.lastLogged != nil {
-                        Button { store.fixLast() } label: {
-                            // The glass inside the button: the whole circle takes the tap and shows the press.
-                            Image(systemName: "chevron.left").font(.system(size: 14, weight: .bold)).frame(width: 34, height: 34)
-                                .glass(Circle(), fill: Theme.surface, dimmed: false)
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(PressStyle())
-                        .opacity(dimmed ? 0 : 1)
-                        .accessibilityLabel(Text("Back"))
-                        // In from the rounded corner: the row ignores the top safe area, and at the
-                        // leading edge an Ultra's corner cut the circle (#1414).
-                        .padding(.leading, roomy ? 12 : 8)
-                    }
-                    Spacer(minLength: 0)
-                    RestHeart(health: store.health)
-                    Color.clear.frame(width: 72, height: 1) // the clock's corner: its time and the workout glyph the system puts before it (65 pt on a 42 mm)
-                }
-                .offset(y: roomy ? 9 : 4) // the clock sits lower the bigger the case
-                .frame(height: 36)
-                // The time left fills what the rest leaves: digits are 0.72 of the font size, so the slot is 0.78.
-                GeometryReader { t in
-                    // The ±15 circle sits right of the digits, which step left for it: same size, nothing overlaps.
-                    HStack(spacing: 5) {
-                        countdown
-                            .font(.system(size: min(76, max(28, t.size.height / 0.78)), weight: .semibold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
-                            .lineLimit(1)
-                            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 0.85)
-                        if let label = RestMath.shift(store.restShift) {
-                            RestShiftCircle(label: label, added: store.restShift > 0)
-                        }
-                    }
-                    .frame(width: t.size.width, height: t.size.height)
-                    .animation(dimmed ? nil : .easeOut(duration: reduceMotion ? 0.15 : 0.25), value: store.restShift)
-                }
-                if store.show.restRing && store.restPausedAt == nil {
-                    TimeBar(start: store.restStartedAt ?? end.addingTimeInterval(-90), end: end, color: accent)
-                        .frame(height: 4)
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 2)
-                        .opacity(dimmed ? 0.75 : 1)
-                }
-                HStack(spacing: 6) {
-                    Button { store.minusRest() } label: {
-                        Text(verbatim: "−15").font(.system(.body, design: .rounded).weight(.bold)).frame(width: 40)
-                    }
-                    .buttonStyle(OutlineCapsule(height: buttonHeight))
-                    .accessibilityLabel(Text(verbatim: "−15 s"))
-                    .disabled(paused).opacity(paused ? 0.35 : 1)
-                    Button { store.skipRestAndGo() } label: {
-                        // The word when it fits whole, else the symbol: "Überspringen" and "Пропустить" were
-                        // cut to "Überspring…" between ±15 on a 40 mm.
-                        ViewThatFits(in: .horizontal) {
-                            Text("Skip").font(.system(.callout, design: .rounded).weight(.semibold)).lineLimit(1).fixedSize()
-                            Text("Skip").font(.system(.footnote, design: .rounded).weight(.semibold)).lineLimit(1).fixedSize()
-                            Image(systemName: "forward.end.fill").font(.system(.callout, design: .rounded).weight(.semibold))
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(OutlineCapsule(height: buttonHeight))
-                    .accessibilityLabel(Text("Skip"))
-                    Button { store.addRest(15) } label: {
-                        Text(verbatim: "+15").font(.system(.body, design: .rounded).weight(.bold)).frame(width: 40)
-                    }
-                    .buttonStyle(OutlineCapsule(height: buttonHeight))
-                    .accessibilityLabel(Text(verbatim: "+15 s"))
-                    .disabled(paused).opacity(paused ? 0.35 : 1)
-                }
-                // In from the edges: with Up next off the row sits low, where the screen's corners round off.
-                .padding(.horizontal, 4)
-                .opacity(dimmed ? 0 : 1)
-                // Always On hides the chips but keeps their place, so the screen is the same one
-                if store.canRateLast {
-                    EffortChips(label: roomy, tall: roomy).opacity(dimmed ? 0 : 1).allowsHitTesting(!dimmed)
-                        // In from the edges like the ±15 row: on a 42 mm Series 12 the first and last chips ran
-                        // under the display's rounded edge (fine in a screenshot, cut on the wrist).
-                        .padding(.horizontal, 4)
-                }
-                if store.show.showNext { upNext(roomy: roomy, name: true, bigCase: g.size.height >= Self.roomyHeight).padding(.top, 2) }
+            // What fits on this case with this text and this name, tried in order: everything; without the line
+            // over the chips; without "Up next" and the workout time; the name on one line; without the weight.
+            // The countdown never gets less than its smallest digits need: with the chips and a long name it
+            // was squeezed onto the bar and up against ‹ (#1584, a 40 mm at large text the worst).
+            ViewThatFits(in: .vertical) {
+                page(g.size, roomy: roomy, buttonHeight: buttonHeight, paused: paused, chipLabel: roomy, heading: true, twoLines: roomy, numbers: true)
+                page(g.size, roomy: roomy, buttonHeight: buttonHeight, paused: paused, chipLabel: false, heading: true, twoLines: roomy, numbers: true)
+                page(g.size, roomy: roomy, buttonHeight: buttonHeight, paused: paused, chipLabel: false, heading: false, twoLines: roomy, numbers: true)
+                page(g.size, roomy: roomy, buttonHeight: buttonHeight, paused: paused, chipLabel: false, heading: false, twoLines: false, numbers: true)
+                page(g.size, roomy: roomy, buttonHeight: buttonHeight, paused: paused, chipLabel: false, heading: false, twoLines: false, numbers: false)
             }
             .frame(width: g.size.width, height: g.size.height - 12, alignment: .top) // 12: the page dots
             .overlay(alignment: .bottomLeading) { // the toolbar badges are hidden here (SessionBadges)
@@ -132,6 +58,97 @@ struct RestView: View {
             if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(min(wait, 3600) * 1_000_000_000) + 50_000_000) }
             guard !Task.isCancelled else { return }
             store.restRanOutIfDue()
+        }
+    }
+
+    /// The page with what is asked for (body picks the fullest that fits).
+    private func page(_ size: CGSize, roomy: Bool, buttonHeight: CGFloat, paused: Bool,
+                      chipLabel: Bool, heading: Bool, twoLines: Bool, numbers: Bool) -> some View {
+        VStack(spacing: 3) {
+            // Level with the system clock (the page has no title to push it down): the ‹ glass circle,
+            // and the heart rate just left of the clock. The row is always there, so the first reading moves nothing.
+            HStack(spacing: 4) {
+                if store.lastLogged != nil {
+                    Button { store.fixLast() } label: {
+                        // The glass inside the button: the whole circle takes the tap and shows the press.
+                        Image(systemName: "chevron.left").font(.system(size: 14, weight: .bold)).frame(width: 34, height: 34)
+                            .glass(Circle(), fill: Theme.surface, dimmed: false)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(PressStyle())
+                    .opacity(dimmed ? 0 : 1)
+                    .accessibilityLabel(Text("Back"))
+                    // In from the rounded corner: the row ignores the top safe area, and at the
+                    // leading edge an Ultra's corner cut the circle (#1414).
+                    .padding(.leading, roomy ? 12 : 8)
+                }
+                Spacer(minLength: 0)
+                RestHeart(health: store.health)
+                Color.clear.frame(width: 72, height: 1) // the clock's corner: its time and the workout glyph the system puts before it (65 pt on a 42 mm)
+            }
+            .offset(y: roomy ? 9 : 4) // the clock sits lower the bigger the case
+            .frame(height: 36)
+            // The time left fills what the rest leaves: digits are 0.72 of the font size, so the slot is 0.78.
+            GeometryReader { t in
+                // The ±15 circle sits right of the digits, which step left for it: same size, nothing overlaps.
+                HStack(spacing: 5) {
+                    countdown
+                        .font(.system(size: min(76, max(28, t.size.height / 0.78)), weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
+                        .lineLimit(1)
+                        .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 0.85)
+                    if let label = RestMath.shift(store.restShift) {
+                        RestShiftCircle(label: label, added: store.restShift > 0)
+                    }
+                }
+                .frame(width: t.size.width, height: t.size.height)
+                .animation(dimmed ? nil : .easeOut(duration: reduceMotion ? 0.15 : 0.25), value: store.restShift)
+            }
+            .frame(minHeight: 24) // the smallest digits (28 pt type), and what ViewThatFits counts for them
+            if store.show.restRing && store.restPausedAt == nil {
+                TimeBar(start: store.restStartedAt ?? end.addingTimeInterval(-90), end: end, color: accent)
+                    .frame(height: 4)
+                    .padding(.horizontal, 4)
+                    .padding(.bottom, 2)
+                    .opacity(dimmed ? 0.75 : 1)
+            }
+            HStack(spacing: 6) {
+                Button { store.minusRest() } label: {
+                    Text(verbatim: "−15").font(.system(.body, design: .rounded).weight(.bold)).frame(width: 40)
+                }
+                .buttonStyle(OutlineCapsule(height: buttonHeight))
+                .accessibilityLabel(Text(verbatim: "−15 s"))
+                .disabled(paused).opacity(paused ? 0.35 : 1)
+                Button { store.skipRestAndGo() } label: {
+                    // The word when it fits whole, else the symbol: "Überspringen" and "Пропустить" were
+                    // cut to "Überspring…" between ±15 on a 40 mm.
+                    ViewThatFits(in: .horizontal) {
+                        Text("Skip").font(.system(.callout, design: .rounded).weight(.semibold)).lineLimit(1).fixedSize()
+                        Text("Skip").font(.system(.footnote, design: .rounded).weight(.semibold)).lineLimit(1).fixedSize()
+                        Image(systemName: "forward.end.fill").font(.system(.callout, design: .rounded).weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(OutlineCapsule(height: buttonHeight))
+                .accessibilityLabel(Text("Skip"))
+                Button { store.addRest(15) } label: {
+                    Text(verbatim: "+15").font(.system(.body, design: .rounded).weight(.bold)).frame(width: 40)
+                }
+                .buttonStyle(OutlineCapsule(height: buttonHeight))
+                .accessibilityLabel(Text(verbatim: "+15 s"))
+                .disabled(paused).opacity(paused ? 0.35 : 1)
+            }
+            // In from the edges: with Up next off the row sits low, where the screen's corners round off.
+            .padding(.horizontal, 4)
+            .opacity(dimmed ? 0 : 1)
+            // Always On hides the chips but keeps their place, so the screen is the same one
+            if store.canRateLast {
+                EffortChips(label: chipLabel, tall: roomy).opacity(dimmed ? 0 : 1).allowsHitTesting(!dimmed)
+                    // In from the edges like the ±15 row: on a 42 mm Series 12 the first and last chips ran
+                    // under the display's rounded edge (fine in a screenshot, cut on the wrist).
+                    .padding(.horizontal, 4)
+            }
+            if store.show.showNext { upNext(roomy: roomy, heading: heading, twoLines: twoLines, showNumbers: numbers, bigCase: size.height >= Self.roomyHeight).padding(.top, 2) }
         }
     }
 
@@ -153,27 +170,26 @@ struct RestView: View {
     }
 
     /// "Up next" in the accent, the set after it ("Bench Press, set 3/4 · Left") and what to load (#911).
-    @ViewBuilder private func upNext(roomy: Bool, name: Bool, bigCase: Bool) -> some View {
+    /// `heading`: the line with "Up next" and the workout time; without it the name says enough.
+    @ViewBuilder private func upNext(roomy: Bool, heading: Bool, twoLines: Bool, showNumbers: Bool, bigCase: Bool) -> some View {
         if let e = store.entry, let si = store.setIndex {
+            let place = SetNav.place(e, si) // the same count as the set pill: "set 2/4"
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) { upNextLabel; Spacer(minLength: 4); RestReadouts() }
-                if name { // at accessibility sizes too: the countdown above gives way (it fills what is left)
-                    let place = SetNav.place(e, si) // the same count as the set pill: "set 2/4"
-                    Group {
-                        if let side = store.sideUp {
-                            Text("\(e.name), set \(Int64(place.n))/\(Int64(place.of))") + Text(verbatim: " · ")
-                                + Text(side == "L" ? LocalizedStringKey("Left") : LocalizedStringKey("Right"))
-                        } else {
-                            Text("\(e.name), set \(Int64(place.n))/\(Int64(place.of))")
-                        }
+                if heading { HStack(spacing: 4) { upNextLabel; Spacer(minLength: 4); RestReadouts() } }
+                Group {
+                    if let side = store.sideUp {
+                        Text("\(e.name), set \(Int64(place.n))/\(Int64(place.of))") + Text(verbatim: " · ")
+                            + Text(side == "L" ? LocalizedStringKey("Left") : LocalizedStringKey("Right"))
+                    } else {
+                        Text("\(e.name), set \(Int64(place.n))/\(Int64(place.of))")
                     }
-                    .font(.system(.footnote, design: .rounded))
-                    .foregroundStyle(Theme.label2)
-                    .lineLimit(roomy ? 2 : 1)
-                    .truncationMode(.middle)
-                    .minimumScaleFactor(0.85)
                 }
-                if let numbers = store.nextSetNumbers {
+                .font(.system(.footnote, design: .rounded))
+                .foregroundStyle(Theme.label2)
+                .lineLimit(twoLines ? 2 : 1)
+                .truncationMode(.middle)
+                .minimumScaleFactor(0.85)
+                if showNumbers, let numbers = store.nextSetNumbers {
                     Text(verbatim: numbers)
                         .font(.system(roomy ? .callout : .footnote, design: .rounded).weight(.semibold).monospacedDigit())
                         .foregroundStyle(Theme.label2)

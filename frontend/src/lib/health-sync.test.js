@@ -29,6 +29,7 @@ vi.mock('@capacitor/core', () => ({
         if (h.whileAsked) await h.whileAsked()
         Object.assign(h.status, h.answer); return { ...h.status }
       }
+      if (arg?.write?.includes('basalCalories') && !arg.write.includes('calories')) { h.status.basalCalories = h.grantBasal; return { ...h.status } }
       if (arg?.write?.includes('calories')) { h.status.calories = h.grantKcal; return { granted: h.status.granted, calories: h.grantKcal } }
       h.status.granted = h.grant; return { granted: h.grant }
     },
@@ -317,6 +318,33 @@ describe('active energy', () => {
     expect(h.calls.filter(c => c[0] === 'request')).toEqual([['request', { read: [], write: ['calories'] }]])
     expect(writes()[0].sessions[0].kcal).toBeGreaterThan(0)
     expect(file().kcalAsked).toBe(true)
+  })
+  // #2109: Apple Health's total was the active calories, as nobody wrote the resting ones.
+  it('asks the iPhone once for the resting energy, and writes the workouts again with it', async () => {
+    h.status = { status: 'available', granted: true, calories: true, basalCalories: false }
+    h.grantBasal = true
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, kcalAsked: true }))
+    await hs.loadHealth()
+    await hs.syncHealth(state([workout('w1', 17)]))
+    await hs.syncHealth(state([workout('w1', 17), workout('w2', 18)]))
+    expect(h.calls.filter(c => c[0] === 'request')).toEqual([['request', { read: [], write: ['basalCalories'] }]])
+    const [first] = writes()[0].sessions
+    expect(first.basalKcal).toBeGreaterThan(0)
+    expect(first.kcal).toBeGreaterThan(0)
+    expect(file().basalAsked).toBe(true)
+  })
+  it('does not ask for it where the calories were refused, nor twice after a no', async () => {
+    h.status = { status: 'available', granted: true, calories: false, basalCalories: false }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, kcalAsked: true }))
+    await hs.loadHealth()
+    await hs.syncHealth(state([workout('w1', 17)]))
+    expect(h.calls.filter(c => c[0] === 'request')).toHaveLength(0)
+    h.status.calories = true
+    h.grantBasal = false
+    await hs.syncHealth(state([workout('w1', 17), workout('w2', 18)]))
+    await hs.syncHealth(state([workout('w1', 17), workout('w2', 18), workout('w3', 19)]))
+    expect(h.calls.filter(c => c[0] === 'request')).toHaveLength(1)
+    expect(writes().flatMap(w => w.sessions).some(s => 'basalKcal' in s)).toBe(false)
   })
   it('never asks again after a no, and writes without calories', async () => {
     h.status = { status: 'available', granted: true, calories: false }

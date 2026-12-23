@@ -2425,6 +2425,8 @@ export default {
   "Not allowed": "未許可",
   "Turn on Apple Health and the watch measures your heart rate for every set.": "Appleヘルスケア連携をオンにすると、ウォッチが各セットの心拍数を測定します。",
   "Tap the wrist when a rest is over": "休憩終了を手首の振動で通知",
+  "Tap a number before the crown turns it": "数字をタップしてからクラウンで変更",
+  "The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.": "数字をタップするまで、クラウンでは変わりません。袖や曲げた手首がレップを数えることはありません。",
   "No Apple Watch paired with this iPhone": "このiPhoneにペアリングされたApple Watchはありません",
   "openGym is not on your Apple Watch yet. Install it in the Watch app.": "Apple WatchにopenGymがまだありません。Watchアプリからインストールしてください。",
   "openGym is on your Apple Watch": "Apple WatchにopenGymがインストールされています",

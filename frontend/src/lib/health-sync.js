@@ -34,7 +34,7 @@ import { BODY_READS, VITAL_READS, ALL_CAPS, capsOf, canRead, readsFor, vitalsRea
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
 export const REFUSED_MAX = 50
-const OFF = { on: false, kcalAsked: false, hrAsked: false, segments: true, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readSport: false, sCursor: 0 }
+const OFF = { on: false, kcalAsked: false, basalAsked: false, hrAsked: false, segments: true, written: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readSport: false, sCursor: 0 }
 
 // Wrapped in an object, as in rest-alert.js: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
@@ -161,19 +161,22 @@ export function syncHealth(S) {
 // on Health Connect the heart rate and the total calories (#1370, since v1.4.8). Someone who turned
 // Health on before one of them existed is asked for it once, while the app is on screen, then never
 // again (noted before the question, so an app closed on it does not ask twice). The last two only
-// once a workout has a heart rate to give. An answer without them (the iPhone, a build that does
+// once a workout has a heart rate to give. On the iPhone the resting energy (#2109, since v1.4.8), which
+// belongs to the active energy: never asked for where that was refused. An answer without them (the iPhone, a build that does
 // not declare them) has nothing to ask.
 async function writesAllowed(p, h, S) {
   const st = await p.HC.status().catch(() => null)
-  const of = r => ({ kcal: r?.calories === true, totalKcal: r?.totalCalories === true, heartRate: r?.heartRate === true })
+  const of = r => ({ kcal: r?.calories === true, basalKcal: r?.basalCalories === true, totalKcal: r?.totalCalories === true, heartRate: r?.heartRate === true })
   const onScreen = typeof document === 'undefined' || document.visibilityState !== 'hidden'
   if (!st?.granted || !onScreen) return { ...of(st), h }
   const ask = st.calories === false && !h.kcalAsked ? ['calories'] : []
+  const askBasal = st.basalCalories === false && !h.basalAsked && (st.calories === true || ask.length > 0)
+  if (askBasal) ask.push('basalCalories')
   const more = [st.totalCalories === false && 'totalCalories', st.heartRate === false && 'heartRate'].filter(Boolean)
   const askMore = more.length > 0 && !h.hrAsked && (S?.workouts || []).some(w => !isImportedWorkout(w) && hasHeartRate(w))
   if (askMore) ask.push(...more)
   if (!ask.length) return { ...of(st), h }
-  const out = await saveChanges(h, { ...h, kcalAsked: h.kcalAsked || ask.includes('calories'), hrAsked: h.hrAsked || askMore })
+  const out = await saveChanges(h, { ...h, kcalAsked: h.kcalAsked || ask.includes('calories'), basalAsked: h.basalAsked || askBasal, hrAsked: h.hrAsked || askMore })
   const res = await p.HC.requestPermissions({ read: [], write: ask }).catch(() => null)
   return { ...of({ ...st, ...res }), h: out }
 }
@@ -185,7 +188,7 @@ async function syncOnce(S, h) {
   h = allowed.h
   // Segments (the sets, #816) only for Health Connect, unless switched off there (setSegments).
   // Adding them, or taking them out, rewrites each workout once.
-  const plan = planSync(healthRecords(S, { nameOf, speedUnit: speedUnitOf(S), kcal: allowed.kcal, totalKcal: allowed.totalKcal, heartRate: allowed.heartRate, segments: p.platform === 'android' && h.segments !== false }), h.written, goneIds(S))
+  const plan = planSync(healthRecords(S, { nameOf, speedUnit: speedUnitOf(S), kcal: allowed.kcal, basalKcal: allowed.basalKcal, totalKcal: allowed.totalKcal, heartRate: allowed.heartRate, segments: p.platform === 'android' && h.segments !== false }), h.written, goneIds(S))
   const nothing = !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length
   if (nothing) {
     if (!h.error) return h
@@ -251,10 +254,10 @@ export async function enableHealth(S) {
   const granted = st.granted || (await p.HC.requestPermissions().catch(() => ({ granted: false }))).granted
   if (!granted) return { ok: false, reason: 'denied' }
   const h = await loadHealth()
-  // That ask includes the optional ones, active energy, total calories and heart rate (refusing
+  // That ask includes the optional ones, active and resting energy, total calories and heart rate (refusing
   // them keeps the rest on), so they are not asked for again. Allowed before and only turned on
   // again now: nothing was asked, and what never was is asked by the sync, once.
-  await saveHealth({ ...h, on: true, error: null, ...(asked ? { kcalAsked: true, hrAsked: true } : {}) })
+  await saveHealth({ ...h, on: true, error: null, ...(asked ? { kcalAsked: true, basalAsked: true, hrAsked: true } : {}) })
   await mirrorOn(true)
   const after = await syncHealth(S)
   return { ok: !after?.error, reason: after?.error || null, health: after }

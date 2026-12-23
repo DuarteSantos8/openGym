@@ -2770,6 +2770,8 @@ export default {
   "Not allowed": "Neleidžiama",
   "Turn on Apple Health and the watch measures your heart rate for every set.": "Įjunkite „Apple Health“, kad laikrodis matuotų jūsų širdies ritmą kiekvienos serijos metu.",
   "Tap the wrist when a rest is over": "Palieskite riešą, kai pasibaigs poilsis",
+  "Tap a number before the crown turns it": "Paliesti skaičių prieš keičiant karūnėle",
+  "The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.": "Karūnėlė neliečia tavo skaičių, kol nepalieti kurio nors. Rankovės ir sulenkti riešai pakartojimų neskaičiuoja.",
   "No Apple Watch paired with this iPhone": "Šis iPhone nesuporuotas su „Apple Watch“",
   "openGym is not on your Apple Watch yet. Install it in the Watch app.": "openGym dar nėra jūsų „Apple Watch“. Įdiekite jį per „Watch“ programėlę.",
   "openGym is on your Apple Watch": "openGym yra jūsų „Apple Watch“",

@@ -87,6 +87,9 @@ struct ActiveWorkout: Codable, Equatable {
     var muscleNames: [String: String]? = nil
     /// The workout's own note (the phone's session note, cut at 280), for the Overview's "Add note".
     var note: String? = nil
+    /// The Finish and Discard events the phone has from a watch for this workout, which it runs on all
+    /// the same (it had logged on since, or Reopen). Older phones never send it.
+    var kept: [String]? = nil
 }
 
 struct RestInfo: Codable, Equatable {
@@ -260,6 +263,8 @@ struct WatchSettings: Codable, Equatable {
     var checkin: Bool? = nil
     /// The newest day answered on the phone (YYYY-MM-DD): today's answered, nothing to ask.
     var checkinDay: String? = nil
+    /// The Digital Crown changes a number only after a tap on it (#1557); nil (off, or an older phone): at once.
+    var crownTap: Bool? = nil
 }
 
 /// When "Still training?" comes and how long it waits for an answer (lib/forgotten-workout.js).

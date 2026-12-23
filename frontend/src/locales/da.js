@@ -2783,6 +2783,8 @@ export default {
   "Not allowed": "Ikke tilladt",
   "Turn on Apple Health and the watch measures your heart rate for every set.": "Slå Apple Health til, så måler uret din puls for hvert sæt.",
   "Tap the wrist when a rest is over": "Prik på håndleddet, når en pause er slut",
+  "Tap a number before the crown turns it": "Tryk på et tal, før kronen ændrer det",
+  "The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.": "Kronen lader dine tal være, indtil du trykker på et. Ærmer og bøjede håndled tæller ingen gentagelser.",
   "No Apple Watch paired with this iPhone": "Intet Apple Watch er parret med denne iPhone",
   "openGym is not on your Apple Watch yet. Install it in the Watch app.": "openGym er ikke på dit Apple Watch endnu. Installer den i Watch-appen.",
   "openGym is on your Apple Watch": "openGym er på dit Apple Watch",

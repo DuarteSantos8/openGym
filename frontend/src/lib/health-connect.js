@@ -138,7 +138,7 @@ function sessionNotes(w, opts) {
  * its start) is left out rather than given made-up times: Health Connect needs both. So is one the
  * stores would refuse (see EPOCH_MS above): before 2001, ahead of the clock, longer than a week.
  */
-export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, active = true, total = false, heartRate = false, segments = false, customEx = [], now = Date.now() }) {
+export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, active = true, resting = false, total = false, heartRate = false, segments = false, customEx = [], now = Date.now() }) {
   const start = Number(w?.start), end = Number(w?.end)
   if (!w?.id || !healthTime(start, now) || !healthTime(end, now) || !(end > start) || end - start > MAX_SESSION_MS) return null
   const long = end - start > ENERGY_SPAN_MS
@@ -157,6 +157,12 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, active = 
   const kcal = !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
   const sane = v => Number.isFinite(v) && v > 0 && v <= MAX_KCAL
   if (active && sane(kcal)) rec.kcal = kcal
+  // Apple Health only (#2109): the resting burn as a number of its own, which it adds to the active
+  // calories for "Total Energy". Never without them, or the total would be the resting burn alone.
+  if (resting && rec.kcal) {
+    const rest = Math.round(kg * (end - start) / 3600e3)
+    if (sane(rest)) rec.basalKcal = rest
+  }
   // Health Connect (Android) takes the sets as segments of a strength session (lib/health-segments.js).
   // Only there: Apple Health has no such thing, and an iPhone's records stay as they were written.
   if (segments && !long && rec.type === 'strength_training') {
@@ -214,12 +220,12 @@ function localMorning(iso) {
 export const isImportedWorkout = w => w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
 
 /** Everything the state has to give Health Connect: { sessions, weights }. */
-export function healthRecords(S, { nameOf, speedUnit, kcal = false, totalKcal = false, heartRate = false, segments = false, now = Date.now() }) {
+export function healthRecords(S, { nameOf, speedUnit, kcal = false, basalKcal = false, totalKcal = false, heartRate = false, segments = false, now = Date.now() }) {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   // `kcal`: the hub allows active energy, so every session carries its estimate. A change of that
   // permission changes the records, so the next sync writes them all again, with or without. The
-  // same goes for `totalKcal` and `heartRate` (Health Connect, #1370).
-  const o = { unit, nameOf, speedUnit, active: kcal, total: totalKcal, heartRate, segments, customEx: S?.customEx, bw: kcal || totalKcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
+  // same goes for `basalKcal` (Apple Health, #2109), `totalKcal` and `heartRate` (Health Connect, #1370).
+  const o = { unit, nameOf, speedUnit, active: kcal, resting: basalKcal, total: totalKcal, heartRate, segments, customEx: S?.customEx, bw: kcal || totalKcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
   return {
     sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
     // A weigh-in read from the hub (`src`, lib/health-read.js) is already there: never written back.
@@ -238,7 +244,7 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, totalKcal = 
 // fingerprint holds as long as it does.
 const kept = new WeakMap()
 const keys = new WeakMap()
-const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'active', 'total', 'heartRate', 'segments', 'customEx', 'bw', 'i18n', 'dec']
+const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'active', 'resting', 'total', 'heartRate', 'segments', 'customEx', 'bw', 'i18n', 'dec']
 function keptSession(S, w, o, now) {
   const was = kept.get(w)
   if (was && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec

@@ -2774,6 +2774,8 @@ export default {
   "Not allowed": "לא מאושר",
   "Turn on Apple Health and the watch measures your heart rate for every set.": "אחרי הפעלת Apple Health, השעון מודד את הדופק בכל סט.",
   "Tap the wrist when a rest is over": "טפיחה על פרק היד כשהמנוחה נגמרת",
+  "Tap a number before the crown turns it": "הקשה על מספר לפני שהכתר משנה אותו",
+  "The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.": "הכתר לא נוגע במספרים שלך עד שמקישים על אחד מהם. שרוולים ופרקי יד כפופים לא סופרים חזרות.",
   "No Apple Watch paired with this iPhone": "אין Apple Watch מצומד ל-iPhone הזה",
   "openGym is not on your Apple Watch yet. Install it in the Watch app.": "openGym עדיין לא מותקן ב-Apple Watch. אפשר להתקין אותו באפליקציית Watch.",
   "openGym is on your Apple Watch": "openGym מותקן ב-Apple Watch",

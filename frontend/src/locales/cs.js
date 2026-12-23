@@ -2789,6 +2789,8 @@ export default {
   'Not allowed': 'Nepovoleno',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Zapni Apple Health a hodinky ti budou měřit tep u každé série.',
   'Tap the wrist when a rest is over': "Klepnutí na zápěstí po skončení pauzy",
+  'Tap a number before the crown turns it': 'Klepnout na číslo, než ho korunka změní',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'Korunka nechá tvoje čísla na pokoji, dokud na některé neklepneš. Rukávy a ohnutá zápěstí žádná opakování nepočítají.',
   'No Apple Watch paired with this iPhone': 'S tímto iPhonem nejsou spárované žádné Apple Watch',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': "openGym zatím na tvých Apple Watch není. Nainstaluj ho v aplikaci Watch.",
   'openGym is on your Apple Watch': 'openGym je na tvých Apple Watch',

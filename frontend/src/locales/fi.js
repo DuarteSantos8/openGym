@@ -2774,6 +2774,8 @@ export default {
   "Not allowed": "Ei sallittu",
   "Turn on Apple Health and the watch measures your heart rate for every set.": "Ota Apple Terveys käyttöön, niin kello mittaa sykkeesi joka sarjassa.",
   "Tap the wrist when a rest is over": "Napautus ranteeseen, kun tauko päättyy",
+  "Tap a number before the crown turns it": "Napauta lukua ennen kuin nuppi muuttaa sitä",
+  "The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.": "Nuppi jättää lukusi rauhaan, kunnes napautat jotakin. Hihat ja taipuneet ranteet eivät laske toistoja.",
   "No Apple Watch paired with this iPhone": "Tähän iPhoneen ei ole yhdistetty Apple Watchia",
   "openGym is not on your Apple Watch yet. Install it in the Watch app.": "openGym ei ole vielä Apple Watchissasi. Asenna se Watch-sovelluksessa.",
   "openGym is on your Apple Watch": "openGym on Apple Watchissasi",

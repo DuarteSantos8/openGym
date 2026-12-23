@@ -97,7 +97,8 @@ way a set done long ago starts no rest, and a rest changed on the phone after th
 
 ## Phone → watch: snapshot
 
-The running workout plus `acked`: the last 80 applied event ids. A change goes at once (in the
+The running workout plus `acked`: the last 80 applied event ids, and always the last 5 starts (a long
+workout done away from the phone is more events than that, and its start would fall off the list). A change goes at once (in the
 next turn, so a tick and the rest it starts go as one) when nothing went in the last 400 ms, else
 at the end of those 400 ms; what waits goes at once when the app goes to the background or is
 locked (a Finish followed by the lock button, #882 and the mail about finishing on the phone).
@@ -156,7 +157,7 @@ main 1, helper 0.4, only the muscles the phone's map draws), and `active.muscleN
 `ready.*.muscleNames` give those slugs' names in the app's language; the watch adds up its done
 working sets into the Muscles page (a workout started on the watch takes the names of the
 `ready` session it came from). `active.note` (the session note, cut at 280) and `settings.workoutNote` (true) drive the Overview's note button: a phone that does not send the flag gets no button. `settings.birthYear` (ages 10 to 100 only, and only while
-the Zones page is on) and `settings.show.zones` drive the Zones page. `settings.checkin` (true, only while Settings → Workout → Daily check-in and its "Ask on the watch too" are on) and `settings.checkinDay` (the newest day answered, YYYY-MM-DD) drive the check-in before a workout started on the watch: asked when today is not that day and the watch has not asked today itself. Nothing about a set, a rest
+the Zones page is on) and `settings.show.zones` drive the Zones page. `settings.checkin` (true, only while Settings → Workout → Daily check-in and its "Ask on the watch too" are on) and `settings.checkinDay` (the newest day answered, YYYY-MM-DD) drive the check-in before a workout started on the watch: asked when today is not that day and the watch has not asked today itself. `settings.crownTap` (true, sent only while the switch in Settings → Apple Watch is on) keeps the Digital Crown off a set's numbers until one is tapped. Nothing about a set, a rest
 or an event depends on them: a watch that does not know them ignores them (Codable, Wear's
 `ignoreUnknownKeys`), `fitSnapshot` drops the muscle fields first when a snapshot is too big (the
 other routines', then today's, the running workout's last), and
@@ -234,9 +235,22 @@ order, before the ticks, until acked). #1162's four cases, settled:
 
 - Finished or discarded on the watch: the event goes through the outbox; the watch never brings
   the workout back from a stale snapshot (`finishedHere`). The phone saves it ending when Finish
-  was tapped at the wrist, not when it heard.
+  was tapped at the wrist, not when it heard. The workout session ends with it, so the Apple Watch
+  app may be asleep before the message is answered: everything not stored yet also goes with
+  `transferUserInfo` (`OutboxCore.last`); the phone applies an event once, however often it comes.
+- Ended on the watch, running on the phone all the same (the phone had logged on since, or Reopen):
+  `active.kept` names the Finish and Discard events the phone has for that workout. A watch that
+  finds its own among them takes the workout back (Apple Watch: `SessionState.endIds`). One the
+  phone has not heard of yet is never named, so a stale snapshot still brings nothing back. An older
+  watch app ignores the field and stays on its start screen, as before.
 - Finished or discarded on the phone: the next snapshot has no workout (and names discarded ones);
   the watch ends it, and its events still in the outbox are delivered and merged afterwards.
+- The watch app relaunched: the application context the system kept is skipped when its stamp is
+  older than the newest snapshot this watch had applied (`SnapshotOrder.acceptStored`, the stamp is
+  on disk), or a workout finished meanwhile would run again from it. One still on its way then is
+  held against the same stamp when it arrives.
+- A saved workout open in the phone's editor, or one being logged into the past, is not a running
+  workout: the snapshot has no `active` while it is open.
 
 ## Where each side keeps what
 
@@ -245,7 +259,7 @@ order, before the ticks, until acked). #1162's four cases, settled:
 | Watch | session state (`SessionState`), outbox, both in UserDefaults after every change | app killed, watch restarted |
 | System (WatchConnectivity) | queued `transferUserInfo`, the newest application context | either app killed |
 | iPhone native | `Application Support/watch-events.json` (at most 1000 events) | app killed, page not loaded |
-| Phone page | applied ids (`gym_watch_applied`, 1000), watch workouts met (`gym_watch_wids`, 60), discarded (`gym_watch_discarded`), the workout itself in the store | page reload, app relaunch |
+| Phone page | applied ids (`gym_watch_applied`, 1000), watch workouts met (`gym_watch_wids`, 60), the ends and starts watches sent (`gym_watch_ends`, 20; `gym_watch_starts`, 5), discarded (`gym_watch_discarded`), the workout itself in the store | page reload, app relaunch |
 
 ## Conflicts
 

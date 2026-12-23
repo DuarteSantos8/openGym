@@ -411,6 +411,18 @@ describe('heart rate and total calories', () => {
     expect(rec({ totalKcal: true })).toEqual({ ...plain, totalKcal: all.totalKcal })
     expect(rec({ heartRate: true })).toEqual({ ...plain, hr: all.hr })
   })
+  it('Apple Health gets the resting burn beside the active one, never alone (#2109)', () => {
+    const S = { unit: 'kg', workouts: [w], bodyweight: [{ d: '2026-09-17', w: 80 }] }
+    const rec = o => healthRecords(S, { nameOf, now: at(20), ...o }).sessions[0]
+    const before = rec({ kcal: true })
+    expect(before).not.toHaveProperty('basalKcal')
+    // An hour at 80 kg. Allowing it later gives a new record, so the workouts written before get theirs too.
+    expect(rec({ kcal: true, basalKcal: true })).toEqual({ ...before, basalKcal: 80 })
+    expect(recordKey(rec({ kcal: true, basalKcal: true }))).not.toBe(recordKey(before))
+    expect(rec({ basalKcal: true })).not.toHaveProperty('basalKcal')
+    const long = sessionRecord({ ...w, end: w.start + 26 * 3600e3 }, { unit: 'kg', nameOf, kg: 80, resting: true, now: at(18) + 27 * 3600e3 })
+    expect(long).not.toHaveProperty('basalKcal')
+  })
   it('a Wear OS total stays the total it measured', () => {
     const S = { unit: 'kg', workouts: [{ ...w, kcal: 430 }], bodyweight: [{ d: '2026-09-17', w: 80 }] }
     expect(healthRecords(S, { nameOf, now: at(20), kcal: true, totalKcal: true }).sessions[0]).toMatchObject({ kcal: 350, totalKcal: 430 })

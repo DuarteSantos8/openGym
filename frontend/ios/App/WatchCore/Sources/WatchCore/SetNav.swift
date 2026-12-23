@@ -171,3 +171,19 @@ struct Keypad: Equatable {
         text.isEmpty || fits(range)
     }
 }
+
+/// Where the set page's "Last time" goes (#2142), measured on CI's screenshots: the page is 125 pt high on
+/// a 40 mm, 136 on a 42, 149 on a 46 and 151 on an Ultra, and the strip under it, down to the edge, 25 to 40.
+enum SetFit {
+    /// The line's height (12 pt type, which does not grow with the text size).
+    static let lastHeight: Double = 15
+    /// The strip the line needs under the button: itself, a little air, the page dots.
+    static let strip: Double = 24
+    /// From this height a page with a tag or the superset's partner under a long name still ends where it
+    /// should; on a lower one it reaches into the strip, and the line goes beside the tag instead.
+    static let roomy: Double = 145
+
+    static func lastUnderButton(height: Double, strip: Double, crowded: Bool) -> Bool {
+        strip >= SetFit.strip && !(crowded && height < roomy)
+    }
+}

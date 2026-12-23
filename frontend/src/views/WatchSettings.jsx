@@ -132,6 +132,11 @@ export default function WatchSettingsPage() {
           </Row>
         ))}
       </Section>
+      <Section footer={t('The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.')}>
+        <Row icon="lock" iconTint="var(--grey)" title={t('Tap a number before the crown turns it')}>
+          <Switch checked={prefs.crownTap} onChange={v => set({ crownTap: v })} aria-label={t('Tap a number before the crown turns it')} />
+        </Row>
+      </Section>
       <Section title={t('Rest timer')}>
         <RestPicker value={prefs.show.rest} onChange={v => set({ show: { rest: v } })} />
       </Section>

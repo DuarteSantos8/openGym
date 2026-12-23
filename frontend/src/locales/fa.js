@@ -2748,6 +2748,8 @@ export default {
   "Not allowed": "مجاز نیست",
   "Turn on Apple Health and the watch measures your heart rate for every set.": "Apple Health را روشن کنید و ساعت ضربان قلب شما را برای هر ست اندازه‌گیری می‌کند.",
   "Tap the wrist when a rest is over": "وقتی استراحت تمام شد، روی مچ دست ضربه بزنید",
+  "Tap a number before the crown turns it": "پیش از تغییر عدد با تاج، روی آن ضربه بزنید",
+  "The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.": "تاج تا وقتی روی عددی ضربه نزنید به اعداد شما کاری ندارد. آستین و مچ خمیده تکراری نمی‌شمارند.",
   "No Apple Watch paired with this iPhone": "هیچ اپل واچ با این آیفون جفت نشده است",
   "openGym is not on your Apple Watch yet. Install it in the Watch app.": "openGym هنوز روی Apple Watch شما نیست. آن را در برنامه Watch نصب کنید.",
   "openGym is on your Apple Watch": "openGym در اپل واچ شما قرار دارد",

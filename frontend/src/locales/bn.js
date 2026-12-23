@@ -2864,6 +2864,8 @@ export default {
   'Not allowed': 'অনুমতি নেই',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Apple Health চালু করুন, ঘড়ি প্রতিটি সেটে আপনার হার্ট রেট মাপবে।',
   'Tap the wrist when a rest is over': 'বিশ্রাম শেষ হলে ঘড়িতে ভাইব্রেশন',
+  'Tap a number before the crown turns it': 'ক্রাউন বদলানোর আগে সংখ্যায় ট্যাপ করুন',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'আপনি কোনো সংখ্যায় ট্যাপ না করা পর্যন্ত ক্রাউন সেগুলো বদলায় না। জামার হাতা আর বাঁকানো কবজি রেপ গোনে না।',
   'No Apple Watch paired with this iPhone': 'এই iPhone-এর সাথে কোনো Apple Watch যুক্ত নেই',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'openGym এখনও আপনার Apple Watch-এ নেই। Watch অ্যাপ থেকে ইনস্টল করুন।',
   'openGym is on your Apple Watch': 'openGym আপনার Apple Watch-এ আছে',
