@@ -63,7 +63,13 @@ test.beforeAll(() => {
   return new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 })
 
-test.afterAll(() => server?.close())
+// closeAllConnections first: a browser left holding a keep-alive connection would otherwise
+// make close() wait for it until the hook timeout.
+test.afterAll(async () => {
+  if (!server) return
+  server.closeAllConnections()
+  await new Promise(resolve => server.close(resolve))
+})
 
 test.setTimeout(120_000)
 
@@ -79,6 +85,17 @@ test('the installed app reopens with the network off', async ({ browser }) => {
     : browser
   const origin = 'https://127.0.0.1:' + server.address().port
   const context = await mine.newContext({ ignoreHTTPSErrors: true })
+  // A failure inside the flow must not leave this spec's own browser alive, holding keep-alive
+  // connections the afterAll teardown would then wait on.
+  try {
+    await runOfflineReopenFlow(context, origin)
+  } finally {
+    await context.close().catch(() => {})
+    if (mine !== browser) await mine.close().catch(() => {})
+  }
+})
+
+async function runOfflineReopenFlow(context, origin) {
   await answerAge(context)
   const page = await context.newPage()
   const external = [], thrown = []
@@ -114,6 +131,4 @@ test('the installed app reopens with the network off', async ({ browser }) => {
   await expect(reopened.evaluate(() => navigator.serviceWorker.controller !== null)).resolves.toBe(true)
   expect([...new Set(external)], 'requests that left this device').toEqual([])
   expect(thrown, 'uncaught errors in the page').toEqual([])
-  await context.close()
-  if (mine !== browser) await mine.close()
-})
+}
