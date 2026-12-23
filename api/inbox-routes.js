@@ -111,6 +111,7 @@ export function inboxRoutes({
       // The age policy (server.js youngProfile): 13 to 15 gets no upload address.
       const no = refuse(user); if (no) return json(res, 403, no);
       const body = await readBody(req);
+      if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });   // as POST /api/tokens
       const cur = rowOf(user.id);
       if (cur && cur.sv === (user.sv || 0) && body.renew !== true) return json(res, 200, { address: view(user) });
       if (!key) return json(res, 503, { error: 'the server secret is missing' });

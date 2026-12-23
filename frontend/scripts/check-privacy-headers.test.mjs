@@ -44,7 +44,7 @@ const publicHtmlPages = () => {
     const path = `${dir}/${entry.name}`
     return entry.isDirectory() ? walk(path) : (entry.name.endsWith('.html') ? [path] : [])
   })
-  return walk(fileURLToPath(new URL('../public', import.meta.url))).map(p => p.replace(/^.*\/public/, '').replaceAll('\\', '/'))
+  return walk(fileURLToPath(new URL('../public', import.meta.url))).map(p => p.replaceAll('\\', '/').replace(/^.*\/public/, ''))
 }
 
 describe('no third-party tracker in IronVane pages', () => {

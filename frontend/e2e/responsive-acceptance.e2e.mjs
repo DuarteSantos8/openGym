@@ -213,6 +213,39 @@ for (const viewport of [PHONE, { width: 768, height: 1024 }]) {
   })
 }
 
+// The 1000 to 1239 px rail (adaptive.css) stacks icon over label. When TabBar.css's desktop row
+// rules won on sheet order, the label kept a third of the rail and "Progress" broke mid-word.
+test('the compact desktop rail keeps every tab label on whole words', async ({ page }) => {
+  await seedResponsiveState(page)
+  await page.goto('/#/home')
+  await expect(page.locator('.iv-home h1')).toBeVisible()
+  for (const width of [1000, 1024, 1239]) {
+    await page.setViewportSize({ width, height: 800 })
+    await afterLayout(page)
+    const broken = await page.evaluate(() => {
+      const out = []
+      for (const btn of document.querySelectorAll('#tabbar button')) {
+        const span = btn.querySelector('span:last-child')
+        if (!span || !span.textContent.trim()) continue
+        // Each word on its own line fits the label box: a word wider than the box would be split.
+        const range = document.createRange()
+        for (const node of span.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE) continue
+          const text = node.textContent
+          const re = /\S+/g
+          let m
+          while ((m = re.exec(text))) {
+            range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length)
+            if (range.getClientRects().length > 1) out.push(`${m[0]} in "${span.textContent.trim()}"`)
+          }
+        }
+      }
+      return out
+    })
+    expect(broken, `${width}px`).toEqual([])
+  }
+})
+
 test('Home keeps its position when returning from the toolbar-free first plan question', async ({ page }) => {
   await seedResponsiveState(page, 'en', false)
   const heading = page.locator('.iv-home h1')

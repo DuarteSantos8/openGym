@@ -300,3 +300,41 @@ test('proxied HTML also opts out of edge payload rewrites', async () => {
   const jsonRes = await handle(new Request(`${HOST}/api/health`), jsonRig.env, jsonRig.fetchImpl)
   assert.equal(jsonRes.headers.get('cache-control'), 'no-store')
 })
+
+// Sign-in throttle address (docs/next/CLOUD-SERVER.md "Known limit: sign-in throttling"):
+// with TRUST_PROXY_SECRET set, the Worker vouches for Cloudflare's connecting address so the
+// API counts visitors one by one instead of by the Worker's egress.
+test('without TRUST_PROXY_SECRET a client X-Proxy-Secret is dropped and nothing is injected', async () => {
+  const { env, calls, fetchImpl } = rig()
+  const req = new Request(`${HOST}/api/oidc/start`, {
+    headers: { 'x-proxy-secret': 'guess', 'x-forwarded-for': '203.0.113.9', 'cf-connecting-ip': '198.51.100.7' },
+  })
+  await handle(req, env, fetchImpl)
+  const sent = new Headers(calls[0].init.headers)
+  assert.equal(sent.get('x-proxy-secret'), null)
+  assert.equal(sent.get('x-forwarded-for'), '203.0.113.9')
+})
+
+test('with TRUST_PROXY_SECRET the visitor from CF-Connecting-IP goes first in X-Forwarded-For with the secret', async () => {
+  const { env, calls, fetchImpl } = rig()
+  env.TRUST_PROXY_SECRET = 's'.repeat(40)
+  for (const path of ['/api/oidc/start', '/mcp/health', '/.well-known/oauth-authorization-server']) {
+    const req = new Request(`${HOST}${path}`, {
+      headers: { 'x-proxy-secret': 'guess', 'x-forwarded-for': '203.0.113.9, 10.0.0.1', 'cf-connecting-ip': '198.51.100.7' },
+    })
+    await handle(req, env, fetchImpl)
+    const sent = new Headers(calls.at(-1).init.headers)
+    assert.equal(sent.get('x-proxy-secret'), env.TRUST_PROXY_SECRET, path)
+    assert.equal(sent.get('x-forwarded-for'), '198.51.100.7', path)
+  }
+})
+
+test('with TRUST_PROXY_SECRET but no CF-Connecting-IP nothing is vouched for', async () => {
+  const { env, calls, fetchImpl } = rig()
+  env.TRUST_PROXY_SECRET = 's'.repeat(40)
+  const req = new Request(`${HOST}/api/oidc/start`, { headers: { 'x-proxy-secret': 'guess', 'x-forwarded-for': '203.0.113.9' } })
+  await handle(req, env, fetchImpl)
+  const sent = new Headers(calls[0].init.headers)
+  assert.equal(sent.get('x-proxy-secret'), null)
+  assert.equal(sent.get('x-forwarded-for'), '203.0.113.9')
+})

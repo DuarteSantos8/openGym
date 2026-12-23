@@ -2517,6 +2517,7 @@ function oauthRoutes() {
       if (!user) return json(res, 401, { error: 'not signed in' });
       if (youngProfile(user)) return json(res, 403, AGE_REFUSAL);
       const body = await readBody(req);
+      if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });   // as POST /api/tokens
       let made = null;
       try {
         const r = oauth.approve(oauthPending, oauthCodes, text(body.id), { scopes: body.scopes, days: body.days }, (name, scopes, days) => {
@@ -2920,6 +2921,8 @@ const routes = {
       if (!user) return json(res, 401, { error: 'not signed in' });
       if (youngProfile(user)) return json(res, 403, AGE_REFUSAL);
       const body = await readBody(req);
+      // The body took time; a sign-out meanwhile must not end in a fresh credential.
+      if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
       let made;
       try { made = createToken(db, user, { name: text(body.name), scopes: body.scopes, days: body.days }); }
       catch (e) { if (e instanceof ScopeError) return json(res, e.status, { error: e.message, code: e.code }); throw e; }
@@ -2968,6 +2971,7 @@ const routes = {
       const user = readSession(req);
       if (!user) return json(res, 401, { error: 'not signed in' });
       const body = await readBody(req);
+      if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });   // as POST /api/tokens
       const done = body.done === true;
       const scopes = { plans: 'view', workouts: done ? 'view' : 'off' };
       const cur = calRow(user.id);

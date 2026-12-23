@@ -48,12 +48,15 @@ Railway calls this project's only environment `production`. It is staging.
 | | `PORT` | the port Railway sends traffic to | no |
 | | `MCP` | `on` | no |
 | | `ADMIN_UIDS` | staging account ids only, or unset | no |
+| | `TRUST_PROXY_SECRET` | the same random value as the staging Worker's secret, 32+ characters, or unset | yes |
 | `ironvane-mcp` | `OPENGYM_API_URL` | the staging API's private Railway address | no |
 | | `ORIGIN` | the same as the API's | no |
 | | `MCP_PORT` | the port Railway sends traffic to | no |
 | | `RAILWAY_DOCKERFILE_PATH` | `mcp/Dockerfile` | no |
 
 The API's session key and push keys are files it writes to `/data`, not variables.
+
+`TRUST_PROXY_SECRET` makes the API throttle sign-in per visitor instead of per Worker egress; the Worker side is a `wrangler secret`, see docs/next/CLOUD-SERVER.md "Known limit: sign-in throttling". Set it on both or neither.
 
 ## Supabase, project `bdcxmnjcohvufgzweuzt`
 

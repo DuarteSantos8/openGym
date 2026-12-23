@@ -1,0 +1,237 @@
+{
+ "candidate_base": "eb87000f6cae68afa389373e635dd96443c3df77",
+ "branch": "release/final-acceptance-2026-12-23",
+ "environment": {
+  "workstation": "Windows 11, Node (local), Playwright 1.65.1 chromium-1255 webkit-2388; Firefox not installed",
+  "checkout": "LF-normalised clone, branch release/final-acceptance-2026-12-23 on main eb87000f",
+  "date": "2026-12-23",
+  "reviewer": "Claude Fable 5.1 (acceptance), independent reviewer agent for the security and code review passes"
+ },
+ "tests": [
+  {
+   "name": "API suite (branch)",
+   "command": "cd api && npm test",
+   "result": "1349 tests, 1348 passed, 0 failed, 1 skipped (bash+gpg restore drill, Windows). Runs 4 and 5 before it: run 4 = 1 fail (doc guard: new STAGING-VERIFICATION.md had to link CLOUD-SERVER.md; fixed), run 5 = 1 fail (server-wrapped-push, 800 ms fixed waits, under e2e CPU load; passes alone 2/2, log wrapped-push-rerun.log)",
+   "exit_code": 0,
+   "log": "fix-api-tests-6.log (runs 4, 5 kept)"
+  },
+  {
+   "name": "API suite (base eb87000f, LF)",
+   "command": "cd api && npm test",
+   "result": "1343 tests, 1342 passed, 0 failed, 1 skipped",
+   "exit_code": 0,
+   "log": "lf-api-tests.log"
+  },
+  {
+   "name": "API docs in sync",
+   "command": "node scripts/build-api-docs.mjs --check",
+   "result": "157 endpoints, 40 schemas in sync (after line renumbering)",
+   "exit_code": 0
+  },
+  {
+   "name": "Capabilities in sync",
+   "command": "node scripts/build-capabilities.mjs --check",
+   "result": "in sync",
+   "exit_code": 0
+  },
+  {
+   "name": "Endpoint inventory + CI paths + proxy-secret deployment",
+   "command": "node --test api/test/endpoint-inventory.test.js api/test/ci-paths.test.js api/test/server-calendar.test.js api/test/server-token-session-recheck.test.js api/test/proxy-secret-deployment.test.js",
+   "result": "18 passed",
+   "exit_code": 0
+  },
+  {
+   "name": "Session recheck regression (new)",
+   "command": "node --test api/test/server-token-session-recheck.test.js",
+   "result": "6 passed on the fix (tokens, calendar, inbox address: sign-out mid-body refused, plus controls); each route's test fails with its recheck line removed (red confirmed)",
+   "exit_code": 0
+  },
+  {
+   "name": "MCP suite",
+   "command": "cd mcp && npx vitest run",
+   "result": "17 files, 277 passed",
+   "exit_code": 0,
+   "log": "mcp-tests.log"
+  },
+  {
+   "name": "Worker tests (branch)",
+   "command": "node --test cloudflare/ironvane-preview/*.test.mjs",
+   "result": "43 passed; worker.test.mjs alone 23 passed incl. 3 new forwardVisitor tests (3 fail on the unfixed router)",
+   "exit_code": 0
+  },
+  {
+   "name": "Worker tests (base, LF)",
+   "command": "node --test cloudflare/ironvane-preview/*.test.mjs",
+   "result": "47 passed",
+   "exit_code": 0,
+   "log": "lf-worker-tests.log"
+  },
+  {
+   "name": "Scripts tests",
+   "command": "node --test scripts/*.test.mjs",
+   "result": "16 passed",
+   "exit_code": 0,
+   "log": "lf-scripts-tests.log"
+  },
+  {
+   "name": "Routines tests / validate",
+   "command": "node --test routines/*.test.mjs; node scripts/routines/validate.mjs",
+   "result": "41 passed; validate ok",
+   "exit_code": 0
+  },
+  {
+   "name": "Catalogue tests / validate / build-check / media hashes",
+   "command": "node --test catalogue/*.test.mjs; validate; build-check; check-media",
+   "result": "33 passed; all checks rc 0",
+   "exit_code": 0
+  },
+  {
+   "name": "Supabase offline policy tests",
+   "command": "node --test supabase/tests/offline*.test.mjs",
+   "result": "72 passed",
+   "exit_code": 0,
+   "log": "supabase-offline.log"
+  },
+  {
+   "name": "Acceptance script tests",
+   "command": "node --test scripts/acceptance/*.test.mjs",
+   "result": "20 passed",
+   "exit_code": 0
+  },
+  {
+   "name": "Two-account isolation (local API, synthetic)",
+   "command": "node scripts/acceptance/two-account-isolation.mjs --spawn api",
+   "result": "12 passed, 0 failed, 0 skipped",
+   "exit_code": 0,
+   "log": "two-account-isolation.log"
+  },
+  {
+   "name": "Frontend unit (base, CRLF checkout)",
+   "command": "cd frontend && npx vitest run",
+   "result": "1054 files: 12217 passed, 8 failed",
+   "exit_code": 1,
+   "log": "frontend-vitest.log",
+   "note": "all 8 failures environmental: CRLF line endings (6), Windows path regex (1, fixed on this branch), symlink EPERM (2 tests in 1 file; pass in Linux CI)"
+  },
+  {
+   "name": "Frontend unit, the 7 failing files on LF",
+   "command": "cd frontend && npx vitest run <7 files>",
+   "result": "84 passed, 3 failed",
+   "exit_code": 1,
+   "note": "remaining 3 = privacy-headers (fixed on this branch, now 8/8) + 2 symlink EPERM (Windows only, NOT APPLICABLE)"
+  },
+  {
+   "name": "Frontend unit, TabBar",
+   "command": "npx vitest run src/components/TabBar",
+   "result": "3 files, 33 passed",
+   "exit_code": 0
+  },
+  {
+   "name": "Frontend build / bundle syntax (Safari 15.5 guard) / bundle budget / bundle size",
+   "command": "vite build; check-bundle-syntax; check-bundle-budget; check-bundle-size",
+   "result": "build ok; syntax ok; first load 5 files, script 105.7 kB, styles 49.0 kB gzip; size ok",
+   "exit_code": 0
+  },
+  {
+   "name": "Locales / source strings / fatigue probe / season clock",
+   "command": "frontend scripts",
+   "result": "all rc 0",
+   "exit_code": 0
+  },
+  {
+   "name": "Privacy headers (fixed)",
+   "command": "node --test frontend/scripts/check-privacy-headers.test.mjs",
+   "result": "8 passed",
+   "exit_code": 0
+  },
+  {
+   "name": "Rail label regression e2e (new)",
+   "command": "E2E_BASE_URL=<preview> npx playwright test e2e/responsive-acceptance.e2e.mjs -g 'compact desktop rail' --project=chromium",
+   "result": "1 passed on the fixed build; 1 failed on the base build (Explore, Progress, Choose, workout split at 1000/1024/1239 px)",
+   "exit_code": 0,
+   "log": "rail-e2e-fixed.log, rail-e2e-old.log"
+  },
+  {
+   "name": "UI audit, 10 routes x 8 widths + reduced motion",
+   "command": "node ui-audit/shots.mjs <preview>",
+   "result": "base: 81 shots, 0 overflow, 0 axe violations, 0 console errors, 0 external requests; branch: same",
+   "exit_code": 0
+  },
+  {
+   "name": "npm audit, production deps",
+   "command": "npm audit --omit=dev in frontend, api, mcp, root",
+   "result": "0 vulnerabilities x4",
+   "exit_code": 0,
+   "log": "npm-audit.log"
+  },
+  {
+   "name": "Staging public check",
+   "command": "node scripts/acceptance/staging-check.mjs public --commit eb87000f...",
+   "result": "9 passed, 2 failed (staging serves an older build: commit and MCP version differ)",
+   "exit_code": 1,
+   "log": "staging-check-public-eb87000.log",
+   "environment": "ironvane-staging.sorensadr.workers.dev"
+  },
+  {
+   "name": "Staging accounts check / live Supabase tests",
+   "command": "staging-check.mjs accounts; supabase/tests/live*.test.mjs",
+   "result": "NOT RUN: no staging users or scoped tokens on this workstation",
+   "exit_code": null
+  },
+  {
+   "name": "Playwright e2e, full matrix",
+   "command": "cd frontend && npm run test:e2e",
+   "result": "807 tests: 795 passed, 6 failed, 6 skipped, 56.6 min, exit 1. Per project: chromium 257 ok, pixel-chromium 257 ok, cloud-chromium 18 ok, cloud-iphone-webkit 18 ok, iphone-webkit 257 run (251 ok, 6 failed, all in e2e/forge.e2e.mjs: cinematic tour scrub, guided flight, hash/arrow keys, rebuilt flight scene, strength link, codec-less page). Skipped 6 = WebKit camera specs (kinelab, labs, repbuddy), by design. Isolated rerun of forge.e2e.mjs on iphone-webkit: 7 failed, 13 passed (deterministic on this Windows WebKit build: film seeks do not land, currentTime stays 4.7 s after scrolling back; codec stub ignored). The diff touches no Forge file; the Linux CI WebKit shards passed these on fc17342 (run 51255984521). Classified: environment (WebKit on Windows media backend), pre-existing; CI on this PR is the authority",
+   "exit_code": 1,
+   "log": "e2e-full.log",
+   "projects": "chromium, iphone-webkit, pixel-chromium, cloud-chromium, cloud-iphone-webkit; firefox not installed"
+  },
+  {
+   "name": "CI on PR #355 (run 51331440933, commit baf4aba2)",
+   "command": "GitHub Actions test.yml on pull_request",
+   "result": "frontend, api, mcp, worker, images, ui-layout, e2e shards 1-3: success. e2e (4): failure, 1 of 183 tests: [cloud-iphone-webkit] e2e/cloud/staging-check.e2e.mjs 'the two-account staging steps pass on this build', test timeout 180 s inside its first step ('A signs in', waiting for the '18 or older' button). The same test passed locally on cloud-iphone-webkit in the full run (39.9 s) and in an isolated rerun (11/11 steps, 56.6 s), and a three-condition probe of that step (scene normal, scene chunk aborted, scene chunk delayed 8 s) passed 3/3 on the same project. The failing step runs no code this branch changes (no Forge, no 1000-1239 px CSS, no credential route). The CI job log and the e2e-report-4 artifact need a GitHub sign-in and were not readable from this session. The evidence commit re-runs CI on the same code; result recorded below when known.",
+   "exit_code": 1,
+   "log": "ci-355/ (annotations), repro-staging-check-webkit.log, probe-firstrep-webkit.log"
+  }
+ ],
+ "ci": [
+  {
+   "run": "51255984521",
+   "sha": "fc173423244646da1535f246c65319b9a111cd45",
+   "conclusion": "success",
+   "note": "full CI incl. e2e shards; candidate differs in 4 docs files"
+  },
+  {
+   "run": "51306904310",
+   "sha": "eb87000f6cae68afa389373e635dd96443c3df77",
+   "conclusion": "success",
+   "note": "docs-only path filter: code jobs skipped"
+  },
+  {
+   "run": "51244959730",
+   "sha": "4bbd134ba576f0e6ee30480022591311bf97753b",
+   "conclusion": "success",
+   "note": "Cloudflare staging rehearse + rollback"
+  }
+ ],
+ "hosts": {
+  "production": {
+   "web": "ironvane.sorensadr.com",
+   "worker_version": "20f08d6f (2026-12-11)",
+   "bundle": "assets/index-BEAib7ZS.js",
+   "supabase_in_bundle": "preview placeholder (does not resolve)",
+   "api": "Render ironvane-api a71f7318, /api/health ok",
+   "mcp": "/mcp/health 0.3.0",
+   "findings": "no no-transform, no HSTS, RUM beacon injected and CSP-blocked"
+  },
+  "staging": {
+   "web": "ironvane-staging.sorensadr.workers.dev",
+   "worker_version": "0fa5c803 v20 (2026-12-19)",
+   "supabase_in_bundle": "bdcxmnjcohvufgzweuzt",
+   "mcp": "0.4.0",
+   "hsts": "present",
+   "railway": "54b731ec-d1fc-45e4-bf53-27d17b5d8def, not visible to the connector"
+  }
+ },
+ "evidence_dir": "private workstation evidence folder (logs named above); not committed"
+}
