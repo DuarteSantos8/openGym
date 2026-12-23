@@ -14,6 +14,10 @@ describe('mergeSlotEdit', () => {
     expect(out).toEqual({ id: '0025', sets: 3, reps: 5 })
   })
 
+  it('right side first, switched off again, is gone from the slot', () => {
+    expect(mergeSlotEdit({ sets: 3, side: true, sideOrder: 'RL' }, { sets: 3, side: true })).toEqual({ sets: 3, side: true })
+  })
+
   it('the sheet wins over the old value of a field it writes', () => {
     expect(mergeSlotEdit({ prog: 'double', note: 'old' }, { prog: 'linear', note: 'new' })).toEqual({ prog: 'linear', note: 'new' })
   })

@@ -1,7 +1,7 @@
 import { TempoTag, tempoGuideSheet, RepHoldTag, repHoldGuideSheet } from '../components/Tempo.jsx'
 import { repHoldOf } from '../lib/rep-hold.ts'
 import { tempoOf, guideReps } from '../lib/tempo.js'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.ts'
@@ -43,6 +43,7 @@ import './FocusView.css'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
 import { isOn } from '../lib/modules.js'
+import { sidesInOrder } from '../lib/side-order.js'
 import CardioEffortChip from '../components/CardioEffortChip.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 
@@ -329,7 +330,8 @@ export default function FocusView({
   const complete = () => {
     if (!set) return
     if (!isSideSet(set)) return onToggle(setIdx, onProgress)
-    const sides = set.done ? ['L', 'R'] : ['L', 'R'].filter(side => !set.sides[side].done)
+    const order = sidesInOrder(entry.target)
+    const sides = set.done ? order : order.filter(side => !set.sides[side].done)
     sides.forEach((side, index) => onToggleSide(setIdx, side, index === sides.length - 1 ? onProgress : undefined))
   }
 
@@ -442,7 +444,7 @@ export default function FocusView({
 
       {set ? <>
         <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>
-        {isSideSet(set) ? <div className="focus-sides">{sideFields('L')}{sideFields('R')}</div> : <>
+        {isSideSet(set) ? <div className="focus-sides">{sidesInOrder(entry.target).map(side => <Fragment key={side}>{sideFields(side)}</Fragment>)}</div> : <>
           {mode === 'cardio' ? <>
             <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}
               onChange={value => onField(setIdx, 'min', value)} />

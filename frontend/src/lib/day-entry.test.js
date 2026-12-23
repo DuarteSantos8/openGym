@@ -92,6 +92,15 @@ describe('the day opens exactly as typed', () => {
     expect(e.target.wk).toBeUndefined()
     expect(e.target.rowWeights).toBeUndefined()
   })
+  it('which side goes first changes no number and keeps the session in line', () => {
+    const slot = { prog: 'off', side: true, reps: 10, weight: 20 }
+    const s = state(slot, { startFrom: 'last', workouts: [logged(plus(-7), BENCH, 3, 10, 30, { sets: 3, reps: 10, weight: 20 }, { side: true })] })
+    const day = editDay(clone(s), ex => { ex[0].sideOrder = 'RL' })
+    expect(start(s)[0].sets.at(-1).w).toBe(30)
+    expect(start(day)[0].sets).toEqual(start(s)[0].sets)
+    expect(start(day)[0].target.sideOrder).toBe('RL')
+    expect(train(day).w.entries[0].dayEdit?.apart).toBeUndefined()
+  })
   it('per side, timed and a pinned unit', () => {
     const side = start(editDay(state({ side: true, reps: 10 }), ex => { ex[0].weight = 20; ex[0].reps = 12 }))[0]
     expect(side.sets.at(-1).sides.L).toMatchObject({ w: 20, r: 6 })

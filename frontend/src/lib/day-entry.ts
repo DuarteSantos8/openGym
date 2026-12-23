@@ -48,8 +48,8 @@ const NUMBER_OF: Record<string, keyof TypedNumbers> = {
   min: 'cardio', speed: 'cardio', incline: 'cardio', level: 'cardio', restSec: 'rest', restOff: 'rest',
 }
 // What a slot can carry without changing what is lifted: its place in a superset, its warm-ups,
-// its notes and backups, a set taken to failure and every other rest.
-const SAFE = new Set(['id', 'mode', 'note', 'subs', 'subCfg', 'preType', 'autoHold', 'bodyweight', 'lastToFailure', 'failureSets'])
+// its notes and backups, which side goes first, a set taken to failure and every other rest.
+const SAFE = new Set(['id', 'mode', 'note', 'subs', 'subCfg', 'preType', 'autoHold', 'bodyweight', 'sideOrder', 'lastToFailure', 'failureSets'])
 const isSafe = (k: string): boolean => SAFE.has(k) || k.startsWith('sg') || k.startsWith('warmup') || /rest/i.test(k)
 
 // Unset, off, empty and 0 all say "nothing here".

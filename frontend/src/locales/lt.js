@@ -6273,4 +6273,7 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
+  'Right side first': 'Pirma dešinė pusė',
+  'Each set shows and ticks the right side, then the left.': 'Kiekviena serija pirma rodo ir pažymi dešinę pusę, tada kairę.',
+  'Each set starts with the left side.': 'Kiekviena serija prasideda kaire puse.',
 }
