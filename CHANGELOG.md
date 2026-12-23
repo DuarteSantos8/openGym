@@ -41,6 +41,13 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Locker number: write it down when you check in. It stays on this device and is gone the next day (#1096 by @johannes1984, first version by @skrillmurray in #2218).
 - While picking an exercise you can add it to another routine too: tap its picture (#123, thanks @xcw3 and @xwr3).
 
+**Find it faster, type in peace**
+- Exercise lists open on your favourites, then what you train, then the everyday lifts, instead of plain A to Z.
+- Search knows gym short forms like bss, cgbp, ghr and hex bar, and typing just squat, curls or ohp puts the lift you mean on top. The first letter reacts about twice as fast (with ideas by @cubetes in #2149).
+- Save stays above the keyboard while you type a weight, a note, an activity or your sign-in, and Enter saves your weight.
+- Exercise settings open on sets, reps and weight; tap the picture to make it bigger. On small phones the large picture in a workout leaves room for your sets.
+- The app tour is down to seven quick stops, and the main button always takes you to the next step. The Export & import tutorial no longer closes halfway through.
+
 **During the workout**
 - Next exercise: off, when the rest ends, or right away with the last set. Settings, Workout (#1360 by @tinny77, first version by @Creatgame in #1379).
 - Number wheel, if you like: Settings, Workout, Number wheel. Tap a weight or reps and spin, or type as before. And the minus and plus buttons are bigger for everyone (#1722 by @xwr3, #2194 by @comod).
@@ -66,6 +73,18 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Wear OS: the buzz at the end of a rest counts as an alarm (#2122 by @victorjagu).
 - Garmin: draws faster (idea by @chaos634 in #2202), one wrong "not installed" no longer stops the updates (#2144 by @mavproductions, with @seals187), and on iPhone a lost update is sent again (#2167 by @nothinqZ).
 - The Apple Watch app does less work in the background (thanks @cubetes in #2162).
+- Ending or discarding a workout on the iPhone or the Apple Watch ends it on the other one too, even if an app was closed or out of reach in between.
+- "Check the connection" on every watch page: what works, what doesn't, the next step, and details to copy into a bug report.
+- Apple Watch: "Last time" shows on every watch size when you have it switched on (#2142 by @gutegeschmack), long exercise names leave the countdown and the buttons alone (#1584 by @alienpoop03), and there is an option that keeps the crown off your numbers until you tap one (#1557 by @escobarj).
+- Apple Watch: finish there, carry on with the workout on the phone, and the animations come back.
+- Workouts saved from the iPhone include resting energy, so Total Energy in Apple Health is no longer the same as Active Energy (#2109 by @Mcxpay).
+- Wear OS: some watches showed as "openGym isn't on it yet" although it was (#1870 by @jrgnhlvt). New and changed routines reach the watch without opening openGym there first.
+- Wear OS: the buzz at the end of a rest works with the screen off even without the heart rate permission, as long as physical activity is allowed. No heart rate? The Metrics page says which permission is missing and takes you there (#2047 by @arun4sirmor).
+- Garmin: rests on the phone and the watch end together on a slow connection too, and the watch catches up much faster (#2167 by @nothinqZ).
+- Garmin: long workouts need less memory, so the app should no longer close itself on smaller watches like the Forerunner 245. Watches without a touchscreen show at the edge which button does what (#1592 by @patrezp). Warm-ups and sets with their own rest use it.
+- Garmin: a watch that Garmin Connect wrongly calls "not installed" is now also tried before a workout starts (#2144 by @mavproductions).
+- Zepp OS: a watch that is syncing no longer shows as offline.
+- A set from the watch that arrives while you edit that workout on the phone is no longer lost.
 
 **Android: Health Connect**
 - Finished workouts go to Health Connect with heart rate and total calories, if you allow it. If Samsung Health skips your workouts, turn "Send sets as segments" off (#1370 by @loaspra and @adamburgoyne, with @NGroens in #1703).
@@ -99,14 +118,23 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Restoring a backup asks again if a new workout arrived while you were deciding.
 - What's new speaks your language from the first start.
 - Small phones, large text and right-to-left languages: buttons, dates, set lines and month calendar no longer get cut or mixed up.
+- Exercise settings show every number in full on small phones, also for cardio, rep ranges and Steady double progression (#2247 by @zhouxingxing49).
+- History shows every record that the workout itself shows (#2259 by @duenni).
+- A weight you saved in a routine without progression opens as saved, even if your dumbbell or stack list stops below it (#2197 by @duenni).
+- Focus: both sides of a timed hold count as one set.
+- A copy of your data set aside at sign-in shows its last workout and can be added to your profile with one tap (#1730 by @snird).
+- Watch and health settings say that they stay on this device (#2037 by @TheJotra).
+- When sync fails, the app names the request that failed and lets you copy the details.
 - Recovery scores each side of a per-side set (thanks @cubetes in #1875). Finished things follow your own accent colour (#1628 by @tapanmeena).
 
 **Coach**
+- "Undo" takes back only what the Coach changed. Routines you made or edited since then stay (#2262, found by @alfredayeye).
 - Shorter answers in the chat, and it searches the web only as much as it needs.
 - A swap you accept during a workout reaches the running workout too, as long as nothing is logged for it (#1930 by @viswavishu).
 - Fairer about deload weeks, calendar weeks and supersets (thanks @cubetes in #1889). A new routine no longer fails for a missing name (#2077 by @moexius), and answers from Mistral are complete (#2214 by @alexis-morain).
 
 **MCP and self-hosting**
+- Sync gets through firewalls like CrowdSec that refused longer training logs. Server and app both need this version (#1947 by @svillar).
 - `log_workout` logs supersets and `get_workout` shows them (#2082 by @citizenharris). The notes you keep for an exercise are readable (#2209 by @radu781, with @skrillmurray). Carries come in metres (thanks @toaksoy in #2011).
 - The calendar feed shows your next rotation session today only, not on past days (#2008 by @MpBrando, with @cxroop in #2049).
 - Sign-in: linking a provider works with SESSION_SAMESITE=strict, a correct password after a pause starts no new one, and failed sign-ups cannot flood the audit log (#1798 by @cubetes).
