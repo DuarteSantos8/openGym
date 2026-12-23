@@ -8,7 +8,7 @@ import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
 import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
 import { MUSCLE_GROUPS, groupTerm, groupOfTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from '../lib/muscle-filter.js'
 import { t, exerciseNameFor, exerciseNameClass, useLang } from '../lib/i18n.js'
-import { nameIn } from '../lib/a11y-name.js'
+import { nameIn, said } from '../lib/a11y-name.js'
 import BodyMap from './BodyMap.jsx'
 import { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
@@ -162,7 +162,11 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
             <button type="button" className="grow item-open tap-main" onClick={() => choose(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss">{t(primary ? 'Primary target' : 'Also trains')} · {capFirst(t(MUSCLE_NAME[e.tg] || e.tg || e.bp))} · {capFirst(t(e.eq))}</span></button>
             {onPick ? <Icon name={pickIcon} className="chev" /> : <>
               {top > 0 && <span className="tag acc">{fmtNum(top)}</span>}
-              <Button size="sm" variant="tinted" icon="plus" aria-label={nameIn(exerciseNameText(e), t('Plan'))} onClick={() => onPlan(e)}>{t('Plan')}</Button>
+              {/* A row has the Library's round button: "+ Plan" left a long name a third of a small phone. */}
+              {S.exerciseView === 'cards'
+                ? <Button size="sm" variant="tinted" icon="plus" aria-label={nameIn(exerciseNameText(e), t('Plan'))} onClick={() => onPlan(e)}>{t('Plan')}</Button>
+                : <button type="button" className="iconbtn lib-add" aria-label={t('Add “{0}” to my plan', said(exerciseNameText(e)))} title={t('Add to my plan')}
+                    onClick={() => onPlan(e)}><Icon name="plus" /></button>}
             </>}
           </div>
         })}

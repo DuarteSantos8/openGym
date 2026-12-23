@@ -113,6 +113,20 @@ describe('MuscleExplorer search: the × and live count the Library has (#338)', 
 
 // #553: Stats' untrained muscles open the explorer on that muscle.
 describe('MuscleExplorer opened on a muscle', () => {
+  // "+ Plan" beside the best weight broke names mid-word at 320 px (1.4.8).
+  it('adds to the plan with the round button in a row, and with "+ Plan" on a card', () => {
+    const onPlan = vi.fn(), onDetail = vi.fn()
+    const row = render({ initial: 'biceps', onDetail, onPlan }).querySelector('.list .item')
+    const add = row.querySelector('button.lib-add')
+    expect(add.textContent).toBe('')
+    expect(add.getAttribute('aria-label')).toMatch(/barbell curl.*to my plan/i)
+    act(() => add.click())
+    expect(onPlan.mock.calls[0][0].id).toBe('0031')
+    expect(onDetail).not.toHaveBeenCalled()
+    mocks.S.exerciseView = 'cards'
+    const card = render({ initial: 'biceps', onDetail, onPlan }).querySelector('.list .item')
+    expect(card.querySelector('button.btn').textContent).toBe('Plan')
+  })
   it('starts with it chosen and its exercises listed', () => {
     const host = render({ initial: 'biceps', onDetail: vi.fn() })
     expect(isOn(muscleChip(host, 'Biceps'))).toBe(true)
