@@ -80,15 +80,21 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   const hidden = !ex.gif || (minimizable && gifSize === 'off')
   const hasClip = !hidden && failed == null && !anim.still && Boolean(clip && clipSrc)
   const videoRef = useRef(null)
+  // A clip only plays when it is both on screen and the page is still. The observer below owns
+  // the start so a clip that mounts off screen (the rest of a long list) never starts a decoder
+  // just to be paused again. No IntersectionObserver: keep the old behaviour and play at once.
   useEffect(() => {
     const el = videoRef.current
     if (!hasClip || !el) return
+    muteClip(el)
     if (playing) {
       delete el.dataset.paused
-      // A refused autoplay (iOS Low Power Mode, a strict browser) leaves the clip on its first
-      // frame: say "tap to play" then, so the next tap starts it inside the gesture (onTap).
-      const p = autoplayMuted(el)
-      if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) setPlaying(false) })
+      if (typeof IntersectionObserver === 'undefined') {
+        // A refused autoplay (iOS Low Power Mode, a strict browser) leaves the clip on its first
+        // frame: say "tap to play" then, so the next tap starts it inside the gesture (onTap).
+        const p = autoplayMuted(el)
+        if (p && typeof p.catch === 'function') p.catch(e => { if (e?.name === 'NotAllowedError' && el.paused) setPlaying(false) })
+      } else syncClip(el)
     } else {
       el.dataset.paused = '1'
       el.pause?.()
@@ -96,10 +102,8 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   }, [hasClip, playing, clipSrc])
   useEffect(() => {
     const el = videoRef.current
-    if (!hasClip || !el || typeof IntersectionObserver === 'undefined') return
-    const io = clipsInView()
-    io.observe(el)
-    return () => io.unobserve(el)
+    if (!hasClip || !el) return
+    return autoplayClip(el, () => setPlaying(false))
   }, [hasClip, clipSrc])
   if (hidden) return null
   const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
@@ -198,38 +202,88 @@ export function useClipInMemory(src, inApp = MOBILE) {
 // app) allows autoplay only for a video that carries the attribute: the loop sat on its first frame
 // there while every desktop browser played it. Set it before the first frame and start playback
 // ourselves; a refusal leaves the still showing, which a tap can still start.
-export function autoplayMuted(el) {
+function muteClip(el) {
   if (!el) return
   el.muted = true
   el.defaultMuted = true
   el.setAttribute('muted', '')
+}
+export function autoplayMuted(el) {
+  if (!el) return
+  muteClip(el)
   const p = el.play?.()
   if (p && typeof p.catch === 'function') p.catch(() => {})
   return p
 }
 
-// An exercise's clip plays while it is on screen. Each one used to loop for as long as it was
-// mounted: in the List layout every exercise of the workout has one, and five clips nobody could
-// see decoded ~28 frames a second each (headless Chrome, synthetic clips). One observer for all of
-// them pauses a clip that scrolls out of view and starts it again just before it comes back.
-// Without IntersectionObserver (old browsers, tests) the clips simply loop as before.
+// An exercise's clip plays while it is on screen and the page is still. Each one used to loop for
+// as long as it was mounted: in the List layout every exercise of the workout has one, and five
+// clips nobody could see decoded ~28 frames a second each (headless Chrome, synthetic clips).
+// Pausing a clip when it leaves the viewport is not enough on its own: a jump down the list (a
+// chip tap) sweeps every exercise through the viewport in a few frames, and starting a decoder for
+// each one it passes made the smooth scroll stutter. So a scroll pauses the clips that are running
+// and holds back new starts until the page has rested for a moment; then the clip(s) still in
+// view start again. Without IntersectionObserver (old browsers, tests) clips loop as before.
+const CLIP_IDLE_MS = 120
 let clipObserver = null
+let clipListening = false
+let clipScrolling = false
+let clipIdleTimer = null
+const watchedClips = new Map()   // video element -> { visible, onRefused }
+
+function onClipScroll() {
+  clipScrolling = true
+  for (const el of watchedClips.keys()) {
+    if (el.dataset?.paused) continue
+    if (el.paused !== true) el.pause?.()
+  }
+  if (clipIdleTimer) clearTimeout(clipIdleTimer)
+  clipIdleTimer = setTimeout(() => {
+    clipIdleTimer = null
+    clipScrolling = false
+    for (const el of watchedClips.keys()) syncClip(el)
+  }, CLIP_IDLE_MS)
+}
+function syncClip(el) {
+  const state = watchedClips.get(el)
+  if (!state) return null
+  if (!state.visible || clipScrolling || el.dataset?.paused) {
+    if (el.paused !== true) el.pause?.()
+    return null
+  }
+  if (el.paused === false) return null
+  const p = autoplayMuted(el)
+  if (p && typeof p.catch === 'function') p.catch(e => {
+    if (e?.name === 'NotAllowedError' && el.paused !== false) state.onRefused?.()
+  })
+  return p
+}
 const clipsInView = () => clipObserver || (clipObserver = new IntersectionObserver(entries => {
   for (const e of entries) {
-    const v = e.target
-    if (e.isIntersecting) {
-      if (v.dataset?.paused) continue
-      const p = v.play?.(); if (p && typeof p.catch === 'function') p.catch(() => {})
-    }
-    else v.pause?.()
+    const state = watchedClips.get(e.target)
+    if (state) state.visible = e.isIntersecting
   }
+  for (const e of entries) syncClip(e.target)
 }, { rootMargin: '100px 0px' }))
-export function autoplayClip(el) {
-  autoplayMuted(el)
+export function autoplayClip(el, onRefused) {
   if (!el || typeof IntersectionObserver === 'undefined') return
+  watchedClips.set(el, { visible: false, onRefused })
+  if (!clipListening && typeof window !== 'undefined') {
+    window.addEventListener('scroll', onClipScroll, { passive: true, capture: true })
+    clipListening = true
+  }
   const io = clipsInView()
   io.observe(el)
-  return () => io.unobserve(el)
+  return () => {
+    watchedClips.delete(el)
+    io.unobserve(el)
+    if (!watchedClips.size && clipListening) {
+      window.removeEventListener('scroll', onClipScroll, true)
+      clipListening = false
+      if (clipIdleTimer) { clearTimeout(clipIdleTimer); clipIdleTimer = null }
+      clipScrolling = false
+    }
+  }
 }
 
 // A still that will not load (offline and never cached, a lapsed session on a gated instance, a
