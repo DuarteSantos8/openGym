@@ -6324,4 +6324,12 @@ export default {
   "Locker number": "Skåpnummer",
   "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
   "Add to another routine": "Lägg till i en annan rutin",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Fria vikter",
+  "Barbells": "Skivstänger",
+  "Cables": "Kablar",
+  "Balls & rollers": "Bollar och rullar",
+  "Bench & bar": "Bänk och stång",
+  "Show {0}": "Visa {0}",
+  "Hide {0}": "Dölj {0}",
 }

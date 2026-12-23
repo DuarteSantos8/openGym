@@ -6273,4 +6273,12 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Laisvieji svoriai",
+  "Barbells": "Štangos",
+  "Cables": "Lynai",
+  "Balls & rollers": "Kamuoliai ir voleliai",
+  "Bench & bar": "Suolas ir skersinis",
+  "Show {0}": "Rodyti {0}",
+  "Hide {0}": "Slėpti {0}",
 }

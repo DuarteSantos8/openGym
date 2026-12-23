@@ -38,6 +38,8 @@ const chipByText = (host, text) =>
 const muscleChip = (host, label) =>
   [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.startsWith(label))
 const isOn = el => el.className.split(/\s+/).includes('on')
+// Equipment comes in groups (lib/equipment-groups.js): a kind's chip is in its group's second strip.
+const openGroup = (host, label) => { const x = host.querySelector(`[aria-label="Show ${label}"]`); if (x) act(() => { x.click() }) }
 
 beforeEach(() => {
   mocks.S = {
@@ -56,6 +58,7 @@ describe('MuscleExplorer body-part chips keep the equipment filter', () => {
     act(() => { muscleChip(host, 'Biceps').click() })
 
     act(() => { chipByText(host, 'Lower arms').click() })
+    openGroup(host, 'Free weights')
     const dumbbell = chipByText(host, 'Dumbbell')
     expect(dumbbell, 'dumbbell chip should be offered under lower arms').toBeTruthy()
     act(() => { dumbbell.click() })
@@ -75,6 +78,7 @@ describe('MuscleExplorer body-part chips keep the equipment filter', () => {
     const host = render()
     act(() => { muscleChip(host, 'Biceps').click() })
     act(() => { chipByText(host, 'Lower arms').click() })
+    openGroup(host, 'Free weights')
     act(() => { chipByText(host, 'Dumbbell').click() })
     expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
 
@@ -205,5 +209,106 @@ describe('MuscleExplorer per-muscle counts', () => {
       checked++
     }
     expect(checked).toBeGreaterThan(5)
+  })
+})
+
+describe('MuscleExplorer equipment by group', () => {
+  const groupChip = (host, label) => [...host.querySelectorAll('.chips .gchip')].find(c => c.querySelector('.gchip-t').textContent === label)
+  const shown = host => [...host.querySelectorAll('.list .item .ss')].map(n => n.textContent)
+
+  it('filters by a whole group, and the chevron opens its kinds', async () => {
+    const { groupOf } = await import('../lib/equipment-groups.js')
+    const host = render()
+    act(() => { muscleChip(host, 'Biceps').click() })
+    const free = groupChip(host, 'Free weights')
+    expect(free, 'a Free weights group chip').toBeTruthy()
+    expect(chipByText(host, 'Dumbbell'), 'its kinds stay shut').toBeUndefined()
+    act(() => { free.querySelector('.gchip-t').click() })
+    expect(isOn(groupChip(host, 'Free weights'))).toBe(true)
+    const eqs = shown(host).map(ss => ss.split(' · ').pop().trim().toLowerCase())
+    expect(eqs.length).toBeGreaterThan(0)
+    for (const eq of eqs) expect(groupOf(eq), eq).toBe('free')
+
+    const x = groupChip(host, 'Free weights').querySelector('.gchip-x')
+    expect(x.getAttribute('aria-expanded')).toBe('false')
+    act(() => { x.click() })
+    expect(x.getAttribute('aria-expanded')).toBe('true')
+    expect(x.getAttribute('aria-label')).toBe('Hide Free weights')
+    expect(host.querySelector('.gchip-strip')).toBeTruthy()
+    act(() => { chipByText(host, 'Dumbbell').click() })
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
+    expect(isOn(groupChip(host, 'Free weights'))).toBe(false)
+    expect(shown(host).every(ss => /dumbbell$/i.test(ss))).toBe(true)
+
+    // Another group beside it shows both; a second tap takes a pick off, the last one leaves any.
+    const n = shown(host).length
+    act(() => { chipByText(host, 'Cable').click() })
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
+    expect(shown(host).length).toBeGreaterThanOrEqual(n)
+    act(() => { chipByText(host, 'Dumbbell').click() })
+    expect(shown(host).every(ss => /cable$/i.test(ss))).toBe(true)
+    act(() => { chipByText(host, 'Cable').click() })
+    expect(isOn(chipByText(host, 'Any equipment'))).toBe(true)
+  })
+
+  it('outlines the group of a chosen kind, its strip shut too', () => {
+    const host = render()
+    act(() => { muscleChip(host, 'Biceps').click() })
+    openGroup(host, 'Free weights')
+    act(() => { chipByText(host, 'Dumbbell').click() })
+    act(() => { groupChip(host, 'Free weights').querySelector('.gchip-x').click() })
+    expect(host.querySelector('.gchip-strip')).toBeNull()
+    expect(groupChip(host, 'Free weights').className.split(/\s+/)).toContain('some')
+  })
+
+  it('a group of one kind is that kind, with no chevron', () => {
+    const host = render()
+    act(() => { muscleChip(host, 'Biceps').click() })
+    expect(groupChip(host, 'Cables')).toBeUndefined()
+    const cable = chipByText(host, 'Cable')
+    expect(cable, 'a plain cable chip for the Cables group').toBeTruthy()
+    expect(cable.querySelector('.gchip-x')).toBeNull()
+    act(() => { cable.click() })
+    expect(shown(host).every(ss => /cable$/i.test(ss))).toBe(true)
+  })
+
+  it('a chosen group left with one kind shows that kind chosen, and a tap clears it', async () => {
+    const { GroupStrip } = await import('./GroupChips.jsx')
+    const { groupValue, groupIdOf, groupOf } = await import('../lib/equipment-groups.js')
+    const onToggle = vi.fn()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(<GroupStrip groups={[{ id: 'free', label: 'Free weights', kinds: ['dumbbell'] }]}
+      picks={[groupValue('free')]} onToggle={onToggle} anyLabel="Any equipment" gv={groupValue} gidOf={groupIdOf} kindGroup={groupOf} />))
+    const dumbbell = chipByText(host, 'Dumbbell')
+    expect(isOn(dumbbell)).toBe(true)
+    expect(dumbbell.getAttribute('aria-pressed')).toBe('true')
+    act(() => { dumbbell.click() })
+    expect(onToggle).toHaveBeenCalledWith(groupValue('free'))
+  })
+  it('an earlier pick comes into sight when its group gets several kinds, and the chevron still shuts it', async () => {
+    const { GroupStrip } = await import('./GroupChips.jsx')
+    const { groupValue, groupIdOf, groupOf } = await import('../lib/equipment-groups.js')
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    const draw = (free, picks) => act(() => root.render(<GroupStrip picks={picks} onToggle={() => {}} anyLabel="Any equipment" gv={groupValue} gidOf={groupIdOf} kindGroup={groupOf}
+      groups={[{ id: 'free', label: 'Free weights', kinds: free }, { id: 'cable', label: 'Cables', kinds: ['cable'] }]} />))
+    draw(['dumbbell'], ['dumbbell', 'cable'])
+    draw(['dumbbell', 'kettlebell'], ['dumbbell', 'cable'])
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
+    act(() => { host.querySelector('.gchip-x').click() })
+    expect(chipByText(host, 'Dumbbell')).toBeUndefined()
+    draw(['dumbbell', 'kettlebell'], ['dumbbell'])
+    expect(chipByText(host, 'Dumbbell')).toBeUndefined()
+  })
+
+  it('names the bodyweight group by the equipment, not by the weigh-in', async () => {
+    const { EQUIP_GROUPS } = await import('../lib/equipment-groups.js')
+    const ja = (await import('../locales/ja.js')).default
+    expect(ja[EQUIP_GROUPS.find(g => g.id === 'bw').label]).toBe('自重')
   })
 })

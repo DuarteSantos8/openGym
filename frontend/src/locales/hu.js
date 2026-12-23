@@ -6280,4 +6280,12 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Szabadsúlyok",
+  "Barbells": "Rudak",
+  "Cables": "Kábelek",
+  "Balls & rollers": "Labdák és hengerek",
+  "Bench & bar": "Pad és rúd",
+  "Show {0}": "{0} megjelenítése",
+  "Hide {0}": "{0} elrejtése",
 }

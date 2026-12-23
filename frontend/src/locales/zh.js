@@ -6277,4 +6277,12 @@ export default {
   "Locker number": "储物柜号码",
   "Stays on this device and clears itself tomorrow.": "只保存在这台设备上，明天自动清除。",
   "Add to another routine": "添加到其他训练日",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "自由重量",
+  "Barbells": "杠铃",
+  "Cables": "拉力器",
+  "Balls & rollers": "球和滚轴",
+  "Bench & bar": "卧推凳和杆",
+  "Show {0}": "展开{0}",
+  "Hide {0}": "收起{0}",
 }

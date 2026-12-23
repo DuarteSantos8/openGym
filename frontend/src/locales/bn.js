@@ -6356,4 +6356,12 @@ export default {
   "Locker number": "লকার নম্বর",
   "Stays on this device and clears itself tomorrow.": "শুধু এই ডিভাইসে থাকে, আগামীকাল নিজে থেকেই মুছে যায়।",
   "Add to another routine": "অন্য রুটিনে যোগ করুন",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "ফ্রি ওয়েট",
+  "Barbells": "বারবেল",
+  "Cables": "কেবল",
+  "Balls & rollers": "বল ও রোলার",
+  "Bench & bar": "বেঞ্চ ও বার",
+  "Show {0}": "{0} দেখান",
+  "Hide {0}": "{0} লুকান",
 }

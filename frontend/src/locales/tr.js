@@ -6277,4 +6277,12 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Serbest ağırlıklar",
+  "Barbells": "Barlar",
+  "Cables": "Kablolar",
+  "Balls & rollers": "Toplar ve rulolar",
+  "Bench & bar": "Sehpa ve bar",
+  "Show {0}": "{0} göster",
+  "Hide {0}": "{0} gizle",
 }

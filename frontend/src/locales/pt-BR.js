@@ -4662,6 +4662,14 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Peso livre",
+  "Barbells": "Barras",
+  "Cables": "Polias",
+  "Balls & rollers": "Bolas e rolos",
+  "Bench & bar": "Banco e barra",
+  "Show {0}": "Mostrar {0}",
+  "Hide {0}": "Ocultar {0}",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

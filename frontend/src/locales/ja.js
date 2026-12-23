@@ -6209,4 +6209,11 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  "Free weights": "フリーウェイト",
+  "Barbells": "バーベル",
+  "Cables": "ケーブル",
+  "Balls & rollers": "ボールとローラー",
+  "Bench & bar": "ベンチとバー",
+  "Show {0}": "{0}を表示",
+  "Hide {0}": "{0}を隠す",
 }

@@ -6242,4 +6242,12 @@ export default {
   "Locker number": "Nomor loker",
   "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
   "Add to another routine": "Tambahkan ke rutinitas lain",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Beban bebas",
+  "Barbells": "Barbel",
+  "Cables": "Kabel",
+  "Balls & rollers": "Bola & roller",
+  "Bench & bar": "Bangku & palang",
+  "Show {0}": "Tampilkan {0}",
+  "Hide {0}": "Sembunyikan {0}",
 };

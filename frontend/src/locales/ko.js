@@ -6277,4 +6277,12 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "프리 웨이트",
+  "Barbells": "바벨",
+  "Cables": "케이블",
+  "Balls & rollers": "볼과 롤러",
+  "Bench & bar": "벤치와 바",
+  "Show {0}": "{0} 펼치기",
+  "Hide {0}": "{0} 접기",
 }

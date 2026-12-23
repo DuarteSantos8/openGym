@@ -6277,4 +6277,12 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Se queda en este dispositivo y mañana se borra solo.",
   "Add to another routine": "Añadir a otra rutina",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Peso libre",
+  "Barbells": "Barras",
+  "Cables": "Poleas",
+  "Balls & rollers": "Balones y rodillos",
+  "Bench & bar": "Banco y barra",
+  "Show {0}": "Mostrar {0}",
+  "Hide {0}": "Ocultar {0}",
 }

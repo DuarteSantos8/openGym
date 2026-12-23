@@ -6297,4 +6297,12 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Freie Gewichte",
+  "Barbells": "Langhanteln",
+  "Cables": "Kabelzüge",
+  "Balls & rollers": "Bälle & Rollen",
+  "Bench & bar": "Bank & Stange",
+  "Show {0}": "{0} anzeigen",
+  "Hide {0}": "{0} ausblenden",
 }

@@ -6277,4 +6277,12 @@ export default {
   "Locker number": "Numer szafki",
   "Stays on this device and clears itself tomorrow.": "Zostaje na tym urządzeniu i jutro sam znika.",
   "Add to another routine": "Dodaj do innego planu",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Wolne ciężary",
+  "Barbells": "Sztangi",
+  "Cables": "Wyciągi",
+  "Balls & rollers": "Piłki i wałki",
+  "Bench & bar": "Ławka i drążek",
+  "Show {0}": "Pokaż: {0}",
+  "Hide {0}": "Ukryj: {0}",
 }

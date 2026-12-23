@@ -6184,4 +6184,11 @@ export default {
   "Locker number": "Lokeron numero",
   "Stays on this device and clears itself tomorrow.": "Pysyy tällä laitteella ja katoaa huomenna itsestään.",
   "Add to another routine": "Lisää toiseen ohjelmaan",
+  "Free weights": "Vapaat painot",
+  "Barbells": "Levytangot",
+  "Cables": "Taljat",
+  "Balls & rollers": "Pallot ja rullat",
+  "Bench & bar": "Penkki ja tanko",
+  "Show {0}": "Näytä {0}",
+  "Hide {0}": "Piilota {0}",
 }

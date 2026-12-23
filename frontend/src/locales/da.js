@@ -6217,4 +6217,12 @@ export default {
   "Locker number": "Skabsnummer",
   "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
   "Add to another routine": "Føj til en anden rutine",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Frie vægte",
+  "Barbells": "Vægtstænger",
+  "Cables": "Kabler",
+  "Balls & rollers": "Bolde og ruller",
+  "Bench & bar": "Bænk og stang",
+  "Show {0}": "Vis {0}",
+  "Hide {0}": "Skjul {0}",
 }
