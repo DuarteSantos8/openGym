@@ -112,6 +112,15 @@ describe('the copy "Keep profile as is" set aside', () => {
     expect(server.state.resetAt).toBeUndefined()
   })
 
+  it('a copy with only gym cards is kept too: it was asked about', async () => {
+    const card = { id: 'c1', name: 'My gym', code: '123' }
+    const k = await answered({ gymCards: [card] }, { workouts: [w('s1', '2026-11-20')] })
+    expect(k).toMatchObject({ last: null })
+    expect((await useStore.getState().keptState(k.server, k.uid)).gymCards).toEqual([card])
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(server.state.gymCards.map(c => c.id)).toEqual(['c1'])
+  })
+
   it('another account’s kept changes cannot be added to this one', async () => {
     olgasCopy()
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })

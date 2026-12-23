@@ -1401,8 +1401,10 @@ export const useStore = create((set, get) => {
   // "Keep profile as is": what this device held before the sign-in leaves the screen, but not the
   // device. It is kept aside like a kept change (its own key, never added back on its own) and can
   // be saved as a backup file from Settings, in case the answer was the wrong one.
-  const keepAside = async (S, name, keepUid) => {
-    if (!hasData(S)) return
+  // `always`: the sign-in asked about it, so there is something in it hasData does not count (gym
+  // cards, notes, a plan's days): "Keep profile as is" used to drop such a copy (#1730).
+  const keepAside = async (S, name, keepUid, always = false) => {
+    if (!always && !hasData(S)) return
     const state = clone(S)
     const all = await readStashes()
     const uid = keepUid || 'device-' + Date.now().toString(36)
@@ -1410,7 +1412,7 @@ export const useStore = create((set, get) => {
     await writeStashes(all)
     set({ keptRev: get().keptRev + 1 })
   }
-  const keepDeviceCopy = () => keepAside(get().S, t('This device, before signing in'))
+  const keepDeviceCopy = () => keepAside(get().S, t('This device, before signing in'), undefined, true)
 
   // adoptProfile's work (see there). Every way out answers the question — releaseAdopt — before
   // the decision is written and pushed; only a server that could not be reached leaves it owed.
