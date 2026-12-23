@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import React, { act, useState } from 'react'
+import React, { act, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter, Navigate, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -11,17 +11,27 @@ let host, root
 beforeEach(() => { window.location.hash = '#/home'; host = document.createElement('div'); root = createRoot(host) })
 afterEach(() => { act(() => root.unmount()); window.location.hash = '' })
 
-const Where = () => <p>{useLocation().pathname}</p>
+const Where = () => { const l = useLocation(); return <p data-tab={l.state?.tab}>{l.pathname}</p> }
+// The browser moving to another entry: the address and that entry's state, then the event.
+const move = (hash, usr = null) => {
+  window.history.replaceState({ usr, key: 'k', idx: 0 }, '', hash)
+  window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+}
 // Stands for anything that changes the address while the first screen is still being rendered.
 function Meanwhile({ to }) {
-  useState(() => { if (to) window.location.hash = to })
+  useState(() => { if (typeof to === 'function') to(); else if (to) window.location.hash = to })
+  return null
+}
+// And for anything that changes it once more after the router listens, before the first is followed.
+function Later({ then }) {
+  useEffect(() => { then?.() }, [then])
   return null
 }
 // The app sends / to Home in the same commit (App.jsx).
 const Landing = () => (useLocation().pathname === '/' ? <Navigate to="/home" replace /> : null)
-function Harness({ to }) {
+function Harness({ to, then }) {
   const [seen] = useState(() => window.location.hash)
-  return <HashRouter><Meanwhile to={to} /><Landing /><Where /><MissedMove seen={seen} /></HashRouter>
+  return <HashRouter><Meanwhile to={to} /><Later then={then} /><Landing /><Where /><MissedMove seen={seen} /></HashRouter>
 }
 
 describe('an address that changes while the app is starting', () => {
@@ -43,5 +53,26 @@ describe('an address that changes while the app is starting', () => {
     await act(async () => { root.render(<Harness />) })
     expect(host.textContent).toBe('/home')
     expect(window.history.length).toBe(before)
+  })
+
+  it('gives way to an address newer than the one it missed', async () => {
+    const newer = () => move('#/library')
+    await act(async () => { root.render(<Harness to="#/account" then={newer} />) })
+    expect(host.textContent).toBe('/library')
+    expect(window.location.hash).toBe('#/library')
+  })
+
+  it('still wins over the start page when the browser tells of the change late', async () => {
+    window.location.hash = ''
+    const late = () => window.dispatchEvent(new PopStateEvent('popstate'))
+    await act(async () => { root.render(<Harness to="#/account" then={late} />) })
+    expect(host.textContent).toBe('/account')
+  })
+
+  it('keeps what the page had stored with its entry, after a missed Back', async () => {
+    const back = () => move('#/plan', { tab: 'week' })
+    await act(async () => { root.render(<Harness to={back} />) })
+    expect(host.textContent).toBe('/plan')
+    expect(host.querySelector('p').dataset.tab).toBe('week')
   })
 })
