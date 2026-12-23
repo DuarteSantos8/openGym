@@ -1963,6 +1963,7 @@ export default {
   "Plan: {0}": "Rencana: {0}",
   "today {0}": "hari ini {0}",
   "reps from your last session": "repetisi dari sesi terakhir kamu",
+  "moved to a weight on your list": "disesuaikan ke beban di daftarmu",
   "Save as routine?": "Simpan sebagai rutinitas?",
   "Save as routine": "Simpan sebagai rutinitas",
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Ciptakan rutinitas mandiri dari target latihan ini. Riwayat latihanmu disimpan.",

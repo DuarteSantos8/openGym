@@ -1910,6 +1910,7 @@ export default {
   'Plan: {0}': 'Kế hoạch: {0}',
   'today {0}': 'hôm nay {0}',
   'reps from your last session': 'reps từ buổi tập gần nhất',
+  'moved to a weight on your list': 'đã chuyển sang mức tạ có trong danh sách của bạn',
   'Save as routine?': 'Lưu thành lịch tập?',
   'Save as routine': 'Lưu thành lịch tập',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Tạo một lịch tập độc lập từ các mục tiêu bài tập này. Lịch sử buổi tập của bạn vẫn được giữ nguyên.',

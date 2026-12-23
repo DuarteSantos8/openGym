@@ -1953,6 +1953,7 @@ export default {
   "Plan: {0}": "Suunnitelma: {0}",
   "today {0}": "tänään {0}",
   "reps from your last session": "toistot edelliseltä treenikerralta",
+  "moved to a weight on your list": "siirretty listallasi olevaan painoon",
   "Save as routine?": "Tallennetaanko ohjelmaksi?",
   "Save as routine": "Tallenna ohjelmaksi",
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Luo näistä liiketavoitteista itsenäinen ohjelma. Treenihistoriasi säilytetään.",

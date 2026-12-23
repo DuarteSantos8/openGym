@@ -1809,6 +1809,7 @@ export default {
   "Plan: {0}": "برنامه: {0}",
   "today {0}": "امروز {0}",
   "reps from your last session": "تکرار از آخرین جلسه شما",
+  "moved to a weight on your list": "به وزنه‌ای از فهرست شما تغییر کرد",
   "Save as routine?": "به عنوان روتین ذخیره شود؟",
   "Save as routine": "ذخیره به عنوان روتین",
   "Create an independent routine from these exercise targets. Your workout history is kept.": "یک روتین مستقل از این اهداف تمرینی ایجاد کنید. سابقه تمرین شما حفظ می‌شود.",

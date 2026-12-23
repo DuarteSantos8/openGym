@@ -1549,6 +1549,7 @@ export default {
   'Plan: {0}': 'Pla: {0}',
   'today {0}': 'avui {0}',
   'reps from your last session': 'repeticions de l\'última sessió',
+  'moved to a weight on your list': 'ajustat a un pes de la teva llista',
   'Save as routine?': 'Vols desar-ho com a rutina?',
   'Save as routine': 'Desa com a rutina',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Crea una rutina independent a partir d\'aquests objectius d\'exercici. Es conserva l\'historial d\'entrenaments.',

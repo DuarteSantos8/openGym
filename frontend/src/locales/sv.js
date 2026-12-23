@@ -1932,6 +1932,7 @@ export default {
   'Plan: {0}': 'Plan: {0}',
   'today {0}': 'idag {0}',
   'reps from your last session': 'reps från ditt senaste pass',
+  'moved to a weight on your list': 'flyttat till en vikt på din lista',
   'Save as routine?': 'Spara som rutin?',
   'Save as routine': 'Spara som rutin',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Skapa en fristående rutin från de här övningsmålen. Din passhistorik behålls.',

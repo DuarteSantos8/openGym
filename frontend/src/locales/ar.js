@@ -1836,6 +1836,7 @@ export default {
   'Plan: {0}': 'الخطة: {0}',
   'today {0}': 'اليوم {0}',
   'reps from your last session': 'تكرارات من جلستك الأخيرة',
+  'moved to a weight on your list': 'نُقل إلى وزن موجود في قائمتك',
   'Save as routine?': 'الحفظ كروتين؟',
   'Save as routine': 'حفظ كروتين',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'إنشاء روتين مستقل من أهداف التمارين هذه. يبقى سجل تمارينك محفوظًا.',

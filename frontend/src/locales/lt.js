@@ -1911,6 +1911,7 @@ export default {
   "Plan: {0}": "Planas: {0}",
   "today {0}": "šiandien {0}",
   "reps from your last session": "pakartojimai iš paskutinės sesijos",
+  "moved to a weight on your list": "pakeista į svorį iš jūsų sąrašo",
   "Save as routine?": "Išsaugoti kaip programą?",
   "Save as routine": "Išsaugoti kaip programą",
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Sukurkite nepriklausomą programą iš šių pratimų tikslų. Jūsų treniruočių istorija išsaugoma.",

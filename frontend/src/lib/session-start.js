@@ -8,7 +8,7 @@ import { isWarmupRow, isSideSet, makeSideSet, syncSideAggregate } from './workou
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor, profileRule } from './progression.ts'
 import { dropGrid } from './plates.ts'
 import { backoffStepOf, applyBackoff, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
-import { dbLoadFor, dbLoadOf, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
+import { dbLoadFor, dbLoadOf, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, movedOnOwned, withMeaning } from './dumbbells.ts'
 import { isAssisted } from './exercises.ts'
 import { sessionHistory } from './backfill.js'
 import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
@@ -246,7 +246,13 @@ function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = n
   const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
   // Typed numbers are applied whatever the rule had to say, so the warm-ups ramp to them too.
   const applied = typed ? { ...plan, kind: 'hold' } : plan
-  const onRack = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), applied, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
+  // The routine's own weight, with nothing progressing it, opens as it was saved (#2197): a list that
+  // stops short of it is a list to finish, not a reason to go back to the old weight. With gyms to
+  // tell apart it may be the other gym's, and moves onto this one's bells.
+  const planWeights = buildOpts.useTarget && !((stored?.equipProfiles || []).length > 1) ? [cfg.weight, ...(Array.isArray(cfg.pyramidWeight) ? cfg.pyramidWeight : [])].map(Number).filter(w => w > 0) : []
+  const planRows = applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), applied, ramp, barFloor(st, cfg.id), isAssisted(cfg))
+  const onRack = rowsOnOwned(planRows, owned, planWeights)
+  const racked = !typed?.weight && movedOnOwned(planRows, onRack)
   const built = typed ? rowsAsTyped(onRack, cfg, plan, typed) : onRack
   const stepped = withAmrap(backoffStep ? applyBackoff(built, backoffStep, backoffPct, backoffPct ? dropGrid(st, cfg) : null, dropGrid(st, cfg)) : built, plan.rowAmrap)
   const rows = backoffReps ? applyBackoffReps(stepped, backoffReps) : stepped
@@ -303,7 +309,7 @@ function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = n
   // `planned` is what the routine asked for, kept apart from the target the prescription moved,
   // so the next session can tell an edited plan from a progressed one (nextPrescription).
   // On an edited day it stays the routine's: the plan was not edited (lib/day-entry.ts).
-  return { target, plan, sets, planned: plannedOf(own || cfg), ...(carried ? { carried: true } : {}), ...(slot?.deload || cycle ? { deload: true } : {}) }
+  return { target, plan, sets, planned: plannedOf(own || cfg), ...(carried ? { carried: true } : {}), ...(racked ? { racked: true } : {}), ...(slot?.deload || cycle ? { deload: true } : {}) }
 }
 
 // A training-max rule's AMRAP rows (5/3/1's last set of weeks 1 to 3): taken to failure, at least
@@ -428,9 +434,11 @@ function freestyleEntry(st, id, cfg) {
   const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
   const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
-  const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), full, dropGrid(st, full))
+  const last = buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true })
+  const onRack = rowsOnOwned(last, owned)
+  const rows = applyIntensifierPlan(onRack, full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
-  return { target: withMeaning(st, cfg, id), plan: null, sets }
+  return { target: withMeaning(st, cfg, id), plan: null, sets, ...(movedOnOwned(last, onRack) ? { racked: true } : {}) }
 }
 
 // Returns a bare array of session entries. "Excluded from progression" is per-entry now

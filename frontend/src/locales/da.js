@@ -1960,6 +1960,7 @@ export default {
   "Plan: {0}": "Plan: {0}",
   "today {0}": "i dag {0}",
   "reps from your last session": "reps fra din seneste træning",
+  "moved to a weight on your list": "flyttet til en vægt på din liste",
   "Save as routine?": "Gem som rutine?",
   "Save as routine": "Gem som rutine",
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Opret en selvstændig rutine ud fra disse øvelsesmål. Din træningshistorik bevares.",

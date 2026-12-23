@@ -124,7 +124,7 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     if (!slot) return e
     const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
     const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
-    const { carried: _carried, ...rest } = e
+    const { carried: _carried, racked: _racked, ...rest } = e
     return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
   })
 }

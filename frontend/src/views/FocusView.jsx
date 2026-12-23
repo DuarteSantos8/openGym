@@ -142,7 +142,8 @@ function Prescription({ entry, setIdx, unit, fallbackRest, warmupRest, children 
 
 function PlanBadge({ entry, mode, unit }) {
   const planned = mode !== 'cardio' ? dayPlanOf(entry) : null
-  if (!planned) return null
+  const racked = entry.racked ? <span className="focus-badge plan">{t('moved to a weight on your list')}</span> : null
+  if (!planned) return racked
   const today = entry.target || {}
   // A training-max rule's plan is its own sets for today (and its TM), not the slot's (QA 1.4.7).
   const plan = entryPlan(planned, today, mode, unit)
@@ -151,8 +152,8 @@ function PlanBadge({ entry, mode, unit }) {
     ? today.sec == null || (planned.secMin > 0 ? today.sec >= planned.secMin && today.sec <= planned.sec : today.sec === planned.sec)
     : today.reps == null || (planned.repsMin > 0 ? today.reps >= planned.repsMin && today.reps <= planned.reps : today.reps === planned.reps))
   if (todaySets === plan.sets && inPlan)
-    return entry.carried ? <span className="focus-badge plan">{t('reps from your last session')}</span> : null
-  return <span className="focus-badge plan">{t('Plan: {0}', plan.text)}</span>
+    return entry.carried ? <><span className="focus-badge plan">{t('reps from your last session')}</span>{racked}</> : racked
+  return <><span className="focus-badge plan">{t('Plan: {0}', plan.text)}</span>{racked}</>
 }
 
 function PlateBadge({ S, entry, set }) {

@@ -1612,6 +1612,7 @@ export default {
   "Plan: {0}": "予定：{0}",
   "today {0}": "今日 {0}",
   "reps from your last session": "前回のトレーニングの回数",
+  "moved to a weight on your list": "リストにある重量に合わせました",
   "Save as routine?": "ルーティンとして保存しますか？",
   "Save as routine": "ルーティンとして保存",
   "Create an independent routine from these exercise targets. Your workout history is kept.": "これらの種目の目標から、独立したルーティンを作成します。トレーニング履歴は保持されます。",

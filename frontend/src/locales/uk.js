@@ -1778,6 +1778,7 @@ export default {
   'Plan: {0}': 'План: {0}',
   'today {0}': 'сьогодні {0}',
   'reps from your last session': 'повт. з останнього тренування',
+  'moved to a weight on your list': 'замінено на вагу з твого списку',
   'Save as routine?': 'Зберегти як програму?',
   'Save as routine': 'Зберегти як програму',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Створити окрему програму з цих цілей для вправ. Історію тренувань буде збережено.',

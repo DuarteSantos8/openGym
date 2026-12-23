@@ -1910,6 +1910,7 @@ export default {
   'Plan: {0}': 'Plán: {0}',
   'today {0}': 'dnes {0}',
   'reps from your last session': 'opakování z minulého tréninku',
+  'moved to a weight on your list': 'upraveno na váhu z tvého seznamu',
   'Save as routine?': 'Uložit jako sestavu?',
   'Save as routine': 'Uložit jako sestavu',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Vytvoř z cílů těchto cviků samostatnou sestavu. Historie tréninků zůstane zachovaná.',

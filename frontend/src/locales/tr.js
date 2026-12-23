@@ -1911,6 +1911,7 @@ export default {
   'Plan: {0}': 'Plan: {0}',
   'today {0}': 'bugün {0}',
   'reps from your last session': 'tekrarlar son seansından',
+  'moved to a weight on your list': 'listendeki bir ağırlığa alındı',
   'Save as routine?': 'Rutin olarak kaydedilsin mi?',
   'Save as routine': 'Rutin olarak kaydet',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Bu egzersiz hedeflerinden bağımsız bir rutin oluştur. Antrenman geçmişin korunur.',

@@ -1926,6 +1926,7 @@ export const PT_BR_OVERRIDES = {
   'First time in this routine, so starting from its own target.': 'Primeira vez nesta rotina, então você começa pela meta dela.',
   'No weight logged last time. Enter what you lift and progression takes it from there.': 'Nenhum peso registrado da última vez. Informe quanto você levanta e a progressão segue daí.',
   'reps from your last session': 'reps da sua última sessão',
+  'moved to a weight on your list': 'ajustado para um peso da sua lista',
   'Save as routine?': 'Salvar como rotina?',
   'Save as routine': 'Salvar como rotina',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Criar uma rotina independente a partir destes objetivos. O histórico de treinos será mantido.',

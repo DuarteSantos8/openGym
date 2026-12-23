@@ -1825,6 +1825,7 @@ export default {
   "Plan: {0}": "תוכנית: {0}",
   "today {0}": "היום {0}",
   "reps from your last session": "חזרות מהאימון האחרון",
+  "moved to a weight on your list": "הועבר למשקל שברשימה שלך",
   "Save as routine?": "לשמור כשגרה?",
   "Save as routine": "שמירה כשגרה",
   "Create an independent routine from these exercise targets. Your workout history is kept.": "יצירת שגרה עצמאית מיעדי התרגילים האלה. היסטוריית האימונים נשמרת.",

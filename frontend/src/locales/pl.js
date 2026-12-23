@@ -1911,6 +1911,7 @@ export default {
   'Plan: {0}': 'Plan: {0}',
   'today {0}': 'dziś {0}',
   'reps from your last session': 'powt. z ostatniej sesji',
+  'moved to a weight on your list': 'zmieniono na ciężar z twojej listy',
   'Save as routine?': 'Zapisać jako plan treningowy?',
   'Save as routine': 'Zapisz jako plan treningowy',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Utwórz niezależny plan treningowy z tych celów ćwiczeń. Historia treningów pozostanie bez zmian.',

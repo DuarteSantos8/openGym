@@ -1895,6 +1895,7 @@ export default {
   'Plan: {0}': '課表：{0}',
   'today {0}': '今天 {0}',
   'reps from your last session': '沿用上次訓練的次數',
+  'moved to a weight on your list': '已調整為你清單中的重量',
   'Save as routine?': '另存為新課表？',
   'Save as routine': '另存為訓練課表',
   'Create an independent routine from these exercise targets. Your workout history is kept.': '根據目前的動作目標建立一份獨立的新課表。歷史訓練紀錄均會完整保留。',

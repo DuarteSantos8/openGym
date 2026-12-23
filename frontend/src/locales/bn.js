@@ -1970,6 +1970,7 @@ export default {
   'Plan: {0}': 'প্ল্যান: {0}',
   'today {0}': 'আজ {0}',
   'reps from your last session': 'আপনার শেষ সেশনের রেপ',
+  'moved to a weight on your list': 'আপনার তালিকার একটি ওজনে সরানো হয়েছে',
   'Save as routine?': 'রুটিন হিসেবে সেভ করবেন?',
   'Save as routine': 'রুটিন হিসেবে সেভ করুন',
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'এই ব্যায়ামের লক্ষ্যগুলো থেকে একটি স্বাধীন রুটিন তৈরি করুন। আপনার ওয়ার্কআউটের ইতিহাস থাকবে।',
