@@ -69,6 +69,9 @@ struct SessionState: Codable, Equatable {
     var startId: String?
     /// Sessions finished here that the phone may still report running for a while.
     var finishedHere: [String] = []
+    /// The event each of those was ended with, by workout id: a phone that names it (`kept`) runs the
+    /// workout on all the same, so it is not over here either.
+    var endIds: [String: String]?
     /// Ticks made here, until a snapshot shows them: by the set's id ("s:<sid>", SessionCore.rowKey)
     /// when the phone sent one, else by its place ("e<entry>:<exerciseId>#<set>"), a side after "#".
     var pending: [String: PendingTick] = [:]
@@ -169,6 +172,12 @@ enum SessionCore {
         let droppedThere = discarded(s.workout?.id, in: snap)
         if droppedThere && s.workout?.id == s.startedHere { s.startedHere = nil }
         let unconfirmed = s.workout?.id != nil && s.workout?.id == s.startedHere
+        // Ended here, but the phone has that very Finish and runs the workout on (it was logged there
+        // since, or Reopen): it goes on here too. Never for a Finish the phone has not heard of yet.
+        if let id = snap.active?.id, let end = s.endIds?[id], snap.active?.kept?.contains(end) == true {
+            s.finishedHere.removeAll { $0 == id }
+            s.endIds?[id] = nil
+        }
         guard var next = snap.active, !(next.id.map { s.finishedHere.contains($0) } ?? false) else {
             // No workout on the phone, or one the watch has finished already.
             if unconfirmed { return s }
@@ -551,7 +560,12 @@ enum SessionCore {
         s.restAt = nil
         s.restEnd = nil
         s.restFrom = nil
-        if let wid = w.id { s.finishedHere = Array((s.finishedHere + [wid]).suffix(5)) }
+        if let wid = w.id {
+            s.finishedHere = Array((s.finishedHere.filter { $0 != wid } + [wid]).suffix(5))
+            var ends = (s.endIds ?? [:]).filter { s.finishedHere.contains($0.key) }
+            ends[wid] = id
+            s.endIds = ends
+        }
         var event: Event = ["id": id, "type": discard ? "discard" : "finish", "wid": w.id ?? "", "at": at]
         if idle && !discard { event["idle"] = true }
         if idle && left && !discard { event["left"] = true }

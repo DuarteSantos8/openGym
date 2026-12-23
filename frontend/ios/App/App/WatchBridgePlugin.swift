@@ -187,15 +187,14 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         // reads "snapshot", and skips a stamp older than the newest it applied (SnapshotOrder), so
         // the stamp goes up with every snapshot whatever the clock does (nextStamp).
         let payload: [String: Any] = ["snapshot": json, "at": WatchBridgePlugin.stampSnapshot()]
-        do {
-            try s.updateApplicationContext(payload)
-        } catch {
-            call.resolve(["sent": garminSent, "error": error.localizedDescription])
-            return
-        }
+        var refused: String?
+        do { try s.updateApplicationContext(payload) } catch { refused = error.localizedDescription }
+        // The message on its own even when the context was refused: a watch in reach still hears now.
+        // The page is told, so it sends the same snapshot again at the next chance, context included.
         if s.isReachable {
             s.sendMessage(payload, replyHandler: nil, errorHandler: nil)
         }
+        if let refused = refused { call.resolve(["sent": garminSent, "error": refused]); return }
         call.resolve(["sent": true])
     }
 

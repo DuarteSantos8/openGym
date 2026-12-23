@@ -281,6 +281,13 @@ const APPLIED_MAX = 1000
 // of their start is not a new workout, and their late events are not waited on.
 const SEEN_KEY = 'gym_watch_wids'
 const SEEN_MAX = 60
+// The Finish and Discard events a watch sent, as "<workout>|<event>": of a workout that runs here all
+// the same (not followed, or reopened since), the snapshot names them (`active.kept`).
+const ENDS_KEY = 'gym_watch_ends'
+const ENDS_MAX = 20
+// The ids of the start events applied here: always in `acked`, however many events came after them.
+const STARTS_KEY = 'gym_watch_starts'
+const STARTS_MAX = 5
 // How many of the applied ids the snapshot carries back to the watch (its outbox lets go of them).
 export const ACKED_MAX = 80
 // How long an event of a watch-started workout waits for that workout's start to arrive.
@@ -665,13 +672,30 @@ const readList = (key: string): string[] => { try { const v: unknown = JSON.pars
 const readApplied = () => readList(APPLIED_KEY)
 const writeApplied = (ids: string[]): void => { try { localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX))) } catch { /* the queue's ack is what counts */ } }
 const readSeen = () => readList(SEEN_KEY)
+const noteIn = (key: string, max: number, v: string): void => {
+  const have = readList(key)
+  if (have.includes(v)) return
+  try { localStorage.setItem(key, JSON.stringify([...have, v].slice(-max))) } catch { /* the watch hears it from the next snapshots all the same */ }
+}
+/** The Finish and Discard events watches sent for a workout that still runs here, newest last. */
+export function keptEnds (wid: string | null | undefined): string[] {
+  return wid ? readList(ENDS_KEY).filter(x => x.startsWith(wid + '|')).map(x => x.slice(wid.length + 1)) : []
+}
 const noteSeen = (seen: string[], wid: string | null | undefined): void => {
   if (!wid || seen.includes(wid)) return
   seen.push(wid)
   try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX))) } catch { /* only a guard */ }
 }
-/** The ids of the events applied here lately, newest last: the watch's outbox lets go of them. */
-export function ackedIds (max: number = ACKED_MAX): string[] { return readApplied().slice(-max) }
+/**
+ * The ids of the events applied here lately, newest last: the watch's outbox lets go of them. The
+ * last few starts are always among them: a long workout done away from the phone arrives as more
+ * events than the list holds, and a watch that never sees its start named keeps a workout the phone
+ * has finished meanwhile.
+ */
+export function ackedIds (max: number = ACKED_MAX): string[] {
+  const applied = readApplied(), newest = applied.slice(-max)
+  return [...readList(STARTS_KEY).filter(id => !newest.includes(id) && applied.includes(id)), ...newest]
+}
 
 /**
  * The events in the order the watch made them: those that carry the watch's `seq` are sorted by it
@@ -986,6 +1010,8 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
     }
     // Applied, or meaningless now (another workout, a set that is gone): either way it is done.
     applied.push(ev.id)
+    if (ev.type === 'start') noteIn(STARTS_KEY, STARTS_MAX, ev.id)
+    if ((ev.type === 'finish' || ev.type === 'discard') && wid) noteIn(ENDS_KEY, ENDS_MAX, `${wid}|${ev.id}`)
     done.push(ev.id)
     // The watch was heard from then (Settings → Apple Watch / Wear OS watch: "Last heard", #1151).
     if (num(ev.at)) noteWatchHeard(num(ev.at), now)
@@ -1398,6 +1424,9 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       if (snap.active?.id) {
         const f = readForgottenState(snap.active.id)
         if (f.leftAt) snap.active.leftGymAt = f.leftAt
+        // Ended on a watch, running here (its Finish was not followed, or Reopen): it goes on there too.
+        const kept = keptEnds(snap.active.id)
+        if (kept.length) snap.active.kept = kept
       }
       if (prefs.enabled && isOn(S, 'motivation')) snap.streak = streakFor(S)
       // Discarded here: the watch drops its Apple Health workout instead of saving it (#776).

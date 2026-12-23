@@ -208,6 +208,8 @@ export interface WatchActive {
   healthType?: string
   activeAt?: Millis
   leftGymAt?: Millis
+  /** The Finish/Discard events a watch sent for this workout, which runs here all the same. */
+  kept?: string[]
 }
 
 export interface WatchStreak { weeks: number; thisWeekDone: boolean }

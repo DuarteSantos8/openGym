@@ -49,6 +49,7 @@ export const OutboxCore = {
   sent: (o, ids, now) => ({ ...o, items: o.items.map(x => (ids.includes(x.id) ? { ...x, sentAt: now } : x)) }),
   delivered: (o, ids) => ({ ...o, items: o.items.map(x => (ids.includes(x.id) ? { ...x, delivered: true } : x)) }),
   due: (o, now) => o.items.filter(x => x.sentAt === 0 || now < x.sentAt || now - x.sentAt >= (x.delivered ? REDELIVER_MS : RESEND_MS)).sort((a, b) => a.seq - b.seq),
+  last: o => o.items.filter(x => !x.delivered).sort((a, b) => a.seq - b.seq),
   onReconnect (o, now) {
     const soon = OutboxCore.due(o, now).map(x => x.id)
     return o.items.filter(x => !x.delivered || soon.includes(x.id)).sort((a, b) => a.seq - b.seq)
@@ -103,6 +104,8 @@ export const SessionCore = {
     if (droppedThere && wid === s.startedHere) s.startedHere = null
     const unconfirmed = wid != null && wid === s.startedHere
     const next = snap.active ? clone(snap.active) : null
+    // Ended here, but the phone runs it on although it has that very Finish: not over after all.
+    if (next?.id != null && (next.kept || []).includes(s.endIds?.[next.id])) s.finishedHere = s.finishedHere.filter(x => x !== next.id)
     if (!next || (next.id != null && s.finishedHere.includes(next.id))) {
       if (unconfirmed) return s
       s.workout = null
@@ -165,7 +168,10 @@ export const SessionCore = {
     const s = clone(s0)
     const wid = s0.workout.id
     Object.assign(s, { workout: null, pending: {}, edits: [], startedHere: null, startId: null })
-    if (wid) s.finishedHere = [...s.finishedHere, wid].slice(-5)
+    if (wid) {
+      s.finishedHere = [...s.finishedHere.filter(x => x !== wid), wid].slice(-5)
+      s.endIds = Object.fromEntries([...Object.entries(s.endIds || {}), [wid, id]].filter(([k]) => s.finishedHere.includes(k)))
+    }
     return [s, { id, type: discard ? 'discard' : 'finish', wid: wid ?? '', at, ...(idle && !discard ? { idle: true } : {}) }]
   },
 }
@@ -477,7 +483,8 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
         watch.state = clone(watch.disk.state)
         Object.assign(watch, { running: true, snapshotAt: null, phoneRestEnd: null, echoOf: null, restEndsAt: watch.disk.restEndsAt ?? null, restPausedLeft: null, generation: (watch.generation || 0) + 1 })
         // activationDidComplete: the newest context, what waits in the outbox, the watch's status.
-        if (link.received) watch.receive(link.received)
+        // One older than what this watch had applied before it was closed is skipped (SnapshotOrder.acceptStored).
+        if (link.received && snapshotAccepted(link.received.at, watch.disk.snapshotAt)) watch.receive(link.received)
         watch.flush(true)
         watch.send({ id: uid('st-'), type: 'watchStatus', health: 'off', version: 'sim', at: watch.now() })
       },
@@ -491,7 +498,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
       /** SessionStore.receive + apply. `live`: came as a message (else the application context). */
       receive (payload, { live = false } = {}) {
         if (!snapshotAccepted(payload.at, watch.snapshotAt)) { W.log.push('older snapshot skipped'); return }
-        if (payload.at > 0) watch.snapshotAt = payload.at
+        if (payload.at > 0) watch.snapshotAt = watch.disk.snapshotAt = payload.at
         const snap = JSON.parse(payload.snapshot)
         // Protocol 2: the clock's offset, from the phone's `now` (only ever an upper bound), from
         // a snapshot that came as a message only: the application context can wait for minutes.
@@ -647,6 +654,9 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
         if (v2) ev.off = watch.off
         watch.setRest(null)
         watch.send(ev)
+        // The workout session ends with it and the app may be asleep before the message is answered:
+        // what the phone has not stored goes with the system too (OutboxCore.last).
+        watch.transferAll(OutboxCore.last(watch.disk.box))
         watch.setState(next)
         return ev
       },
