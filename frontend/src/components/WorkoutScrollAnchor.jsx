@@ -4,16 +4,16 @@ import { Component, createRef } from 'react'
 // brackets the collapse itself, including changes made while the Layout sheet locks the body.
 export default class WorkoutScrollAnchor extends Component {
   root = createRef()
-  // The unit whose media control (mini still or Minimize) was just tapped. The media size is a
-  // global setting, so switching it changes every unit; anchoring the tapped one keeps the
-  // exercise the person is looking at in place instead of jumping to another part of the list.
-  mediaUnit = null
+  // The member/unit whose media control (mini still or Minimize) was just tapped. The media size
+  // is a global setting, so switching it changes every exercise; anchoring the tapped one keeps
+  // the exercise the person is looking at in place instead of jumping to another part of the list.
+  mediaAnchor = null
 
   onClickCapture = e => {
     const btn = e.target?.closest?.('.wthumb, .giftoggle')
     if (!btn || btn.classList.contains('dense')) return
-    const unit = btn.closest?.('.wl-unit')
-    if (unit) this.mediaUnit = unit
+    const anchor = btn.closest?.('.ss-ex') || btn.closest?.('.wl-unit')
+    if (anchor) this.mediaAnchor = anchor
   }
 
   getSnapshotBeforeUpdate(prev) {
@@ -23,8 +23,8 @@ export default class WorkoutScrollAnchor extends Component {
     const root = this.root.current
     const top = Math.max(0, root.querySelector('.whdr')?.getBoundingClientRect().bottom || 0)
     if (mediaChanged && !collapsedChanged) {
-      const pressed = this.mediaUnit?.isConnected ? this.mediaUnit : null
-      this.mediaUnit = null
+      const pressed = this.mediaAnchor?.isConnected ? this.mediaAnchor : null
+      this.mediaAnchor = null
       const anchor = pressed || [...root.querySelectorAll('.wl-unit')].find(el => {
         const rect = el.getBoundingClientRect()
         return rect.bottom > top && rect.top < window.innerHeight

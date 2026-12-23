@@ -1629,7 +1629,7 @@ function ActiveWorkout() {
       // A chip tap glides to its exercise: keep its chip lit and let the intermediate exercises
       // pass underneath instead of lighting each one on the way.
       if (chipJump.current != null) {
-        if (at === chipJump.current) chipJump.current = null
+        if (at === chipJump.current) { chipJump.current = null; setVisibleExercise(at) }
         return
       }
       setVisibleExercise(at)
@@ -2917,7 +2917,7 @@ function ActiveWorkout() {
     }
   }, [])
 
-  return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')} gifSize={S.gifSize}>
+  return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')} gifSize={dense ? S.gifSize === 'off' : S.gifSize}>
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view
         while you are somewhere in the middle of a long stack. Cards mode never scrolls far. */}

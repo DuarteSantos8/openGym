@@ -39,7 +39,7 @@ async function render(collapsed, tiles, nextHeight = pageHeight, gifSize) {
     root.render(<WorkoutScrollAnchor collapsed={collapsed} gifSize={gifSize}>
       <div className="whdr" />
       <div className="workout-list" ref={committed}>
-        {tiles.map(([key, top, height]) => <section className="wl-unit" key={key} data-unit-key={key} data-top={top} data-height={height} />)}
+        {tiles.map(([key, top, height, child]) => <section className="wl-unit" key={key} data-unit-key={key} data-top={top} data-height={height}>{child}</section>)}
       </div>
     </WorkoutScrollAnchor>)
   })
@@ -171,6 +171,18 @@ it('brings a half-scrolled exercise out from under the pinned header when its an
   await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
   expect(tileTop('2')).toBe(80)
   expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1450 + 560, left: 0, behavior: 'instant' })
+})
+
+it('anchors the tapped superset member, not the whole superset unit', async () => {
+  scrollY = 1200
+  const member = (top, withButton) => <div className="ss-ex" data-top={top} data-height={800}>{withButton && <button className="wthumb" />}</div>
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1000, 1800, member(1600, true)]], 2400, 'mini')
+  const btn = container.querySelector('.ss-ex .wthumb')
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  expect(container.querySelector('.ss-ex').getBoundingClientRect().top).toBe(400)
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 1700, 1800, member(2300, false)]], 5000, 'full')
+  expect(container.querySelector('.ss-ex').getBoundingClientRect().top).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1200 + 1020, left: 0, behavior: 'instant' })
 })
 
 it('keeps the exercise in place when Minimize shrinks every animation too', async () => {

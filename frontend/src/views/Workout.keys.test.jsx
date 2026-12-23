@@ -160,6 +160,28 @@ describe('workout keys (issue #133)', () => {
     expect(chips()[0].getAttribute('aria-current')).toBe('step')
   })
 
+  it('sets the chip to the jump target when cur changes during the glide', () => {
+    renderWorkout([entry('1001', [false]), entry('1002', [false]), entry('1003', [false])], 0, { workoutView: 'list' })
+    const rows = [...container.querySelectorAll('.wl-unit')]
+    const rect = (top, bottom) => ({ top, bottom, height: bottom - top })
+    container.querySelector('.whdr').getBoundingClientRect = () => rect(0, 100)
+    let tops = [110, 450, 790]
+    rows.forEach((row, i) => { row.getBoundingClientRect = () => rect(tops[i], tops[i] + 300) })
+    const chips = () => [...container.querySelectorAll('.wchip')]
+    act(() => chips()[2].click())
+    // A count-in moves Current to exercise 2 while the jump is still travelling.
+    act(() => {
+      const S = useStore.getState().S
+      useStore.setState({ S: { ...S, active: { ...S.active, cur: 1 } } })
+    })
+    expect(chips()[1].getAttribute('aria-current')).toBe('step')
+    // Arriving at exercise 3 puts the lit chip back on the tapped target.
+    tops = [-500, -200, 110]
+    act(() => { window.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(50) })
+    expect(chips()[2].getAttribute('aria-current')).toBe('step')
+    expect(chips()[1].hasAttribute('aria-current')).toBe(false)
+  })
+
   it('in the list, an arrow that moves the current exercise brings it into view', () => {
     const scrolled = []
     const original = Element.prototype.scrollIntoView
