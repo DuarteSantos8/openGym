@@ -29,8 +29,13 @@ const watchLine = w => ({
   'not-installed': t('openGym isn’t on it yet'),
 }[wearWatchLine(w)])
 
+// One object for good: written into the parameter below it was a new one with every render, and the
+// effect that hangs on it asked the watch again at once, set the state and rendered again, for as
+// long as the page was open.
+const PHONE = { status: wearStatus, channel: getChannel }
+
 /** `api`: the phone's answer and where the app came from (a test hands in its own). */
-export default function WearSettingsPage ({ api = { status: wearStatus, channel: getChannel } }) {
+export default function WearSettingsPage ({ api = PHONE }) {
   const [prefs, setPrefs] = useState(readWatchPrefs)
   const [heard, setHeard] = useState(readWatchStatus)
   const [wear, setWear] = useState(null)
