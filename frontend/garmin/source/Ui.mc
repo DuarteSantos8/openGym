@@ -736,6 +736,26 @@ module Ui {
     //! 255's owner wrote that it "can not be pressed"). what: 0 START alone, 1 also "+" beside UP
     //! and "-" beside DOWN, 2 also a mark beside DOWN (the second button on screen). On every watch
     //! here START sits at 30 degrees, UP at 180, DOWN at 210; the Instinct's START is beside its window.
+    //! (The Instinct 2 family, 92 KB: START's mark and "+" / "-" only.)
+    (:nofixui)
+    function keys(dc, col, what) {
+        var h = dc.getHeight();
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        var sb = subscreen();
+        if (sb != null) {
+            // in the round window: beside it the frame hides it
+            dc.setPenWidth(6);
+            dc.drawArc(sb[0] + sb[2] / 2, sb[1] + sb[3] / 2, sb[2] / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 335, 25);
+            dc.setPenWidth(1);
+        } else {
+            dc.fillRectangle(dc.getWidth() - 5, h * 0.27, 5, 18);
+        }
+        if (what == 1) {
+            sign(dc, 2, h / 2, true);
+            sign(dc, 2, h * 3 / 4, false);
+        }
+    }
+    (:fixui)
     function keys(dc, col, what) {
         if (isTouch()) {
             return;
@@ -743,33 +763,52 @@ module Ui {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var round = isRound();
-        var r = w / 2 - 4;
         var sb = subscreen();
         dc.setColor(col, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(6);
         if (sb != null) {
             dc.drawArc(sb[0] + sb[2] / 2, sb[1] + sb[3] / 2, sb[2] / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 335, 25);
         } else if (round) {
-            dc.drawArc(w / 2, h / 2, r, Graphics.ARC_COUNTER_CLOCKWISE, 22, 38);
+            dc.drawArc(w / 2, h / 2, w / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 22, 38);
         } else {
             dc.drawLine(w - 4, h * 0.25, w - 4, h * 0.37);
         }
-        var y = (h * 0.75).toNumber();
-        var x = (round ? w / 2 - (w / 2 - inset) * 0.866 : 0).toNumber() + 6;
         if (what == 2) {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             if (round) {
-                dc.drawArc(w / 2, h / 2, r, Graphics.ARC_COUNTER_CLOCKWISE, 202, 218);
+                dc.drawArc(w / 2, h / 2, w / 2 - 4, Graphics.ARC_COUNTER_CLOCKWISE, 202, 218);
             } else {
-                dc.drawLine(4, y - h * 0.06, 4, y + h * 0.06);
+                dc.drawLine(4, h * 0.69, 4, h * 0.81);
             }
         }
         dc.setPenWidth(1);
         if (what == 1) {
+            sign(dc, inset + 2, h / 2, true);
+            sign(dc, (round ? w / 2 - (w / 2 - inset) * 0.866 : 0).toNumber() + 3, h * 3 / 4, false);
+        }
+    }
+
+    //! A small "+" or "-" from x, centred at y.
+    function sign(dc, x, y, plus) {
+        dc.setColor(quiet(), Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, y - 1, 7, 2);
+        if (plus) {
+            dc.fillRectangle(x + 2, y - 4, 2, 7);
+        }
+    }
+
+    //! A thin line across at y (a superset's first and last edge on the Overview; the Instinct 2
+    //! family has its heading only).
+    (:nofixui)
+    function rule(dc, y) {
+    }
+    (:fixui)
+    function rule(dc, y) {
+        var w = widthFor(dc, y, 2) - 16;
+        if (w > 0) {
+            var x = cxFor(dc, y, 2) - w / 2;
             dc.setColor(quiet(), Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x - 3, y - 1, 7, 2);
-            dc.fillRectangle(inset + 2, h / 2 - 1, 7, 2);
-            dc.fillRectangle(inset + 4, h / 2 - 4, 2, 7);
+            dc.drawLine(x, y, x + w, y);
         }
     }
 

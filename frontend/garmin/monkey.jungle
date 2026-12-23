@@ -1,5 +1,7 @@
 # openGym on Garmin: build with the Connect IQ SDK (docs/GARMIN.md).
 project.manifest = manifest.xml
+# Optimised for code space: 1.7 KB less on an Instinct 2, whose app has 92 KB for everything.
+project.optimization = 2z
 
 # Colour watches build the (:color) drawing helpers (source/Ui.mc), the black-and-white ones
 # (Instinct MIP) the (:mono) ones. Unit tests ((:test)) only go into monkeyc -t builds. (:sim) is

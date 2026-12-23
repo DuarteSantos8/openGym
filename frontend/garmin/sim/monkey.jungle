@@ -2,6 +2,8 @@
 # which plays the phone (no Communications calls: the Linux simulator crashes without an ADB phone).
 # Never a store or sideload build: those use ../monkey.jungle, which leaves (:sim) out.
 project.manifest = ../manifest.xml
+# Optimised for code space: 1.7 KB less on an Instinct 2, whose app has 92 KB for everything.
+project.optimization = 2z
 base.sourcePath = ../source;source
 base.resourcePath = ../resources;resources
 base.lang.ara = ../resources-ara

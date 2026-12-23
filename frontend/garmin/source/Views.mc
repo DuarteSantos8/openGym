@@ -986,12 +986,7 @@ class SessionView extends WatchUi.View {
                 var cnt = 1;
                 while (i + cnt < es.size() && Core.same(Core.dictOf(es[i + cnt])["group"], g)) { cnt += 1; }
                 if (y + xh + 3 + rh > rowsEnd) { break; }
-                var sw = Ui.widthFor(dc, y, 2) - 16;
-                if (sw > 0) {
-                    var sx = Ui.cxFor(dc, y, 2) - sw / 2;
-                    dc.setColor(Ui.quiet(), Graphics.COLOR_TRANSPARENT);
-                    dc.drawLine(sx, y, sx + sw, y);
-                }
+                Ui.rule(dc, y);
                 Ui.line(dc, y + 2 + xh / 2, xt, Ui.t(Rez.Strings.superset) + " · " + cnt, Ui.quiet());
                 y += xh + 2;
             }
@@ -1021,12 +1016,7 @@ class SessionView extends WatchUi.View {
             rowBoxes.add([x0, y, rw, rh, i]);
             y += rh + 1;
             if (supersetEnd && y + 3 <= rowsEnd) {
-                var ew = Ui.widthFor(dc, y + 1, 2) - 16;
-                if (ew > 0) {
-                    var ex = Ui.cxFor(dc, y + 1, 2) - ew / 2;
-                    dc.setColor(Ui.quiet(), Graphics.COLOR_TRANSPARENT);
-                    dc.drawLine(ex, y + 1, ex + ew, y + 1);
-                }
+                Ui.rule(dc, y + 1);
                 y += 4;
             }
         }

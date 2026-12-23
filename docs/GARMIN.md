@@ -148,7 +148,7 @@ fēnix 5S (the first 218 px round one), the D2 Charlie and the Approach S62 (tou
 None has met a real watch. Before 3.2 the
 sport constants were `ActivityRecording`'s, not `Activity`'s (`App.begin` picks by `has`; the
 missing symbol crashed the start). The 128 KB ones (fēnix 5 / 5S / Chronos, Forerunner 645 and
-935) are (:small) like the fēnix 6, in `monkey.jungle` and `sim/monkey.jungle` both: peak 102.3 of
+935) are (:small) like the fēnix 6, in `monkey.jungle` and `sim/monkey.jungle` both: peak 104.7 (1.4.8) of
 123.8 KB, as the Forerunner 245. A new API in the watch app needs a `has` check from now on.
 Left out: the vívoactive 3 family (one button and no BACK, a kind of watch nobody tried here) and
 everything below Connect IQ 3.0.
@@ -252,6 +252,11 @@ tick and goes out when there is room (`Core.full` / `refill`, the Instinct 2 fam
 held twice while a message comes in. Looking ahead from one long superset at another used to send up
 to 40, and in the simulator a Forerunner 245 ran out of memory on such a workout (`sim/run.sh soak`
 with `SIM_BIG=1`). The watch app in the store gets the same snapshots, so it gains too.
+
+**The Instinct 2 family (92 KB)** has the least to spare: the builds are optimised for code space
+(`project.optimization = 2z` in both jungles, 1.7 KB less), and it leaves out the lines around a
+superset on the Overview (`Ui.rule`). A 40-set workout with the phone away peaks at 84.6 of 91.8 KB
+(1.4.6: 83.0). Check it with `sim/run.sh long instinct2 40` before adding code to (:small).
 
 **Storing the state** (`G.save`, `G.flush`): what changed is written once at the next second, not at
 every change (a Done with the phone's answers to it wrote everything four or five times over), and
