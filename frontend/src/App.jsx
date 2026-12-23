@@ -1,7 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEMO } from './lib/demo.js'
-import { useDailyWebdav } from './lib/use-daily-webdav.js'
-import { offlineBuild } from './lib/build-caps.js'
 import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
@@ -33,7 +31,6 @@ import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClai
 import { buildSessionEntry } from './lib/session-start.js'
 import { EXIDX } from './lib/exercises.ts'
 import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
-import { startWatchRelay } from './lib/watch-relay.js'
 import { startPhoneWorkout, setSessionDeadline } from './lib/phone-workout.js'
 import { stampWorkout } from './lib/sync-merge.ts'
 import { logWeighIn } from './lib/bodyweight.js'
@@ -49,7 +46,6 @@ import { useWakeLock, wantsWakeLock } from './lib/wakelock.js'
 import { useQuiet } from './lib/wakelock-quiet.js'
 import { installViewportGuard } from './lib/viewport-guard.js'
 import { installChipDrag } from './lib/hchips.js'
-import { syncPushSubscription } from './lib/push.js'
 import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.js'
 import { useTour } from './lib/tour.js'
@@ -62,7 +58,6 @@ import ScrollTopButton from './components/ScrollTopButton.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Modals from './components/Modals.jsx'
 import Toast from './components/Toast.jsx'
-import SyncBanner from './components/SyncBanner.jsx'
 import RestTimer from './components/RestTimer.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
 import { SeasonalLayer } from './components/Seasonal.jsx'
@@ -88,19 +83,12 @@ import { lazyView as lazyViewOf } from './components/LazyView.jsx'
 // (components/LazyView.jsx: the same element tree before and after, so nothing remounts.)
 const views = []
 const lazyView = load => lazyViewOf(load, views)
-const Admin = lazyView(() => import('./views/Admin.jsx'))
-const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
-const Connect = lazyView(() => import('./views/Connect.jsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
-const CoachIntake = lazyView(() => import('./views/CoachIntake.jsx'))
-const CoachSetup = lazyView(() => import('./views/CoachSetup.jsx'))
-const Assistants = lazyView(() => import('./views/Assistants.jsx'))
 const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'))
 const Tools = lazyView(() => import('./views/Tools.jsx'))
 const Journal = lazyView(() => import('./views/Journal.jsx'))
 const ProgressPhotos = lazyView(() => import('./views/ProgressPhotos.jsx'))
 // The trainer dashboard (docs/TRAINERS.md): only for sessions that train someone or lead a gym.
-const Trainer = lazyView(() => import('./views/Trainer.jsx'))
 // The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
 // only needs Home, and these are fetched right behind it the same way.
 const CheckIn = lazyView(() => import('./views/CheckIn.jsx'))
@@ -112,7 +100,6 @@ const History = lazyView(() => import('./views/History.jsx'))
 const Library = lazyView(() => import('./views/Library.jsx'))
 const Muscles = lazyView(() => import('./views/Muscles.jsx'))
 // The community library of the server (views/Community.jsx): only with LIBRARY=on and the module on.
-const Community = lazyView(() => import('./views/Community.jsx'))
 const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.jsx')
@@ -168,28 +155,8 @@ function Shell() {
   // Store apps: which animation packs this device has, and the one the chosen quality wants for
   // the figure shown (components/Animations.jsx). Nothing on the web.
   useAnimPacksBoot()
-  // Backup to WebDAV (#582): this device's daily copy, when one is set up (lib/webdav-run.js).
-  useDailyWebdav(ready && !DEMO && !offlineBuild())
   // A circuit's clock that was running before a reload carries on from where it is now.
   useEffect(() => { if (!ready) return; wireCircuit(); restoreCircuit() }, [ready])
-  // Back from "Sign in with OpenRouter" on the admin card (lib/openrouter-signin.js): the code in
-  // the address is traded for the key, which becomes the instance's OpenRouter key. Admin only,
-  // English like the rest of the admin card.
-  useEffect(() => {
-    if (!user?.admin || MOBILE) return
-    import('./lib/openrouter-signin.js').then(async m => {
-      if (!m.isWebReturn()) return
-      const { api } = await import('./lib/api.js')
-      const r = await m.finishWebSignIn({
-        save: async key => {
-          await api('/api/admin/coach/connect', { method: 'POST', body: JSON.stringify({ provider: 'openrouter', type: 'apikey', token: key, account: 'OpenRouter sign-in' }) })
-          await api('/api/admin/coach/config', { method: 'POST', body: JSON.stringify({ provider: 'openrouter' }) })
-        }
-      }).catch(e => ({ ok: false, error: e.message }))
-      useUI.getState().toast(r.ok ? 'Signed in with OpenRouter. The Coach uses it now.' : 'OpenRouter sign-in failed: ' + r.error)
-      navigate('/admin', { replace: true })
-    }).catch(() => {})
-  }, [user?.admin])
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
   const permSteps = useStore(s => s.permSteps)
@@ -269,10 +236,6 @@ function Shell() {
   // Once per signed-in boot, hand the server this browser's push subscription again (see
   // lib/push.js): a subscription the instance lost is back before the next reminder is due,
   // with nobody having to visit Settings. Web only — the APK has no service worker.
-  useEffect(() => {
-    if (MOBILE || !user || !ready) return
-    syncPushSubscription().catch(() => {})
-  }, [user?.id, ready])
   // Opened from a device-link QR code (#95): once boot knows who is here, the sheet that redeems
   // it opens by itself — over the sign-in screen, or over the app for a guest or a signed-in
   // browser. Once per visit; closed, the code stays for the sign-in screen's own button.
@@ -372,7 +335,7 @@ function Shell() {
   }, [inWorkout])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps
+  const noTabs = inWorkout || needsMobileOnboarding || permSteps
 
   const authed = user || isGuest
   // The first setup is through (sign-in or "Use on this device", and the phone's permission
@@ -414,31 +377,13 @@ function Shell() {
       <Route path="/history" element={<History />} />
       <Route path="/library" element={<Library />} />
       <Route path="/muscles" element={<Muscles />} />
-      {isOn(S, 'community') && <Route path="/community" element={<Community />} />}
       <Route path="/structural-balance" element={<StructuralBalance />} />
       <Route path="/tools" element={<Tools />} />
       <Route path="/journal" element={<Journal />} />
       {isOn(S, 'body') && <Route path="/progress-photos" element={<ProgressPhotos />} />}
       {isOn(S, 'body') && <Route path="/measurements" element={<Measurements />} />}
-      {/* The MCP connector's consent screen (api/oauth.js): an assistant sent the browser here. */}
-      <Route path="/connect/:id" element={<Connect />} />
-      {/* Use your subscription: openGym as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}
-      <Route path="/assistants" element={<Assistants />} />
       <Route path="/settings" element={<SettingsRoute />} />
       <Route path="/settings/:page" element={<SettingsRoute />} />
-      {/* The Coach screens gate themselves on the instance config; the routes exist whenever the
-          AI Coach module is on, so a deep link from a notification lands somewhere sane rather
-          than on the catch-all. With the module off, Home is the sane place. */}
-      {isOn(S, 'coach') && <Route path="/coach" element={<CoachChat />} />}
-      {isOn(S, 'coach') && <Route path="/coach/intake" element={<CoachIntake />} />}
-      {isOn(S, 'coach') && <Route path="/coach/proposal" element={<Navigate to="/coach" replace />} />}
-      {isOn(S, 'coach') && <Route path="/coach/setup" element={<CoachSetup />} />}
-      {/* Until boot has asked /api/me, the cached user may be from before an admin grant (or there is
-          none yet): a reload on /admin waits for the answer instead of bouncing to Home. */}
-      <Route path="/admin" element={user?.admin ? <Admin /> : ready ? <Navigate to="/home" replace /> : null} />
-      {/* The dashboard decides for itself once the config is in, so a deep link survives the boot. */}
-      {user && <Route path="/trainer" element={<Trainer />} />}
-      {user && <Route path="/trainer/m/:id" element={<Trainer />} />}
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))
@@ -455,10 +400,6 @@ function Shell() {
         <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
         {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under scrollY={scrollPositions.get(preview) || 0} />}
       </div>
-      {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it
-          would ride along with the page for the length of it. Decides for itself when to show —
-          including on the sign-in screen, when the server has just ended the session. */}
-      <SyncBanner />
       {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
       <RestTimer />
@@ -525,9 +466,8 @@ export default function App() {
   // its ticks come back (lib/watch-sync.js). A Zepp OS watch the same way over the user's own
   // server (lib/watch-relay.js), from the web app too. Without a paired watch, nothing is sent.
   useEffect(() => {
-    let stop = null, gone = false, stopRelay = null
+    let stop = null, gone = false
     if (MOBILE) startWatchSync({ useStore, useUI }).then(fn => { if (gone) fn(); else stop = fn })
-    startWatchRelay({ useStore, useUI }).then(fn => { if (gone) fn(); else stopRelay = fn }).catch(() => {})
     // A session started on the watch starts here as the phone's Start does, with the watch's id
     // and start time, and no weigh-in question (the lifter is at the watch, not here).
     const unbind = bindWatchAppActions({
@@ -562,7 +502,7 @@ export default function App() {
       // Ticks from the watch are the workout screen's to apply: it opens, and drains the queue.
       openWorkout: () => { if (!String(window.location.hash || '').startsWith('#/workout')) navToWorkout() },
     })
-    return () => { gone = true; stop?.(); stopRelay?.(); unbind() }
+    return () => { gone = true; stop?.(); unbind() }
   }, [])
   // Settings → Workout → Forgotten workouts (lib/forgotten-phone.js): "Still training?" after a
   // quiet spell, "Looks like you left the gym" from the gym reminder, and the finish nobody answered.
