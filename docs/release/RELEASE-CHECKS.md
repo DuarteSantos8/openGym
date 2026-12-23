@@ -83,7 +83,9 @@ under test, `/api/health` and `/mcp/health` answer `ok: true`, and `/mcp/health`
 ## Check 2: a hosted backup restores
 
 Run it on staging first. Repeat with a fresh production backup just before promotion. That second run
-holds real user data, so the owner runs it and keeps the files private.
+holds real user data, so the owner runs it and keeps the files private. For production, follow
+[the restore tests](../deployment/restore-tests/README.md): the same steps as two commands, with the backup
+encrypted.
 
 1. From a checkout of the version under test, record what the API holds. `<shell>` is the provider's
    command that runs a program in the API container and passes input through.
@@ -105,11 +107,12 @@ holds real user data, so the owner runs it and keeps the files private.
    sha256sum backup.tgz
    ```
 
-3. Start the API on the copy, then open `http://localhost:3000/api/health`.
+3. Open the copy with the version that is live and with this one. Do not start the API on it by hand:
+   the copy still holds people's notification addresses and reminders, and the server would send them again.
+   This script blocks every outgoing connection:
 
    ```sh
-   cd api && npm ci
-   DATA_DIR="$PWD/../restored" PORT=3000 ORIGIN=http://localhost:8080 RP_ID=localhost node server.js
+   node api/scripts/restore-check.mjs --data restored --live <api folder of the live version> --next api
    ```
 
 4. On staging, restore the same copy to a disposable service or local stack and open one synthetic
@@ -118,7 +121,7 @@ holds real user data, so the owner runs it and keeps the files private.
    not contain Supabase accounts. A new Supabase project may cost money, so ask the owner first.
 6. Delete the restored copy when finished.
 
-**Pass:** both comparisons say `"equal": true`, health answers `{"ok":true,"writable":true}`, a known
+**Pass:** both comparisons say `"equal": true`, `restore-check.mjs` prints `PASS`, a known
 synthetic workout opens with the right sets, and the Supabase user count matches. Record the checksum,
 the time and the counts only. Manifests contain account ids.
 
