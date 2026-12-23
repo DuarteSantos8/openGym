@@ -6184,4 +6184,11 @@ export default {
   "Locker number": "מספר לוקר",
   "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
   "Add to another routine": "הוספה לשגרה אחרת",
+  "Free weights": "משקולות חופשיות",
+  "Barbells": "מוטות",
+  "Cables": "כבלים",
+  "Balls & rollers": "כדורים וגלילים",
+  "Bench & bar": "ספסל ומוט",
+  "Show {0}": "הצגת {0}",
+  "Hide {0}": "הסתרת {0}",
 }

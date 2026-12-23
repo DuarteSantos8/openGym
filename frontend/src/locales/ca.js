@@ -6306,4 +6306,11 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Es queda en aquest dispositiu i demà s'esborra sol.",
   "Add to another routine": "Afegeix a una altra rutina",
+  "Free weights": "Pesos lliures",
+  "Barbells": "Barres",
+  "Cables": "Politges",
+  "Balls & rollers": "Pilotes i rodets",
+  "Bench & bar": "Banc i barra",
+  "Show {0}": "Mostra {0}",
+  "Hide {0}": "Amaga {0}",
 }
