@@ -1538,7 +1538,9 @@ export const PT_BR_OVERRIDES = {
   // pt-PT addresses the lifter as "tu"; Brazil says "você", and a few words differ outright
   // (ecrã → tela, anular → desfazer, controlos → controles, «» → “”).
   'Undo the last Coach changes?': 'Desfazer as últimas alterações do Treinador?',
-  'Your plan goes back to how it was before you accepted them. Workouts you have logged since are untouched.': 'Seu plano volta ao que era antes de você aceitá-las. Os treinos registrados desde então não são alterados.',
+  'Takes back what the Coach changed on {0}. What you changed yourself since then stays.': 'Desfaz o que o Treinador alterou em {0}. O que você mesmo mudou desde então permanece.',
+  'Changed again since, so this stays: {0}.': 'Mudou de novo desde então, por isso fica como está: {0}.',
+  'Your plan has changed since the Coach changes from {0}, so they can’t be undone safely.': 'Seu plano mudou desde as alterações do Treinador de {0}, então não dá mais para desfazê-las com segurança.',
   'Undo': 'Desfazer',
   'Nothing to undo': 'Nada para desfazer',
   '{0} of {1} Coach runs used today': '{0} de {1} usos do Treinador hoje',
@@ -1613,7 +1615,7 @@ export const PT_BR_OVERRIDES = {
   // --- AI Coach chat ---
   'Building your plan…': 'Criando seu plano…',
   'Discarded. Tell me what was off and I will build a different one.': 'Descartado. Me diga o que não encaixou e eu faço outro.',
-  'Done! Your plan is back to how it was before my last changes.': 'Feito! Seu plano voltou a ser como era antes das minhas últimas alterações.',
+  'Done! My last changes are out again. What you changed yourself since then is still there.': 'Feito! Minhas últimas alterações foram removidas. O que você mesmo mudou desde então continua aí.',
   'Edit my answers': 'Editar minhas respostas',
   'Have a look at my training and tell me what you would change.': 'Dê uma olhada no meu treino e me diga o que você mudaria.',
   'Hi, I’m your Coach. I build your plan from your answers and adjust it from what you actually log. Nothing changes until you say so.': 'Oi, sou seu Treinador. Monto seu plano a partir das suas respostas e ajusto com base no que você realmente registra. Nada muda até você dizer.',
