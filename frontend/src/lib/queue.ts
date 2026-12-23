@@ -54,6 +54,7 @@
 
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
 import { dayPick, dayPicks } from './day-pick.ts'
+import { weekIdsOn } from './week-from.ts'
 import type { ISODate, State, Workout } from '../types/model.ts'
 import type { QueueView, ReadQueue, WeekTally } from '../types/library.ts'
 
@@ -227,8 +228,7 @@ function plannedOn(S: State, iso: ISODate, loop: Set<string>): string[] {
   const real = (id: string) => S.routines.some(r => r.id === id)
   const picked = dayPick(S, iso).filter(real)
   if (picked.length) return picked
-  const wd = new Date(iso + 'T12:00:00').getDay()
-  return ([] as string[]).concat(S.week?.[String(wd) as keyof typeof S.week] || []).filter(id => real(id) && !loop.has(id))
+  return weekIdsOn(S, iso).filter(id => real(id) && !loop.has(id))
 }
 
 /**

@@ -153,3 +153,9 @@ export function rateStatus(rate, goal) {
   if (c.dir === 'lose') return r < c.min ? 'fast' : 'slow'
   return r > c.max ? 'fast' : 'slow'
 }
+
+/** The body weight already on record for the day `iso`, or null (Start asks once a day). */
+export function weightOn(S, iso) {
+  const w = Number((S?.bodyweight || []).find(b => b?.d === iso)?.w)
+  return w > 0 ? w : null
+}

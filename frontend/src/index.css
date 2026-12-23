@@ -5239,3 +5239,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* The e1RM range stays on one line (QA 12-13: "(87–" / "92.6)" split at 390). */
 .e1-range { white-space: nowrap; }
+
+/* A starter plan's preview (components/StarterPlans.jsx): the weekdays in one row, seven equal
+   buttons, and each routine under its name with the days it is on. */
+.sp-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sp-days button{min-height:44px;padding:0;border:0;border-radius:12px;background:var(--surface-2);color:var(--label);font:inherit;font-size:var(--fs-subhead);cursor:pointer;touch-action:manipulation;transition:transform 120ms ease-out}
+.sp-days button.on{background:var(--acc);color:var(--on-acc);font-weight:600}
+.sp-days button:active{transform:scale(var(--press-scale))}
+.sec.sp-routine{display:flex;align-items:center;flex-wrap:wrap;gap:2px 7px;margin-top:18px}
+.sp-on{margin-inline-start:auto;font-weight:400;color:var(--label-2)}
+/* Start without a plan: three ways on, one under the other. */
+.start-empty{display:grid;gap:10px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.sp-days button:active{transform:none}}

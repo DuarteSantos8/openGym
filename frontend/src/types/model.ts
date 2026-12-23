@@ -156,6 +156,8 @@ export interface State {
   /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number
    *  indexes it too): with the numbers in the key union as well, TS 7 refused every index. */
   week?: Partial<Record<`${Weekday}`, string[]>>
+  /** The first date a weekday's plan counts for, per weekday (lib/week-from.ts, 1.4.9). */
+  weekFrom?: Partial<Record<`${Weekday}`, ISODate>>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
   /** A date's whole pick when it holds two or more routines; its first id is dayPlan's (lib/day-pick.ts). */

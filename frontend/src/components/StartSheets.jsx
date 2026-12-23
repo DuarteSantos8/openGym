@@ -2,7 +2,7 @@ import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { startFlow, menuSheet } from '../sheets.jsx'
+import { startFlow, menuSheet, starterPlanSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
 import { setLabel, setsFromRows } from '../lib/history.ts'
@@ -82,7 +82,7 @@ function StartPicker({ gymAsked, close }) {
   return <>
     <h3 style={{ marginBottom: 2 }}>{t('What are we training?')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>
-      {sessions.length ? t('Today is {0}. Or pick anything else.', sessions.map(nameOf).join(', ')) : t('Rest day, but no one’s stopping you.')}
+      {sessions.length ? t('Today is {0}. Or pick anything else.', sessions.map(nameOf).join(', ')) : !(st.routines || []).length ? t('No plan yet. Pick one, or just start.') : t('Rest day, but no one’s stopping you.')}
     </div>
     {left && <div className="list menu-list" style={{ marginBottom: 14 }}>
       <Row icon="history" iconTint="var(--orange)" title={tn('Start with the {0} exercise you didn’t get to', 'Start with the {0} exercises you didn’t get to', left.ex.length)}
@@ -105,6 +105,7 @@ function StartPicker({ gymAsked, close }) {
       row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={<RoutineName r={r} />}
         subtitle={[exCount((r.ex || []).length), folder].filter(Boolean).join(' · ')} accessory="chevron" onClick={() => go([r.id])} />} />}
     <div className="list menu-list" style={{ marginBottom: 14 }}>
+      {!(st.routines || []).length && <Row icon="clipboard" iconTint="var(--acc)" title={t('Pick a starter plan')} accessory="chevron" onClick={() => { close(); starterPlanSheet() }} />}
       <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startWith([], gymAsked) }} />
     </div>
     <div className="list menu-list start-log" style={{ marginBottom: 14 }}>

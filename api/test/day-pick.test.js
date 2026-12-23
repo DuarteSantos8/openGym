@@ -38,3 +38,7 @@ test('an older-app state (no dayPlanIds) reads as before', () => {
 test('a plans token covers dayPlanIds like dayPlan', () => {
   assert.deepEqual(KEY_CATEGORY.dayPlanIds, KEY_CATEGORY.dayPlan);
 });
+
+test('a plans token covers weekFrom like week (frontend lib/week-from.ts)', () => {
+  assert.deepEqual(KEY_CATEGORY.weekFrom, KEY_CATEGORY.week);
+});
