@@ -790,6 +790,8 @@ export const PT_BR_OVERRIDES = {
   "Circuit": "Circuito",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Todos os exercícios em cada intervalo",
+  "Confirm once after all exercises.": "Confirme uma vez após concluir todos os exercícios.",
   "{0} round": "{0} rodada",
   "{0} rounds": "{0} rodadas",
   "Set by set, at your own pace. Supersets welcome.": "Série por série, no seu ritmo. Supersets são bem-vindos.",

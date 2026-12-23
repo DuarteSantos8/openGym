@@ -329,6 +329,8 @@ export default {
   "Circuit": "מעגל",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "כל התרגילים בכל אינטרוול",
+  "Confirm once after all exercises.": "יש לאשר פעם אחת אחרי כל התרגילים.",
   "{0} round": "{0} סבב",
   "{0} rounds": "{0} סבבים",
   "Set by set, at your own pace. Supersets welcome.": "סט אחרי סט, בקצב שלכם. סופרסטים בברכה.",

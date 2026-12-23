@@ -340,6 +340,8 @@ export default {
   "Circuit": "Okruh",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Všechny cviky v každém intervalu",
+  "Confirm once after all exercises.": "Potvrď jednou po dokončení všech cviků.",
   "{0} round": "{0} kolo",
   "{0} rounds": { one: "{0} kolo", few: "{0} kola", many: "{0} kola", other: "{0} kol" },
   "Set by set, at your own pace. Supersets welcome.": "Sérii po sérii, svým tempem. Supersérie vítány.",

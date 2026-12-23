@@ -339,6 +339,8 @@ export default {
   "Circuit": "循環",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "每個間隔完成所有動作",
+  "Confirm once after all exercises.": "完成所有動作後只需確認一次。",
   "{0} round": "{0} 輪",
   "{0} rounds": "{0} 輪",
   "Set by set, at your own pace. Supersets welcome.": "一組接一組，照你的節奏。超級組也行。",

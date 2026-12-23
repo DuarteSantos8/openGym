@@ -340,6 +340,8 @@ export default {
   "Circuit": "Tập vòng",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Tất cả bài tập trong mỗi khoảng",
+  "Confirm once after all exercises.": "Xác nhận một lần sau khi hoàn thành tất cả bài tập.",
   "{0} round": "{0} vòng",
   "{0} rounds": "{0} vòng",
   "Set by set, at your own pace. Supersets welcome.": "Từng hiệp, theo nhịp của bạn. Superset đều được.",

@@ -342,6 +342,8 @@ export default {
   "Circuit": "Circuito",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Tutti gli esercizi in ogni intervallo",
+  "Confirm once after all exercises.": "Conferma una sola volta dopo tutti gli esercizi.",
   "{0} round": "{0} giro",
   "{0} rounds": "{0} giri",
   "Set by set, at your own pace. Supersets welcome.": "Serie dopo serie, al tuo ritmo. Superserie benvenute.",

@@ -340,6 +340,8 @@ export default {
   "Circuit": "서킷",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "매 인터벌마다 모든 운동",
+  "Confirm once after all exercises.": "모든 운동을 마친 후 한 번만 확인하세요.",
   "{0} round": "{0}라운드",
   "{0} rounds": "{0}라운드",
   "Set by set, at your own pace. Supersets welcome.": "세트마다 내 속도로. 슈퍼세트도 좋아요.",

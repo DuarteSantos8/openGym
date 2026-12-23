@@ -340,6 +340,8 @@ export default {
   "Circuit": "سیرکویت",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "همه تمرین‌ها در هر بازه",
+  "Confirm once after all exercises.": "پس از تمام تمرین‌ها یک بار تأیید کن.",
   "{0} round": "{0} دور",
   "{0} rounds": "{0} دور",
   "Set by set, at your own pace. Supersets welcome.": "ست به ست، با ریتم خودت. سوپرست‌ها خوش آمدند.",
