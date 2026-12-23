@@ -72,34 +72,48 @@ Deploying one env's bundle to the other points sign-in at the wrong
 Supabase project.
 
 ```sh
-cd frontend
-npm ci
+cd frontend && npm ci &&
 VITE_EDITION=cloud \
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co \
-VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key> \
-  npm run build
-node ../scripts/catalogue/stage-photos.mjs dist
+VITE_SUPABASE_URL="${STAGING_SUPABASE_URL:?set the approved staging origin}" \
+VITE_SUPABASE_PUBLISHABLE_KEY="${STAGING_SUPABASE_PUBLISHABLE_KEY:?set the staging publishable key}" \
+  npm run build &&
+node ../scripts/catalogue/stage-photos.mjs dist &&
 test ! -e dist/exercise-media
 ```
 
-A production release build is fail-closed. Add the release flag and the
-owner-approved expected origin, and the build refuses to write anything unless
-`VITE_SUPABASE_URL` matches that origin exactly and a public key is present
-(`publicCloudConfig` in `frontend/vite.config.js`, the same guard that rejects
-privileged credentials and known placeholder origins):
+`VITE_ENTITLEMENT_PUBLIC_JWK` is the public key that turns the paid plan on: without it, the app shows no
+subscription screens. To test billing on staging, export it with staging's public key before the build.
+
+For production, start in a fresh checkout of the approved commit with no `frontend/dist`.
+`frontend/dist` is reserved for build artifacts. Do not share it, symlink it,
+choose another output path, override Rolldown output, or disable writes or cleanup. A root
+reached through a symbolic link is refused too, including one under `/tmp` on macOS. The error
+prints the real path to build from.
+Run the following from the repository root after dependencies are installed:
 
 ```sh
+cd frontend &&
+test ! -e dist && test ! -L dist &&
+unset VITE_ENTITLEMENT_PUBLIC_JWK &&
 OPENGYM_CLOUD_RELEASE=production \
-OPENGYM_EXPECTED_SUPABASE_URL=https://<project-ref>.supabase.co \
+OPENGYM_EXPECTED_SUPABASE_URL="${APPROVED_SUPABASE_URL:?set the owner-approved origin}" \
 VITE_EDITION=cloud \
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co \
-VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key> \
-  npm run build
+VITE_SUPABASE_URL="${VITE_SUPABASE_URL:?set the production origin}" \
+VITE_SUPABASE_PUBLISHABLE_KEY="${VITE_SUPABASE_PUBLISHABLE_KEY:?set the production publishable key}" \
+  npm run build &&
+test -s dist/index.html
 ```
 
-Without the flag, a build stays permissive (staging, dev, previews), and the
-expected origin must come from the owner: nothing in the repository names or
-guesses a project.
+The command unsets `VITE_ENTITLEMENT_PUBLIC_JWK` on purpose: payments are off in production, so the
+subscription screens stay hidden. Once the owner approves selling the paid plan, replace that line with
+`VITE_ENTITLEMENT_PUBLIC_JWK="${PRODUCTION_ENTITLEMENT_PUBLIC_JWK:?set the production entitlement public key}" \`
+after `VITE_EDITION=cloud \`. The deploy workflow follows the same rule with its repository variable.
+
+A rejected production Cloud configuration can clear only the approved `dist`.
+An invalid release flag or refused output setting leaves earlier files alone,
+and cleanup itself can fail. Never stage assets, package, dry-run Wrangler, or
+continue to deployment if the build command exits nonzero, even if files exist.
+The unflagged command is for staging, development and previews only.
 
 Do not use the old Vercel media-staging sequence for the Cloud edition.
 ADR 0009 excludes the Gym visual assets in `catalogue/media/` from public
@@ -118,17 +132,13 @@ setup, the approval, the rollback and the checks afterwards. The steps below do 
 
 Requires Cloudflare auth (`wrangler login` or an API token with
 Workers Scripts Edit) and the owner's go-ahead — this is a production
-deploy, not a preview:
+deploy, not a preview. Stop unless the pinned production build above succeeded,
+licensed assets and the project reference were verified, and the production
+Wrangler dry run passed on that same artifact. Do not substitute an earlier
+build. Record the current production version first for rollback.
 
 ```sh
-# 1. Build the SPA with the fail-closed production command above:
-#    OPENGYM_CLOUD_RELEASE=production, the owner-approved
-#    OPENGYM_EXPECTED_SUPABASE_URL pin, VITE_EDITION=cloud, a matching
-#    VITE_SUPABASE_URL and a publishable key. The permissive command
-#    (no flag) is for staging, dev and previews only.
-# 2. Note the current production version first (dashboard or
-#    `npx wrangler deployments list -c wrangler.toml --env production`) for rollback.
-cd cloudflare/ironvane-preview
+cd cloudflare/ironvane-preview &&
 npx wrangler deploy -c wrangler.toml --env production
 ```
 
