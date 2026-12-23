@@ -166,13 +166,17 @@ describe('a queued run of beeps (queueTones)', () => {
     expect(ctx().state).toBe('suspended')
   })
 
-  it('called off under a later sound, leaves that sound its time', () => {
-    const callOff = sound.queueTones(true, [[660, 0.1, 1]])
-    sound.beep(true, 880, 3)
-    callOff()
-    vi.advanceTimersByTime(3500)
-    expect(ctx().state).toBe('running')
-  })
+  // The tempo guide can run during a rest: calling either off must not silence the other.
+  for (const [which, left] of [['shorter', 60], ['longer', 30]]) {
+    it('called off, the ' + which + ' of two runs leaves the other its time', () => {
+      const runs = { longer: sound.queueTones(true, [[660, 0.1, 60]]), shorter: sound.queueTones(true, [[660, 0.1, 30]]) }
+      runs[which]()
+      vi.advanceTimersByTime(left * 1000)
+      expect(ctx().state).toBe('running')
+      vi.advanceTimersByTime(1200)
+      expect(ctx().state).toBe('suspended')
+    })
+  }
 })
 
 describe('unlock from a tap', () => {

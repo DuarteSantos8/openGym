@@ -23,7 +23,7 @@ import { REST_SOUNDS } from './rest-sounds.js'
 
 let audioCtx = null
 let idleTm = null
-let idleAt = 0
+let ends = []   // every sound still to come, as { at }: when it is over, plus a second
 
 const ctxFor = () => {
   if (!audioCtx || audioCtx.state === 'closed') audioCtx = new (window.AudioContext || window.webkitAudioContext)()
@@ -37,16 +37,20 @@ const wake = () => {
 }
 
 // Suspend once every scheduled tone is over. A burst schedules several tones in one go; the
-// latest end wins, and a tone scheduled while the timer is pending pushes it out.
-const sleepAfter = endSec => {
-  const at = Date.now() + endSec * 1000 + 1000
-  if (at <= idleAt && idleTm) return
-  idleAt = at
+// latest end wins, and tones called off (queueTones) take their own ends with them.
+const sleepAtLastEnd = () => {
+  const now = Date.now()
+  ends = ends.filter(end => end.at > now)
   clearTimeout(idleTm)
   idleTm = setTimeout(() => {
-    idleTm = null
     try { if (audioCtx && audioCtx.state === 'running') { const p = audioCtx.suspend(); if (p && p.catch) p.catch(() => {}) } } catch (e) { /* */ }
-  }, at - Date.now())
+  }, Math.max(1000, ...ends.map(end => end.at - now)))
+}
+const sleepAfter = endSec => {
+  const end = { at: Date.now() + endSec * 1000 + 1000 }
+  ends.push(end)
+  sleepAtLastEnd()
+  return end
 }
 
 // Timbres richer than a sine, as the strengths of the fundamental and its harmonics. `bright`
@@ -85,7 +89,7 @@ const tone = (freq, dur, when, { peak = 0.35, hold = 0, bright = false, timbre =
   if (hold > 0) g.gain.setValueAtTime(peak, t0 + dur * hold)
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur)
   o.start(t0); o.stop(t0 + dur + 0.05)
-  sleepAfter(when + dur + 0.05)
+  return sleepAfter(when + dur + 0.05)
 }
 
 export function beep(enabled, freq, dur, when) {
@@ -104,12 +108,11 @@ export function queueTones(enabled, notes) {
     const ctx = wake()
     const bus = ctx.createGain()
     bus.connect(ctx.destination)
-    for (const [freq, dur, when] of notes) tone(freq || 880, dur || 0.18, Math.max(0, when || 0), {}, bus)
-    const until = idleAt
+    const mine = notes.map(([freq, dur, when]) => tone(freq || 880, dur || 0.18, Math.max(0, when || 0), {}, bus))
     return () => {
       try { bus.disconnect() } catch (e) { /* already gone */ }
-      // Kept awake for tones that no longer come: asleep in a second, unless a later sound needs it.
-      if (idleTm && idleAt === until) { idleAt = 0; sleepAfter(0) }
+      for (const end of mine) end.at = 0
+      sleepAtLastEnd()
     }
   } catch (e) { return () => {} }
 }
