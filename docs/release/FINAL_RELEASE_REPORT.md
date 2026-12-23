@@ -56,4 +56,6 @@ See [risk register](RISK_REGISTER.md) for paths. [Dependency locks](https://gith
 
 ## J. Final verdict
 
+This report is from 2026-12-20. The current state of each gate is in [OWNER_DECISIONS.md](OWNER_DECISIONS.md).
+
 **BLOCKED — critical requirements remain unresolved.** The competing-work item in O4 is resolved by the 2026-12-20 merges; every other gate stands.

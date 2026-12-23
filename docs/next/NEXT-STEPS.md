@@ -14,6 +14,12 @@ operations](HOSTED-RELEASE-OPERATIONS.md). Hosted verification and release appro
 A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
 The pinned PulsoIcon dependency’s full license and accompanying notices are emitted unchanged by the
 frontend build, with byte-for-byte assertions in the default and Cloud build integration tests.
+### 2026-12-23 · What is left before launch
+
+[OWNER_DECISIONS.md](../release/OWNER_DECISIONS.md) is now the current list of open gates, and the
+[release order](../deployment/restore-tests/README.md#order-for-the-release) is the only one to follow. Older
+orders point to it. Recovery steps no longer say to start the API by hand on a copy of real data.
+
 ### 2026-12-23 · Restore tests
 
 [The restore tests](../deployment/restore-tests/README.md) cover the Supabase accounts and the API's `/data`

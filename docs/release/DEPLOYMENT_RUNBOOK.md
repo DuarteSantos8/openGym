@@ -1,5 +1,10 @@
 # Promotion hold and rollback
 
+**Superseded on 2026-12-23.** The current order, stop points and way back are in the
+[release order](../deployment/restore-tests/README.md#order-for-the-release), and the web app goes out through the
+[deploy workflow](../deployment/CLOUDFLARE-RELEASES.md), not by the commands below. What is left is in
+[OWNER_DECISIONS.md](OWNER_DECISIONS.md).
+
 **Do not execute now.** No hosted writes, DNS changes, billing activation or migration in this pass. [Existing operations](../next/HOSTED-RELEASE-OPERATIONS.md) and [Worker commands](../../cloudflare/ironvane-preview/README.md#deploy-production) govern. Historical provider observations are not current credentials, configuration or restore evidence.
 
 1. Verify clean `git rev-parse HEAD`, `git diff --name-only origin/main...HEAD -- supabase`, PR checks and unresolved threads on the exact revision. Confirm auto-merge off. Check Render auto-deploy/Blueprint, Railway and Supabase integration triggers, Worker bindings, OAuth callbacks, disk separation, capacity, alerts and previous revision IDs. Stop at any mismatch.
