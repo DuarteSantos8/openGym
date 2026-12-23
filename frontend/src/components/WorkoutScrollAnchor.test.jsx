@@ -32,14 +32,14 @@ beforeEach(() => {
 
 afterEach(async () => { await act(async () => { root.unmount() }) })
 
-async function render(collapsed, tiles, nextHeight = pageHeight) {
+async function render(collapsed, tiles, nextHeight = pageHeight, gifSize) {
   // Changing height during commit models the browser clamping scrollY when the page shrinks.
   const committed = el => { if (el) pageHeight = nextHeight }
   await act(async () => {
-    root.render(<WorkoutScrollAnchor collapsed={collapsed}>
+    root.render(<WorkoutScrollAnchor collapsed={collapsed} gifSize={gifSize}>
       <div className="whdr" />
       <div className="workout-list" ref={committed}>
-        {tiles.map(([key, top, height]) => <section className="wl-unit" key={key} data-unit-key={key} data-top={top} data-height={height} />)}
+        {tiles.map(([key, top, height, child]) => <section className="wl-unit" key={key} data-unit-key={key} data-top={top} data-height={height}>{child}</section>)}
       </div>
     </WorkoutScrollAnchor>)
   })
@@ -130,4 +130,70 @@ it('leaves no blank strip when a tile at the page end folds while scrolled to th
   expect(window.scrollY).toBe(1000)
   expect(tileTop('2')).toBe(500)
   expect(tileTop('2') + 100).toBeLessThanOrEqual(window.innerHeight)
+})
+
+it('brings the exercise that expanded its animation up under the header', async () => {
+  // List mode with Small animations: tapping a still grows every exercise's media, not only
+  // this one. The tapped exercise must come into view with its animation, not drift off screen.
+  scrollY = 1400
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1500, 900]], 2400, 'mini')
+  const btn = document.createElement('button')
+  btn.className = 'wthumb'
+  container.querySelector('[data-unit-key="2"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  expect(tileTop('2')).toBe(100)
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
+  expect(tileTop('2')).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1400 + 610, left: 0, behavior: 'instant' })
+})
+
+it('moves to a lower exercise whose image was tapped while another card is above it', async () => {
+  scrollY = 400
+  await render('', [['0', 100, 700], ['1', 800, 650]], 2400, 'mini')
+  const btn = document.createElement('button')
+  btn.className = 'wthumb'
+  container.querySelector('[data-unit-key="1"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  expect(tileTop('1')).toBe(400)
+  await render('', [['0', 100, 1020], ['1', 1120, 970]], 3000, 'full')
+  expect(tileTop('1')).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 400 + 640, left: 0, behavior: 'instant' })
+})
+
+it('brings a half-scrolled exercise out from under the pinned header when its animation expands', async () => {
+  scrollY = 1450
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1500, 900]], 2400, 'mini')
+  const btn = document.createElement('button')
+  btn.className = 'wthumb'
+  container.querySelector('[data-unit-key="2"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  expect(tileTop('2')).toBe(50)
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
+  expect(tileTop('2')).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1450 + 560, left: 0, behavior: 'instant' })
+})
+
+it('anchors the tapped superset member, not the whole superset unit', async () => {
+  scrollY = 1200
+  const member = (top, withButton) => <div className="ss-ex" data-top={top} data-height={800}>{withButton && <button className="wthumb" />}</div>
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1000, 1800, member(1600, true)]], 2400, 'mini')
+  const btn = container.querySelector('.ss-ex .wthumb')
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  expect(container.querySelector('.ss-ex').getBoundingClientRect().top).toBe(400)
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 1700, 1800, member(2300, false)]], 5000, 'full')
+  expect(container.querySelector('.ss-ex').getBoundingClientRect().top).toBe(80)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1200 + 1020, left: 0, behavior: 'instant' })
+})
+
+it('keeps the exercise in place when Minimize shrinks every animation too', async () => {
+  scrollY = 1400
+  await render('', [['0', 100, 1020], ['1', 1120, 970], ['2', 2090, 1220]], 4000, 'full')
+  const btn = document.createElement('button')
+  btn.className = 'giftoggle'
+  container.querySelector('[data-unit-key="2"]').appendChild(btn)
+  await act(async () => { btn.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+  const top = tileTop('2')
+  await render('', [['0', 100, 700], ['1', 800, 650], ['2', 1500, 900]], 2400, 'mini')
+  expect(tileTop('2')).toBe(top)
+  expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 1400 - 590, left: 0, behavior: 'instant' })
 })
