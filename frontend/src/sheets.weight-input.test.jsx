@@ -72,6 +72,16 @@ describe('weight read-out is a typable field', () => {
     } finally { vi.useRealTimers() }
   })
 
+  it('a weight Save refuses puts the keyboard away, so the reason is not behind it', () => {
+    const { host, input } = renderBw()
+    act(() => input.focus())
+    act(() => type(input, '9999'))
+    act(() => host.querySelector('.kb-foot button').click())
+    expect(document.activeElement).not.toBe(input)
+    expect(useStore.getState().S.bodyweight).toHaveLength(0)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
   it('pressing Save does not take the focus off the field, or it would move under the finger', () => {
     const { host } = renderBw()
     const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true })

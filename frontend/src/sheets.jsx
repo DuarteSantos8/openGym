@@ -381,9 +381,11 @@ const wHi = unit => (unit === 'lb' ? 660 : 300)
 // A typed body weight may sit past the slider (a 320 kg lifter is real), but not past any
 // person: 9999 saved, drew the chart from -0 to 10,000 and set a goal 9,922 kg away.
 const bwMax = unit => (unit === 'lb' ? 1500 : 700)
+// Save keeps the keyboard up (SaveFoot), and a toast comes up behind it: put it away first.
+const bwRefused = msg => { document.activeElement?.blur?.(); toast(msg) }
 const bwTooHeavy = (n, unit) => {
   if (n <= bwMax(unit)) return false
-  toast(t('That looks too heavy. Keep it at {0} or less.', fmtNum(bwMax(unit)) + ' ' + unit))
+  bwRefused(t('That looks too heavy. Keep it at {0} or less.', fmtNum(bwMax(unit)) + ' ' + unit))
   return true
 }
 // `onEnter`: the keyboard's Done, which saves like the button under it.
@@ -440,9 +442,9 @@ function BwSheet({ required, onDone, close, initial, edit, gymAsked = false }) {
   const pickDate = d => { setDate(d); if (!timeSet) setTime(defaultTimeFor(st, d, todayISO())) }
   const save = () => {
     const n = Math.round((v || 0) * 10) / 10
-    if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
+    if (!n || n <= 0) { bwRefused(t('Enter a valid weight')); return }
     if (bwTooHeavy(n, unit)) return
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayISO()) { toast(t('Choose a valid date')); return }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayISO()) { bwRefused(t('Choose a valid date')); return }
     // The check-in before a workout is now; a weigh-in at the same time of a day corrects it.
     const at = required ? timeOf(Date.now()) : cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
     const commit = () => {
@@ -663,7 +665,7 @@ function GoalSheet({ close }) {
   const [v, setV] = useState(st.targetW || (bw ? bw.w : 70))
   const save = () => {
     const n = Math.round((v || 0) * 10) / 10
-    if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
+    if (!n || n <= 0) { bwRefused(t('Enter a valid weight')); return }
     if (bwTooHeavy(n, st.unit)) return
     update(s => { s.targetW = n }); close()
     const b = lastBW(S()); toast(t('Goal set: {0}', fmtNum(n) + ' ' + st.unit) + (b ? ' (' + t('{0} to go', fmtNum(Math.abs(n - b.w))) + ')' : ''))
