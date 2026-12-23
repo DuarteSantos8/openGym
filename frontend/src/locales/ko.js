@@ -57,6 +57,12 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0}kcal",
   "≈ {0} kcal ({1})": "≈ {0}kcal ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "타이머",
+  "Stopwatch": "스톱워치",
+  "Start timer": "타이머 시작",
+  "Timer and stopwatch": "타이머와 스톱워치",
+  "Time’s up.": "시간이 다 됐어요.",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "워치",
   "Set once": "한 번만 설정",

@@ -6014,6 +6014,11 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal（{1}）",
+  "Timer": "タイマー",
+  "Stopwatch": "ストップウォッチ",
+  "Start timer": "タイマーを開始",
+  "Timer and stopwatch": "タイマーとストップウォッチ",
+  "Time’s up.": "時間です。",
   // --- Cloudflare Access refusals (#1529) ---
   "Cloudflare Access refused the request": "Cloudflare Access がリクエストを拒否しました",
   "Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.": "サーバーの前にある Cloudflare Access がこのスマートフォンを拒否しました。Cloudflare Access のサービストークンを確認してください。変更はこの端末に保存されています。",

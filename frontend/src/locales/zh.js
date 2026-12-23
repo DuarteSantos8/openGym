@@ -57,6 +57,12 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} 千卡",
   "≈ {0} kcal ({1})": "≈ {0} 千卡 ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "计时器",
+  "Stopwatch": "秒表",
+  "Start timer": "开始计时",
+  "Timer and stopwatch": "计时器和秒表",
+  "Time’s up.": "时间到。",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "手表",
   "Set once": "设置一次",

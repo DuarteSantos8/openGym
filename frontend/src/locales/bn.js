@@ -57,6 +57,12 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "টাইমার",
+  "Stopwatch": "স্টপওয়াচ",
+  "Start timer": "টাইমার চালু করুন",
+  "Timer and stopwatch": "টাইমার ও স্টপওয়াচ",
+  "Time’s up.": "সময় শেষ।",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "ঘড়ি",
   "Set once": "একবার সেট করুন",

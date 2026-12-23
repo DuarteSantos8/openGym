@@ -57,6 +57,12 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "Timer",
+  "Stopwatch": "Tidtagarur",
+  "Start timer": "Starta timer",
+  "Timer and stopwatch": "Timer och tidtagarur",
+  "Time’s up.": "Tiden är ute.",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "Klockor",
   "Set once": "Ställ in en gång",

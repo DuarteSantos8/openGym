@@ -373,7 +373,7 @@ export interface WatchAppActions {
   start (routineIds: unknown[], opts: { id: string | null; start: number | null; bw?: number | null }): void
   patchSet (where: SetWhere, fields: TickFields, opts?: { ifNewer?: number | null }): void
   openWorkout? (): void
-  ensureSet? (where: SetWhere, fields: TickFields): void
+  ensureSet? (where: SetWhere, fields: TickFields): boolean | void
   edit? (fn: (S: WatchProfile) => boolean): void
   weighIn? (v: { w: number | null; at: number }): void
   dailyForm? (v: { form: Record<string, number>; at: number }): void

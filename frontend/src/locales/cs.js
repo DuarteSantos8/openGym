@@ -57,6 +57,12 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "Časovač",
+  "Stopwatch": "Stopky",
+  "Start timer": "Spustit časovač",
+  "Timer and stopwatch": "Časovač a stopky",
+  "Time’s up.": "Čas vypršel.",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "Hodinky",
   "Set once": "Nastavit jednou",

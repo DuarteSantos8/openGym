@@ -57,6 +57,12 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "Bộ đếm giờ",
+  "Stopwatch": "Đồng hồ bấm giờ",
+  "Start timer": "Bắt đầu đếm giờ",
+  "Timer and stopwatch": "Bộ đếm giờ và đồng hồ bấm giờ",
+  "Time’s up.": "Hết giờ.",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "Đồng hồ",
   "Set once": "Đặt một lần",

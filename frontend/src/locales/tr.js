@@ -57,6 +57,12 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "Zamanlayıcı",
+  "Stopwatch": "Kronometre",
+  "Start timer": "Zamanlayıcıyı başlat",
+  "Timer and stopwatch": "Zamanlayıcı ve kronometre",
+  "Time’s up.": "Süre doldu.",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "Saatler",
   "Set once": "Bir kez ayarla",

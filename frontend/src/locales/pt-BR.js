@@ -98,6 +98,12 @@ export const PT_BR_OVERRIDES = {
   "Already there? Open it on the watch once.": "Já está lá? Abra uma vez no relógio.",
   "Syncing": "Sincronizando",
   "Update watch app": "Atualize o app do relógio",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "Timer",
+  "Stopwatch": "Cronômetro",
+  "Start timer": "Iniciar timer",
+  "Timer and stopwatch": "Timer e cronômetro",
+  "Time’s up.": "Acabou o tempo.",
   // --- Settings first screen in groups (#1105); "Watches" (Relógios) is inherited ---
   "Set once": "Configurar uma vez",
   "Connections": "Conexões",
