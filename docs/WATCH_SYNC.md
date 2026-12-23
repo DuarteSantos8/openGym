@@ -281,6 +281,22 @@ made at the wrist (`noteWatchHeard`, never later than that and never in the futu
 the workout needs a signal the page does not have (the native side's own receive times and
 reachability while the app sleeps): left to the native sides for 1.4.6.
 
+## Check the connection
+
+Every watch page in Settings has one (components/WatchCheck.jsx, lib/watch-check.ts). A step is a yes
+only when something said so; what nobody reports is "Not known". Since v1.4.8 the bridges keep the
+times for it, in ms, 0 for never, absent in an older phone app:
+
+| Field | Meaning |
+|---|---|
+| `status().apple.sentAt`, `status().wear.sentAt` | the snapshot was handed to WatchConnectivity / the Data Layer. Not that the watch has it. |
+| `status().apple.heardAt`, `status().wear.heardAt` | an event from the watch was stored on the phone |
+| `garminStatus().deliveredAt`, `.lastSend` | Connect IQ said the watch took the message, and how the last one ended |
+| `garminStatus().heardAt` | the watch app sent something |
+| `GET /api/watch/links` `snapAt`, a link's `seen` | Zepp OS: the snapshot was left on the server, and the watch's Side Service last called |
+
+`status().apple` is the Apple Watch alone; the fields beside it count a Garmin as a watch.
+
 ## Testing it without a watch
 
 `lib/watch-sim.js` is a phone and its watches in one process: the real page over a fake WatchBridge,
