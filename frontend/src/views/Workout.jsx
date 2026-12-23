@@ -3035,6 +3035,14 @@ function ActiveWorkout() {
     }
   }, [])
 
+  // What comes after the card on screen (Cards and Focus). Once its sets are all done the way on is
+  // the filled button and says where it goes, the exercise the rest would move on to; with nothing
+  // left anywhere the last card's is Finish workout. A saved workout being edited keeps plain Next.
+  const exDone = A.entries.filter(e => e.sets.length && e.sets.every(s => s.done)).length
+  const allDone = A.entries.length > 0 && exDone === A.entries.length
+  const goOn = !listMode && !editing && unit.length > 0 && finished(unit) ? nextUnfinishedUnit(A.entries, units, cur) : null
+  const finishHere = !listMode && !editing && allDone && unitIdx === units.length - 1
+
   return <WorkoutScrollAnchor enabled={foldOn} collapsed={[...collapsed].join(',')}>
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view
@@ -3056,7 +3064,7 @@ function ActiveWorkout() {
       {!chipRow && sessionMap}
       {showLinkSign(A, editing, tourSandbox) && <LinkSign />}
       <button className="iconbtn" data-tour="workout-more" aria-label={t('Workout options')} title={t('Workout options')} onClick={openViewMenu}><Icon name="more" /></button>
-      <button className="btn primary pill whdr-finish" data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
+      <button className={'btn pill whdr-finish' + (editing || allDone ? ' primary' : '')} data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
         onClick={() => (editing ? finishWorkout() : finishWorkoutSheet({ onDiscard: discardWorkout }))}>{editing ? t('Save') : t('Finish')}</button>
     </div>
     {/* The volume so far rides at the end of the progress bar (#774): one line that never wraps,
@@ -3218,8 +3226,12 @@ function ActiveWorkout() {
 
     <div style={{ height: 12 }} />
     {!listMode && <div className="row">
-      <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>
-      <Button trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => navigateUnit(1)}>{t('Next')}</Button>
+      {goOn || finishHere
+        ? <Button icon="chevronLeft" className="wk-prev" aria-label={t('Prev')} disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)} />
+        : <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>}
+      {goOn ? <Button variant="primary" className="wk-next" trailingIcon="chevronRight" onClick={() => selectFocusEntry(goOn[0])}>{t('Next: {0}', goOn.map(i => exerciseNameText(exOr(A.entries[i].id))).join(' + '))}</Button>
+        : finishHere ? <Button variant="primary" className="wk-next" onClick={finishWorkout}>{t('Finish workout')}</Button>
+          : <Button trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => navigateUnit(1)}>{t('Next')}</Button>}
     </div>}
     {!listMode && <div style={{ height: 10 }} />}
     {wc.exerciseButtons && listMode && A.entries.length > 0 && <div className="muted small" style={{ marginBottom: 6 }}>{t('Move, swap and remove below act on the exercise marked {0}.', t('Current'))}</div>}
@@ -3262,13 +3274,9 @@ function ActiveWorkout() {
     <div style={{ height: 16 }} />
     {/* Finish is a full-width primary button once every set is done; before that it is the quiet
         "Finish workout early" line, since the header's Finish already covers the early way out. */}
-    {(() => {
-      const exDone = A.entries.filter(e => e.sets.length && e.sets.every(s => s.done)).length
-      const allDone = A.entries.length > 0 && exDone === A.entries.length
-      return <button className={allDone ? 'btn primary' : 'btn ghost dim'} onClick={finishWorkout}>
-        {editing ? t('Save changes') : allDone ? t('Finish workout') : t('Finish workout early · {0} exercises', exDone + '/' + A.entries.length)}
-      </button>
-    })()}
+    {!finishHere && <button className={allDone ? 'btn primary' : 'btn ghost dim'} onClick={finishWorkout}>
+      {editing ? t('Save changes') : allDone ? t('Finish workout') : t('Finish workout early · {0} exercises', exDone + '/' + A.entries.length)}
+    </button>}
     <div className="workout-end-spacer" />
   </WorkoutScrollAnchor>
 }

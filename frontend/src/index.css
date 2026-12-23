@@ -2368,6 +2368,18 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   width:100%;display:flex;align-items:flex-start;gap:7px;margin:6px 0 2px;padding:0;
   text-align: start;font-size:var(--fs-footnote);line-height:1.38;color:var(--acc-ink);
 }
+/* how to pick a first weight: a sentence to read, not a button */
+.progline.first-w{color:var(--label-2)}
+.progline.first-w svg{color:var(--acc-ink)}
+/* the way to a planned backup, on the tag row and as tall as its tags */
+.swap-chip{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;font-size:var(--fs-footnote);color:var(--acc-ink)}
+.swap-chip::before{content:"";position:absolute;inset:-8px -4px}
+.swap-chip:disabled{opacity:.4}
+/* Cards and Focus: the exercise is done, so the way on is filled and says where it goes. A long name
+   wraps; Prev keeps only its arrow beside it. */
+.wk-prev{width:52px;flex:none;padding-inline:0}
+.wk-next{flex:1;min-width:0;padding-inline:14px}
+.wk-next>span{min-width:0;overflow-wrap:anywhere;text-wrap:balance;line-height:1.25}
 .progline.warn{color:var(--gold-ink)}
 .progline svg{flex:none;margin-top:2px}
 /* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
