@@ -117,6 +117,16 @@ final class HealthRead {
         return out;
     }
 
+    /**
+     * Whether a deleted workout's heart rate stays behind to be tried again: openGym may not delete it
+     * now, but the permission can come back. A build that does not declare it (Google Play, v1.4.8)
+     * never gets it, so nothing is left to wait for; the record was written by another build.
+     */
+    static boolean heartRateLeft(java.util.Collection<String> granted, java.util.Collection<String> declared) {
+        String p = writePermission("heartRate");
+        return !granted.contains(p) && (declared == null || declared.contains(p));
+    }
+
     /** The JS names of the read permissions, as the manifest declares them. */
     static String readPermission(String name) {
         switch (name) {

@@ -268,7 +268,8 @@ that.
   heart rate (`hrAsked`, set before the dialog opens). Granting or taking one back in Health Connect
   later writes the workouts again. Deleting a workout deletes its heart rate; if the permission is
   gone by then, the removal is tried again until it is back. A build whose manifest leaves one out
-  never asks for it (the Play listing's Health apps declaration has to name both).
+  never asks for it. The Google Play build leaves out `WRITE_TOTAL_CALORIES_BURNED` and
+  `WRITE_HEART_RATE` (`src/play/AndroidManifest.xml`), so it asks for the same eight as 1.4.7.
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT` and, since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition

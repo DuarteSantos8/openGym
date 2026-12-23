@@ -124,5 +124,18 @@ public class HealthReadTest {
         assertEquals(Collections.singleton("android.permission.health.READ_BODY_FAT"), HealthRead.onlyDeclared(asked, PLAY));
         // The original set is left alone.
         assertEquals(4, asked.size());
+        // v1.4.8: the Play build is not asked for the two optional writes either.
+        assertEquals(Collections.emptySet(), HealthRead.onlyDeclared(new HashSet<>(Arrays.asList(
+                HealthRead.writePermission("heartRate"), HealthRead.writePermission("totalCalories"))), PLAY));
+    }
+
+    @Test
+    public void aHeartRateIsLeftOnlyWhereThePermissionCanComeBack() {
+        String hr = HealthRead.writePermission("heartRate");
+        List<String> all = Arrays.asList(hr, "android.permission.health.WRITE_EXERCISE");
+        assertEquals(true, HealthRead.heartRateLeft(Collections.emptySet(), all));
+        assertEquals(true, HealthRead.heartRateLeft(Collections.emptySet(), null));
+        assertEquals(false, HealthRead.heartRateLeft(Collections.singleton(hr), all));
+        assertEquals(false, HealthRead.heartRateLeft(Collections.emptySet(), PLAY));
     }
 }
