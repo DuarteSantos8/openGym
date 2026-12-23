@@ -6242,4 +6242,6 @@ export default {
   "Locker number": "Nomor loker",
   "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
   "Add to another routine": "Tambahkan ke rutinitas lain",
+  "Timer wheels": "Roda timer",
+  "Seconds in steps of 1 or 5": "Detik dengan langkah 1 atau 5",
 };

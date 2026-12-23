@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "लॉकर नंबर",
   "Stays on this device and clears itself tomorrow.": "सिर्फ़ इसी डिवाइस पर रहता है और कल अपने आप मिट जाता है।",
   "Add to another routine": "किसी और रूटीन में जोड़ें",
+  "Timer wheels": "टाइमर व्हील",
+  "Seconds in steps of 1 or 5": "सेकंड 1 या 5 के कदम में",
 }

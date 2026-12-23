@@ -6306,4 +6306,6 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Es queda en aquest dispositiu i demà s'esborra sol.",
   "Add to another routine": "Afegeix a una altra rutina",
+  "Timer wheels": "Rodes del temporitzador",
+  "Seconds in steps of 1 or 5": "Segons d'un en un o de cinc en cinc",
 }

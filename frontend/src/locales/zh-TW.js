@@ -6270,4 +6270,6 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  "Timer wheels": "計時滾輪",
+  "Seconds in steps of 1 or 5": "秒數以 1 或 5 為一格",
 }

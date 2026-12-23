@@ -4662,6 +4662,8 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  "Timer wheels": "Rodas do temporizador",
+  "Seconds in steps of 1 or 5": "Segundos de 1 em 1 ou de 5 em 5",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

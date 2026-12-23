@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "Numéro de casier",
   "Stays on this device and clears itself tomorrow.": "Reste sur cet appareil et s’efface tout seul demain.",
   "Add to another routine": "Ajouter à une autre routine",
+  "Timer wheels": "Roues du minuteur",
+  "Seconds in steps of 1 or 5": "Secondes par pas de 1 ou de 5",
 }

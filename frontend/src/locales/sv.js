@@ -6324,4 +6324,6 @@ export default {
   "Locker number": "Skåpnummer",
   "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
   "Add to another routine": "Lägg till i en annan rutin",
+  "Timer wheels": "Timerhjul",
+  "Seconds in steps of 1 or 5": "Sekunder i steg om 1 eller 5",
 }

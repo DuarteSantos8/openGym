@@ -6297,4 +6297,6 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
+  "Timer wheels": "Timer-Räder",
+  "Seconds in steps of 1 or 5": "Sekunden in 1er- oder 5er-Schritten",
 }

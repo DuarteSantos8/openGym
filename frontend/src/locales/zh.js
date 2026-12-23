@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "储物柜号码",
   "Stays on this device and clears itself tomorrow.": "只保存在这台设备上，明天自动清除。",
   "Add to another routine": "添加到其他训练日",
+  "Timer wheels": "计时滚轮",
+  "Seconds in steps of 1 or 5": "秒数按 1 或 5 递增",
 }

@@ -6184,4 +6184,6 @@ export default {
   "Locker number": "מספר לוקר",
   "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
   "Add to another routine": "הוספה לשגרה אחרת",
+  "Timer wheels": "גלגלי הטיימר",
+  "Seconds in steps of 1 or 5": "שניות בקפיצות של 1 או 5",
 }

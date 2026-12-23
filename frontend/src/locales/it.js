@@ -6287,4 +6287,6 @@ export default {
   "Locker number": "Numero dell’armadietto",
   "Stays on this device and clears itself tomorrow.": "Resta su questo dispositivo e domani si cancella da solo.",
   "Add to another routine": "Aggiungi a un’altra routine",
+  "Timer wheels": "Rulli del timer",
+  "Seconds in steps of 1 or 5": "Secondi a passi di 1 o di 5",
 }
