@@ -14,7 +14,7 @@ describe('equipment groups', () => {
 
   it('sorts kinds into the groups in the groups’ order, an empty group left out', () => {
     expect(groupKinds(['cable', 'dumbbell', 'body weight', 'kettlebell', 'something new'])).toEqual([
-      { id: 'bw', label: 'Body weight', kinds: ['body weight'] },
+      { id: 'bw', label: 'body weight', kinds: ['body weight'] },
       { id: 'free', label: 'Free weights', kinds: ['dumbbell', 'kettlebell'] },
       { id: 'cable', label: 'Cables', kinds: ['cable'] },
       { id: 'other', label: 'Other', kinds: ['something new'] },

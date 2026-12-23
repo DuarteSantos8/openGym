@@ -288,4 +288,27 @@ describe('MuscleExplorer equipment by group', () => {
     act(() => { dumbbell.click() })
     expect(onToggle).toHaveBeenCalledWith(groupValue('free'))
   })
+  it('an earlier pick comes into sight when its group gets several kinds, and the chevron still shuts it', async () => {
+    const { GroupStrip } = await import('./GroupChips.jsx')
+    const { groupValue, groupIdOf, groupOf } = await import('../lib/equipment-groups.js')
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    const draw = (free, picks) => act(() => root.render(<GroupStrip picks={picks} onToggle={() => {}} anyLabel="Any equipment" gv={groupValue} gidOf={groupIdOf} kindGroup={groupOf}
+      groups={[{ id: 'free', label: 'Free weights', kinds: free }, { id: 'cable', label: 'Cables', kinds: ['cable'] }]} />))
+    draw(['dumbbell'], ['dumbbell', 'cable'])
+    draw(['dumbbell', 'kettlebell'], ['dumbbell', 'cable'])
+    expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
+    act(() => { host.querySelector('.gchip-x').click() })
+    expect(chipByText(host, 'Dumbbell')).toBeUndefined()
+    draw(['dumbbell', 'kettlebell'], ['dumbbell'])
+    expect(chipByText(host, 'Dumbbell')).toBeUndefined()
+  })
+
+  it('names the bodyweight group by the equipment, not by the weigh-in', async () => {
+    const { EQUIP_GROUPS } = await import('../lib/equipment-groups.js')
+    const ja = (await import('../locales/ja.js')).default
+    expect(ja[EQUIP_GROUPS.find(g => g.id === 'bw').label]).toBe('自重')
+  })
 })

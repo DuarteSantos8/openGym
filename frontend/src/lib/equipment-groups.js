@@ -4,9 +4,10 @@
 // by one kind. A kind no group names (a catalogue update) falls into Other, so nothing is ever
 // unreachable.
 
-// Labels are i18n keys (lib/i18n.js).
+// Labels are i18n keys (lib/i18n.js), shown with a capital. 'body weight' is the equipment's own
+// name: 'Body weight' is the weigh-in, another word in some languages.
 export const EQUIP_GROUPS = [
-  { id: 'bw', label: 'Body weight', kinds: ['body weight', 'weighted', 'suspension trainer'] },
+  { id: 'bw', label: 'body weight', kinds: ['body weight', 'weighted', 'suspension trainer'] },
   { id: 'free', label: 'Free weights', kinds: ['dumbbell', 'kettlebell', 'weight plate', 'medicine ball', 'sandbag', 'clubbell', 'macebell'] },
   { id: 'bar', label: 'Barbells', kinds: ['barbell', 'olympic barbell', 'ez barbell', 'trap bar', 'landmine'] },
   { id: 'machine', label: 'Machines', kinds: ['leverage machine', 'smith machine', 'sled machine', 'assisted'] },

@@ -12,12 +12,11 @@ import Icon from './Icon.jsx'
  */
 export function GroupStrip({ groups, picks, onToggle, onClear, anyLabel, gv, gidOf, kindGroup, kindLabel = k => capFirst(t(k)), style }) {
   // A chosen kind's group is open, so the chosen chip is in sight: at first, and whenever the
-  // kind lands in a group of several (another body part's list), until the chevron shuts it.
-  const last = picks.filter(v => !gidOf(v)).at(-1)
-  const kindIn = last ? kindGroup(last) : null
-  const hidden = !!kindIn && groups.some(g => g.id === kindIn && g.kinds.length > 1)
-  const [open, setOpen] = useState(kindIn)
-  useEffect(() => { if (hidden) setOpen(kindIn) }, [last, hidden]) // eslint-disable-line react-hooks/exhaustive-deps
+  // kind lands in a group of several (another body part's list), until the chevron shuts it. Of
+  // several such kinds the last chosen: one alone in its group is a plain chip, in sight anyway.
+  const last = picks.filter(v => !gidOf(v) && groups.some(g => g.id === kindGroup(v) && g.kinds.length > 1)).at(-1)
+  const [open, setOpen] = useState(last ? kindGroup(last) : null)
+  useEffect(() => { if (last) setOpen(kindGroup(last)) }, [last]) // eslint-disable-line react-hooks/exhaustive-deps
   const sub = groups.find(g => g.id === open && g.kinds.length > 1)
   // The group a chosen kind belongs to is outlined, so the choice shows with its strip shut too.
   const holds = id => picks.some(v => !gidOf(v) && kindGroup(v) === id)
@@ -34,7 +33,7 @@ export function GroupStrip({ groups, picks, onToggle, onClear, anyLabel, gv, gid
           return <button key={g.id} className={'chip' + (on ? ' on' : '')} aria-pressed={on}
             onClick={() => onToggle(whole ? v : k)}>{kindLabel(k)}</button>
         }
-        const label = t(g.label)
+        const label = capFirst(t(g.label))
         const shown = sub?.id === g.id
         return <span key={g.id} className={'chip gchip' + (whole ? ' on' : holds(g.id) ? ' some' : '')}>
           <button type="button" className="gchip-t" aria-pressed={whole} onClick={() => onToggle(v)}>{label}</button>
