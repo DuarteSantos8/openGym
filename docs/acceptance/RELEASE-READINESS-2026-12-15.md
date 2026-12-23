@@ -183,6 +183,10 @@ The active services, private routing and source of the staging volume still need
 
 ## Promotion order
 
+**Superseded on 2026-12-23.** Use the [release order](../deployment/restore-tests/README.md#order-for-the-release):
+it has all four pending updates, the versions live now and the way back for each part. The list below is
+from before two of those updates existed and names older function versions. Keep it for the background.
+
 These are production instructions. They require separate owner approval for a named revision.
 Rehearse the sequence in isolated staging before production.
 

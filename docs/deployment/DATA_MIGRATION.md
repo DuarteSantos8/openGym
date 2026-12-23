@@ -39,7 +39,9 @@ confirmed against the backup's `db.json` link count before cutover.
    both manifests are equal, no write happened during the copy. If not, repeat (3 users, low rate).
 4. **Verify the archive** — extract to a scratch directory, manifest it, `--compare` against the
    live manifest: must be `equal: true`. Record `sha256sum` of the archive itself.
-5. **Restore test** — start the API image locally on the extracted copy (`DATA_DIR` = scratch,
+5. **Restore test** — do not repeat this step as written: a copy of real data holds notification addresses
+   and reminders, and the server sends them. Use [`restore-check.mjs`](restore-tests/README.md#b-training), which
+   blocks outgoing connections. As it was done: start the API image locally on the extracted copy (`DATA_DIR` = scratch,
    loopback only): `/api/health` must answer `{"ok":true,"writable":true}`, and the copy's
    manifest `counts.users` must equal the live one (the health answer no longer carries a count).
 6. **Copy to Railway** — scale nothing down on Render. Stream the archive into the Railway API
