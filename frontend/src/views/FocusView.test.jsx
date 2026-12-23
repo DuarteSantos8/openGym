@@ -228,6 +228,12 @@ describe('Focus workout view', () => {
     expect(container.querySelector('.focus-progress').textContent).toBe('1/1')
   })
 
+  it('counts both sides of a timed hold as one set', () => {
+    const row = (side, done) => ({ sec: 20, w: 0, done, side })
+    mount({ id: '1001', target: { mode: 'time', sets: 3, sec: 20, side: true }, sets: [row('L', true), row('R', true), row('L', false), row('R', false), row('L', false), row('R', false)] })
+    expect(container.querySelector('.focus-progress').textContent).toBe('2/3')
+  })
+
   it('survives deleting the sole L/R timed set pair in saved-workout edit mode', () => {
     const S = clone(DEF)
     S.workoutView = 'focus'

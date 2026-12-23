@@ -133,8 +133,10 @@ function Prescription({ entry, setIdx, unit, fallbackRest, warmupRest, children 
   const badges = isWarmupRow(entry.sets?.[setIdx]) ? [t('Warm-up'), warmRest > 0 && secs(warmRest)].filter(Boolean) : [reps && `${isoRun(reps)} ${t('Reps')}`, load, rpe, rest, target.tempo].filter(Boolean)
 
   const sets = entry.sets || []
+  // Both sides of a timed hold are one set: 2/3 after the first, not 3/6 (as setNumberAt counts).
+  const setsIn = n => sets.slice(0, n).filter((s, i) => !(s.side === 'R' && sets[i - 1]?.side === 'L')).length
   return <div className="focus-prescription">
-    {sets.length > 0 && <span className="focus-badge focus-progress">{setIdx + 1}/{sets.length}</span>}
+    {sets.length > 0 && <span className="focus-badge focus-progress">{setsIn(setIdx + 1)}/{setsIn(sets.length)}</span>}
     {badges.map(label => <span className="focus-badge" key={label}>{label}</span>)}
     {children}
   </div>
