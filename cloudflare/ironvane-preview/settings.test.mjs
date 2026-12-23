@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { createECDH } from 'node:crypto'
 import { test } from 'node:test'
 import { generateKeyPair, signEntitlement } from '../../supabase/functions/_shared/token.js'
-import { STAGING_REF } from '../../supabase/tests/live-env.mjs'
+import { STAGING_REF } from './live-env.mjs'
 import { bundleSettings, checkStaging } from './settings.mjs'
 
 const origin = 'https://ironvane-staging.sorensadr.workers.dev', project = `https://${STAGING_REF}.supabase.co`

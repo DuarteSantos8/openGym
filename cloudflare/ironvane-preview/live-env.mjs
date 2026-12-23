@@ -1,11 +1,12 @@
-// The settings of the live tests (live.test.mjs, live-account.test.mjs), checked before any of them
-// runs. With none set the tests skip. With some set, or one mistyped, they fail and say which: a
-// skipped run reads as a pass, and a wrong key as a broken sign-in. No message contains a value.
+// The settings of the live tests in supabase/tests, checked before they run. Those tests skip when one
+// name is missing or mistyped, which reads as a pass; settings.mjs fails and says which. The check
+// lives here because a merge that changes supabase/ can start a production sync
+// (docs/next/HOSTED-RELEASE-OPERATIONS.md). No message contains a value.
 
 /** The project these tests are for. They sign in, change profile rows and can delete an account. */
 export const STAGING_REF = 'bdcxmnjcohvufgzweuzt'
 const NEEDED = ['LIVE_SUPABASE_URL', 'LIVE_SUPABASE_KEY', 'LIVE_USER_A', 'LIVE_USER_B']
-const OPTIONAL = ['LIVE_USER_DISPOSABLE', 'LIVE_OTHER_PROJECT']
+const OPTIONAL = ['LIVE_USER_DISPOSABLE']
 
 const pair = v => { const i = v.indexOf(':'); return i > 0 && i < v.length - 1 && v.slice(0, i).includes('@') ? { email: v.slice(0, i), password: v.slice(i + 1) } : null }
 
@@ -19,8 +20,7 @@ export function liveEnv(env = process.env) {
   const url = env.LIVE_SUPABASE_URL || '', key = env.LIVE_SUPABASE_KEY || ''
   const ref = /^https:\/\/([a-z0-9]+)\.supabase\.co$/.exec(url)?.[1]
   if (url && !ref) problems.push('LIVE_SUPABASE_URL must be https://<project-ref>.supabase.co with nothing after it')
-  if (ref && ref !== STAGING_REF && env.LIVE_OTHER_PROJECT !== ref)
-    problems.push('LIVE_SUPABASE_URL is not the staging project; to use another one on purpose, set LIVE_OTHER_PROJECT to its reference')
+  if (ref && ref !== STAGING_REF) problems.push('LIVE_SUPABASE_URL is not the staging project')
   if (key && !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))
     problems.push('LIVE_SUPABASE_KEY must be the publishable key (sb_publishable_...), never a secret or service_role key')
 
@@ -33,11 +33,4 @@ export function liveEnv(env = process.env) {
   const emails = Object.values(users).filter(Boolean).map(u => u.email.toLowerCase())
   if (new Set(emails).size !== emails.length) problems.push('the LIVE_USER_ accounts must be different people')
   return { url, key, A: users.LIVE_USER_A, B: users.LIVE_USER_B, D: users.LIVE_USER_DISPOSABLE, skip: false, problems }
-}
-
-/** For the test files: stops them on a bad setting. */
-export function requireLiveEnv(env = process.env) {
-  const live = liveEnv(env)
-  if (live.problems.length) throw new Error(`live test settings:\n- ${live.problems.join('\n- ')}`)
-  return live
 }

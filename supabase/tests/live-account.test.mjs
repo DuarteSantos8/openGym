@@ -6,9 +6,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createAuth } from '../../frontend/src/lib/cloud/auth.js'
-import { requireLiveEnv } from './live-env.mjs'
 
-const { url, key, A, B, D, skip } = requireLiveEnv()
+const url = process.env.LIVE_SUPABASE_URL, key = process.env.LIVE_SUPABASE_KEY
+const pair = v => { const i = String(v || '').indexOf(':'); return i > 0 ? { email: v.slice(0, i), password: v.slice(i + 1) } : null }
+const A = pair(process.env.LIVE_USER_A), B = pair(process.env.LIVE_USER_B), D = pair(process.env.LIVE_USER_DISPOSABLE)
+const skip = !(url && key && A && B) && 'set LIVE_SUPABASE_URL, LIVE_SUPABASE_KEY, LIVE_USER_A and LIVE_USER_B to run'
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) } }
 const signIn = async who => { const auth = createAuth({ url, key, storage: memory() }); const s = await auth.signIn(who.email, who.password); return { auth, s } }

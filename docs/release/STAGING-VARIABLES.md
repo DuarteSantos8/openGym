@@ -100,13 +100,13 @@ Make each user in staging Supabase: Authentication > Users > Add user > Create n
 Confirm User" on. Use a password used nowhere else.
 
 ```sh
-node cloudflare/ironvane-preview/settings.mjs --sign-in
+node cloudflare/ironvane-preview/settings.mjs --sign-in &&
 node --test supabase/tests/live.test.mjs supabase/tests/live-account.test.mjs
 ```
 
-With none of the names set, the live tests skip. With one missing, mistyped or malformed they fail and
-name it. They refuse any project but staging, unless `LIVE_OTHER_PROJECT` repeats that project's
-reference.
+Always run them in this order. The live tests skip when a name is missing or mistyped, and a skipped run
+can look like a pass; the first command fails and names it, and accepts only the staging project. The
+live tests have to report 0 skipped, or 1 without `LIVE_USER_DISPOSABLE`.
 
 | Message | Meaning |
 |---|---|

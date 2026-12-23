@@ -8,7 +8,7 @@ import { ECDH } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { TARGETS, checkEntitlementKey, checkKey, entryOf } from './release.mjs'
 import { verifyEntitlement } from '../../frontend/src/lib/cloud/entitlement.js'
-import { liveEnv, STAGING_REF } from '../../supabase/tests/live-env.mjs'
+import { liveEnv, STAGING_REF } from './live-env.mjs'
 
 const { origin } = TARGETS.staging
 const project = `https://${STAGING_REF}.supabase.co`
@@ -87,7 +87,6 @@ export async function checkStaging({ env = process.env, fetchImpl = fetch, signI
   }
   const usable = await check('Test user settings', 'the LIVE_ variables of the staging environment', async () => {
     need(!live.problems.length, live.problems.join('; '))
-    need(live.url === project, 'LIVE_SUPABASE_URL is not the staging project')
     await checkKey(live, fetchImpl)
   })
   if (!signIn || !usable) return results

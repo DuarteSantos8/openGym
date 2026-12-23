@@ -161,10 +161,6 @@ LIVE_USER_A=<email>:<password> LIVE_USER_B=<email>:<password> [LIVE_USER_DISPOSA
 node --test supabase/tests/live.test.mjs supabase/tests/live-account.test.mjs
 ```
 
-A missing or mistyped name fails and is named. The tests accept only the staging project; for another
-one, also set `LIVE_OTHER_PROJECT=<ref>`. All staging settings are in
-[STAGING-VARIABLES.md](../docs/release/STAGING-VARIABLES.md).
-
 ### What only the owner can switch on
 
 None of these can be done from the repository; each is a setting in the project's dashboard (or Vercel's). Those struck through are done. One is left: the OAuth server (it needs the API server's address).
