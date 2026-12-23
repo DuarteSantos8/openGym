@@ -45,6 +45,50 @@ describe('weight read-out is a typable field', () => {
     act(() => { mounted.splice(0).forEach(root => root.unmount()) })
   })
 
+  it('Enter on the keyboard saves, and Save sits in the foot that stays above the keys', () => {
+    const { host, input } = renderBw()
+    act(() => type(input, '81.3'))
+    act(() => { input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+    expect(useStore.getState().S.bodyweight.map(b => b.w)).toEqual([81.3])
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(host.querySelector('.kb-foot button').textContent).toBe('Save')
+  })
+
+  it('the slider and quick steps give way while the number is typed, not for the plus button', () => {
+    vi.useFakeTimers()
+    try {
+      const { host, input, button } = renderBw()
+      const typing = () => !!host.querySelector('.bw-typing')
+      act(() => button('Increase by 0.1').focus())
+      expect(typing()).toBe(false)
+      act(() => input.focus())
+      expect(typing()).toBe(true)
+      expect(host.querySelectorAll('.bw-quick')).toHaveLength(2)
+      // They come back only after the tap that took the focus has landed.
+      act(() => input.blur())
+      expect(typing()).toBe(true)
+      act(() => vi.advanceTimersByTime(300))
+      expect(typing()).toBe(false)
+    } finally { vi.useRealTimers() }
+  })
+
+  it('a weight Save refuses puts the keyboard away, so the reason is not behind it', () => {
+    const { host, input } = renderBw()
+    act(() => input.focus())
+    act(() => type(input, '9999'))
+    act(() => host.querySelector('.kb-foot button').click())
+    expect(document.activeElement).not.toBe(input)
+    expect(useStore.getState().S.bodyweight).toHaveLength(0)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
+  it('pressing Save does not take the focus off the field, or it would move under the finger', () => {
+    const { host } = renderBw()
+    const e = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    act(() => { host.querySelector('.kb-foot button').dispatchEvent(e) })
+    expect(e.defaultPrevented).toBe(true)
+  })
+
   it('shows the current weight in a decimal field with the unit beside it', () => {
     const { input, host } = renderBw()
     expect(input).toBeTruthy()

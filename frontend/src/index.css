@@ -1600,6 +1600,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia-x{width:100%;height:320px;display:flex;align-items:center;justify-content:center;color:var(--label-3);font-size:2.125rem}
 .exmedia.compact .exmedia-x{height:120px}
 .exmedia.mini .exmedia-x{height:84px}
+/* In a workout the large picture also follows the screen's height: on a short phone or a phone held
+   sideways 320px was the whole screen, with no name and no set in sight. */
+.exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(320px,34vh)}
 /* a custom exercise's own video (components/CustomMedia.jsx): the same box as a picture, on black
    so a clip that does not fill it is letterboxed like any player */
 .exmedia video{width:100%;height:320px;object-fit:contain;display:block;background:#000}
@@ -2422,18 +2425,30 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    number stops growing past Large and the buttons give back what the bigger text took. */
 .cfgrow .stp .num{font-size:min(var(--fs-body), calc(17px * 1.12))}
 .cfgrow .stp-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* The double-progression row holds four (Step / Reps from / Reps up to / Deload 1RM). Each stepper
+/* Some rows hold four or five: a rule's step, rep range and deload, a target with a rep range, a
+   cross trainer's intervals, minutes, speed, incline and level. Counted here and not named by rule
+   in the JSX, which missed Steady double progression (#2247) and all of cardio. Each stepper
    already spends 64px on its two buttons, so four abreast left the input 1px at 320 and 13px at
-   368 — "1.25" showed as "1.2", "90" as "9(". Below 480px the row wraps into two pairs instead;
+   368 — "1.25" showed as "1.2", "90" as "9(". Below 500px the row wraps into two pairs instead;
    from there up four abreast still leaves the input 40px or more. The basis is half the row minus
    half the gap, so each line takes exactly two. */
-@media (max-width:479px){
-  .cfgrow.cfgrow-4{flex-wrap:wrap}
-  .cfgrow.cfgrow-4>div{flex-basis:calc(50% - 4px)}
+@media (max-width:499px){
+  .cfgrow:has(>:nth-child(4)){flex-wrap:wrap}
+  .cfgrow:has(>:nth-child(4))>div{flex-basis:calc(50% - 4px)}
+}
+/* Five abreast need more room than four: three and two on a small phone held sideways. */
+@media (min-width:500px) and (max-width:639px){
+  .cfgrow:has(>:nth-child(5)){flex-wrap:wrap}
+  .cfgrow:has(>:nth-child(5))>div{flex-basis:calc((100% - 16px) / 3)}
 }
 /* Three abreast at 320 (Sets / Reps / Weight) left the weight 25px: "72.5" read "72." (night QA
-   146). Narrower buttons below 360px give it back 16px; they stay 44px tall, the tap target. */
-@media (max-width:359px){.cfgrow:not(.cfgrow-4) .stp button{width:min(22px, calc(30px / var(--text-k, 1)))}}
+   146). Narrower buttons below 360px give it back 20px; they stay 44px tall, the tap target. "102.5"
+   needs 43px and lost its last digit up to 389px too, by a hair. */
+@media (max-width:389px){.cfgrow:has(>:nth-child(3)):not(:has(>:nth-child(4))) .stp button{width:min(26px, calc(30px / var(--text-k, 1)))}}
+@media (max-width:359px){
+  .cfgrow:not(:has(>:nth-child(4))) .stp button,.cfgrow:has(>:nth-child(3)):not(:has(>:nth-child(4))) .stp button{width:20px}
+  .cfgrow:has(>:nth-child(3)):not(:has(>:nth-child(4))) .stp .num{font-size:min(var(--fs-body), 17px)}
+}
 
 /* --- rest timer --- */
 /* One row: the clock (a button, tap to set the time left), then the controls; the progress is a
@@ -2720,6 +2735,26 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
    strip below the button (QA 1.4.7): a shadow of the footer's own colour covers that padding. */
 .mk-foot{position:sticky;bottom:0;padding:12px 0 4px;margin-top:12px;background:var(--bg-el);box-shadow:0 calc(20px + var(--sab)) 0 var(--bg-el)}
 :root[data-theme="light"] .mk-foot{background:var(--bg);box-shadow:0 calc(20px + var(--sab)) 0 var(--bg)}
+/* The main button of a sheet with a text field (components/SaveFoot.jsx): pinned like .mk-foot, but
+   only while something is being typed, when the keyboard would otherwise sit on it. Not on a phone
+   held sideways, where the keyboard leaves room for the field and little else. */
+.kb-foot{padding-top:16px}
+.kb-err{color:var(--red);margin:-6px 0 10px}
+@media not all and (max-height:420px) and (min-width:500px){
+  .sheet:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus) .kb-foot{
+    position:sticky;bottom:0;z-index:2;background:var(--bg-el);box-shadow:0 calc(20px + var(--sab)) 0 var(--bg-el);
+  }
+  :root[data-theme="light"] .sheet:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus) .kb-foot{
+    background:var(--bg);box-shadow:0 calc(20px + var(--sab)) 0 var(--bg);
+  }
+  /* That shadow is for what scrolls away behind the foot. What comes after it (Remove note, Start
+     without weighing in) stays in front, or it is an invisible button that still takes taps. */
+  .sheet:has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus) :is(.kb-foot,:has(.kb-foot))~*{position:relative;z-index:3}
+  /* The browser's own scroll to a focused field stops above the pinned button. */
+  .sheet:has(.kb-foot):has(:is(textarea,input:not([type=checkbox],[type=radio],[type=range])):focus){scroll-padding-bottom:calc(44px + 3.5rem + var(--sab))}
+}
+/* Typing a weight by hand on a phone: the slider and the quick steps make room for Save. */
+@media (pointer:coarse){.bw-typing~.bw-quick{display:none}}
 .iconbtn.mk-not{color:var(--label-3);padding:8px;margin:-8px 0}
 .iconbtn.mk-not:active{color:var(--label)}
 /* In the card view it sits on the picture, under the quick action (or in its place in the Library). */
@@ -3762,6 +3797,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
   .exmedia img,.exmedia video{height:380px}
+  .exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(380px,50vh)}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }
 
