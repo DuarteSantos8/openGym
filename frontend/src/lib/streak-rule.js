@@ -17,10 +17,10 @@
 // older app version that does not know it) counts every week with `generous`, as it always did.
 // It syncs as one setting (lib/sync-merge.js: the last change wins whole) and travels in backups.
 import { weekKey, todayISO, weekStartOf } from './format.ts'
-import { streakRuleOf, LEGACY_RULE, HISTORY_MAX, RULE_IDS, EXCUSE_DEFAULT as EXCUSE_DEFAULT_ } from '../../../api/coach/core/streak.js'
+import { streakRuleOf, LEGACY_RULE, HISTORY_MAX, RULE_IDS, EXCUSE_DEFAULT as EXCUSE_DEFAULT_ } from './streak-core.js'
 
 // The reading side lives in api/coach/core/streak.js, shared with the server's streak.
-export { STREAK_RULES, RULE_IDS, LEGACY_RULE, NEW_PROFILE_RULE, HISTORY_MAX, streakRuleOf, ruleTimeline, ruleAt, EXCUSE_TAGS, EXCUSE_DEFAULT, EXCUSE_CHOICES, excuseCapOf } from '../../../api/coach/core/streak.js'
+export { STREAK_RULES, RULE_IDS, LEGACY_RULE, NEW_PROFILE_RULE, HISTORY_MAX, streakRuleOf, ruleTimeline, ruleAt, EXCUSE_TAGS, EXCUSE_DEFAULT, EXCUSE_CHOICES, excuseCapOf } from './streak-core.js'
 
 const okRule = r => (RULE_IDS.includes(r) ? r : null)
 

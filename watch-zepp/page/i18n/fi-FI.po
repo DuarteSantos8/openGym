@@ -1,5 +1,0 @@
-msgid "lang"
-msgstr "fi"
-
-msgid "appName"
-msgstr "openGym"
