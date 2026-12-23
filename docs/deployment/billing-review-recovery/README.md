@@ -16,6 +16,7 @@ The regression test below uses synthetic data only. No hosted project is needed.
 | `2-export-after.sql` | Right after the migration, before the functions are deployed | Saves the result and prints a receipt. Its four "must be 0" columns must be 0. |
 | `3-restore.sql` | Only to undo the data change | Puts back rows that are still exactly as the migration left them. Skips accounts whose subscription rows changed since file 1. Reports the others and leaves them alone. Rolls back if its own checks fail. |
 | `4-csv-prep.sql` | Only if `ops_backup` is gone | Recreates the backup tables so the CSV copies (three entitlement files and the subscriptions file) can be loaded. |
+| `5a-down-snapshot-and-reservation.sql` | Only to remove the schema too, before file 5, when `stripe_snapshot` and `billing_reservation_confirmation` were applied | Drops what those two added. Loses every `payment_pending` value. |
 | `5-down-billing-review.sql`, `6-down-billing-operation-guard.sql` | Only to remove the schema too, in this order | Drops the added tables and columns. The second loses every `paid_through` value. |
 
 Before you start:
