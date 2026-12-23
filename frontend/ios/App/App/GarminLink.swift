@@ -41,8 +41,6 @@ final class GarminLink: NSObject {
     private var spoke: Set<UUID> = []
     private var took: Set<UUID> = []
     private var tried: [UUID: String] = [:]
-    /// Counts the page's snapshots: one lost on the way goes again only while it is the latest.
-    private var snapshotNo = 0
     private var lastSnapshot: [String: Any]?
     /// What waits for each watch.
     private var lanes: [UUID: Lane] = [:]
@@ -197,6 +195,18 @@ final class GarminLink: NSObject {
             return true
         }
 
+        /// Whether send `n`, lost on the way, is still what this watch should have: nothing went or waits
+        /// since, and the page's latest says the same. By content: the page's own copy of it, left out by
+        /// put while this one was on its way, counts as the same.
+        func stillLatest(_ n: Int, _ latest: [String: Any]?) -> Bool {
+            guard n == no, !busy, next == nil, let sent, let latest else { return false }
+            return Lane.same(sent, latest)
+        }
+
+        /// Seconds that go on while the iPhone sleeps (systemUptime stands still then, and a send
+        /// from before the sleep would hold up the answer to a watch that wakes the app).
+        static func clock() -> TimeInterval { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC)) / 1_000_000_000 }
+
         static func same(_ a: [String: Any], _ b: [String: Any]) -> Bool {
             var x = a, y = b
             x["now"] = nil
@@ -212,7 +222,6 @@ final class GarminLink: NSObject {
               let snap = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
         let clean = GarminLink.monkey(snap) as? [String: Any] ?? [:]
         lastSnapshot = clean
-        snapshotNo += 1
         let wid = (clean["active"] as? [String: Any])?["id"] as? String
         var any = false
         for d in devices where GarminLink.sendsTo(connected: connected(d), installed: installed[d.uuid],
@@ -341,7 +350,7 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
     private func sendTo(_ d: IQDevice, _ snap: [String: Any]?, again: Bool = true) {
         guard let snap else { return }
         var lane = lanes[d.uuid] ?? Lane()
-        lane.put(snap, again: again, now: ProcessInfo.processInfo.systemUptime)
+        lane.put(snap, again: again, now: Lane.clock())
         lanes[d.uuid] = lane
         pump(d)
     }
@@ -349,13 +358,12 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
     /// The newest snapshot waiting for this watch leaves, unless one is still on its way.
     private func pump(_ d: IQDevice, first: Bool = true) {
         guard let ciq = ConnectIQ.sharedInstance(), var lane = lanes[d.uuid],
-              let snap = lane.take(now: ProcessInfo.processInfo.systemUptime) else { return }
+              let snap = lane.take(now: Lane.clock()) else { return }
         lanes[d.uuid] = lane
         let n = lane.no
-        let no = snapshotNo
         ciq.sendMessage(GarminLink.stamped(snap, now: Date()), to: app(for: d), progress: { _, _ in }, completion: { [weak self] result in
             let code = result.rawValue // 0: delivered
-            GarminLink.hop { self?.answered(d, n, code, first: first, no: no) }
+            GarminLink.hop { self?.answered(d, n, code, first: first) }
         })
         // Never answered: what waits goes all the same.
         DispatchQueue.main.asyncAfter(deadline: .now() + Lane.wait) { [weak self] in
@@ -364,8 +372,8 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
         }
     }
 
-    /// The SDK's answer to send `n` (`code` 0: delivered). `no`: the page's snapshot count when it went.
-    private func answered(_ d: IQDevice, _ n: Int, _ code: Int, first: Bool, no: Int) {
+    /// The SDK's answer to send `n` (`code` 0: delivered).
+    private func answered(_ d: IQDevice, _ n: Int, _ code: Int, first: Bool) {
         if code == 0 { took.insert(d.uuid) } else { took.remove(d.uuid) }
         guard lanes[d.uuid]?.done(n, ok: code == 0) == true else { return }
         if lanes[d.uuid]?.next != nil { pump(d); return }
@@ -373,7 +381,7 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
         // Lost on the way: once more, while it is still the latest (it names the events the watch
         // may let go of; nothing else would send it again before the next connect or hello).
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            guard let self, self.snapshotNo == no, var lane = self.lanes[d.uuid], lane.next == nil, lane.no == n,
+            guard let self, var lane = self.lanes[d.uuid], lane.stillLatest(n, self.lastSnapshot),
                   self.devices.contains(where: { $0.uuid == d.uuid }) else { return }
             lane.next = lane.sent
             self.lanes[d.uuid] = lane

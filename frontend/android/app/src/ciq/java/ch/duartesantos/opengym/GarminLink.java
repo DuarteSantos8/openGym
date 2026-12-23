@@ -432,7 +432,7 @@ final class GarminLink {
         // Lost on the way with the watch still there: once more, while it is still the latest
         // (it names the events the watch may let go of; nothing else would send it again).
         if (GarminUse.sendsAgain(status == null ? null : status.name(), first)) main.postDelayed(() -> {
-            if (snap != lastSnapshot || lane.waiting() || lane.number() != n) return;
+            if (!lane.stillLatest(n, lastSnapshot)) return;
             lane.put(snap, true, SystemClock.elapsedRealtime());
             pump(d, false);
         }, GarminUse.RESEND_MS);

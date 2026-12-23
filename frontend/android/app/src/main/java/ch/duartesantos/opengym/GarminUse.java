@@ -121,6 +121,15 @@ final class GarminUse {
         /** Something newer waits. */
         boolean waiting() { return next != null; }
 
+        /**
+         * Whether send `n`, lost on the way, is still what this watch should have: nothing went or
+         * waits since, and the page's latest says the same. By content: the page's own copy of it,
+         * left out by put while this one was on its way, is another object.
+         */
+        boolean stillLatest(int n, Map<String, Object> latest) {
+            return n == no && !busy && next == null && sent != null && latest != null && same(sent, latest);
+        }
+
         private static boolean same(Map<String, Object> a, Map<String, Object> b) {
             if (a == b) return true;
             Map<String, Object> x = new HashMap<>(a), y = new HashMap<>(b);

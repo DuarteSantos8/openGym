@@ -323,7 +323,8 @@ describe('a workout from the phone, logged on the watch', () => {
     const ev = w.watch.tick(0, 0, 62.5, 7, { hr: [128, 141] })
     expect(w.watch.waiting()).toBe(1)
     await w.run(3)
-    // at: the tick's time on the phone's clock     expect(w.S().active.entries[0].sets[0]).toMatchObject({ done: true, w: 62.5, r: 7, at: ev.at, hr: { avg: 128, max: 141 } })
+    // at: the tick's time on the phone's clock
+    expect(w.S().active.entries[0].sets[0]).toMatchObject({ done: true, w: 62.5, r: 7, at: ev.at, hr: { avg: 128, max: 141 } })
     // (0.3 s is the link's delay, not a clock that is off)
     expect(ev.off).toBe(undefined)
     expect(w.setDone).toEqual(['0025/0'])

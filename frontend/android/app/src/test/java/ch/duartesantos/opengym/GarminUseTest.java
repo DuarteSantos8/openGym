@@ -128,6 +128,28 @@ public class GarminUseTest {
         assertNotNull(l.take(1000));
     }
 
+    @Test public void aLostAnswerToAHelloGoesAgainThoughThePageSentItsCopy() {
+        GarminUse.Lane l = new GarminUse.Lane();
+        l.put(snap("a", 1), true, 0);
+        l.take(0);
+        int n = l.number();
+        // the page's copy is left out while the answer is on its way ...
+        Map<String, Object> copy = snap("a", 500);
+        l.put(copy, false, 500);
+        assertFalse(l.waiting());
+        assertFalse(l.stillLatest(n, copy));
+        // ... and the answer is lost: the copy is the latest now, and says the same
+        assertTrue(l.done(n, false));
+        assertTrue(l.stillLatest(n, copy));
+        // not once the phone has something newer, or another send went
+        assertFalse(l.stillLatest(n, snap("b", 600)));
+        l.put(copy, true, 2500);
+        assertFalse(l.stillLatest(n, copy));
+        l.take(2500);
+        assertTrue(l.done(l.number(), false));
+        assertFalse(l.stillLatest(n, copy));
+    }
+
     @Test public void aSnapshotLostOnTheWayGoesOnceMore() {
         assertTrue(GarminUse.sendsAgain("FAILURE_DURING_TRANSFER", true));
         assertTrue(GarminUse.sendsAgain("FAILURE_UNKNOWN", true));
