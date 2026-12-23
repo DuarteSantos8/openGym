@@ -94,4 +94,28 @@ describe('a firewall in front of the server', () => {
     await useStore.getState().pushState()
     expect(sync()).toMatchObject({ status: 'ok', lastError: null })
   })
+
+  it('that starts refusing the form it used to let through: the others are tried again', async () => {
+    signedIn(); server({ lets: ['raw'], refuse: page403 })
+    await useStore.getState().pushState()
+    // Two hours on, its rules are the other way round.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * 3600000)
+    try {
+      server({ lets: ['json'], refuse: page403 }); puts = []
+      await useStore.getState().pushState()
+      expect(puts).toEqual(['raw'])
+      expect(localStorage.getItem(PUSH_FORM_KEY)).toBe(null)
+      await useStore.getState().pushState()
+      expect(puts).toEqual(['raw', 'gzip', 'json'])
+      expect(sync().status).toBe('ok')
+    } finally { vi.mocked(Date.now).mockRestore() }
+  })
+
+  it('that refuses every form gets one try per retry, not all of them again', async () => {
+    signedIn(); server({ lets: [], refuse: page403 })
+    await useStore.getState().pushState()
+    await useStore.getState().pushState()
+    await useStore.getState().pushState()
+    expect(puts).toEqual(['gzip', 'json', 'raw', 'raw', 'raw'])
+  })
 })

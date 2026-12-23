@@ -18,7 +18,7 @@ import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stam
 import { convertStateUnit, relabelStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
-import { pushForms, pushInit, formRefused, rememberedForm, rememberForm, REFUSED_MS, SILENT_MS } from '../lib/push-form.ts'
+import { pushForms, pushInit, formRefused, rememberedForm, rememberForm, forgetForm, REFUSED_MS, SILENT_MS, RETRY_FORMS_MS } from '../lib/push-form.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
@@ -915,7 +915,7 @@ export const useStore = create((set, get) => {
   const adopt = (next, rev) => { persist(next, false, false); writeSync(rev, next._ts, next._wid); markOwed(false) }
 
   // The form of push that got through to this server, for the run (lib/push-form.ts keeps it longer).
-  let pushFrom = null   // { server, form }
+  let pushFrom = null   // { server, form, at }: `at`, when the forms before it were refused
   // Whether the server answers at all, asked when a push got no answer: then it is the upload that
   // is stopped on the way, not the connection.
   const serverAnswers = async () => {
@@ -945,7 +945,10 @@ export const useStore = create((set, get) => {
           if (body.baseRev == null || !(await serverAnswers()) || !isCurrent(tok)) throw e
           silent = true
         }
-        if (i + 1 < forms.length) { pushFrom = { server, form: forms[i + 1] }; continue }
+        if (i + 1 < forms.length) { pushFrom = { server, form: forms[i + 1], at: Date.now() }; continue }
+        // The form that used to get through is refused now (the firewall's rules changed): the ones
+        // before it get their turn again with the next push, but not with every retry (see REFUSED_MS).
+        if (!(pushFrom?.server === server && Date.now() - pushFrom.at < RETRY_FORMS_MS)) { pushFrom = null; forgetForm(server) }
         if (why === 'silent') throw Object.assign(new Error(e.message), { code: 'push-blocked', req: e.req })
         throw e
       }

@@ -23,6 +23,8 @@ export const PUSH_FORM_KEY = 'gym_push_form'
 // refusal that was read, a week; after one that was only guessed from silence, a day.
 export const REFUSED_MS = 7 * 86400000
 export const SILENT_MS = 86400000
+// Every form refused: how long until they are all tried again.
+export const RETRY_FORMS_MS = 3600000
 
 /** The forms to try with this server, first to last, from the one known to get through on. */
 export function pushForms (config: Caps, from: PushForm | null = null): PushForm[] {
@@ -71,4 +73,9 @@ export function rememberedForm (server: string, now = Date.now(), storage: Store
 
 export function rememberForm (server: string, form: PushForm, ms: number, now = Date.now(), storage: Store = globalThis.localStorage): void {
   try { storage?.setItem(PUSH_FORM_KEY, JSON.stringify({ server, form, until: now + ms })) } catch { /* asked again next time */ }
+}
+
+/** The remembered form was refused too: the next push starts from the first one again. */
+export function forgetForm (server: string, storage: Pick<Storage, 'getItem' | 'removeItem'> | undefined = globalThis.localStorage): void {
+  try { if (JSON.parse(storage?.getItem(PUSH_FORM_KEY) || 'null')?.server === server) storage?.removeItem(PUSH_FORM_KEY) } catch { /* it runs out by itself */ }
 }
