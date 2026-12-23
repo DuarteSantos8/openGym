@@ -4809,6 +4809,7 @@ export default {
   "Level {0}": "レベル {0}",
   "Rest before the next exercise": "次の種目までの休憩",
   "After the last set of an exercise, while you walk to the next machine.": "種目の最後のセットの後、次のマシンへ移動する間の休憩です。",
+  "For reps done one side at a time. A hold keeps its short pause to switch sides.": "片側ずつ行う回数の種目に使います。キープは左右を替える短い休憩のままです。",
   "The break after this exercise’s last set, to change machines before the next one.": "この種目の最後のセット後、次のマシンに移るための休憩です。",
   "Archive": "アーカイブ",
   "Folder": "フォルダー",
