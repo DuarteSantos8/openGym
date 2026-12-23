@@ -472,7 +472,7 @@ value is never committed.
 
 **Test-only, never a hosted setting**: `FIXTURE_MODE`, `FOOD_TEST_REPLY`,
 `LIVE_SUPABASE_URL`, `LIVE_SUPABASE_KEY`, `LIVE_USER_A`, `LIVE_USER_B`,
-`LIVE_USER_DISPOSABLE`.
+`LIVE_USER_DISPOSABLE`, `LIVE_OTHER_PROJECT`.
 
 **Absent from every store that could be read**: GitHub Actions secrets and variables are empty in
 the repository and in all five environments; the Cloudflare Workers have no secret bindings.

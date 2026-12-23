@@ -2,7 +2,8 @@
 // and the API's token check (api/supabase-jwt.js), with two real users. Everything else in this
 // folder runs against a pretend server; this is where the pretending stops.
 //
-// Skipped unless the project is named, so `node --test` stays offline by default:
+// Skipped while none of these is set, so `node --test` stays offline by default. A half-set or
+// mistyped list fails (live-env.mjs), and so does any project but staging:
 //
 //   LIVE_SUPABASE_URL=https://<ref>.supabase.co  LIVE_SUPABASE_KEY=sb_publishable_…
 //   LIVE_USER_A=email:password  LIVE_USER_B=email:password
@@ -15,11 +16,9 @@ import assert from 'node:assert/strict'
 import { createAuth, CloudAuthError } from '../../frontend/src/lib/cloud/auth.js'
 import { createProfiles } from '../../frontend/src/lib/cloud/profile.js'
 import { createSupabaseVerifier } from '../../api/supabase-jwt.js'
+import { requireLiveEnv } from './live-env.mjs'
 
-const url = process.env.LIVE_SUPABASE_URL, key = process.env.LIVE_SUPABASE_KEY
-const pair = v => { const i = String(v || '').indexOf(':'); return i > 0 ? { email: v.slice(0, i), password: v.slice(i + 1) } : null }
-const A = pair(process.env.LIVE_USER_A), B = pair(process.env.LIVE_USER_B)
-const skip = !(url && key && A && B) && 'set LIVE_SUPABASE_URL, LIVE_SUPABASE_KEY, LIVE_USER_A and LIVE_USER_B to run'
+const { url, key, A, B, skip } = requireLiveEnv()
 
 const memory = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) } }
 const client = (now) => { const auth = createAuth({ url, key, storage: memory(), ...(now ? { now } : {}) }); return { auth, profiles: createProfiles({ url, key, auth }) } }

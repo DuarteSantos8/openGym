@@ -5,4 +5,5 @@
 // supabase/migrations/ at all (review finding 4).
 import '../../supabase/tests/shared.test.mjs'
 import '../../supabase/tests/handlers.test.mjs'
+import '../../supabase/tests/live-env.test.mjs'
 import '../../supabase/tests/migrations.test.mjs'

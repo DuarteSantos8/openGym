@@ -103,6 +103,25 @@ export async function issuerOf(target, fetchImpl = fetch) {
   return new URL(location).origin
 }
 
+/** Asks the project itself: a key of another project, or a revoked one, looks right and fails at sign-in. */
+export async function checkKey({ url, key }, fetchImpl = fetch) {
+  const res = await get(`${url}/auth/v1/settings`, { headers: { apikey: key || '' } }, fetchImpl)
+  if (res.status === 401 || res.status === 403) throw new Error(`${url} refuses this publishable key: it belongs to another project or was revoked`)
+  if (res.status !== 200) throw new Error(`${url} answered ${res.status}, so the publishable key could not be checked`)
+  return 'the project accepts the publishable key'
+}
+
+/** The entitlement key goes into the public bundle, so the private half must never get this far. */
+export function checkEntitlementKey(text) {
+  if (!text) return 'paid plan: off'
+  let jwk
+  try { jwk = JSON.parse(text) } catch { jwk = null }
+  if (jwk && typeof jwk === 'object' && 'd' in jwk) throw new Error('ENTITLEMENT_PUBLIC_JWK is the PRIVATE key. Remove it from the variable and make a new pair')
+  const coordinate = v => typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v)
+  if (jwk?.kty !== 'EC' || jwk.crv !== 'P-256' || !coordinate(jwk.x) || !coordinate(jwk.y)) throw new Error('ENTITLEMENT_PUBLIC_JWK must be the public P-256 key as one line of JSON')
+  return 'paid plan: on'
+}
+
 /** The one version that takes all traffic, or an error when there is no single one. */
 export function activeVersion(body) {
   const versions = body?.result?.deployments?.[0]?.versions
@@ -163,6 +182,8 @@ export async function differences(target, dist, fetchImpl = fetch) {
 async function main([command, target, path]) {
   targetOf(target)
   if (command === 'issuer') return issuerOf(target)
+  if (command === 'key') return checkKey({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY })
+  if (command === 'entitlement') return checkEntitlementKey(process.env.ENTITLEMENT_PUBLIC_JWK)
   if (command === 'config') return wranglerEnv(readFileSync(path, 'utf8'), target)
   if (command === 'live') return liveVersion(target)
   if (command === 'entry') return liveEntry(target)

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { activeVersion, differences, entryOf, inspectDist, issuerOf, targetOf, wranglerEnv } from './release.mjs'
+import { activeVersion, checkEntitlementKey, checkKey, differences, entryOf, inspectDist, issuerOf, targetOf, wranglerEnv } from './release.mjs'
 
 const toml = readFileSync(new URL('wrangler.toml', import.meta.url), 'utf8')
 const workflow = readFileSync(new URL('../../.github/workflows/cloudflare-deploy.yml', import.meta.url), 'utf8')
@@ -60,6 +60,25 @@ test('the project comes from the redirect of the target\'s own API', async () =>
   const answer = (status, location) => async () => new Response(null, { status, headers: location ? { location } : {} })
   assert.equal(await issuerOf('staging', answer(302, `${url}/auth/v1/oauth/authorize?x=1`)), url)
   await assert.rejects(issuerOf('staging', answer(404)), /answered 404/)
+})
+
+test('the project itself has to accept the publishable key', async () => {
+  const project = async (href, init) => new Response('{}', { status: href === `${url}/auth/v1/settings` && init.headers.apikey === key ? 200 : 401 })
+  assert.match(await checkKey({ url, key }, project), /accepts/)
+  await assert.rejects(checkKey({ url, key: 'sb_publishable_other_project' }, project), e => /another project or was revoked/.test(e.message) && !/other_project/.test(e.message))
+  await assert.rejects(checkKey({ url, key }, async () => new Response('', { status: 503 })), /answered 503/)
+  assert.match(workflow, /release\.mjs key "\$TARGET"/)
+})
+
+test('the private entitlement key never gets into a build', () => {
+  const jwk = { kty: 'EC', crv: 'P-256', x: 'x'.repeat(43), y: 'y'.repeat(43) }
+  assert.equal(checkEntitlementKey(''), 'paid plan: off')
+  assert.equal(checkEntitlementKey(JSON.stringify(jwk)), 'paid plan: on')
+  assert.throws(() => checkEntitlementKey(JSON.stringify({ ...jwk, d: 'hidden' })), e => /PRIVATE/.test(e.message) && !/hidden/.test(e.message))
+  for (const bad of ['{', 'null', '"x"', JSON.stringify({ ...jwk, crv: 'P-384' }), JSON.stringify({ ...jwk, x: 'short' })])
+    assert.throws(() => checkEntitlementKey(bad), /public P-256 key/)
+  // Before the build, which would write it into the bundle.
+  assert.ok(workflow.indexOf('release.mjs entitlement') < workflow.indexOf('npm run build'))
 })
 
 test('only one version with all the traffic counts as live', () => {

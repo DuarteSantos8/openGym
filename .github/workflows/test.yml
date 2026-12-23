@@ -196,6 +196,10 @@ jobs:
               - '.github/workflows/cloudflare-deploy.yml'
               - 'frontend/public/robots.txt'
               - 'frontend/public/_headers'
+              # settings.mjs imports these.
+              - 'supabase/tests/live-env.mjs'
+              - 'supabase/functions/_shared/token.js'
+              - 'frontend/src/lib/cloud/entitlement.js'
 
   frontend:
     needs: changes
@@ -698,6 +702,8 @@ jobs:
         run: node --test cloudflare/ironvane-preview/worker.test.mjs
       - name: Deploy checks and workflow rules
         run: node --test cloudflare/ironvane-preview/release.test.mjs
+      - name: Staging settings check
+        run: node --test cloudflare/ironvane-preview/settings.test.mjs
 
   # One summary of the numbers of every suite that ran.
   report:

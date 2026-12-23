@@ -56,6 +56,7 @@ In the GitHub repository, under **Settings**:
 
 - The commit is given as a full SHA and is in this repository's history. For production, on `main`.
 - The Supabase address is the one the target's own API signs people in with.
+- That project accepts the publishable key, and the paid plan variable holds no private key.
 - The build carries that address and key and no other, no secret key and no `exercise-media/`.
 - The commit's `wrangler.toml` has exactly one environment for that Worker and that address.
 - Production still runs the version the release was approved against.
