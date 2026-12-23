@@ -75,6 +75,16 @@ describe('Library favourites', () => {
     expect(h1[1]).not.toContain('hyphens:auto')
   })
 
+  it('opens a body part on its everyday lifts, after what you have logged', () => {
+    mocks.S.workouts = [{ id: 'w', d: '2026-01-02', entries: [{ id: '0308', sets: [{ w: 14, r: 10, done: true }, { w: 16, r: 8, done: true }] }] }]
+    const host = render()
+    const chip = [...host.querySelectorAll('.chips .chip')].find(c => c.textContent.trim() === 'Chest')
+    act(() => chip.click())
+    expect(names(host).slice(0, 2)).toEqual(['dumbbell fly', 'barbell bench press'])
+    // The best weight on the row comes from one pass over the workouts.
+    expect(host.querySelectorAll('.item .tag.acc')[0].textContent).toBe('16')
+  })
+
   it('keeps a favourite on top inside a body-part filter, but never pulls one in from elsewhere', () => {
     const chest = EXDB.filter(e => e.bp === 'chest')
     const legs = EXDB.find(e => e.bp !== 'chest')
@@ -103,7 +113,8 @@ describe('Library exercise-name casing per language', () => {
       const rows = [...render().querySelectorAll('.item .tt')].slice(1)   // drop "Create your own"
       expect(rows.length).toBeGreaterThan(0)
       // ru and uk get a capital first letter in the text itself (#1247), so compare without case
-      const translated = rows.filter(el => Object.values(pack).some(n => el.textContent.toLocaleLowerCase(lang).startsWith(n.toLocaleLowerCase(lang))))
+      const lower = Object.values(pack).map(n => n.toLocaleLowerCase(lang))
+      const translated = rows.filter(el => { const shown = el.textContent.toLocaleLowerCase(lang); return lower.some(n => shown.startsWith(n)) })
       expect(translated.length, lang).toBeGreaterThan(0)
       for (const el of translated) expect(el.classList.contains('capitalize'), `${lang}: ${el.textContent}`).toBe(!ownCasedNameLang(lang))
     })

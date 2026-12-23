@@ -5,6 +5,9 @@
 // personal, so it stays out of shared plan bundles (lib/plan-share.js) on purpose. Profiles
 // written before the field existed simply have no list, hence every reader tolerates undefined.
 
+import { CATALOGUE, browseScore, isBuiltinEx } from './exercises.ts'
+import { dateLocale, exerciseNameFor, getLang, getVersion } from './i18n-core.ts'
+
 export const favIds = S => (Array.isArray(S?.favEx) ? S.favEx : [])
 
 export const isFav = (S, id) => favIds(S).includes(id)
@@ -39,6 +42,45 @@ export function sortYoursFirst(list, S, usage) {
   const group = e => (fav.has(e.id) ? 0 : usage?.[e.id] ? 1 : 2)
   if (!fav.size && !list.some(e => usage?.[e.id])) return list
   return [0, 1, 2].flatMap(g => list.filter(e => group(e) === g))
+}
+
+// Where each catalogue exercise stands from A to Z in the reader's language: the catalogue itself is
+// sorted by its English names. Worked out once per language.
+let azRank = null, azVersion = -1
+function azOf(id) {
+  if (getLang() === 'en') return 0
+  if (azVersion !== getVersion()) {
+    const { compare } = new Intl.Collator(dateLocale())
+    // Roughly sorted by plain character order first: the language's own comparison is slow, and on a
+    // list that is nearly in order it is asked far less often.
+    const names = CATALOGUE.map(e => { const name = exerciseNameFor(e); return { id: e.id, name, key: name.toLowerCase() } })
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      .sort((a, b) => compare(a.name, b.name))
+    azRank = new Map(names.map((x, i) => [x.id, i]))
+    azVersion = getVersion()
+  }
+  return azRank.get(id) ?? 0
+}
+
+/**
+ * A list nobody has searched, so that it opens on something you know and not on "1 2 stick drill":
+ * favourites, then what you logged or planned (the most used first), then your own exercises,
+ * then the everyday lifts and machines, then the rest from A to Z. `weightOf` (By muscle) says how
+ * hard an exercise works the chosen muscles; those that train them most lead within each part.
+ */
+export function sortForBrowsing(list, S, usage, weightOf = null) {
+  const fav = new Set(favIds(S))
+  const parts = { fav: [], used: [], own: [], everyday: [], rest: [] }
+  for (const e of list) {
+    const row = { e, w: weightOf ? weightOf(e) : 0, az: azOf(e.id), score: 0 }
+    if (fav.has(e.id)) parts.fav.push(row)
+    else if (usage?.[e.id]) { row.score = usage[e.id]; parts.used.push(row) }
+    else if (!isBuiltinEx(e)) parts.own.push(row)
+    else if ((row.score = browseScore(e)) >= 8) parts.everyday.push(row)
+    else { row.score = 0; parts.rest.push(row) }
+  }
+  // Each part is sorted on its own (the sort keeps equals in the order they came in, A to Z).
+  return Object.values(parts).flatMap(part => part.sort((a, b) => b.w - a.w || b.score - a.score || a.az - b.az).map(x => x.e))
 }
 
 /** How often each exercise sits in a routine or a logged workout: id -> count. */

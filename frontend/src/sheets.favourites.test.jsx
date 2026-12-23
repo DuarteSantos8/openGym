@@ -98,6 +98,15 @@ describe('exercise picker', () => {
     expect(rows[2].querySelector('.tt .fav-star')).toBeNull()
   })
 
+  it('opens on what you logged, then on everyday lifts', () => {
+    const press = EXDB.find(e => e.id === '0025'), odd = EXDB.find(e => e.bp === 'neck')
+    useStore.setState(s => ({ S: { ...s.S, workouts: [{ id: 'w', d: '2026-01-02', entries: [{ id: odd.id, sets: [] }] }] } }))
+    exercisePicker(vi.fn())
+    const shown = names(renderTop()).slice(1)
+    expect(shown[0]).toBe(odd.n)
+    expect(shown[1]).toBe(press.n)
+  })
+
   it('offers a Favourites chip only when there are favourites, and it filters to them', () => {
     exercisePicker(vi.fn())
     let host = renderTop()

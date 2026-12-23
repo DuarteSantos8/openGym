@@ -120,7 +120,7 @@ import WarmupConfig from './components/WarmupConfig.jsx'
 import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.js'
 import { useAutoMore } from './lib/use-auto-more.js'
-import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.js'
+import { isFav, toggleFav, sortFavouritesFirst, sortForBrowsing, sortYoursFirst } from './lib/favourites.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, startsFromLast } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
@@ -1841,7 +1841,9 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     // On the same-muscle list the equipment order wins: what is on the same kit comes first,
     // favourites leading within each half.
     // While searching, what you have logged or planned follows right after them.
-    const r = q.trim() ? sortYoursFirst(byEq.list, st, usage) : sortFavouritesFirst(byEq.list, st)
+    // Unsearched, the everyday lifts come next. A same-muscle swap and "Chosen" have their own order.
+    const r = q.trim() ? sortYoursFirst(byEq.list, st, usage)
+      : bp === SAME || bp === '★' ? sortFavouritesFirst(byEq.list, st) : sortForBrowsing(byEq.list, st, usage)
     return {
       inPart: ip,
       catOpts: byCat.opts, catOn: byCat.on, base: byCat.list,

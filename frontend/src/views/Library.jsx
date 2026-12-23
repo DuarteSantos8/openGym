@@ -8,9 +8,9 @@ import { EXDB, BODYPARTS, allExercises, byCategories, byEquipment, togglePick, w
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { NotHereButton } from '../components/MachinePicker.jsx'
-import { bestWeightFor } from '../lib/history.ts'
+import { bestWeights } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, useLang } from '../lib/i18n.js'
 import { said } from '../lib/a11y-name.js'
 import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
@@ -20,13 +20,14 @@ import GymHiddenLine from '../components/GymHiddenLine.jsx'
 import { Button } from '../components/ui.jsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import { useAutoMore } from '../lib/use-auto-more.js'
-import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.js'
+import { isFav, sortForBrowsing, sortYoursFirst, usageOf } from '../lib/favourites.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { libraryOn } from '../lib/shared-api.js'
 import { isOn } from '../lib/modules.js'
 
 export default function Library() {
   const nav = useNavigate()
+  const langV = useLang()
   const S = useStore(s => s.S)
   // The server's community library (views/Community.jsx), where it has one.
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
@@ -39,26 +40,35 @@ export default function Library() {
   const [shown, setShown] = useState(40)
   const bpStrip = useRef(null)
   const moreRef = useAutoMore(() => setShown(s => s + 40))
-  const profile = activeProfile(S)
+  const profile = useMemo(() => activeProfile(S), [S])
   // Your own exercises, counted the way the list below shows them (allExercises puts every
   // custom entry in front of the catalogue; deleting one removes it from customEx outright).
   const ownCount = (S.customEx || []).filter(c => c && c.id).length
   // The search words of every exercise, built while the phone is idle before the first letter.
   useEffect(() => { warmSearch(allExercises(useStore.getState().S)) }, [])
   // By name, and by the machine brand you gave it at a gym (#1082, lib/brand-search.js).
-  const inPart = searchWithBrands(allExercises(S).filter(e => !bp || e.bp === bp), S, q)
+  // Kept while neither the state nor the filters change: typing draws the page twice per letter
+  // (qLate below), and the whole catalogue was searched both times.
+  const all = useMemo(() => allExercises(S), [S])
+  const inPart = useMemo(() => searchWithBrands(all.filter(e => !bp || e.bp === bp), S, q), [all, bp, S, q, langV]) // eslint-disable-line react-hooks/exhaustive-deps
   // Kind of exercise (strength, stretching, cardio...), the same fallback as equipment below: a
   // choice the search or body part has narrowed away is ignored for now, never a dead end.
-  const { on: catOn, list: base } = byCategories(inPart, cat)
-  const eqFiltered = (profile && !showAll) ? base.filter(e => exAvailable(S, e)) : base
+  const { on: catOn, list: base } = useMemo(() => byCategories(inPart, cat), [inPart, cat])
+  const eqFiltered = useMemo(() => ((profile && !showAll) ? base.filter(e => exAvailable(S, e)) : base),
+    [base, profile, showAll, S])
   // What a search found that the gym leaves out, counted under the results.
   const gymHidden = q.trim() ? base.length - eqFiltered.length : 0
   // An equipment pick the search narrowed away is dropped for this view, so you never hit a dead end.
-  const { on: eqOn, list: narrowedList } = byEquipment(eqFiltered, eq)
-  // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order;
-  // while searching, the exercises you have logged or planned follow right after them.
-  const usage = useMemo(() => (q.trim() ? usageOf(S) : null), [q, S.routines, S.workouts])
-  const f = usage ? sortYoursFirst(narrowedList, S, usage) : sortFavouritesFirst(narrowedList, S)
+  const { on: eqOn, list: narrowedList } = useMemo(() => byEquipment(eqFiltered, eq), [eqFiltered, eq])
+  // Favourites float to the top of whatever the filters left (issue #6), the exercises you have
+  // logged or planned follow right after them. A search keeps its own order after that, a list
+  // nobody searched goes on with the everyday lifts and then from A to Z.
+  const usage = useMemo(() => usageOf(S), [S])
+  const searching = !!q.trim()
+  const f = useMemo(() => (searching ? sortYoursFirst(narrowedList, S, usage) : sortForBrowsing(narrowedList, S, usage)),
+    [searching, narrowedList, usage, S, langV]) // eslint-disable-line react-hooks/exhaustive-deps
+  // One pass over the workouts, not one for each row on screen.
+  const best = useMemo(() => bestWeights(S), [S])
   useRevealActiveChip(bpStrip, bp)
   // Type and equipment live in the Filters sheet (P7). It works out its own options from the same
   // search and body part, so a choice it offers is never a dead end either.
@@ -78,17 +88,18 @@ export default function Library() {
   // once they are all on screen, so a search almost never ends on "No match".
   // Worked out a beat behind the typing (useDeferredValue): the list itself never waits for it.
   const qLate = useDeferredValue(q)
-  const similar = q.trim() && qLate === q && f.length <= shown
-    ? similarExercises(allExercises(S).filter(e => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))), q, f, f.length ? 12 : 30)
-    : []
+  const settled = searching && qLate === q && f.length <= shown
+  const similar = useMemo(() => (settled
+    ? similarExercises(all.filter(e => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))), q, f, f.length ? 12 : 30)
+    : []), [settled, q, f, all, bp, profile, showAll, S, langV]) // eslint-disable-line react-hooks/exhaustive-deps
   const row = e => {
-    const best = bestWeightFor(S, e.id)
+    const top = best.get(e.id)
     // The row is not a button: its name is, stretched over the row (.tap-main), with Add to my plan
     // a sibling above it (card dismiss pass), so neither tap can land on the other.
     return <div key={e.id} className="item tap-host">
       <Thumb ex={e} />
       <button type="button" className="grow item-open tap-main" aria-haspopup="dialog" onClick={() => exerciseDetailSheet(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}<bdi>{exerciseNameFor(e)}</bdi></span><span className="ss">{capFirst(t(MUSCLE_NAME[e.tg] || e.tg || e.bp))} · {capFirst(t(e.eq))}</span></button>
-      {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
+      {top > 0 && <span className="tag acc">{fmtNum(top)}</span>}
       {/* "Not at my gym" (#923): this machine off the active gym's list, with Undo. */}
       {profile && !showAll && <NotHereButton profile={profile} ex={e} />}
       {/* a quiet trailing button (P7): the accent stays on the one action of the screen */}
