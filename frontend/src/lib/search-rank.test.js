@@ -120,3 +120,9 @@ it('still finds an exercise of your own that is named the way it was typed', () 
   expect(matchExercise(EXIDX['0070'], 'scott curl')).toBe(true)
   expect(matchExercise(EXIDX['0070'], 'hex bar')).toBe(false)
 })
+
+it.each(['squat', 'curl', 'deadlift', 'back squat', 'ohp', 'plank', 'running', 'core', 'press ups', 'hex bar deadlift'])(
+  'opens "%s" on your own exercise of that name', q => {
+    const own = { id: 'c1', n: q[0].toUpperCase() + q.slice(1), bp: 'upper legs', eq: 'barbell', custom: true }
+    expect(searchExercises([own, ...CATALOGUE], q)[0]).toBe(own)
+  })

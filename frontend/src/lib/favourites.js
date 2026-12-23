@@ -51,8 +51,12 @@ function azOf(id) {
   if (getLang() === 'en') return 0
   if (azVersion !== getVersion()) {
     const { compare } = new Intl.Collator(dateLocale())
-    const names = CATALOGUE.map(e => [e.id, exerciseNameFor(e)]).sort((a, b) => compare(a[1], b[1]))
-    azRank = new Map(names.map(([exId], i) => [exId, i]))
+    // Roughly sorted by plain character order first: the language's own comparison is slow, and on a
+    // list that is nearly in order it is asked far less often.
+    const names = CATALOGUE.map(e => { const name = exerciseNameFor(e); return { id: e.id, name, key: name.toLowerCase() } })
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      .sort((a, b) => compare(a.name, b.name))
+    azRank = new Map(names.map((x, i) => [x.id, i]))
     azVersion = getVersion()
   }
   return azRank.get(id) ?? 0

@@ -782,6 +782,8 @@ const MEANT: Record<string, string> = {
 }
 // In Polish "rower" is the bike, and the catalogue's own names answer it.
 const meantScore = (e: Exercise, typedForms: string[]) => (typedForms.some(q => MEANT[q] === e.id && !(q === 'rower' && getLang() === 'pl')) ? 200 : 0)
+// An exercise of your own that is called just what was typed is the one meant, before any of those.
+const OWN_NAME = 300
 const priorOf = (e: Exercise) => (CLASSIC.has(e.id) ? 3 : 0) + (EQ_PRIOR[e.eq!] || 0) + (CAT_PRIOR[e.cat!] || 0) + (EVERYDAY[e.id] || 0)
 
 // The lifts most people mean when they search a muscle ("chest", "back", "Beine"): the staples of
@@ -864,7 +866,8 @@ function scoreMatches<E extends Exercise>(found: { e: E; i: number }[], tokens: 
   const wantsStretch = tokens.some(tok => /^(stretch|mobil|yoga|dehn|étir|estir|allung)/.test(tok))
   return found.map(({ e, i }) => {
     const entry = corpusOf(e), titles = titlesOf(e, entry)
-    const meant = meantScore(e, typedForms)
+    const own = !isBuiltinEx(e) && titles.some(({ text, bracket }) => !bracket && typedKeys.includes(text))
+    const meant = own ? OWN_NAME : meantScore(e, typedForms)
     if (bodyMode) {
       const bw = bodyWordsOf(e)
       const trains = tokens.every(tok => formsOf(tok).some(f => bw.has(f)))
