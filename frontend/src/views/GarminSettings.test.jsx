@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-vi.mock('../lib/mobile.js', () => ({ MOBILE: true, nativePlatform: async () => 'android' }))
+vi.mock('../lib/mobile.js', async original => ({ ...await original(), MOBILE: true, nativePlatform: async () => 'android' }))
 
 import GarminSettingsPage from './GarminSettings.jsx'
 import { readWatchPrefs } from '../lib/watch-settings.js'
