@@ -316,6 +316,12 @@ export const exerciseNameSearchText = (ex: Partial<Exercise> | null | undefined)
   return translated ? `${translated} ${ex.n}` : (ex?.n || '')
 }
 
+/** The names a search compares one by one: the translation, where there is one, and the English name. */
+export const exerciseNamesSearched = (ex: Partial<Exercise> | null | undefined): string[] => {
+  const translated = exerciseNames && ex && exerciseNames[ex.id!]
+  return translated ? [translated, ex.n || ''] : [ex?.n || '']
+}
+
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than
 // exported as setLang because loading packs requires import.meta.glob, which is Vite-only.
 // `dict`, `instr` and `exerciseNames` may be null to reset to their English fallbacks.
