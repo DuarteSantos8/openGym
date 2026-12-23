@@ -33,7 +33,8 @@ export async function isolatedBaseURL({ baseURL }, use) {
       stdio: ['ignore', 'pipe', 'inherit', 'ipc'],
     })
     apiOrigin = `http://localhost:${await boundPort(server)}`
-    await use(origin)
+    // A test that calls this itself can say who the identity provider signs in next.
+    await use(origin, next => server.send({ next }))
   } finally {
     if (server?.connected) server.disconnect()
     try {
