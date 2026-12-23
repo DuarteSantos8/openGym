@@ -149,6 +149,36 @@ describe('the context sleeps between beeps', () => {
   })
 })
 
+describe('a queued run of beeps (queueTones)', () => {
+  it('keeps the context awake until its last beep', () => {
+    sound.queueTones(true, [[660, 0.1, 58], [660, 0.1, 59]])
+    vi.advanceTimersByTime(59_000)
+    expect(ctx().state).toBe('running')
+    vi.advanceTimersByTime(1200)
+    expect(ctx().state).toBe('suspended')
+  })
+
+  it('called off, lets the context sleep a second later', () => {
+    const callOff = sound.queueTones(true, [[660, 0.1, 59]])
+    vi.advanceTimersByTime(10_000)
+    callOff()
+    vi.advanceTimersByTime(1000)
+    expect(ctx().state).toBe('suspended')
+  })
+
+  // The tempo guide can run during a rest: calling either off must not silence the other.
+  for (const [which, left] of [['shorter', 60], ['longer', 30]]) {
+    it('called off, the ' + which + ' of two runs leaves the other its time', () => {
+      const runs = { longer: sound.queueTones(true, [[660, 0.1, 60]]), shorter: sound.queueTones(true, [[660, 0.1, 30]]) }
+      runs[which]()
+      vi.advanceTimersByTime(left * 1000)
+      expect(ctx().state).toBe('running')
+      vi.advanceTimersByTime(1200)
+      expect(ctx().state).toBe('suspended')
+    })
+  }
+})
+
 describe('unlock from a tap', () => {
   it('gets the context created and running, without a tone', () => {
     sound.unlock(true)
