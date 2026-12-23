@@ -340,6 +340,8 @@ export default {
   "Circuit": "सर्किट",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "हर अंतराल में सभी व्यायाम",
+  "Confirm once after all exercises.": "सभी व्यायाम पूरे करने के बाद एक बार पुष्टि करें।",
   "{0} round": "{0} राउंड",
   "{0} rounds": "{0} राउंड",
   "Set by set, at your own pace. Supersets welcome.": "सेट दर सेट, अपनी रफ़्तार से। सुपरसेट का स्वागत है।",

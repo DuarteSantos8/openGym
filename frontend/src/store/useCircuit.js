@@ -12,7 +12,7 @@ import { useStore } from './useStore.js'
 import { useUI } from './useUI.js'
 import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,
-  logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,
+  logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow, restoreSideStations, repairLegacySideLogs,
 } from '../lib/circuit.js'
 import { cueWords } from '../lib/circuit-copy.js'
 import { supersetMeta } from '../lib/superset-meta.js'
@@ -72,7 +72,7 @@ function writeEvents(run, events) {
     for (const e of work) {
       const st = run.stations[e.m]
       if (!st) continue
-      logStation(A.entries, st, e.r, { reps: e.reps, w: e.w ?? st.w, sec: e.sec, at: e.to })
+      logStation(A.entries, st, e.r, { reps: e.reps, w: e.w ?? st.w, sides: e.sides, sec: e.sec, at: e.to })
     }
     // The station on now is the current exercise, so the watch and the Lock Screen show it.
     const now = runStep(run)
@@ -108,10 +108,23 @@ function bookLock(run) {
     accent: accentValue(st), sound: !!st.sound, vibrate: st.vibrate !== false, alarmBuzz: st.vibrate !== false && !!st.vibrateOnSilent, lightScreen: st.restLightScreen !== false })
 }
 
+function partialAsk(run) {
+  const p = run.partial
+  if (!p || (run.ended !== 'cap' && run.ended !== 'stopped')) return null
+  if (p.complex) {
+    const members = run.stations.flatMap((s, m) => s.mode === 'reps' ? [m] : [])
+    return members.length ? { members } : null
+  }
+  if (run.stations[p.m]?.sides) return { members: [p.m] }
+  return run.stations[p.m]?.mode === 'reps' ? { m: p.m } : null
+}
+
+const repCount = value => Math.max(0, Math.min(999, Math.round(Number(value)) || 0))
+
 export const useCircuit = create((set, get) => ({
   run: null,          // lib/circuit.js run, or null
   open: false,        // the full-screen player is up
-  ask: null,          // { m } the station the cap caught you in: how many reps did you get?
+  ask: null,          // { m } or { members }: reps done in the unfinished round
   result: null,       // the saved result of the run that just ended, for the player's last screen
 
   /** Opens the player on the circuit around entry `idx`: its running clock, or a new one ready to start. */
@@ -120,7 +133,7 @@ export const useCircuit = create((set, get) => ({
     const g = circuitUnitAt(A, idx)
     if (!g) return false
     const cur = get().run
-    if (cur && !cur.ended && cur.wid === (A.id ?? null) && cur.sg === g.sg) { set({ open: true }); return true }
+    if (cur && (!cur.ended || get().ask) && cur.wid === (A.id ?? null) && cur.sg === g.sg) { set({ open: true }); return true }
     set({ run: null, open: true, ask: null, result: null, pending: { idx } })
     return true
   },
@@ -156,9 +169,9 @@ export const useCircuit = create((set, get) => ({
       const end = events.find(e => e.type === 'end')
       if (end) {
         if (MOBILE) disarmRestAlert()
-        // The station the clock caught you in: its reps are asked for before the result is kept.
-        const p = run.partial
-        if (p && run.stations[p.m]?.mode === 'reps' && (run.cfg.mode === 'amrap' || end.reason === 'stopped')) set({ ask: { m: p.m } })
+        // Ask for the actual reps of an unfinished round before saving the result.
+        const ask = partialAsk(run)
+        if (ask) set({ ask })
         else get().finish()
       }
     }
@@ -191,9 +204,12 @@ export const useCircuit = create((set, get) => ({
   done() { const run = get().run; if (run) { unlock(sound()); get().apply(doneStep(run, Date.now())) } },
   skip() { const run = get().run; if (run) get().apply(skipStep(run, Date.now())) },
   pause() {
+    // Apply any boundaries reached before the tap, including their session writes.
+    const now = Date.now()
+    get().tick(now)
     const run = get().run
     if (!run || run.paused != null || run.ended) return
-    const next = pauseRun(run, Date.now())
+    const next = pauseRun(run, now)
     set({ run: next }); save(next)
     if (MOBILE) disarmRestAlert()
   },
@@ -210,29 +226,48 @@ export const useCircuit = create((set, get) => ({
   /** Reps or weight changed on the player, for this station's rounds from now on. */
   adjust(m, patch) {
     const run = get().run
-    if (!run) return
-    const cur = stationNow(run, m) || {}
-    const next = { ...run, adj: { ...run.adj, [m]: { ...(run.adj?.[m] || {}), ...patch } } }
-    if (patch.reps != null) next.adj[m].reps = Math.max(0, Math.min(999, Math.round(patch.reps)))
-    if (patch.w != null) next.adj[m].w = Math.max(0, Math.round(patch.w * 100) / 100)
-    if (cur.reps === next.adj[m].reps && cur.w === next.adj[m].w && patch.reps == null && patch.w == null) return
+    const cur = stationNow(run, m)
+    if (!cur) return
+    const adj = { ...run.adj?.[m] }
+    if (patch.side === 'L' || patch.side === 'R') {
+      const side = patch.side
+      if (!cur.sides) return
+      const change = { ...adj.sides?.[side] }
+      if (patch.reps != null) change.r = repCount(patch.reps)
+      if (patch.w != null) change.w = Math.max(0, Math.round(patch.w * 100) / 100)
+      adj.sides = { ...adj.sides, [side]: change }
+    } else {
+      if (patch.reps != null) adj.reps = repCount(patch.reps)
+      if (patch.w != null) adj.w = Math.max(0, Math.round(patch.w * 100) / 100)
+    }
+    const next = { ...run, adj: { ...run.adj, [m]: adj } }
     set({ run: next }); save(next)
   },
 
-  /** The run is over: the partial station (when asked), the result onto the session, rows owed trimmed. */
+  /** The run is over: log the partial reps, keep the result, and trim rows still owed. */
   finish(partialReps = 0) {
     const run = get().run
-    if (!run || !run.ended) return
+    if (!run || !run.ended || get().result) return
     const ask = get().ask
+    const members = ask?.members || (ask ? [ask.m] : [])
+    const partial = members.map(m => {
+      const st = stationNow(run, m)
+      const raw = ask.members ? partialReps?.[m] : partialReps
+      if (st?.sides) {
+        const sides = { L: { ...st.sides.L, r: repCount(raw?.L) }, R: { ...st.sides.R, r: repCount(raw?.R) } }
+        return { m, sides, reps: sides.L.r + sides.R.r }
+      }
+      return { m, reps: repCount(raw) }
+    }).filter(x => x.reps > 0)
     const A0 = S()?.active
     const name = A0 ? supersetMeta(A0.entries, run.unit, { onTarget: true }).name : ''
-    const result = runResult(run, { partialReps: ask ? partialReps : 0, name })
+    const result = runResult(run, { partialReps: partial.reduce((n, x) => n + x.reps, 0), name })
     useStore.getState().update(s => {
       const A = s.active
       if (!A || (run.wid != null && A.id !== run.wid)) return
-      if (ask && partialReps > 0) {
-        const st = run.stations[ask.m]
-        if (st) logStation(A.entries, st, run.partial.r, { reps: partialReps, w: stationNow(run, ask.m)?.w ?? st.w, sec: 0, at: run.endedAt })
+      for (const { m, reps, sides } of partial) {
+        const st = run.stations[m]
+        if (st) logStation(A.entries, st, run.partial.r, { reps, sides, w: stationNow(run, m)?.w ?? st.w, sec: 0, at: run.endedAt })
       }
       trimUnlogged(A.entries, run.unit)
       // The run/walk ladder moves up after its finished sessions, in the routine it came from,
@@ -261,12 +296,20 @@ export const useCircuit = create((set, get) => ({
 
 // Back after a reload: the run of this workout picks up where the clock is.
 export function restoreCircuit() {
-  const run = load()
+  const saved = load()
   const A = S()?.active
-  if (!run || !A || (run.wid != null && A.id !== run.wid)) { if (run) save(null); return false }
+  if (!saved || !A || (saved.wid != null && A.id !== saved.wid)) { if (saved) save(null); return false }
+  const run = restoreSideStations(saved, A.entries)
+  if (run.log.some(e => !e.skipped && !e.sides && run.stations[e.m]?.sides)) {
+    useStore.getState().update(s => repairLegacySideLogs(s.active.entries, run))
+  }
   useCircuit.setState({ run })
-  // It ended while the page was gone (the reps of the last station were never asked): keep what was done.
-  if (run.ended) { useCircuit.getState().finish(0); return true }
+  if (run.ended) {
+    const ask = run.partial?.complex || run.stations[run.partial?.m]?.sides ? partialAsk(run) : null
+    if (ask) useCircuit.setState({ ask })
+    else useCircuit.getState().finish(0)
+    return true
+  }
   useCircuit.getState().loop()
   useCircuit.getState().tick()
   return true

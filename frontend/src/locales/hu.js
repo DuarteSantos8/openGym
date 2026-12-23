@@ -340,6 +340,8 @@ export default {
   "Circuit": "Köredzés",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Minden gyakorlat minden intervallumban",
+  "Confirm once after all exercises.": "Az összes gyakorlat után egyszer erősítsd meg.",
   "{0} round": "{0} kör",
   "{0} rounds": "{0} kör",
   "Set by set, at your own pace. Supersets welcome.": "Sorozatról sorozatra, a saját tempódban. Szuperszettek jöhetnek.",

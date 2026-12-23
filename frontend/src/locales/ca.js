@@ -5216,6 +5216,8 @@ export default {
   "Circuit": "Circuit",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Tots els exercicis a cada interval",
+  "Confirm once after all exercises.": "Confirma una sola vegada després de tots els exercicis.",
   "{0} round": "{0} ronda",
   "{0} rounds": "{0} rondes",
   "Set by set, at your own pace. Supersets welcome.": "Sèrie a sèrie, al teu ritme. S'hi admeten supersèries.",

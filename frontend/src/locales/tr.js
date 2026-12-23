@@ -340,6 +340,8 @@ export default {
   "Circuit": "Devre",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Her aralıkta tüm egzersizler",
+  "Confirm once after all exercises.": "Tüm egzersizlerden sonra bir kez onayla.",
   "{0} round": "{0} tur",
   "{0} rounds": "{0} tur",
   "Set by set, at your own pace. Supersets welcome.": "Set set, kendi temponda. Süpersetler hoş geldin.",

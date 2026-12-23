@@ -18,7 +18,7 @@ import { stationsOf } from '../lib/circuit.js'
 import { modeOf, fmtMetres } from '../lib/history.ts'
 import Media, { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
-import { Button } from './ui.jsx'
+import { Button, Stepper } from './ui.jsx'
 
 const nameOf = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : String(id ?? ''))
 
@@ -27,7 +27,7 @@ function targetLine(S, st, now) {
   if (!st) return ''
   const s = now || st
   if (st.mode === 'time') return st.sec > 0 ? fmtClock(st.sec) : ''
-  if (st.mode === 'cardio') return ''
+  if (st.mode === 'cardio') return st.sec > 0 ? fmtClock(st.sec) : ''
   const parts = [st.mode === 'distance' ? fmtMetres(st.m) : tn('{0} rep', '{0} reps', s.reps)].filter(Boolean)
   if (s.w > 0) parts.push(`${fmtNum(viewRow(S, st.id, { w: s.w }).w)} ${exUnitOf(S, st.id)}`)
   return parts.join(' · ')
@@ -61,6 +61,46 @@ function VoiceToggle() {
   </button>
 }
 
+const sideName = side => side === 'L' ? t('Left') : t('Right')
+
+function SideTargets({ S, st, adjust }) {
+  const name = nameOf(st.id)
+  return <div className="cp-side-targets">
+    {['L', 'R'].map(side => {
+      const sd = st.sides[side]
+      const label = `${name} · ${sideName(side)}`
+      return <div key={side} className="cp-side-target">
+        <span className="cp-st-s">{sideName(side)} · {targetLine(S, st, { reps: sd.r, w: sd.w })}</span>
+        {adjust && <div className="cp-st-adjust">
+          <button type="button" className="cp-round-btn" aria-label={`${label}: ${t('Fewer reps')}`} onClick={() => adjust({ side, reps: sd.r - 1 })}><Icon name="minus" /></button>
+          <button type="button" className="cp-round-btn" aria-label={`${label}: ${t('More reps')}`} onClick={() => adjust({ side, reps: sd.r + 1 })}><Icon name="plus" /></button>
+        </div>}
+      </div>
+    })}
+  </div>
+}
+
+function StationList({ S, stations, cfg, run, adjust }) {
+  return <ol className="cp-stations" aria-label={t('All exercises')}>
+    {stations.map((st, m) => {
+      const now = run ? stationNow(run, m) : st
+      const name = nameOf(st.id)
+      const side = st.side ? ` · ${st.side === 'L' ? t('Left') : t('Right')}` : ''
+      const hideTime = !cfg.complex && st.mode === 'time' && ['intervals', 'emom'].includes(cfg.mode)
+      return <li key={m} className="cp-st">
+        <Thumb ex={EXIDX[st.id] || { id: st.id, n: st.id }} />
+        <div className="cp-st-m"><span className="cp-st-n">{name}{side}</span>
+          {now.sides ? <SideTargets S={S} st={now} adjust={adjust ? patch => adjust(m, patch) : null} />
+            : <span className="cp-st-s">{hideTime ? '' : targetLine(S, st, now)}</span>}</div>
+        {adjust && st.mode === 'reps' && !now.sides && <div className="cp-st-adjust">
+          <button type="button" className="cp-round-btn" aria-label={`${name}: ${t('Fewer reps')}`} onClick={() => adjust(m, { reps: now.reps - 1 })}><Icon name="minus" /></button>
+          <button type="button" className="cp-round-btn" aria-label={`${name}: ${t('More reps')}`} onClick={() => adjust(m, { reps: now.reps + 1 })}><Icon name="plus" /></button>
+        </div>}
+      </li>
+    })}
+  </ol>
+}
+
 function Ready({ S, close }) {
   const pending = useCircuit(s => s.pending)
   const A = S.active
@@ -69,7 +109,7 @@ function Ready({ S, close }) {
   const stations = stationsOf(A.entries, g.unit, cfg => modeOf(cfg))
   const cfg = { ...g.cfg, roundRest: g.roundRest }
   const len = plannedLength(cfg, stations)
-  const last = previousResult(S.workouts, { mode: g.cfg.mode, ids: [...new Set(stations.map(s => s.id))] })
+  const last = previousResult(S.workouts, { mode: g.cfg.mode, cfg: g.cfg, ids: [...new Set(stations.map(s => s.id))] })
   return <div className="cp-body cp-ready">
     <div className="cp-top">
       <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
@@ -79,11 +119,8 @@ function Ready({ S, close }) {
     <h2 className="cp-ready-h">{t('Ready when you are')}</h2>
     {len != null && <p className="cp-ready-s">{t('{0} on the clock, get ready included', fmtClock(len + 10))}</p>}
     {last && <p className="cp-ready-s">{t('Last time: {0}', resultLine(last))}</p>}
-    <ol className="cp-stations">{stations.map((st, m) => <li key={m} className="cp-st">
-      <Thumb ex={EXIDX[st.id] || { id: st.id, n: st.id }} />
-      <span className="cp-st-m"><span className="cp-st-n">{nameOf(st.id)}</span>
-        <span className="cp-st-s">{st.mode === 'time' && ['intervals', 'emom'].includes(g.cfg.mode) ? '' : targetLine(S, st)}</span></span>
-    </li>)}</ol>
+    <StationList S={S} stations={stations} cfg={g.cfg} />
+    {cfg.complex && <p className="cp-ready-s">{t('Confirm once after all exercises.')}</p>}
     <div className="cp-ready-go">
       <Button variant="primary" icon="play" onClick={() => useCircuit.getState().start()}>{t('Start the clock')}</Button>
     </div>
@@ -101,6 +138,26 @@ function Ask({ S, run, m }) {
       <button type="button" className="cp-round-btn" aria-label={t('Fewer reps')} onClick={() => setReps(r => Math.max(0, r - 1))}><Icon name="minus" /></button>
       <button type="button" className="cp-round-btn" aria-label={t('More reps')} onClick={() => setReps(r => Math.min(999, r + 1))}><Icon name="plus" /></button>
     </div>
+    <Button variant="primary" onClick={() => useCircuit.getState().finish(reps)}>{t('Save')}</Button>
+  </div>
+}
+
+function AskComplex({ run, members }) {
+  const [reps, setReps] = useState({})
+  const fields = members.flatMap(m => run.stations[m].sides ? [{ m, side: 'L' }, { m, side: 'R' }] : [{ m }])
+  return <div className="cp-body cp-ask cp-complex">
+    <h2 className="cp-ready-h">{run.ended === 'cap' ? t('Time!') : t('Round {0}', run.partial.r + 1)}</h2>
+    <ul className="cp-stations">
+      {fields.map(({ m, side }) => {
+        const name = nameOf(run.stations[m].id) + (side ? ` · ${sideName(side)}` : '')
+        const question = t('How many reps of {0} did you get in?', name)
+        return <li key={`${m}-${side || ''}`} className="cp-st">
+          <span className="cp-st-m">{question}</span>
+          <Stepper value={(side ? reps[m]?.[side] : reps[m]) || 0} min={0} max={999} decimal={false} ariaLabel={question}
+            onChange={value => setReps(r => ({ ...r, [m]: side ? { ...r[m], [side]: value } : value }))} />
+        </li>
+      })}
+    </ul>
     <Button variant="primary" onClick={() => useCircuit.getState().finish(reps)}>{t('Save')}</Button>
   </div>
 }
@@ -164,6 +221,8 @@ function Running({ S, run, close }) {
   const st = stationNow(run, step.m)
   const base = run.stations[step.m]
   const emomDone = step.emom && run.split
+  const complex = run.cfg.complex === true
+  const completed = emomDone && !run.log.at(-1)?.skipped
   const phase = step.k === 'prep' ? 'prep' : step.k === 'rest' || emomDone ? 'rest' : 'work'
   const showRest = phase !== 'work'
   // The station on now; in a rest or get ready, the one coming.
@@ -182,7 +241,7 @@ function Running({ S, run, close }) {
   const capLeft = run.capEndsAt ? leftOf({ ...run, i: -1 }, now) : null
   const clock = end != null ? fmtClock(left) : capLeft != null ? fmtClock(capLeft) : fmtClock(Math.floor(((run.paused ?? now) - run.at) / 1000))
   const repsStation = !ahead && step.k === 'work' && base?.mode === 'reps'
-  const doneLabel = step.k === 'work' ? (emomDone ? t('Next now') : t('Done')) : t('Go now')
+  const doneLabel = step.k === 'work' ? (emomDone ? (complex ? t('Rest') : t('Next now')) : t('Done')) : t('Go now')
   return <div className={'cp-body cp-run is-' + phase}>
     <div className="cp-top">
       <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="chevronDown" /></button>
@@ -199,28 +258,34 @@ function Running({ S, run, close }) {
     </div>
     {/* A screen reader hears the step change, not every second. */}
     {/* A per-side hold (#1394): the side is part of the step, so it is part of the announcement. */}
-    <span className="vh" aria-live="polite">{word} {nameOf(focusSt?.id)} {focusSt?.side ? (focusSt.side === 'L' ? t('Left') : t('Right')) : ''}</span>
-    <section className="cp-station" aria-label={showRest ? t('Up next') : nameOf(focusSt?.id)}>
+    <span className="vh" aria-live="polite">{word} {complex ? t('All exercises') : nameOf(focusSt?.id)} {!complex && focusSt?.side ? (focusSt.side === 'L' ? t('Left') : t('Right')) : ''}</span>
+    {complex ? <section className="cp-station cp-complex" aria-label={t('All exercises')}>
+      {showRest && upNext && <span className="cp-kicker">{t('Up next')}</span>}
+      {!emomDone || upNext ? <StationList S={S} stations={run.stations} cfg={run.cfg} run={run} adjust={!showRest && run.paused == null ? c.adjust : null} /> : null}
+      {completed && <span className="cp-cap">{t('Nice. The rest of the minute is yours.')}</span>}
+      {!showRest && <span className="cp-cap">{t('Confirm once after all exercises.')}</span>}
+    </section> : <section className="cp-station" aria-label={showRest ? t('Up next') : nameOf(focusSt?.id)}>
       {showRest && <span className="cp-kicker">{t('Up next')}</span>}
       {/* A per-side hold (#1394): which side this step is, on the work and on what comes next. */}
       {focusSt?.side && <span className="cp-kicker">{focusSt.side === 'L' ? t('Left') : t('Right')}</span>}
       {ex && <div className="cp-media"><Media ex={ex} compact /></div>}
       <h2 className="cp-name">{nameOf(focusSt?.id)}</h2>
-      {repsStation ? <div className="cp-reps">
+      {focusSt?.sides ? <SideTargets S={S} st={focusSt} adjust={repsStation && run.paused == null ? patch => c.adjust(step.m, patch) : null} />
+        : repsStation ? <div className="cp-reps">
         <button type="button" className="cp-round-btn" aria-label={t('Fewer reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) - 1 })}><Icon name="minus" /></button>
         <span className="cp-target">{targetLine(S, base, st)}</span>
         <button type="button" className="cp-round-btn" aria-label={t('More reps')} onClick={() => c.adjust(step.m, { reps: (st.reps || 0) + 1 })}><Icon name="plus" /></button>
       </div> : <span className="cp-target">{focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps' ? fmtClock(focus.sec) : targetLine(S, run.stations[focus.m], focusSt)}</span>}
       {emomDone && <span className="cp-cap">{t('Nice. The rest of the minute is yours.')}</span>}
-    </section>
-    {after && <div className="cp-after"><span className="cp-kicker">{t('Then')}</span><span>{nameOf(run.stations[after.m]?.id)}</span></div>}
+    </section>}
+    {!complex && after && <div className="cp-after"><span className="cp-kicker">{t('Then')}</span><span>{nameOf(run.stations[after.m]?.id)}</span></div>}
     <div className="cp-ctrl">
       {run.paused != null
         ? <button type="button" className="cp-side" onClick={() => c.resume()}><Icon name="play" /><span>{t('Resume')}</span></button>
         : <button type="button" className="cp-side" onClick={() => c.pause()}><Icon name="pause" /><span>{t('Pause')}</span></button>}
-      <button type="button" className="cp-main" disabled={run.paused != null} onClick={() => c.done()}>
+      <button type="button" className="cp-main" disabled={run.paused != null || (complex && !!emomDone)} onClick={() => c.done()}>
         <Icon name={step.k === 'work' && !emomDone ? 'check' : 'skipForward'} /><span>{doneLabel}</span></button>
-      <button type="button" className="cp-side" disabled={run.paused != null} onClick={() => c.skip()}><Icon name="skipForward" /><span>{t('Skip')}</span></button>
+      <button type="button" className="cp-side" disabled={run.paused != null || (complex && !!emomDone)} onClick={() => c.skip()}><Icon name="skipForward" /><span>{t('Skip')}</span></button>
     </div>
     <button type="button" className="cp-stop" onClick={() => c.stop()}>{t('Stop the clock')}</button>
   </div>
@@ -258,7 +323,7 @@ export default function CircuitPlayer() {
   }, [open])
   if (!open || !S?.active && !result) return null
   return <div ref={box} className="cp-screen" role="dialog" aria-modal="true" aria-label={t('Circuit timer')} tabIndex={-1}>
-    {ask && run ? <Ask S={S} run={run} m={ask.m} />
+    {ask && run ? (ask.members ? <AskComplex run={run} members={ask.members} /> : <Ask S={S} run={run} m={ask.m} />)
       : result && run ? <Result S={S} run={run} result={result} close={close} />
       : run && !run.ended ? <Running S={S} run={run} close={close} />
       : <Ready S={S} close={close} />}

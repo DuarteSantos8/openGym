@@ -102,6 +102,17 @@ describe('rest before the next exercise in shared plans', () => {
 })
 
 describe('what survives a shared plan', () => {
+  it.each([
+    [{ mode: 'emom', every: 60, count: 10, complex: true }, 10],
+    [{ mode: 'amrap', cap: 600, complex: true }, 1],
+    [{ mode: 'circuit', rounds: 3, gap: 15, complex: true }, 3],
+  ])('carries the complex config %j on every movement through export and import', (sgCircuit, sets) => {
+    const source = stateWith({ sg: 'g', sgCircuit, sets })
+    source.routines[0].ex.push({ id: '0007', sg: 'g', sgCircuit, sets, reps: 7, weight: 20 })
+    const parsed = parsePlan(JSON.stringify(buildPlanBundle(source, 'Plan')))
+    expect(parsed.routines[0].ex.map(e => e.sgCircuit)).toEqual([sgCircuit, sgCircuit])
+    expect(parsed.routines[0].ex.map(e => e.sets)).toEqual([sets, sets])
+  })
   it('carries Per side on a timed hold, and on reps work; never on cardio', () => {
     const hold = roundTrip({ mode: 'time', sec: 30, sets: 2, reps: undefined, weight: undefined, side: true })
     expect(hold).toMatchObject({ mode: 'time', sec: 30, sets: 2, side: true })

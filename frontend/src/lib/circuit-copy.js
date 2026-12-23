@@ -23,9 +23,10 @@ export const modeName = cfg => (cfg?.program === 'runwalk' ? t('Run/walk program
 export function circuitLine(cfg) {
   if (!cfg) return ''
   const name = modeName(cfg)
-  if (cfg.mode === 'circuit') return `${name} · ${tn('{0} round', '{0} rounds', cfg.rounds)}`
-  if (cfg.mode === 'amrap') return `${name} · ${t('{0} on the clock', fmtClock(cfg.cap))}`
-  if (cfg.mode === 'emom') return `${name} · ${t('every {0}, {1} times', fmtClock(cfg.every), cfg.count)}`
+  const all = cfg.complex ? ` · ${t('All exercises')}` : ''
+  if (cfg.mode === 'circuit') return `${name} · ${tn('{0} round', '{0} rounds', cfg.rounds)}${all}`
+  if (cfg.mode === 'amrap') return `${name} · ${t('{0} on the clock', fmtClock(cfg.cap))}${all}`
+  if (cfg.mode === 'emom') return `${name} · ${t('every {0}, {1} times', fmtClock(cfg.every), cfg.count)}${all}`
   if (cfg.program === 'runwalk') return `${name} · ${t('Level {0} of {1}', cfg.level, RUNWALK.length)}`
   return `${name} · ${t('{0} on, {1} off', fmtClock(cfg.work), fmtClock(cfg.rest))} × ${cfg.rounds}`
 }
@@ -44,6 +45,7 @@ export const MODE_HINT = {
 export function resultLine(res) {
   if (!res) return ''
   if (res.mode === 'amrap') return t('{0} rounds + {1} reps', res.rounds, res.extra)
+  if (res.mode === 'emom' && res.cfg?.complex) return `${modeName(res.cfg)} · ${tn('{0} round', '{0} rounds', res.rounds)} · ${fmtClock(res.sec)}`
   if (res.mode === 'emom' || res.mode === 'intervals') return `${modeName(res.cfg || res)} · ${fmtClock(res.sec)}`
   return `${tn('{0} round', '{0} rounds', res.rounds)} · ${fmtClock(res.sec)}`
 }
@@ -62,7 +64,7 @@ export function roundLabel(cfg, step, stations) {
   if (!step || step.k === 'prep') return t('Get ready')
   if (step.warm) return t('Warm-up walk')
   if (cfg.mode === 'emom') {
-    const i = step.r * stations + step.m + 1
+    const i = cfg.complex ? step.r + 1 : step.r * stations + step.m + 1
     return t('Interval {0} of {1}', Math.min(i, cfg.count), cfg.count)
   }
   if (cfg.mode === 'amrap') return t('Round {0}', step.r + 1)
@@ -72,10 +74,10 @@ export function roundLabel(cfg, step, stations) {
 /** What the voice and the lock screen say when a step begins. */
 export const cueWords = {
   work: (name, step) => {
-    const nm = step?.side ? `${name} ${step.side === 'L' ? t('Left') : t('Right')}` : name
+    const nm = step?.complex ? t('All exercises') : step?.side ? `${name} ${step.side === 'L' ? t('Left') : t('Right')}` : name
     return step?.r === 0 || step?.m !== 0 ? t('Go! {0}', nm) : t('Round {0}. Go! {1}', step.r + 1, nm)
   },
   // Between the sides of a hold: the same station again, the other side.
-  rest: (name, step) => (step?.warm ? t('Warm-up walk. Easy does it.') : step?.side ? t('Switch sides') : step?.round ? t('Round done. Breathe. {0} is next', name) : t('Rest. {0} is next', name)),
+  rest: (name, step) => (step?.warm ? t('Warm-up walk. Easy does it.') : step?.side ? t('Switch sides') : step?.round ? t('Round done. Breathe. {0} is next', step.complex ? t('All exercises') : name) : t('Rest. {0} is next', name)),
   end: () => t('Time! That’s the circuit.'),
 }

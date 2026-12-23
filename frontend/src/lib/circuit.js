@@ -17,13 +17,14 @@
 //              the number of stations, so one exercise and an alternating EMOM are the same thing.
 //              Whatever is left of the interval after Done is the rest. No drift: interval n starts
 //              at start + n × every, whatever happened before.
+//   For circuits, AMRAP and EMOM, `complex: true` puts all stations in each round, confirmed together.
 //   intervals  work / rest × rounds over the stations (Tabata is 20/10 × 8). `program: 'runwalk'`
 //              is a run/walk ladder that moves up a level after every few finished sessions.
 //
 // The run is a list of steps (get ready, work, rest), each fixed in length or open (until Done).
 // A step that ends by the clock hands over at its end time, never at the tick that noticed it, so
 // a phone that was locked for three minutes wakes up exactly where the clock is.
-import { isWarmupRow } from './workout-model.ts'
+import { isWarmupRow, isSideSet, makeSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
 
 export const CIRCUIT_MODES = ['circuit', 'amrap', 'emom', 'intervals']
 export const PREP_SEC = 10
@@ -57,9 +58,10 @@ const clampInt = (v, [lo, hi, def]) => {
 export function cleanCircuit(c) {
   if (!c || typeof c !== 'object' || !CIRCUIT_MODES.includes(c.mode)) return null
   const mode = c.mode
-  if (mode === 'circuit') return { mode, rounds: clampInt(c.rounds, LIMITS.rounds), gap: clampInt(c.gap, LIMITS.gap) }
-  if (mode === 'amrap') return { mode, cap: clampInt(c.cap, LIMITS.cap) }
-  if (mode === 'emom') return { mode, every: clampInt(c.every, LIMITS.every), count: clampInt(c.count, LIMITS.count) }
+  const complex = c.complex === true ? { complex: true } : {}
+  if (mode === 'circuit') return { mode, rounds: clampInt(c.rounds, LIMITS.rounds), gap: clampInt(c.gap, LIMITS.gap), ...complex }
+  if (mode === 'amrap') return { mode, cap: clampInt(c.cap, LIMITS.cap), ...complex }
+  if (mode === 'emom') return { mode, every: clampInt(c.every, LIMITS.every), count: clampInt(c.count, LIMITS.count), ...complex }
   if (c.program === 'runwalk') {
     const level = clampInt(c.level, [1, RUNWALK.length, 1])
     const n = clampInt(c.n, [0, RUNWALK_SESSIONS - 1, 0])
@@ -134,12 +136,29 @@ export function restoreRegular(ex) {
 export function roundsPerStation(cfg, stations) {
   const n = Math.max(1, stations || 1)
   if (!cfg) return 0
-  if (cfg.mode === 'emom') return Math.ceil(cfg.count / n)
+  if (cfg.mode === 'emom') return cfg.complex ? cfg.count : Math.ceil(cfg.count / n)
   if (cfg.mode === 'amrap') return 1
   return cfg.rounds
 }
 
 /* ---------- the plan: stations and steps ---------- */
+
+const sidesOf = row => ({
+  L: { r: Number(row.sides.L.r) || 0, w: Number(row.sides.L.w) || 0 },
+  R: { r: Number(row.sides.R.r) || 0, w: Number(row.sides.R.w) || 0 },
+})
+const sideTotals = sides => ({ reps: sides.L.r + sides.R.r, w: Math.max(sides.L.w, sides.R.w) })
+const plannedSides = (row, target) => sidesOf(isSideSet(row) ? row : makeSideSet({ ...row, r: row?.r ?? target?.reps, w: row?.w ?? target?.weight }))
+
+// Older clock snapshots and callers only have the aggregate reps/weight. Retain the planned
+// distribution when possible, and split a changed total without rounding away any reps.
+function withSideTotals(sides, reps, w) {
+  const total = sideTotals(sides)
+  const n = reps == null ? total.reps : Math.max(0, Math.round(Number(reps) || 0))
+  const left = total.reps > 0 ? Math.round(n * sides.L.r / total.reps) : Math.ceil(n / 2)
+  const load = w != null && w !== total.w ? w : null
+  return { L: { r: left, w: load ?? sides.L.w }, R: { r: n - left, w: load ?? sides.R.w } }
+}
 
 /**
  * The stations of a group in a running session: what each one asks for in one round. `mode` is
@@ -148,6 +167,7 @@ export function roundsPerStation(cfg, stations) {
  * A timed hold with "per side" (#1394) is two stations, left and right, each with its own
  * step: the hold is done once per side, so one station per round would run it once. `slot` and
  * `slots` say where each side's row sits in the round, which is how logStation writes two rows.
+ * Per-side reps remain one station, with distinct reps and loads for both sides of the row.
  */
 export function stationsOf(entries, unit, modeOf) {
   const out = []
@@ -156,19 +176,21 @@ export function stationsOf(entries, unit, modeOf) {
     const rows = (e.sets || []).filter(s => !isWarmupRow(s))
     const target = e.target || {}
     const mode = modeOf ? modeOf({ ...target, id: e.id }) : (target.mode || 'reps')
-    const base = rows.filter(s => s.done).length
+    const sideReps = mode === 'reps' && (!!target.side || rows.some(isSideSet))
+    const base = sideReps ? rows.findLastIndex(hasCompletedWork) + 1 : rows.filter(s => s.done).length
     const perSide = mode === 'time' && !!target.side
     const sides = perSide ? ['L', 'R'] : [undefined]
     sides.forEach((side, slot) => {
       const mine = side ? (rows.find(s => !s.done && s.side === side) || rows.find(s => s.side === side) || null) : null
-      const first = mine || rows.find(s => !s.done) || rows[0] || {}
+      const first = sideReps ? rows[base] || rows.at(-1) || {} : mine || rows.find(s => !s.done) || rows[0] || {}
+      const targets = sideReps ? plannedSides(first, target) : null
       out.push({
         idx,
         id: e.id,
         mode,
         reps: Math.max(0, Math.round(Number(first.r ?? target.reps) || 0)),
         w: Number(first.w) || 0,
-        sec: Math.max(0, Math.round(Number(first.sec ?? target.sec) || 0)),
+        sec: Math.max(0, Math.round(Number(mode === 'cardio' ? (first.min ?? target.min) * 60 : first.sec ?? target.sec) || 0)),
         // A carry or a sled station (#1011): its metres per round.
         m: Math.max(0, Math.round(Number(first.m ?? target.m) || 0)),
         // Rows already ticked before the clock started (by hand, or a run before this one): the
@@ -179,10 +201,25 @@ export function stationsOf(entries, unit, modeOf) {
         slots: sides.length,
         // The break between the two sides of a hold, as the exercise's own settings say.
         ...(side === 'L' ? { afterRest: sideRestOf(target) } : {}),
+        ...(targets ? { sides: targets, ...sideTotals(targets) } : {}),
       })
     })
   }
   return out
+}
+
+/** Upgrade a clock saved before reps stations carried their individual side targets. */
+export function restoreSideStations(run, entries) {
+  const stations = run.stations.map(st => {
+    if (st.mode !== 'reps' || st.sides) return st
+    const entry = entries?.[st.idx]
+    const rows = (entry?.sets || []).filter(s => !isWarmupRow(s))
+    const row = rows[st.base || 0] || rows.at(-1)
+    if (!isSideSet(row) && !entry?.target?.side) return st
+    const sides = withSideTotals(plannedSides(row, entry.target), st.reps, st.w)
+    return { ...st, sides, ...sideTotals(sides) }
+  })
+  return { ...run, stations }
 }
 
 /** The brief pause between the sides of a per-side hold: its own number, else the 10 s switch. */
@@ -197,6 +234,7 @@ function sideRestOf(target) {
  * between the sides of a hold, #1394), and the round rest at the end when the group has one.
  */
 function roundSegments(cfg, stations) {
+  if (cfg.complex) return [{ k: 'work', m: 0 }, ...(cfg.roundRest > 0 ? [{ k: 'rest', m: 0, sec: cfg.roundRest, round: true }] : [])]
   // A caller that only has the station count (a routine's rows before a run) still gets the
   // right shape: numbered stations with no per-side break, which only a station can carry.
   const list = Array.isArray(stations) ? stations : Array.from({ length: Math.max(0, stations || 0) }, () => ({}))
@@ -239,14 +277,20 @@ export function stepAt(cfg, stations, i) {
   let j = i - 1
   const own = m => { const s = stations[m]; return s && (s.mode === 'time' && s.sec > 0) ? s.sec : null }
   if (cfg.mode === 'amrap') {
+    if (cfg.complex) return { k: 'work', m: 0, r: j, sec: null, complex: true }
     const m = j % n
     return { k: 'work', m, r: Math.floor(j / n), sec: own(m) }
   }
-  if (cfg.mode === 'emom') return { k: 'work', m: j % n, r: Math.floor(j / n), sec: cfg.every, emom: true }
+  if (cfg.mode === 'emom') return cfg.complex
+    ? { k: 'work', m: 0, r: j, sec: cfg.every, emom: true, complex: true }
+    : { k: 'work', m: j % n, r: Math.floor(j / n), sec: cfg.every, emom: true }
   if (cfg.mode === 'circuit') {
     const segs = roundSegments(cfg, stations)
     const r = Math.floor(j / segs.length)
     const seg = segs[j % segs.length]
+    if (cfg.complex) return seg.k === 'work'
+      ? { k: 'work', m: 0, r, sec: null, complex: true }
+      : { ...seg, r: r + 1, complex: true }
     if (seg.k === 'work') return { k: 'work', m: seg.m, r, sec: own(seg.m), ...(stations[seg.m]?.side ? { side: stations[seg.m].side } : {}) }
     return seg.round
       ? { k: 'rest', m: seg.m, r: r + 1, sec: seg.sec, round: true }
@@ -341,11 +385,20 @@ function closeWork(run, at, events, { skipped = false } = {}) {
   const from = run.at
   // EMOM: the work ended at Done (the split), the rest of the minute was rest.
   const to = step.emom && run.split ? run.split : at
-  const now = stationNow(run, step.m) || {}
-  const entry = { i: run.i, m: step.m, r: step.r, from, to, reps: now.reps || 0, ...(now.w ? { w: now.w } : {}), ...(skipped ? { skipped: true } : {}) }
-  run.log.push(entry)
-  events.push({ type: skipped ? 'skip' : 'work', ...entry, sec: Math.max(1, Math.round((to - from) / 1000)) })
+  const members = step.complex ? run.stations.map((_, m) => m) : [step.m]
+  for (const m of members) {
+    const now = stationNow(run, m) || {}
+    const entry = { i: run.i, m, r: step.r, from, to, reps: now.reps || 0, ...(now.w != null ? { w: now.w } : {}), ...(now.sides ? { sides: now.sides } : {}), ...(skipped ? { skipped: true } : {}) }
+    // The shared split measures the entire complex. A timed or cardio member keeps its own target.
+    const sec = step.complex && ['time', 'cardio'].includes(now.mode) ? now.sec : (to - from) / 1000
+    run.log.push(entry)
+    events.push({ type: skipped ? 'skip' : 'work', ...entry, sec: Math.max(1, Math.round(sec || 0)) })
+  }
 }
+
+// An unfinished complex has no current station: its members' actual reps can be entered together.
+const partialOf = step => step?.k === 'work' && !step.emom
+  ? (step.complex ? { r: step.r, complex: true } : { m: step.m, r: step.r }) : null
 
 /**
  * Moves the clock to `now`: every fixed step whose time ran out is closed at its own end and the
@@ -362,12 +415,13 @@ export function tickRun(prev, now = Date.now()) {
       // Time: an open station is the partial one (its reps are asked for afterwards).
       const step = runStep(run)
       run.ended = 'cap'; run.endedAt = cap
-      run.partial = step?.k === 'work' ? { m: step.m, r: step.r } : null
+      run.partial = partialOf(step)
       events.push({ type: 'end', reason: 'cap', at: cap })
       break
     }
     if (end == null || now < end) break
-    closeWork(run, end, events)
+    // A complex only counts when the athlete confirms the whole round; the clock still advances.
+    closeWork(run, end, events, { skipped: !!runStep(run)?.complex && !run.split })
     begin(run, run.i + 1, end, events)
   }
   return { run, events }
@@ -383,6 +437,8 @@ export function doneStep(prev, now = Date.now()) {
   const run = { ...ticked.run, log: [...ticked.run.log] }
   const events = [...ticked.events]
   const step = runStep(run)
+  // A tap arriving after a complex's deadline must not confirm the following round.
+  if (runStep(prev)?.complex && prev.i !== run.i) return ticked
   if (step.k === 'work' && step.emom) {
     if (!run.split) { run.split = now; closeWork(run, now, events); events.push({ type: 'split', i: run.i, at: now }) }
     return { run, events }
@@ -399,6 +455,11 @@ export function skipStep(prev, now = Date.now()) {
   const run = { ...ticked.run, log: [...ticked.run.log] }
   const events = [...ticked.events]
   const step = runStep(run)
+  if (runStep(prev)?.complex && prev.i !== run.i) return ticked
+  if (step.complex && step.emom) {
+    if (!run.split) { run.split = now; closeWork(run, now, events, { skipped: true }) }
+    return { run, events }
+  }
   if (step.k === 'work') {
     // An EMOM interval you already finished keeps its reps: Skip just starts the next one now.
     if (step.emom && run.split) closeWork(run, now, events)
@@ -431,7 +492,7 @@ export function stopRun(prev, now = Date.now()) {
   if (!run.ended) {
     const step = runStep(run)
     run.ended = 'stopped'; run.endedAt = t
-    run.partial = step?.k === 'work' && !step.emom ? { m: step.m, r: step.r } : null
+    run.partial = partialOf(step)
     // An EMOM interval you finished before stopping counts.
     if (step?.k === 'work' && step.emom && run.split) closeWork(run, t, events)
     events.push({ type: 'end', reason: 'stopped', at: t })
@@ -444,6 +505,11 @@ export function stationNow(run, m) {
   const s = run?.stations?.[m]
   if (!s) return null
   const a = run.adj?.[m] || {}
+  if (s.sides) {
+    const targets = withSideTotals(s.sides, a.reps, a.w)
+    const sides = { L: { ...targets.L, ...a.sides?.L }, R: { ...targets.R, ...a.sides?.R } }
+    return { ...s, sides, ...sideTotals(sides) }
+  }
   return { ...s, ...(a.reps != null ? { reps: a.reps } : {}), ...(a.w != null ? { w: a.w } : {}) }
 }
 
@@ -455,7 +521,7 @@ export function stationNow(run, m) {
  * seconds it ran, cardio with its minutes. Rows are added when the plan had fewer (AMRAP, and a
  * routine whose set count did not match the rounds).
  */
-export function logStation(entries, station, r, { reps, w, sec, at }) {
+export function logStation(entries, station, r, { reps, w, sides, sec, at }) {
   const e = entries?.[station.idx]
   if (!e) return
   if (!Array.isArray(e.sets)) e.sets = []
@@ -466,10 +532,21 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   while (rows.length <= at0) {
     const last = rows.length ? e.sets[rows[rows.length - 1]] : {}
     const { done: _d, at: _a, rpe: _r, note: _n, ...shape } = last || {}
-    e.sets.push({ ...shape, done: false })
+    // Extending an AMRAP (or jumping over a skipped round) must create unticked sides too.
+    const fresh = isSideSet(last) ? syncSideAggregate({ ...shape, sides: {
+      L: { ...last.sides.L, done: false }, R: { ...last.sides.R, done: false },
+    } }) : { ...shape, done: false }
+    e.sets.push(fresh)
     rows = workIdx()
   }
   const row = e.sets[rows[at0]]
+  if (station.mode === 'reps' && (sides || station.sides || isSideSet(row) || e.target?.side)) {
+    const base = isSideSet(row) ? row : makeSideSet(row)
+    const actual = sides || withSideTotals(station.sides || sidesOf(base), reps, w)
+    const completed = side => ({ ...base.sides[side], ...actual[side], done: actual[side].r > 0 })
+    e.sets[rows[at0]] = syncSideAggregate({ ...base, at, sides: { L: completed('L'), R: completed('R') } })
+    return
+  }
   row.done = true
   row.at = at
   // A hold's sides are separate rows, so each keeps its own duration and label.
@@ -481,12 +558,27 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   if (station.mode !== 'cardio' && w != null) row.w = w
 }
 
+// A clock from before side logging was fixed may still be live, with its completed rounds in
+// the log but only the enclosing row ticked. Repair those inconsistent rows using their own
+// recorded event and side targets. A row corrected by hand already has its own side ticks.
+export function repairLegacySideLogs(entries, run) {
+  for (const event of run.log) {
+    const station = run.stations[event.m]
+    if (event.skipped || event.sides || !station?.sides) continue
+    const rows = (entries?.[station.idx]?.sets || []).filter(s => !isWarmupRow(s))
+    const row = rows[(Number(station.base) || 0) + event.r]
+    if (isSideSet(row) && row.done && !hasCompletedWork(row)) {
+      logStation(entries, { ...station, sides: undefined }, event.r, { reps: event.reps, w: event.w, at: event.to })
+    }
+  }
+}
+
 /** The work rows a finished run left unticked go: the circuit is over, nothing is owed. */
 export function trimUnlogged(entries, unit) {
   for (const idx of unit || []) {
     const e = entries?.[idx]
     if (!e || !Array.isArray(e.sets)) continue
-    e.sets = e.sets.filter(s => isWarmupRow(s) || s.done)
+    e.sets = e.sets.filter(s => isWarmupRow(s) || hasCompletedWork(s))
   }
 }
 
@@ -506,13 +598,17 @@ export function runResult(run, { partialReps = 0, name = '' } = {}) {
   for (const x of work) { const g = byRound.get(x.r) || []; g.push(x); byRound.set(x.r, g) }
   let rounds = 0
   const roundTimes = []
-  for (let r = 0; byRound.has(r) && new Set(byRound.get(r).map(x => x.m)).size === n; r++) {
-    rounds++
+  for (const r of run.cfg.complex ? byRound.keys() : Array.from({ length: byRound.size }, (_, i) => i)) {
     const g = byRound.get(r)
+    if (!g || new Set(g.map(x => x.m)).size !== n) {
+      if (run.cfg.complex) continue
+      break
+    }
+    rounds++
     roundTimes.push(Math.max(1, Math.round((Math.max(...g.map(x => x.to)) - Math.min(...g.map(x => x.from))) / 1000)))
   }
   let extra = 0
-  for (const x of byRound.get(rounds) || []) if (run.stations[x.m]?.mode === 'reps') extra += Math.max(0, Math.round(x.reps || 0))
+  if (!run.cfg.complex) for (const x of byRound.get(rounds) || []) if (run.stations[x.m]?.mode === 'reps') extra += Math.max(0, Math.round(x.reps || 0))
   extra += Math.max(0, Math.round(Number(partialReps) || 0))
   const from = run.workFrom ?? run.startedAt
   const sec = Math.max(0, Math.round(((run.endedAt ?? from) - from) / 1000))
@@ -580,7 +676,7 @@ export const withoutAdvances = circuits => circuits.map(c => {
 
 /** The last result of the same circuit (same mode, same exercises) before workout `beforeId`, or null. */
 export function previousResult(workouts, result, beforeId = null) {
-  const key = r => r.mode + '|' + (r.ids || []).join(',')
+  const key = r => r.mode + '|' + (r.cfg?.complex === true ? 'complex|' : '') + (r.ids || []).join(',')
   const want = key(result)
   const list = Array.isArray(workouts) ? workouts : []
   for (let i = list.length - 1; i >= 0; i--) {
@@ -623,10 +719,19 @@ export function stationSuggestions(run, entries) {
   const out = []
   // Only a run that went the distance says anything about next time.
   if (!run || run.ended === 'stopped') return out
+  if (run.cfg.complex) {
+    const rounds = runResult(run).rounds
+    if (!rounds || (run.cfg.mode !== 'amrap' && rounds !== (run.cfg.count ?? run.cfg.rounds))) return out
+  }
   run.stations.forEach((s, m) => {
     const rows = (entries?.[s.idx]?.sets || []).filter(x => !isWarmupRow(x) && x.done)
     if (!rows.length) return
-    if (s.mode === 'reps' && !(s.w > 0) && s.reps > 0 && rows.every(x => (Number(x.r) || 0) >= s.reps)) out.push({ idx: s.idx, id: s.id, field: 'reps', from: s.reps, to: s.reps + 1 })
+    if (s.mode === 'reps' && !(s.w > 0) && s.reps > 0) {
+      const hit = s.sides
+        ? rows.every(x => isSideSet(x) && x.sides.L.r >= s.sides.L.r && x.sides.R.r >= s.sides.R.r)
+        : rows.every(x => (Number(x.r) || 0) >= s.reps)
+      if (hit) out.push({ idx: s.idx, id: s.id, field: 'reps', from: s.reps, to: s.reps + (s.sides ? 2 : 1) })
+    }
     else if (s.mode === 'time' && s.sec > 0 && ['circuit', 'amrap'].includes(run.cfg.mode) && rows.every(x => (Number(x.sec) || 0) >= s.sec)) out.push({ idx: s.idx, id: s.id, field: 'sec', from: s.sec, to: s.sec + 5 })
   })
   return out

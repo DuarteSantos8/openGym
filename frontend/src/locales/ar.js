@@ -340,6 +340,8 @@ export default {
   "Circuit": "دائرة",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "كل التمارين في كل فترة",
+  "Confirm once after all exercises.": "أكّد مرة واحدة بعد إنهاء جميع التمارين.",
   "{0} round": "{0} جولة",
   "{0} rounds": "{0} جولات",
   "Set by set, at your own pace. Supersets welcome.": "مجموعة تلو الأخرى، بإيقاعك. السوبرسِت مرحّب بها.",

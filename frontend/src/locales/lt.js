@@ -340,6 +340,8 @@ export default {
   "Circuit": "Ratai",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Visi pratimai kiekviename intervale",
+  "Confirm once after all exercises.": "Atlikę visus pratimus patvirtinkite vieną kartą.",
   "{0} round": "{0} ratas",
   "{0} rounds": { one: "{0} ratas", few: "{0} ratai", many: "{0} rato", other: "{0} ratų" },
   "Set by set, at your own pace. Supersets welcome.": "Serija po serijos, savo tempu. Supersetai laukiami.",

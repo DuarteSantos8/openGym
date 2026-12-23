@@ -340,6 +340,8 @@ export default {
   "Circuit": "Sirkuit",
   "AMRAP": "AMRAP",
   "EMOM": "EMOM",
+  "All exercises each interval": "Semua latihan di setiap interval",
+  "Confirm once after all exercises.": "Konfirmasi sekali setelah semua latihan selesai.",
   "{0} round": "{0} ronde",
   "{0} rounds": "{0} ronde",
   "Set by set, at your own pace. Supersets welcome.": "Set demi set, sesuai iramamu. Superset dipersilakan.",
