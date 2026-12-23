@@ -6209,4 +6209,7 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  "Count main muscles only": "主要な筋肉だけを数える",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "セットは種目が主に鍛える筋肉に数え、補助する筋肉には数えません。",
+  "Main muscles only": "主要な筋肉のみ",
 }

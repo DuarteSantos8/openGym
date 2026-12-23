@@ -6184,4 +6184,7 @@ export default {
   "Locker number": "מספר לוקר",
   "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
   "Add to another routine": "הוספה לשגרה אחרת",
+  "Count main muscles only": "ספירת שרירים עיקריים בלבד",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "סט נספר לשרירים שהתרגיל מאמן בעיקר, לא לשרירי העזר.",
+  "Main muscles only": "שרירים עיקריים בלבד",
 }

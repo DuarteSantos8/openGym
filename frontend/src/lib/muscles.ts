@@ -269,9 +269,9 @@ function mainOfSnapshot(ex: MuscleEx, snapshot: MuscleWeights, legacy: boolean):
   // A generic shoulder as the main muscle was saved as its heads' shares, the front at 1: the
   // other heads at exactly their share are that same main muscle, as a planned set counts them.
   for (const heads of Object.values(GENERIC)) {
-    const [first, ...rest] = Object.keys(heads)
-    if (!(full[first] >= 1) || !rest.every(h => snapshot[h] === Math.round(heads[h] / heads[first] * 100) / 100)) continue
-    for (const h of rest) full[h] = snapshot[h]
+    const [first, ...rest] = Object.keys(heads) as [string, ...string[]]
+    if (!((full[first] ?? 0) >= 1) || !rest.every(h => snapshot[h] === Math.round(heads[h]! / heads[first]! * 100) / 100)) continue
+    for (const h of rest) full[h] = snapshot[h]!
   }
   return full
 }
@@ -307,7 +307,7 @@ function weightsOf(ex: MuscleEx, main = false): MuscleWeights {
     else if (legacy && LEGACY[slug]) LEGACY[slug].forEach(s => put(into, s, w))
     else put(into, slug, w)
   }
-  const second = name => add(name, SECONDARY, main ? support : out)
+  const second = (name: unknown) => add(name, SECONDARY, main ? support : out)
   const parts = explicitPartsOf(ex)
   const explicit = explicitGroupsOf(ex)
   const useParts = parts && [...parts.primary, ...parts.secondary].some(value => canonicalMuscle(value))
