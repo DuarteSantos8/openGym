@@ -24,16 +24,14 @@ here is a go to merge, deploy, migrate or spend money.
 | **O3. Legal** | Pages are built, and hidden until a build sets their date | A lawyer answers every open mark in [the legal pages](../legal/HOSTED-LEGAL-PAGES.md) | Lawyer, through the owner |
 | **O4. Go** | [Release order and way back](../deployment/restore-tests/README.md#order-for-the-release) | One named commit, approved in writing after everything above has passed | Owner |
 
-**One setting to change before the release, owner only.** In Supabase, open the
-[integration settings](https://supabase.com/dashboard/project/krpnvhygxvupniurqytj/settings/integrations) of the production project, and turn off **Deploy to production**. With it on, a merge that
-changes `supabase/` can start the database updates before their backup is proven. Until it is off, merge
-nothing that changes `supabase/`. The checks on the last four such merges, all on 2026-12-18, were skipped and production
-did not change. Nobody has found out why, so it is not a protection.
+Keep changes to `supabase/` out of pull requests until the release all the same. On 2026-12-23 one such pull request made
+Supabase create a temporary preview database, which may be billed.
 
 ## No longer open
 
 | Was open | Evidence |
 |---|---|
+| Supabase deploying to production by itself | 2026-12-23: the owner found **Deploy to production** off in the [integration settings](https://supabase.com/dashboard/project/krpnvhygxvupniurqytj/settings/integrations), and again after reloading the page. So a merge does not start the database updates. Look once more on the release day |
 | Account emails | 2026-12-22: a reset email from production was delivered from `mail.sorensadr.cloud`. Read on 2026-12-23, its link opens `https://ironvane.sorensadr.com/#/account`. A new sign-up is still tested right after the release, because the live site cannot sign anyone up today |
 | Way to deploy the web app | The [Cloudflare workflow](../deployment/CLOUDFLARE-RELEASES.md) passed two staging rehearsals. Its production path has not run |
 | Opening the app offline | Fixed on `main` ([#342](https://github.com/sorensadrgit-art/openGym/pull/342)), with a browser test on three engines. Not tried on a phone |

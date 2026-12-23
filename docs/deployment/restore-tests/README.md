@@ -139,7 +139,7 @@ Each line waits for the one before it, and the whole list waits for the owner's 
 
 | # | Do | Go on only if |
 |---|---|---|
-| 0 | Check that Supabase's GitHub integration cannot deploy to production by itself ([how](../../release/OWNER_DECISIONS.md#open-gates)) | It is off |
+| 0 | Check that Supabase's GitHub integration cannot deploy to production by itself ([where](../../release/OWNER_DECISIONS.md#no-longer-open)) | **Deploy to production** is off, as the owner saw on 2026-12-23 |
 | 1 | Record the way back: the values below, read again | They match, or the new values are written down |
 | 2 | Repeat the copy in B, and confirm a Supabase backup from the same day | `PASS`, and the owner has seen the date |
 | 3 | Kit files 0, 1, 1b on production | Every "must be 0" is 0 |
