@@ -5,7 +5,7 @@ import { createECDH } from 'node:crypto'
 import { test } from 'node:test'
 import { generateKeyPair, signEntitlement } from '../../supabase/functions/_shared/token.js'
 import { STAGING_REF } from './live-env.mjs'
-import { bundleSettings, checkStaging } from './settings.mjs'
+import { bundleSettings, checkStaging, readBuild } from './settings.mjs'
 
 const origin = 'https://ironvane-staging.sorensadr.workers.dev', project = `https://${STAGING_REF}.supabase.co`
 const key = 'sb_publishable_test_0123456789'
@@ -24,7 +24,8 @@ function site(change = {}) {
     [`${origin}/api/push/public-key`]: () => Response.json({ key: pushKey }),
     [`${origin}/api/oidc/start?mode=web`]: () => new Response(null, { status: 302, headers: { location: start } }),
     [`${origin}/`]: () => new Response('<script type="module" src="./assets/index-AAAAAAAA.js"></script>'),
-    [`${origin}/assets/index-AAAAAAAA.js`]: () => new Response(script(`{"kty":"EC","crv":"P-256","x":"${x}","y":"${y}"}`)),
+    [`${origin}/assets/index-AAAAAAAA.js`]: () => new Response('const d=["./App-BBBBBBBB.js","./App-CCCCCCCC.css"];import(`./App-BBBBBBBB.js`)'),
+    [`${origin}/assets/App-BBBBBBBB.js`]: () => new Response(script(`{"kty":"EC","crv":"P-256","x":"${x}","y":"${y}"}`)),
     [`${project}/auth/v1/settings`]: init => new Response('{}', { status: init.headers.apikey === key ? 200 : 401 }),
     [`${project}/auth/v1/token?grant_type=password`]: init => JSON.parse(init.body).password.startsWith('secret-')
       ? Response.json({ access_token: 'token' }) : Response.json({ error_code: 'invalid_credentials' }, { status: 400 }),
@@ -62,7 +63,7 @@ test('each wrong setting is named', async () => {
     [{ [`${origin}/api/push/public-key`]: () => Response.json({ key: Buffer.alloc(65, 4).toString('base64url') }) }, 'Push key'],
     [{ [`${origin}/api/oidc/start?mode=web`]: redirect('https://other.supabase.co/x?client_id=a') }, 'API sign-in goes to the staging project'],
     [{ [`${origin}/api/oidc/start?mode=web`]: redirect(`${project}/x?client_id=a&redirect_uri=https://ironvane.sorensadr.com/api/oidc/callback`) }, 'API sign-in goes to the staging project'],
-    [{ [`${origin}/assets/index-AAAAAAAA.js`]: () => new Response(script('0').replace(project, 'https://other.supabase.co')) }, 'Web build is for the staging project'],
+    [{ [`${origin}/assets/App-BBBBBBBB.js`]: () => new Response(script('0').replace(project, 'https://other.supabase.co')) }, 'Web build is for the staging project'],
     [{ [`${project}/auth/v1/settings`]: () => new Response('{}', { status: 401 }) }, 'The project accepts the key in the build'],
   ]
   for (const [change, name] of cases) assert.deepEqual((await run(change)).failed, [name])
@@ -89,4 +90,16 @@ test('a blocked host reads as a network limit, not a wrong key', async () => {
 test('a private key in the bundle is found, however the build wrote the object', () => {
   assert.equal(JSON.parse(bundleSettings('x={kty:`EC`,crv:`P-256`,x:`a`,y:`b`,d:`c`}').entitlement).d, 'c')
   assert.equal(bundleSettings('no key here').entitlement, '')
+})
+
+test('the settings are found below the entry, and a build without any ends the search', async () => {
+  const files = {
+    'assets/index-AAAAAAAA.js': 'import("./App-BBBBBBBB.js")',
+    'assets/App-BBBBBBBB.js': 'import"./index-AAAAAAAA.js";import("./client-CCCCCCCC.js")',
+    'assets/client-CCCCCCCC.js': script('0'),
+  }
+  const found = await readBuild('assets/index-AAAAAAAA.js', async f => files[f])
+  assert.deepEqual([found.projects, found.keys], [[project], [key]])
+  files['assets/client-CCCCCCCC.js'] = ''
+  assert.deepEqual((await readBuild('assets/index-AAAAAAAA.js', async f => files[f])).keys, [])
 })

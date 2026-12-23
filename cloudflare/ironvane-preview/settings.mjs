@@ -27,6 +27,23 @@ export function bundleSettings(js) {
   }
 }
 
+/** The settings of the running build. The entry only starts the app, so this goes down through the
+ *  scripts it loads, one layer at a time, and stops at the first layer that carries a project or key.
+ *  The deploy workflow has already checked every file of the build (release.mjs, inspectDist). */
+export async function readBuild(entry, load) {
+  const seen = new Set()
+  let layer = [entry]
+  while (layer.length) {
+    layer.forEach(f => seen.add(f))
+    const text = (await Promise.all(layer.map(load))).join('\n')
+    const found = bundleSettings(text)
+    if (found.projects.length || found.keys.length) return found
+    const names = [...text.matchAll(/["'`](?:\.?\/)?(?:assets\/)?([A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.js)["'`]/g)].map(m => `assets/${m[1]}`)
+    layer = [...new Set(names)].filter(f => !seen.has(f))
+  }
+  return bundleSettings('')
+}
+
 export async function checkStaging({ env = process.env, fetchImpl = fetch, signIn = false } = {}) {
   const get = (url, init = {}) => fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(30_000), ...init })
   const json = async path => { const res = await get(origin + path); need(res.status === 200, `${path} answered ${res.status}`); return res.json() }
@@ -67,7 +84,11 @@ export async function checkStaging({ env = process.env, fetchImpl = fetch, signI
     const page = await get(`${origin}/`)
     const entry = entryOf(await page.text())
     need(entry, 'the page has no entry script')
-    built = bundleSettings(await (await get(`${origin}/${entry}`)).text())
+    built = await readBuild(entry, async file => {
+      const res = await get(`${origin}/${file}`)
+      need(res.status === 200, `${file} answered ${res.status}`)
+      return res.text()
+    })
     need(built.projects.length === 1 && built.projects[0] === project, 'the build points at another project')
     need(built.keys.length === 1 && built.keys[0].startsWith('sb_publishable_'), 'the build does not carry exactly one publishable key')
   })
