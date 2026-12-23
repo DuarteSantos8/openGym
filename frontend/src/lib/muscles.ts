@@ -496,7 +496,7 @@ export function loadOfWeeklyPlan(S: (Partial<State> & { customEx?: MuscleEx[] })
   if (loop.length && target) {
     const load: MuscleWeights = {}
     for (const id of loop) {
-      for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises))) {
+      for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises, opts))) {
         load[slug] = (load[slug] || 0) + sets * target / loop.length
       }
     }

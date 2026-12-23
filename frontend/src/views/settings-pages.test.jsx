@@ -249,6 +249,8 @@ describe('the search lands on a row', () => {
     const hit = searchSettings('subscription', guestWeb, s => s).find(h => h.title === 'Use your subscription')
     expect(hit.trail).toBe('Settings')
     expect(searchSettings('look', guestWeb, s => s).map(h => h.title)).not.toContain('Use your subscription')
+    // a switch on the row's sheet, by its own label
+    expect(searchSettings('count main muscles only', guestWeb, s => s).map(h => h.title)).toEqual(['Weekly sets per muscle'])
   })
 
   // CodeRabbit on #1120: a hit must lead to a row that is there, and say it once.

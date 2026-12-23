@@ -249,6 +249,14 @@ describe('planned weekly muscle volume', () => {
       queue: { ids, since: 1, startsOn: '2026-08-17', rotationId: 'rot' },
     })
 
+    it('counts main muscles only when asked, scaled the same way', () => {
+      const s = loop(['push', 'arms'], 4)
+      expect(loadOfWeeklyPlan(s).triceps).toBeGreaterThan(0)
+      const main = loadOfWeeklyPlan(s, { main: true })
+      expect(main.triceps).toBeUndefined()
+      expect(main.chest).toBeCloseTo(loadOfWeeklyPlan(s).chest)
+    })
+
     it('scales one turn of the loop to the sessions a week holds', () => {
       // push, arms: chest 2, triceps 0.8, biceps 3 a turn; four sessions a week is two turns.
       const load = loadOfWeeklyPlan(loop(['push', 'arms'], 4))
