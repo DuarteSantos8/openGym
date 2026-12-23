@@ -25,16 +25,16 @@ vi.mock('../sheets.jsx', async () => {
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { beginWorkout, starterPlanSheet } from '../sheets.jsx'
-import { openTour, closeTour, tourState, readTour, noteStep, resumeAt, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID } from '../lib/tour.js'
-import Tour, { _setAnchorWait } from './Tour.jsx'
+import { openTour, closeTour, tourState, tourBack, readTour, noteStep, resumeAt, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID } from '../lib/tour.js'
+import Tour, { _setAnchorWait, _setTapGuard } from './Tour.jsx'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const ANCHORS = ['today', 'start', 'plan-mode', 'plan-views', 'plan-menu', 'lib-search', 'lib-filters', 'set', 'tick', 'swipe', 'workout-more', 'finish', 'stats-tiles',
   'settings-look', 'settings-units', 'settings-data', 'tab-home', 'tab-plan', 'tab-stats', 'tab-library', 'settings-gear']
 const TABS = { 'tab-home': '/home', 'tab-plan': '/plan', 'tab-stats': '/stats', 'tab-library': '/library', 'settings-gear': '/settings' }
-let root, host, where, tapped, made
+let root, host, where, tapped, made, goTo
 function Screens({ skip = [], hidden = [] }) {
-  const nav = useNavigate()
+  const nav = goTo = useNavigate()
   where = useLocation().pathname
   const S = useStore(s => s.S)
   const rid = where.startsWith('/plan/r/') ? where.split('/').pop() : null
@@ -90,6 +90,7 @@ const run = async (at, flow, path) => {
 beforeEach(() => {
   localStorage.clear()
   _setAnchorWait(120)
+  _setTapGuard(0)
   useStore.setState({ S: clone(DEF), user: null, ready: true })
   useUI.getState().closeAll()
   // Every stand-in anchor sits somewhere on screen; a test moves one by giving it a box of its own.
@@ -274,6 +275,105 @@ describe('the stops', () => {
     vi.stubGlobal('matchMedia', q => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }))
     await run('today')
     expect(document.querySelector('.tour-hole').style.transition).toBe('none')
+  })
+})
+
+describe('back (the browser’s and Android’s)', () => {
+  const browserBack = async () => { await act(async () => { goTo(-1) }); await settle(250) }
+  // Whatever back did: no card is left on a screen its stop is not on.
+  it('the browser’s back off the stop’s screen closes the card when no earlier stop is there', async () => {
+    await render({}, '/settings')
+    await act(async () => { goTo('/home') })
+    await act(async () => { openTour({ kind: 'run', at: 'start' }) })
+    await settle()
+    expect(step()).toBe('start')
+    await browserBack()
+    expect(where).toBe('/settings')
+    expect(tourState()).toBe(null)
+    expect(card()).toBe(null)
+    expect(readTour().done).toBeGreaterThan(0)
+  })
+  it('the browser’s back goes to the stop of that screen when there is one, and keeps the draft', async () => {
+    await run('p-new', 'plan', '/plan')
+    await click(anchor('plan-new'))
+    expect(step()).toBe('p-name')
+    await browserBack()
+    expect(where).toBe('/plan')
+    expect(step()).toBe('p-new')
+    expect(document.querySelector('.tour-hole')).toBeTruthy()
+    expect(useStore.getState().S.routines).toHaveLength(1)
+  })
+  it('a back that stays on the screen (a sheet’s entry) leaves the tour alone', async () => {
+    await run('stats', null, '/stats')
+    await act(async () => { goTo('/stats') })
+    await browserBack()
+    expect(step()).toBe('stats')
+  })
+  it('Android’s back goes back one stop, and closes on the first', async () => {
+    await run('start')
+    await act(async () => { expect(tourBack()).toBe(true) })
+    await settle()
+    expect(step()).toBe('today')
+    await act(async () => { expect(tourBack()).toBe(true) })
+    await settle()
+    expect(tourState()).toBe(null)
+    expect(readTour().done).toBeGreaterThan(0)
+    expect(tourBack()).toBe(false)
+  })
+  it('Android’s back out of the practice workout leaves the copy and its screen', async () => {
+    await run('set')
+    expect(where).toBe('/workout')
+    await act(async () => { tourBack() })
+    await settle()
+    expect(step()).toBe('start')
+    expect(where).toBe('/home')
+    expect(useStore.getState().tourSandbox).toBeFalsy()
+  })
+  it('Android’s back closes a sheet of the stop first', async () => {
+    await run('p-new', 'plan', '/plan')
+    await click(anchor('plan-new'))
+    await click(btn('Next'))
+    await click(anchor('routine-add'))
+    await settle(200)
+    expect(step()).toBe('p-pick')
+    await act(async () => { tourBack() })
+    await settle(500)
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(step()).toBe('p-add')
+  })
+})
+
+describe('a fast double tap', () => {
+  const twice = async get => { await act(async () => { get()?.click() }); await settle(120); await act(async () => { get()?.click() }); await settle(150) }
+  beforeEach(() => { _setTapGuard(400) })
+  it('on Next moves one stop, not two', async () => {
+    await run('b-export', 'backup', '/settings/data')
+    await settle(450)
+    expect(step()).toBe('b-export')
+    await twice(() => btn('Next'))
+    expect(step()).toBe('b-csv')
+    await settle(450)
+    await click(btn('Next'))
+    expect(step()).not.toBe('b-csv')
+  })
+  it('on the set’s tick does not take the tick back', async () => {
+    await run('tick')
+    let ticks = 0
+    anchor('tick').addEventListener('click', () => { ticks++ })
+    await twice(() => anchor('tick'))
+    expect(ticks).toBe(1)
+  })
+  it('on Show me presses once', async () => {
+    await run('p-new', 'plan', '/plan')
+    await click(anchor('plan-new'))
+    await settle(450)
+    await click(btn('Next'))
+    expect(step()).toBe('p-add')
+    await settle(450)
+    const open = vi.spyOn(useUI.getState(), 'openSheet')
+    await act(async () => { btn('Show me').click(); btn('Show me')?.click() })
+    await settle(200)
+    expect(open).toHaveBeenCalledTimes(1)
   })
 })
 

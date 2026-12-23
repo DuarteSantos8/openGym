@@ -13,14 +13,14 @@
 // pretend workout in it (useStore enterTourSandbox): none of those copies is saved or synced, and
 // each is gone the moment the tour leaves the stops that use it, finished, skipped or closed.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.ts'
 import {
   useTour, tourSteps, stepFrom, indexOfStep, noteStep, markTourDone, markTutorialDone, markOffered, markResumeAsked,
-  openTour, closeTour, placeCard, visiblePart, aboveBar, routeOf, reached, passOver, planned, canCreate, TUTORIAL_COPY, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID,
+  openTour, closeTour, setTourBack, placeCard, visiblePart, aboveBar, routeOf, reached, passOver, planned, canCreate, TUTORIAL_COPY, SAMPLE_ROUTINE_ID, SAMPLE_WORKOUT_ID,
 } from '../lib/tour.js'
 import { beginWorkout, starterPlanSheet } from '../sheets.jsx'
 import { Button } from './ui.jsx'
@@ -110,6 +110,10 @@ let anchorWait = 2000
 // How long the card waits unseen for its element to scroll into view.
 const SETTLE = 1500
 export const _setAnchorWait = ms => { anchorWait = ms }
+// A second tap this soon after a tap on the card, or after the stop changed, is the other half of a
+// double tap: it was meant for what was there before.
+let tapGuard = 400
+export const _setTapGuard = ms => { tapGuard = ms }
 
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -317,6 +321,7 @@ const runTutorial = flow => { markTourDone(); leaveSandbox(); openTour({ kind: '
 function Run({ at, flow = 'tour' }) {
   const nav = useNavigate()
   const loc = useLocation()
+  const navType = useNavigationType()
   const S0 = useRef(useStore.getState().S).current
   const steps = useMemo(() => tourSteps(profileOf(S0), flow), [S0, flow])
   const [i, setI] = useState(() => indexOfStep(steps, at))
@@ -336,6 +341,7 @@ function Run({ at, flow = 'tour' }) {
   const customAtStart = useRef((S0.customEx || []).length).current
   const bounced = useRef(new Set()).current   // stops the tour went back from once, their element missing
   const shownAt = useRef(0)
+  const tappedAt = useRef(0)   // the last tap the card took, or the last change of stop
   const placed = useRef(false)   // the card stood at its element in the last frame
   const pathRef = useRef(loc.pathname)
   pathRef.current = loc.pathname
@@ -380,6 +386,7 @@ function Run({ at, flow = 'tour' }) {
   // Each stop: the right copy of the data, the right screen, then the element.
   useEffect(() => {
     let gone = false, tm = null
+    tappedAt.current = Date.now()
     setReadyAt(-1)
     setRect(null)
     useUI.getState().dismissToast?.()   // what the last stop's tap said would lie over this card
@@ -490,6 +497,8 @@ function Run({ at, flow = 'tour' }) {
     const onClick = e => {
       if (!anchorRef.current?.contains(e.target)) return
       if (step.intercept) { e.preventDefault(); e.stopPropagation(); go(1); return }
+      // Tapped already and about to move on: a second tap would take the tick back.
+      if (tm) { e.preventDefault(); e.stopPropagation(); return }
       tm = setTimeout(() => go(1), 350)
     }
     document.addEventListener('click', onClick, true)
@@ -518,25 +527,33 @@ function Run({ at, flow = 'tour' }) {
     return () => clearInterval(iv)
   }, [ready, i])
 
-  // The browser's back to another screen closes the tour; so does leaving it mounted (an error, a
-  // sign-out). A back that only spent a sheet's history entry (components/Modals.jsx: every sheet
-  // pushes one, and closing it goes back over it) leaves the address as it was and the tour open.
-  // So does the back a stop asks for: Settings' own back button goes back in the history.
-  const hereRef = useRef('')
-  const stepRef = useRef(step)
-  stepRef.current = step
-  useEffect(() => { hereRef.current = window.location.pathname + window.location.hash }, [loc.pathname])
+  // Back never leaves the card on a screen it does not speak about. The browser's back to another
+  // screen goes to the stop of this run that is on that screen, the nearest one before, or closes
+  // the tour when there is none. Read off the router's own navigation: a popstate listener here ran
+  // after the router had already moved on, and saw nothing change. A back that only spent a sheet's
+  // history entry (components/Modals.jsx: every sheet pushes one) leaves the address as it was, and
+  // the back a stop asks for (Settings' own back button) leads where the stop does: both stay open.
+  const cameFrom = useRef(loc.pathname)
   useEffect(() => {
-    const onPop = () => {
-      if (window.location.pathname + window.location.hash === hereRef.current) return
-      if (reached(stepRef.current, window.location.hash.replace(/^#/, '').split('?')[0])) return
-      if (!tutorial) markTourDone()
-      leaveSandbox()
-      closeTour()
-    }
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
+    const from = cameFrom.current, path = loc.pathname
+    cameFrom.current = path
+    const routeAt = s => routeOf(s, { made: madeRef.current })
+    if (navType !== 'POP' || path === from || reached(step, path) || routeAt(step) === path) return
+    let j = i - 1
+    while (j >= 0 && routeAt(steps[j]) !== path) j--
+    if (j < 0) finish(false)
+    else { dirRef.current = -1; setI(j) }
+  }, [loc.pathname])
+  // Android's back: a sheet the stop left to the user closes, else one stop back, as the card's own
+  // Back does; where it has none the tour closes.
+  const back = useRef(null)
+  back.current = () => {
+    const ui = useUI.getState()
+    if (step.free && ui.sheets.length) ui.closeSheet(ui.sheets.at(-1).id)
+    else if (i > 0 && !step.noBack) go(-1)
+    else finish(false)
+  }
+  useEffect(() => { setTourBack(() => back.current()); return () => setTourBack(null) }, [])
   useEffect(() => () => leaveSandbox(), [])
   useCardKeys(cardRef, () => finish(false), !(step.open || step.free || step.go))
 
@@ -567,6 +584,12 @@ function Run({ at, flow = 'tour' }) {
     if (p === 'next') return t('Next')
     if (p === 'done' || p === 'close') return t('Done')
     return step.id === 'c-save' ? t('Create exercise') : t('Show me')
+  }
+  // The card's own taps, before its buttons get them (capture): see tapGuard.
+  const oneTap = e => {
+    const now = Date.now()
+    if (now - tappedAt.current < tapGuard) { e.preventDefault(); e.stopPropagation(); return }
+    tappedAt.current = now
   }
   const save = () => { if (commitPlan(madeRef.current)) go(1) }
   // The tour's last button: the starter plans, or Start itself, once the tour is off the screen.
@@ -607,7 +630,7 @@ function Run({ at, flow = 'tour' }) {
     const atBottom = sheetTop != null && sheetTop < view.top + 140
     return <div className="tour tour-free" data-step={step.id} data-flow={flow}>
       {rect && sheetTop == null && <div className="tour-ring" style={{ top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8, transition: motion }} />}
-      <div className={'tour-card tour-bar' + (atBottom ? ' at-bottom' : '')} ref={cardRef} tabIndex={-1} role="dialog" aria-modal="false"
+      <div className={'tour-card tour-bar' + (atBottom ? ' at-bottom' : '')} ref={cardRef} tabIndex={-1} onClickCapture={oneTap} role="dialog" aria-modal="false"
         aria-labelledby="tour-t" aria-describedby="tour-b" style={{ visibility: ready ? undefined : 'hidden' }}>
         <div className="tour-top">{counter}{skip}</div>
         <h2 id="tour-t">{title}</h2>
@@ -631,7 +654,7 @@ function Run({ at, flow = 'tour' }) {
       <div className="tour-block" style={{ top: hole.top, left: hole.left + hole.width, right: 0, height: hole.height }} />
       {!open && <div className="tour-block" style={hole} />}
     </> : <div className="tour-block tour-dim" />}
-    <div className={'tour-card' + (hole ? '' : ' tour-center') + (step.id === 'done' ? ' tour-wide' : '')} ref={cardRef} tabIndex={-1}
+    <div className={'tour-card' + (hole ? '' : ' tour-center') + (step.id === 'done' ? ' tour-wide' : '')} ref={cardRef} tabIndex={-1} onClickCapture={oneTap}
       role="dialog" aria-modal="true" aria-labelledby="tour-t" aria-describedby="tour-b" data-side={hole ? pos.side : 'center'}
       style={{ ...(hole ? { top: pos.top, left: pos.left, transition: cardMotion } : null), visibility: settling ? 'hidden' : undefined }}>
       {hole && pos.arrow != null && <span className={'tour-arrow ' + pos.side} aria-hidden="true" style={{ left: pos.arrow }} />}

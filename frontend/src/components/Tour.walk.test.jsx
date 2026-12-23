@@ -11,7 +11,7 @@ import App from '../App.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { openTour, closeTour, tourState, readTour, tourSteps } from '../lib/tour.js'
-import { _setAnchorWait } from './Tour.jsx'
+import { _setAnchorWait, _setTapGuard } from './Tour.jsx'
 
 vi.mock('../lib/sound.js', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
@@ -73,6 +73,7 @@ beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('gym_guest', '1')
   _setAnchorWait(400)
+  _setTapGuard(0)
   window.scrollTo = vi.fn()
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box)
   useUI.setState({ sheets: [], work: null, timer: null })
