@@ -199,18 +199,28 @@ export default function Modals() {
   // leaving the page (issue #63). Keep the pushed-entry count and each active sheet's
   // live-entry status explicit: sheet count cannot tell whether popstate already spent
   // an entry (especially for a locked sheet) or whether several sheets opened at once.
+  //
+  // A rewind lands later than it is asked for, on an entry the browser fixed when it was asked.
+  // An entry pushed in between would be stepped over and still counted, and closing that sheet
+  // would then go back one page too far (History became Home). So while one is under way on this
+  // page, a new sheet waits for its entry and a further close waits for its rewind (onPop).
+  const pushEntry = entry => {
+    entry.live = true
+    // Numbered one past the page's, as the router numbers a push: a page that takes this
+    // entry over (closeThenNav) or is pushed after it gets its index from it, and Settings'
+    // back reads that index to tell whether there is a page to go back to.
+    const idx = history.state?.idx
+    history.pushState(typeof idx === 'number' ? { openGymSheet: true, idx: idx + 1 } : { openGymSheet: true }, '')
+    pushedEntries.current++
+  }
   useEffect(() => {
     const prev = prevLen.current
     prevLen.current = sheets.length
     if (sheets.length > prev) {
       for (let i = prev; i < sheets.length; i++) {
-        sheetEntries.current.push({ openedAt: location.href, live: true })
-        // Numbered one past the page's, as the router numbers a push: a page that takes this
-        // entry over (closeThenNav) or is pushed after it gets its index from it, and Settings'
-        // back reads that index to tell whether there is a page to go back to.
-        const idx = history.state?.idx
-        history.pushState(typeof idx === 'number' ? { openGymSheet: true, idx: idx + 1 } : { openGymSheet: true }, '')
-        pushedEntries.current++
+        const entry = { openedAt: location.href, live: false, waiting: rewindActions.current?.from === location.href }
+        sheetEntries.current.push(entry)
+        if (!entry.waiting) pushEntry(entry)
       }
     } else if (sheets.length < prev) {
       const closedEntries = sheetEntries.current.splice(sheets.length, prev - sheets.length)
@@ -218,9 +228,12 @@ export default function Modals() {
         entry.live && !(typeof entry.openedAt === 'string' && location.href !== entry.openedAt)).length
       if (rewind > 0) {
         pushedEntries.current = Math.max(0, pushedEntries.current - rewind)
-        rewinding = { from: location.href, actions: new Set() }
-        rewindActions.current = rewinding
-        history.go(-rewind)
+        if (rewindActions.current?.from === location.href) rewindActions.current.more += rewind
+        else {
+          rewinding = { from: location.href, actions: new Set(), more: 0 }
+          rewindActions.current = rewinding
+          history.go(-rewind)
+        }
       }
       // Entries skipped because the app moved on remain in pushedEntries as deliberate
       // leaks until a later popstate consumes them with no corresponding active sheet.
@@ -231,10 +244,26 @@ export default function Modals() {
     const onPop = () => {
       if (rewindActions.current) {
         const pending = rewindActions.current
+        if (pending.more > 0 && location.href === pending.from) {
+          const more = pending.more
+          pending.more = 0
+          history.go(-more)
+          return
+        }
         rewindActions.current = null
         if (rewinding === pending) rewinding = null
-        if (location.href === pending.from) {
+        const landed = location.href
+        // An action may replace the page's entry, so it runs before a waiting sheet covers it. The
+        // sheet's entry then belongs to whichever page the action left showing.
+        if (landed === pending.from) {
           for (const run of pending.actions) run()
+        }
+        for (const entry of sheetEntries.current) {
+          if (!entry.waiting) continue
+          entry.waiting = false
+          if (entry.openedAt !== landed) continue
+          entry.openedAt = location.href
+          pushEntry(entry)
         }
         return
       }

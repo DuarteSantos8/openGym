@@ -2,6 +2,13 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### Production Cloud build output
+
+The production guard accepts only the reserved, unlinked `frontend/dist` with standard Vite
+output settings. It refuses custom or shared destinations before cleanup. Build from a fresh
+checkout and stop on any build failure before packaging or deploying; see [hosted release
+operations](HOSTED-RELEASE-OPERATIONS.md). Hosted verification and release approval remain open.
+
 ### Workout set-save feedback
 
 A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
