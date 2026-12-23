@@ -6184,4 +6184,7 @@ export default {
   "Locker number": "Lokeron numero",
   "Stays on this device and clears itself tomorrow.": "Pysyy tällä laitteella ja katoaa huomenna itsestään.",
   "Add to another routine": "Lisää toiseen ohjelmaan",
+  "Count main muscles only": "Laske vain päälihakset",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Sarja lasketaan lihaksille, joita liike pääasiassa harjoittaa, ei avustaville.",
+  "Main muscles only": "Vain päälihakset",
 }

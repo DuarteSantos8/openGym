@@ -6297,4 +6297,7 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
+  "Count main muscles only": "Nur Hauptmuskeln zählen",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Ein Satz zählt für die Muskeln, die eine Übung hauptsächlich trainiert, nicht für die Helfer.",
+  "Main muscles only": "Nur Hauptmuskeln",
 }

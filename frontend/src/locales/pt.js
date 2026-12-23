@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Número do cacifo",
   "Stays on this device and clears itself tomorrow.": "Fica neste dispositivo e apaga-se sozinho amanhã.",
   "Add to another routine": "Adicionar a outra rotina",
+  "Count main muscles only": "Contar só os músculos principais",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Uma série conta para os músculos que o exercício trabalha sobretudo, não para os que ajudam.",
+  "Main muscles only": "Só músculos principais",
 }

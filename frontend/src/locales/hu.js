@@ -6280,4 +6280,7 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  "Count main muscles only": "Csak a fő izmok számítanak",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Egy sorozat azoknak az izmoknak számít, amelyeket a gyakorlat főként dolgoztat, a segítőknek nem.",
+  "Main muscles only": "Csak fő izmok",
 }

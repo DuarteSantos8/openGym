@@ -6270,4 +6270,7 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  "Count main muscles only": "只計主要肌肉",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "一組只算給動作主要鍛鍊的肌肉，不算給輔助肌肉。",
+  "Main muscles only": "僅主要肌肉",
 }

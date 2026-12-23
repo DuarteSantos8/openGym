@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Numéro de casier",
   "Stays on this device and clears itself tomorrow.": "Reste sur cet appareil et s’efface tout seul demain.",
   "Add to another routine": "Ajouter à une autre routine",
+  "Count main muscles only": "Compter seulement les muscles principaux",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Une série compte pour les muscles que l’exercice travaille surtout, pas pour ceux qui aident.",
+  "Main muscles only": "Muscles principaux seulement",
 }

@@ -4662,6 +4662,10 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  // --- weekly sets per muscle, counted by main muscles only ---
+  "Count main muscles only": "Contar só os músculos principais",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Uma série conta para os músculos que o exercício trabalha principalmente, não para os que ajudam.",
+  "Main muscles only": "Só músculos principais",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

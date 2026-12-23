@@ -229,6 +229,7 @@ export function matchesMuscleGroups(ex: MuscleEx | null | undefined, requested: 
 // handed out as a copy, since callers are free to change what they get).
 const builtinWeights = new WeakMap<object, MuscleWeights>()
 const builtinMuscles = new WeakMap<object, MuscleWeights>()
+const builtinMain = new WeakMap<object, MuscleWeights>()
 
 /** Complete muscle-weight metadata, including explicit zero-credit associations. */
 export function muscleWeightsOf(ex: MuscleEx | null | undefined): MuscleWeights {
@@ -241,9 +242,46 @@ export function muscleWeightsOf(ex: MuscleEx | null | undefined): MuscleWeights 
   return weightsOf(ex)
 }
 
-function weightsOf(ex: MuscleEx): MuscleWeights {
+// The map's muscles a list of names stands for: a generic shoulder is its heads, and before the
+// split "Lats & upper back" is both.
+function slugsOf(names: unknown, legacy: boolean): Set<string> {
+  const out = new Set<string>()
+  for (const name of arrayOf(names)) {
+    const slug = canonicalMuscle(name)
+    if (!slug) continue
+    for (const s of GENERIC[slug] ? Object.keys(GENERIC[slug]) : legacy && LEGACY[slug] ? LEGACY[slug] : [slug]) out.add(s)
+  }
+  return out
+}
+const pickOf = (weights: MuscleWeights, keep: (slug: string, w: number) => boolean): MuscleWeights => Object.fromEntries(Object.entries(weights).filter(([slug, w]) => keep(slug, w as number)))
+
+// A weights snapshot's main muscles only: the ones its primary list names, else all but the ones
+// its supporting list names, else those at full credit (a supporting muscle is never at 1). A
+// snapshot with none at full credit is a body-part spread with nothing named, kept as it is.
+function mainOfSnapshot(ex: MuscleEx, snapshot: MuscleWeights, legacy: boolean): MuscleWeights {
+  const parts = explicitPartsOf(ex)
+  const primary = slugsOf(parts?.primary, legacy)
+  if (primary.size) return pickOf(snapshot, slug => primary.has(slug))
+  const secondary = slugsOf(parts?.secondary, legacy)
+  if (secondary.size) return pickOf(snapshot, slug => !secondary.has(slug))
+  const full = pickOf(snapshot, (slug, w) => w >= 1)
+  if (!Object.keys(full).length) return snapshot
+  // A generic shoulder as the main muscle was saved as its heads' shares, the front at 1: the
+  // other heads at exactly their share are that same main muscle, as a planned set counts them.
+  for (const heads of Object.values(GENERIC)) {
+    const [first, ...rest] = Object.keys(heads) as [string, ...string[]]
+    if (!((full[first] ?? 0) >= 1) || !rest.every(h => snapshot[h] === Math.round(heads[h]! / heads[first]! * 100) / 100)) continue
+    for (const h of rest) full[h] = snapshot[h]!
+  }
+  return full
+}
+
+// `main`: credit only the muscles an exercise mainly trains (weekly sets per muscle, counted by
+// main muscles, muscle-targets.js). Supporting muscles then get nothing rather than SECONDARY,
+// and a primary keeps its own weight (1, or its share of a generic shoulder).
+function weightsOf(ex: MuscleEx, main = false): MuscleWeights {
   const sourceEx = metadataOf(ex)
-  if (sourceEx !== ex) return muscleWeightsOf(sourceEx)
+  if (sourceEx !== ex) return main ? mainWeightsOf(sourceEx) : muscleWeightsOf(sourceEx)
   const legacy = isLegacy(ex)
   if (ex.muscleWeights && typeof ex.muscleWeights === 'object' && !Array.isArray(ex.muscleWeights)) {
     const snapshot: MuscleWeights = {}
@@ -255,33 +293,51 @@ function weightsOf(ex: MuscleEx): MuscleWeights {
       else if (legacy && LEGACY[key]) LEGACY[key].forEach(slug => put(slug, weight))
       else if (MUSCLES.includes(key)) put(key, weight)
     }
-    if (Object.keys(snapshot).length) return snapshot
+    if (Object.keys(snapshot).length) return main ? mainOfSnapshot(ex, snapshot, legacy) : snapshot
   }
-  const out: MuscleWeights = {}
-  const put = (slug: string, w: number) => { out[slug] = Math.max(out[slug] || 0, w) }
-  const add = (name: unknown, w: number) => {
+  // With `main` the supporting muscles go to `support`, which only decides whether anything was
+  // named at all: an exercise whose only drawable muscle is a supporting one gets nothing rather
+  // than its body part.
+  const out: MuscleWeights = {}, support: MuscleWeights = {}
+  const put = (into: MuscleWeights, slug: string, w: number) => { into[slug] = Math.max(into[slug] || 0, w) }
+  const add = (name: unknown, w: number, into: MuscleWeights = out) => {
     const slug = canonicalMuscle(name)
     if (!slug) return
-    if (GENERIC[slug]) for (const [head, f] of Object.entries(GENERIC[slug])) put(head, Math.round(w * f * 100) / 100)
-    else if (legacy && LEGACY[slug]) LEGACY[slug].forEach(s => put(s, w))
-    else put(slug, w)
+    if (GENERIC[slug]) for (const [head, f] of Object.entries(GENERIC[slug])) put(into, head, Math.round(w * f * 100) / 100)
+    else if (legacy && LEGACY[slug]) LEGACY[slug].forEach(s => put(into, s, w))
+    else put(into, slug, w)
   }
+  const second = (name: unknown) => add(name, SECONDARY, main ? support : out)
   const parts = explicitPartsOf(ex)
   const explicit = explicitGroupsOf(ex)
   const useParts = parts && [...parts.primary, ...parts.secondary].some(value => canonicalMuscle(value))
   if (useParts) {
     parts.primary.forEach(m => add(m, 1))
-    parts.secondary.forEach(m => add(m, SECONDARY))
+    parts.secondary.forEach(second)
   } else if (explicit) explicit.forEach(m => add(m, 1))
   else {
     add(ex.tg, 1)
-    add(ex.mg, SECONDARY)
-    arrayOf(smOf(ex)).forEach(m => add(m, SECONDARY))
+    second(ex.mg)
+    arrayOf(smOf(ex)).forEach(second)
   }
   // Nothing recognised (custom exercises, or a target we don't draw) — use the body part.
-  if (!Object.keys(out).length) Object.assign(out, BY_BODYPART[ex.bp!] || {})
+  if (!Object.keys(out).length && !Object.keys(support).length) Object.assign(out, BY_BODYPART[ex.bp!] || {})
   return out
 }
+
+// muscleWeightsOf with only the main muscles (weightsOf `main`), a catalogue exercise's kept.
+function mainWeightsOf(ex: MuscleEx | null | undefined): MuscleWeights {
+  if (!ex) return {}
+  if (isBuiltinEx(ex)) {
+    let w = builtinMain.get(ex)
+    if (!w) builtinMain.set(ex, w = weightsOf(ex, true))
+    return { ...w }
+  }
+  return weightsOf(ex, true)
+}
+
+/** musclesOf with only the muscles an exercise mainly trains: no credit for supporting ones. */
+export const mainMusclesOf = (ex: MuscleEx | null | undefined): MuscleWeights => positiveOf(mainWeightsOf(ex))
 
 /** Muscles one exercise trains: positive effective stimulus only. */
 export function musclesOf(ex: MuscleEx | null | undefined): MuscleWeights {
@@ -314,20 +370,24 @@ export function exerciseMuscleSnapshot(ex: MuscleEx | null | undefined): MuscleS
   return Object.keys(out).length > 1 ? out : {}
 }
 
+interface LoadOpts { main?: unknown }
 /**
  * Training load per muscle, in "effective sets".
  * `items` is [{ id, sets }] — sets being a count, so a 4×8 bench press weighs four
  * times a single set. Volume in kg is deliberately not used: 100 kg of leg press
  * against 12 kg of lateral raise says nothing about which muscle worked harder.
+ * `opts.main`: only the muscles each exercise mainly trains count (mainMusclesOf), a set 1 for
+ * each; loadOfWorkouts, loadOfRoutine and loadOfWeeklyPlan pass it through.
  */
-export function loadOf(items: (MuscleLoadItem | null | undefined)[]): MuscleWeights {
+export function loadOf(items: (MuscleLoadItem | null | undefined)[], opts?: LoadOpts): MuscleWeights {
+  const main = opts?.main === true
   const load: MuscleWeights = {}
   items.forEach(item => {
     const { id, sets } = item || {}
     if (!sets) return
     const historical = item!.ex || item!.exercise
     const source = historical?.muscleWeights ? historical : (EXIDX[id!] || historical || item)
-    const m = musclesOf(source)
+    const m = main ? mainMusclesOf(source) : musclesOf(source)
     for (const slug in m) load[slug] = (load[slug] || 0) + m[slug]! * sets
   })
   return load
@@ -346,9 +406,9 @@ const plannedShare = (s: SetRow, target: unknown) => !isSideSet(s) && (s.side ==
 const setShare = (s: SetRow, target: unknown, share?: number) => isSideSet(s)
   ? ((s.sides.L?.done ? 1 : 0) + (s.sides.R?.done ? 1 : 0)) / 2
   : (s.done ? (share ?? plannedShare(s, target)) : 0)
-export const loadOfWorkouts = (workouts: Workout[] | null | undefined, pick?: ((s: SetRow) => boolean) | null): MuscleWeights =>
+export const loadOfWorkouts = (workouts: Workout[] | null | undefined, pick?: ((s: SetRow) => boolean) | null, opts?: LoadOpts): MuscleWeights =>
   loadOf((workouts || []).flatMap(w =>
-    (w.entries || []).map(e => ({ id: e.id, ex: (e.exercise as MuscleEx | undefined) || e, sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) && (!pick || pick(s)) ? n + setShare(s, e.target) : n), 0) }))))
+    (w.entries || []).map(e => ({ id: e.id, ex: (e.exercise as MuscleEx | undefined) || e, sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) && (!pick || pick(s)) ? n + setShare(s, e.target) : n), 0) }))), opts)
 
 /**
  * Workouts in one existing Muscle balance range, with time injected for deterministic tests.
@@ -365,8 +425,8 @@ export function muscleBalanceWindow(workouts: Workout[] | null | undefined, win:
 }
 
 /** Load a routine *would* produce, from its planned set counts. */
-export const loadOfRoutine = (routine: Routine | null | undefined, exercises: Record<string, MuscleEx> = {}): MuscleWeights =>
-  loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: exercises[c.id] || c, sets: c.sets || 1 })))
+export const loadOfRoutine = (routine: Routine | null | undefined, exercises: Record<string, MuscleEx> = {}, opts?: LoadOpts): MuscleWeights =>
+  loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: exercises[c.id] || c, sets: c.sets || 1 })), opts)
 
 function sessionSetShares({ sets, target }: Pick<Entry, 'sets' | 'target'>): [number, number] {
   let done = 0
@@ -427,7 +487,7 @@ export function sessionLevels({ done, planned }: { done: MuscleWeights; planned:
  * Either way the loop is the plan, not the pass that is running (#1418): a loop with a repeat or a
  * rest day runs one segment at a time (lib/rotation.js), so its live queue holds only part of it.
  */
-export function loadOfWeeklyPlan(S: (Partial<State> & { customEx?: MuscleEx[] }) | null | undefined): MuscleWeights {
+export function loadOfWeeklyPlan(S: (Partial<State> & { customEx?: MuscleEx[] }) | null | undefined, opts?: LoadOpts): MuscleWeights {
   const routines = new Map((S?.routines || []).map(routine => [routine.id, routine]))
   const exercises = Object.fromEntries((S?.customEx || []).map(exercise => [exercise.id, exercise]))
   const q = queueOf(S)
@@ -436,7 +496,7 @@ export function loadOfWeeklyPlan(S: (Partial<State> & { customEx?: MuscleEx[] })
   if (loop.length && target) {
     const load: MuscleWeights = {}
     for (const id of loop) {
-      for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises))) {
+      for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises, opts))) {
         load[slug] = (load[slug] || 0) + sets * target / loop.length
       }
     }
@@ -454,7 +514,7 @@ export function loadOfWeeklyPlan(S: (Partial<State> & { customEx?: MuscleEx[] })
   for (const id of ids) {
     const routine = routines.get(id)
     if (!routine) continue
-    for (const [slug, sets] of Object.entries(loadOfRoutine(routine, exercises))) {
+    for (const [slug, sets] of Object.entries(loadOfRoutine(routine, exercises, opts))) {
       load[slug] = (load[slug] || 0) + sets
     }
   }

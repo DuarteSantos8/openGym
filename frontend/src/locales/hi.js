@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "लॉकर नंबर",
   "Stays on this device and clears itself tomorrow.": "सिर्फ़ इसी डिवाइस पर रहता है और कल अपने आप मिट जाता है।",
   "Add to another routine": "किसी और रूटीन में जोड़ें",
+  "Count main muscles only": "सिर्फ़ मुख्य मांसपेशियाँ गिनें",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "एक सेट उन्हीं मांसपेशियों के लिए गिना जाता है जिन्हें व्यायाम मुख्य रूप से ट्रेन करता है, मदद करने वाली मांसपेशियों के लिए नहीं।",
+  "Main muscles only": "सिर्फ़ मुख्य मांसपेशियाँ",
 }

@@ -6324,4 +6324,7 @@ export default {
   "Locker number": "Skåpnummer",
   "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
   "Add to another routine": "Lägg till i en annan rutin",
+  "Count main muscles only": "Räkna bara huvudmuskler",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Ett set räknas för de muskler övningen främst tränar, inte för de som hjälper till.",
+  "Main muscles only": "Bara huvudmuskler",
 }

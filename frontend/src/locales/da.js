@@ -6217,4 +6217,7 @@ export default {
   "Locker number": "Skabsnummer",
   "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
   "Add to another routine": "Føj til en anden rutine",
+  "Count main muscles only": "Tæl kun hovedmuskler",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Et sæt tæller for de muskler, øvelsen primært træner, ikke dem der hjælper.",
+  "Main muscles only": "Kun hovedmuskler",
 }

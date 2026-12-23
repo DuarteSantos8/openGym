@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
+  "Count main muscles only": "주요 근육만 세기",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "세트는 운동이 주로 쓰는 근육에만 세고, 보조 근육에는 세지 않아요.",
+  "Main muscles only": "주요 근육만",
 }

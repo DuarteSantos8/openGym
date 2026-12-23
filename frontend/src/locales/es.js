@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Se queda en este dispositivo y mañana se borra solo.",
   "Add to another routine": "Añadir a otra rutina",
+  "Count main muscles only": "Contar solo los músculos principales",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Una serie cuenta para los músculos que el ejercicio trabaja sobre todo, no para los que ayudan.",
+  "Main muscles only": "Solo músculos principales",
 }
