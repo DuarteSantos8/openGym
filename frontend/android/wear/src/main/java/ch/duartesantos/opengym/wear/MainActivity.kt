@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
 
     /** "Allow" on the Metrics page's heart rate: the dialog, or the watch's settings where Android shows none any more. */
     private fun allowHr() {
+        // A second tap before the dialog is up: Android refuses that request at once, which looks like "refused for good".
+        if (couldAsk != null) return
         couldAsk = shouldShowRequestPermissionRationale(WorkoutService.hrPermission())
         askHr.launch(wanted)
     }
