@@ -13,7 +13,7 @@ import { EXIDX } from './exercises.ts'
 import { activeKcal, bodyKgFor } from './active-energy.js'
 import { workoutSegments } from './health-segments.js'
 import { workoutHrSamples } from './heart-rate.js'
-import { getVersion } from './i18n-core.ts'
+import { getWordsVersion } from './i18n-core.ts'
 
 const LB_PER_KG = 2.2046226218
 // Health Connect refuses a title or notes over 1000 characters (ExerciseSessionRecord).
@@ -225,7 +225,7 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, basalKcal = 
   // `kcal`: the hub allows active energy, so every session carries its estimate. A change of that
   // permission changes the records, so the next sync writes them all again, with or without. The
   // same goes for `basalKcal` (Apple Health, #2109), `totalKcal` and `heartRate` (Health Connect, #1370).
-  const o = { unit, nameOf, speedUnit, active: kcal, resting: basalKcal, total: totalKcal, heartRate, segments, customEx: S?.customEx, bw: kcal || totalKcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
+  const o = { unit, nameOf, speedUnit, active: kcal, resting: basalKcal, total: totalKcal, heartRate, segments, customEx: S?.customEx, bw: kcal || totalKcal ? S?.bodyweight : null, i18n: getWordsVersion(), dec: weightDecimals() }
   return {
     sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
     // A weigh-in read from the hub (`src`, lib/health-read.js) is already there: never written back.

@@ -6,13 +6,13 @@
 import { useSyncExternalStore } from 'react'
 import {
   LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
-  getLang, dateLocale, t, tn, tnf, instrFor, exerciseNameFor, exerciseNameSearchText, getVersion,
-  baseLang, derivePack, _setLangState, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, descFor, instrTranslated, _setDetailsLoader, _setDetails, _detailsFailed
+  getLang, dateLocale, t, tn, tnf, instrFor, exerciseNameFor, exerciseNameSearchText, getVersion, getWordsVersion,
+  baseLang, derivePack, _setLangState, _setInstr, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, descFor, instrTranslated, _setDetailsLoader, _setDetails, _detailsFailed
 } from './i18n-core.ts'
 
 export {
   LANGS, INSTR_LANGS, EXERCISE_NAME_LANGS, DATE_LOCALES, DERIVED_LOCALES, RTL_LANGS,
-  getLang, dateLocale, t, tn, tnf, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameSearchText, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, baseLang
+  getLang, dateLocale, t, tn, tnf, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameSearchText, exerciseNameClass, exerciseOwnName, exerciseOwnNameClass, exerciseAsTypedClass, baseLang, getWordsVersion
 }
 
 // Vite code-splits locale, instruction and exercise-name packs via import.meta.glob. They are
@@ -75,32 +75,52 @@ const subs = new Set()
 const notify = () => { subs.forEach(f => f()) }
 let lastShowEn = undefined
 let lastEnOnly = undefined
+// The language asked for last, and which load it started: packs of a language left again meanwhile
+// are dropped, whichever of the two arrives first.
+let wanted = null
+let run = 0
+let ownInstr = { lang: null, pack: null }   // the instructions already here, so a display switch keeps them
 
 export async function setLang(l, showEn, enOnly) {
   if (!LANGS[l]) l = 'en'
   const show = showEn !== false
   const only = enOnly === true
+  wanted = l
   // Both display switches participate in the early-exit, so toggling the parens or the
   // English-only switch re-applies state even when l did not change.
   if (l === getLang() && getVersion() > 0 && show === lastShowEn && only === lastEnOnly) return
   // A derived locale (de-CH) ships no packs of its own: it loads its base language's and
   // transforms the strings on the way through. `l` stays the selected language throughout, so
   // dateLocale() still reports de-CH and formats numbers Swiss-style.
-  lastShowEn = show
-  lastEnOnly = only
+  const mine = ++run
+  const stale = () => mine !== run || wanted !== l
   const base = baseLang(l)
-  // The three packs are fetched side by side: one after the other, a start in any language but
-  // English waited three round trips before Home could draw.
+  // The words and the exercise names are fetched side by side: one after the other, a start in any
+  // language but English waited for every round trip before Home could draw. The instructions are
+  // the biggest pack and only an exercise's page shows them, so they come after those two and the
+  // app is in the reader's language without waiting for them.
   const pack = async (packs, key, fallback) => { try { return (await packs[key]()).default } catch (e) { return fallback } }
-  const [dict, instr, exerciseNames] = await Promise.all([
+  const withInstr = base !== 'en' && INSTR_LANGS.includes(base)
+  const [dict, exerciseNames] = await Promise.all([
     base === 'en' ? {} : pack(localePacks, '../locales/' + base + '.js', {}),
-    base === 'en' || !INSTR_LANGS.includes(base) ? null : pack(instrPacks, '../instr/' + base + '.js', null),
     base === 'en' || !EXERCISE_NAME_LANGS.includes(base) ? null : pack(exerciseNamePacks, '../exercise-names/' + base + '.js', null),
   ])
-  _setLangState(l, derivePack(l, dict), derivePack(l, instr), derivePack(l, exerciseNames), show, only)
+  if (stale()) return
+  lastShowEn = show
+  lastEnOnly = only
+  const here = withInstr && ownInstr.lang === l ? ownInstr.pack : null
+  _setLangState(l, derivePack(l, dict), here, derivePack(l, exerciseNames), show, only, withInstr && !here)
   if (detailsLoaded) loadDetails()
   document.documentElement.lang = l
   document.documentElement.dir = RTL_LANGS.has(l) ? 'rtl' : 'ltr'
+  notify()
+  if (!withInstr || here) return
+  const instr = derivePack(l, await pack(instrPacks, '../instr/' + base + '.js', null))
+  // Only this language still being the one on screen matters here: it may have been left and picked
+  // again meanwhile, which starts no load of its own.
+  if (getLang() !== l) return
+  if (instr) ownInstr = { lang: l, pack: instr }
+  _setInstr(instr)
   notify()
 }
 

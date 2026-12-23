@@ -1,7 +1,7 @@
 import { EXDB, EXALIAS } from './exercises-data.js'
 import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
-import { t, getLang, getVersion, exerciseNameSearchText, exerciseNamesSearched, bindOwnExercise } from './i18n-core.ts'
+import { t, getLang, getWordsVersion, exerciseNameSearchText, exerciseNamesSearched, bindOwnExercise } from './i18n-core.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.js'
 import type { State, WeightUnit } from '../types/model.ts'
 import type { CatalogueExercise, ExOrId, Exercise } from '../types/library.ts'
@@ -432,7 +432,7 @@ function titlesOf(e: Exercise, entry: CorpusEntry): NonNullable<CorpusEntry['tit
 }
 
 function corpusOf(e: Exercise): CorpusEntry {
-  const v = getVersion()
+  const v = getWordsVersion()
   const hit = corpusCache.get(e)
   if (hit && hit.v === v && hit.aliases === aliasSnapshot()) return hit
   const sm = Array.isArray(e?.sm) ? e.sm : []
@@ -823,7 +823,7 @@ let bodyWords = new Map<string, Set<string>>(), bodyWordsVersion = -1
 function bodyWordsOf(e: Exercise): Set<string> {
   const entry = corpusOf(e)
   if (entry.body) return entry.body
-  if (bodyWordsVersion !== getVersion()) { bodyWords = new Map(); bodyWordsVersion = getVersion() }
+  if (bodyWordsVersion !== getWordsVersion()) { bodyWords = new Map(); bodyWordsVersion = getWordsVersion() }
   const key = (e?.bp || '') + '\u0000' + (e?.tg || '')
   let words = bodyWords.get(key)
   if (!words) {

@@ -6,7 +6,7 @@
 // written before the field existed simply have no list, hence every reader tolerates undefined.
 
 import { CATALOGUE, browseScore, isBuiltinEx } from './exercises.ts'
-import { dateLocale, exerciseNameFor, getLang, getVersion } from './i18n-core.ts'
+import { dateLocale, exerciseNameFor, getLang, getWordsVersion } from './i18n-core.ts'
 
 export const favIds = S => (Array.isArray(S?.favEx) ? S.favEx : [])
 
@@ -49,7 +49,7 @@ export function sortYoursFirst(list, S, usage) {
 let azRank = null, azVersion = -1
 function azOf(id) {
   if (getLang() === 'en') return 0
-  if (azVersion !== getVersion()) {
+  if (azVersion !== getWordsVersion()) {
     const { compare } = new Intl.Collator(dateLocale())
     // Roughly sorted by plain character order first: the language's own comparison is slow, and on a
     // list that is nearly in order it is asked far less often.
@@ -57,7 +57,7 @@ function azOf(id) {
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
       .sort((a, b) => compare(a.name, b.name))
     azRank = new Map(names.map((x, i) => [x.id, i]))
-    azVersion = getVersion()
+    azVersion = getWordsVersion()
   }
   return azRank.get(id) ?? 0
 }

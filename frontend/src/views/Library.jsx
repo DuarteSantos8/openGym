@@ -10,7 +10,7 @@ import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { NotHereButton } from '../components/MachinePicker.jsx'
 import { bestWeights } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass, useLang } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, useLang, getWordsVersion } from '../lib/i18n.js'
 import { said } from '../lib/a11y-name.js'
 import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
@@ -27,7 +27,8 @@ import { isOn } from '../lib/modules.js'
 
 export default function Library() {
   const nav = useNavigate()
-  const langV = useLang()
+  useLang()
+  const langV = getWordsVersion()   // names and words, not the instructions that land after them
   const S = useStore(s => s.S)
   // The server's community library (views/Community.jsx), where it has one.
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')

@@ -77,10 +77,18 @@ let detailsAsked = false
 let enParens = true               // whether translated names show the English original in parentheses
 let enOnly = false                // whether translated names are replaced entirely by the English original
 let version = 0                 // bumped on every setLang; drives the React subscription selector
+let wordsVersion = 0            // bumped only when the words or the exercise names change, not for instructions
+let instrPending = false        // this language's own steps are on their way: no English ones meanwhile
 
 export const getLang = (): string => lang
 export const dateLocale = (): string => DATE_LOCALES[lang] || 'en-GB'
 export const getVersion = (): number => version
+/**
+ * Changes when t() or an exercise's name may read differently, and not when instructions or
+ * descriptions arrive: for what is worked out from the words alone (the search index of 5,600
+ * exercises, their A to Z), which is thrown away on a change.
+ */
+export const getWordsVersion = (): number => wordsVersion
 
 // `v` with its {0}, {1}… filled in. A value that brings its own full stop to the end of a sentence
 // (a German "22. Dez.") does not get a second one.
@@ -199,6 +207,7 @@ export function _detailsFailed(retryMs: number = 20000): void {
 export const instrFor = (ex: Partial<Exercise>): string[] => {
   const own = instr && instr[ex.id!]
   if (own) return own
+  if (instrPending) return ex.st || []
   if (!enInstr) askDetails()
   return (enInstr && enInstr[ex.id!]) || ex.st || []
 }
@@ -325,7 +334,8 @@ export const exerciseNamesSearched = (ex: Partial<Exercise> | null | undefined):
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than
 // exported as setLang because loading packs requires import.meta.glob, which is Vite-only.
 // `dict`, `instr` and `exerciseNames` may be null to reset to their English fallbacks.
-export function _setLangState(newLang: string, newDict?: LocaleDict | null, newInstr?: Record<string, string[]> | null, newExerciseNames?: Record<string, string> | null, showEn: unknown = true, enOnlyFlag: unknown = false): number {
+// `pending`: the instructions are still being fetched, _setInstr brings them (or says they did not come).
+export function _setLangState(newLang: string, newDict?: LocaleDict | null, newInstr?: Record<string, string[]> | null, newExerciseNames?: Record<string, string> | null, showEn: unknown = true, enOnlyFlag: unknown = false, pending: boolean = false): number {
   const was = lang
   lang = LANGS[newLang] ? newLang : 'en'
   // The old language's descriptions are not this one's: English until its own have loaded.
@@ -337,6 +347,15 @@ export function _setLangState(newLang: string, newDict?: LocaleDict | null, newI
     : (newExerciseNames || null)
   enParens = !!showEn
   enOnly = !!enOnlyFlag
+  instrPending = pending && lang !== 'en'
   version++
+  wordsVersion++
   return version
+}
+
+/** The current language's instructions, fetched after its words; null when they could not be. */
+export function _setInstr(newInstr: Record<string, string[]> | null): void {
+  instr = lang === 'en' || !INSTR_LANGS.includes(baseLang(lang)) ? null : newInstr
+  instrPending = false
+  version++
 }
