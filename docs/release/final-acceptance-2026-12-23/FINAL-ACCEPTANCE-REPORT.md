@@ -74,3 +74,11 @@ Windows workstation: no Firefox, no symlink privilege, no real phone, no staging
 production write access (and none wanted). The Supabase connector sees only the production project. Lighthouse
 was not rerun (last recorded 2026-12-20). Stale evidence rule: any further commit on the branch invalidates the
 branch-level test rows above; the base-SHA rows stand.
+
+First CI run on the PR (run 51331440933): every job green except e2e shard 4, where one cloud-iphone-webkit test
+(`e2e/cloud/staging-check.e2e.mjs`, the two-account staging steps) hit its 180 s timeout in the first step, waiting
+for the age question after "Sign in or create account". Not reproduced here on the same browser project: full run
+39.9 s, isolated rerun 11/11 in 56.6 s, and a three-condition probe of that step (First Rep scene normal, scene
+chunk aborted, scene chunk delayed 8 s) 3/3. The step runs no code this branch changes. The job log and the
+`e2e-report-4` artifact need a GitHub sign-in this session does not have, so the cause is unconfirmed; the CI
+rerun on this evidence commit is the next signal (VERIFICATION-EVIDENCE.json, CI entry).

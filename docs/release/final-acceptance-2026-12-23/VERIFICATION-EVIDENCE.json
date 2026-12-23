@@ -185,6 +185,13 @@
    "exit_code": 1,
    "log": "e2e-full.log",
    "projects": "chromium, iphone-webkit, pixel-chromium, cloud-chromium, cloud-iphone-webkit; firefox not installed"
+  },
+  {
+   "name": "CI on PR #355 (run 51331440933, commit baf4aba2)",
+   "command": "GitHub Actions test.yml on pull_request",
+   "result": "frontend, api, mcp, worker, images, ui-layout, e2e shards 1-3: success. e2e (4): failure, 1 of 183 tests: [cloud-iphone-webkit] e2e/cloud/staging-check.e2e.mjs 'the two-account staging steps pass on this build', test timeout 180 s inside its first step ('A signs in', waiting for the '18 or older' button). The same test passed locally on cloud-iphone-webkit in the full run (39.9 s) and in an isolated rerun (11/11 steps, 56.6 s), and a three-condition probe of that step (scene normal, scene chunk aborted, scene chunk delayed 8 s) passed 3/3 on the same project. The failing step runs no code this branch changes (no Forge, no 1000-1239 px CSS, no credential route). The CI job log and the e2e-report-4 artifact need a GitHub sign-in and were not readable from this session. The evidence commit re-runs CI on the same code; result recorded below when known.",
+   "exit_code": 1,
+   "log": "ci-355/ (annotations), repro-staging-check-webkit.log, probe-firstrep-webkit.log"
   }
  ],
  "ci": [
