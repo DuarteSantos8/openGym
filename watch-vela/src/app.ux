@@ -1,0 +1,26 @@
+<script>
+import { runtimeApi } from './common/runtime.js'
+
+export default {
+  getRuntime () {
+    return runtimeApi
+  },
+  onCreate () {
+    try {
+      if (typeof globalThis !== 'undefined') globalThis.__opengym = runtimeApi
+      else if (typeof global !== 'undefined') global.__opengym = runtimeApi
+      runtimeApi.initRuntime()
+    } catch (e) {
+      runtimeApi.reportError(e)
+    }
+  },
+  onError (e) {
+    try {
+      runtimeApi.reportError(e)
+    } catch (err) {
+      // ignore
+    }
+  },
+  onDestroy () {}
+}
+</script>

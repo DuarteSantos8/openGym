@@ -1,0 +1,404 @@
+<template>
+  <scroll class="page" scroll-y="true">
+    <div class="inner">
+      <div class="header">
+        <text class="label">组间休息</text>
+        <text class="hr-pill" if="{{showHr}}">心率 {{hrText}}</text>
+      </div>
+
+      <text class="countdown">{{clockText}}</text>
+
+      <div class="progress-track">
+        <div class="progress-fill" style="width: {{progressPx}}px;"></div>
+      </div>
+
+      <div class="adj-row">
+        <div class="btn-adj" onclick="minus15">
+          <text class="btn-adj-text">-15秒</text>
+        </div>
+        <div class="btn-adj" onclick="plus15">
+          <text class="btn-adj-text">+15秒</text>
+        </div>
+      </div>
+
+      <div class="btn-lime" onclick="skipRest">
+        <text class="btn-lime-text">跳过休息</text>
+      </div>
+
+      <div class="effort-box" if="{{hasLastSet}}">
+        <text class="effort-title">本组强度 ({{effortKind === 'rpe' ? 'RPE' : 'RIR'}})</text>
+        <div class="effort-row">
+          <div class="{{$item.cls}}" for="{{effortChips}}" onclick="pickEffort($item.val)">
+            <text class="{{$item.txtCls}}">{{$item.label}}</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="next-box" if="{{nextText}}">
+        <text class="next-label">下一组</text>
+        <text class="next-name">{{nextText}}</text>
+      </div>
+
+      <div class="btn-ghost" if="{{hasLastSet}}" onclick="editLastSet">
+        <text class="btn-ghost-text">修正刚完成的组</text>
+      </div>
+    </div>
+  </scroll>
+</template>
+
+<script>
+import router from '@system.router'
+import { getRt } from '../../common/get-rt.js'
+
+var RIR_DEF = [
+  { val: 0, label: '0' },
+  { val: 1, label: '1' },
+  { val: 2, label: '2' },
+  { val: 3, label: '3' },
+  { val: 4, label: '4+' }
+]
+
+var RPE_DEF = [
+  { val: 6, label: '6' },
+  { val: 7, label: '7' },
+  { val: 8, label: '8' },
+  { val: 9, label: '9' },
+  { val: 10, label: '10' }
+]
+
+var unsub = null
+var navigated = false
+
+function buildChips (kind, selected) {
+  var src = kind === 'rpe' ? RPE_DEF : RIR_DEF
+  return src.map(function (c) {
+    var active = c.val === selected
+    return {
+      val: c.val,
+      label: c.label,
+      cls: active ? 'chip-active' : 'chip',
+      txtCls: active ? 'chip-text-dark' : 'chip-text'
+    }
+  })
+}
+
+export default {
+  private: {
+    clockText: '00:00',
+    progressPx: 320,
+    showHr: false,
+    hrText: '--',
+    hasLastSet: false,
+    effortKind: 'rir',
+    effortChips: buildChips('rir', -1),
+    selectedEffort: -1,
+    nextText: ''
+  },
+
+  onInit () {
+    var self = this
+    try {
+      var rt = getRt(this)
+      if (!rt) return
+      rt.initRuntime().then(function () {
+        self.refreshUI()
+      })
+      if (unsub) unsub()
+      unsub = rt.subscribe(function () {
+        self.refreshUI()
+      })
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onShow () {
+    navigated = false
+    try {
+      var rt = getRt(this)
+      if (rt) rt.onPageShow()
+      this.refreshUI()
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onHide () {
+    var rt = getRt(this)
+    if (rt) rt.onPageHide()
+  },
+
+  onDestroy () {
+    if (unsub) {
+      unsub()
+      unsub = null
+    }
+  },
+
+  refreshUI () {
+    var rt = getRt(this)
+    if (!rt) return
+    var store = rt.getStore()
+    if (!store) return
+    var st = store.state
+    var rs = rt.getRestState()
+    var hr = rt.getHrInfo()
+    this.showHr = hr.supported
+    this.hrText = hr.bpm ? String(hr.bpm) : '--'
+
+    if (!st.workout) {
+      if (!navigated) {
+        navigated = true
+        router.replace({ uri: '/pages/index' })
+      }
+      return
+    }
+
+    var leftSec = rs.endsAt > 0 ? Math.max(0, Math.ceil((rs.endsAt - Date.now()) / 1000)) : 0
+    this.clockText = rt.fmt.fmtClock(leftSec)
+    var total = rs.total > 0 ? rs.total : 1
+    this.progressPx = Math.max(0, Math.min(320, Math.round((leftSec / total) * 320)))
+
+    if (rs.endsAt === 0 && !navigated) {
+      navigated = true
+      router.replace({ uri: '/pages/workout' })
+      return
+    }
+
+    var kind = (st.settings && st.settings.effort === 'rpe') ? 'rpe' : 'rir'
+    this.effortKind = kind
+
+    if (rs.lastSet) {
+      this.hasLastSet = true
+      this.selectedEffort = kind === 'rpe'
+        ? (rs.lastSet.rpe != null ? rs.lastSet.rpe : -1)
+        : (rs.lastSet.rir != null ? rs.lastSet.rir : -1)
+    } else {
+      this.hasLastSet = false
+      this.selectedEffort = -1
+    }
+    this.effortChips = buildChips(kind, this.selectedEffort)
+
+    var showNext = !st.settings || !st.settings.show || st.settings.show.next !== false
+    if (showNext && st.entryIndex < st.workout.entries.length) {
+      var e = st.workout.entries[st.entryIndex]
+      var si = rt.C.setIndex(st, st.entryIndex, null)
+      if (si != null && e.sets[si]) {
+        var row = e.sets[si]
+        var u = rt.C.weightUnit(e, st.workout.unit)
+        this.nextText = e.mode === 'time'
+          ? (e.name + ' · 计时')
+          : (e.name + ' · ' + rt.fmt.fmtWeight(row.w) + u + 'x' + (row.r || 0))
+      } else {
+        this.nextText = e.name
+      }
+    } else {
+      this.nextText = ''
+    }
+  },
+
+  minus15 () {
+    var rt = getRt(this)
+    if (rt) rt.adjustRest(-15)
+  },
+
+  plus15 () {
+    var rt = getRt(this)
+    if (rt) rt.adjustRest(15)
+  },
+
+  skipRest () {
+    var rt = getRt(this)
+    if (rt) rt.clearRest()
+    if (!navigated) {
+      navigated = true
+      router.replace({ uri: '/pages/workout' })
+    }
+  },
+
+  pickEffort (val) {
+    this.selectedEffort = val
+    this.effortChips = buildChips(this.effortKind, val)
+    var rt = getRt(this)
+    if (rt) rt.rateLastSetEffort(this.effortKind, val)
+  },
+
+  editLastSet () {
+    var rt = getRt(this)
+    if (!rt) return
+    var rs = rt.getRestState()
+    if (!rs.lastSet) return
+    navigated = true
+    router.push({
+      uri: '/pages/workout',
+      params: {
+        ei: String(rs.lastSet.ei),
+        si: String(rs.lastSet.si),
+        edit: '1'
+      }
+    })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 466px;
+  height: 466px;
+  background-color: #000000;
+  flex-direction: column;
+}
+.inner {
+  width: 466px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 38px;
+  padding-bottom: 58px;
+  padding-left: 40px;
+  padding-right: 40px;
+}
+.header {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.label {
+  font-size: 24px;
+  color: #a1a1a6;
+  margin-right: 12px;
+}
+.hr-pill {
+  font-size: 22px;
+  color: #ff6b6b;
+}
+.countdown {
+  font-size: 86px;
+  font-weight: bold;
+  color: #a3e635;
+  margin-bottom: 10px;
+}
+.progress-track {
+  width: 320px;
+  height: 10px;
+  border-radius: 5px;
+  background-color: #27272a;
+  margin-bottom: 18px;
+  flex-direction: row;
+}
+.progress-fill {
+  height: 10px;
+  border-radius: 5px;
+  background-color: #a3e635;
+}
+.adj-row {
+  width: 340px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.btn-adj {
+  width: 158px;
+  height: 58px;
+  border-radius: 29px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.btn-adj-text {
+  font-size: 26px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.btn-lime {
+  width: 280px;
+  height: 64px;
+  border-radius: 32px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.btn-lime-text {
+  font-size: 26px;
+  font-weight: bold;
+  color: #000000;
+}
+.effort-box {
+  width: 382px;
+  background-color: #141416;
+  border-radius: 24px;
+  padding-top: 14px;
+  padding-bottom: 16px;
+  padding-left: 16px;
+  padding-right: 16px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.effort-title {
+  font-size: 20px;
+  color: #a1a1a6;
+  margin-bottom: 10px;
+}
+.effort-row {
+  width: 350px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.chip {
+  width: 62px;
+  height: 52px;
+  border-radius: 18px;
+  background-color: #27272a;
+  justify-content: center;
+  align-items: center;
+}
+.chip-active {
+  width: 62px;
+  height: 52px;
+  border-radius: 18px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+}
+.chip-text {
+  font-size: 22px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.chip-text-dark {
+  font-size: 22px;
+  font-weight: bold;
+  color: #000000;
+}
+.next-box {
+  width: 360px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.next-label {
+  font-size: 20px;
+  color: #71717a;
+}
+.next-name {
+  width: 350px;
+  font-size: 24px;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.btn-ghost {
+  width: 240px;
+  height: 54px;
+  border-radius: 27px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.btn-ghost-text {
+  font-size: 22px;
+  color: #a1a1a6;
+}
+</style>

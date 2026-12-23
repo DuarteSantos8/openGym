@@ -1,0 +1,666 @@
+<template>
+  <scroll class="page" scroll-y="true">
+    <div class="inner">
+      <text class="title">配对与设置</text>
+
+      <div class="status-card">
+        <text class="status-label">{{isPaired ? '已配对服务器' : '尚未配对'}}</text>
+        <text class="status-val" if="{{isPaired}}">{{savedServer}}</text>
+        <text class="status-sub">{{syncAgoText}} · 待补传 {{outboxCount}} 条</text>
+      </div>
+
+      <div class="tab-row">
+        <div class="{{tabUrlClass}}" onclick="setTab('url')">
+          <text class="{{tabUrlTxtClass}}">1. 域名</text>
+        </div>
+        <div class="{{tabCodeClass}}" onclick="setTab('code')">
+          <text class="{{tabCodeTxtClass}}">2. 配对码</text>
+        </div>
+      </div>
+
+      <div class="kb-panel" if="{{activeTab === 'url'}}">
+        <div class="input-box">
+          <text class="input-text">{{serverInput}}</text>
+        </div>
+        <text class="{{urlHintClass}}">{{urlValid ? '格式正确' : '请输完域名，例如 gym.xxx.com'}}</text>
+
+        <div class="kb-tabs">
+          <div class="{{$item.cls}}" for="{{urlPageTabs}}" onclick="setUrlPage($idx)">
+            <text class="kb-tab-text">{{$item.label}}</text>
+          </div>
+        </div>
+
+        <div class="key-grid">
+          <div class="key-btn" for="{{currentUrlKeys}}" onclick="tapUrlKey($item)">
+            <text class="key-text">{{$item}}</text>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-btn" onclick="urlToggleScheme">
+            <text class="ctrl-text">http/s</text>
+          </div>
+          <div class="ctrl-btn" onclick="urlBack">
+            <text class="ctrl-text">退格</text>
+          </div>
+          <div class="ctrl-btn" onclick="urlClear">
+            <text class="ctrl-text">清空</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="kb-panel" if="{{activeTab === 'code'}}">
+        <div class="input-box">
+          <text class="code-text">{{codeFormatted || 'XXXX-XXXX-XXXX'}}</text>
+        </div>
+        <text class="{{codeHintClass}}">已输入 {{codeLen}} / 12 位</text>
+
+        <div class="kb-tabs">
+          <div class="{{pairTab0Class}}" onclick="setPairPage(0)">
+            <text class="kb-tab-text">A - S</text>
+          </div>
+          <div class="{{pairTab1Class}}" onclick="setPairPage(1)">
+            <text class="kb-tab-text">T - 9</text>
+          </div>
+        </div>
+
+        <div class="key-grid">
+          <div class="key-btn" for="{{currentPairKeys}}" onclick="tapPairKey($item)">
+            <text class="key-text">{{$item}}</text>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <div class="ctrl-btn-wide" onclick="pairBack">
+            <text class="ctrl-text">退格</text>
+          </div>
+          <div class="ctrl-btn-wide" onclick="pairClear">
+            <text class="ctrl-text">清空</text>
+          </div>
+        </div>
+      </div>
+
+      <text class="{{feedbackClass}}" if="{{feedback}}">{{feedback}}</text>
+
+      <div class="btn-lime" onclick="submitPair">
+        <text class="btn-lime-text">{{pairing ? '正在配对...' : '配对连接'}}</text>
+      </div>
+
+      <div class="setting-row" onclick="onToggleKeepOn">
+        <text class="setting-label">训练时保持常亮</text>
+        <text class="{{keepStateClass}}">{{keepScreenOn ? '已开启' : '已关闭'}}</text>
+      </div>
+
+      <div class="btn-ghost" if="{{isPaired}}" onclick="testSync">
+        <text class="btn-ghost-text">立即同步测试</text>
+      </div>
+
+      <div class="btn-danger" if="{{isPaired}}" onclick="onUnpairTap">
+        <text class="btn-danger-text">{{confirmUnpair ? '再点一次确认解绑' : '解除配对'}}</text>
+      </div>
+
+      <div class="btn-ghost" onclick="goHome">
+        <text class="btn-ghost-text">返回首页</text>
+      </div>
+    </div>
+  </scroll>
+</template>
+
+<script>
+import router from '@system.router'
+import { getRt } from '../../common/get-rt.js'
+
+var unsub = null
+
+function buildUrlTabs (rt, activeIdx) {
+  return rt.K.URL_PAGES.map(function (p, i) {
+    return {
+      label: p.label,
+      cls: i === activeIdx ? 'kb-tab-active' : 'kb-tab'
+    }
+  })
+}
+
+export default {
+  private: {
+    isPaired: false,
+    savedServer: '',
+    syncAgoText: '',
+    outboxCount: 0,
+    keepScreenOn: false,
+    keepStateClass: 'setting-state',
+    activeTab: 'url',
+    tabUrlClass: 'tab-active',
+    tabUrlTxtClass: 'tab-text-dark',
+    tabCodeClass: 'tab',
+    tabCodeTxtClass: 'tab-text',
+    serverInput: 'https://',
+    urlValid: false,
+    urlHintClass: 'hint-warn',
+    urlPage: 0,
+    urlPageTabs: [],
+    currentUrlKeys: [],
+    codeRaw: '',
+    codeFormatted: '',
+    codeLen: 0,
+    codeComplete: false,
+    codeHintClass: 'hint',
+    pairPage: 0,
+    pairTab0Class: 'kb-tab-active',
+    pairTab1Class: 'kb-tab',
+    currentPairKeys: [],
+    pairing: false,
+    feedback: '',
+    feedbackClass: 'feedback-ok',
+    confirmUnpair: false
+  },
+
+  onInit () {
+    var self = this
+    try {
+      var rt = getRt(this)
+      if (!rt) return
+      this.urlPageTabs = buildUrlTabs(rt, 0)
+      this.currentUrlKeys = rt.K.URL_PAGES[0].keys
+      this.currentPairKeys = rt.K.PAIR_PAGES[0]
+      rt.initRuntime().then(function () {
+        var store = rt.getStore()
+        if (store && store.auth && store.auth.server) {
+          self.serverInput = store.auth.server
+        }
+        self.updateUrlState()
+        self.updatePairState()
+        self.refreshUI()
+      })
+      if (unsub) unsub()
+      unsub = rt.subscribe(function () {
+        self.refreshUI()
+      })
+    } catch (e) {
+      this.feedback = '初始化失败: ' + String(e && e.message ? e.message : e).slice(0, 60)
+      this.feedbackClass = 'feedback-err'
+    }
+  },
+
+  onShow () {
+    this.confirmUnpair = false
+    try {
+      var rt = getRt(this)
+      if (rt) rt.onPageShow()
+      this.refreshUI()
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onHide () {
+    var rt = getRt(this)
+    if (rt) rt.onPageHide()
+  },
+
+  onDestroy () {
+    if (unsub) {
+      unsub()
+      unsub = null
+    }
+  },
+
+  refreshUI () {
+    var rt = getRt(this)
+    if (!rt) return
+    var store = rt.getStore()
+    if (!store) return
+    this.isPaired = store.isPaired
+    this.savedServer = store.auth.server || ''
+    this.outboxCount = store.outbox.length
+    this.syncAgoText = rt.fmt.fmtSyncAgo(store.link.at, Date.now())
+    this.keepScreenOn = !!(store.prefs && store.prefs.keepScreenOn)
+    this.keepStateClass = this.keepScreenOn ? 'setting-state-lime' : 'setting-state'
+  },
+
+  setTab (tab) {
+    this.activeTab = tab
+    this.tabUrlClass = tab === 'url' ? 'tab-active' : 'tab'
+    this.tabUrlTxtClass = tab === 'url' ? 'tab-text-dark' : 'tab-text'
+    this.tabCodeClass = tab === 'code' ? 'tab-active' : 'tab'
+    this.tabCodeTxtClass = tab === 'code' ? 'tab-text-dark' : 'tab-text'
+    this.feedback = ''
+  },
+
+  setUrlPage (idx) {
+    var rt = getRt(this)
+    if (!rt) return
+    this.urlPage = idx
+    this.urlPageTabs = buildUrlTabs(rt, idx)
+    this.currentUrlKeys = rt.K.URL_PAGES[idx].keys
+  },
+
+  tapUrlKey (key) {
+    var rt = getRt(this)
+    if (!rt) return
+    this.serverInput = rt.K.appendUrlText(this.serverInput, key)
+    this.updateUrlState()
+  },
+
+  urlToggleScheme () {
+    var rt = getRt(this)
+    if (!rt) return
+    this.serverInput = rt.K.toggleUrlScheme(this.serverInput)
+    this.updateUrlState()
+  },
+
+  urlBack () {
+    var rt = getRt(this)
+    if (!rt) return
+    this.serverInput = rt.K.backspaceUrl(this.serverInput)
+    this.updateUrlState()
+  },
+
+  urlClear () {
+    this.serverInput = 'https://'
+    this.updateUrlState()
+  },
+
+  updateUrlState () {
+    var rt = getRt(this)
+    if (!rt) return
+    var p = rt.K.urlPreview(this.serverInput)
+    this.urlValid = p.valid
+    this.urlHintClass = p.valid ? 'hint-lime' : 'hint-warn'
+  },
+
+  setPairPage (idx) {
+    var rt = getRt(this)
+    if (!rt) return
+    this.pairPage = idx
+    this.pairTab0Class = idx === 0 ? 'kb-tab-active' : 'kb-tab'
+    this.pairTab1Class = idx === 1 ? 'kb-tab-active' : 'kb-tab'
+    this.currentPairKeys = rt.K.PAIR_PAGES[idx]
+  },
+
+  tapPairKey (ch) {
+    var rt = getRt(this)
+    if (!rt) return
+    this.codeRaw = rt.K.appendPairChar(this.codeRaw, ch)
+    this.updatePairState()
+  },
+
+  pairBack () {
+    var rt = getRt(this)
+    if (!rt) return
+    this.codeRaw = rt.K.backspacePair(this.codeRaw)
+    this.updatePairState()
+  },
+
+  pairClear () {
+    this.codeRaw = ''
+    this.updatePairState()
+  },
+
+  updatePairState () {
+    var rt = getRt(this)
+    if (!rt) return
+    var p = rt.K.pairDisplay(this.codeRaw)
+    this.codeFormatted = p.formatted
+    this.codeLen = p.length
+    this.codeComplete = p.complete
+    this.codeHintClass = p.complete ? 'hint-lime' : 'hint'
+  },
+
+  submitPair () {
+    var self = this
+    var rt = getRt(this)
+    if (!rt || this.pairing) return
+    if (!this.urlValid) {
+      this.setTab('url')
+      this.feedbackClass = 'feedback-err'
+      this.feedback = '请先输入正确的服务器域名'
+      return
+    }
+    if (!this.codeComplete) {
+      this.setTab('code')
+      this.feedbackClass = 'feedback-err'
+      this.feedback = '请输入完整的 12 位配对码'
+      return
+    }
+    this.pairing = true
+    this.feedback = ''
+    rt.pairWithServer(this.serverInput, this.codeRaw).then(function (res) {
+      self.pairing = false
+      if (res && res.ok) {
+        self.feedbackClass = 'feedback-ok'
+        self.feedback = '配对成功！正在同步训练计划'
+        self.codeRaw = ''
+        self.updatePairState()
+        self.refreshUI()
+      } else {
+        self.feedbackClass = 'feedback-err'
+        self.feedback = (res && res.message) ? res.message : '配对失败，请重试'
+      }
+    })
+  },
+
+  onToggleKeepOn () {
+    var rt = getRt(this)
+    if (rt) rt.toggleKeepScreenOn()
+    this.refreshUI()
+  },
+
+  testSync () {
+    var self = this
+    var rt = getRt(this)
+    if (!rt) return
+    this.feedback = '同步中...'
+    this.feedbackClass = 'feedback-ok'
+    rt.syncNow().then(function (status) {
+      if (status === 'ok') {
+        self.feedbackClass = 'feedback-ok'
+        self.feedback = '同步成功'
+      } else if (status === 'unpaired') {
+        self.feedbackClass = 'feedback-err'
+        self.feedback = '令牌已失效，请重新配对'
+      } else {
+        self.feedbackClass = 'feedback-err'
+        self.feedback = '当前离线，记录已暂存本地'
+      }
+      self.refreshUI()
+    })
+  },
+
+  onUnpairTap () {
+    if (!this.confirmUnpair) {
+      this.confirmUnpair = true
+      return
+    }
+    this.confirmUnpair = false
+    var rt = getRt(this)
+    if (rt) rt.unpair()
+    this.feedbackClass = 'feedback-ok'
+    this.feedback = '已解除配对'
+    this.refreshUI()
+  },
+
+  goHome () {
+    router.replace({ uri: '/pages/index' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 466px;
+  height: 466px;
+  background-color: #000000;
+  flex-direction: column;
+}
+.inner {
+  width: 466px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 38px;
+  padding-bottom: 68px;
+  padding-left: 38px;
+  padding-right: 38px;
+}
+.title {
+  font-size: 32px;
+  font-weight: bold;
+  color: #ffffff;
+  margin-bottom: 12px;
+}
+.status-card {
+  width: 390px;
+  background-color: #141416;
+  border-radius: 22px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  padding-left: 14px;
+  padding-right: 14px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.status-label {
+  font-size: 22px;
+  color: #a3e635;
+  font-weight: bold;
+}
+.status-val {
+  font-size: 20px;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.status-sub {
+  font-size: 19px;
+  color: #a1a1a6;
+}
+.tab-row {
+  width: 360px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.tab {
+  width: 174px;
+  height: 54px;
+  border-radius: 27px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.tab-active {
+  width: 174px;
+  height: 54px;
+  border-radius: 27px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+}
+.tab-text {
+  font-size: 22px;
+  color: #ffffff;
+  font-weight: bold;
+}
+.tab-text-dark {
+  font-size: 22px;
+  color: #000000;
+  font-weight: bold;
+}
+.kb-panel {
+  width: 390px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.input-box {
+  width: 382px;
+  background-color: #141416;
+  border-width: 2px;
+  border-color: #27272a;
+  border-radius: 18px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  padding-left: 14px;
+  padding-right: 14px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.input-text {
+  font-size: 22px;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+}
+.code-text {
+  font-size: 28px;
+  font-weight: bold;
+  color: #a3e635;
+  text-align: center;
+}
+.hint {
+  font-size: 19px;
+  color: #a1a1a6;
+  margin-bottom: 8px;
+}
+.hint-lime {
+  font-size: 19px;
+  color: #a3e635;
+  margin-bottom: 8px;
+}
+.hint-warn {
+  font-size: 19px;
+  color: #f59e0b;
+  margin-bottom: 8px;
+}
+.kb-tabs {
+  width: 382px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.kb-tab {
+  width: 88px;
+  height: 44px;
+  border-radius: 14px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.kb-tab-active {
+  width: 88px;
+  height: 44px;
+  border-radius: 14px;
+  background-color: #3f3f46;
+  justify-content: center;
+  align-items: center;
+}
+.kb-tab-text {
+  font-size: 20px;
+  color: #ffffff;
+}
+.key-grid {
+  width: 384px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.key-btn {
+  width: 88px;
+  height: 54px;
+  border-radius: 14px;
+  background-color: #27272a;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.key-text {
+  font-size: 24px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.ctrl-row {
+  width: 382px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.ctrl-btn {
+  width: 118px;
+  height: 50px;
+  border-radius: 16px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.ctrl-btn-wide {
+  width: 182px;
+  height: 50px;
+  border-radius: 16px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.ctrl-text {
+  font-size: 21px;
+  color: #a1a1a6;
+}
+.feedback-ok {
+  font-size: 21px;
+  text-align: center;
+  color: #a3e635;
+  margin-bottom: 10px;
+}
+.feedback-err {
+  font-size: 21px;
+  text-align: center;
+  color: #ff6b6b;
+  margin-bottom: 10px;
+}
+.btn-lime {
+  width: 320px;
+  height: 66px;
+  border-radius: 33px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.btn-lime-text {
+  font-size: 26px;
+  font-weight: bold;
+  color: #000000;
+}
+.setting-row {
+  width: 378px;
+  height: 66px;
+  border-radius: 22px;
+  background-color: #141416;
+  padding-left: 22px;
+  padding-right: 22px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.setting-label {
+  font-size: 24px;
+  color: #ffffff;
+}
+.setting-state {
+  font-size: 22px;
+  color: #a1a1a6;
+}
+.setting-state-lime {
+  font-size: 22px;
+  color: #a3e635;
+}
+.btn-ghost {
+  width: 300px;
+  height: 58px;
+  border-radius: 29px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.btn-ghost-text {
+  font-size: 23px;
+  color: #ffffff;
+}
+.btn-danger {
+  width: 300px;
+  height: 58px;
+  border-radius: 29px;
+  background-color: #2c1517;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.btn-danger-text {
+  font-size: 23px;
+  color: #ff6b6b;
+}
+</style>

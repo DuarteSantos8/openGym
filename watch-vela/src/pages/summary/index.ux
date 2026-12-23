@@ -1,0 +1,225 @@
+<template>
+  <scroll class="page" scroll-y="true">
+    <div class="inner">
+      <text class="badge">训练已完成</text>
+      <text class="title">{{name}}</text>
+      <text class="phone-note" if="{{endedOnPhone}}">已在手机端结束</text>
+
+      <div class="grid-row">
+        <div class="stat-card">
+          <text class="stat-label">时长</text>
+          <text class="stat-val">{{durationText}}</text>
+        </div>
+        <div class="stat-card">
+          <text class="stat-label">正式组</text>
+          <text class="stat-val">{{setsText}}</text>
+        </div>
+      </div>
+
+      <div class="wide-card">
+        <text class="stat-label">总容量</text>
+        <text class="stat-val-lime">{{volumeText}}</text>
+      </div>
+
+      <div class="wide-card" if="{{hasHr}}">
+        <text class="stat-label">平均 / 最高心率</text>
+        <text class="stat-val">{{hrText}}</text>
+      </div>
+
+      <div class="pr-card" if="{{prs.length > 0}}">
+        <text class="pr-title">新纪录 (PR)</text>
+        <text class="pr-item" for="{{prs}}">- {{$item}}</text>
+      </div>
+
+      <div class="btn-lime" onclick="goHome">
+        <text class="btn-lime-text">返回首页</text>
+      </div>
+    </div>
+  </scroll>
+</template>
+
+<script>
+import router from '@system.router'
+import { getRt } from '../../common/get-rt.js'
+
+export default {
+  private: {
+    name: '本次训练',
+    endedOnPhone: false,
+    durationText: '--',
+    setsText: '0 组',
+    volumeText: '0 kg',
+    hasHr: false,
+    hrText: '',
+    prs: []
+  },
+
+  onInit () {
+    var self = this
+    try {
+      var rt = getRt(this)
+      if (!rt) return
+      rt.initRuntime().then(function () {
+        self.loadSummary()
+      })
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onShow () {
+    try {
+      var rt = getRt(this)
+      if (rt) rt.onPageShow()
+      this.loadSummary()
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onHide () {
+    var rt = getRt(this)
+    if (rt) rt.onPageHide()
+  },
+
+  loadSummary () {
+    var rt = getRt(this)
+    if (!rt) return
+    var store = rt.getStore()
+    var sum = store ? store.lastSummary : null
+    if (!sum) return
+    this.name = sum.name || '本次训练'
+    this.endedOnPhone = !!sum.endedOnPhone
+    this.durationText = rt.fmt.fmtDuration(sum.duration)
+    this.setsText = (sum.sets || 0) + ' 组'
+    this.volumeText = rt.fmt.fmtVolume(sum.volume, sum.unit)
+    if (sum.hrAvg && sum.hrMax) {
+      this.hasHr = true
+      this.hrText = sum.hrAvg + ' / ' + sum.hrMax + ' bpm'
+    } else {
+      this.hasHr = false
+    }
+    this.prs = Array.isArray(sum.prs) ? sum.prs : []
+  },
+
+  goHome () {
+    router.replace({ uri: '/pages/index' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 466px;
+  height: 466px;
+  background-color: #000000;
+  flex-direction: column;
+}
+.inner {
+  width: 466px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 42px;
+  padding-bottom: 62px;
+  padding-left: 42px;
+  padding-right: 42px;
+}
+.badge {
+  font-size: 22px;
+  color: #a3e635;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+.title {
+  font-size: 32px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.phone-note {
+  font-size: 20px;
+  color: #a1a1a6;
+  margin-bottom: 14px;
+}
+.grid-row {
+  width: 382px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-top: 8px;
+  margin-bottom: 12px;
+}
+.stat-card {
+  width: 184px;
+  background-color: #141416;
+  border-radius: 22px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  flex-direction: column;
+  align-items: center;
+}
+.wide-card {
+  width: 382px;
+  background-color: #141416;
+  border-radius: 22px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.stat-label {
+  font-size: 20px;
+  color: #a1a1a6;
+  margin-bottom: 4px;
+}
+.stat-val {
+  font-size: 30px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.stat-val-lime {
+  font-size: 34px;
+  font-weight: bold;
+  color: #a3e635;
+}
+.pr-card {
+  width: 382px;
+  background-color: #18200d;
+  border-width: 2px;
+  border-color: #a3e635;
+  border-radius: 22px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  padding-left: 16px;
+  padding-right: 16px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.pr-title {
+  font-size: 22px;
+  font-weight: bold;
+  color: #a3e635;
+  margin-bottom: 6px;
+}
+.pr-item {
+  font-size: 22px;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+.btn-lime {
+  width: 280px;
+  height: 66px;
+  border-radius: 33px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+  margin-top: 8px;
+}
+.btn-lime-text {
+  font-size: 26px;
+  font-weight: bold;
+  color: #000000;
+}
+</style>

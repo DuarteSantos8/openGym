@@ -1,0 +1,24 @@
+{
+  "name": "opengym-watch-vela",
+  "version": "1.0.2",
+  "description": "openGym client for Xiaomi Watch S4 (Xiaomi Vela OS .rpk)",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "gen-icon": "node scripts/gen-icon.cjs",
+    "build": "node scripts/build.cjs build",
+    "release": "node scripts/build.cjs release"
+  },
+  "keywords": [
+    "opengym",
+    "xiaomi-watch-s4",
+    "xiaomi-vela",
+    "vela",
+    "quickapp",
+    "rpk"
+  ],
+  "author": "yundaxu",
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "aiot-toolkit": "^2.0.5"
+  }
+}

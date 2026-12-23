@@ -1,0 +1,335 @@
+<template>
+  <scroll class="page" scroll-y="true">
+    <div class="inner">
+      <text class="title">训练总览</text>
+      <text class="subtitle">{{progressText}}</text>
+
+      <div class="entry-card" for="{{entries}}">
+        <div class="entry-head" onclick="toggleEntry($idx)">
+          <div class="entry-left">
+            <text class="ss-badge" if="{{$item.group}}">超级组</text>
+            <text class="entry-name">{{$item.name}}</text>
+          </div>
+          <text class="{{$item.countCls}}">{{$item.done}}/{{$item.total}}</text>
+        </div>
+
+        <div class="sets-list" if="{{expandedIdx === $idx}}">
+          <div class="{{$item.rowCls}}" for="{{$item.sets}}" onclick="openSet($item.ei, $item.si, $item.done)">
+            <text class="set-left">{{$item.label}}</text>
+            <text class="set-right">{{$item.detail}}</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-lime" onclick="finishSave">
+        <text class="btn-lime-text">完成并保存训练</text>
+      </div>
+      <div class="btn-danger" onclick="discardTap">
+        <text class="btn-danger-text">{{confirmDiscard ? '再点一次确认放弃' : '放弃本次训练'}}</text>
+      </div>
+      <div class="btn-ghost" onclick="goBack">
+        <text class="btn-ghost-text">继续训练</text>
+      </div>
+    </div>
+  </scroll>
+</template>
+
+<script>
+import router from '@system.router'
+import { getRt } from '../../common/get-rt.js'
+
+var discardTimer = null
+var unsub = null
+
+export default {
+  private: {
+    progressText: '',
+    entries: [],
+    expandedIdx: -1,
+    confirmDiscard: false
+  },
+
+  onInit () {
+    var self = this
+    try {
+      var rt = getRt(this)
+      if (!rt) return
+      rt.initRuntime().then(function () {
+        self.refreshUI()
+      })
+      if (unsub) unsub()
+      unsub = rt.subscribe(function () {
+        self.refreshUI()
+      })
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onShow () {
+    this.confirmDiscard = false
+    try {
+      var rt = getRt(this)
+      if (rt) rt.onPageShow()
+      this.refreshUI()
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onHide () {
+    this.clearDiscardTimer()
+    var rt = getRt(this)
+    if (rt) rt.onPageHide()
+  },
+
+  onDestroy () {
+    this.clearDiscardTimer()
+    if (unsub) {
+      unsub()
+      unsub = null
+    }
+  },
+
+  refreshUI () {
+    var rt = getRt(this)
+    if (!rt) return
+    var store = rt.getStore()
+    if (!store) return
+    var st = store.state
+    if (!st.workout) {
+      router.replace({ uri: '/pages/index' })
+      return
+    }
+    var p = rt.C.progress(st)
+    this.progressText = (st.workout.name || '当前训练') + ' · ' + p[0] + '/' + p[1] + ' 组'
+    var unitFallback = st.workout.unit
+
+    this.entries = st.workout.entries.map(function (e, ei) {
+      var done = 0
+      var u = rt.C.weightUnit(e, unitFallback)
+      var sets = e.sets.map(function (r, si) {
+        if (r.done) done++
+        var detail = ''
+        if (e.mode === 'time') detail = rt.fmt.fmtClock(r.sec || 0)
+        else if (e.mode === 'cardio') detail = '有氧'
+        else detail = rt.fmt.fmtWeight(r.w) + u + 'x' + (r.r || 0)
+        var ef = rt.fmt.fmtEffortShort(r)
+        if (ef) detail += ' ' + ef
+        return {
+          ei: ei,
+          si: si,
+          done: !!r.done,
+          rowCls: r.done ? 'set-row-done' : 'set-row',
+          label: (r.done ? '[完] ' : '') + (r.warmup ? '热身' : ('第' + (si + 1) + '组')),
+          detail: r.done ? (detail + ' · 改') : detail
+        }
+      })
+      var allDone = done === e.sets.length && e.sets.length > 0
+      return {
+        name: e.name,
+        group: e.group != null,
+        done: done,
+        total: e.sets.length,
+        countCls: allDone ? 'entry-count-lime' : 'entry-count',
+        sets: sets
+      }
+    })
+  },
+
+  toggleEntry (idx) {
+    this.expandedIdx = (this.expandedIdx === idx) ? -1 : idx
+  },
+
+  openSet (ei, si, isDone) {
+    router.push({
+      uri: '/pages/workout',
+      params: {
+        ei: String(ei),
+        si: String(si),
+        edit: isDone ? '1' : ''
+      }
+    })
+  },
+
+  finishSave () {
+    var rt = getRt(this)
+    if (rt) rt.finishWorkout(false)
+    router.replace({ uri: '/pages/summary' })
+  },
+
+  discardTap () {
+    var self = this
+    if (!this.confirmDiscard) {
+      this.confirmDiscard = true
+      this.clearDiscardTimer()
+      discardTimer = setTimeout(function () {
+        self.confirmDiscard = false
+      }, 4000)
+      return
+    }
+    this.clearDiscardTimer()
+    var rt = getRt(this)
+    if (rt) rt.finishWorkout(true)
+    router.replace({ uri: '/pages/index' })
+  },
+
+  clearDiscardTimer () {
+    if (discardTimer) {
+      clearTimeout(discardTimer)
+      discardTimer = null
+    }
+  },
+
+  goBack () {
+    router.replace({ uri: '/pages/workout' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 466px;
+  height: 466px;
+  background-color: #000000;
+  flex-direction: column;
+}
+.inner {
+  width: 466px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 40px;
+  padding-bottom: 64px;
+  padding-left: 42px;
+  padding-right: 42px;
+}
+.title {
+  font-size: 32px;
+  font-weight: bold;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+.subtitle {
+  font-size: 22px;
+  color: #a1a1a6;
+  margin-bottom: 18px;
+}
+.entry-card {
+  width: 382px;
+  background-color: #141416;
+  border-radius: 22px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  padding-left: 18px;
+  padding-right: 18px;
+  flex-direction: column;
+  margin-bottom: 12px;
+}
+.entry-head {
+  width: 346px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.entry-left {
+  width: 260px;
+  flex-direction: column;
+}
+.ss-badge {
+  font-size: 18px;
+  color: #f59e0b;
+}
+.entry-name {
+  font-size: 26px;
+  color: #ffffff;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+.entry-count {
+  font-size: 24px;
+  font-weight: bold;
+  color: #a1a1a6;
+}
+.entry-count-lime {
+  font-size: 24px;
+  font-weight: bold;
+  color: #a3e635;
+}
+.sets-list {
+  width: 346px;
+  flex-direction: column;
+  margin-top: 12px;
+}
+.set-row {
+  width: 346px;
+  height: 54px;
+  border-radius: 14px;
+  background-color: #1f1f23;
+  padding-left: 14px;
+  padding-right: 14px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.set-row-done {
+  width: 346px;
+  height: 54px;
+  border-radius: 14px;
+  background-color: #18200d;
+  padding-left: 14px;
+  padding-right: 14px;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.set-left {
+  font-size: 21px;
+  color: #ffffff;
+}
+.set-right {
+  font-size: 20px;
+  color: #a1a1a6;
+}
+.btn-lime {
+  width: 320px;
+  height: 66px;
+  border-radius: 33px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
+.btn-lime-text {
+  font-size: 26px;
+  font-weight: bold;
+  color: #000000;
+}
+.btn-danger {
+  width: 320px;
+  height: 60px;
+  border-radius: 30px;
+  background-color: #2c1517;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.btn-danger-text {
+  font-size: 24px;
+  color: #ff6b6b;
+}
+.btn-ghost {
+  width: 240px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.btn-ghost-text {
+  font-size: 24px;
+  color: #ffffff;
+}
+</style>

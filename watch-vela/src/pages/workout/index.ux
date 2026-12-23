@@ -1,0 +1,553 @@
+<template>
+  <div class="page">
+    <div class="empty-wrap" if="{{!hasWorkout}}">
+      <text class="empty-title">当前没有进行中的训练</text>
+      <div class="btn-lime" onclick="goHome">
+        <text class="btn-lime-text">返回首页</text>
+      </div>
+    </div>
+
+    <div class="content" if="{{hasWorkout}}">
+      <div class="header">
+        <text class="set-badge">{{editMode ? '修改已记录组' : setLabel}}</text>
+        <text class="hr-pill" if="{{showHr}}">心率 {{hrText}}</text>
+      </div>
+
+      <text class="tags" if="{{tagsText}}">{{tagsText}}</text>
+      <text class="ex-name" onclick="goOverview">{{exName}}</text>
+      <text class="last-hint" if="{{lastText}}">上次: {{lastText}}</text>
+
+      <div class="reps-area" if="{{mode === 'reps'}}">
+        <div class="tiles-row">
+          <div class="{{tileWClass}}" onclick="selectField('w')">
+            <text class="tile-label">重量 ({{unitLabel}})</text>
+            <text class="tile-val">{{weightText}}</text>
+          </div>
+          <div class="{{tileRClass}}" onclick="selectField('r')">
+            <text class="tile-label">次数</text>
+            <text class="tile-val">{{repsText}}</text>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="btn-step" onclick="stepDown">
+            <text class="btn-step-text">-</text>
+          </div>
+          <div class="btn-step" onclick="stepUp">
+            <text class="btn-step-text">+</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="time-area" if="{{mode === 'time'}}">
+        <text class="timer-big">{{holdClockText}}</text>
+        <div class="step-row">
+          <div class="btn-step-wide" onclick="toggleHoldTimer">
+            <text class="btn-ghost-text">{{holdRunning ? '暂停' : '开始计时'}}</text>
+          </div>
+          <div class="btn-step-wide" onclick="resetHoldTimer">
+            <text class="btn-ghost-text">重置</text>
+          </div>
+        </div>
+      </div>
+
+      <div class="cardio-area" if="{{mode === 'cardio'}}">
+        <text class="cardio-note">有氧或距离类动作请在手机端记录</text>
+      </div>
+
+      <div class="btn-lime" if="{{mode !== 'cardio'}}" onclick="onPrimaryTap">
+        <text class="btn-lime-text">{{editMode ? '保存修改' : '完成本组'}}</text>
+      </div>
+      <div class="btn-lime" if="{{mode === 'cardio'}}" onclick="onSkipTap">
+        <text class="btn-lime-text">跳过并进入下一动作</text>
+      </div>
+
+      <div class="footer-row">
+        <div class="btn-footer" onclick="goOverview">
+          <text class="btn-footer-text">总览</text>
+        </div>
+        <div class="btn-footer" if="{{!editMode}}" onclick="onSkipTap">
+          <text class="btn-footer-text">跳过</text>
+        </div>
+        <div class="btn-footer" if="{{editMode}}" onclick="cancelEdit">
+          <text class="btn-footer-text">取消</text>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import { getRt } from '../../common/get-rt.js'
+
+var curEi = 0
+var curSi = 0
+var curSide = null
+var curUnit = 'kg'
+var curStep = 2.5
+var holdStartAt = 0
+var holdBaseSec = 0
+var holdTicker = null
+var loadedKey = ''
+var unsub = null
+
+export default {
+  public: {
+    ei: '',
+    si: '',
+    edit: ''
+  },
+  private: {
+    hasWorkout: false,
+    editMode: false,
+    mode: 'reps',
+    setLabel: '',
+    tagsText: '',
+    exName: '',
+    lastText: '',
+    unitLabel: 'kg',
+    focusField: 'w',
+    tileWClass: 'tile-active',
+    tileRClass: 'tile',
+    wVal: 0,
+    rVal: 0,
+    secVal: 0,
+    weightText: '0',
+    repsText: '0',
+    holdClockText: '00:00',
+    holdRunning: false,
+    showHr: false,
+    hrText: '--'
+  },
+
+  onInit () {
+    var self = this
+    try {
+      var rt = getRt(this)
+      if (!rt) return
+      rt.initRuntime().then(function () {
+        self.syncFromState(true)
+      })
+      if (unsub) unsub()
+      unsub = rt.subscribe(function () {
+        self.syncFromState(false)
+      })
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onShow () {
+    try {
+      var rt = getRt(this)
+      if (rt) rt.onPageShow()
+      this.syncFromState(false)
+    } catch (e) {
+      // ignore
+    }
+  },
+
+  onHide () {
+    this.stopHoldTicker()
+    var rt = getRt(this)
+    if (rt) rt.onPageHide()
+  },
+
+  onDestroy () {
+    this.stopHoldTicker()
+    if (unsub) {
+      unsub()
+      unsub = null
+    }
+    loadedKey = ''
+  },
+
+  syncFromState (forceLoad) {
+    var rt = getRt(this)
+    if (!rt) return
+    var store = rt.getStore()
+    if (!store) return
+    var st = store.state
+    var hr = rt.getHrInfo()
+    this.showHr = hr.supported
+    this.hrText = hr.bpm ? String(hr.bpm) : '--'
+
+    if (!st.workout || !st.workout.entries.length) {
+      this.hasWorkout = false
+      return
+    }
+    this.hasWorkout = true
+    this.editMode = this.edit === '1'
+
+    var ei = this.ei !== '' ? Math.max(0, Math.min(st.workout.entries.length - 1, Number(this.ei))) : st.entryIndex
+    if (ei >= st.workout.entries.length) {
+      router.replace({ uri: '/pages/overview' })
+      return
+    }
+    var entry = st.workout.entries[ei]
+    var si = this.si !== '' ? Math.max(0, Math.min(entry.sets.length - 1, Number(this.si))) : rt.C.setIndex(st, ei, null)
+    if (si == null) {
+      router.replace({ uri: '/pages/overview' })
+      return
+    }
+
+    var row = entry.sets[si]
+    var side = this.editMode ? null : rt.C.sideUp(row)
+    var nextKey = ei + ':' + si + ':' + (side || '') + ':' + (this.editMode ? 'e' : 'n')
+
+    curEi = ei
+    curSi = si
+    curSide = side
+    curUnit = rt.C.weightUnit(entry, st.workout.unit)
+    curStep = rt.C.stepOf(entry, st.workout.unit)
+
+    this.mode = entry.mode
+    this.exName = entry.name
+    this.unitLabel = curUnit
+    this.setLabel = '第 ' + (si + 1) + ' / ' + entry.sets.length + ' 组'
+    this.tagsText = rt.fmt.fmtSetTags(entry, row, side)
+    this.lastText = (st.settings && st.settings.show && st.settings.show.last === false) ? '' : (entry.last || '')
+
+    if (forceLoad || loadedKey !== nextKey) {
+      loadedKey = nextKey
+      this.wVal = side ? (row.sides[side].w || 0) : (row.w || 0)
+      this.rVal = side ? (row.sides[side].r || 0) : (row.r || 0)
+      this.secVal = row.sec || 0
+      holdBaseSec = this.secVal
+      this.holdRunning = false
+      rt.setHoldRunning(false)
+      this.updateDisplayNumbers()
+    }
+  },
+
+  updateDisplayNumbers () {
+    var rt = getRt(this)
+    if (!rt) return
+    this.weightText = rt.fmt.fmtWeight(this.wVal)
+    this.repsText = String(this.rVal)
+    this.holdClockText = rt.fmt.fmtClock(this.secVal)
+  },
+
+  selectField (field) {
+    this.focusField = field
+    this.tileWClass = field === 'w' ? 'tile-active' : 'tile'
+    this.tileRClass = field === 'r' ? 'tile-active' : 'tile'
+  },
+
+  stepDown () {
+    var rt = getRt(this)
+    if (!rt) return
+    if (this.focusField === 'w') this.wVal = rt.C.stepWeight(this.wVal, curStep, -1)
+    else this.rVal = rt.C.stepReps(this.rVal, -1)
+    this.updateDisplayNumbers()
+  },
+
+  stepUp () {
+    var rt = getRt(this)
+    if (!rt) return
+    if (this.focusField === 'w') this.wVal = rt.C.stepWeight(this.wVal, curStep, 1)
+    else this.rVal = rt.C.stepReps(this.rVal, 1)
+    this.updateDisplayNumbers()
+  },
+
+  toggleHoldTimer () {
+    var self = this
+    var rt = getRt(this)
+    if (!rt) return
+    if (this.holdRunning) {
+      holdBaseSec = this.secVal
+      this.holdRunning = false
+      this.stopHoldTicker()
+      rt.setHoldRunning(false)
+    } else {
+      holdStartAt = Date.now()
+      this.holdRunning = true
+      rt.setHoldRunning(true)
+      holdTicker = setInterval(function () {
+        self.secVal = holdBaseSec + Math.floor((Date.now() - holdStartAt) / 1000)
+        self.holdClockText = rt.fmt.fmtClock(self.secVal)
+      }, 250)
+    }
+  },
+
+  resetHoldTimer () {
+    var rt = getRt(this)
+    this.stopHoldTicker()
+    this.holdRunning = false
+    holdBaseSec = 0
+    this.secVal = 0
+    if (rt) rt.setHoldRunning(false)
+    this.updateDisplayNumbers()
+  },
+
+  stopHoldTicker () {
+    if (holdTicker) {
+      clearInterval(holdTicker)
+      holdTicker = null
+    }
+  },
+
+  onPrimaryTap () {
+    var rt = getRt(this)
+    if (!rt) return
+    this.stopHoldTicker()
+    rt.setHoldRunning(false)
+    var payload = {
+      ei: curEi,
+      si: curSi,
+      side: curSide,
+      w: this.mode === 'time' ? (this.wVal > 0 ? this.wVal : null) : this.wVal,
+      r: this.mode === 'time' ? null : this.rVal,
+      sec: this.mode === 'time' ? Math.max(1, this.secVal) : null
+    }
+    if (this.editMode) {
+      rt.saveEditedSet(payload)
+      router.replace({ uri: '/pages/overview' })
+      return
+    }
+    var res = rt.logSet(payload)
+    if (res.workoutDone) {
+      router.replace({ uri: '/pages/overview' })
+    } else if (res.resting) {
+      router.replace({ uri: '/pages/rest' })
+    } else {
+      this.ei = ''
+      this.si = ''
+      loadedKey = ''
+      this.syncFromState(true)
+    }
+  },
+
+  onSkipTap () {
+    var rt = getRt(this)
+    if (!rt) return
+    this.stopHoldTicker()
+    rt.setHoldRunning(false)
+    var res = rt.skipCurrentSet(curEi, curSi)
+    if (res.workoutDone) {
+      router.replace({ uri: '/pages/overview' })
+    } else {
+      this.ei = ''
+      this.si = ''
+      loadedKey = ''
+      this.syncFromState(true)
+    }
+  },
+
+  cancelEdit () {
+    router.replace({ uri: '/pages/overview' })
+  },
+
+  goOverview () {
+    var rt = getRt(this)
+    this.stopHoldTicker()
+    if (rt) rt.setHoldRunning(false)
+    router.push({ uri: '/pages/overview' })
+  },
+
+  goHome () {
+    router.replace({ uri: '/pages/index' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 466px;
+  height: 466px;
+  background-color: #000000;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.empty-wrap {
+  width: 360px;
+  flex-direction: column;
+  align-items: center;
+}
+.empty-title {
+  font-size: 28px;
+  color: #ffffff;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.content {
+  width: 466px;
+  height: 466px;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 34px;
+  padding-bottom: 26px;
+  padding-left: 36px;
+  padding-right: 36px;
+}
+.header {
+  width: 320px;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.set-badge {
+  font-size: 22px;
+  color: #a3e635;
+  font-weight: bold;
+  margin-right: 12px;
+}
+.hr-pill {
+  font-size: 22px;
+  color: #ff6b6b;
+}
+.tags {
+  font-size: 20px;
+  color: #f59e0b;
+  margin-bottom: 4px;
+}
+.ex-name {
+  width: 372px;
+  font-size: 30px;
+  font-weight: bold;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+.last-hint {
+  width: 350px;
+  font-size: 20px;
+  color: #a1a1a6;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+  margin-bottom: 10px;
+}
+.reps-area {
+  width: 382px;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.tiles-row {
+  width: 382px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.tile {
+  width: 184px;
+  height: 106px;
+  border-radius: 24px;
+  background-color: #141416;
+  border-width: 3px;
+  border-color: #27272a;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.tile-active {
+  width: 184px;
+  height: 106px;
+  border-radius: 24px;
+  background-color: #18200d;
+  border-width: 3px;
+  border-color: #a3e635;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.tile-label {
+  font-size: 20px;
+  color: #a1a1a6;
+}
+.tile-val {
+  font-size: 46px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.step-row {
+  width: 360px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.btn-step {
+  width: 170px;
+  height: 58px;
+  border-radius: 29px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.btn-step-wide {
+  width: 170px;
+  height: 64px;
+  border-radius: 32px;
+  background-color: #1f1f23;
+  justify-content: center;
+  align-items: center;
+}
+.btn-step-text {
+  font-size: 38px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.btn-ghost-text {
+  font-size: 24px;
+  color: #ffffff;
+}
+.time-area {
+  width: 382px;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 8px;
+  margin-bottom: 16px;
+}
+.timer-big {
+  font-size: 76px;
+  font-weight: bold;
+  color: #a3e635;
+  margin-bottom: 16px;
+}
+.cardio-area {
+  width: 360px;
+  padding-top: 34px;
+  padding-bottom: 34px;
+  align-items: center;
+}
+.cardio-note {
+  font-size: 26px;
+  color: #a1a1a6;
+  text-align: center;
+}
+.btn-lime {
+  width: 280px;
+  height: 66px;
+  border-radius: 33px;
+  background-color: #a3e635;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.btn-lime-text {
+  font-size: 26px;
+  font-weight: bold;
+  color: #000000;
+}
+.footer-row {
+  width: 260px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+.btn-footer {
+  width: 120px;
+  height: 50px;
+  border-radius: 25px;
+  background-color: #141416;
+  justify-content: center;
+  align-items: center;
+}
+.btn-footer-text {
+  font-size: 22px;
+  color: #a1a1a6;
+}
+</style>
