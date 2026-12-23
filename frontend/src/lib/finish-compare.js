@@ -3,7 +3,7 @@
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
 // after this workout was saved, so the summary cannot promise a number the next session won't.
 import { isWarmupRow, isFailureSet, isSideSet, hasCompletedWork, dropsOf } from './workout-model.ts'
-import { buildPlannedEntry } from './session-start.js'
+import { buildPlannedEntry, opensFromLast } from './session-start.js'
 import { workoutAt, modeOf, burstRepsOf, entryRoutineId, lastAcrossRoutines, effectiveRoutineIds, completedRepsOf } from './history.ts'
 import { setBandsOf, setBandLoad, bandLoadUnknown, bandsHelp, bandsOf } from './bands.js'
 import { gymSplitView, entryContext } from './gym-split.js'
@@ -168,7 +168,9 @@ export function finishCompare(st, w) {
         const first = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
         const sec = Math.round(Number(first?.sec ?? built.target?.sec)) || 0
         if (sec > 0 && holds.length) {
-          const was = Math.round(Number(entry.target?.sec)) || holds.reduce((m, s) => Math.max(m, s.sec), 0)
+          const held = holds.reduce((m, s) => Math.max(m, s.sec), 0)
+          // With no rule and last time's numbers, the next hold is what was held: no step up from it.
+          const was = (built.plan?.kind === 'off' && opensFromLast(st, routine, cfg.id) ? 0 : Math.round(Number(entry.target?.sec))) || held
           const nw = Number(first?.w ?? built.target?.weight) || 0
           const step = (nw - top(holds, assisted)) * (assisted ? -1 : 1)
           const kind = built.plan?.kind === 'deload' || built.deload ? 'deload'

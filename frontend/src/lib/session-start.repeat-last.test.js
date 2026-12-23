@@ -73,6 +73,22 @@ describe('a routine that repeats its last workout, with the profile on "Your pla
     expect(e.carried).toBeUndefined()
   })
 
+  it('opens at the routine\'s own numbers the first time, though the exercise was done in another routine', () => {
+    const other = routineOf({ id: 'B', name: 'B' })
+    const mine = routineOf({ startFromLast: true })
+    const st = { ...state(other, LAST), routines: [mine, other] }
+    const e = entryOf(st)
+    expect(e.plan.kind).toBe('off')
+    expect(work(e).map(s => [s.w, s.r])).toEqual([[50, 10], [50, 10]])
+    expect(warmups(e).map(s => s.edited)).not.toContain(true)
+    expect(opensFromLast(st, mine, BENCH)).toBe(false)
+    // "Last time means: any workout" counts that session as this routine's last time.
+    expect(work(entryOf({ ...st, lastFrom: 'any' })).map(s => [s.w, s.r])).toEqual([[60, 7], [57.5, 6]])
+    // Its own session takes over once there is one.
+    const after = { ...st, workouts: [...st.workouts, { ...lastWorkout(mine, [done(52.5, 9), done(52.5, 9)]), id: 'own', d: '2026-09-03' }] }
+    expect(work(entryOf(after)).map(s => [s.w, s.r])).toEqual([[52.5, 9], [52.5, 9]])
+  })
+
   it('leaves a routine without the switch to its rule', () => {
     const e = entryOf(state(routineOf(), LAST))
     expect(e.plan.kind).not.toBe('off')
@@ -95,5 +111,13 @@ describe('a routine that repeats its last workout, with the profile on "Your pla
     // Without the switch the same clean session forecasts the rule's raise.
     const ruled = state(routineOf(), [done(60, 10), done(60, 10)])
     expect(finishCompare(ruled, ruled.workouts[0])[0].next).toMatchObject({ w: 62.5, kind: 'up' })
+  })
+  it('forecasts a hold held longer than the routine asks as the same again, not a step up', () => {
+    const routine = routineOf({ startFromLast: true }, { mode: 'time', sets: 2, sec: 30, weight: 0, reps: undefined, prog: undefined })
+    const w = lastWorkout(routine, [{ sec: 40, w: 0, done: true }, { sec: 40, w: 0, done: true }])
+    w.entries[0].target = { sets: 2, sec: 30, mode: 'time' }
+    w.entries[0].planned = { sets: 2, sec: 30 }
+    const [row] = finishCompare({ ...state(routine), workouts: [w] }, w)
+    expect(row.nextHold ?? row.next).toMatchObject({ sec: 40, kind: 'hold' })
   })
 })

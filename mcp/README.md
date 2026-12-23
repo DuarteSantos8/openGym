@@ -97,8 +97,8 @@ easiest way for a coach to give wrong advice. `get_routine` reports what the rou
 `preview_session` reports what the athlete will actually *see*: a routine holding "squat 3×8 @
 60 kg" opens at 75 kg if the policy progressed or deloaded from that routine's last logged
 session. The routine's own weight is the last fallback the session builder consults, not the
-first; its reps hold unless a policy that moves reps moved them, or the profile starts planned
-sessions from the last session (`starts_from`). Ask `preview_session` before naming a weight.
+first; its reps hold unless a policy that moves reps moved them, or the profile, or the routine
+itself (Repeat last workout), starts planned sessions from the last session (`starts_from`). Ask `preview_session` before naming a weight.
 
 An exercise merged into another in the app (an exercise's details → Merge into…) reads as the one
 it went into everywhere, also in a workout another device logged against it before it synced.

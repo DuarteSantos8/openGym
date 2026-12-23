@@ -3,7 +3,7 @@
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
-import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
+import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastAcrossRoutines, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.ts'
 import { isWarmupRow, isSideSet, makeSideSet, syncSideAggregate } from './workout-model.ts'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor, profileRule } from './progression.ts'
 import { dropGrid } from './plates.ts'
@@ -44,8 +44,14 @@ export const startsFromLast = st => st?.startFrom === 'last'
  */
 export const repeatsLast = routine => routine?.startFromLast === true && routine?.excludeFromProgression !== true
 
-/** Whether a routine's exercises open from the last session: the profile's choice, or the routine's own. */
-export const opensFromLast = (st, routine) => startsFromLast(st) || repeatsLast(routine)
+/**
+ * Whether a routine's exercises open from the last session: the profile's choice, or the routine's
+ * own. With `exId`, whether that exercise does: a routine that repeats its last workout has nothing
+ * to repeat before it was done here, whatever another routine lifted (unless "Last time means" is
+ * any workout), and opens at its own numbers.
+ */
+export const opensFromLast = (st, routine, exId) => startsFromLast(st)
+  || (repeatsLast(routine) && (exId == null || lastAcrossRoutines(st) || lastEntryFor(st, exId, routine.id)?.rid === routine.id))
 
 /**
  * One carried warm-up row: the load and reps (or duration) the last session logged, reset for
@@ -92,7 +98,7 @@ function carriedWarmups(st, cfg, routine, noProg) {
   // the full work weight; carrying that in front of today's work row would do it twice. Rest-pause on
   // the last set only (`on: 'last'`, 1.4.8) stays off too: the session it would carry from may be
   // one of those, from before the slot was switched. Its planned and generated warm-ups still come.
-  if (!opensFromLast(st, routine) || noProg || cfg.intensifier?.type === 'restpause') return null
+  if (!opensFromLast(st, routine, cfg.id) || noProg || cfg.intensifier?.type === 'restpause') return null
   // A slot that chose its warm-ups (auto, its own saved rows, none) keeps that choice: today's
   // tweaks are today's, and the saved block is not overwritten by them (#525).
   if (warmupModeOf(cfg)) return null
@@ -235,7 +241,7 @@ function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = n
   // A routine that repeats its last workout keeps last time's bands too: the step to the next
   // heavier band is progress (history.js bandSeed), which only a rule that is on makes.
   const rowCfg = repeatsLast(routine) ? { ...setsCfg, prog: 'off' } : setsCfg
-  const last = opensFromLast(st, routine)
+  const last = opensFromLast(st, routine, cfg.id)
   const planReps = !last || plan.kind === 'programme' || !!typed?.reps
   const fromLast = !noProg && policyKind === 'off' && !slot && last
     && !(typed && (typed.rule || !['reps', 'time'].includes(modeOf(cfg))))
