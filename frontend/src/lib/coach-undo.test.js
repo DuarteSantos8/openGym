@@ -3,6 +3,7 @@
 // synced devices too.
 import { describe, expect, it } from 'vitest'
 import { applyChangeSet, applyCreatedPlan, canRevert, markStale, pushSnapshot, revertLast, revertPreview, CONSENT_VERSION } from './coach.js'
+import { chooseFixedWeek, rotationIds, scheduleModeOf, startPass } from './rotation.js'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import * as server from '../../../api/sync-stamps.js'
 
@@ -118,9 +119,61 @@ describe('a part changed again since', () => {
     const S = base({ scheduleMode: 'rotation', rotation: { id: 'rot', sequence: ['push', 'rest', 'legs'], label: 'Mine', at: 1 }, queue: null })
     applyCreatedPlan(S, plan, { schedule: true })
     S.rotation = { ...S.rotation, sequence: [...S.rotation.sequence, 'pull'] }
-    expect(revertPreview(S).kept).toEqual([{ kind: 'rotation' }])
+    const loop = clone(S.rotation), pass = clone(S.queue)
+    // its Coach routines stay in it, and are named too
+    expect(revertPreview(S).kept.map(k => k.name || k.kind)).toEqual(['Coach A', 'Coach B', 'rotation'])
     revertLast(S)
-    expect(S.rotation.sequence).toContain('pull')
+    expect(S.rotation).toEqual(loop)
+    expect(S.queue).toEqual(pass)
+    expect(rotationIds(S)).toEqual(loop.sequence)
+    expect(S.week).toEqual(base().week)
+  })
+
+  it('a switch to the fixed week since is not switched back, and a planner’s queue stays', () => {
+    for (const planner of [false, true]) {
+      const S = base({ scheduleMode: 'rotation', rotation: { id: 'rot', sequence: ['push', 'legs'], label: 'Mine', at: 0 }, queue: null })
+      startPass(S)
+      applyCreatedPlan(S, plan, { schedule: true })
+      chooseFixedWeek(S)
+      if (planner) S.queue = { ids: ['pull'], since: 5, startsOn: '2026-01-01', label: 'US W1' }
+      const queue = clone(S.queue)
+      expect(revertLast(S)).toBe(true)
+      expect(S.rotation.sequence).toEqual(['push', 'legs'])
+      expect(S.queue).toEqual(queue)
+      if (!planner) expect(scheduleModeOf(S)).toBe('week')
+    }
+  })
+
+  it('a running pass of the Coach’s loop goes back to the old one', () => {
+    const S = base({ scheduleMode: 'rotation', rotation: { id: 'rot', sequence: ['push', 'legs'], label: 'Mine', at: 0 }, queue: null })
+    startPass(S)
+    const queue = clone(S.queue)
+    applyCreatedPlan(S, plan, { schedule: true })
+    revertLast(S)
+    expect(S.queue).toEqual(queue)
+  })
+
+  it('a Coach routine you put on another weekday stays there', () => {
+    const S = base()
+    applyCreatedPlan(S, plan, { schedule: true })
+    const b = S.routines.find(r => r.name === 'Coach B').id
+    delete S.week[4]
+    S.week[5] = [b]
+    expect(revertPreview(S).kept).toEqual([{ kind: 'routine', id: b, name: 'Coach B' }, { kind: 'day', day: 4 }])
+    revertLast(S)
+    expect(S.week).toEqual({ 1: ['push'], 3: ['legs'], 5: [b] })
+    expect(S.routines.map(r => r.name)).toEqual(['Push', 'Legs', 'Pull', 'Coach B'])
+  })
+
+  it('a programme the Coach wrote and you started is named, not said to be gone', () => {
+    const S = base()
+    accept(S, [sets('push', '0043', 5), { type: 'programme', target: {}, after: { name: 'Block', weeks: [{ kind: 'normal' }] } }])
+    const id = S.coach.snapshots[0].programmeRestore.id
+    S.programme = { id, start: '2026-01-01' }
+    expect(revertPreview(S)).toMatchObject({ ok: true, kept: [{ kind: 'programme', id, name: 'Block' }] })
+    revertLast(S)
+    expect(S.programmes[id]).toBeTruthy()
+    expect(S.routines[0].ex[0].sets).toBe(3)
   })
 })
 

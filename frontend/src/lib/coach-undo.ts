@@ -147,9 +147,18 @@ function work(S: State, snap: PlanSnapshot): Work {
   const pid = snap.programmeRestore?.id
   if (pid) {
     const p = programmeOf(S, pid)
-    if (p && (!after.programme || after.programme === contentHash(p))) out.programme = true
+    // One the Coach wrote that runs by now stays too: starting it was yours.
+    const runs = !snap.programmeRestore!.prev && (S.programme as Bag | null | undefined)?.id === pid
+    if (p && !runs && (!after.programme || after.programme === contentHash(p))) out.programme = true
     else if (p) out.kept.push({ kind: 'programme', id: pid, name: String((p as Bag).name || '') })
   }
+  // A routine the Coach added that you put on a weekday or into your loop yourself since stays with
+  // it: taking it out would empty the very day or loop that is said to stay.
+  const used = new Set(DAYS.filter(d => !out.days.includes(d)).flatMap(d => dayOf(S.week, d)))
+  if (snap.rotationRestore && !out.rotation) for (const id of S.rotation?.sequence || []) used.add(id)
+  const stay = out.gone.filter(id => used.has(id))
+  out.gone = out.gone.filter(id => !used.has(id))
+  out.kept.unshift(...stay.map(id => ({ kind: 'routine' as const, id, name: now.get(id)!.name })))
   out.ok = !out.kept.length || !!(out.back.length || out.gone.length || out.days.length || out.rotation || out.programme)
   return out
 }
@@ -191,15 +200,18 @@ export function undoChange(s: State, snap: PlanSnapshot): UndoPlan {
     if (list?.every(has)) s.dayPlanIds = { ...(s.dayPlanIds || {}), [iso]: [...list] }
   }
   if (w.rotation) {
+    // The pass goes back with the loop only while the Coach's still runs: after a switch to the
+    // fixed week there is none, and one a planner wrote since is not the Coach's to replace.
+    const ours = !!s.queue && s.queue.rotationId === s.rotation?.id
     s.rotation = clone(snap.rotationRestore!.rotation) as State['rotation']
-    s.queue = clone(snap.rotationRestore!.queue) as State['queue']
+    if (ours) s.queue = clone(snap.rotationRestore!.queue) as State['queue']
   }
-  // A programme the Coach wrote goes away again, unless it is running; one it revised gets its weeks back.
+  // A programme the Coach wrote goes away again; one it revised gets its weeks back.
   if (w.programme) {
     const { id, prev } = snap.programmeRestore!
     const all = { ...(s.programmes as Bag) }
     if (prev) all[id] = clone(prev)
-    else if ((s.programme as Bag | null | undefined)?.id !== id) delete all[id]
+    else delete all[id]
     s.programmes = all as State['programmes']
   }
   return { ok: true, at: w.at, kept: w.kept }
