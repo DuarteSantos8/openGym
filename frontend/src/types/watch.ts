@@ -219,6 +219,8 @@ export interface WatchSnapshotSettings {
   health?: boolean
   restHaptics?: boolean
   crown?: string
+  /** Only when on: the crown changes a number after a tap on it, not before (#1557). */
+  crownTap?: boolean
   lang?: string
   weighIn?: boolean
   workoutNote?: boolean

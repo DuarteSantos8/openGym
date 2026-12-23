@@ -76,6 +76,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return bundle.localizedString(forKey: key, value: key, table: nil)
     }
     var crownStartsOnWeight: Bool { state.settings.crown == "weight" }
+    /// The crown leaves the numbers alone until one is tapped (#1557); off from an older phone.
+    var crownWaitsForTap: Bool { state.settings.crownTap == true }
 
     /// The app's accent as the phone sends it (its dark shade), and the ink on it; green and black
     /// until the phone has said.

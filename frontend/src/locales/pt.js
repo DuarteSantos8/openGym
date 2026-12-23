@@ -2785,6 +2785,8 @@ export default {
   'Not allowed': 'Não permitido',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Ativa o Apple Saúde e o relógio mede a tua frequência cardíaca em cada série.',
   'Tap the wrist when a rest is over': 'Toque no pulso no fim do descanso',
+  'Tap a number before the crown turns it': 'Tocar num número antes de a coroa o mudar',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'A coroa deixa os teus números em paz até tocares num. Mangas e pulsos dobrados não contam repetições.',
   'No Apple Watch paired with this iPhone': 'Nenhum Apple Watch emparelhado com este iPhone',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'O openGym ainda não está no teu Apple Watch. Instala-o na app Watch.',
   'openGym is on your Apple Watch': 'O openGym está no teu Apple Watch',

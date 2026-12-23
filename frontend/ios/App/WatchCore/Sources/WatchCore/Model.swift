@@ -263,6 +263,8 @@ struct WatchSettings: Codable, Equatable {
     var checkin: Bool? = nil
     /// The newest day answered on the phone (YYYY-MM-DD): today's answered, nothing to ask.
     var checkinDay: String? = nil
+    /// The Digital Crown changes a number only after a tap on it (#1557); nil (off, or an older phone): at once.
+    var crownTap: Bool? = nil
 }
 
 /// When "Still training?" comes and how long it waits for an answer (lib/forgotten-workout.js).

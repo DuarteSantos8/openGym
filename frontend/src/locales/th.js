@@ -2796,6 +2796,8 @@ export default {
   'Not allowed': 'ไม่ได้รับอนุญาต',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'เปิด Apple Health แล้วนาฬิกาจะวัดชีพจรให้ทุกเซต',
   'Tap the wrist when a rest is over': 'แตะข้อมือเมื่อหมดเวลาพัก',
+  'Tap a number before the crown turns it': 'แตะตัวเลขก่อนที่เม็ดมะยมจะเปลี่ยน',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'เม็ดมะยมจะไม่ยุ่งกับตัวเลขจนกว่าคุณจะแตะ แขนเสื้อและข้อมือที่งอไม่นับจำนวนครั้ง',
   'No Apple Watch paired with this iPhone': 'ไม่มี Apple Watch ที่จับคู่กับ iPhone นี้',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'ยังไม่มี openGym บน Apple Watch ติดตั้งได้ในแอป Watch',
   'openGym is on your Apple Watch': 'มี openGym บน Apple Watch แล้ว',

@@ -2788,6 +2788,8 @@ export default {
   'Not allowed': 'Nem engedélyezett',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Kapcsold be az Apple Egészséget, és az óra minden sorozatnál méri a pulzusod.',
   'Tap the wrist when a rest is over': 'Koppintás a csuklón, ha letelt a pihenő',
+  'Tap a number before the crown turns it': 'Koppints egy számra, mielőtt a korona állítja',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'A korona békén hagyja a számaidat, amíg rá nem koppintasz egyre. A ruhaujj és a behajlított csukló nem számol ismétlést.',
   'No Apple Watch paired with this iPhone': 'Nincs Apple Watch párosítva ezzel az iPhone-nal',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'Az openGym még nincs az Apple Watchodon. Telepítsd a Watch appban.',
   'openGym is on your Apple Watch': 'Az openGym rajta van az Apple Watchodon',

@@ -194,4 +194,23 @@ final class SetNavTests: XCTestCase {
         XCTAssertEqual(split.activeNumbers.w, 18)
         XCTAssertEqual(split.activeNumbers.r, 7)
     }
+
+    /// #2142: the page heights and bottom strips of the four cases CI takes pictures of.
+    func testLastTimeHasAPlaceOnEveryCase() {
+        for (height, strip) in [(124.5, 25.0), (135.5, 27.0), (149.0, 33.0), (150.5, 36.0)] {
+            XCTAssertTrue(SetFit.lastUnderButton(height: height, strip: strip, crowded: false), "\(height)")
+        }
+        // A partner or a tag under the name on the small ones: beside it instead, never dropped.
+        XCTAssertFalse(SetFit.lastUnderButton(height: 124.5, strip: 25, crowded: true))
+        XCTAssertTrue(SetFit.lastUnderButton(height: 150.5, strip: 36, crowded: true))
+        XCTAssertFalse(SetFit.lastUnderButton(height: 150, strip: 10, crowded: false), "no strip to stand in")
+    }
+
+    /// #1557: an optional field, missing from an older phone and from a phone with the switch off.
+    func testCrownTapIsOptional() throws {
+        let old = try JSONDecoder().decode(WatchSettings.self, from: Data(#"{"crown":"reps"}"#.utf8))
+        XCTAssertNil(old.crownTap)
+        let on = try JSONDecoder().decode(WatchSettings.self, from: Data(#"{"crown":"reps","crownTap":true}"#.utf8))
+        XCTAssertEqual(on.crownTap, true)
+    }
 }

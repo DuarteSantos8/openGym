@@ -2785,6 +2785,8 @@ export default {
   'Not allowed': '未允许',
   'Turn on Apple Health and the watch measures your heart rate for every set.': '打开 Apple 健康，手表会测量每一组的心率。',
   'Tap the wrist when a rest is over': '休息结束时轻敲手腕',
+  'Tap a number before the crown turns it': '先轻点数字，表冠才能调节',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': '在你轻点某个数字之前，表冠不会改动它们。袖子和弯曲的手腕不算次数。',
   'No Apple Watch paired with this iPhone': '没有与这台 iPhone 配对的 Apple Watch',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': '你的 Apple Watch 上还没有 openGym。请在 Watch App 中安装。',
   'openGym is on your Apple Watch': 'openGym 已在你的 Apple Watch 上',

@@ -2785,6 +2785,8 @@ export default {
   'Not allowed': '허용 안 됨',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Apple 건강을 켜면 워치가 세트마다 심박수를 재요.',
   'Tap the wrist when a rest is over': '휴식이 끝나면 손목을 톡',
+  'Tap a number before the crown turns it': '숫자를 탭해야 크라운으로 변경',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': '숫자를 탭하기 전까지 크라운은 숫자를 건드리지 않습니다. 소매나 꺾인 손목은 횟수를 세지 않아요.',
   'No Apple Watch paired with this iPhone': '이 iPhone과 페어링된 Apple Watch가 없어요',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': '아직 Apple Watch에 openGym이 없어요. Watch 앱에서 설치하세요.',
   'openGym is on your Apple Watch': 'Apple Watch에 openGym이 있어요',

@@ -2541,6 +2541,8 @@ export const PT_BR_OVERRIDES = {
   'Not allowed': 'Não permitido',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'Ative o Apple Saúde e o relógio mede sua frequência cardíaca em cada série.',
   'Tap the wrist when a rest is over': 'Toque no pulso no fim do descanso',
+  'Tap a number before the crown turns it': 'Tocar em um número antes de a coroa mudar',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'A coroa deixa seus números em paz até você tocar em um. Mangas e pulsos dobrados não contam repetições.',
   'No Apple Watch paired with this iPhone': 'Nenhum Apple Watch pareado com este iPhone',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'O openGym ainda não está no seu Apple Watch. Instale pelo app Watch.',
   'openGym is on your Apple Watch': 'O openGym está no seu Apple Watch',

@@ -2777,6 +2777,8 @@ export default {
   "Not allowed": "Tidak diizinkan",
   "Turn on Apple Health and the watch measures your heart rate for every set.": "Nyalakan Apple Health dan jam tangan akan mengukur detak jantung kamu untuk setiap set.",
   "Tap the wrist when a rest is over": "Ketuk pergelangan tangan saat istirahat selesai",
+  "Tap a number before the crown turns it": "Ketuk angka sebelum crown mengubahnya",
+  "The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.": "Crown membiarkan angkamu sampai kamu mengetuk salah satunya. Lengan baju dan pergelangan yang menekuk tidak menghitung repetisi.",
   "No Apple Watch paired with this iPhone": "Tidak ada Apple Watch yang dipasangkan dengan iPhone ini",
   "openGym is not on your Apple Watch yet. Install it in the Watch app.": "openGym belum terpasang di Apple Watch kamu. Instal melalui aplikasi Apple Watch di iPhone.",
   "openGym is on your Apple Watch": "openGym ada di Apple Watch kamu",

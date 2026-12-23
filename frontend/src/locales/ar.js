@@ -2840,6 +2840,8 @@ export default {
   'Not allowed': 'غير مسموح',
   'Turn on Apple Health and the watch measures your heart rate for every set.': 'فعّل Apple صحتي وستقيس الساعة نبضك في كل مجموعة.',
   'Tap the wrist when a rest is over': 'نقرة على المعصم عند انتهاء الراحة',
+  'Tap a number before the crown turns it': 'انقر على الرقم قبل أن يغيّره التاج',
+  'The crown leaves your numbers alone until you tap one. Sleeves and bent wrists count no reps.': 'يترك التاج أرقامك وشأنها حتى تنقر على أحدها. الأكمام والمعصم المثني لا يحسبان أي تكرارات.',
   'No Apple Watch paired with this iPhone': 'لا توجد Apple Watch مقترنة بهذا الـ iPhone',
   'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'openGym ليس على Apple Watch بعد. ثبّته من تطبيق Watch.',
   'openGym is on your Apple Watch': 'openGym موجود على Apple Watch',
