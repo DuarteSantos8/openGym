@@ -2025,13 +2025,30 @@ export function swapActiveWorkoutExercise(index, { askCoach } = {}) {
  * plan, and the exercise it replaces becomes its first backup (backupSlotConfig). The card's Swap
  * chip runs the same. `onUndo` runs right before an Undo puts the exercise back.
  */
-export function swapActiveWorkoutToBackup(index, backupId) {
+export function swapActiveWorkoutToBackup(index, backupId, { onUndo } = {}) {
   const st = S()
   const current = st.active?.entries?.[index]
   const ex = EXIDX[backupId]
   if (!current || !ex || backupId === current.id) return
   const cfg = backupSlotConfig({ ...plannedConfigOf(current), id: current.id }, backupId, st, current.rid, id => !!EXIDX[id])
+  const before = JSON.parse(JSON.stringify(current))
+  const sid = st.active.id
   commitActiveSwap(index, ex, cfg)
+  // Swapped in place, one tap brings the exercise back as it was, wherever its slot has moved to.
+  // Not once a set of the new one is ticked: that would take logged work away.
+  const now = S().active?.entries?.[index]
+  if (!now || now.id !== backupId || (before.sets || []).some(hasCompletedWork)) return
+  const made = JSON.stringify(now.swapFrom)
+  ui().toast(t('Swapped to {0}', exerciseNameText(ex)), { action: t('Undo'), onAction: () => {
+    const mine = e => e?.id === backupId && JSON.stringify(e.swapFrom) === made && !(e.sets || []).some(x => x.done || x.sides?.L?.done || x.sides?.R?.done)
+    const live = S().active
+    const at = live?.id === sid ? (mine(live.entries[index]) ? index : live.entries.findIndex(mine)) : -1
+    if (at < 0) { toast(t('Too late, that one’s gone')); return }
+    ui().stopWork()
+    onUndo?.()
+    // Its superset is the one the slot is in now, should it have been paired meanwhile.
+    update(s => { const { sg, ...was } = before; const g = s.active.entries[at].sg; s.active.entries[at] = { ...was, ...(g ? { sg: g } : {}) } }, true)
+  } })
 }
 
 function commitActiveSwap(index, ex, cfg) {

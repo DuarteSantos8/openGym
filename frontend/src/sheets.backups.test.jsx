@@ -166,6 +166,27 @@ describe('one tap from the exercise menu (#649)', () => {
     expect(useStore.getState().S.routines[0].ex[0]).toEqual(slot)
   })
 
+  it('Undo on the toast brings the exercise back as it was', () => {
+    install()
+    const before = JSON.parse(JSON.stringify(useStore.getState().S.active.entries[0]))
+    const onUndo = vi.fn()
+    act(() => swapActiveWorkoutToBackup(0, '0047', { onUndo }))
+    expect(useUI.getState().toastMsg).toBe('Swapped to ' + exerciseNameText(EXIDX['0047']))
+    act(() => useUI.getState().runToastAction())
+    expect(useStore.getState().S.active.entries[0]).toEqual(before)
+    expect(onUndo).toHaveBeenCalledTimes(1)
+  })
+
+  it('Undo takes nothing away once a set of the backup is ticked', () => {
+    install()
+    act(() => swapActiveWorkoutToBackup(0, '0047'))
+    act(() => useStore.getState().update(s => { s.active.entries[0].sets[0].done = true }))
+    act(() => useUI.getState().runToastAction())
+    const entry = useStore.getState().S.active.entries[0]
+    expect(entry.id).toBe('0047')
+    expect(entry.sets[0].done).toBe(true)
+  })
+
   it('asks first when sets are logged, the same as any swap', () => {
     install(true)
     swapActiveWorkoutToBackup(0, '0047')

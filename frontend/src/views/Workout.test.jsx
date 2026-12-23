@@ -4188,7 +4188,77 @@ describe('the workout screen chrome (v1.3.11)', () => {
     expect(today.map(it => it.label)).toEqual(['Add note', 'Swap exercise', 'Swap to ' + name, 'Add warm-up set', 'Rest timer', 'History'])
     expect(item('Swap to ' + name).sub).toBe('Planned backup, same sets and reps')
     item('Swap to ' + name).onClick()
-    expect(mocks.swapActiveWorkoutToBackup).toHaveBeenCalledWith(0, '0047')
+    expect(mocks.swapActiveWorkoutToBackup).toHaveBeenCalledWith(0, '0047', { onUndo: expect.any(Function) })
+  })
+
+  it('shows the planned backup as a Swap chip until a set is ticked, in Cards and in Focus', async () => {
+    const backup = { target: { mode: 'reps', sets: 2, reps: 5, weight: 60, subs: ['0047'] } }
+    for (const workoutView of ['cards', 'focus']) {
+      mocks.swapActiveWorkoutToBackup.mockClear()
+      await mount([exercise('0025', [false, false], backup)], 0, { workoutView })
+      await click(container.querySelector('.swap-chip'))
+      expect(mocks.swapActiveWorkoutToBackup).toHaveBeenCalledWith(0, '0047', { onUndo: expect.any(Function) })
+      await mount([exercise('0025', [true, false], backup)], 0, { workoutView })
+      expect(container.querySelector('.swap-chip')).toBeNull()
+      await mount([exercise('0025', [false])], 0, { workoutView })
+      expect(container.querySelector('.swap-chip')).toBeNull()
+    }
+  })
+
+  it('several planned backups: the chip asks which one', async () => {
+    await mount([exercise('0025', [false], { target: { mode: 'reps', reps: 5, weight: 60, subs: ['0047', '0289'] } })])
+    await click(container.querySelector('.swap-chip'))
+    expect(mocks.swapActiveWorkoutToBackup).not.toHaveBeenCalled()
+    expect(menuItemsOf(lastMenu()).length).toBe(2)
+  })
+
+  const fresh = (sets, extra) => exercise('0025', sets, { target: { mode: 'reps', reps: 8, weight: 0 }, sets: sets.map(done => ({ w: 0, r: 8, done })), plan: { policy: 'linear', kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }, ...extra })
+  it('an exercise never done says how to pick a weight, and a set ticked at 0 asks for it quietly', async () => {
+    for (const workoutView of ['cards', 'focus']) {
+      await mount([fresh([false, false])], 0, { workoutView })
+      expect(container.querySelector('.first-w').textContent).toContain('First time: pick a weight you could lift 2 or 3 more times than asked.')
+      expect(container.querySelector('.first-w').textContent).toMatch(/The empty bar is .*20.kg.* and counts too\./)
+      expect(container.textContent).not.toContain('Nothing logged yet')
+      expect(container.querySelector('.no-w')).toBeNull()
+      // Ticked anywhere, a watch too: the line reads the sets, not the tap.
+      await mount([fresh([true, false])], 0, { workoutView })
+      expect(container.querySelectorAll('.no-w').length).toBe(1)
+      expect(container.querySelector('.no-w').textContent).toContain('No weight yet. Tap to add it.')
+    }
+  })
+
+  it('a tick at 0 is never held up', async () => {
+    await mount([fresh([false, false])])
+    await toggleSet(0)
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
+    expect(mocks.S.active.entries[0].sets[0].w).toBe(0)
+  })
+
+  it('an exercise with a history or a planned weight keeps its progression line', async () => {
+    await mount([exercise('0025', [true], { plan: { policy: 'linear', kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] } })])
+    expect(container.querySelector('.first-w')).toBeNull()
+    expect(container.querySelector('.progline')).toBeTruthy()
+    await mount([fresh([true])], 0, { workouts: [{ id: 'w', d: '2026-01-01', entries: [{ id: '0025', sets: [{ w: 0, r: 8, done: true }] }] }] })
+    expect(container.querySelector('.first-w')).toBeNull()
+    expect(container.querySelector('.no-w')).toBeNull()
+  })
+
+  it('a finished exercise fills Next and names where it goes; the last one is Finish workout', async () => {
+    const { EXIDX } = await import('../lib/exercises.ts')
+    const { exerciseNameText } = await import('../lib/format.ts')
+    await mount([exercise('0025', [true]), exercise('0047', [false])])
+    const next = container.querySelector('.wk-next')
+    expect(next.className).toContain('primary')
+    expect(next.textContent).toBe('Next: ' + exerciseNameText(EXIDX['0047']))
+    expect(container.querySelector('.whdr-finish').className).not.toContain('primary')
+    await click(next)
+    expect(mocks.S.active.cur).toBe(1)
+    await mount([exercise('0025', [true]), exercise('0047', [false])], 1)
+    expect(container.querySelector('.wk-next')).toBeNull()
+    await mount([exercise('0025', [true]), exercise('0047', [true])], 1)
+    expect(container.querySelector('.wk-next').textContent).toBe('Finish workout')
+    expect([...container.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Finish workout').length).toBe(1)
+    expect(container.querySelector('.whdr-finish').className).toContain('primary')
   })
 
   it('sets an exercise’s own rest: the default, no timer, or a time on a wheel that opens on the rest that applies (#735)', async () => {

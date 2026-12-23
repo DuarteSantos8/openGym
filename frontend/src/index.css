@@ -2306,6 +2306,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setnote-line:active{background:var(--press-fill)}
 .setnote-line .icn{flex:none;font-size:var(--fs-caption);color:var(--gold-ink)}
 .setnote-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* A set ticked without a weight (components/FirstWeight.jsx): the same row, in the accent as it is a way to act. */
+.setnote-line.no-w .icn{color:var(--acc-ink)}
+.setnote-line.no-w span{white-space:normal}
+.focus-card .setnote-line.no-w{padding-inline:0}
 @media (max-width:359px){.setnote-line{padding-inline-start:24px}}
 .setnote-mark{display:inline-block;margin-inline-start:3px;font-size:var(--fs-caption2);color:var(--gold-ink);vertical-align:-1px}
 /* Records on the set (lib/set-records.js, components/SetRecord.jsx). The trophy line arrives once,
