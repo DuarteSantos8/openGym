@@ -31,9 +31,16 @@ test.beforeAll(() => {
     throw new Error('dist/index.html is missing: run npm run build before npm run test:e2e (the suite\'s documented precondition)')
   const dir = mkdtempSync(join(tmpdir(), 'og-e2e-tls-'))
   const key = join(dir, 'key.pem'), cert = join(dir, 'cert.pem')
-  execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
-    '-keyout', key, '-out', cert, '-days', '1', '-nodes', '-subj', '/CN=127.0.0.1',
-    '-addext', 'subjectAltName=IP:127.0.0.1'], { stdio: 'pipe' })
+  try {
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1',
+      '-keyout', key, '-out', cert, '-days', '1', '-nodes', '-subj', '/CN=127.0.0.1',
+      '-addext', 'subjectAltName=IP:127.0.0.1'], { stdio: 'pipe' })
+  } catch (e) {
+    // A machine without openssl (or with a LibreSSL that rejects -addext) cannot run this
+    // spec; that is an unavailable fixture, not a product failure, so skip instead of fail.
+    test.skip(true, 'openssl (with -addext) is unavailable: ' + e.message)
+    return
+  }
   server = https.createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'https://127.0.0.1').pathname)
     // No API behind this fixture: answer like an outage, the case the app is built to boot
@@ -63,12 +70,13 @@ test.beforeAll(() => {
   return new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 })
 
-// closeAllConnections first: a browser left holding a keep-alive connection would otherwise
-// make close() wait for it until the hook timeout.
 test.afterAll(async () => {
-  if (!server) return
-  server.closeAllConnections()
-  await new Promise(resolve => server.close(resolve))
+  if (server?.listening) {
+    // closeAllConnections first: a browser left holding a keep-alive connection would
+    // otherwise make close() wait for it until the hook timeout.
+    server.closeAllConnections()
+    await new Promise(resolve => server.close(resolve))
+  }
 })
 
 test.setTimeout(120_000)
@@ -84,7 +92,15 @@ test('the installed app reopens with the network off', async ({ browser }) => {
     ? await chromium.launch({ channel: process.env.E2E_CHANNEL || undefined, args: ['--ignore-certificate-errors'] })
     : browser
   const origin = 'https://127.0.0.1:' + server.address().port
-  const context = await mine.newContext({ ignoreHTTPSErrors: true })
+  // A hand-made context does not inherit the project's options, so pass the device settings
+  // (viewport, user agent, touch, mobile) through, or the phone projects would exercise a
+  // desktop context and duplicate the desktop run.
+  const device = test.info().project.use
+  const context = await mine.newContext({
+    viewport: device.viewport, userAgent: device.userAgent, deviceScaleFactor: device.deviceScaleFactor,
+    isMobile: device.isMobile, hasTouch: device.hasTouch,
+    ignoreHTTPSErrors: true,
+  })
   // A failure inside the flow must not leave this spec's own browser alive, holding keep-alive
   // connections the afterAll teardown would then wait on.
   try {
@@ -121,8 +137,13 @@ async function runOfflineReopenFlow(context, origin) {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
 
   // From here the device is offline: a fresh page, the closed app reopened, must still boot
-  // from the worker's precache, without the boot screen's failure state.
+  // from the worker's precache, without the boot screen's failure state. Playwright's offline
+  // switch does not reach a service worker's own fetches in every project, so take the origin
+  // down for real as well: nothing is left listening on the fixture port, and the shell can
+  // only come from the precache.
   await context.setOffline(true)
+  server.closeAllConnections()
+  await new Promise(resolve => server.close(resolve))
   const reopened = await context.newPage()
   watch(reopened)
   await reopened.goto(origin + '/')
