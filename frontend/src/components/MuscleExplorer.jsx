@@ -3,11 +3,11 @@ import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
 import { BODYPARTS, allExercises, byEquipment, togglePick } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
-import { bestWeightFor } from '../lib/history.ts'
+import { bestWeights } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
 import { MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.ts'
 import { MUSCLE_GROUPS, groupTerm, groupOfTerm, matchesTerms, toggleTerm, shownMuscles, termsWeight } from '../lib/muscle-filter.js'
-import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, exerciseNameFor, exerciseNameClass, useLang } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import BodyMap from './BodyMap.jsx'
 import { Thumb } from './Media.jsx'
@@ -15,7 +15,7 @@ import Icon from './Icon.jsx'
 import ExerciseViewToggle from './ExerciseViewToggle.jsx'
 import { Button, Segmented } from './ui.jsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
-import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.js'
+import { favIds, isFav, sortFavouritesFirst, sortForBrowsing, usageOf } from '../lib/favourites.js'
 
 const FAV = '☆'
 
@@ -23,6 +23,7 @@ const FAV = '☆'
 // a result into a selection; without it the explorer behaves like the normal Library.
 export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pickIcon = 'plus', initial = null }) {
   const S = useStore(s => s.S)
+  const langV = useLang()
   // The filter (#885, #900, lib/muscle-filter.js): muscles and groups, AND by default. A group
   // chip picks the whole group and opens its muscles in the strip below, to pick one instead.
   const [terms, setTerms] = useState(() => (initial ? [initial] : []))
@@ -76,10 +77,15 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   // The picker's Favourites chip (#669), here for the chosen muscle: '☆' in place of a body part.
   const favOn = bp === FAV
   const favHere = targeted.filter(e => isFav(S, e.id)).length
-  const base = searchWithBrands(targeted.filter(e => favOn ? isFav(S, e.id) : (!bp || e.bp === bp)), S, q)
-  const { opts: eqOpts, on: eqOn, list: byEq } = byEquipment(base, eq)
-  // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order.
-  const exercises = sortFavouritesFirst(byEq, S)
+  const base = useMemo(() => searchWithBrands(targeted.filter(e => favOn ? isFav(S, e.id) : (!bp || e.bp === bp)), S, q), [targeted, favOn, bp, S, q, langV]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { opts: eqOpts, on: eqOn, list: byEq } = useMemo(() => byEquipment(base, eq), [base, eq])
+  // Favourites float to the top of whatever the filters left (issue #6). Without a search text the
+  // list goes on as in the Library, what trains the chosen muscles most leading in each part.
+  const usage = useMemo(() => usageOf(S), [S])
+  const searching = !!q.trim()
+  const exercises = useMemo(() => (searching ? sortFavouritesFirst(byEq, S)
+    : sortForBrowsing(byEq, S, usage, e => termsWeight(musclesOf(e), terms))), [searching, byEq, S, usage, terms, langV]) // eslint-disable-line react-hooks/exhaustive-deps
+  const best = useMemo(() => bestWeights(S), [S])
   const choose = ex => onPick ? onPick(ex) : onDetail(ex)
   // The live count and the × of the Library's search (#338): the count while a search or a
   // filter narrows the muscle's list, the × while there is text.
@@ -147,7 +153,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
       </div>}
       <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
         {exercises.slice(0, shown).map(e => {
-          const best = bestWeightFor(S, e.id)
+          const top = best.get(e.id)
           const w = musclesOf(e)
           const primary = lit.some(m => w[m] === 1)
           // The name is the row's button, stretched over it; Plan is its sibling (card dismiss pass).
@@ -155,7 +161,7 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
             <Thumb ex={e} />
             <button type="button" className="grow item-open tap-main" onClick={() => choose(e)}><span className={`tt ${exerciseNameClass(e)}`}>{isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}{exerciseNameFor(e)}</span><span className="ss">{t(primary ? 'Primary target' : 'Also trains')} · {capFirst(t(MUSCLE_NAME[e.tg] || e.tg || e.bp))} · {capFirst(t(e.eq))}</span></button>
             {onPick ? <Icon name={pickIcon} className="chev" /> : <>
-              {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
+              {top > 0 && <span className="tag acc">{fmtNum(top)}</span>}
               <Button size="sm" variant="tinted" icon="plus" aria-label={nameIn(exerciseNameText(e), t('Plan'))} onClick={() => onPlan(e)}>{t('Plan')}</Button>
             </>}
           </div>

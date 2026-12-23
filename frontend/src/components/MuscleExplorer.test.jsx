@@ -117,6 +117,8 @@ describe('MuscleExplorer opened on a muscle', () => {
     const host = render({ initial: 'biceps', onDetail: vi.fn() })
     expect(isOn(muscleChip(host, 'Biceps'))).toBe(true)
     expect(host.textContent).toContain('Exercises for Biceps')
+    // On a lift people do, not on the alphabetically first exercise (1.4.8).
+    expect(host.querySelector('.list .item .tt').textContent).toBe('barbell curl')
   })
 })
 

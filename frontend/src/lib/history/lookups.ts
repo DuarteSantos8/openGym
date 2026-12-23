@@ -211,6 +211,22 @@ export function freestyleConfig(S: State, cfg: ExerciseCfg & { id: string }): Ex
     sets: Math.max(1, sets)
   }
 }
+/**
+ * The best weight of every exercise ever logged, in one pass over the workouts: what bestWeightFor
+ * says for each, for the lists that show it on every row. Without a weight an id is not in it.
+ */
+export function bestWeights(S: Partial<State> | null | undefined): Map<string, number> {
+  const best = new Map<string, number>()
+  for (const w of S?.workouts || []) {
+    for (const e of w?.entries || []) {
+      const load = e?.id ? bestWeightForEntry(e) : 0
+      if (!(load > 0)) continue
+      const was = best.get(e.id)
+      best.set(e.id, was === undefined ? load : betterWeight(e.id, was, load))
+    }
+  }
+  return best
+}
 export function bestWeightFor(S: State, exId: string, as?: string | null): number {
   // `as`: the meaning of a dumbbell weight to compare in (lib/dumbbells.js) — the session's own
   // when a set is judged as a record — so a past "40 total" is the 20 each it was. Without one,
