@@ -19,7 +19,7 @@
 .tour-skip{background:none;border:0;padding:4px 0;font:inherit;font-size:var(--fs-footnote);color:var(--acc-ink);cursor:pointer;text-align:end}
 /* A long label gets the room it needs; when both don't fit side by side, the main button goes on top. */
 .tour-acts{display:flex;flex-wrap:wrap-reverse;gap:8px;justify-content:flex-end}
-.tour-acts .btn{flex:1 1 auto;min-width:0}
+.tour-acts .btn{flex:1 1 auto;width:auto;min-width:0}
 .tour-acts .btn.primary{flex-grow:2}
 .tour-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* The card's point: a little notch toward the spotlight, at the hole's middle (Tour.jsx). Its own
@@ -61,7 +61,7 @@
 .tour-bar{top:calc(var(--sat,0px) + 10px);left:50%;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));padding:10px 14px 10px;
   box-shadow:0 10px 32px -8px rgba(0,0,0,.6);border:1px solid var(--sep,transparent)}
 /* The bar has the bottom: "... added" shows above it, not over its text. */
-body:has(.tour-bar.at-bottom) #toast{bottom:calc(var(--sab,0px) + 150px)}
+body:has(.tour-bar.at-bottom) #toast{bottom:calc(var(--sab,0px) + 172px)}
 .tour-bar.at-bottom{top:auto;bottom:calc(var(--sab,0px) + 10px)}
 .tour-bar h2{font-size:var(--fs-callout);margin:0 0 2px}
 .tour-bar p{font-size:.875rem;margin:0 0 8px}
