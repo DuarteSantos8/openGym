@@ -6209,4 +6209,6 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  "Timer wheels": "タイマーのホイール",
+  "Seconds in steps of 1 or 5": "秒を1秒または5秒刻みで選択",
 }
