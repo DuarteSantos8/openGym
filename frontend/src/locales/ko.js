@@ -6277,7 +6277,6 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "자주 쓰는 것은 보이고, 가끔 여는 것은 접고, 나머지는 숨기세요. 화살표로 순서를 바꿉니다.",
   // Weigh-ins from the health store only (#1088)
   "Weigh-ins come from Health Connect only.": "체중 기록은 Health Connect에서만 가져와요.",
   "Weigh-ins come from Apple Health only.": "체중 기록은 Apple 건강에서만 가져와요.",

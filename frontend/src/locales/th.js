@@ -6288,7 +6288,6 @@ export default {
   "Locker number": "หมายเลขล็อกเกอร์",
   "Stays on this device and clears itself tomorrow.": "อยู่ในเครื่องนี้เท่านั้น และจะลบตัวเองพรุ่งนี้",
   "Add to another routine": "เพิ่มในรูทีนอื่น",
-  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "แสดงสิ่งที่คุณใช้ ย่อสิ่งที่ไม่ค่อยเปิด และซ่อนที่เหลือ ลูกศรใช้เปลี่ยนลำดับ",
   // Weigh-ins from the health store only (#1088)
   "Weigh-ins come from Health Connect only.": "บันทึกน้ำหนักมาจาก Health Connect เท่านั้น",
   "Weigh-ins come from Apple Health only.": "บันทึกน้ำหนักมาจาก Apple Health เท่านั้น",

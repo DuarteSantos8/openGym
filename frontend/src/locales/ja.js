@@ -6209,4 +6209,6 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  "Weigh-ins come from Health Connect only.": "体重の記録はHealth Connectからのみ取り込みます。",
+  "Weigh-ins come from Apple Health only.": "体重の記録はAppleヘルスケアからのみ取り込みます。",
 }

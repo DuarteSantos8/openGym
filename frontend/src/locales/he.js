@@ -6184,4 +6184,6 @@ export default {
   "Locker number": "מספר לוקר",
   "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
   "Add to another routine": "הוספה לשגרה אחרת",
+  "Weigh-ins come from Health Connect only.": "השקילות מגיעות רק מ-Health Connect.",
+  "Weigh-ins come from Apple Health only.": "השקילות מגיעות רק מ-Apple Health.",
 }
