@@ -42,6 +42,7 @@ import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.ts'
 import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
+import { stampWorkout } from './sync-merge.ts'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 import { modeOf, setLabel, lastEntryFor, supersetUnits, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf, setSpanAt } from './history.ts'
 import { firstPartReps, isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
@@ -747,16 +748,22 @@ function rowOf (A: LiveWorkout, ev: WatchEvent): [number, number] | null {
 export const WATCH_NOTE_MAX = 280
 
 /**
- * The watch's `workoutNote` onto the running workout. The note is only replaced when the phone's is still
+ * The watch's `workoutNote` onto the running workout, or onto the saved one when it was finished before
+ * the note got here (stamped for the sync then). The note is only replaced when the phone's is still
  * the one the watch last saw (`was`, '' for none): the phone wins a clash, and a phone note longer than
  * the watch carries never matches, so the wrist cannot cut it. Cleaned as the session note sheet does.
  */
 export function setWatchNote (s: WatchProfile | null | undefined, ev: WatchEvent | null | undefined): boolean {
-  const A = s?.active
-  if (!A || A.editingWorkoutId || ev?.wid !== A.id || typeof ev.note !== 'string') return false
+  if (!ev?.wid || typeof ev.note !== 'string') return false
+  // The editor's draft is no place for it: Save or closing without it decides about the draft (applyEach waits).
+  const live = s?.active?.id === ev.wid
+  if (live && s!.active!.editingWorkoutId) return false
+  const A = live ? s!.active : (s?.workouts || []).find(w => w && w.id === ev.wid)
+  if (!A) return false
   if ((A.note || '') !== (typeof ev!.was === 'string' ? ev!.was : '')) return false
   const text = (ev!.note as string).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, WATCH_NOTE_MAX)
   if (text) A.note = text; else delete A.note
+  if (!live) stampWorkout(A)
   return true
 }
 
@@ -835,7 +842,7 @@ function claim (ev: WatchEvent): void {
  *   discard { wid, at }              the workout screen's own Discard (confirmed on the watch)
  *   stillHere { wid, at }            "Keep going" on the watch's "Still training?" (1.4.5)
  *   setHr   { wid, exId, entryIdx, setIdx, hr?, restHr?, at? }   heart rate on a set (lib/heart-rate.js)
- *   workoutNote { wid, note, was, at }   the running workout's note from the watch's Overview (setWatchNote)
+ *   workoutNote { wid, note, was, at }   the workout's note from the watch's Overview (setWatchNote)
  *
  * A tick for a workout already saved (finished on the phone while the watch was away) is written
  * into that saved workout, stamped so the next sync keeps it; while that one is open in the editor
@@ -882,11 +889,11 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
     // with it however old it is, a heart rate without a time of its own too.
     if (ev.type !== 'start' && wid && wid.startsWith('watch-') && !ours && !saved && WORKOUT_EVENTS.includes(ev.type) &&
         !seen.includes(wid) && !discardedFor(now).includes(wid) && (startWaits.has(wid) || (ev.type === 'setHr' && num(ev.at) == null) || (num(ev.at) && now - num(ev.at)! < DEFER_MAX_MS))) { waited.add(wid); continue }
-    // The saved workout is open in the editor: a late set, and its heart rate, wait in the queue until
+    // The saved workout is open in the editor: a late set, its heart rate, and a note wait in the queue until
     // the editor closes, then go into the saved workout. In the draft, closing without Save would
     // lose them; in the record, Save would write the draft's sets over them.
     const editing = ours && A!.editingWorkoutId != null
-    if (editing && wid && (ev.type === 'setDone' || ev.type === 'setHr')) continue
+    if (editing && wid && (ev.type === 'setDone' || ev.type === 'setHr' || ev.type === 'workoutNote')) continue
     // A copy of a start for a workout this phone already had (saved, discarded, or running) is
     // not a new workout: nothing starts again (no zombie session after a resend).
     const had = ev.type === 'start' && wid && (seen.includes(wid) || saved || discardedFor(now).includes(wid))
@@ -950,8 +957,8 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
         // The watch's set menu (#1139, #1185), by the set's id (#1162).
         if (!appHandlers?.edit) break
         if (!A!.editingWorkoutId) appHandlers.edit(s => (ev.type === 'addSet' ? addWatchSet(s, ev) : removeWatchSet(s, ev)))
-      } else if (ev.type === 'workoutNote' && ours) {
-        // The Overview's "Add note": the running workout's own note (A.note), the phone's text wins a clash.
+      } else if (ev.type === 'workoutNote' && (ours || saved)) {
+        // The Overview's "Add note": the workout's own note, running or saved meanwhile, the phone's text wins a clash.
         if (!appHandlers?.edit) break
         appHandlers.edit(s => setWatchNote(s, ev))
       } else if (ev.type === 'weighIn') {
