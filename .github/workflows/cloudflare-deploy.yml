@@ -134,6 +134,8 @@ jobs:
           issuer=$(node tools/cloudflare/ironvane-preview/release.mjs issuer "$TARGET")
           [ "$issuer" = "$SUPABASE_URL" ] || {
             echo "::error::the $TARGET API signs in with $issuer, but the variable says $SUPABASE_URL"; exit 1; }
+          node tools/cloudflare/ironvane-preview/release.mjs key "$TARGET"
+          node tools/cloudflare/ironvane-preview/release.mjs entitlement "$TARGET" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build
         run: |
           export VITE_EDITION=cloud VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
