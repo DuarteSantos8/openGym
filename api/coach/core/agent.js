@@ -28,7 +28,7 @@ import { classifyFailure, redact } from './failure.js';
 import { runTool, toolDefinitions } from './tools.js';
 import { judgeAnswer } from './judge.js';
 import { summaryInput, CONVERSATION_SUMMARY_TOKENS, clipToTokens } from './conversation.js';
-import { estimateTokens, resolveContextTokens, conversationBudgetTokens } from './context-window.js';
+import { estimateTokens, resolveContextTokens, conversationBudgetTokens, toolOutputCharBudget } from './context-window.js';
 
 export const MAX_TOOL_STEPS = 5;
 // A single turn may fan out to this many tools; the rest of that turn's calls are dropped
@@ -84,7 +84,9 @@ function transportFailure(r, timeoutMs) {
  */
 export async function runAgent(opts) {
   const { adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {}, state } = opts;
-  const history = opts.history || (state && state.coach && state.coach.chat) || [];
+  const history = Array.isArray(opts.history)
+    ? opts.history
+    : (state && state.coach && Array.isArray(state.coach.chat) ? state.coach.chat : []);
   const budgetMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
   const deadline = Date.now() + budgetMs;
   const remaining = () => Math.max(1000, deadline - Date.now());
@@ -110,6 +112,14 @@ export async function runAgent(opts) {
     : null;
   const turn = buildAgentPrompt({ kind, payload, history, summary, plan });
   let messages = turn.messages;
+
+  // Tool results are appended to the messages as the loop runs. Cap their total at whatever is
+  // still free in the window after the system prompt, tools, payload and conversation, so five
+  // rounds cannot push a small-window model past its context. MAX_TOOL_CHARS_TOTAL stays the
+  // ceiling for large windows.
+  const usedTokens = estimateTokens(system) + estimateTokens(JSON.stringify(tools))
+    + messages.reduce((n, m) => n + estimateTokens(m.content || ''), 0);
+  const toolCharBudget = toolOutputCharBudget({ contextTokens, maxOutputTokens: invokeOpts.maxTokens, usedTokens, maxChars: MAX_TOOL_CHARS_TOTAL });
 
   const call = (msgs, offeredTools, left) => adapter.invoke({
     cfg, system, messages: msgs, tools: offeredTools, schema: SCHEMAS[turn.task] || null,
@@ -141,7 +151,7 @@ export async function runAgent(opts) {
         }
         const out = runTool(c.name, c.args, state);
         const json = JSON.stringify(out);
-        const room = MAX_TOOL_CHARS_TOTAL - toolChars;
+        const room = toolCharBudget - toolChars;
         let content;
         if (json.length > room) {
           exhausted = true;

@@ -89,6 +89,9 @@ const oneLine = s => String(s || '').replace(/\s+/g, ' ').trim();
  */
 export function splitConversation(messages, budgetTokens = CONVERSATION_BUDGET_TOKENS) {
   const list = Array.isArray(messages) ? messages : [];
+  // No budget at all means no conversation: not a digest and not the newest turn either, or
+  // a window already holding system + tools + payload would be pushed further over.
+  if (!(budgetTokens > 0)) return { older: [], kept: [] };
   const total = list.reduce((n, m) => n + estimateTokens(m.content || ''), 0);
   if (total <= budgetTokens) return { older: [], kept: list.slice() };
 

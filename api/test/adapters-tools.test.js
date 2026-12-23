@@ -243,19 +243,20 @@ test('the tool loop runs end to end through a real adapter (OpenAI, fake fetch)'
     ok({ choices: [{ message: { content: null, tool_calls: [{ id: 'c1', type: 'function', function: { name: 'list_workouts', arguments: '{"limit":1}' } }] }, finish_reason: 'tool_calls' }] }),
     ok({ choices: [{ message: { content: '{"coach_contract":1,"answer":"You trained yesterday."}' }, finish_reason: 'stop' }] })
   ]);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const S = {
     unit: 'kg', lang: 'en',
     routines: [{ id: 'r1', name: 'A', ex: [{ id: '0001', sets: 3, reps: 10 }] }],
     week: { 1: ['r1'] },
-    workouts: [{ id: 'w1', d: '2026-07-20', name: 'A', entries: [{ id: '0001', sets: [{ w: 20, r: 10, done: true }] }] }],
+    workouts: [{ id: 'w1', d: yesterday, name: 'A', entries: [{ id: '0001', sets: [{ w: 20, r: 10, done: true }] }] }],
     coach: { consent: { agreedAt: 1 }, profile: { goal: 'muscle', equipment: [] }, chat: [] }
   };
-  const payload = (await import('../coach/core/payload.js')).build(S, { handle: 'h'.repeat(16), kind: 'ask', note: 'did I train yesterday?', now: Date.parse('2026-07-21T12:00:00Z') });
+  const payload = (await import('../coach/core/payload.js')).build(S, { handle: 'h'.repeat(16), kind: 'ask', note: 'did I train yesterday?', now: Date.now() });
   const out = await runPipeline({ adapter: openai, cfg: {}, kind: 'ask', payload, model: 'gpt-x', timeoutMs: 30000, state: S, history: [], invokeOpts: { env: { OPENAI_API_KEY: 'sk-oa-1' }, fetch: f } });
   assert.equal(out.ok, true, JSON.stringify(out));
   assert.equal(out.result.answer, 'You trained yesterday.');
   assert.equal(f.calls.length, 2);
   const second = f.calls[1].body.messages;
   const toolMsg = second.find(m => m.role === 'tool');
-  assert.equal(JSON.parse(toolMsg.content).workouts[0].date, '2026-07-20');
+  assert.equal(JSON.parse(toolMsg.content).workouts[0].date, yesterday);
 });

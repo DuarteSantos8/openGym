@@ -92,6 +92,24 @@ test('catalogModelLimit: aliases, vendor prefixes and :tag suffixes', () => {
   assert.equal(catalogModelLimit('compatible', 'qwen3:8b').context, 40960);
   assert.equal(catalogModelLimit('anthropic', 'claude-opus-5'), catalogModelLimit('claude', 'claude-opus-5'));
   assert.equal(catalogModelLimit('nobody', 'whatever'), null);
+  // A `vendor/model` key on a provider that does not list it falls back to the vendor's own entry.
+  setModelCatalog({ anthropic: { 'claude-only': { context: 150000 } } });
+  assert.equal(catalogModelLimit('openrouter', 'anthropic/claude-only').context, 150000);
+  setModelCatalog(null);
+});
+
+test('loadCachedCatalog: reads the disk copy at boot and returns null on a missing or corrupt file', () => {
+  fs.writeFileSync(cacheFile(), JSON.stringify({ fetchedAt: 4242, providers: compactCatalog(RAW) }));
+  assert.deepEqual(loadCachedCatalog(), { fetchedAt: 4242, providers: 4 });
+  assert.equal(catalogModelLimit('openrouter', 'anthropic/claude-opus-5').context, 1000000);
+
+  fs.writeFileSync(cacheFile(), '{not json');
+  assert.equal(loadCachedCatalog(), null);
+  // A corrupt file does not wipe the catalog already in memory.
+  assert.equal(catalogModelLimit('openrouter', 'anthropic/claude-opus-5').context, 1000000);
+
+  fs.rmSync(cacheFile(), { force: true });
+  assert.equal(loadCachedCatalog(), null);
   setModelCatalog(null);
 });
 

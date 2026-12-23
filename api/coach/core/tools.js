@@ -11,7 +11,7 @@
  */
 import { LIBRARY, LIB_BY_ID } from './library.js';
 import { muscleLoad, measurementsOf, recordsOf, rotationOf } from './context.js';
-import { cleanWorkout, weighIns, programmesOut, cleanPlan } from './payload.js';
+import { cleanWorkout, weighIns, programmesOut, cleanPlan, MAX_WEEKS, MAX_SESSIONS } from './payload.js';
 import { shareOf } from './categories.js';
 
 const DAY = 86400000;
@@ -26,21 +26,50 @@ const int = (v, lo, hi) => {
   return Number.isInteger(n) && n >= lo && n <= hi ? n : null;
 };
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/* The consent window the promise is made over: the review window's 12 weeks and 60 sessions
+ * (payload.js MAX_WEEKS / MAX_SESSIONS), and the 28 days of weigh-ins an ask payload carries.
+ * Every historical tool reads inside it and never the whole archive. */
+export const WINDOW_WEEKS = MAX_WEEKS;
+export const WINDOW_SESSIONS = MAX_SESSIONS;
+export const BODYWEIGHT_DAYS = 28;
+const windowFrom = now => {
+  const d = new Date(Number.isFinite(now) ? now : Date.now());
+  d.setDate(d.getDate() - WINDOW_WEEKS * 7);
+  return isoDay(d.getTime());
+};
+const windowWorkouts = (S, now) => {
+  const from = windowFrom(now);
+  return list(S.workouts).filter(w => w && typeof w.d === 'string' && w.d.slice(0, 10) >= from).slice(-WINDOW_SESSIONS);
+};
 
 const isWarm = s => {
   const ph = typeof s?.phase === 'string' ? s.phase.trim().toLowerCase() : '';
   if (ph) return ph === 'warmup' || ph === 'warm-up' || ph === 'warm_up';
   return s?.warmup === true;
 };
-const doneWork = s => s && typeof s === 'object' && !isWarm(s) && s.done === true;
-const setsDone = w => (w.entries || []).reduce((n, en) => n + (en.sets || []).filter(doneWork).length, 0);
+
+/* The app's own set semantics (frontend workout-model / history volume): a per-side row logs
+ * each limb on its own, so each ticked side is one completed set and its own load x reps is
+ * volume; drops add their own load x reps. Warm-ups never count. */
+const isSideSet = s => isMap(s) && isMap(s.sides) && isMap(s.sides.L) && isMap(s.sides.R);
+const doneUnits = s => (isSideSet(s)
+  ? (s.sides.L.done === true ? 1 : 0) + (s.sides.R.done === true ? 1 : 0)
+  : (s?.done === true ? 1 : 0));
+const hasCompletedWork = s => doneUnits(s) > 0;
+const setsDone = w => (w.entries || []).reduce((n, en) => n + (en.sets || []).reduce((m, s) => m + (isWarm(s) ? 0 : doneUnits(s)), 0), 0);
 const setsPlanned = w => (w.entries || []).reduce((n, en) => {
   const target = en.target && typeof en.target === 'object' ? en.target : null;
   const logged = (en.sets || []).filter(s => !isWarm(s)).length;
   return n + (target && Number.isInteger(target.sets) && target.sets > 0 ? target.sets : logged);
 }, 0);
+const dropsOf = s => (s && s.type === 'dropset' && Array.isArray(s.drops) ? s.drops : []);
+const extraVolumeOf = s => dropsOf(s).reduce((n, d) => n + (Number(d?.w) || 0) * (Number(d?.r) || 0), 0);
+const sideVolumeOf = s => (s && s.done === true ? (Number(s.w) || 0) * (Number(s.r) || 0) + extraVolumeOf(s) : 0);
+const completedVolumeOf = s => (isSideSet(s) ? sideVolumeOf(s.sides.L) + sideVolumeOf(s.sides.R) : sideVolumeOf(s));
 const volumeOf = w => (w.entries || []).reduce((v, en) => v + (en.sets || []).reduce((n, s) => (
-  doneWork(s) ? n + (Number(s.w) || 0) * (Number(s.r) || 0) : n
+  isWarm(s) ? n : n + completedVolumeOf(s)
 ), 0), 0);
 const durationMinutes = w => {
   if (!w || !w.end || !w.start) return null;
@@ -63,6 +92,41 @@ const rowOf = (ex, S) => ({
 const e1rm = (w, r) => (w > 0 && r >= 1 && r <= 12 ? w * (1 + (r === 1 ? 0 : r / 30)) : 0);
 const r1 = v => Math.round(v * 10) / 10;
 
+/* The app's 1RM rep reading (frontend onerm.ts oneRmRepsOf): a rest-pause row's `r` is the
+ * whole total, so a cluster row counts its biggest mini-set and a rest-pause row counts the
+ * activation set in front of its bursts. */
+const oneRmRepsOf = (s, reps) => {
+  const total = Number(reps ?? s?.r) || 0;
+  const clusters = s && s.type === 'restpause' && Array.isArray(s.clusters) ? s.clusters : [];
+  if (!clusters.length) return total;
+  const parts = clusters.map(c => Number(c?.r) || 0);
+  const biggest = Math.max(0, ...parts);
+  if (s.cluster === true) return Math.min(total, biggest) || total;
+  const before = total - parts.reduce((a, b) => a + b, 0);
+  return before > 0 ? before : Math.min(total, biggest) || total;
+};
+
+/* An assistance machine has no one-rep max: Epley on the assistance load would rise as the
+ * lifter got weaker (frontend exercises.ts isAssisted + onerm.ts bestSetOf). */
+const ASSISTED_EQ = 'leverage machine';
+const assistedShape = ex => (typeof ex?.assisted === 'boolean'
+  ? ex.assisted
+  : ex?.eq === ASSISTED_EQ && /\bassist(ed)?\b/i.test(String(ex?.n || '')));
+const isAssistedEntry = (id, en, custom) => {
+  if (typeof en?.assisted === 'boolean') return en.assisted;
+  if (typeof en?.target?.assisted === 'boolean') return en.target.assisted;
+  const lib = LIB_BY_ID.get(id);
+  if (lib) return assistedShape(lib);
+  const own = custom.get(id);
+  return own ? assistedShape(own) : false;
+};
+const isAssistedId = (id, custom) => {
+  const lib = LIB_BY_ID.get(id);
+  if (lib) return assistedShape(lib);
+  const own = custom.get(id);
+  return own ? assistedShape(own) : false;
+};
+
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekdayOf = iso => new Date(iso + 'T12:00:00Z').getUTCDay();
 
@@ -80,16 +144,33 @@ function weeksOf(S) {
 function weekPlan(S, now) {
   const today = isoDay(now);
   const { week, names } = weeksOf(S);
-  const overrideOn = iso => (S.dayPlan && typeof S.dayPlan === 'object' && typeof S.dayPlan[iso] === 'string' ? S.dayPlan[iso] : null);
+  const overrideOn = iso => (isMap(S.dayPlan) && typeof S.dayPlan[iso] === 'string' ? S.dayPlan[iso] : null);
+  // Combine routines: S.dayPlanIds[iso] holds the whole pick when it has two or more, and counts
+  // only while its first id still matches S.dayPlan[iso] (frontend lib/day-pick.ts). An older
+  // client that rewrites dayPlan alone leaves a stale list that must be ignored.
+  const dayPick = iso => {
+    const ov = overrideOn(iso);
+    if (!ov || ov === 'rest') return [];
+    const raw = isMap(S.dayPlanIds) ? S.dayPlanIds[iso] : undefined;
+    if (Array.isArray(raw) && raw[0] === ov) {
+      const ids = [...new Set(raw.filter(x => typeof x === 'string' && x && x !== 'rest'))];
+      if (ids.length > 1) return ids;
+    }
+    return [ov];
+  };
+  const idsFor = iso => {
+    const ov = overrideOn(iso);
+    if (ov === 'rest') return [];
+    const picked = dayPick(iso).filter(id => names.has(id));
+    return picked.length ? picked : (week[weekdayOf(iso)] || []);
+  };
   const days = Array.from({ length: 7 }, (_, i) => {
     const iso = isoDay(now + i * DAY);
     const wd = weekdayOf(iso);
-    const over = overrideOn(iso);
-    const ids = over === 'rest' ? [] : over && names.has(over) ? [over] : (week[wd] || []);
+    const ids = idsFor(iso);
     return { date: iso, weekday: wd, weekday_name: DAY_NAMES[wd], routine_ids: ids, routine_names: ids.map(id => names.get(id)) };
   });
-  const over = overrideOn(today);
-  const todayIds = over === 'rest' ? [] : over && names.has(over) ? [over] : (week[weekdayOf(today)] || []);
+  const todayIds = idsFor(today);
   return {
     today,
     today_routine_ids: todayIds,
@@ -127,23 +208,26 @@ export const MAX_SEARCH = 25;
 export const TOOL_DEFS = [
   {
     name: 'list_workouts',
-    description: 'List logged workouts, newest first, with date, routine name, sets done/planned, volume, duration and PR count. Use it when the question needs sessions beyond the payload window or a summary over a date range.',
+    description: 'List logged workouts inside the Coach window (the last 12 weeks, at most 60 sessions), newest first, with date, routine name, sets done/planned, volume, duration and PR count. Use it for a summary over a date range inside that window.',
     parameters: {
       type: 'object',
       properties: {
         limit: { type: 'integer', minimum: 1, maximum: MAX_WORKOUTS, description: 'How many sessions to return, 10 by default.' },
-        from: { type: 'string', description: 'First date, YYYY-MM-DD, inclusive.' },
+        from: { type: 'string', description: 'First date, YYYY-MM-DD, inclusive; clamped to the start of the 12-week window.' },
         to: { type: 'string', description: 'Last date, YYYY-MM-DD, inclusive. Defaults to today.' }
       }
     },
     run: (S, a, now) => {
-      const hi = isDay(a.to) ? a.to : isoDay(now);
-      const lo = isDay(a.from) ? a.from : null;
+      const today = isoDay(now);
+      const windowStart = windowFrom(now);
+      const hi = isDay(a.to) && a.to < today ? a.to : today;
+      const lo = isDay(a.from) && a.from > windowStart ? a.from : windowStart;
       const lim = int(a.limit, 1, MAX_WORKOUTS) || 10;
-      const all = list(S.workouts).filter(w => w && w.d).slice().sort((x, y) => String(y.d).localeCompare(String(x.d)));
-      const matching = all.filter(w => (!lo || w.d >= lo) && w.d <= hi);
+      const all = windowWorkouts(S, now).slice().sort((x, y) => String(y.d).localeCompare(String(x.d)));
+      const matching = all.filter(w => w.d.slice(0, 10) >= lo && w.d.slice(0, 10) <= hi);
       return {
         unit: S.unit || 'kg',
+        window: { from: windowStart, to: today },
         total_count: all.length,
         matching_count: matching.length,
         returned_count: Math.min(lim, matching.length),
@@ -164,7 +248,7 @@ export const TOOL_DEFS = [
   },
   {
     name: 'get_workout',
-    description: 'Read one logged workout in full: every exercise with its target and sets (weight, reps, seconds, RIR/RPE, warm-ups), plus volume and PRs. Give workout_id, or date when only one session was logged that day.',
+    description: 'Read one logged workout in full, inside the Coach window (last 12 weeks, at most 60 sessions): every exercise with its target and sets (weight, reps, seconds, RIR/RPE, warm-ups), plus volume and PRs. Give workout_id, or date when only one session was logged that day.',
     parameters: {
       type: 'object',
       properties: {
@@ -172,8 +256,8 @@ export const TOOL_DEFS = [
         date: { type: 'string', description: 'YYYY-MM-DD, when workout_id is unknown.' }
       }
     },
-    run: (S, a) => {
-      const all = list(S.workouts).filter(w => w && w.d);
+    run: (S, a, now) => {
+      const all = windowWorkouts(S, now);
       let w = null;
       const wanted = str(a.workout_id, 64);
       if (wanted) w = all.find(x => x.id === wanted) || null;
@@ -201,7 +285,7 @@ export const TOOL_DEFS = [
   },
   {
     name: 'estimate_1rm',
-    description: 'Estimated one-rep maxes (Epley, work sets of 1-12 reps). With exercise_id: that exercise\'s best and recent trend. Without: the ten most trained lifts.',
+    description: 'Estimated one-rep maxes (Epley, work sets of 1-12 reps, inside the last 12 weeks; assisted machines excluded). With exercise_id: that exercise\'s best and recent trend. Without: the ten most trained lifts.',
     parameters: {
       type: 'object',
       properties: {
@@ -214,23 +298,30 @@ export const TOOL_DEFS = [
       const share = shareOf(S);
       if (!share.records) return { note: 'the lifter has switched off sharing strength records with the Coach', records: [], best: null };
       const wanted = str(a.exercise_id, 64);
+      const window = windowWorkouts(S, now);
       if (wanted) {
         const id = wanted;
         const custom = customOf(S);
         let best = null;
         const byDay = new Map();
-        for (const w of list(S.workouts)) {
+        for (const w of window) {
           const d = typeof w?.d === 'string' ? w.d.slice(0, 10) : '';
           if (!d) continue;
           for (const en of list(w.entries)) {
             if (!en || en.id !== id) continue;
+            if (isAssistedEntry(id, en, custom)) continue;
             for (const s of list(en.sets)) {
-              if (!doneWork(s)) continue;
-              const est = e1rm(Number(s.w) || 0, Number(s.r) || 0);
-              if (!(est > 0)) continue;
-              const pt = byDay.get(d);
-              if (!pt || est > pt.est) byDay.set(d, { date: d, est: r1(est), w: Number(s.w), r: Number(s.r) });
-              if (!best || est > best.est) best = { est: r1(est), w: Number(s.w), r: Number(s.r), date: d };
+              if (isWarm(s) || !hasCompletedWork(s)) continue;
+              // A per-side row is two efforts at their own loads; only the ticked sides count.
+              const rows = isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x.done === true) : [s];
+              for (const row of rows) {
+                const reps = oneRmRepsOf(row);
+                const est = e1rm(Number(row.w) || 0, reps);
+                if (!(est > 0)) continue;
+                const pt = byDay.get(d);
+                if (!pt || est > pt.est) byDay.set(d, { date: d, est: r1(est), w: Number(row.w), r: Math.round(reps) });
+                if (!best || est > best.est) best = { est: r1(est), w: Number(row.w), r: Math.round(reps), date: d };
+              }
             }
           }
         }
@@ -242,7 +333,12 @@ export const TOOL_DEFS = [
           trend: [...byDay.values()].sort((x, y) => x.date.localeCompare(y.date)).slice(-12)
         };
       }
-      return { formula: 'epley', unit: S.unit || 'kg', records: recordsOf(S, now) };
+      // The records table is reasoned over the same window as every other historical read.
+      const custom = customOf(S);
+      return {
+        formula: 'epley', unit: S.unit || 'kg',
+        records: recordsOf({ ...S, workouts: window }, now).filter(r => !isAssistedId(r.id, custom))
+      };
     }
   },
   {
@@ -294,13 +390,13 @@ export const TOOL_DEFS = [
   },
   {
     name: 'get_bodyweight',
-    description: 'Body-weight weigh-ins over a span of days, oldest first (date and weight per day), with the goal weight and the latest value.',
+    description: 'Body-weight weigh-ins over up to the last 28 days, oldest first (date and weight per day), with the goal weight and the latest value.',
     parameters: {
       type: 'object',
-      properties: { days: { type: 'integer', minimum: 1, maximum: 365, description: 'How many days back from today, 28 by default.' } }
+      properties: { days: { type: 'integer', minimum: 1, maximum: BODYWEIGHT_DAYS, description: 'How many days back from today, 28 by default and at most.' } }
     },
     run: (S, a, now) => {
-      const days = int(a.days, 1, 365) || 28;
+      const days = int(a.days, 1, BODYWEIGHT_DAYS) || BODYWEIGHT_DAYS;
       const from = isoDay(now - days * DAY);
       const series = weighIns(S, from, isoDay(now));
       const latest = series.length ? series[series.length - 1] : null;

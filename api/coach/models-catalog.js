@@ -19,6 +19,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { setModelCatalog } from './core/context-window.js';
 
 export const DEFAULT_URL = 'https://models.dev/api.json';
@@ -93,7 +94,7 @@ export async function refreshModelsCatalog({ fetch: fetchImpl = globalThis.fetch
     if (!Object.keys(providers).length) throw new Error('the catalog held no models');
     const file = cacheFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.tmp`;
+    const tmp = `${file}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify({ fetchedAt: now, providers }));
     fs.renameSync(tmp, file);
     setModelCatalog(providers);

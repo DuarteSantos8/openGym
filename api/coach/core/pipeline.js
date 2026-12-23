@@ -74,11 +74,13 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
  * Everything else (create/review/debrief/refine) and every CLI/compatible provider takes the
  * one-shot pipeline below exactly as before.
  */
-export function usesAgentLoop({ kind, adapter, invokeOpts, state, history } = {}) {
+export function usesAgentLoop({ kind, adapter, invokeOpts, state } = {}) {
   if (kind !== 'ask' && kind !== 'adapt') return false;
   if (!adapter || !adapter.supportsTools) return false;
   if (invokeOpts && invokeOpts.web) return false;
-  return !!(state && (history || state.coach));
+  // The loop reads the profile's state for its tools; an empty history is fine (a first
+  // question), so only the state decides.
+  return !!state;
 }
 
 /** The whole loop: one attempt, then one repair round if the answer was fixable (FR-48). */

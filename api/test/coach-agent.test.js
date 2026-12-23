@@ -7,7 +7,7 @@ import { tempData, sampleState, D } from './helpers.mjs';
 tempData();
 const payloadLib = await import('../coach/core/payload.js');
 const { runPipeline, usesAgentLoop } = await import('../coach/core/pipeline.js');
-const { MAX_TOOL_STEPS, TOOL_BUDGET_TEXT } = await import('../coach/core/agent.js');
+const { MAX_TOOL_STEPS, MAX_CALLS_PER_STEP, TOOL_BUDGET_TEXT } = await import('../coach/core/agent.js');
 const { TOOL_DEFS } = await import('../coach/core/tools.js');
 
 const NOW = Date.now();
@@ -176,6 +176,51 @@ test('ask: a provider failure mid-loop stops the loop and is classified as usual
   assert.equal(out.ok, false);
   assert.equal(out.errorClass, 'quota');
   assert.equal(adapter.calls.length, 2);
+});
+
+test('ask: a turn with more tool calls than MAX_CALLS_PER_STEP runs and records only the first', async () => {
+  const S = state();
+  const many = Array.from({ length: 9 }, (_, i) => ({ id: 'tu_' + i, name: 'get_week_plan', args: {} }));
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: '', stderr: '', toolCalls: many }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S);
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const second = adapter.calls[1];
+  const assistant = second.messages.find(m => m.role === 'assistant' && m.toolCalls);
+  assert.equal(assistant.toolCalls.length, MAX_CALLS_PER_STEP);
+  const want = many.slice(0, MAX_CALLS_PER_STEP).map(c => c.id);
+  assert.deepEqual(assistant.toolCalls.map(c => c.id), want);
+  const answered = second.messages.filter(m => m.role === 'tool').map(m => m.callId);
+  assert.deepEqual(answered, want, 'every recorded call has one result, and no dropped call is answered');
+});
+
+test('ask: a zero conversation budget sends no history, no digest and no summary call', async () => {
+  const S = state();
+  S.coach = { ...S.coach, chat: Array.from({ length: 60 }, (_, i) => ({
+    role: i % 2 ? 'coach' : 'user', kind: 'text', text: `${i}:` + 'x'.repeat(900)
+  })) };
+  const adapter = fakeAdapter(() => ({ code: 0, text: ANSWER, stderr: '' }));
+  // The default 32k window cannot hold the fixed parts once output asks for 32k.
+  const out = await run(adapter, S, { invokeOpts: { env: {}, maxTokens: 32000 } });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(adapter.calls.length, 1, 'no summary call when there is no budget');
+  const msgs = adapter.calls[0].messages;
+  assert.equal(msgs.length, 1);
+  assert.match(msgs[0].content, /## Payload/);
+  assert.doesNotMatch(msgs[0].content, /compressed|Lifter:/);
+});
+
+test('ask: an explicit empty history stays empty and does not fall back to state.coach.chat', async () => {
+  const S = state();
+  const adapter = fakeAdapter(() => ({ code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { history: [] });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(adapter.calls.length, 1);
+  const msgs = adapter.calls[0].messages;
+  assert.equal(msgs.length, 1);
+  assert.match(msgs[0].content, /## Payload/);
+  assert.doesNotMatch(msgs[0].content, /earlier question|earlier answer/);
 });
 
 test('the tool loop is for ask/adapt on tool-capable providers only, not web research', () => {

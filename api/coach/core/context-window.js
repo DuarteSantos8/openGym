@@ -11,9 +11,10 @@
  * prices). Otherwise a small static table by model family, in the spirit of opencode's
  * models.dev catalog (limit.context), and finally a conservative default.
  *
- * The models.dev catalog itself is loaded at runtime by api/coach/models-catalog.js (fetched
- * once, cached on disk, refreshed after a TTL) and set here with setModelCatalog(); a model
- * that appears there after an app update needs no code change to get its window.
+ * The models.dev catalog itself is loaded at runtime by api/coach/models-catalog.js (cached
+ * on disk, refreshed only when the admin switches the Coach's provider, with no TTL or timer)
+ * and set here with setModelCatalog(); a model that appears there after an app update needs
+ * no code change to get its window.
  *
  * Tokens are estimated, never counted by a tokenizer: ASCII is taken at about a third of a
  * character per token and everything else (CJK, accents, emoji) at 1.2 tokens per character,
@@ -91,7 +92,15 @@ const PROVIDER_ALIASES = Object.freeze({
 export function catalogModelLimit(provider, model) {
   const key = String(model || '').trim();
   if (!key) return null;
-  const providers = [String(provider || ''), ...(PROVIDER_ALIASES[provider] || [])].filter(Boolean);
+  // An OpenRouter-style `vendor/model` key also names the vendor's own models.dev provider
+  // ("anthropic/claude-…" is listed under both openrouter and anthropic): try that too, with
+  // the stripped model id.
+  const vendor = key.includes('/') ? key.split('/')[0].toLowerCase() : '';
+  const providers = [...new Set([
+    String(provider || ''),
+    ...(PROVIDER_ALIASES[provider] || []),
+    ...(vendor ? [vendor, ...(PROVIDER_ALIASES[vendor] || [])] : [])
+  ].filter(Boolean))];
   const ids = [key];
   if (key.includes(':')) ids.push(key.replace(/:.*$/, ''));
   if (key.includes('/')) ids.push(key.split('/').pop());
@@ -116,16 +125,37 @@ export function resolveContextTokens({ id, cfg, model } = {}) {
 }
 
 /**
+ * Input tokens the window holds once the reply's output reservation and the safety margin are
+ * taken out. An unset ceiling is the adapter's own default reservation, not zero.
+ */
+export function availableInputTokens({ contextTokens, maxOutputTokens = 0 } = {}) {
+  const ctx = contextTokens > 0 ? contextTokens : DEFAULT_CONTEXT_TOKENS;
+  const out = maxOutputTokens > 0 ? maxOutputTokens : MAX_OUTPUT_TOKENS;
+  return Math.max(0, ctx - out - Math.ceil(ctx * SAFETY_RATIO));
+}
+
+/**
  * The token budget for the conversation given the window, the output reservation, and how many
  * tokens the rules, tool definitions and payload already take. Zero (no history at all) when
  * the window cannot hold those fixed parts. The result is capped at MAX_CONVERSATION_TOKENS.
  */
 export function conversationBudgetTokens({ contextTokens, maxOutputTokens = 0, fixedTokens = 0 } = {}) {
-  const ctx = contextTokens > 0 ? contextTokens : DEFAULT_CONTEXT_TOKENS;
-  // An unset ceiling is the adapter's own default reservation, not zero: the reply still needs
-  // its room in the window.
-  const out = maxOutputTokens > 0 ? maxOutputTokens : MAX_OUTPUT_TOKENS;
   const fixed = Number.isFinite(fixedTokens) && fixedTokens > 0 ? fixedTokens : 0;
-  const available = ctx - out - Math.ceil(ctx * SAFETY_RATIO) - fixed;
+  const available = availableInputTokens({ contextTokens, maxOutputTokens }) - fixed;
   return Math.max(0, Math.min(MAX_CONVERSATION_TOKENS, available));
+}
+
+// Tool-call message wrapping (role, call id, name, JSON framing) for five rounds of six calls.
+const TOOL_WRAPPER_TOKENS = 600;
+
+/**
+ * How many ASCII characters of tool output still fit the window after the fixed parts and the
+ * conversation already in the messages (the agent loop calls this once, before its first
+ * provider call). ASCII estimates at 0.3 tokens a character, so tokens / 0.3 = tokens * 10 / 3.
+ * Zero when nothing is left: the first tool result is then returned truncated.
+ */
+export function toolOutputCharBudget({ contextTokens, maxOutputTokens = 0, usedTokens = 0, maxChars = 20000 } = {}) {
+  const room = availableInputTokens({ contextTokens, maxOutputTokens }) - Math.max(0, usedTokens) - TOOL_WRAPPER_TOKENS;
+  if (!(room > 0)) return 0;
+  return Math.min(maxChars, Math.floor(room * 10 / 3));
 }

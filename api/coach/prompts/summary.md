@@ -2,7 +2,7 @@
 
 You are compressing an earlier stretch of the chat between one lifter and their openGym AI coach. Another model continues the conversation from the recent turns (kept verbatim) plus your summary: anything you leave out is forgotten for the rest of the conversation.
 
-Write the summary in the lifter's language, in plain text, at most 1200 characters. Keep only what the rest of the conversation could still depend on.
+Write the summary in the lifter's language, in plain text, at most 800 tokens (roughly 2,600 English characters or 660 Chinese characters). Keep only what the rest of the conversation could still depend on.
 
 ## Sections — keep this order, leave one out when it has nothing
 

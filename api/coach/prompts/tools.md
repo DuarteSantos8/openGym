@@ -14,6 +14,6 @@ This request offers read-only tools. Each one reads the lifter's own profile and
 - `search_exercises` — find library exercise ids by name, body part or equipment.
 - `list_favourites` — the exercises the lifter starred.
 
-Call a tool when the payload does not hold what the answer needs — a session older than the window, a routine's exact exercises, an id for an action, a weigh-in from outside the window, a lift's history. Do not call the same tool twice with the same arguments, and do not narrate the calls or their raw output in the answer: answer from what the data says, in the lifter's language.
+Call a tool when the payload does not hold what the answer needs — a session or weigh-in elsewhere in the Coach window, a routine's exact exercises, an id for an action, a lift's history. The historical tools read only the last 12 weeks (at most 60 sessions) and the last 28 days of weigh-ins. Do not call the same tool twice with the same arguments, and do not narrate the calls or their raw output in the answer: answer from what the data says, in the lifter's language.
 
-You have at most five tool calls for this answer. When they are used up (or no tool helps), answer with the JSON object the task asks for and nothing else.
+You have up to five rounds of up to six tool calls for this answer. When they are used up (or no tool helps), answer with the JSON object the task asks for and nothing else.

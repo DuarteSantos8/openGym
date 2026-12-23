@@ -125,6 +125,8 @@ function bumpDaily(uid) {
   patchUser(uid, { daily });
   return daily.count;
 }
+// A run counts once here; an ask/adapt run in the agent loop may make up to 8 provider calls
+// (summary + five tool rounds + final + repair), so this is a run cap, not a call cap.
 export function capState(uid) {
   const caps = cfgStore.load().caps || {};
   const rec = readUser(uid);

@@ -129,3 +129,90 @@ test('the body-measurements and strength-records switches ("What the Coach sees"
   assert.deepEqual(meas.measurements, []);
   assert.match(meas.note, /switched off/);
 });
+
+test('every historical tool reads inside the consent window (12 weeks, 60 sessions, 28 days of weigh-ins)', () => {
+  const old = new Date(NOW - 85 * 86400000).toISOString().slice(0, 10);
+  const S2 = {
+    ...S,
+    bodyweight: [{ d: old, w: 90 }, ...S.bodyweight],
+    workouts: [...S.workouts, {
+      id: 'w-old', d: old, name: 'Old session',
+      entries: [{ id: '0001', sets: [{ w: 100, r: 5, done: true }] }]
+    }]
+  };
+  const listed = runTool('list_workouts', { from: '2000-01-01' }, S2, NOW);
+  assert.equal(listed.total_count, 1, 'the old session is outside the window');
+  assert.ok(listed.workouts.every(w => w.id !== 'w-old'));
+  assert.ok(listed.workouts.every(w => w.date >= listed.window.from), 'from is clamped to the window start');
+  assert.ok(runTool('get_workout', { workout_id: 'w-old' }, S2, NOW).error);
+  assert.ok(runTool('get_workout', { date: old }, S2, NOW).error);
+  assert.equal(runTool('estimate_1rm', { exercise_id: '0001' }, S2, NOW).best.w, 20, 'the older heavy set is not seen');
+  const bw = runTool('get_bodyweight', { days: 365 }, S2, NOW);
+  assert.ok(bw.series.every(p => p.date !== old), 'weigh-ins older than 28 days are outside the window');
+  assert.equal(bw.count, S.bodyweight.length);
+});
+
+test('sets/volume/1RM follow the app for per-side, drops and assisted machines', () => {
+  const S2 = {
+    ...S,
+    customEx: [{ id: 'cx-assisted', n: 'Assisted pull-up', eq: 'leverage machine', bp: 'back', tg: 'lats' }],
+    workouts: [
+      { id: 'w-side', d: D('2026-07-20'), name: 'Side day', start: 0, end: 60000, prs: [], entries: [{
+        id: '0001', target: { sets: 2, reps: 10 },
+        sets: [
+          { w: 10, r: 10, done: true, sides: { L: { w: 10, r: 10, done: true }, R: { w: 10, r: 8, done: false } } },
+          { w: 10, r: 10, done: true, sides: { L: { w: 10, r: 10, done: true }, R: { w: 10, r: 10, done: true } } }
+        ]
+      }] },
+      { id: 'w-assisted', d: D('2026-07-20'), name: 'Assisted day', start: 0, end: 60000, prs: [], entries: [{
+        id: 'cx-assisted', target: { sets: 1, reps: 10 }, sets: [{ w: 40, r: 10, done: true }]
+      }] }
+    ]
+  };
+  const listed = runTool('list_workouts', {}, S2, NOW);
+  const side = listed.workouts.find(w => w.id === 'w-side');
+  assert.equal(side.sets_done, 3, 'each ticked side is one completed set');
+  assert.equal(side.volume, 300, 'one side on the first set, both on the second');
+  const full = runTool('get_workout', { workout_id: 'w-side' }, S2, NOW);
+  assert.equal(full.sets_done, 3);
+  assert.equal(full.volume, 300);
+  const one = runTool('estimate_1rm', { exercise_id: '0001' }, S2, NOW);
+  assert.equal(one.best.w, 10);
+  assert.equal(one.best.est, 13.3, 'the unticked side is not a completed effort');
+  // An assisted machine has no 1RM (the load is assistance, not weight lifted).
+  assert.equal(runTool('estimate_1rm', { exercise_id: 'cx-assisted' }, S2, NOW).best, null);
+  assert.ok(!runTool('estimate_1rm', {}, S2, NOW).records.some(r => r.id === 'cx-assisted'));
+});
+
+test('estimate_1rm reads rest-pause clusters the way the app does, and drops add only volume', () => {
+  const S2 = {
+    ...S,
+    customEx: [{ id: 'cx-drop', n: 'Cable fly', bp: 'chest', tg: 'chest' }],
+    workouts: [{ id: 'w-rp', d: D('2026-07-20'), name: 'Rest-pause', start: 0, end: 60000, prs: [], entries: [
+      { id: '0001', sets: [{ w: 30, r: 9, done: true, type: 'restpause', clusters: [{ r: 2 }, { r: 2 }] }] },
+      { id: 'cx-drop', sets: [{ w: 20, r: 10, done: true, type: 'dropset', drops: [{ w: 10, r: 10 }] }] }
+    ] }]
+  };
+  const rp = runTool('estimate_1rm', { exercise_id: '0001' }, S2, NOW);
+  assert.equal(rp.best.r, 5, 'the activation set before the bursts, not the 9-rep total');
+  assert.equal(rp.best.est, 35);
+  const listed = runTool('list_workouts', {}, S2, NOW).workouts[0];
+  assert.equal(listed.volume, 570, 'the 30x9 set plus the drops (20x10 + 10x10)');
+  const one = runTool('estimate_1rm', { exercise_id: 'cx-drop' }, S2, NOW);
+  assert.equal(one.best.w, 20);
+  assert.equal(one.best.r, 10);
+});
+
+test('get_week_plan honours a combined day (dayPlanIds) and ignores a stale list', () => {
+  const today = new Date(NOW).toISOString().slice(0, 10);
+  const routines = [
+    ...S.routines,
+    { id: 'r2', name: 'Upper', ex: [{ id: '0001', sets: 3, reps: 8, mode: 'reps' }] },
+    { id: 'r3', name: 'Lower', ex: [{ id: '0001', sets: 3, reps: 8, mode: 'reps' }] }
+  ];
+  const combined = { ...S, routines, dayPlan: { [today]: 'r2' }, dayPlanIds: { [today]: ['r2', 'r3'] } };
+  assert.deepEqual(runTool('get_week_plan', {}, combined, NOW).today_routine_ids, ['r2', 'r3']);
+  // An older client that rewrites dayPlan alone leaves a stale list that must not win.
+  const stale = { ...combined, dayPlan: { [today]: 'r1' } };
+  assert.deepEqual(runTool('get_week_plan', {}, stale, NOW).today_routine_ids, ['r1']);
+});

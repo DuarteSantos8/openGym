@@ -91,6 +91,13 @@ test('splitConversation / digestConversation: the fallback digest and the summar
   assert.ok(estimateTokens(clipToTokens('膝'.repeat(500), 100)) <= 100);
 });
 
+test('splitConversation / fitConversation with a zero budget: no digest and no newest turn', () => {
+  const big = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `${i}:` + 'q'.repeat(900) }));
+  assert.deepEqual(splitConversation(big, 0), { older: [], kept: [] });
+  assert.deepEqual(fitConversation(big, 0), { summary: null, messages: [] });
+  assert.deepEqual(splitConversation(big, -5), { older: [], kept: [] });
+});
+
 test('renderConversation: the one-shot prompt gets the whole conversation, with the digest when needed', () => {
   const chat = [{ role: 'user', kind: 'text', text: 'first' }, { role: 'coach', kind: 'text', text: 'second' }];
   const text = renderConversation(chat, []);

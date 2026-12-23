@@ -413,14 +413,18 @@ endpoint, or a request with web research on):
   the mcp server's read tools: `list_workouts`, `get_workout`, `estimate_1rm`, `muscle_balance`,
   `list_routines`, `get_routine`, `get_week_plan`, `get_programme`, `get_bodyweight`,
   `get_measurements`, `search_exercises`, `list_favourites`;
-- the model decides which to call and how often, up to **five tool rounds** per answer; at the
-  cap (or when it gives its final answer) the answer is judged by the same `validateAsk` /
-  `validateAdapt` as before, with the same single repair round;
+- the tools read only inside the consent window: the same **12 weeks or 60 sessions** the
+  review payload is built from (and the last 28 days of weigh-ins);
+- the model decides which to call and how often, up to **five tool rounds** per answer (up to
+  six calls each); at the cap (or when it gives its final answer) the answer is judged by the
+  same `validateAsk` / `validateAdapt` as before, with the same single repair round;
 - no write tool exists in the loop: a change still reaches the app only as a proposal you
   confirm (`ask-actions.js` / the review change types), and the validator stays the security
   boundary;
 - the whole loop shares the job's timeout, and the caps are unchanged (10 runs a day per
-  profile, one job at a time, ten minutes).
+  profile, one job at a time, ten minutes). The daily cap counts runs, not provider calls: one
+  ask/adapt run can make up to 8 provider calls at the worst (one conversation summary, five
+  tool rounds, the final answer and one repair).
 
 ### The conversation
 
