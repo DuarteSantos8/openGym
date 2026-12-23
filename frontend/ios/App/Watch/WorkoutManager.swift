@@ -281,10 +281,11 @@ final class WorkoutManager: NSObject, ObservableObject, HKWorkoutSessionDelegate
             let nothing = ids.filter { !held.contains($0) && !keepTrying.contains($0) }
             if mine.isEmpty { DispatchQueue.main.async { done(nothing) }; return }
             let group = DispatchGroup()
-            if let kcal = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) {
+            // Active and resting: what the session collected goes with it, or a deleted workout left its resting calories behind.
+            for energy in [HKObjectType.quantityType(forIdentifier: .activeEnergyBurned), HKObjectType.quantityType(forIdentifier: .basalEnergyBurned)].compactMap({ $0 }) {
                 for w in mine {
                     group.enter()
-                    self.store.deleteObjects(of: kcal, predicate: HKQuery.predicateForObjects(from: w)) { _, _, _ in group.leave() }
+                    self.store.deleteObjects(of: energy, predicate: HKQuery.predicateForObjects(from: w)) { _, _, _ in group.leave() }
                 }
             }
             group.notify(queue: .global()) {
