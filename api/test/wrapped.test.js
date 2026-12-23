@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush, WRAPPED_HOUR } from '../wrapped.js';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const lift = { id: '0025', sets: [{ w: 60, r: 5, done: true }] };
+const walk = { id: '3666', sets: [{ min: 20, done: true }] };
 
 test('due on Dec 1 from 18:00 to the end of the day, server time, and never else', () => {
   assert.equal(WRAPPED_HOUR, 18);
@@ -21,7 +23,7 @@ test('due on Dec 1 from 18:00 to the end of the day, server time, and never else
 });
 
 test('the summary is a few small facts whatever the state holds', () => {
-  const workouts = Array.from({ length: 5000 }, (_, i) => ({ d: `${2000 + (i % 30)}-06-01` }));
+  const workouts = Array.from({ length: 5000 }, (_, i) => ({ d: `${2000 + (i % 30)}-06-01`, entries: [lift] }));
   const sum = wrappedSummary({ workouts: [...workouts, { d: 'x'.repeat(1e5) }, null, { d: 7 }], wrapped: { phone: 2026, opened: Array(1e4).fill(1) }, lang: 'x'.repeat(500) });
   assert.deepEqual(sum, { notify: true, phone: 2026, lang: 'en', years: [2029, 2028, 2027] });
   assert.ok(JSON.stringify(sum).length < 100);
@@ -32,6 +34,40 @@ test('the summary is a few small facts whatever the state holds', () => {
   assert.equal(wrappedSummary({ wrappedNotify: false }).notify, false);
   assert.equal(wrappedSummary({ wrapped: { phone: '2026' } }).phone, null);
   assert.equal(wrappedSummary({ lang: 'pt-BR' }).lang, 'pt-BR');
+});
+
+test('a year is in the summary only with a completed strength workout, never from bare dates', () => {
+  const summary = workouts => wrappedSummary({ workouts }).years;
+  assert.deepEqual(summary([{ d: '2026-03-04' }]), []);
+  assert.deepEqual(summary([{ d: '2026-03-04', entries: [walk] }]), []);
+  assert.deepEqual(summary([{ d: '2026-03-04', entries: [lift] }]), [2026]);
+  assert.deepEqual(summary([{ d: '2026-03-04', entries: [walk, lift] }]), [2026]);
+  assert.deepEqual(summary([{
+    d: '2026-03-04', entries: [null, 'nope', { id: '0025', sets: [{ w: 60, r: 5, done: false }] }],
+  }]), []);
+  assert.deepEqual(summary([
+    { d: '2026-03-04', entries: [null, lift] },
+    { d: '2026-03-05', entries: [{ id: 'custom-cardio', target: { mode: 'reps' }, sets: [{ done: true }] }] },
+    { d: '2026-03-06', entries: [{ id: 'custom-mystery', target: { mode: 'cardio' }, sets: [{ done: true }] }] },
+  ]), [2026]);
+  assert.deepEqual(wrappedSummary({
+    workouts: [{ d: '2026-03-04', entries: [{ id: 'custom-cardio', target: { mode: 'reps' }, sets: [{ done: true }] }] }],
+    customEx: [{ id: 'custom-cardio', cat: 'cardio' }],
+  }).years, []);
+});
+
+test('the year of a workout is its local day, from d, or from start when d is missing or malformed', () => {
+  const summary = workouts => wrappedSummary({ workouts }).years;
+  // A number start (what the app logs) and a numeric string both read as a timestamp.
+  assert.deepEqual(summary([{ start: new Date(2025, 5, 1, 10, 0).getTime(), entries: [lift] }]), [2025]);
+  assert.deepEqual(summary([{ start: String(new Date(2024, 5, 1, 10, 0).getTime()), entries: [lift] }]), [2024]);
+  // A malformed d falls back to start; so does an impossible date that survives the shape check.
+  assert.deepEqual(summary([{ d: 'not-a-date', start: new Date(2023, 5, 1, 10, 0).getTime(), entries: [lift] }]), [2023]);
+  assert.deepEqual(summary([{ d: '2023-02-30', start: new Date(2022, 5, 1, 10, 0).getTime(), entries: [lift] }]), [2022]);
+  // A workout with neither cannot be dated, so no year is claimed for it.
+  assert.deepEqual(summary([{ entries: [lift] }, { d: 'x', entries: [lift] }]), []);
+  // A valid d wins over a start in another year (a Dec 31 session logged at 23:30 keeps its day).
+  assert.deepEqual(summary([{ d: '2026-12-31', start: new Date(2027, 0, 1, 2, 0).getTime(), entries: [lift] }]), [2026]);
 });
 
 test('owed once per user and year, with a workout that year, not switched off, not planned on a phone', () => {

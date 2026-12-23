@@ -11,11 +11,16 @@
 // at 23:30 in Lisbon is 2026 even though it is already 2027 in UTC. Time of day reads `start`
 // on this device's clock.
 //
+// WHAT COUNTS: strength sessions. A session with at least one completed strength exercise is a
+// Wrapped workout; a cardio-only walk or ride stays in the profile and its history, but does not
+// enter the year's numbers.
+//
 // UNITS: every weight in a profile is in its unit (S.unit). Totals are reported in it; the fun
 // comparisons work in kg underneath, so a lb profile gets the same blue whales.
 import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { isAssisted, isCardio } from './exercises.ts'
+import { sessionType } from './health-connect.js'
 import { MUSCLES, loadOfWorkouts } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf, weekOrder } from './format.ts'
 import { LB_KG } from './units.js'
@@ -31,7 +36,7 @@ const MIN_SESSION_MS = 60000
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const plusWeek = (iso, n = 1) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 7 * n); return isoOf(d) }
 
-/** The workouts of one local calendar year, oldest first. */
+/** Every workout of one local calendar year, oldest first, cardio included. */
 export function workoutsOfYear(S, year) {
   const y = String(year)
   return (Array.isArray(S?.workouts) ? S.workouts : [])
@@ -39,14 +44,25 @@ export function workoutsOfYear(S, year) {
     .sort((a, b) => (workoutDay(a) < workoutDay(b) ? -1 : workoutDay(a) > workoutDay(b) ? 1 : (Number(a.start) || 0) - (Number(b.start) || 0)))
 }
 
-/** Every year with at least one workout, newest first. */
+/** The Wrapped workouts of one local calendar year, oldest first: strength sessions only. */
+export function wrappedWorkoutsOfYear(S, year) {
+  return workoutsOfYear(S, year).filter(w => sessionType(w) === 'strength_training')
+}
+
+/** Every year with at least one Wrapped workout, newest first. */
 export function wrappedYears(S) {
   const years = new Set()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
+    if (sessionType(w) !== 'strength_training') continue
     const day = w && workoutDay(w)
     if (day) years.add(Number(day.slice(0, 4)))
   }
   return [...years].filter(y => y >= 1970 && y <= 9999).sort((a, b) => b - a)
+}
+
+/** Whether `year` has a Wrapped story to open. */
+export function hasWrappedYear(S, year) {
+  return Number.isInteger(year) && wrappedWorkoutsOfYear(S, year).length > 0
 }
 
 /* ---------- the dev switch ----------
@@ -92,13 +108,13 @@ export function withYear(S, list, year) {
 }
 export const notifyOn = S => S?.wrappedNotify !== false && isOn(S, 'motivation')
 
-/** The year Home's card is about now, or null: in season, with workouts that year, not yet opened or dismissed. */
+/** The year Home's card is about now, or null: in season, with a Wrapped workout that year, not yet opened or dismissed. */
 export function homeCardYear(S, now = new Date()) {
   const y = seasonYear(now)
   if (y == null) return null
   const w = wrappedOf(S)
   if (w.opened.includes(y) || w.dismissed.includes(y)) return null
-  return workoutsOfYear(S, y).length ? y : null
+  return wrappedWorkoutsOfYear(S, y).length ? y : null
 }
 
 // The one notification of the season goes out at 18:00 on Dec 1, local.
@@ -111,19 +127,22 @@ export const NOTIFY_ID = 7120  // the local notification's fixed id: planning it
  *   { action: 'cancel' }              switched off: take a planned one back
  *   { action: 'none' }                nothing to do
  * `granted` is whether notifications are allowed already: the app never asks for this one, it
- * is not worth a permission prompt. A year with no workouts yet still gets one planned (December
- * is weeks away and the year is not over), and planning it again is harmless (same id). Once
- * Dec 1 18:00 has passed there is nothing to plan: the Home card says it.
+ * is not worth a permission prompt. From November, a year with no Wrapped workout yet gets one
+ * planned (December is weeks away and the year is not over); planning it again is harmless (same
+ * id). If this year's alert was planned and the year loses its last Wrapped workout, it is taken
+ * back, so a cardio-only year never gets a notification for a story it does not have. Once Dec 1
+ * 18:00 has passed there is nothing to plan: the Home card says it.
  */
 export function notificationPlan(S, now = new Date(), { granted = false } = {}) {
   if (!notifyOn(S)) return { action: 'cancel' }
-  if (!granted) return { action: 'none' }
   const year = now.getFullYear()
+  const hasAny = wrappedWorkoutsOfYear(S, year).length > 0
+  if (!hasAny && wrappedOf(S).phone === year) return { action: 'cancel' }
+  if (!granted) return { action: 'none' }
   const at = new Date(year, 11, 1, NOTIFY_HOUR, 0, 0, 0)
   if (now >= at) return { action: 'none' }
   // From November on: earlier than that, the plan would only sit in the system for months.
   if (now.getMonth() < 10) return { action: 'none' }
-  const hasAny = workoutsOfYear(S, year).length > 0
   if (!hasAny) return { action: 'none' }
   return { action: 'schedule', year, at }
 }
@@ -132,7 +151,8 @@ export function notificationPlan(S, now = new Date(), { granted = false } = {}) 
 
 // A set's weight as logged (the heavier side of a per-side set, as its row shows it).
 const setWeight = s => Number(s?.w) || 0
-const workSets = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => !isWarmupRow(s) && doneUnits(s) > 0)
+const isValidSet = s => s && typeof s === 'object' && !Array.isArray(s)
+const workSets = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => isValidSet(s) && !isWarmupRow(s) && doneUnits(s) > 0)
 const entryName = e => (typeof e?.exercise?.n === 'string' ? e.exercise.n : typeof e?.ex?.n === 'string' ? e.ex.n : null)
 
 /** Morning 5–11, midday 11–14, afternoon 14–17, evening 17–21, night 21–5. */
@@ -149,7 +169,7 @@ const LEGS = ['quadriceps', 'hamstring', 'gluteal', 'calves', 'adductors']
 const UPPER = ['chest', 'front-delts', 'side-delts', 'rear-delts', 'biceps', 'triceps', 'trapezius', 'lats', 'upper-back', 'forearm']
 
 /**
- * Everything the cards say about `year`, or null when it has no workout. Weights in the profile's
+ * Everything the cards say about `year`, or null when it has no Wrapped workout. Weights in the profile's
  * unit (`unit`), times in ms. Ties are settled the same way every time:
  *   top exercise   more sets, then more volume, then the id
  *   top muscle     more load, then the map's own order
@@ -158,7 +178,7 @@ const UPPER = ['chest', 'front-delts', 'side-delts', 'rear-delts', 'biceps', 'tr
  *   best month     more workouts, then more volume, then the earlier month
  */
 export function yearStats(S, year) {
-  const ws = workoutsOfYear(S, year)
+  const ws = wrappedWorkoutsOfYear(S, year)
   if (!ws.length) return null
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   const wkStart = weekStartOf(S)
@@ -289,7 +309,7 @@ export function longestStreak(ws, wkStart) {
  * records but never picked: "+10 kg" on an assisted pull-up would read the wrong way round.
  * null when the year set no record.
  */
-export function biggestPr(S, year, ws = workoutsOfYear(S, year)) {
+export function biggestPr(S, year, ws = wrappedWorkoutsOfYear(S, year)) {
   const recorded = new Map() // id -> { w, d }
   for (const w of ws) {
     for (const id of Array.isArray(w.prs) ? w.prs : []) {

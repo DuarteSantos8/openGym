@@ -6,7 +6,8 @@ import { Suspense, lazy, useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useWrappedUI, openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
-import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn } from '../lib/wrapped.js'
+import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn, hasWrappedYear } from '../lib/wrapped.js'
+import { isOn } from '../lib/modules.js'
 import { syncWrappedNotification, onWrappedNotificationOpen } from '../lib/wrapped-notify.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
@@ -30,8 +31,10 @@ export function WrappedHomeCard({ S }) {
 }
 
 /**
- * Lives in App: shows the stories when a year is open, opens them from the December notification
- * or a #/…?wrapped=2026 link, and keeps the phone's one notification planned (lib/wrapped-notify.js).
+ * Lives in App (mounted whether or not the Motivation module is on): shows the stories when a
+ * year is open, opens them from the December notification or a #/…?wrapped=2026 link, and keeps
+ * the phone's one notification planned (lib/wrapped-notify.js). With the module off it renders
+ * nothing, but it still runs the sync so a plan made while it was on is taken back.
  */
 export function WrappedLayer({ ready }) {
   const year = useWrappedUI(s => s.year)
@@ -40,21 +43,35 @@ export function WrappedLayer({ ready }) {
   const update = useStore(s => s.update)
   const loc = useLocation()
   const nav = useNavigate()
+  const on = isOn(S, 'motivation')
   const wants = notifyOn(S)
+  const hasCurrent = hasWrappedYear(S, wrappedNow().getFullYear())
   useEffect(() => {
     if (!ready) return
-    syncWrappedNotification(useStore.getState().S, update).catch(() => {})
-  }, [ready, wants]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => onWrappedNotificationOpen(y => openWrapped(y || homeCardYear(useStore.getState().S, wrappedNow()) || wrappedYears(useStore.getState().S)[0])), [])
+    syncWrappedNotification(update).catch(() => {})
+  }, [ready, wants, hasCurrent]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => onWrappedNotificationOpen(y => {
+    const state = useStore.getState().S
+    if (!isOn(state, 'motivation')) return
+    if (y != null) {
+      if (hasWrappedYear(state, y)) openWrapped(y)
+      return
+    }
+    const fallback = homeCardYear(state, wrappedNow()) ?? wrappedYears(state)[0]
+    if (fallback != null) openWrapped(fallback)
+  }), [])
   useEffect(() => {
-    if (!ready) return
+    if (!ready || !on) return
     const m = /[?&]wrapped=(\d{4})\b/.exec(loc.search || '')
     // Your month (v1.4.5): #/stats?month=2026-10.
     const mm = /[?&]month=(\d{4}-\d{2})\b/.exec(loc.search || '')
     if (!m && !mm) return
-    if (m) openWrapped(Number(m[1])); else openMonthStory(mm[1])
+    if (m) {
+      const y = Number(m[1])
+      if (hasWrappedYear(useStore.getState().S, y)) openWrapped(y)
+    } else openMonthStory(mm[1])
     nav(loc.pathname, { replace: true })
-  }, [ready, loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!year && !month) return null
+  }, [ready, on, loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!on || (!year && !month)) return null
   return <Suspense fallback={null}><Wrapped /></Suspense>
 }

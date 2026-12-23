@@ -6,7 +6,7 @@
 //   - has a push subscription (sendPush has somewhere to send it),
 //   - has not switched it off (S.wrappedNotify !== false, Settings → Notifications),
 //   - has the Motivation module on (S.modules.motivation !== false, Settings → Modules),
-//   - logged at least one workout that year,
+//   - logged at least one workout that counts as strength training that year,
 //   - and has no phone that planned its own for that year,
 // gets one push, once: `user.wrappedPush` in db.json holds the year it went out for, so a restart,
 // a second tick or a redeploy that evening sends nothing more. A server down all evening sends
@@ -15,11 +15,159 @@
 // Nothing here reads more than it needs or keeps more than a few numbers: the summary holds a
 // flag, a year and at most a few years with workouts, whatever the state file says.
 import { WRAPPED_COPY } from './wrapped-copy.js';
+import { LIB_BY_ID, EXALIAS } from './coach/core/library.js';
 
 export const WRAPPED_HOUR = 18;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 // The years kept per user in the summary: the newest few are all the push ever asks about.
 const MAX_YEARS = 3;
+
+/** Format a Date as YYYY-MM-DD in local time (mirrors frontend lib/format.ts isoOf). */
+const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+/** Extract a finite timestamp from a workout's start field (mirrors frontend lib/history/volume.ts timestampOf). */
+const timestampOf = (value) => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string' && value.trim()) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+};
+/** Get the local calendar day of a workout, validating `d` and falling back to `start` (mirrors frontend lib/history/volume.ts workoutDay). */
+function workoutDay(w) {
+  const day = String(w?.d || '');
+  if (ISO.test(day)) {
+    const date = new Date(day + 'T12:00:00');
+    if (isoOf(date) === day) return day;
+  }
+  const start = timestampOf(w?.start);
+  if (start === null) return null;
+  const zone = typeof w?.tz === 'string' ? w.tz.trim() : '';
+  if (zone) {
+    const zoned = dayInZone(start, zone);
+    if (zoned) return zoned;
+  }
+  const date = new Date(start);
+  if (!Number.isNaN(date.getTime())) return isoOf(date);
+  return null;
+}
+/** The calendar day `ms` falls on in the IANA zone `tz`, or null when the zone is unusable (mirrors frontend dayInZone). */
+function dayInZone(ms, tz) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms));
+    const part = type => parts.find(p => p.type === type)?.value ?? '';
+    const y = part('year');
+    const m = part('month');
+    const d = part('day');
+    if (!/^\d{4}$/.test(y) || !/^\d{2}$/.test(m) || !/^\d{2}$/.test(d)) return null;
+    return y + '-' + m + '-' + d;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* The annual rule, hand-copied from frontend/src/lib/health-connect.js and workout-model.ts
+   because the API cannot import the frontend. A Wrapped year counts a workout only when the
+   frontend's sessionType calls it strength_training: at least one completed set on an entry
+   whose exercise is strength, not cardio. The parity test (test/wrapped-parity.test.js) runs both
+   rules on the same cases, so a change on one side belongs on the other. */
+const CARDIO_TYPES = new Set(['3666', '0685', '0684', '3656', '2138', '0798', '2141', '2331', '2311']);
+const MODES = new Set(['reps', 'time', 'cardio', 'distance']);
+const isRow = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const objectOf = value => (isRow(value) ? value : {});
+const isMode = token => MODES.has(token);
+const modeFromUnit = value => {
+  const token = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (['rep', 'reps', 'repetition', 'repetitions'].includes(token)) return 'reps';
+  if (['sec', 'secs', 'second', 'seconds'].includes(token)) return 'time';
+  if (['min', 'mins', 'minute', 'minutes'].includes(token)) return 'cardio';
+  return null;
+};
+function explicitMode(source) {
+  const value = objectOf(source).mode;
+  const token = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return isMode(token) ? token : modeFromUnit(objectOf(source).unit);
+}
+function inferredMode(source) {
+  const value = objectOf(source);
+  const explicit = explicitMode(value);
+  if (explicit) return explicit;
+  if (String(value.mode || '').trim().toLowerCase() === 'amrap') return 'reps';
+  if (value.min != null || value.speed != null) return 'cardio';
+  if (value.sec != null || value.seconds != null || value.durationSec != null) return 'time';
+  if (value.m != null && value.r == null) return 'distance';
+  if (value.r != null || value.reps != null || value.actualReps != null) return 'reps';
+  return null;
+}
+const modeForSet = (set, target) => explicitMode(set) || inferredMode(target) || inferredMode(set) || 'reps';
+function modeForEntry(entry) {
+  const source = objectOf(entry);
+  const target = objectOf(source.target || source);
+  // Malformed rows carry no evidence (mirrors frontend workout-model.ts modeForEntry).
+  const sets = Array.isArray(source.sets) ? source.sets.filter(isRow) : [];
+  const work = sets.filter(set => !isWarmupRow(set));
+  const observed = work.length ? work : sets;
+  const modes = [...new Set(observed.map(set => modeForSet(set, target)))];
+  if (modes.length > 1) return null;
+  if (modes.length === 1) return modes[0];
+  const targetMode = inferredMode(target);
+  if (targetMode) return targetMode;
+  return modeForSet(source, target);
+}
+function normalizedPhase(value, fallback = 'work') {
+  const token = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (token === 'warmup' || token === 'warm-up' || token === 'warm_up') return 'warmup';
+  if (token === 'work') return 'work';
+  return fallback === 'warmup' ? 'warmup' : 'work';
+}
+function isWarmupRow(set) {
+  const source = objectOf(set);
+  if (source.phase != null && source.phase !== '') return normalizedPhase(source.phase) === 'warmup';
+  return source.warmup === true;
+}
+// Side sets complete per limb; everything else completes with its own tick.
+const hasCompletedWork = set => {
+  const row = objectOf(set);
+  if (row.sides && typeof row.sides === 'object' && row.sides.L && row.sides.R) {
+    return row.sides.L.done === true || row.sides.R.done === true;
+  }
+  return row.done === true;
+};
+// Profile exercises shadow a catalogue id; the frontend's registerCustom does the same.
+function customById(list) {
+  const out = new Map();
+  for (const ex of Array.isArray(list) ? list : []) {
+    if (ex && typeof ex === 'object' && ex.id != null) out.set(String(ex.id), ex);
+  }
+  return out;
+}
+function canonicalId(id) {
+  const to = EXALIAS[id];
+  return to && LIB_BY_ID.has(to) ? to : id;
+}
+function exerciseCat(id, custom) {
+  if (custom?.has(id)) return custom.get(id);
+  const resolved = canonicalId(id);
+  const ex = LIB_BY_ID.get(resolved);
+  return ex ? { cat: ex.c || 'strength', bp: ex.bp } : null;
+}
+/** Whether `entry` counts as strength work for Wrapped, mirroring frontend exerciseType. */
+function entryIsStrength(entry, custom) {
+  const id = String(entry?.id ?? '');
+  if (CARDIO_TYPES.has(id)) return false;
+  const ex = exerciseCat(id, custom);
+  if (ex?.cat === 'yoga' || ex?.cat === 'stretching' || ex?.cat === 'mobility') return false;
+  if (ex && (ex.cat === 'cardio' || ex.cat === 'plyometrics' || ex.bp === 'cardio')) return false;
+  return modeForEntry(entry) !== 'cardio';
+}
+/** Whether a workout makes its year eligible for Wrapped (frontend: sessionType === strength_training). */
+export function isWrappedWorkout(w, customEx) {
+  const entries = Array.isArray(w?.entries) ? w.entries : [];
+  const custom = customEx instanceof Map ? customEx : customById(customEx);
+  return entries.some(e =>
+    e && typeof e === 'object' && !Array.isArray(e) && Array.isArray(e.sets)
+    && e.sets.some(hasCompletedWork) && entryIsStrength(e, custom));
+}
 
 /** The year the push is due for at `now` (server local time), or null outside Dec 1 18:00–23:59. */
 export function wrappedPushYear(now) {
@@ -31,9 +179,11 @@ export function wrappedPushYear(now) {
 export function wrappedSummary(S) {
   const years = new Set();
   const list = Array.isArray(S?.workouts) ? S.workouts : [];
+  const custom = customById(S?.customEx);
   for (let i = list.length - 1; i >= 0; i--) {
-    const d = list[i]?.d;
-    if (typeof d === 'string' && ISO.test(d)) years.add(Number(d.slice(0, 4)));
+    const w = list[i];
+    const day = workoutDay(w);
+    if (day && isWrappedWorkout(w, custom)) years.add(Number(day.slice(0, 4)));
   }
   const phone = S?.wrapped && typeof S.wrapped === 'object' && Number.isInteger(S.wrapped.phone) ? S.wrapped.phone : null;
   const lang = typeof S?.lang === 'string' && /^[A-Za-z-]{2,10}$/.test(S.lang) ? S.lang : 'en';
