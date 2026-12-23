@@ -323,3 +323,38 @@ describe('the folders through the fetch and the summary’s re-read', () => {
     expect(seen).not.toContain('routine_folders')
   })
 })
+
+describe('what a later import must leave alone', () => {
+  it('a folder removed in the app stays removed after Hevy cleared its own and set another', () => {
+    const S = { routines: [{ id: 'x', name: 'Push', hevyId: 'a', folder: 'A', hevyFolder: 'A', ex: [] }], customEx: [] }
+    const imp = hevyFolder => mergeHevyRoutines(S, { routines: [{ hevyId: 'a', name: 'Push', ex: [], hevyFolder }] })
+    delete S.routines[0].folder
+    imp('')
+    imp('B')
+    expect(S.routines[0].folder).toBeUndefined()
+  })
+
+  it('a folder not touched in the app follows Hevy out of one and into another', () => {
+    const S = { routines: [{ id: 'x', name: 'Push', hevyId: 'a', folder: 'A', hevyFolder: 'A', ex: [] }], customEx: [] }
+    const imp = hevyFolder => mergeHevyRoutines(S, { routines: [{ hevyId: 'a', name: 'Push', ex: [], hevyFolder }] })
+    imp('')
+    expect(S.routines[0].folder).toBeUndefined()
+    imp('B')
+    expect(S.routines[0].folder).toBe('B')
+  })
+
+  it('a session with no routine does not take the routine of one a minute away', () => {
+    const at = new Date('2026-10-01T10:00:00').getTime()
+    const parsed = [{ d: '2026-10-01', start: at, hevyRoutineId: 'ra' }, { d: '2026-10-01', start: at + 60000 }]
+    const S = { workouts: parsed.map((w, i) => ({ ...w, id: 'w' + i, routineId: null })), routines: [{ id: 'R', hevyId: 'ra' }] }
+    for (let n = 0; n < 2; n++) linkHevyRoutines(S, parsed, 1)
+    expect(S.workouts.map(w => w.routineId)).toEqual(['R', null])
+    // the same when the first came from Hevy's CSV, with the start to the minute
+    const csv = { workouts: [{ id: 'a', d: '2026-10-01', start: at - 20000, routineId: null }, { id: 'b', d: '2026-10-01', start: at + 60000, routineId: null }], routines: S.routines }
+    for (let n = 0; n < 2; n++) linkHevyRoutines(csv, parsed, 1)
+    expect(csv.workouts.map(w => w.routineId)).toEqual(['R', null])
+    // one filed by hand is that session too
+    const hand = { workouts: [{ id: 'h', d: '2026-10-01', start: at, routineId: 'mine' }, { id: 'o', d: '2026-10-01', start: at + 60000, routineId: null }], routines: S.routines }
+    expect(linkHevyRoutines(hand, parsed, 1)).toBe(0)
+  })
+})

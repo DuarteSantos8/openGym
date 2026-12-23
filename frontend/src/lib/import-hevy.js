@@ -668,11 +668,14 @@ function applyHevyFolder(x, r, fresh) {
   if (typeof r.hevyFolder !== 'string') return
   const hevy = cleanFolder(r.hevyFolder)
   const last = typeof x.hevyFolder === 'string' ? cleanFolder(x.hevyFolder) : ''
-  if (fresh || folderOf(x) === last) {
+  const follows = fresh || folderOf(x) === last
+  if (follows) {
     if (hevy) x.folder = hevy
     else delete x.folder
   }
-  x.hevyFolder = hevy
+  // Kept as it is here, and Hevy's is gone: "none" on record would read a folder removed in the app
+  // as one never touched, and the next folder in Hevy would come over it.
+  if (follows || hevy) x.hevyFolder = hevy
 }
 
 /**
@@ -735,19 +738,26 @@ const LINK_MS = 2 * 60000
 export function linkHevyRoutines(S, parsedWorkouts, now = Date.now()) {
   const list = Array.isArray(S?.workouts) ? S.workouts : []
   const touched = new Set()
+  const claimed = new Set()
   for (const p of parsedWorkouts || []) {
     const hid = hevyIdOf(p?.hevyRoutineId)
     if (!hid) continue
+    const gapOf = w => Math.abs((Number(w.start) || 0) - (Number(p.start) || 0))
+    // Here already and filed, by an earlier import (this start, or this routine close by) or by
+    // hand: nothing to do, and a workout a minute away is another session, not this one.
+    const filed = list.find(w => w && w.d === p.d && !claimed.has(w) && (w.routineId || w.hevyRoutineId)
+      && (gapOf(w) === 0 || (gapOf(w) <= LINK_MS && hevyIdOf(w.hevyRoutineId) === hid)))
+    if (filed) { claimed.add(filed); continue }
     // One session is one workout: the nearest one still without a routine, so two sessions a
     // minute apart each find their own.
     let best = null
     let gap = LINK_MS
     for (const w of list) {
       if (!w || w.d !== p.d || w.routineId || w.hevyRoutineId) continue
-      const g = Math.abs((Number(w.start) || 0) - (Number(p.start) || 0))
+      const g = gapOf(w)
       if (g <= gap && (!best || g < gap)) { best = w; gap = g }
     }
-    if (best) { best.hevyRoutineId = hid; touched.add(best) }
+    if (best) { best.hevyRoutineId = hid; touched.add(best); claimed.add(best) }
   }
   const byHevy = new Map()
   for (const r of Array.isArray(S?.routines) ? S.routines : []) {
