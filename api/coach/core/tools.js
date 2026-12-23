@@ -41,7 +41,10 @@ const windowFrom = now => {
 };
 const windowWorkouts = (S, now) => {
   const from = windowFrom(now);
-  return list(S.workouts).filter(w => w && typeof w.d === 'string' && w.d.slice(0, 10) >= from).slice(-WINDOW_SESSIONS);
+  const today = isoDay(Number.isFinite(now) ? now : Date.now());
+  return list(S.workouts).filter(w => (
+    w && typeof w.d === 'string' && w.d.slice(0, 10) >= from && w.d.slice(0, 10) <= today
+  )).slice(-WINDOW_SESSIONS);
 };
 
 const isWarm = s => {
@@ -57,12 +60,17 @@ const isSideSet = s => isMap(s) && isMap(s.sides) && isMap(s.sides.L) && isMap(s
 const doneUnits = s => (isSideSet(s)
   ? (s.sides.L.done === true ? 1 : 0) + (s.sides.R.done === true ? 1 : 0)
   : (s?.done === true ? 1 : 0));
+// The app's setUnits: a per-side row is two planned units, one per limb.
+const setUnits = s => (isSideSet(s) ? 2 : 1);
 const hasCompletedWork = s => doneUnits(s) > 0;
 const setsDone = w => (w.entries || []).reduce((n, en) => n + (en.sets || []).reduce((m, s) => m + (isWarm(s) ? 0 : doneUnits(s)), 0), 0);
 const setsPlanned = w => (w.entries || []).reduce((n, en) => {
   const target = en.target && typeof en.target === 'object' ? en.target : null;
-  const logged = (en.sets || []).filter(s => !isWarm(s)).length;
-  return n + (target && Number.isInteger(target.sets) && target.sets > 0 ? target.sets : logged);
+  const sets = en.sets || [];
+  const logged = sets.filter(s => !isWarm(s)).reduce((m, s) => m + setUnits(s), 0);
+  const perSide = target?.side === true || sets.some(isSideSet);
+  const planned = target && Number.isInteger(target.sets) && target.sets > 0 ? target.sets * (perSide ? 2 : 1) : logged;
+  return n + planned;
 }, 0);
 const dropsOf = s => (s && s.type === 'dropset' && Array.isArray(s.drops) ? s.drops : []);
 const extraVolumeOf = s => dropsOf(s).reduce((n, d) => n + (Number(d?.w) || 0) * (Number(d?.r) || 0), 0);

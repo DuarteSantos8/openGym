@@ -132,19 +132,25 @@ test('the body-measurements and strength-records switches ("What the Coach sees"
 
 test('every historical tool reads inside the consent window (12 weeks, 60 sessions, 28 days of weigh-ins)', () => {
   const old = new Date(NOW - 85 * 86400000).toISOString().slice(0, 10);
+  const future = new Date(NOW + 3 * 86400000).toISOString().slice(0, 10);
   const S2 = {
     ...S,
     bodyweight: [{ d: old, w: 90 }, ...S.bodyweight],
     workouts: [...S.workouts, {
       id: 'w-old', d: old, name: 'Old session',
       entries: [{ id: '0001', sets: [{ w: 100, r: 5, done: true }] }]
+    }, {
+      id: 'w-future', d: future, name: 'Future session',
+      entries: [{ id: '0001', sets: [{ w: 500, r: 5, done: true }] }]
     }]
   };
   const listed = runTool('list_workouts', { from: '2000-01-01' }, S2, NOW);
   assert.equal(listed.total_count, 1, 'the old session is outside the window');
   assert.ok(listed.workouts.every(w => w.id !== 'w-old'));
+  assert.ok(listed.workouts.every(w => w.id !== 'w-future'), 'a future-dated session is outside the window');
   assert.ok(listed.workouts.every(w => w.date >= listed.window.from), 'from is clamped to the window start');
   assert.ok(runTool('get_workout', { workout_id: 'w-old' }, S2, NOW).error);
+  assert.ok(runTool('get_workout', { workout_id: 'w-future' }, S2, NOW).error);
   assert.ok(runTool('get_workout', { date: old }, S2, NOW).error);
   assert.equal(runTool('estimate_1rm', { exercise_id: '0001' }, S2, NOW).best.w, 20, 'the older heavy set is not seen');
   const bw = runTool('get_bodyweight', { days: 365 }, S2, NOW);
@@ -172,9 +178,11 @@ test('sets/volume/1RM follow the app for per-side, drops and assisted machines',
   const listed = runTool('list_workouts', {}, S2, NOW);
   const side = listed.workouts.find(w => w.id === 'w-side');
   assert.equal(side.sets_done, 3, 'each ticked side is one completed set');
+  assert.equal(side.sets_planned, 4, 'a per-side target of two sets is four planned units');
   assert.equal(side.volume, 300, 'one side on the first set, both on the second');
   const full = runTool('get_workout', { workout_id: 'w-side' }, S2, NOW);
   assert.equal(full.sets_done, 3);
+  assert.equal(full.sets_planned, 4);
   assert.equal(full.volume, 300);
   const one = runTool('estimate_1rm', { exercise_id: '0001' }, S2, NOW);
   assert.equal(one.best.w, 10);
@@ -182,6 +190,23 @@ test('sets/volume/1RM follow the app for per-side, drops and assisted machines',
   // An assisted machine has no 1RM (the load is assistance, not weight lifted).
   assert.equal(runTool('estimate_1rm', { exercise_id: 'cx-assisted' }, S2, NOW).best, null);
   assert.ok(!runTool('estimate_1rm', {}, S2, NOW).records.some(r => r.id === 'cx-assisted'));
+});
+
+test('a per-side warm-up row adds neither done sets nor volume', () => {
+  const S2 = {
+    ...S,
+    workouts: [{ id: 'w-warm', d: D('2026-07-21'), name: 'Warm day', start: 0, end: 60000, prs: [], entries: [{
+      id: '0001', target: { sets: 2, side: true },
+      sets: [
+        { phase: 'warmup', sides: { L: { w: 20, r: 10, done: true }, R: { w: 20, r: 10, done: true } } },
+        { sides: { L: { w: 30, r: 8, done: true }, R: { w: 30, r: 8, done: false } } }
+      ]
+    }] }]
+  };
+  const full = runTool('get_workout', { workout_id: 'w-warm' }, S2, NOW);
+  assert.equal(full.sets_done, 1);
+  assert.equal(full.sets_planned, 4);
+  assert.equal(full.volume, 240);
 });
 
 test('estimate_1rm reads rest-pause clusters the way the app does, and drops add only volume', () => {
