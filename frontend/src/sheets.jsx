@@ -17,6 +17,7 @@ import { machinePickerSheet, NotHereButton } from './components/MachinePicker.js
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { autoGymHere } from './lib/gym-auto.js'
 import { askGymFirst } from './components/AskGym.jsx'
+import SaveFoot from './components/SaveFoot.jsx'
 import { withDayApart } from './lib/day-sessions.js'
 import RoutineGroups, { RoutineName } from './components/RoutineGroups.jsx'
 import { isoRun, ltrRun, keepRun } from './lib/bidi.js'
@@ -385,30 +386,39 @@ const bwTooHeavy = (n, unit) => {
   toast(t('That looks too heavy. Keep it at {0} or less.', fmtNum(bwMax(unit)) + ' ' + unit))
   return true
 }
-function WeightInput({ value, setValue, unit }) {
+// `onEnter`: the keyboard's Done, which saves like the button under it.
+function WeightInput({ value, setValue, unit, onEnter }) {
   const W_HI = wHi(unit)
   const clamp = x => Math.max(W_LO, Math.min(W_HI, Math.round((x || 0) * 10) / 10))
   const sv = Math.max(W_LO, Math.min(W_HI, value))
   const onSlide = v => setValue(clamp(v))
   const onType = v => setValue(v)
+  // While the number is typed on a phone the slider and the chips are out of the way (index.css,
+  // .bw-typing). They come back a moment after the field is left: a tap elsewhere on the sheet
+  // takes the focus before it clicks, and what was tapped must not move away in between.
+  const [typing, setTyping] = useState(false)
+  const back = useRef(0)
+  useEffect(() => () => clearTimeout(back.current), [])
+  const onFocus = e => { if (e.target.tagName === 'INPUT') { clearTimeout(back.current); setTyping(true) } }
+  const onBlur = () => { back.current = setTimeout(() => setTyping(false), 250) }
 
   return <>
-    <div className="bwstep">
+    <div className={'bwstep' + (typing ? ' bw-typing' : '')} onFocus={onFocus} onBlur={onBlur}>
       <button className="bw-pm" onClick={() => onSlide(value - 0.1)} aria-label={t('Decrease by {0}', fmtNum(0.1))}><Icon name="minus" /></button>
       <label className="bw-read">
         <NumberField fit value={value} onChange={onType} aria-label={t('Weight ({0})', unit)} enterKeyHint="done"
-          onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+          onKeyDown={e => { if (e.key === 'Enter') { e.currentTarget.blur(); onEnter?.() } }} />
         <span className="u"> {unit}</span>
       </label>
       <button className="bw-pm" onClick={() => onSlide(value + 0.1)} aria-label={t('Increase by {0}', fmtNum(0.1))}><Icon name="plus" /></button>
     </div>
-    <div className="chips fit" style={{ justifyContent: 'center', margin: '8px 0' }}>
+    <div className="chips fit bw-quick" style={{ justifyContent: 'center', margin: '8px 0' }}>
       <button className="chip" onClick={() => onSlide(value - 1)}>−1</button>
       <button className="chip" onClick={() => onSlide(value - 0.5)}>−{fmtNum(0.5)}</button>
       <button className="chip" onClick={() => onSlide(value + 0.5)}>+{fmtNum(0.5)}</button>
       <button className="chip" onClick={() => onSlide(value + 1)}>+1</button>
     </div>
-    <Slider value={sv} min={W_LO} max={W_HI} step={0.5} onChange={onSlide} ariaLabel={t('Weight ({0})', unit)} />
+    <div className="bw-quick"><Slider value={sv} min={W_LO} max={W_HI} step={0.5} onChange={onSlide} ariaLabel={t('Weight ({0})', unit)} /></div>
   </>
 }
 
@@ -485,9 +495,8 @@ function BwSheet({ required, onDone, close, initial, edit, gymAsked = false }) {
               onChange={e => { setTime(e.target.value); setTimeSet(true) }} />
           </label>
         </div>}
-    <WeightInput value={v} setValue={setV} unit={unit} />
-    <div style={{ height: 14 }} />
-    <Button variant="primary" onClick={save}>{required ? t('Save & start workout') : t('Save')}</Button>
+    <WeightInput value={v} setValue={setV} unit={unit} onEnter={save} />
+    <SaveFoot><Button variant="primary" onClick={save}>{required ? t('Save & start workout') : t('Save')}</Button></SaveFoot>
     {required && <>
       <div style={{ height: 8 }} /><Button variant="ghost" className="dim" onClick={() => { close(); onDone && onDone(null) }}>{t('Start without weighing in')}</Button>
       <div style={{ height: 2 }} /><Button variant="ghost" className="dim" icon="swap" onClick={() => closeThenNav(close, '/workout', gymAsked ? { gymAsked } : undefined)}>{t('Choose a different workout')}</Button>
@@ -652,18 +661,18 @@ function GoalSheet({ close }) {
   const st = S()
   const bw = lastBW(st)
   const [v, setV] = useState(st.targetW || (bw ? bw.w : 70))
+  const save = () => {
+    const n = Math.round((v || 0) * 10) / 10
+    if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
+    if (bwTooHeavy(n, st.unit)) return
+    update(s => { s.targetW = n }); close()
+    const b = lastBW(S()); toast(t('Goal set: {0}', fmtNum(n) + ' ' + st.unit) + (b ? ' (' + t('{0} to go', fmtNum(Math.abs(n - b.w))) + ')' : ''))
+  }
   return <>
     <h3>{t('Target weight')}</h3>
     <div className="muted small">{t('Your goal is drawn as a line through the weight charts, and gains/losses are colored by whether they move toward it.')}</div>
-    <WeightInput value={v} setValue={setV} unit={st.unit} />
-    <div style={{ height: 14 }} />
-    <Button variant="primary" onClick={() => {
-      const n = Math.round((v || 0) * 10) / 10
-      if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
-      if (bwTooHeavy(n, st.unit)) return
-      update(s => { s.targetW = n }); close()
-      const b = lastBW(S()); toast(t('Goal set: {0}', fmtNum(n) + ' ' + st.unit) + (b ? ' (' + t('{0} to go', fmtNum(Math.abs(n - b.w))) + ')' : ''))
-    }}>{t('Save goal')}</Button>
+    <WeightInput value={v} setValue={setV} unit={st.unit} onEnter={save} />
+    <SaveFoot><Button variant="primary" onClick={save}>{t('Save goal')}</Button></SaveFoot>
     {st.targetW && <><div style={{ height: 8 }} /><Button variant="danger" onClick={() => { update(s => { s.targetW = null }); close(); toast(t('Goal removed')) }}>{t('Remove goal')}</Button></>}
   </>
 }
@@ -2517,6 +2526,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const opened = useRef(null)
   if (opened.current == null) opened.current = JSON.stringify(c)
   const [showOther, setShowOther] = useState(false)
+  const [bigPicture, setBigPicture] = useState(false)
   // Sets to failure (lib/failure-selection.ts): none, the last set, all of them, or the ones picked.
   // "Choose sets" stays chosen while its list is emptied, so the chips do not vanish under the finger.
   const failureSel = failureSetsOf(c)
@@ -2526,7 +2536,6 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const setFailure = v => {
     setFailurePick(v === 'pick')
     setC(x => {
-  const [bigPicture, setBigPicture] = useState(false)
       const { lastToFailure: _last, failureSets: was, ...rest } = x
       if (v === 'last') return { ...rest, lastToFailure: true }
       if (v === 'all') return { ...rest, failureSets: 'all' }
@@ -3595,8 +3604,7 @@ function DayNote({ iso, close }) {
     <textarea ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={text}
       placeholder={t('Anything else? (optional)')}
       onFocus={onNoteFocus} onChange={e => setText(e.target.value)} />
-    <div style={{ height: 18 }} />
-    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    <SaveFoot><Button variant="primary" onClick={save}>{t('Save')}</Button></SaveFoot>
     {had && <><div style={{ height: 10 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove note')}</Button></>}
   </>
 }
@@ -4504,8 +4512,7 @@ function ExerciseNote({ entryIdx, close }) {
         placeholder={t('The machine here, the rack you like. Shown when you train at this gym.')}
         onChange={e => setAtGym(e.target.value)} />
     </>}
-    <div style={{ height: 18 }} />
-    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    <SaveFoot><Button variant="primary" onClick={save}>{t('Save')}</Button></SaveFoot>
   </>
 }
 export const exerciseNoteSheet = entryIdx => ui().openSheet(close => <ExerciseNote entryIdx={entryIdx} close={close} />)
@@ -4537,8 +4544,7 @@ function SetNote({ entryIdx, setIdx, title, close }) {
     <textarea ref={noteRef} className="input" rows={2} maxLength={SET_NOTE_MAX} value={note}
       placeholder={t('Grip slipped, a little twinge, felt easy…')} aria-label={t('Set note')}
       onFocus={onNoteFocus} onChange={event => setNote(event.target.value)} />
-    <div style={{ height: 18 }} />
-    <Button variant="primary" onClick={() => save(note)}>{t('Save')}</Button>
+    <SaveFoot><Button variant="primary" onClick={() => save(note)}>{t('Save')}</Button></SaveFoot>
     {had && <><div style={{ height: 8 }} /><Button variant="ghost" className="dim" icon="trash" onClick={() => save('')}>{t('Remove note')}</Button></>}
   </>
 }
@@ -4572,8 +4578,7 @@ function SessionNote({ close }) {
     <textarea ref={noteRef} className="input" rows={4} maxLength={NOTE_MAX} value={note}
       placeholder={t('How the session went as a whole.')}
       onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} />
-    <div style={{ height: 18 }} />
-    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    <SaveFoot><Button variant="primary" onClick={save}>{t('Save')}</Button></SaveFoot>
   </>
 }
 export const sessionNoteSheet = () => ui().openSheet(close => <SessionNote close={close} />)
@@ -4607,8 +4612,7 @@ function RenameWorkout({ close }) {
       placeholder={t('Workout title')}
       onFocus={onFocus} onChange={e => setName(e.target.value)}
       onKeyDown={e => { if (e.key === 'Enter' && canSave) save() }} />
-    <div style={{ height: 18 }} />
-    <Button variant="primary" disabled={!canSave} onClick={save}>{t('Save')}</Button>
+    <SaveFoot><Button variant="primary" disabled={!canSave} onClick={save}>{t('Save')}</Button></SaveFoot>
   </>
 }
 export const renameWorkoutSheet = () => ui().openSheet(close => <RenameWorkout close={close} />)

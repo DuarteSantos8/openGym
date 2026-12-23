@@ -57,6 +57,9 @@ export function revealAboveKeyboard(el, win = typeof window !== 'undefined' ? wi
     const s = scroller.getBoundingClientRect()
     bottom = Math.min(bottom, s.bottom - MARGIN)
     top = Math.max(top, s.top + MARGIN)
+    // A Save pinned to the sheet's foot (components/SaveFoot.jsx) covers what is behind it.
+    const foot = scroller.querySelector?.('.kb-foot')
+    if (foot && !foot.contains(el) && win.getComputedStyle?.(foot)?.position === 'sticky') bottom = Math.min(bottom, foot.getBoundingClientRect().top - MARGIN / 2)
   }
   let delta = 0
   if (r.bottom > bottom) delta = r.bottom - bottom

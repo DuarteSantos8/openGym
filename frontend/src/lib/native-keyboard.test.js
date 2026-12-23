@@ -86,6 +86,17 @@ describe('keeping the focused field above the keyboard', () => {
     expect(input.getBoundingClientRect().bottom).toBeLessThanOrEqual(579 - 16)
   })
 
+  it('clears a Save pinned to the foot of the sheet too', () => {
+    setKeyboard(336)
+    const { sheet, input } = sheetWithField(500, 200, 379)
+    const foot = document.createElement('div')
+    foot.className = 'kb-foot'; foot.style.position = 'sticky'
+    foot.getBoundingClientRect = () => rect(490, 69)
+    sheet.appendChild(foot)
+    revealAboveKeyboard(input)
+    expect(input.getBoundingClientRect().bottom).toBeLessThanOrEqual(490)
+  })
+
   it('leaves a field that is already clear alone', () => {
     setKeyboard(336)
     const { sheet, input } = sheetWithField(260, 200, 379)
