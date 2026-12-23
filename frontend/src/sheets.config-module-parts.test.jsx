@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { EXIDX } from './lib/exercises.ts'
 import { useStore, DEF } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
+import { bindUI } from './components/ui.jsx'
 import { exConfigSheet, exerciseDetailSheet } from './sheets.jsx'
 
 const BENCH = EXIDX['0289']   // dumbbell bench press
@@ -32,6 +33,7 @@ const save = host => act(() => [...host.querySelectorAll('button')].find(b => b.
 describe('exercise settings: the parts of the Exercise settings module', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    bindUI(useUI)
     useUI.setState({ sheets: [], toasts: [] })
     document.body.innerHTML = ''
   })
@@ -41,7 +43,7 @@ describe('exercise settings: the parts of the Exercise settings module', () => {
     withParts({})
     const host = open(BENCH)
     expect(heads(host)).toEqual(expect.arrayContaining(['Set type', 'Weight means', 'Weight unit', 'Plate loading', 'Progression']))
-    expect(rowNamed(host, 'Last set to failure')).toBeTruthy()
+    expect(rowNamed(host, 'Sets to failure')).toBeTruthy()
     expect(rowNamed(host, 'Pyramid sets')).toBeTruthy()
   })
 
@@ -102,7 +104,7 @@ describe('exercise settings: the parts of the Exercise settings module', () => {
     withParts({ 'exercise.intensity': false })
     const host = open(SQUAT)
     expect(heads(host)).not.toContain('Set type')
-    expect(rowNamed(host, 'Last set to failure')).toBeUndefined()
+    expect(rowNamed(host, 'Sets to failure')).toBeUndefined()
     expect(rowNamed(host, 'Pyramid sets')).toBeUndefined()
     // sets, reps, weight, rests and the note always show
     expect(rowNamed(host, 'Rest for this exercise')).toBeTruthy()
@@ -115,11 +117,12 @@ describe('exercise settings: the parts of the Exercise settings module', () => {
     const onSave = vi.fn()
     const host = open(SQUAT, { intensifier: { type: 'dropset', count: 1, pct: 20 }, lastToFailure: true }, onSave)
     expect(heads(host)).toContain('Set type')
-    const fail = rowNamed(host, 'Last set to failure')
-    expect(fail.querySelector('[role="switch"]').getAttribute('aria-checked')).toBe('true')
+    expect(rowNamed(host, 'Sets to failure').querySelector('.lrow-v').textContent).toBe('Last set')
     // turned off, it stays in view until the sheet is closed
-    act(() => fail.querySelector('[role="switch"]').click())
-    expect(rowNamed(host, 'Last set to failure')).toBeTruthy()
+    act(() => rowNamed(host, 'Sets to failure').click())
+    const pick = render(useUI.getState().sheets.at(-1))
+    act(() => rowNamed(pick, 'No sets').click())
+    expect(rowNamed(host, 'Sets to failure').querySelector('.lrow-v').textContent).toBe('No sets')
     expect(rowNamed(host, 'Pyramid sets')).toBeUndefined()
     save(host)
     expect(onSave.mock.calls[0][0].lastToFailure).toBeUndefined()
