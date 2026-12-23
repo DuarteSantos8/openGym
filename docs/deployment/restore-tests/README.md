@@ -23,7 +23,11 @@ overwrites the live data. Neither test is a go for the release. The owner gives 
 
 ## A. Accounts
 
-A new project **costs money while it exists**. Supabase shows the amount before it creates it.
+A new project **costs money while it exists**. Supabase shows the amount before it creates it, as a monthly
+figure, and [bills by the hour](https://supabase.com/docs/guides/platform/manage-your-usage/compute) until the
+project is deleted. The copy gets the size of production. Production's settings (60 connections, 224 MB of shared
+buffers, read 2026-12-23) fit the smallest paid size, Micro: 0.01344 US dollars an hour, so about 0.32 a day or
+10 a month. The amount on Supabase's screen is the one that counts.
 
 **Owner:**
 
