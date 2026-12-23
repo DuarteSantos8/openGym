@@ -62,14 +62,16 @@
    text visible; icon-only navigation would make discovery harder on these screens. */
 @media (min-width:1000px) and (max-width:1239.98px){
   :root{--iv-sidebar-width:112px}
-  body #tabbar{padding-inline:8px;gap:6px}
-  body #tabbar .tabbar-brand{margin-bottom:8px}
-  body #tabbar .ironvane-lockup-name{display:none}
-  body #tabbar button{flex-direction:column;justify-content:center;gap:4px;min-height:68px;
+  /* `html` prefix: TabBar.css loads after this sheet and its desktop rules share the
+     `body #tabbar` specificity, so without it the rail stayed a row and broke "Progress" mid-word. */
+  html body #tabbar{padding-inline:8px;gap:6px}
+  html body #tabbar .tabbar-brand{margin-bottom:8px}
+  html body #tabbar .ironvane-lockup-name{display:none}
+  html body #tabbar button{flex-direction:column;justify-content:center;gap:4px;min-height:68px;
     padding:8px 4px;font-size:var(--fs-caption);text-align:center}
-  body #tabbar button.start-picker{min-height:44px;margin-top:0;flex-direction:row;gap:4px}
-  body #tabbar button.start-picker>span{font-size:var(--fs-caption2)}
-  body #tabbar button.start .cir{width:32px;height:32px}
+  html body #tabbar button.start-picker{min-height:44px;margin-top:0;gap:2px}
+  html body #tabbar button.start-picker>span{font-size:var(--fs-caption2)}
+  html body #tabbar button.start .cir{width:32px;height:32px}
 }
 
 @media (min-width:1240px){

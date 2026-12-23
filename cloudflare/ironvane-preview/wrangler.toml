@@ -119,8 +119,10 @@ PUBLIC_ORIGIN = "https://ironvane-staging.sorensadr.workers.dev"
 
 # Secrets (set with `wrangler secret put --env <env> <NAME>`; never
 # commit a value here):
-#   TRUST_PROXY_SECRET — ONLY if the reviewed-proxy pattern is adopted
-#   after measuring the CF-Connecting-IP chain (Worker -> API).
+#   TRUST_PROXY_SECRET — per-visitor sign-in throttling. The Worker then
+#   vouches for CF-Connecting-IP to the API (src/router.js forwardVisitor).
+#   Set the same value on the API service, staging first; see
+#   docs/next/CLOUD-SERVER.md "Known limit: sign-in throttling".
 
 # Frontend build variables (VITE_*) are build-time, not Worker vars.
 # Production build env: VITE_EDITION=cloud plus the PRODUCTION Supabase

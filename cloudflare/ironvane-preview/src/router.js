@@ -116,7 +116,24 @@ function notConfigured(kind, https) {
   )
 }
 
-async function proxy(request, origin, kind, fetchImpl) {
+// The visitor's address for the API's sign-in throttle (api/client-address.js, the
+// TRUST_PROXY_SECRET mode; docs/next/CLOUD-SERVER.md "Known limit: sign-in throttling").
+// Without this the API sees only this Worker's egress and every visitor shares a few
+// throttle buckets, so one anonymous client can pause sign-in for everyone. A client's own
+// X-Proxy-Secret is always dropped. When the secret is set (wrangler secret, never a var)
+// and Cloudflare named the connecting address, the visitor goes first in X-Forwarded-For
+// and the secret vouches for it; without that address nothing is vouched for, so a request
+// that did not come through Cloudflare's edge is counted by the API as before.
+function forwardVisitor(headers, request, env) {
+  headers.delete('x-proxy-secret')
+  const secret = env?.TRUST_PROXY_SECRET
+  const visitor = request.headers.get('cf-connecting-ip')
+  if (!secret || !visitor) return
+  headers.set('x-forwarded-for', visitor)
+  headers.set('x-proxy-secret', secret)
+}
+
+async function proxy(request, origin, kind, fetchImpl, env) {
   const url = new URL(request.url)
   const https = url.protocol === 'https:'
   if (isPlaceholderOrigin(origin)) return notConfigured(kind, https)
@@ -125,6 +142,7 @@ async function proxy(request, origin, kind, fetchImpl) {
   headers.delete('host')
   // Content-Length is recomputed by fetch from the streamed body.
   headers.delete('content-length')
+  forwardVisitor(headers, request, env)
   // Everything else passes untouched — Cookie, Authorization, Origin,
   // Referer, Sec-Fetch-* — the API's CSRF/origin checks compare them
   // against its configured ORIGIN, which is this Worker's public origin.
@@ -197,11 +215,11 @@ export async function handle(request, env, fetchImpl = fetch) {
   const { pathname } = new URL(request.url)
   switch (routeFor(pathname)) {
     case 'mcp':
-      return proxy(request, env.PREVIEW_MCP_ORIGIN, 'mcp', fetchImpl)
+      return proxy(request, env.PREVIEW_MCP_ORIGIN, 'mcp', fetchImpl, env)
     case 'discovery':
-      return proxy(request, env.PREVIEW_API_ORIGIN, 'discovery', fetchImpl)
+      return proxy(request, env.PREVIEW_API_ORIGIN, 'discovery', fetchImpl, env)
     case 'api':
-      return proxy(request, env.PREVIEW_API_ORIGIN, 'api', fetchImpl)
+      return proxy(request, env.PREVIEW_API_ORIGIN, 'api', fetchImpl, env)
     default: {
       const response = await serveAssets(request, env)
       // Static hits use _headers, but a Worker-served shell can bypass those rules.
