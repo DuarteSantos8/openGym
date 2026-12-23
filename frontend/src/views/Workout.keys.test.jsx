@@ -182,6 +182,44 @@ describe('workout keys (issue #133)', () => {
     expect(chips()[1].hasAttribute('aria-current')).toBe(false)
   })
 
+  it('releases the chip hold when a resize leaves the target out of reach', () => {
+    renderWorkout([entry('1001', [false]), entry('1002', [false]), entry('1003', [false])], 0, { workoutView: 'list' })
+    const rows = [...container.querySelectorAll('.wl-unit')]
+    const rect = (top, bottom) => ({ top, bottom, height: bottom - top })
+    container.querySelector('.whdr').getBoundingClientRect = () => rect(0, 100)
+    let tops = [110, 450, 790]
+    rows.forEach((row, i) => { row.getBoundingClientRect = () => rect(tops[i], tops[i] + 300) })
+    const chips = () => [...container.querySelectorAll('.wchip')]
+    act(() => chips()[2].click())
+    // The glide stops with exercise 2 still first visible: the target never reaches the top.
+    tops = [-500, 110, 450]
+    act(() => { window.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(50) })
+    expect(chips()[2].getAttribute('aria-current')).toBe('step')
+    act(() => { window.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(50) })
+    expect(chips()[1].getAttribute('aria-current')).toBe('step')
+    expect(chips()[2].hasAttribute('aria-current')).toBe(false)
+  })
+
+  it('does not anchor a media-free workout when gifSize changes', () => {
+    renderWorkout([entry('missing-no-media-a', [false]), entry('missing-no-media-b', [false])], 0, { workoutView: 'list' })
+    const rows = [...container.querySelectorAll('.wl-unit')]
+    const rect = (top, bottom) => ({ top, bottom, height: bottom - top })
+    container.querySelector('.whdr').getBoundingClientRect = () => rect(0, 80)
+    rows.forEach((row, i) => { row.getBoundingClientRect = () => rect(50 + i * 300, 350 + i * 300) })
+    const move = vi.fn()
+    const original = window.scrollTo
+    window.scrollTo = move
+    try {
+      act(() => {
+        const S = useStore.getState().S
+        useStore.setState({ S: { ...S, gifSize: 'mini' } })
+      })
+      expect(move).not.toHaveBeenCalled()
+    } finally {
+      window.scrollTo = original
+    }
+  })
+
   it('in the list, an arrow that moves the current exercise brings it into view', () => {
     const scrolled = []
     const original = Element.prototype.scrollIntoView

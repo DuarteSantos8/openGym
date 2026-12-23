@@ -1639,9 +1639,16 @@ function ActiveWorkout() {
       if (event.target instanceof Node && hdrRef.current?.contains(event.target)) return
       if (frame === undefined) frame = window.requestAnimationFrame(measure)
     }
+    const releaseJump = () => {
+      if (chipJump.current == null) return
+      chipJump.current = null
+      if (frame === undefined) frame = window.requestAnimationFrame(measure)
+    }
     const cancelJump = () => { chipJump.current = null }
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', releaseJump)
+    window.addEventListener('scrollend', releaseJump)
     window.addEventListener('pointerdown', cancelJump, true)
     window.addEventListener('wheel', cancelJump, { passive: true, capture: true })
     window.addEventListener('touchmove', cancelJump, { passive: true, capture: true })
@@ -1649,6 +1656,8 @@ function ActiveWorkout() {
     return () => {
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', releaseJump)
+      window.removeEventListener('scrollend', releaseJump)
       window.removeEventListener('pointerdown', cancelJump, true)
       window.removeEventListener('wheel', cancelJump, true)
       window.removeEventListener('touchmove', cancelJump, true)
@@ -2917,7 +2926,11 @@ function ActiveWorkout() {
     }
   }, [])
 
-  return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')} gifSize={dense ? S.gifSize === 'off' : S.gifSize}>
+  // Only a size change that can actually alter rendered media should anchor the list. A workout
+  // with no media ignores Full/Small, and Compact draws one thumbnail for both (only Off moves it).
+  const workoutHasMedia = A.entries.some(e => hasWorkoutMedia(exOr(e.id)))
+  const mediaSize = !workoutHasMedia ? 'none' : dense ? S.gifSize === 'off' : S.gifSize
+  return <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')} gifSize={mediaSize}>
     {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view
         while you are somewhere in the middle of a long stack. Cards mode never scrolls far. */}
