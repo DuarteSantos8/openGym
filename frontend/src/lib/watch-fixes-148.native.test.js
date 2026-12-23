@@ -93,12 +93,48 @@ describe('the Garmin link', () => {
 describe('Wear OS: the rest\'s taps are marked as an alarm (#2122)', () => {
   const src = code(WEAR + 'Haptics.kt')
   it('the end, the ten-second nudge and the last three seconds', () => {
-    for (const fn of ['restOver', 'restSoon', 'restCount']) expect(between(src, `fun ${fn}(`, '\n    fun '), fn).toMatch(/[^.]alarm\(ctx, VibrationEffect/)
+    for (const fn of ['restOver', 'restSoon', 'restCount', 'count']) expect(between(src, `fun ${fn}(`, '\n    fun '), fn).toMatch(/[^.]alarm\(ctx, VibrationEffect/)
     expect(src).toMatch(/SDK_INT >= 33\) Api33\.alarm\(v, effect\)/)
     expect(src).toMatch(/setUsage\(AudioAttributes\.USAGE_ALARM\)/)
   })
   it('VibrationAttributes stays out of the class an older watch loads (as #1168)', () => {
     expect(src.replace(between(src, 'private object Api33', '\n    }'), '')).not.toMatch(/VibrationAttributes\./)
+  })
+})
+
+describe('Wear OS: the workout service does not hang on the heart rate alone (#2122, #2047)', () => {
+  const src = code(WEAR + 'WorkoutService.kt')
+  it('starts wherever Android lets it, and takes the heart rate in once it is allowed', () => {
+    expect(src).toMatch(/if \(mayRun\(app\) && !fromPhone\)/)
+    expect(src).toMatch(/if \(alive\) \{ if \(!fromPhone && hasHrPermission\(app\)\) running\?\.measure\(\); return \}/)
+  })
+  it('a missing permission shows on the Metrics page and a tap leads to it', () => {
+    expect(src).toMatch(/WearStore\.noteHrAllowed\(hasHrPermission\(app\)\)/)
+    expect(code(WEAR + 'ui/Screens.kt')).toMatch(/if \(showHr && hr == null && hrMissing\)[\s\S]{0,300}R\.string\.allow[\s\S]{0,200}allowHr\(\)/)
+    expect(code(WEAR + 'MainActivity.kt')).toMatch(/LocalAllowHr provides \{ allowHr\(\) \}/)
+  })
+})
+
+describe('Wear OS: a connected watch the Data Layer does not list still links (#1870)', () => {
+  const src = code('../../android/app/src/gms/java/ch/duartesantos/opengym/WatchBridgePlugin.java')
+  it('is asked directly, and its answer or an event of its own is the proof', () => {
+    expect(between(src, 'private void probe(', '\n    }')).toMatch(/sendRequest\(id, PING[\s\S]*prove\(ctx, id\)/)
+    expect(between(src, 'static boolean store(', 'getString("event")')).toMatch(/prove\(ctx, uri\.getHost\(\)\)/)
+  })
+  it('messages, open and ping go to it too', () => {
+    expect(src.match(/reach\(ctx\)/g).length).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('the Google Play build\'s health permissions (src/play)', () => {
+  it('the two Play manifests leave out the same ten permissions, the two new writes among them', () => {
+    const path = p => fileURLToPath(new URL(`../../android/app/src/${p}/AndroidManifest.xml`, import.meta.url))
+    const health = (p, tail = '') => [...readFileSync(path(p), 'utf8').matchAll(new RegExp(`android:name="android\\.permission\\.health\\.(\\w+)"${tail}`, 'g'))].map(m => m[1])
+    const gone = health('play', ' tools:node="remove"')
+    expect(health('playNoBackgroundLocation', ' tools:node="remove"')).toEqual(gone)
+    expect(gone).toEqual(expect.arrayContaining(['WRITE_HEART_RATE', 'WRITE_TOTAL_CALORIES_BURNED']))
+    expect(health('main').filter(p => !gone.includes(p)).sort()).toEqual(['READ_BODY_FAT', 'READ_EXERCISE', 'READ_HEART_RATE', 'READ_LEAN_BODY_MASS',
+      'READ_WEIGHT', 'WRITE_ACTIVE_CALORIES_BURNED', 'WRITE_EXERCISE', 'WRITE_WEIGHT'])
   })
 })
 

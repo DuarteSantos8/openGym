@@ -14,11 +14,46 @@ import java.util.Map;
  *   [{ id, name, connected, installed, reachable }]   connected ones first, then by name
  *
  * A watch with the app from another source (a Play watch app next to the sideloaded phone APK, or
- * the other way round) does not show as installed: the Data Layer only links two apps with the
- * same package name and the same signing key. The page says so in words.
+ * the other way round) shows as installed only when both carry the same signing key: the Data Layer
+ * links nothing else.
+ *
+ * The Data Layer's list of who has the app (the capability) stays empty on some phones although the
+ * watch is connected and has it (#1870, a OnePlus watch paired through its own app). So a connected
+ * watch that is not on that list is asked directly, and an answer, or an event of ours from it, is
+ * the proof (withProven, toProbe). Only our own app, with our key, can give either.
  */
 public final class WatchNodes {
     private WatchNodes() {}
+
+    /** A proof counts this long without a new one (the watch checks in at least every six hours it is used). */
+    public static final long PROOF_MS = 24 * 3600_000L;
+    /** A watch without a proof is asked this often at most, one with an old proof every ten minutes. */
+    public static final long PROBE_MS = 60_000L, RENEW_MS = 10 * 60_000L;
+
+    /** The nodes with the app: the ones listed, and each connected one with a proof (`seen`: node id → when). */
+    public static List<String[]> withProven(List<String[]> listed, List<String[]> connected, Map<String, Long> seen, long now) {
+        List<String[]> out = new java.util.ArrayList<>(listed);
+        for (String[] n : connected) if (!has(listed, n[0]) && fresh(seen.get(n[0]), now, PROOF_MS)) out.add(n);
+        return out;
+    }
+
+    /** The connected nodes to ask now: not listed, no recent proof, and not asked a moment ago (`asked`). */
+    public static List<String> toProbe(List<String[]> listed, List<String[]> connected, Map<String, Long> seen, Map<String, Long> asked, long now) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String[] n : connected) {
+            if (n[0] == null || has(listed, n[0]) || fresh(seen.get(n[0]), now, RENEW_MS) || fresh(asked.get(n[0]), now, PROBE_MS)) continue;
+            out.add(n[0]);
+        }
+        return out;
+    }
+
+    private static boolean has(List<String[]> nodes, String id) {
+        for (String[] n : nodes) if (id != null && id.equals(n[0])) return true;
+        return false;
+    }
+
+    // A time ahead of the clock (it was set back) is not fresh: it would never run out.
+    private static boolean fresh(Long at, long now, long ms) { return at != null && now >= at && now - at < ms; }
 
     /** Each list holds { id, displayName } pairs. */
     public static JSArray list(List<String[]> connected, List<String[]> withApp, List<String[]> reachable) {

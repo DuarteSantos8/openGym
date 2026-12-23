@@ -35,8 +35,8 @@ describe('Settings → Wear OS watch', () => {
 
   it('a watch without the app, next to the APK: names the watch, says which watch app fits, offers the guide', async () => {
     const el = await mount({ ...none, paired: true, watches: [watch()] }, 'sideload')
-    expect(el.textContent).toContain('Install the Wear OS APK of this release.')
-    expect(el.textContent).toContain('The Play Store one won’t pair.')
+    expect(el.textContent).toContain('Install the Wear OS APK of this release on the watch.')
+    expect(el.textContent).toContain('Already there? Open it on the watch once.')
     expect(row(el, 'Galaxy Watch4 (ABCD)').textContent).toContain('openGym isn’t on it yet')
     expect(row(el, 'Get openGym for Wear OS')).toBeTruthy()
   })
@@ -44,6 +44,7 @@ describe('Settings → Wear OS watch', () => {
   it('a watch without the app, next to the Play app: the Play Store on the watch, no APK talk', async () => {
     const el = await mount({ ...none, paired: true, watches: [watch()] }, 'play')
     expect(el.textContent).toContain('On the watch, install openGym from the Play Store.')
+    expect(el.textContent).toContain('Already there? Open it on the watch once.')
     expect(el.textContent).not.toContain('APK')
     expect(row(el, 'Get openGym for Wear OS')).toBeUndefined()
   })

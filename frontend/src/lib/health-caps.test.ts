@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { ALL_CAPS, bodyExtrasReadable, bodyKindsReadable, canRead, capsOf, gatedHealth, readsFor, vitalsReadable, writesHeartRate, BODY_READS } from './health-caps.ts'
 
@@ -27,19 +25,9 @@ describe('health caps', () => {
 
   it('writing heart rate: only a build whose status names it (v1.4.8)', () => {
     const available = ['heartRate']
-    expect(writesHeartRate({ status: 'available', available, granted: true })).toBe(false)
+    expect(writesHeartRate({ status: 'available', available })).toBe(false)
     expect(writesHeartRate({ status: 'available', available, heartRate: false })).toBe(true)
     for (const st of [null, {}, { status: 'available' }, { status: 'missing', available }]) expect(writesHeartRate(st)).toBe(true)
-  })
-
-  it('the two Play manifests leave out the same ten permissions, the two new writes among them', () => {
-    const path = (p: string) => fileURLToPath(new URL(`../../android/app/src/${p}/AndroidManifest.xml`, import.meta.url))
-    const health = (p: string, tail = '') => [...readFileSync(path(p), 'utf8').matchAll(new RegExp(`android:name="android\\.permission\\.health\\.(\\w+)"${tail}`, 'g'))].map(m => m[1]!)
-    const gone = health('play', ' tools:node="remove"')
-    expect(health('playNoBackgroundLocation', ' tools:node="remove"')).toEqual(gone)
-    expect(gone).toEqual(expect.arrayContaining(['WRITE_HEART_RATE', 'WRITE_TOTAL_CALORIES_BURNED']))
-    expect(health('main').filter(p => !gone.includes(p)).sort()).toEqual(['READ_BODY_FAT', 'READ_EXERCISE', 'READ_HEART_RATE', 'READ_LEAN_BODY_MASS',
-      'READ_WEIGHT', 'WRITE_ACTIVE_CALORIES_BURNED', 'WRITE_EXERCISE', 'WRITE_WEIGHT'])
   })
 
   it('one vital is enough for the switch', () => {

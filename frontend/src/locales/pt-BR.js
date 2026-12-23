@@ -94,7 +94,8 @@ export const PT_BR_OVERRIDES = {
   "This version can’t reach a watch. Get openGym from Google Play or opengym.ch.": "Esta versão não alcança nenhum relógio. Baixe o openGym no Google Play ou em opengym.ch.",
   "Pair your watch in its own app, like Galaxy Wearable.": "Pareie seu relógio no app dele, como o Galaxy Wearable.",
   "On the watch, install openGym from the Play Store.": "No relógio, instale o openGym pela Play Store.",
-  "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Instale o APK Wear OS desta versão. O da Play Store não vai parear.",
+  "Install the Wear OS APK of this release on the watch.": "Instale no relógio o APK Wear OS desta versão.",
+  "Already there? Open it on the watch once.": "Já está lá? Abra uma vez no relógio.",
   "Syncing": "Sincronizando",
   "Update watch app": "Atualize o app do relógio",
   // --- Settings first screen in groups (#1105); "Watches" (Relógios) is inherited ---
