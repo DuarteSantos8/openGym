@@ -134,14 +134,16 @@ public class WatchBridgePlugin extends Plugin {
             supported = connected != null || all != null;
             if (connected == null) connected = new ArrayList<>();
             if (near == null) near = new ArrayList<>();
-            if (all == null) all = near;
+            // Only an answer says who is listed: a question that failed must not make a listed watch news.
+            if (all != null) { Set<String> ids = new HashSet<>(); for (String[] n : all) ids.add(n[0]); listed = ids; }
+            else all = near;
             long now = System.currentTimeMillis();
             forgetProofs(ctx, all);
             Map<String, Long> seen = proofs(ctx);
             probe(ctx, WatchNodes.toProbe(all, connected, seen, asked, now));
             List<String[]> withApp = WatchNodes.withProven(all, connected, seen, now);
             List<String[]> inReach = WatchNodes.withProven(near, connected, seen, now);
-            installed = !withApp.isEmpty();
+            installed = WatchNodes.anyInstalled(withApp, seen, now);
             paired = installed || !connected.isEmpty();
             reachable = !inReach.isEmpty();
             JSArray watches = WatchNodes.list(connected, withApp, inReach);
@@ -201,6 +203,8 @@ public class WatchBridgePlugin extends Plugin {
     /* ---------- a connected watch the Data Layer does not list (#1870, WatchNodes) ---------- */
 
     private static final String PROOF = "wear-seen:";
+    /** The watches the Data Layer listed when last asked: their events prove nothing new. */
+    private static volatile Set<String> listed = new HashSet<>();
     /** When each unlisted watch was last asked (this launch). */
     private final Map<String, Long> asked = new java.util.concurrent.ConcurrentHashMap<>();
     /** The asking waits up to 5 s for a watch without the app: a thread of its own. */
@@ -217,11 +221,14 @@ public class WatchBridgePlugin extends Plugin {
 
     /** This watch has the app: it answered, or sent an event. The page asks status again when that is news. */
     private static void prove(Context ctx, String node) {
-        if (node == null || node.isEmpty()) return;
+        if (node == null || node.isEmpty() || listed.contains(node)) return;
         long now = System.currentTimeMillis();
         Long was = proofs(ctx).get(node);
         prefs(ctx).edit().putLong(PROOF + node, now).apply();
-        if (was == null || now - was >= WatchNodes.PROOF_MS || now < was) notifyState();
+        if (!WatchNodes.isNews(node, listed, was, now)) return;
+        WatchBridgePlugin p = live;
+        if (p != null) p.wearNodesAt = 0;   // messages go to it from now on
+        notifyState();
     }
 
     /** Listed after all: the list says it from now on (and says so too when the app leaves the watch). */

@@ -47,6 +47,24 @@ public final class WatchNodes {
         return out;
     }
 
+    /**
+     * Whether some watch has the app: listed, or proven lately, also while it is out of reach. The page
+     * sends nothing without one, and the Data Layer keeps what is sent now until the watch is back.
+     */
+    public static boolean anyInstalled(List<String[]> withApp, Map<String, Long> seen, long now) {
+        if (!withApp.isEmpty()) return true;
+        for (Long at : seen.values()) if (fresh(at, now, PROOF_MS)) return true;
+        return false;
+    }
+
+    /**
+     * Whether a proof tells the page something (it then asks status and sends the snapshot again): not
+     * for a watch the Data Layer lists, or every set logged there would send the snapshot once more.
+     */
+    public static boolean isNews(String node, java.util.Collection<String> listed, Long was, long now) {
+        return !listed.contains(node) && !fresh(was, now, PROOF_MS);
+    }
+
     private static boolean has(List<String[]> nodes, String id) {
         for (String[] n : nodes) if (id != null && id.equals(n[0])) return true;
         return false;

@@ -88,6 +88,24 @@ public class WatchNodesTest {
     }
 
     @Test
+    public void aProvenWatchOutOfReachStillCounts() {
+        // Out of Bluetooth range mid-workout: the page goes on sending, the Data Layer delivers later.
+        assertTrue(WatchNodes.anyInstalled(NONE, at("a", NOW - 60_000), NOW));
+        assertFalse(WatchNodes.anyInstalled(NONE, at("a", NOW - WatchNodes.PROOF_MS), NOW));
+        assertFalse(WatchNodes.anyInstalled(NONE, NEVER, NOW));
+        assertTrue(WatchNodes.anyInstalled(of(n("a", "Pixel Watch")), NEVER, NOW));
+    }
+
+    @Test
+    public void anEventIsNewsOnlyFromAnUnlistedWatchWithoutAProof() {
+        assertTrue(WatchNodes.isNews("a", Collections.emptySet(), null, NOW));
+        assertTrue(WatchNodes.isNews("a", Collections.emptySet(), NOW - WatchNodes.PROOF_MS, NOW));
+        assertFalse(WatchNodes.isNews("a", Collections.emptySet(), NOW - 60_000, NOW));
+        // Listed: status drops its proof each time, so without this every set would be news.
+        assertFalse(WatchNodes.isNews("a", Collections.singleton("a"), null, NOW));
+    }
+
+    @Test
     public void onlyAnUnlistedWatchIsAsked_andNotAllTheTime() {
         List<String[]> on = of(n("a", "OnePlus Watch 2"));
         assertEquals(Collections.singletonList("a"), WatchNodes.toProbe(NONE, on, NEVER, NEVER, NOW));

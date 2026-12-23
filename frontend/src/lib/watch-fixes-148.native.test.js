@@ -112,6 +112,8 @@ describe('Wear OS: the workout service does not hang on the heart rate alone (#2
     expect(src).toMatch(/WearStore\.noteHrAllowed\(hasHrPermission\(app\)\)/)
     expect(code(WEAR + 'ui/Screens.kt')).toMatch(/if \(showHr && hr == null && hrMissing\)[\s\S]{0,300}R\.string\.allow[\s\S]{0,200}allowHr\(\)/)
     expect(code(WEAR + 'MainActivity.kt')).toMatch(/LocalAllowHr provides \{ allowHr\(\) \}/)
+    // a double tap asks once: the second request would come back refused and open the settings over the dialog
+    expect(between(code(WEAR + 'MainActivity.kt'), 'fun allowHr()', 'askHr.launch')).toMatch(/if \(couldAsk != null\) return/)
   })
 })
 
@@ -120,6 +122,10 @@ describe('Wear OS: a connected watch the Data Layer does not list still links (#
   it('is asked directly, and its answer or an event of its own is the proof', () => {
     expect(between(src, 'private void probe(', '\n    }')).toMatch(/sendRequest\(id, PING[\s\S]*prove\(ctx, id\)/)
     expect(between(src, 'static boolean store(', 'getString("event")')).toMatch(/prove\(ctx, uri\.getHost\(\)\)/)
+  })
+  it('an event from a listed watch does not make the page send the snapshot again', () => {
+    expect(between(src, 'static void prove(', '\n    }')).toMatch(/listed\.contains\(node\)\) return;[\s\S]*isNews\(node, listed, was, now\)\) return;[\s\S]*notifyState\(\)/)
+    expect(src).toMatch(/installed = WatchNodes\.anyInstalled\(withApp, seen, now\)/)
   })
   it('messages, open and ping go to it too', () => {
     expect(src.match(/reach\(ctx\)/g).length).toBeGreaterThanOrEqual(3)

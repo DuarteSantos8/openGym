@@ -179,7 +179,7 @@ each event once by its id and acknowledges it (`WatchEventQueue.java`). Capabili
 `opengym_phone` (phone app) and `opengym_wear` (watch app) let each side find the other. A connected
 watch that is not listed under `opengym_wear` is sent `/opengym/ping` (once a minute at most, while
 something asks for the status); an answer, or any event item from it, counts as "has the app" for a
-day (`WatchNodes.withProven`), and messages go to it too.
+day, also while it is out of reach (`WatchNodes.anyInstalled`), and messages go to it too.
 
 Without Google Play services or without the watch app, `status()` says "no watch" and the page
 sends nothing: the phone behaves as before.
