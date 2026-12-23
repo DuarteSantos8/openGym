@@ -31,8 +31,11 @@ phone halves have not run: staging serves an older build, and the connected acco
 The service worker's file list named a chunk that Vite removes late in the build, so its install failed
 and a closed app could not open without a network. The list is now taken after that step, and
 `check-bundle-syntax.test.mjs` fails if a listed file is missing from a real build. The browser suite
-runs over http, where the app does not register the worker, so an offline reopen has no automated
-browser test yet. It passed by hand in Chromium over local HTTPS. A physical phone has not been tried.
+runs over http, where the app does not register the worker, so `e2e/offline-reopen.e2e.mjs` serves the
+built app over a throwaway local https server (a one-day self-signed key), installs the worker as a
+guest, and reopens a page with the network fully off: the shell must boot from the worker's precache.
+It fails against the pre-fix build and passes on all three browser projects. A physical phone has not
+been tried.
 
 ### 2026-12-21 · Account deletion and the delivery queue
 
