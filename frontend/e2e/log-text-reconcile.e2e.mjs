@@ -353,10 +353,14 @@ test('10b. a sheet opened while the date picker is still closing does not cost a
   await openTextSheet(page)
   await paste(page, TWO_SESSIONS)
   await click(page.locator('[data-log-text-date] [data-datefield]'))
-  await expect(page.locator('[data-datepicker] .datep-today')).toBeVisible()
+  // A day last month: a workout today can start later than now, which the app rightly refuses.
+  await click(page.locator('[data-datepicker]').getByRole('button', { name: 'Previous month' }))
+  const day = page.locator('[data-datepicker] [data-iso$="-15"]')
+  await expect(day).toBeEnabled()
+  const iso = await day.getAttribute('data-iso')
   // The second tap comes the moment the picker is gone, before its step back in history has
   // landed: from inside the page, as a round trip per tap from here is usually slow enough to hide it.
-  await page.evaluate(() => new Promise(done => {
+  await page.evaluate(iso => new Promise(done => {
     const root = document.getElementById('modal-root')
     const watch = new MutationObserver(() => {
       if (root.querySelector('[data-datepicker]')) return
@@ -367,8 +371,8 @@ test('10b. a sheet opened while the date picker is still closing does not cost a
       }, 0)
     })
     watch.observe(root, { childList: true, subtree: true })
-    root.querySelector('.datep-today').click()
-  }))
+    root.querySelector(`[data-datepicker] [data-iso="${iso}"]`).click()
+  }), iso)
   await expect(summary(page)).toContainText('Saved 2 of 2')
   await click(doneButton(page))
   await expect(summary(page)).toHaveCount(0)
