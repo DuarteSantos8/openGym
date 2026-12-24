@@ -94,7 +94,7 @@ function PlanPreview({ id, profile, done }) {
   const S = useStore(s => s.S)
   const { name, about } = PLAN_COPY[id]()
   const plan = useMemo(() => buildStarterPlan(id, profile ? profileEquipment(profile) : undefined, profileMachines(profile)), [id, profile])
-  const [start] = useState(() => planStart(S, todayISO(), new Date().getHours()))
+  const [start, setStart] = useState(() => planStart(S, todayISO(), new Date().getHours()))
   const [days, setDays] = useState(() => presetDays(S, starterPlanDays(id), start))
   const schedule = scheduleOn(plan.routines, days, start)
   const daysOf = r => schedule.filter(x => x.routineId === r.id).map(x => x.day)
@@ -103,7 +103,13 @@ function PlanPreview({ id, profile, done }) {
   const first = schedule[0]
   const today = todayISO()
   const firstDay = first && (start === today && first.day === new Date(today + 'T12:00:00').getDay() ? t('Today') : weekdayInText(first.day))
-  const toggle = d => setDays(ds => (ds.includes(d) ? ds.filter(x => x !== d) : [...ds, d]))
+  // Late in the evening a plan begins tomorrow, but today tapped by hand means today, not next week
+  // (unless today is trained already).
+  const toggle = d => {
+    const add = !days.includes(d)
+    if (d === new Date(today + 'T12:00:00').getDay()) setStart(planStart(S, today, add ? 0 : new Date().getHours()))
+    setDays(add ? [...days, d] : days.filter(x => x !== d))
+  }
 
   const use = () => {
     const load = () => { done(); applyPlan(name, plan.routines, schedule, start) }

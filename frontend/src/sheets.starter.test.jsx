@@ -50,7 +50,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-23T10:00:00'))   // a Wednesday
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
-  patch({ routines: [{ id: 'mine', name: 'My routine', emoji: 'star', ex: [] }], week: {}, weekFrom: undefined, dayPlan: {}, workouts: [], active: null, equipProfiles: [], activeEquipId: null, equipFilterOn: false })
+  patch({ routines: [{ id: 'mine', name: 'My routine', emoji: 'star', ex: [] }], week: {}, weekFrom: undefined, dayPlan: {}, workouts: [], active: null, equipProfiles: [], activeEquipId: null, equipFilterOn: false, edited: {}, undone: undefined, deleted: {} })
   document.body.innerHTML = ''
 })
 afterEach(() => {
@@ -114,6 +114,28 @@ describe('the preview', () => {
     const host = open('full-body')
     expect(picked(host)).toEqual([1, 4, 6])
     expect(host.textContent).toContain('First up: Thursday, Full Body A')
+  })
+
+  it('late in the evening, today tapped by hand means today, not next week', () => {
+    vi.setSystemTime(new Date('2026-12-23T21:30:00'))
+    const host = open('full-body')
+    day(host, 1); day(host, 3)
+    expect(host.textContent).toContain('First up: Today, Full Body A')
+    day(host, 3)
+    expect(host.textContent).toContain('First up: Thursday, Full Body A')
+    day(host, 3)
+    use(host)
+    expect(plan()).toEqual({ 3: 'Full Body A', 4: 'Full Body B', 6: 'Full Body C' })
+    expect(effectiveRoutineIds(S(), '2026-12-23')).toHaveLength(1)
+  })
+
+  it('today trained already stays next week’s, even when tapped', () => {
+    patch({ workouts: [{ id: 'w', d: '2026-12-23', start: 1, end: 2, entries: [] }] })
+    const host = open('full-body')
+    day(host, 1); day(host, 3)
+    expect(host.textContent).toContain('First up: Thursday, Full Body A')
+    use(host)
+    expect(S().weekFrom[3]).toBe('2026-12-24')
   })
 
   it('goes on the days you pick, in order from today', () => {
