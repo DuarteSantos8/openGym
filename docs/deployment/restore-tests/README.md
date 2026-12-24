@@ -21,6 +21,18 @@ overwrites the live data. Neither test is a go for the release. The owner gives 
 | B, tools on this page | Passed with 5 made-up profiles and 240 workouts, live commit `a71f7318` and `main` `972184de` |
 | **A and B, current production backup** | **Not run** |
 
+## Since the release of 2026-12-24
+
+Production now has the four database updates and runs the released API. Two steps below were written for
+the time before that:
+
+- **A:** a backup dated 2026-12-24 01:29 UTC or later already holds all eight migrations. Do steps 1 to 5, then
+  read the copy's migration list and the security advisor (steps 8 and 10), and delete the copy. **Skip steps
+  6, 7 and 9**: they rehearse updates that are already in the backup.
+- **B:** use `c3378db4` for `iv-next`. That is the commit Render built, and its `api/` and `mcp/` are the same as the
+  released `ef3174f92`. Keep `a71f7318` for `iv-live`: it is the version a rollback returns to, so the check
+  shows that today's data opens on it, on the released version, and on it again.
+
 ## A. Accounts
 
 A new project **costs money while it exists**. Supabase shows the amount before it creates it, as a monthly
@@ -98,8 +110,8 @@ copy the address, which looks like `srv-…@ssh.virginia.render.com`.
 
 ```sh
 cd <your openGym checkout> && git fetch origin
-git worktree add --detach ~/iv-next origin/main                                    # or the release commit
-git worktree add --detach ~/iv-live a71f7318f130ce6b19cd35d8aefd4660d2e87545       # live on Render: check it first
+git worktree add --detach ~/iv-next c3378db406ee4a95f5253559fd8817fc3e1dbd57       # what Render runs since 2026-12-24
+git worktree add --detach ~/iv-live a71f7318f130ce6b19cd35d8aefd4660d2e87545       # the version a rollback returns to
 (cd ~/iv-next/api && npm ci --omit=dev) && (cd ~/iv-live/api && npm ci --omit=dev --omit=optional)
 eval "$(ssh-agent)" && ssh-add ~/.ssh/render_ironvane
 ```
@@ -157,9 +169,10 @@ The API is down for a short while in step 6, because a service with a disk canno
 
 ### The way back
 
-Read on 2026-12-22 and 2026-12-23:
+Read on 2026-12-22 and 2026-12-23, before the release of 2026-12-24. These are the versions to go back **to**. What is live
+now is in the [rollback runbook](../../release/final-acceptance-2026-12-23/ROLLBACK-RUNBOOK.md#after-the-2026-12-24-release):
 
-| Part | Live now | How to go back |
+| Part | Before the release | How to go back |
 |---|---|---|
 | Web | Worker version `20f08d6f-f212-46ee-b638-2b7a74086931` | [Roll back](../CLOUDFLARE-RELEASES.md#roll-back) |
 | MCP | commit `9224fd0d`, deploy `dep-dcat61p7lnhs73coo11g` | Render > `ironvane-mcp` > that deploy > Rollback, or deploy that commit by hand |

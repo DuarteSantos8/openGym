@@ -1,0 +1,70 @@
+# Read-only evidence for the live release, 2026-12-24
+
+What was checked against production `ef3174f92` after the [release](PRODUCTION-RELEASE-2026-12-24.md), from 22:33
+UTC. Nothing was deployed, migrated or changed in any provider, and nobody signed in. The gates are in
+[RELEASE-GATE-MATRIX.md](RELEASE-GATE-MATRIX.md). Newer commits on `main` are **not** covered: they need a certification of
+their own.
+
+## Production, read from outside
+
+| Check | Result |
+|---|---|
+| `/api/health`, `/mcp/health` | ok and writable; ok, 0.5.1 |
+| Web Worker `ironvane-preview` | version `1ba4eaf4…` at 100 %, created 2026-12-24 01:38:37, entry `assets/index-LLbaYz2D.js`, as in the release record |
+| Render API and MCP | deploys `dep-dcm7cht9el5s7386470g` and `dep-dcm7dgl9el5s73868200` live; auto-deploy off on the API |
+| Supabase `krpnvhygxvupniurqytj` | healthy; 8 migrations, newest `20261218151000`; `delete-account` v6, `export-account` v5; security advisor 7 INFO, no warning or error |
+| Sign-in start | 302 to the production Supabase project, returning to this site |
+| `/api/me`, `/api/data`, `/api/admin/users` signed out | 401 |
+| `/api/config` | hosted sign-in is the only way in |
+| MCP discovery | names this site |
+| Page | content security policy, HSTS (one day), no `beacon.min.js` |
+| Scripts listed in `sw.js` | all answer 200; the production Supabase project is named, staging and the placeholder are not |
+| API and MCP logs at level error or warning since 01:36 | none. A search of the request log for 5xx answers was not possible: Render's log service answered 503 |
+| `http://` | **answers 200, no redirect** (A5) |
+| Zone settings | **Always Use HTTPS off, minimum TLS 1.0** (A5) |
+
+The web build carries no commit name (`APP_BUILD` is not set in the deploy workflow), so the bundle alone cannot say which
+commit it is. The link from commit to bundle rests on the release record's digest.
+
+## The live commit, tested again
+
+A clean checkout of `ef3174f92` on Linux with Node 26.15.1 and its own `npm ci`:
+
+| Suite | Result |
+|---|---|
+| Frontend unit and component | 12,225 passed in 1,054 files, 0 failed |
+| API | 1,349 passed, 0 failed, 0 skipped |
+| MCP | 277 passed; loads in plain Node |
+| Browser tests, Chromium projects | **Still running when this was committed.** No result is claimed yet |
+| Build, bundle budget | ok; first load 105.7 kB script, 49.0 kB styles (gzip) |
+| Locales, source strings, catalogue, domain assets, API docs, media size, Worker tests | all ok |
+| `npm audit` | API, MCP and root 0. Frontend: 3 high, see below |
+
+WebKit is not installed on that machine, so the iPhone projects did not run here. The browser tests used the installed
+Chromium 159 instead of the build Playwright 1.65.1 asks for.
+
+**New advisory since the release review:** `linkedom` (through `htmlparser2` and `domutils`), 3 high. It is a development
+dependency that only test files import. `npm audit --omit=dev` reports 0, so nothing in production is affected. The lockfile
+is the same on `main`. npm's only automatic fix is a breaking downgrade.
+
+## Performance of the live site (G15)
+
+Lighthouse 13.9.1, mobile profile (412×823, 4× CPU slowdown, 150 ms, 1,638.4 kbps, simulated), signed out, three runs each:
+
+| | Score | FCP | LCP | TBT | CLS |
+|---|---:|---:|---:|---:|---:|
+| Normal motion | 68 / 69 / 69 | 1.08 s | 1.81 / 1.75 / 1.74 s | **2,918 / 2,811 / 2,857 ms** | 0 |
+| Reduced motion | 67 / 69 / 67 | 1.08 s | **5.73 / 5.76 / 5.72 s** | 478 / 384 / 466 ms | 0 |
+
+Accessibility, best practices and SEO are 100 in each normal-motion run.
+
+Against the targets in [PERFORMANCE_REPORT.md](../PERFORMANCE_REPORT.md) (score 90, LCP 2.5 s, CLS 0.1), **the score misses in
+both modes, and LCP misses with reduced motion.** With normal motion the blocking time comes from the opening 3D scene
+(`gsap` and `scene` chunks); with reduced motion the scene does not run and most of it goes away.
+
+Limits: a cloud machine without a graphics card draws the scene in software, which makes the blocking time worse than on a
+phone, and traffic went through a proxy. These are lab figures. They are not from a real phone or real visitors.
+
+## What this does not show
+
+No staging run, no signed-in journey, no phone, no restored backup, no legal review. Those gates stay open.
