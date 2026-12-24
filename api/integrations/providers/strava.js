@@ -126,7 +126,8 @@ export function activityFor(w, { strength = false } = {}) {
 
 // The payload's set (events.js setOut) in the app's own fields, which fit.js reads.
 const rowOf = s => ({ r: s.reps, w: s.weight, sec: s.seconds, min: s.minutes, km: s.distanceKm, speed: s.speedKmh });
-const partsOf = s => (s.sides ? [s.sides.left, s.sides.right].filter(Boolean) : [s]);
+// The sides of a per-side set that were ticked (one not ticked says `done: false`), or the set.
+const partsOf = s => (s.sides ? [s.sides.left, s.sides.right].filter(p => p && p.done !== false) : [s]);
 // What a set is measured in, read off the set itself: the payload does not carry the routine's
 // target, and an exercise switched to another mode mid-workout keeps rows of both (minutes and no
 // reps is cardio, reps are reps, seconds and no reps a hold). A row that says nothing of itself
@@ -299,7 +300,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
     },
 
     /** One upload. `reveal(name)` opens a sealed secret, `reseal(map)` stores refreshed ones. */
-    async deliver(job, reveal, { reseal = () => {}, info = {}, live = () => true } = {}) {
+    async deliver(job, reveal, { reseal = () => {}, info = {}, live = () => true, present = () => true } = {}) {
       const w = job.payload?.data?.workout;
       if (job.ev === 'test') {
         // "Send test" checks the sign-in without posting an activity nobody did.
@@ -314,7 +315,12 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
       let token = reveal('access');
       // `guard`, when given, is asked right before each request goes out (a token refresh can
       // take a while): false stops it with `{ defer }`, and nothing is written.
+      // A connection disconnected or replaced meanwhile (a poll can come seconds after the upload)
+      // sends nothing more with its credentials, a refresh included. Its job is gone too, so this
+      // result settles nothing.
+      const gone = { error: { ok: false, retry: false, code: 'gone', msg: 'Disconnected meanwhile.' } };
       const send = async (url, body, method, guard = null) => {
+        if (!present()) return gone;
         const exp = Number(reveal('expires')) || 0;
         if (!token || exp - now() < 120_000) {
           const r = await refresh(reveal, reseal);
@@ -326,6 +332,7 @@ export function stravaProvider({ env = process.env, fetchFn = globalThis.fetch, 
         try { res = await authed(fetchFn, url, token, body, method); }
         catch { return { error: { ok: false, retry: true, code: 'network', msg: 'Could not reach Strava.' } }; }
         if (res.status === 401) {
+          if (!present()) return gone;
           const r = await refresh(reveal, reseal);
           if (r.error) return { error: r.error };
           token = r.access;

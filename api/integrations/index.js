@@ -87,6 +87,8 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
   const revealer = (uid, rec) => name => store.reveal(uid, store.get(uid, rec.id) || rec, name);
   const extras = (uid, rec, info = JSON.stringify(rec.info || {})) => ({
     info: { ...rec.info },
+    // Whether the connection is still there at all (not disconnected or replaced).
+    present: () => !!store.get(uid, rec.id),
     // Whether the connection is still there, unpaused and set as it was when the delivery began:
     // a provider that writes twice (Strava's file, then its fallback) asks before the second.
     live: () => {

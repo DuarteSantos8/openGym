@@ -403,3 +403,28 @@ test('a delivery that renews its token uses the new one for the rest: one refres
   assert.equal(s.uploads.at(-1).polls, 1);
   assert.equal(s.calls.filter(c => c.url === TOKEN_URL && c.form.grant_type === 'refresh_token').length, 1);
 });
+
+test('a per-side set with one side ticked: the payload says so, and only that side goes in the .fit file', () => {
+  const w = workoutPayload({ id: 'w12', d: '2026-12-14', start: Date.parse('2026-12-14T09:00:00Z'), end: Date.parse('2026-12-14T09:20:00Z'),
+    entries: [{ id: '0025', sets: [{ sides: { L: { w: 10, r: 8, done: true }, R: { w: 10, r: 6 } } }] }] }, doc);
+  const sides = w.exercises[0].sets[0].sides;
+  assert.equal(sides.left.done, undefined, 'a ticked side carries no flag, as before');
+  assert.equal(sides.right.done, false);
+  const field = (m, n) => m.fields.find(f => f[0] === n)?.[2];
+  const active = fitMessagesFor(w).filter(m => m.global === MSG.set && field(m, 5) === 1);
+  assert.deepEqual(active.map(m => field(m, 3)), [8], 'the left side only');
+});
+
+test('disconnecting while an upload is polled: nothing more goes to Strava with its credentials', async () => {
+  const { h, s } = hub();
+  const { connection } = await connect(h);
+  h.update('u1', connection.id, { strength: true });
+  s.processing = true;
+  let after = null;
+  s.onPoll = () => { if (after == null) { h.disconnect('u1', connection.id); after = s.calls.length; } };
+  h.onStateWrite('u1', { workouts: [] }, { ...doc, workouts: [lifting] });
+  await h._outbox().run();
+  assert.equal(s.uploads.at(-1).polls, 1);
+  assert.equal(s.calls.length, after, 'no poll, refresh or activity after the disconnect');
+  assert.equal(s.activities.length, 0);
+});

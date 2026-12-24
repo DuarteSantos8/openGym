@@ -86,7 +86,9 @@ const isWarmup = s => (s?.phase != null && s.phase !== '' ? s.phase === 'warmup'
 
 function setOut(s) {
   if (s?.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R) {
-    return { sides: { left: setOut(s.sides.L), right: setOut(s.sides.R) } };
+    // A per-side set counts once either side is ticked; a side that was not says `done: false`.
+    const side = x => (x.done === true ? setOut(x) : { ...setOut(x), done: false });
+    return { sides: { left: side(s.sides.L), right: side(s.sides.R) } };
   }
   const o = {};
   if (num(s.w) != null) o.weight = s.w;
