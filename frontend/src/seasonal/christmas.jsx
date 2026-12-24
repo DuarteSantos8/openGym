@@ -358,15 +358,16 @@ const FLAKES = [
   [63, 5, 17, 5.5, -20], [74, 10, 13, 0.8, 12], [85, 6, 16, 3.4, -16], [94, 7, 14, 6.2, 10], [35, 4, 18, 9, 14],
   [70, 4, 19, 10.5, -12], [12, 5, 17, 11.5, 20],
 ]
-// Where the six of a workout hang, spread over the screen's height.
-const STILL_TOP = [22, 64, 41, 83, 12, 55]
+// Where the six of a workout hang (left and top, in %): along the two edges, beside the cards. One
+// that stays put behind a number would only look like dirt.
+const STILL = [[1.2, 24], [97, 33], [1, 47], [96.8, 58], [1.4, 72], [97.4, 81]]
 function Snow({ still, onGone }) {
   const flakes = still ? FLAKES.filter((_, i) => i % 2 === 0) : FLAKES
   const left = useRef(flakes.length)
   return <div className={'xm-snowfall' + (still ? ' xm-still' : '')} aria-hidden="true">
     {flakes.map(([x, size, dur, delay, drift], i) => (
       <span key={i} className={'xm-flake' + (i % 3 === 0 ? ' xm-star' : '')}
-        style={{ left: x + '%', '--s': size + 'px', '--d': dur + 's', '--delay': delay + 's', '--drift': drift + 'px', ...(still ? { top: STILL_TOP[i] + '%' } : null) }}
+        style={{ left: x + '%', '--s': size + 'px', '--d': dur + 's', '--delay': delay + 's', '--drift': drift + 'px', ...(still ? { left: STILL[i][0] + '%', top: STILL[i][1] + '%' } : null) }}
         onAnimationEnd={e => { if (e.target === e.currentTarget && --left.current === 0) onGone() }}>
         {i % 3 === 0 ? <Flake /> : null}
       </span>
