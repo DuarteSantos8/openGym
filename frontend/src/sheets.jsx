@@ -44,7 +44,7 @@ import { syncMedia } from './lib/media-sync.js'
 import LineChart from './components/LineChart.jsx'
 import Stepper from './components/Stepper.jsx'
 import DateField from './components/DateField.jsx'
-import { TypedWorkout } from './components/TypedWorkoutSheet.jsx'
+import { lazyView } from './components/LazyView.jsx'
 import { durationSheet } from './components/DurationWheel.jsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.js'
 import { freeSwapConfig } from './lib/swap-plan.ts'
@@ -70,6 +70,8 @@ import BodyMap from './components/BodyMap.jsx'
 import { SheetErrorBoundary } from './components/ErrorBoundary.jsx'
 const LazyMuscleExplorer = lazy(() => import('./components/MuscleExplorer.jsx'))
 const LazyPrintPlanSheet = lazy(() => import('./components/PrintPlanSheet.jsx'))
+// With it the reader of typed lines and the exercise matcher, which nothing else here needs.
+const TypedWorkout = lazyView(() => import('./components/TypedWorkoutSheet.jsx').then(m => ({ default: m.TypedWorkout })))
 import GymHiddenLine from './components/GymHiddenLine.jsx'
 import ExerciseViewToggle from './components/ExerciseViewToggle.jsx'
 import { sameMuscleFirst, swapMuscleOf } from './lib/similar-exercises.js'
@@ -4265,6 +4267,7 @@ export function startBuiltSession(cfgs, name, close, { gymAsked = false } = {}) 
 // combined day is offered as the one session it plans, next to each routine on its own.
 const PLANNED_DAY = '__planned-day'
 function LogPastWorkout({ initial, close }) {
+  useEffect(() => { TypedWorkout.load().catch(() => {}) }, [])   // for "Type it out instead" below
   const st = useStore(s => s.S)
   const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1)
   const planned = [].concat(initial?.routineIds || []).map(id => st.routines.find(r => r.id === id)).filter(Boolean)
@@ -4344,7 +4347,7 @@ export function logPastWorkoutSheet(initial) {
 export function typedWorkoutSheet(initial) {
   if (S().active) { toast(t('Finish the current workout first.')); return }
   const pickExercise = (onPick, opts) => { const picker = exercisePicker(ex => { picker.close(); onPick(ex) }, opts) }
-  ui().openSheet(close => <TypedWorkout initial={initial} close={close} pickExercise={pickExercise} />)
+  ui().openSheet(close => <SheetErrorBoundary close={close}><TypedWorkout initial={initial} close={close} pickExercise={pickExercise} /></SheetErrorBoundary>)
 }
 // A backfilled session is built the way a live one is (buildCombinedEntries → buildPlannedEntry),
 // so its entries carry the same stamps: the routine list, per-entry rid and the plan, no

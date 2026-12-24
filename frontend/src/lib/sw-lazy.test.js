@@ -91,4 +91,21 @@ describe('the worker keeps the on-demand code too', () => {
     expect(lazyAssets(bundle)).toEqual(['./assets/leaflet-src.js', './assets/leaflet-style.css'])
   })
 
+  it('leaves out what only the admin or a trainer opens, but nothing another screen shares with them', () => {
+    const chunk = (facade, imports = [], more = {}) => ({ type: 'chunk', code: 'x', facadeModuleId: facade && '/app/frontend/src/' + facade, moduleIds: ['/app/frontend/src/' + (facade || 'x.js')], imports, dynamicImports: [], ...more })
+    const css = (...f) => ({ viteMetadata: { importedCss: new Set(f) } })
+    const bundle = {
+      'assets/index-a.js': chunk('main.jsx', ['assets/ui-b.js'], { isEntry: true, dynamicImports: ['assets/Admin-c.js', 'assets/Trainer-d.js', 'assets/Settings-e.js'] }),
+      'assets/ui-b.js': chunk(null),
+      'assets/Admin-c.js': chunk('views/Admin.jsx', ['assets/ui-b.js', 'assets/admin-only-f.js', 'assets/shared-g.js'], css('assets/Admin-h.css', 'assets/shared-i.css')),
+      'assets/Trainer-d.js': chunk('views/Trainer.jsx', ['assets/shared-g.js']),
+      'assets/Settings-e.js': chunk('views/Settings.jsx', ['assets/shared-g.js'], css('assets/shared-i.css')),
+      'assets/admin-only-f.js': chunk(null),
+      'assets/shared-g.js': chunk(null),
+      'assets/Admin-h.css': { type: 'asset' },
+      'assets/shared-i.css': { type: 'asset' },
+    }
+    expect(lazyAssets(bundle)).toEqual(['./assets/Settings-e.js', './assets/index-a.js', './assets/shared-g.js', './assets/shared-i.css', './assets/ui-b.js'])
+  })
+
 })

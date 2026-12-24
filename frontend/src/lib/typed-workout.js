@@ -18,7 +18,7 @@
 // Numbers and units read the same in every app language (decimal commas included); the name goes
 // through the library search, which knows the translated names and your own other names.
 import { allExercises, searchExercises, everydayScore, isCardio, isHold, EXIDX, canonicalExId } from './exercises.ts'
-import { exerciseCandidates } from './import-csv.js'
+import { exerciseCandidates } from './exercise-match.js'
 import { aliasMatches, nameKey } from './import-choices.js'
 import { LOG_LIMITS } from './log-workout.ts'
 import { speedUnitOf, KMH_PER_MPH } from './speed.js'
@@ -256,7 +256,7 @@ const MATCHES = new WeakMap()
  *  2. of the exercises the name could be, one you have trained, so "bench" is the bench press
  *     you always log and not the one the catalogue lists first;
  *  3. the catalogue's own answer for a gym name, as an import and the MCP log_workout read it
- *     (import-csv exerciseCandidates: "dips" is the triceps dip), when it is a curated alias or
+ *     (exercise-match exerciseCandidates: "dips" is the triceps dip), when it is a curated alias or
  *     the exact name;
  *  4. the library search's hits, which know typos, shorthand and translated names: of its first
  *     few, the most everyday one, so "bench" is the bench press and not the bench dip.

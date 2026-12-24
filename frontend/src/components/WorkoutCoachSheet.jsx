@@ -177,9 +177,3 @@ export default function WorkoutCoachSheet({ entryIdx, reason: startReason = null
         </>}
   </div>
 }
-
-/** Opens the sheet for the exercise at `entryIdx` of the running session, `reason` picked already
- *  when it is known (the swap picker's "Ask the Coach for a swap" opens on "Machine's taken"). */
-export function workoutCoachSheet(entryIdx, reason = null) {
-  useUI.getState().openSheet(close => <WorkoutCoachSheet entryIdx={entryIdx} reason={reason} close={close} />)
-}

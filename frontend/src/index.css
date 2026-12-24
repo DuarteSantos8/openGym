@@ -3130,7 +3130,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mrow .v{font-size:var(--fs-caption);color:var(--label-2);min-width:52px;text-align: end;flex:none}
 /* The Week view's "done/planned · %" (#573): wider than a set count, and as wide on every row, so
    the bars line up the way they do in 30d, 90d and All. coach.css has a `.cmp` of its own (the
-   Coach's comparison rows) with a rule line and padding, loaded on every page: reset both here. */
+   Coach's comparison rows) with a rule line and padding, on the page once a Coach screen was open: reset both here. */
 .mrow .v.cmp{min-width:92px;font-variant-numeric:tabular-nums;white-space:nowrap;border-top:none;padding:0}
 /* Selected-muscle fatigue detail: the legend's three bands as one bar, the value above
    its marker, the 0–100% endpoints under it and each zone named beneath itself. Ready is

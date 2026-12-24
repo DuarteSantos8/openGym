@@ -14,7 +14,8 @@
 import { EXIDX, canonicalExId, beatsWeight, isCardio, allExercises } from './exercises.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
 import { mergedInto } from './exercise-merge.js'
-import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
+import { exerciseCandidates } from './exercise-match.js'
+import { BODY_PARTS, CUSTOM_NAME_MAX, importId, nameKey, newCustomExercise } from './custom-exercise.ts'
 import { bestWeightForEntry, workoutVolume, EFFORT, entryExcluded, trainedApart } from './history.ts'
 import { buildCompletedWorkout, sessionPrs } from './finish-workout.ts'
 import { withMeaning } from './dumbbells.ts'
@@ -123,9 +124,7 @@ interface ProfileUnit {
 const LB_TO_KG = 0.45359237
 // The importer's bounds (import-csv.js MAX_KG / MAX_REPS): nobody lifts 2 t or does 1,000 reps.
 export const LOG_LIMITS = { maxKg: 2000, maxReps: 1000, maxSec: 6 * 3600, maxSets: 50, maxExercises: 40, maxDurationMin: 24 * 60, maxCardioMin: 360, maxKmh: 60, maxIncline: 40 }
-export const BODY_PARTS = ['back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']
-/** The longest name a user's own exercise is made with, here and in the routine tools. */
-export const CUSTOM_NAME_MAX = 80
+export { BODY_PARTS, CUSTOM_NAME_MAX, newCustomExercise }
 
 // The least a "just did" squeezed in after today's last session lasts.
 const MIN_ROOM_MS = 5 * 60000
@@ -135,7 +134,6 @@ const localIso = (t: number | Date): ISODate => {
   const d = new Date(t)
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 }
-const nameKey = (n: unknown): string => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim()
 // Enough to tell candidates apart when the user is asked: the catalogue spells some names twice.
 const candidateOf = (id: string) => ({ id, name: EXI[id]!.n, equipment: EXI[id]!.eq || null, bodyPart: EXI[id]!.bp || null })
 // The catalogue by id (lib/exercises.js), as this file reads it.
@@ -174,19 +172,6 @@ export function resolveExercise(S: LogProfile, ref: unknown): ExerciseHit {
     // new exercise of that name.
     ...(kind === 'exact' && candidates.length ? { ambiguous: true as const } : {}),
   }
-}
-
-/**
- * One of the profile's own exercises made from a name the library does not have (log_workout's and
- * the routine tools' create_custom, and create_exercise), or the problem with it. The body part is
- * the one given, else read off the name. The id comes from the name, like an import's, so the same
- * name made twice before a sync, or by two of the tools, is one exercise.
- */
-export function newCustomExercise(name: unknown, bodyPart?: unknown): { custom: CustomExercise; problem?: undefined } | { problem: string; custom?: undefined } {
-  const n = String(name ?? '').trim().slice(0, CUSTOM_NAME_MAX)
-  const bp = (bodyPart ?? bpFromName(n)) as string | null
-  if (!BODY_PARTS.includes(bp as string)) return { problem: `needed for a new exercise: one of ${BODY_PARTS.join(', ')}` }
-  return { custom: { id: importId('mc', nameKey(n)), n, custom: true, eq: 'custom', tg: '', desc: '', bp } }
 }
 
 export interface NewExerciseInput {

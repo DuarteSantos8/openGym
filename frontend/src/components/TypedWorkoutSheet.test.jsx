@@ -45,13 +45,14 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }); vi.useRealTimers() })
 
 describe('typing a past workout', () => {
-  it('opens from Log a past workout, on the day picked there', () => {
+  it('opens from Log a past workout, on the day picked there', async () => {
     logPastWorkoutSheet()
     const past = mountTopSheet()
     act(() => { button(past, 'Type it out instead').click() })
     const sheets = useUI.getState().sheets
     expect(sheets).toHaveLength(1)
-    const host = mountTopSheet()
+    let host; await act(async () => { host = mountTopSheet() })
+    await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('h3')).toBeTruthy() })   // its own chunk
     expect(host.querySelector('h3').textContent).toBe('Type a workout')
     expect(host.querySelector('[data-datefield]')).toBeTruthy()
     // nothing typed, nothing to save
