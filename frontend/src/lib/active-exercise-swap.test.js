@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { swapActiveExercise } from './active-exercise-swap.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { pinnedNoteFor } from './history/lookups.ts'
 
 const entry = (id, { sg, done = false, target, sets } = {}) => ({
   id,
@@ -120,5 +122,34 @@ describe('safe active exercise swap', () => {
     swapActiveExercise(active, 0, entry('incline'), { loggedConfirmed: true })
     expect(active.entries.map(e => e.id)).toEqual(['bench', 'incline'])
     expect(active.entries[1].swapFrom).toBeUndefined()
+  })
+
+  it('keeps the note of an unlogged slot but not its pin, which was written for the original exercise', () => {
+    const active = {
+      id: 'w1', d: '2026-08-25', start: 1, cur: 0,
+      entries: [{ ...entry('0025'), note: 'Use a narrower grip on the barbell', notePin: true }],
+    }
+
+    expect(swapActiveExercise(active, 0, entry('0289'))).toEqual({ inserted: false, index: 0 })
+    expect(active.entries[0].note).toBe('Use a narrower grip on the barbell')
+    expect('notePin' in active.entries[0]).toBe(false)
+
+    active.entries[0].sets[0].done = true
+    const S = { workouts: [buildCompletedWorkout(active)] }
+    expect(S.workouts[0].entries[0].id).toBe('0289')
+    expect(pinnedNoteFor(S, '0289')).toBeNull()
+  })
+
+  it('leaves the pin on a logged original when the replacement is inserted beside it', () => {
+    const active = {
+      id: 'w1', d: '2026-08-25', start: 1, cur: 0,
+      entries: [{ ...entry('0025', { done: true }), note: 'Use a narrower grip on the barbell', notePin: true }],
+    }
+
+    swapActiveExercise(active, 0, entry('0289'), { loggedConfirmed: true })
+    active.entries[1].sets[0].done = true
+    const S = { workouts: [buildCompletedWorkout(active)] }
+    expect(pinnedNoteFor(S, '0025')).toEqual({ note: 'Use a narrower grip on the barbell', d: '2026-08-25' })
+    expect(pinnedNoteFor(S, '0289')).toBeNull()
   })
 })
