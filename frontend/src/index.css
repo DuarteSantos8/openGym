@@ -2058,6 +2058,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* effort quick picker sheet: colour-coded preset buttons, hardest (purple) first */
 /* effort picker: the ⋯-menu list with the value in the icon square, tinted per band; the
    exact-value row carries the same stepper as the logged cell in the set row. */
+.effpick-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:2px}
+.effpick-h h3{margin:0;min-width:0}
+.effpick-h .helpbtn{font-size:var(--fs-title3,20px);margin-block:-9px;margin-inline:0 -4px}
 .effpick.menu-list .menu-item .effpick-n{
   background:var(--bc);color:#fff;font-size:var(--fs-footnote);font-weight:700;letter-spacing:-.02em;
   font-variant-numeric:tabular-nums;

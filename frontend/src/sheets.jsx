@@ -63,6 +63,7 @@ import { SeasonDeco } from './components/Seasonal.jsx'
 import { useNfcSupported, nfcExerciseSheet } from './components/Nfc.jsx'
 import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText, bandsOf } from './lib/bands.js'
 import { BandChips } from './components/Bands.jsx'
+import { EffortHelpButton } from './components/EffortHelp.jsx'
 import { Button, Slider, Switch, Segmented, SelectRow, Row, TextField, NumberField, MultiSelectRow, Check, openSelectSheet } from './components/ui.jsx'
 import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.js'
 import BodyMap from './components/BodyMap.jsx'
@@ -3269,7 +3270,8 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
   // as the row title, a tick on the current one. The exact field is the app's own stepper,
   // tinted like the logged cell in the set row, so the sheet and the row read as one thing.
   return <>
-    <h3 style={{ marginBottom: 2 }}>{cardio ? t('How hard did that feel?') : t('How hard was that set?')}</h3>
+    {/* The (i) explains the two scales; a run has no reps in reserve to explain. */}
+    <div className="effpick-h"><h3>{cardio ? t('How hard did that feel?') : t('How hard was that set?')}</h3>{!cardio && <EffortHelpButton />}</div>
     <div className="muted small" style={{ marginBottom: 10 }}>{cardio ? t('Tap how it felt, or type an exact {0}.', hd) : t('Tap how many reps you had left, or type an exact {0}.', hd)}</div>
     <div className="list menu-list effpick">
       {EFFORT_PRESETS.map(p => {
@@ -3511,7 +3513,7 @@ function DayOverride({ iso, close }) {
     {(recs.length > 0 || iso <= todayISO()) && <div className="day-note day-recov" style={{ marginBottom: 14 }}>
       {recs.map(r => <RecoveryRow key={r.id} r={r} showDate={false} />)}
       {iso <= todayISO() && <div className="item rec-row" {...tappable(() => { close(); recoverySheet({ day: iso }) })}>
-        <span className="lrow-i rec-i" aria-hidden="true"><Icon name="sparkles" /></span>
+        <span className="lrow-i rec-i" aria-hidden="true"><Icon name="recovery" /></span>
         <div className="grow"><div className="tt">{t('Log recovery')}</div><div className="ss">{t('Sauna, ice bath, massage, mobility')}</div></div>
         <Icon name="plus" className="chev" />
       </div>}

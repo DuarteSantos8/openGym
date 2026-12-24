@@ -9,10 +9,11 @@ import { MOBILE } from '../lib/mobile.js'
 import { closeThenNav } from '../lib/nav.js'
 import { REST_MAX, fmtRest } from '../lib/duration.js'
 import { durationSheet } from './DurationWheel.jsx'
+import { EffortHelpButton } from './EffortHelp.jsx'
 import { Section, Row, Switch, Segmented, Button } from './ui.jsx'
 
 // The settings people touch at the gym, without leaving the workout (v1.3.11, opened from the
-// workout's ⋯ → Workout settings). Every row writes the same S.* field as Settings → Workout and
+// workout's ⋯ → Workout settings). Every row writes the same S.* field as Settings → Workout (and its Fine-tuning) and
 // Settings → Timer alerts, so a change here sticks for the next session too; nothing in it is
 // for this session only. The one exception to "same as Settings" is Layout: the running session
 // may carry its own layout from the ⋯ menu (S.active.workoutView), and choosing one here clears
@@ -62,6 +63,7 @@ export function WorkoutSettings({ close }) {
           value={layout} onChange={v => update(s => { s.workoutView = v; if (s.active) delete s.active.workoutView })} />
       </Row>
       <Row icon="gauge" iconTint="var(--purple)" title={t('Effort per set')}>
+        <EffortHelpButton />
         <Segmented className="seg-inline"
           options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
           value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />

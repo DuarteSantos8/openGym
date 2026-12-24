@@ -100,6 +100,15 @@ describe('the in-workout settings sheet', () => {
     expect(row('Vibrate').querySelector('[role=switch]').disabled).toBe(true)
   })
 
+  it('explains RIR and RPE behind the same (i) as Settings', () => {
+    act(() => row('Effort per set').querySelector('.helpbtn').click())
+    const h = document.createElement('div'); document.body.appendChild(h)
+    const r = createRoot(h)
+    act(() => r.render(useUI.getState().sheets.at(-1).render(() => {})))
+    expect(h.querySelectorAll('.efftbl .r')).toHaveLength(6)
+    act(() => r.unmount()); h.remove()
+  })
+
   it('goes to Settings → Workout from All settings, closing the sheet', () => {
     act(() => row('All settings').click())
     expect(close).toHaveBeenCalled()
