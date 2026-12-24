@@ -388,6 +388,16 @@ describe('pickedExerciseConfig', () => {
     const both = last([{ sec: 30, done: true, sides: { L: { sec: 30 }, R: { sec: 30 } } }])
     expect(pickedExerciseConfig(LIFT, undefined, both)).toMatchObject({ mode: 'time', side: true, sec: 45 })
   })
+  it('starts a hold logged a side at a time per side again (#2100)', () => {
+    const SIDE_PLANK = '0715'
+    const S = { workouts: [{ d: '2026-01-01', entries: [{ id: SIDE_PLANK, sets: [{ sec: 25, side: 'L', done: true }, { sec: 30, side: 'R', done: true }] }] }] }
+    expect(lastLoggedShape(S, SIDE_PLANK)).toEqual({ time: true, side: true })
+    const cfg = pickedExerciseConfig(SIDE_PLANK, undefined, S)
+    expect(cfg).toMatchObject({ mode: 'time', side: true })
+    expect(buildSets(S, { ...cfg, id: SIDE_PLANK, sets: 2 }).map(r => r.side)).toEqual(['L', 'R', 'L', 'R'])
+    const mixed = { workouts: [{ d: '2026-01-01', entries: [{ id: SIDE_PLANK, sets: [{ sec: 25, side: 'L', done: true }, { sec: 30, done: true }] }] }] }
+    expect(lastLoggedShape(mixed, SIDE_PLANK)).toEqual({ time: true, side: false })
+  })
   it('reads only the work sets, and lets a named mode win', () => {
     const S = { workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 20, r: 10, phase: 'warmup', warmup: true, done: true }, { sec: 40, done: true }] }] }] }
     expect(lastLoggedShape(S, LIFT).time).toBe(true)

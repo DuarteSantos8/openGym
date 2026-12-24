@@ -28,6 +28,10 @@ describe('a free swap keeps the slot\'s plan (Discord)', () => {
   it('a hold to a hold keeps the seconds', () => {
     expect(freeSwapConfig({ id: HOLD, mode: 'time', sets: 2, sec: 60, restSec: 45 }, HOLD2, S)).toMatchObject({ mode: 'time', sets: 2, sec: 60, restSec: 45 })
   })
+  it('a hold last logged a side at a time comes back per side (#2100)', () => {
+    const sided = { workouts: [{ id: 'w1', d: '2026-01-01', entries: [{ id: HOLD2, sets: [{ sec: 25, side: 'L', done: true }, { sec: 30, side: 'R', done: true }] }] }], unit: 'kg' }
+    expect(freeSwapConfig({ id: HOLD, mode: 'time', sets: 2, sec: 60 }, HOLD2, sided)).toMatchObject({ mode: 'time', side: true, sets: 2, sec: 60 })
+  })
   it('counts per-side reps on both sides: 10 each way is 20, and back', () => {
     expect(freeSwapConfig({ id: BENCH, mode: 'reps', sets: 3, reps: 10, repsMin: 8 }, ONE_ARM, S)).toMatchObject({ side: true, reps: 20, repsMin: 16 })
     expect(freeSwapConfig({ id: ONE_ARM, mode: 'reps', side: true, sets: 3, reps: 24 }, PULLDOWN, S)).toMatchObject({ reps: 12 })
