@@ -1,7 +1,7 @@
 // The lifts by the words people use in their own language (lib/search-words.ts): ten searches and
 // more per language, each with the lift that has to be among the first three. An id is the one
 // exercise meant, a pattern goes over the catalogue's English names.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CATALOGUE, EXIDX, matchExercise, normalizeStr, searchExercises } from './exercises.ts'
 import { LOCAL_WORDS, endingsOf, readLocalWords } from './search-words.ts'
 import { WANTED as ENGLISH } from './search-rank.queries.js'
@@ -12,6 +12,8 @@ const names = import.meta.glob('../exercise-names/*.js', { import: 'default' })
 const locales = import.meta.glob('../locales/*.js', { import: 'default' })
 const use = async lang => _setLangState(lang, lang === 'en' ? {} : await locales[`../locales/${lang}.js`](), null, await names[`../exercise-names/${lang}.js`]?.() || null)
 const top = (q, n = 3) => searchExercises(CATALOGUE, q).slice(0, n)
+// Dozens of searches over the whole catalogue in one test: a busy machine needs more than 5 seconds.
+vi.setConfig({ testTimeout: 60000 })
 afterEach(() => { _setLangState('en', {}, null, null) })
 
 const SQUAT = '0043', BENCH = '0025', DEAD = '0032', PULL = '0652', PUSH = '0662', ROW = '0027', SIDE = '0334'
