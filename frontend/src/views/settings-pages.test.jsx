@@ -476,7 +476,7 @@ describe('the pages', () => {
     mount('sets')
     expect(titles()).toEqual(SET_ROWS)
     mount('advanced')
-    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Before you start', 'Sessions and timed sets', 'Exercises', 'Buttons on the workout screen'])
+    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Before you start', 'Sessions and timed sets', 'Layout', 'Buttons on the workout screen'])
     expect(titles()).toEqual(['Start button', 'Weigh in before workouts', 'Daily check-in', 'Default progression', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means', 'Keep timing after target', 'Timed holds start by themselves', 'Collapse completed exercises', 'Collapse all but the current one', 'Skip completed exercises', 'Weight and reps buttons',
       'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Muscle map at the top', 'Superset buttons in the exercise header', 'Move, swap and remove buttons below the exercise'])
   })

@@ -842,7 +842,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
               onChange={v => update(s => { s.autoHolds = v })} />
           </Row>
         </Section>
-        <Section title={t('Exercises')}>
+        <Section title={t('Layout')}>
           {/* The saved side of the Layout menu's "Collapse completed exercises" (#241): on here, every
               session starts with it, and the menu still flips it for one session. Setting it here
               also drops a running session's own choice, so the switch does what it says right away. */}

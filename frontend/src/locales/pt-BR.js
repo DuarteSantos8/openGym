@@ -3693,7 +3693,7 @@ export const PT_BR_OVERRIDES = {
   "Your longest streak in {0}": "Sua maior sequência em {0}",
   "Your most trained muscle in {0}": "Seu músculo mais treinado em {0}",
   "Your present: a festive flame": "Seu presente: uma chama festiva",
-  "Your streak wears a Santa hat, all year if you like. Change it any time in Settings, Streak.": "Sua sequência usa um gorro de Papai Noel, o ano todo se quiser. Mude quando quiser em Ajustes, Sequência.",
+  "Your streak wears a Santa hat, all year if you like. Change it any time in Settings, Streak.": "Sua sequência usa um gorro de Papai Noel, o ano todo se quiser. Mude quando quiser em Configurações, Sequência.",
   "{0}% of all the work you did. Clearly a favourite.": "{0}% de todo o trabalho que você fez. Claramente um favorito.",
   "Quick finisher": "Finisher rápido",
   "Count it up": "Conte aí",
