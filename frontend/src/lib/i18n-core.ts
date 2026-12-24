@@ -251,6 +251,10 @@ export function _setDetails(newEnInstr: Record<string, string[]> | null | undefi
 // An exercise shown by one of its other names (#903) carries that name everywhere, as typed.
 export const exerciseNameFor = (ex: Partial<Exercise> | null | undefined): string => shownNameOf(ex) || exerciseOwnName(ex)
 
+// The languages that lower-case by rules of their own (the Turkish dotless i). Only these go through
+// toLocaleLowerCase: asked for 5,600 names, as an unsearched list does, it took most of the time.
+const OWN_CASING = new Set(['tr', 'az', 'lt'])
+
 /** The exercise's own name in the active language, whatever other name it is shown by. */
 export const exerciseOwnName = (ex: Partial<Exercise> | null | undefined): string => {
   // A language that chose "English names only" sees the canonical catalogue title, not the
@@ -261,10 +265,8 @@ export const exerciseOwnName = (ex: Partial<Exercise> | null | undefined): strin
   const own = sentenceCase(translated)
   // Some names (Burpee, Pilates, brand/model terms) are the established term in the target
   // language too. Repeating an identical loanword in parentheses adds noise rather than
-  // context. Compared in the active language's own casing rules, not hardcoded to one —
-  // this only ever differs from ordinary casing for languages with locale-specific rules
-  // (e.g. Turkish dotless i), which does not include any language shipped here today.
-  return translated.toLocaleLowerCase(lang) === ex.n!.toLocaleLowerCase('en')
+  // context. Compared in the active language's own casing rules, where it has its own.
+  return (OWN_CASING.has(baseLang(lang)) ? translated.toLocaleLowerCase(lang) : translated.toLowerCase()) === ex.n!.toLowerCase()
       || !enParens
     ? own
     : `${own} ${englishInParens(ex.n)}`

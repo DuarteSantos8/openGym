@@ -1,6 +1,6 @@
 // What an entry counts as: its completed work rows for a metric (reps, time, cardio, distance),
 // which metric is the entry's own, and its best load and reps.
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, normalizeMode, hasCompletedWork, isSideSet } from '../workout-model.ts'
+import { phaseForSet, modeForSet, modeReader, modeForEntry, isWarmupRow, normalizeMode, hasCompletedWork, isSideSet } from '../workout-model.ts'
 import { isAssisted } from '../exercises.ts'
 import type { Entry, SetRow, Workout } from '../../types/model.ts'
 
@@ -76,6 +76,7 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
   // completed work rows gave. Without any, every completed work row counts (timed holds can carry
   // an added load too). One walk over the rows, since lists and Stats ask this for every entry.
   let onReps = false
+  const modeOfRow = modeReader(target)
   const fold = (row: { w?: unknown } | null | undefined) => {
     const weight = Number(row?.w)
     if (!Number.isFinite(weight)) return
@@ -89,7 +90,7 @@ export function bestWeightForEntry(entry: EntryLike = {}): number {
   }
   for (const set of sets) {
     if (!hasCompletedWork(set) || isWarmupRow(set)) continue
-    const reps = modeForSet(set, target) === 'reps'
+    const reps = modeOfRow(set) === 'reps'
     if (onReps && !reps) continue
     if (reps && !onReps) { onReps = true; best = 0; hasUsableWeight = false }
     if (isSideSet(set)) {

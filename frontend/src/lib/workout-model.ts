@@ -505,6 +505,12 @@ export function modeForSet(set: unknown, target: unknown = {}): SetMode {
   return explicitMode(set) || inferredMode(target) || inferredMode(set) || 'reps'
 }
 
+/** modeForSet for the rows of one target, which is read once and not again for every row. */
+export function modeReader(target: unknown): (set: unknown) => SetMode {
+  const planned = inferredMode(target)
+  return set => explicitMode(set) || planned || inferredMode(set) || 'reps'
+}
+
 /** A logged row can outlive an edit to its target. Use that target only if the row has no mode evidence. */
 export function modeForLoggedSet(set: unknown, target: unknown = {}): SetMode {
   return inferredMode(set) || inferredMode(target) || 'reps'

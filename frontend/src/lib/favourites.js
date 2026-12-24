@@ -71,16 +71,20 @@ function azOf(id) {
 export function sortForBrowsing(list, S, usage, weightOf = null) {
   const fav = new Set(favIds(S))
   const parts = { fav: [], used: [], own: [], everyday: [], rest: [] }
+  // In English and not by muscle the thousands of the last part are in their order already.
+  const inOrder = getLang() === 'en' && !weightOf, rest = []
+  const put = (part, e, score) => part.push({ e, w: weightOf ? weightOf(e) : 0, az: azOf(e.id), score })
   for (const e of list) {
-    const row = { e, w: weightOf ? weightOf(e) : 0, az: azOf(e.id), score: 0 }
-    if (fav.has(e.id)) parts.fav.push(row)
-    else if (usage?.[e.id]) { row.score = usage[e.id]; parts.used.push(row) }
-    else if (!isBuiltinEx(e)) parts.own.push(row)
-    else if ((row.score = browseScore(e)) >= 8) parts.everyday.push(row)
-    else { row.score = 0; parts.rest.push(row) }
+    let score
+    if (fav.has(e.id)) put(parts.fav, e, 0)
+    else if (usage?.[e.id]) put(parts.used, e, usage[e.id])
+    else if (!isBuiltinEx(e)) put(parts.own, e, 0)
+    else if ((score = browseScore(e)) >= 8) put(parts.everyday, e, score)
+    else if (inOrder) rest.push(e)
+    else put(parts.rest, e, 0)
   }
   // Each part is sorted on its own (the sort keeps equals in the order they came in, A to Z).
-  return Object.values(parts).flatMap(part => part.sort((a, b) => b.w - a.w || b.score - a.score || a.az - b.az).map(x => x.e))
+  return Object.values(parts).flatMap(part => part.sort((a, b) => b.w - a.w || b.score - a.score || a.az - b.az).map(x => x.e)).concat(rest)
 }
 
 /** How often each exercise sits in a routine or a logged workout: id -> count. */
