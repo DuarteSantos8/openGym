@@ -4,7 +4,7 @@
 // after this workout was saved, so the summary cannot promise a number the next session won't.
 import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { workoutAt, modeOf, burstRepsOf } from './history.ts'
+import { workoutAt, modeOf, burstRepsOf, entryRoutineId, lastAcrossRoutines } from './history.ts'
 import { setBandsOf } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
@@ -68,13 +68,18 @@ export function finishCompare(st, w) {
     const holds = holdSets(entry)
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
-    let last = null, lastHolds = null
-    for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
-      const prev = (workouts[i].entries || []).find(e => e?.id === entry.id)
-      if (!prev) continue
-      if (today.length && !last) { const sets = workSets(prev); if (sets.length) last = sets }
-      if (holds.length && !lastHolds) { const sets = holdSets(prev); if (sets.length) lastHolds = sets }
+    const rid = lastAcrossRoutines(st) ? null : entryRoutineId(w, entry)
+    const lastSets = (pick, slot) => {
+      for (let i = workouts.length - 1; i >= 0; i--) {
+        const prev = (workouts[i].entries || []).find(e => e?.id === entry.id && (!slot || entryRoutineId(workouts[i], e) === slot))
+        const sets = prev ? pick(prev) : []
+        if (sets.length) return sets
+      }
+      return null
     }
+    const lastIn = pick => (rid && lastSets(pick, rid)) || lastSets(pick, null)
+    const last = today.length ? lastIn(workSets) : null
+    const lastHolds = holds.length ? lastIn(holdSets) : null
     let next = null, nextHold = null
     const routine = entry.rid ? (st.routines || []).find(r => r.id === entry.rid) : null
     const cfg = routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg

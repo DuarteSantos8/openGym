@@ -205,3 +205,40 @@ describe('next time under a training-max rule', () => {
     expect(seen).not.toContain('down')
   })
 })
+
+describe('last time follows "Last time means" (#2095)', () => {
+  const cfg = { id: 'bench', sets: 1, reps: 8, weight: 60, mode: 'reps' }
+  const plank = { id: 'plank-x', sets: 1, sec: 30, mode: 'time' }
+  const A = { id: 'A', name: 'A', prog: 'off', ex: [cfg, plank] }
+  const B = { id: 'B', name: 'B', prog: 'off', ex: [cfg, plank] }
+  const day = (id, d, rid, w, sec) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), routineId: rid,
+    entries: [{ id: 'bench', rid, target: { ...cfg }, sets: [set(w, 8)] }, { id: 'plank-x', rid, target: { ...plank }, sets: [{ sec, done: true }] }] })
+  const a1 = day('w1', '2026-10-01', 'A', 80, 40)
+  const b1 = day('w2', '2026-10-03', 'B', 60, 25)
+  const a2 = day('w3', '2026-10-05', 'A', 75, 35)
+  const state = more => ({ unit: 'kg', routines: [A, B], workouts: [a1, b1, a2], exWeights: {}, ...more })
+
+  it('This routine: the routine\'s own previous session, not a later one in another routine', () => {
+    const [lift, hold] = finishCompare(state(), a2)
+    expect(lift.last).toEqual([{ w: 80, r: 8 }])
+    expect(lift.trend).toBe(-1)
+    expect(hold.lastHolds).toEqual([{ sec: 40, w: 0 }])
+    expect(hold.trend).toBe(-1)
+  })
+  it('Any workout: the newest session of the exercise', () => {
+    const [lift, hold] = finishCompare(state({ lastFrom: 'any' }), a2)
+    expect(lift.last).toEqual([{ w: 60, r: 8 }])
+    expect(lift.trend).toBe(1)
+    expect(hold.lastHolds).toEqual([{ sec: 25, w: 0 }])
+    expect(hold.trend).toBe(1)
+  })
+  it('a routine that never trained the exercise falls back to its last session anywhere', () => {
+    const [lift] = finishCompare({ ...state(), workouts: [a1, b1] }, b1)
+    expect(lift.last).toEqual([{ w: 80, r: 8 }])
+  })
+  it('an older session without entry rids goes by the workout\'s routine', () => {
+    const old = { ...a1, entries: a1.entries.map(({ rid, ...e }) => e) }
+    const [lift] = finishCompare({ ...state(), workouts: [old, b1, a2] }, a2)
+    expect(lift.last).toEqual([{ w: 80, r: 8 }])
+  })
+})
