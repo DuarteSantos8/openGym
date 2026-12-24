@@ -4,6 +4,36 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.9 (unreleased)
+
+**From an empty app to your first workout**
+- Tap a starter plan and you see its days and exercises first. One button, "Use this plan", loads it.
+- Pick the weekdays you train right there. The plan begins today or tomorrow with its first routine, instead of somewhere in the middle.
+- Say what you have (gym, dumbbells, bands, nothing or one of your equipment profiles) and the plans that fit come first.
+- Changed your mind? Undo takes the plan back, and days before you loaded it no longer count as missed.
+- No plan yet? Home and Start say so and offer a starter plan, an open workout or building your own.
+- The weigh-in before a workout is asked once a day: with a weight for today, Start goes straight to the workout (first step for #1299).
+
+**During the workout**
+- An exercise you have never done tells you in plain words how to pick a first weight.
+- Ticked a set without a weight? A small line lets you add it with one tap. The set is logged either way.
+- When an exercise is done, Next lights up and says what comes next. After the last one it says Finish workout.
+- A planned backup shows as a Swap button on the exercise until you tick the first set, with Undo (asked for on Discord).
+- The tick and the set numbers are bigger and easier to hit.
+- The device button in the workout header only shows once a watch or a sensor is set up.
+- The finish screen names your next workout, and your very first one shows starting numbers instead of records.
+
+**Faster**
+- With years of workouts: the Exercises tab opens in about half the time, a new time range on Stats responds right away, and History scrolls smoother (ideas from #2149 and #2151).
+- Ticking a set no longer makes the phone set up all your reminders again.
+- On a slow connection the app switches to your language sooner.
+
+**Fixed**
+- A workout note from the watch no longer gets lost while that workout is open for editing on the phone.
+- Undoing a Coach change that removed a routine puts it back in its place in the rotation, and names the planned dates it clears before you confirm.
+- The tour: back goes back a step or closes the card, and a quick double tap no longer skips one.
+- Garmin on iPhone: when openGym may not use Bluetooth, the Garmin page says so and takes you to the settings.
+
 ## v1.4.8 (unreleased)
 
 **Security: if you run your own server, update it**
