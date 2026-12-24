@@ -55,7 +55,8 @@ describe('building a routine', () => {
   it('counts every add on a fixed Done, says nothing over the list, and Done closes the picker', () => {
     build()
     const host = renderTop()
-    expect(doneBtn(host)).toBeNull()
+    // there from the start, so it never comes up under a thumb on its way to the next "+"
+    expect(doneBtn(host).textContent).toBe('Done')
     const was = names(host)
     for (const i of [3, 6, 9]) act(() => rows(host)[i].querySelector('.chev').click())
     expect(S().routines[0].ex).toHaveLength(4)

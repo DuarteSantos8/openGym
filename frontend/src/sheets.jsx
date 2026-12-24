@@ -1848,10 +1848,12 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
           onClick={() => onPick(e, true)}><Icon name={quickIcon} /></button>
       </div>
   }
-  // Everything added is in the routine already: this only closes, and says how many came along.
+  // Everything added is in the routine already: this only closes, and says how many came along. It is
+  // there from the start: appearing with the first add, it came up under a thumb on its way to the
+  // next "+" and closed the picker.
   const foot = here && !touring && <>
     <span className="vh" role="status">{added > 0 ? t('Done · {0} added', fmtNum(added)) : ''}</span>
-    {added > 0 && <div className="mk-foot picker-foot"><Button variant="primary" onClick={close}>{t('Done · {0} added', fmtNum(added))}</Button></div>}
+    <div className="mk-foot picker-foot"><Button variant={added > 0 ? 'primary' : 'plain'} onClick={close}>{added > 0 ? t('Done · {0} added', fmtNum(added)) : t('Done')}</Button></div>
   </>
   if (byMuscle) return <>
     <div className="row between" style={{ marginBottom: 10 }}><h3>{title || t('Add exercise')}</h3>
