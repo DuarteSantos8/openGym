@@ -70,6 +70,7 @@ jobs:
               # The phone build and the Coach import the api's shared core.
               - 'api/coach/core/**'
               - 'api/coach/prompts/**'
+              - 'api/integrations/fit.js'
               - 'api/sync-stamps.js'
               - 'api/nudge-copy.js'
               - 'api/server.js'
@@ -101,6 +102,7 @@ jobs:
               - 'api/package*.json'
               - 'api/*.js'
               - 'api/coach/**'
+              - 'api/integrations/fit.js'
               - 'web/**'
               - 'frontend/package*.json'
               - 'frontend/vite.config.js'
