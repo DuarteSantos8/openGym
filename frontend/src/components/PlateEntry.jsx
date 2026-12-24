@@ -34,6 +34,7 @@ export function PlateEntrySheet({ title, weight, uneven, kind, base, inv, unit, 
   const stock = plateStock(kind, inv)
   const on = w => plates.filter(x => x === w).length
   const kg = w => isoRun(fmtPlate(w) + ' ' + unit)
+  const empty = plateTotal(kind, base, [])
   const now = rowLoad(kind, total, base, inv)
   const done = () => {
     close()
@@ -58,7 +59,7 @@ export function PlateEntrySheet({ title, weight, uneven, kind, base, inv, unit, 
       : <div className="pe-hint">{t('Your plate list is empty.')}</div>}
     <Button variant="primary" onClick={done}>{t('Done')}</Button>
     <div className="row pe-foot">
-      <Button variant="ghost" className="dim" disabled={!plates.length} onClick={() => put([])}>{t('Clear')}</Button>
+      <Button variant="ghost" className="dim" disabled={!plates.length && total === empty} onClick={() => put([])}>{t('Clear')}</Button>
       {onSetup && <Button variant="ghost" className="dim" onClick={() => { close(); onSetup() }}>{t('Plate loading')}</Button>}
     </div>
   </>

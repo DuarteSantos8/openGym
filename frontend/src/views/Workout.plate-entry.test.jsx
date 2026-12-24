@@ -104,6 +104,18 @@ describe('entering a weight by plates', () => {
     expect(strip()).toEqual(before)
   })
 
+  it('clears a weight no plate is on for down to the bar: one under the bar, one just over it', () => {
+    for (const w of [10, 21]) {
+      mount([entry(SQUAT, [work(w)])])
+      const s = openLine()
+      expect(s.querySelector('.pe-total').textContent).toBe(w + ' kg')
+      tap(s, 'Clear')
+      expect(s.querySelector('.pe-total').textContent).toBe('20 kg')
+      tap(s, 'Done')
+      expect(active().entries[0].sets[0].w).toBe(20)
+    }
+  })
+
   it('counts one stack once, with its own base weight, and only the plates you own', () => {
     mount([entry(BELT, [work(30)])], { loadKind: withLoadKind({}, BELT, 'single', 1), barWeights: { [BELT]: 10 }, plates: { kg: { 20: 1, 5: 1, _ts: 1 } } })
     const s = openLine()
@@ -174,6 +186,18 @@ describe('entering a weight by plates', () => {
     tap(s, 'Add 5 kg')
     tap(s, 'Done')
     expect(active().entries[0].sets[0].w).toBe(70)
+  })
+})
+
+describe('the Best chip of a dumbbell exercise', () => {
+  it('leaves the kept weight out when it was logged in another meaning, and keeps it otherwise', () => {
+    const past = dbLoad => ({ id: 'old', d: '2026-12-01', start: 1, end: 2, name: 'P', entries: [entry(DB_BENCH, [{ ...work(40), done: true }], { dbLoad })] })
+    const best = dbLoad => {
+      mount([entry(DB_BENCH, [work(20)], { dbLoad: 'each' })], { workouts: [past(dbLoad)], exWeights: { [DB_BENCH]: { w: 40, d: '2026-12-01' } } })
+      return page.textContent.match(/Best: ([\d.]+) kg/)?.[1]
+    }
+    expect(best('total')).toBe('20')   // 40 for both is 20 in each hand
+    expect(best('each')).toBe('40')
   })
 })
 
