@@ -463,6 +463,20 @@ describe('signing in again to the account this copy belongs to', () => {
     expect(puts()).toHaveLength(0)
   })
 
+  it('an owed unlink of the last machine code is merged, not replaced by the server\'s link', async () => {
+    const S = { ...clone(DEF), _ts: 300, machineCodes: {}, machineCodeAt: { bench: [['t:A', -300]] } }
+    useStore.setState({ S, ready: true })
+    localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: 100 }))
+    localStorage.setItem('gym_dirty', '1')
+    const linked = { ...clone(DEF), _ts: 100, machineCodes: { bench: ['t:A'] }, machineCodeAt: { bench: [['t:A', 100]] }, _rev: 2 }
+    api.mockResolvedValueOnce({ state: linked, rev: 2 }).mockResolvedValueOnce({ ok: true, rev: 3 })
+    useStore.getState().setUser(USER)
+    const r = await useStore.getState().adoptProfile(async () => false)
+    expect(r).toMatchObject({ adopted: true, merged: true })
+    expect(useStore.getState().S.machineCodes.bench || []).toEqual([])
+    expect(puts()[0].state.machineCodes.bench || []).toEqual([])
+  })
+
   it('a copy without an owner (a guest joining an account) still gets the question', async () => {
     localStorage.removeItem('gym_owner')
     useStore.setState({ S: { ...clone(DEF), _ts: 900, workouts: [workout('guest', '2026-09-11')] }, ready: true })

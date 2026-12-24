@@ -4,6 +4,7 @@ import { api, setRemoteAuth } from '../lib/api.js'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
+import { mergedInto } from '../lib/exercise-merge.js'
 import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
@@ -14,7 +15,7 @@ import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { markPutBack } from '../lib/gym-marker.ts'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.ts'
+import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, stampCodes, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.ts'
 import { convertStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
@@ -170,7 +171,7 @@ export const DEF = {
   // Standing per-exercise notes, keyed by exercise id: the gym-specific facts that are true
   // every time you do the movement ("seat 4, pin 7"). Distinct from a routine's `note`, which
   // belongs to one exercise in one plan, and from a session note, which belongs to one day.
-  exNotes: {}, exAliases: {}, exShownName: {},
+  exNotes: {}, machineCodes: {}, exAliases: {}, exShownName: {},
   // Favourite exercise ids (issue #6) — sorted to the top of the picker/Library. Personal, so
   // it syncs with the profile but is never part of a shared plan bundle (lib/favourites.js).
   favEx: [],
@@ -388,7 +389,10 @@ function loadState() {
 // weigh-ins and custom exercises. A custom exercise is all a new guest may have made — with its
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
+// A machine code counts, and so does an unlink's stamp: a removal still owed is a change of the
+// copy's own, not an empty profile the server's copy may simply replace.
+const listsAny = m => Object.values(m && typeof m === 'object' ? m : {}).some(v => Array.isArray(v) && v.length)
+const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || listsAny(st.exAliases) || listsAny(st.machineCodes) || listsAny(st.machineCodeAt))
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -1511,14 +1515,49 @@ export const useStore = create((set, get) => {
       later[f] = xs.filter(x => !had.has(entryKey(f, x)))
       if (later[f].length) any = true
     }
+    // Machine codes linked or unlinked since: the account's too. Kept out of the question, and
+    // `later` carries their stamps so the merge puts them over the server's list.
+    const codes = codesSince(S, pre)
+    if (codes) {
+      any = true
+      before.machineCodes = Object.fromEntries(Object.entries(S.machineCodes || {}).map(([ex, xs]) => {
+        const since = Object.hasOwn(codes.machineCodes, ex) ? codes.machineCodes[ex] : []
+        return [ex, Array.isArray(xs) ? xs.filter(c => !since.includes(c)) : xs]
+      }))
+      Object.assign(later, codes)
+    }
     if (!any) return { before, later: null }
-    const used = new Set(later.workouts.flatMap(w => (Array.isArray(w?.entries) ? w.entries : []).map(e => e?.id)))
+    // A custom exercise from before that a code was linked to since stays too, with its code.
+    const used = new Set([
+      ...later.workouts.flatMap(w => (Array.isArray(w?.entries) ? w.entries : []).map(e => e?.id)),
+      ...Object.keys(later.machineCodes || {}).filter(ex => later.machineCodes[ex]?.length),
+    ])
     later.customEx = [...later.customEx, ...before.customEx.filter(c => used.has(c.id))]
     return { before, later }
   }
+  // The code stamps (lib/sync-merge.js machineCodeAt) a copy has that the sign-in's `pre` did not:
+  // { machineCodes, machineCodeAt } with only those, or null. A marker written before the stamps
+  // were recorded has none to compare with, and nothing counts as since.
+  const codesSince = (S, pre) => {
+    const was = pre?.machineCodeAt
+    if (!was || typeof was !== 'object' || Array.isArray(was)) return null
+    const machineCodes = {}, machineCodeAt = {}
+    for (const [ex, pairs] of Object.entries(S.machineCodeAt || {})) {
+      if (!Array.isArray(pairs)) continue
+      // A link an exercise merge moved here since keeps its stamp (lib/exercise-merge.js): it is
+      // still the one from before, under the exercise it came from.
+      const had = new Set(Object.keys(was).filter(k => k === ex || mergedInto(S, k) === ex)
+        .flatMap(k => (Array.isArray(was[k]) ? was[k] : [])).map(p => JSON.stringify(p)))
+      const fresh = pairs.filter(p => Array.isArray(p) && !had.has(JSON.stringify(p)))
+      if (!fresh.length) continue
+      machineCodeAt[ex] = fresh
+      machineCodes[ex] = fresh.filter(p => p[1] > 0).map(p => p[0])
+    }
+    return Object.keys(machineCodeAt).length ? { machineCodes, machineCodeAt } : null
+  }
   const preOf = S => {
     const ids = resetIdsOf(S)
-    return Object.fromEntries(ADOPT_FIELDS.map(f => [f, ids[f] || []]))
+    return { ...Object.fromEntries(ADOPT_FIELDS.map(f => [f, ids[f] || []])), machineCodeAt: clone(S.machineCodeAt || {}) }
   }
 
   // The file mirror is the durable copy: WebView storage can be evicted while the files
@@ -1754,6 +1793,10 @@ export const useStore = create((set, get) => {
       const server = read?.state || null
       const now = Math.max(Date.now(), highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
       const next = sanitizeAccent(Object.assign(clone(DEF), backup))
+      // The backup's machine codes are linked again at `now` before anything is merged into it:
+      // an unlink this copy or the server recorded since would otherwise drop them in the merge.
+      const relinked = stampCodes({}, next.machineCodes, next.machineCodeAt, now)
+      if (relinked) next.machineCodeAt = relinked
       if (next.unit) next.unitSet = { at: now, convert: true }
       // A workout running here lives on this device only: no backup and no server copy holds it,
       // so the import keeps it (in the backup's unit). Only with none running does a backup taken

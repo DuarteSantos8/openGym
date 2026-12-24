@@ -11,7 +11,9 @@ import { todayISO } from '../lib/format.ts'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
-vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
+const scans = vi.hoisted(() => [])
+vi.mock('./ScanMachine.jsx', () => ({ scanMachineSheet: o => scans.push(o) }))
+vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : opts?.first ? { ids, first: opts.first } : ids), menuSheet: m => menus.push(m) }))
 const logged = vi.hoisted(() => [])
 vi.mock('./ActivitySheet.jsx', () => ({ activitySheet: o => logged.push(['activity', o]) }))
 vi.mock('./RecoverySheet.jsx', () => ({ recoverySheet: o => logged.push(['recovery', o]) }))
@@ -52,10 +54,21 @@ describe('the start picker (#930)', () => {
     startPickerSheet(); renderTop()
     expect(rowTitles('.start-today')).toEqual(['Push'])
     const all = rowTitles('.menu-list')
-    expect(all).toEqual(['Push', 'Pull', 'Morning mobility', 'Freestyle workout (pick as you go)', 'Log an activity', 'Log recovery'])
+    expect(all).toEqual(['Push', 'Pull', 'Morning mobility', 'Freestyle workout (pick as you go)', 'Scan a machine to start freestyle', 'Log an activity', 'Log recovery'])
     click('Morning mobility')
     expect(started).toEqual([['mob']])
     expect(useUI.getState().sheets).toHaveLength(0)
+  })
+  it('Scan a machine to start freestyle starts a freestyle session on the exercise it finds', async () => {
+    scans.length = 0
+    startPickerSheet(); renderTop()
+    click('Scan a machine to start freestyle')
+    await vi.dynamicImportSettled()
+    expect(useUI.getState().sheets).toHaveLength(0)
+    expect(scans).toHaveLength(1)
+    expect(scans[0].live).toBe(null)
+    scans[0].onExercise('0150')
+    expect(started.at(-1)).toEqual({ ids: [], first: '0150' })
   })
   it('logs an activity or recovery for today (#1545), so a rotation reaches them from Home too', () => {
     act(() => useStore.getState().update(s => { s.scheduleMode = 'rotation' }))

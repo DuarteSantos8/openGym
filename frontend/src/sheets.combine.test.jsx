@@ -28,6 +28,20 @@ beforeEach(() => {
   ])
 })
 
+describe('beginWorkout with a first exercise (a scanned machine)', () => {
+  it('a freestyle session opens on that exercise alone', () => {
+    act(() => beginWorkout([], null, { first: ids[0] }))
+    const a = useStore.getState().S.active
+    expect(a.entries.map(e => e.id)).toEqual([ids[0]])
+    expect(a.cur).toBe(0)
+    expect(a.name).toBe('Freestyle')
+  })
+  it('a routine that already builds entries keeps them', () => {
+    act(() => beginWorkout(['core'], null, { first: ids[0] }))
+    expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual([ids[1], ids[2]])
+  })
+})
+
 describe('beginWorkout while one is already running', () => {
   it('keeps the running workout; only a start with its own id (the watch) replaces it', () => {
     act(() => beginWorkout(['strength'], null))

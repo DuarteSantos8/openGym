@@ -80,6 +80,29 @@ export function moveActiveWorkoutEntry(active, index, direction) {
   return { indices }
 }
 
+// A machine scan's move (lib/machine-scan.js; the drag below counts units instead, and keeps the
+// marker where it was): moves the unit holding `index` so it starts at entry position `slot` (an index in the array as
+// it is before the move; a slot sits between whole units). Same { indices } contract as
+// moveActiveWorkoutUnit, and active.cur follows the entry that was at `index`. Null when the
+// order would not change.
+export function moveActiveWorkoutUnitToSlot(active, index, slot) {
+  if (!active || !Array.isArray(active.entries) || !Number.isInteger(slot)) return null
+  const units = supersetUnits(active.entries)
+  const source = units.find(unit => unit.includes(index))
+  if (!source) return null
+  if (slot >= source[0] && slot <= source[source.length - 1] + 1) return null
+  const others = units.filter(unit => unit !== source)
+  const at = others.findIndex(unit => unit[0] >= slot)
+  const reordered = [...others]
+  reordered.splice(at < 0 ? others.length : at, 0, source)
+  const indices = reordered.flat()
+  const selected = active.entries[index]
+  const entries = indices.map(entryIndex => active.entries[entryIndex])
+  active.entries.splice(0, active.entries.length, ...entries)
+  active.cur = active.entries.indexOf(selected)
+  return { indices }
+}
+
 // A hold-and-drag in the live workout's list (Discord 2026-11-21: reordering mid-workout was
 // still Move up and Move down, unlike every other list since 1.4.6). The unit holding `index`
 // (a lone exercise or a whole superset) goes to unit position `toUnit`, the way splice reads

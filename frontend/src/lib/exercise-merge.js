@@ -161,6 +161,59 @@ function redirect(S, fromId, toId, { stamp = false, now = Date.now() } = {}) {
   return changed
 }
 
+// Machine codes (lib/machine-codes.js): the target's own first, then the source's, each once.
+// Here and not there, since machine-codes.js reads mergedInto from this file. A link's stamp
+// (sync-merge.js machineCodeAt) moves with it as it is, the later of each code's: moving a link is
+// not linking it again, and a source code the target unlinked later stays off it. An unlink on the
+// source is about the source only: its record stays under the source's id, where it keeps a stale
+// copy's link from coming back, and never takes the code off the target.
+const codeStamps = (at, ex) => new Map(list(isMap(at) && Object.hasOwn(at, ex) ? at[ex] : []).filter(p => Array.isArray(p) && typeof p[0] === 'string' && Number(p[1])).map(p => [p[0], Number(p[1])]))
+// The later of two stamps by time; at the same time, the link (sync-merge.js laterCode).
+const laterCode = (a, b) => (Math.abs(b) > Math.abs(a) || (Math.abs(b) === Math.abs(a) && b > a) ? b : a)
+function moveMachineCodes(S, fromId, toId) {
+  const codes = isMap(S.machineCodes) ? S.machineCodes : {}, at = isMap(S.machineCodeAt) ? S.machineCodeAt : {}
+  const theirs = codeStamps(at, fromId), gone = [...theirs].filter(([, v]) => v < 0)
+  if (!Object.hasOwn(codes, fromId) && theirs.size === gone.length) return
+  const stamp = codeStamps(at, toId)
+  for (const [c, v] of theirs) if (v > 0) stamp.set(c, stamp.has(c) ? laterCode(stamp.get(c), v) : v)
+  const m = { ...codes }
+  const moving = list(m[fromId]).filter(c => !((theirs.get(c) || 0) < 0))
+  const joined = [...new Set([...list(m[toId]), ...moving])].filter(c => !((stamp.get(c) || 0) < 0))
+  delete m[fromId]
+  if (joined.length) m[toId] = joined
+  else delete m[toId]
+  S.machineCodes = m
+  if (!Object.hasOwn(at, fromId)) return
+  const a = { ...at }
+  if (gone.length) a[fromId] = gone
+  else delete a[fromId]
+  if (stamp.size) a[toId] = [...stamp]
+  S.machineCodeAt = a
+}
+
+// Takes the codes a merge moved back to the source (undoMerge). The target gives up only a link
+// that is still the one the merge brought: one made again there since is its own. Its unlink is
+// stamped just after that link, so it undoes the link on every copy and no later decision. A code
+// unlinked from the source on another device meanwhile stays unlinked.
+function returnMachineCodes(S, { fromId, toId, codes }) {
+  if (!codes?.from && !codes?.fromAt) return
+  const m = { ...(isMap(S.machineCodes) ? S.machineCodes : {}) }, at = { ...(isMap(S.machineCodeAt) ? S.machineCodeAt : {}) }
+  const had = new Set(list(codes.to)), brought = new Map(list(codes.moved))
+  const target = codeStamps(at, toId), source = codeStamps(at, fromId)
+  const back = new Set(list(codes.from).filter(c => !had.has(c) && (!brought.has(c) || target.get(c) === brought.get(c))))
+  const rest = list(m[toId]).filter(c => !back.has(c))
+  for (const c of list(m[toId])) if (back.has(c) && brought.has(c)) target.set(c, -(brought.get(c) + 1))
+  if (rest.length) m[toId] = rest; else delete m[toId]
+  for (const [c, v] of codeStamps({ x: codes.fromAt }, 'x')) source.set(c, source.has(c) ? laterCode(source.get(c), v) : v)
+  for (const [c, v] of brought) if (back.has(c)) source.set(c, source.has(c) ? laterCode(source.get(c), v) : v)
+  const mine = [...new Set([...list(codes.from), ...list(m[fromId])])].filter(c => !((source.get(c) || 0) < 0))
+  if (mine.length) m[fromId] = mine; else delete m[fromId]
+  if (target.size) at[toId] = [...target]
+  if (source.size) at[fromId] = [...source]
+  S.machineCodes = m
+  if (target.size || source.size) S.machineCodeAt = at
+}
+
 /**
  * Merges `fromId` into `toId` in `S` (a store draft) at `now`. Returns `{ undo }`: what Undo needs
  * to put it all back (the touched workouts as they were, and the fields replaced whole). Throws
@@ -172,6 +225,9 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
   const fromEx = exOf(S, fromId), toEx = exOf(S, toId)
   const before = {}
   for (const f of RESTORE) before[f] = clone(S[f])
+  // Machine codes go back per exercise (undoMerge), not whole: only the source's and what they added.
+  const codesAt = (f, id) => clone(isMap(S[f]) && Object.hasOwn(S[f], id) ? S[f][id] : null)
+  const codes = { from: codesAt('machineCodes', fromId), fromAt: codesAt('machineCodeAt', fromId), to: codesAt('machineCodes', toId) }
   before.workouts = clone(list(S.workouts).filter(w => entryHas(w, fromId)))
   before.exMerged = clone(S.exMerged?.[fromId] || null)
 
@@ -215,6 +271,13 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
     delete m[fromId]
     S[f] = m
   }
+  // Merged, undone, and merged again: the target's record is that Undo's own (returnMachineCodes),
+  // no decision to keep the code off it, so the link goes just over it.
+  const undone = codeStamps(S.machineCodeAt, toId), again = codeStamps(S.machineCodeAt, fromId)
+  const over = new Map([...again].filter(([c, v]) => v > 0 && undone.get(c) === -(v + 1)).map(([c, v]) => [c, v + 2]))
+  if (over.size) S.machineCodeAt = { ...S.machineCodeAt, [fromId]: [...new Map([...again, ...over])] }
+  moveMachineCodes(S, fromId, toId)
+  codes.moved = [...codeStamps(S.machineCodeAt, toId)].filter(([c, v]) => v > 0 && list(codes.from).includes(c))
   if (isMap(S.balanceOverrides)) {
     let touched = false
     const m = {}
@@ -229,7 +292,7 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
     S.customEx = S.customEx.filter(c => c?.id !== fromId).map(c => (c.id === toId && src?.media && !c.media ? { ...c, media: src.media } : c))
   }
   S.exMerged = { ...(isMap(S.exMerged) ? S.exMerged : {}), [fromId]: { into: toId, _ts: now } }
-  return { undo: { fromId, toId, before } }
+  return { undo: { fromId, toId, before, codes } }
 }
 
 /**
@@ -243,6 +306,7 @@ export function undoMerge(S, undo, { now = Date.now() } = {}) {
     if (before[f] === undefined) delete S[f]
     else S[f] = clone(before[f])
   }
+  returnMachineCodes(S, undo)
   const keyOf = w => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
   const back = new Map(list(before.workouts).map(w => [keyOf(w), w]))
   S.workouts = list(S.workouts).map(w => {
@@ -269,6 +333,7 @@ export function applyExerciseMerges(S) {
     const toId = mergedInto(S, fromId)
     if (!toId || toId === fromId) continue
     n += redirect(S, fromId, toId).length
+    moveMachineCodes(S, fromId, toId)
     if (list(S.customEx).some(c => c?.id === fromId)) S.customEx = S.customEx.filter(c => c?.id !== fromId)
   }
   return n

@@ -21,6 +21,9 @@ import { Thumb } from './Media.jsx'
 import { activitySheet } from './ActivitySheet.jsx'
 import { recoverySheet } from './RecoverySheet.jsx'
 
+// Loaded on a tap, like Plan's scan: the scanner stays out of the first chunk.
+const scanMachineSheet = o => import('./ScanMachine.jsx').then(m => m.scanMachineSheet(o))
+
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S
 
@@ -103,6 +106,7 @@ function StartPicker({ close }) {
     </>}
     <div className="list menu-list" style={{ marginBottom: 14 }}>
       <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startFlow([]) }} />
+      <Row icon="qr" title={t('Scan a machine to start freestyle')} accessory="chevron" onClick={() => { close(); scanMachineSheet({ onExercise: id => startFlow([], { first: id }), live: null }) }} />
     </div>
     <div className="list menu-list start-log" style={{ marginBottom: 14 }}>
       <Row icon="figureRun" iconTint="var(--blue)" title={t('Log an activity')} subtitle={t('A run, a ride, a match')} accessory="chevron"

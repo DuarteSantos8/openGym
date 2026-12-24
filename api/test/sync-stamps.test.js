@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
-import { highestStamp, stampPut } from '../sync-stamps.js';
+import { highestStamp, stampCodes, stampPut } from '../sync-stamps.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const NOW = 1_800_000_000_000;
@@ -431,6 +431,44 @@ test('an unstamped push keeps the Coach lines another device added, and an Undo 
   assert.deepEqual(next.coach.chat.map(m => m.id), ['c1', 'c2', 'a1']);
   assert.deepEqual(next.coach.log.map(e => e.id), ['l1', 'r1']);
   assert.deepEqual(next.coach.snapshots.map(x => x.proposalId), ['p1']);   // p2 was undone
+});
+
+test('a changed machine code is stamped per code', () => {
+  const cur = stored();
+  cur.machineCodes = { '0150': ['t:A'] };
+  cur.machineCodeAt = { '0150': [['t:A', NOW - 10]] };
+  const next = clone(cur);
+  next.machineCodes = { '0150': ['t:B'] };
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.deepEqual(next.machineCodeAt, { '0150': [['t:B', NOW], ['t:A', -NOW]] });
+  assert.equal(next.edited?.['machineCodes.0150'], undefined);
+  assert.equal(next.edited?.machineCodes, undefined);
+});
+
+test('a writer cannot drop or rewrite the record of an unlink', () => {
+  const cur = stored();
+  cur.machineCodes = { '0150': ['t:B'] };
+  cur.machineCodeAt = { '0150': [['t:A', -(NOW - 10)], ['t:B', NOW - 10]] };
+  for (const at of [{}, { '0150': [['t:A', NOW - 5]] }]) {
+    const next = clone(cur);
+    next.machineCodeAt = at;
+    stampPut(clone(cur), next, { overRead: true, stamped: false, now: NOW });
+    assert.deepEqual(next.machineCodeAt, cur.machineCodeAt);
+    const linked = clone(cur);
+    linked.machineCodeAt = at;
+    linked.machineCodes = { '0150': ['t:B', 't:C'] };
+    stampPut(clone(cur), linked, { overRead: true, stamped: false, now: NOW });
+    assert.deepEqual(linked.machineCodeAt, { '0150': [...cur.machineCodeAt['0150'], ['t:C', NOW]] });
+  }
+});
+
+test('stamping many machine codes at once does not grow with their square', () => {
+  const codes = Array.from({ length: 40000 }, (_, i) => 't:' + i);
+  const t0 = Date.now();
+  const out = stampCodes({ x: codes }, { x: [] }, { x: codes.map(c => [c, 1]) }, 5);
+  assert.equal(out.x.length, codes.length);
+  assert.ok(out.x.every(p => p[1] === -5));
+  assert.ok(Date.now() - t0 < 2000);
 });
 
 test('bandEx is stamped per exercise and stale unstamped values revert per key', () => {
