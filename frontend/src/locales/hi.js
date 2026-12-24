@@ -5414,6 +5414,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "इस चेक-इन के लिए नोट (वैकल्पिक), जैसे “छुट्टियों के बाद”।",
   "Any day": "कोई भी दिन",
   "Any exercise": "कोई भी एक्सरसाइज़",
+  "Notes with “{0}”": "“{0}” वाले नोट",
+  "Exercise, workout or note…": "एक्सरसाइज़, वर्कआउट या नोट…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "नोटिफ़िकेशन चालू हों (सेटिंग्स → नोटिफ़िकेशन) और आप किसी सर्वर में साइन इन हों, तो ब्राउज़र नोटिफ़िकेशन आता है। दर्ज करें और वह रिमाइंडर फिर से शुरू होगा।",
   "A week with only a sauna or an ice bath keeps the streak going.": "सिर्फ़ सॉना या आइस बाथ वाला हफ़्ता भी स्ट्रीक बनाए रखता है।",
   "Back up first": "पहले बैकअप लें",

@@ -5407,6 +5407,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "這次測量的筆記（選填），例如「連假過後」。",
   "Any day": "任何日期",
   "Any exercise": "任何動作",
+  "Notes with “{0}”": "含「{0}」的筆記",
+  "Exercise, workout or note…": "動作、訓練或筆記…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "開啟通知（設定 → 通知）並登入伺服器後，會以瀏覽器通知送達。記錄一下，這個提醒就重新計時。",
   "A week with only a sauna or an ice bath keeps the streak going.": "一週只做了三溫暖或冰浴，連續紀錄也不會斷。",
   "Back up first": "先備份",

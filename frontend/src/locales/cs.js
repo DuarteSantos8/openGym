@@ -5380,6 +5380,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "Poznámka k tomuto měření (nepovinné), třeba „po svátcích“.",
   "Any day": "Kterýkoli den",
   "Any exercise": "Jakýkoli cvik",
+  "Notes with “{0}”": "Poznámky s „{0}“",
+  "Exercise, workout or note…": "Cvik, trénink nebo poznámka…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Přijde jako oznámení prohlížeče, když máš oznámení zapnutá (Nastavení → Oznámení) a jsi přihlášený na serveru. Zapiš to a připomínka začne znovu.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Týden jen se saunou nebo ledovou koupelí udrží sérii.",
   "Back up first": "Nejdřív zálohu",

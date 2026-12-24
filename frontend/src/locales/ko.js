@@ -5414,6 +5414,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "이번 측정 메모(선택), 예: “연휴 끝나고”.",
   "Any day": "모든 날",
   "Any exercise": "모든 운동",
+  "Notes with “{0}”": "“{0}”이(가) 있는 메모",
+  "Exercise, workout or note…": "종목, 운동 또는 메모…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "알림이 켜져 있고(설정 → 알림) 서버에 로그인되어 있으면 브라우저 알림으로 와요. 기록하면 그 알림은 처음부터 다시 세요.",
   "A week with only a sauna or an ice bath keeps the streak going.": "사우나나 얼음물 목욕만 한 주도 연속 기록이 이어져요.",
   "Back up first": "먼저 백업",

@@ -5414,6 +5414,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "Une note pour ce bilan (facultatif), par exemple « après les fêtes ».",
   "Any day": "N’importe quel jour",
   "Any exercise": "N’importe quel exercice",
+  "Notes with “{0}”": "Notes avec « {0} »",
+  "Exercise, workout or note…": "Exercice, séance ou note…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Arrive en notification du navigateur si les notifications sont activées (Réglages → Notifications) et que tu es connecté à un serveur. Note-le et ce rappel repart de zéro.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Une semaine avec seulement un sauna ou un bain glacé garde la série en vie.",
   "Back up first": "Sauvegarder d’abord",

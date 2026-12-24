@@ -5356,6 +5356,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "このチェックインのメモ（任意）。例：「連休明け」",
   "Any day": "いつでも",
   "Any exercise": "すべての種目",
+  "Notes with “{0}”": "「{0}」を含むメモ",
+  "Exercise, workout or note…": "種目、トレーニング、メモ…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "通知がオン（設定 → 通知）で、サーバーにログインしていると、ブラウザ通知で届きます。記録するとリマインダーはリセットされます。",
   "A week with only a sauna or an ice bath keeps the streak going.": "サウナや氷風呂だけの週でも、連続記録は途切れません。",
   "Back up first": "先にバックアップ",

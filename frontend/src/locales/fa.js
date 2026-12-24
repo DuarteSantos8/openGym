@@ -5380,6 +5380,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "یادداشتی برای این اندازه‌گیری (اختیاری)، مثل «بعد از تعطیلات».",
   "Any day": "هر روزی",
   "Any exercise": "هر حرکتی",
+  "Notes with “{0}”": "یادداشت‌های دارای «{0}»",
+  "Exercise, workout or note…": "حرکت، تمرین یا یادداشت…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "وقتی اعلان‌ها روشن باشند (تنظیمات ← اعلان‌ها) و وارد سرور شده باشی، به‌صورت اعلان مرورگر می‌رسد. ثبتش کن تا آن یادآوری از نو شروع شود.",
   "A week with only a sauna or an ice bath keeps the streak going.": "هفته‌ای که فقط سونا یا حمام یخ داشته هم رکورد پیاپی را زنده نگه می‌دارد.",
   "Back up first": "اول پشتیبان بگیر",

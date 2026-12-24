@@ -13,7 +13,7 @@
 //   · :active gives a scale/tint response so touch feels acknowledged
 //   · focus-visible draws a ring; pointer interaction never does
 
-import { useRef, useState, useEffect, useLayoutEffect, useCallback, forwardRef, createContext, useContext, useId } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo, forwardRef, createContext, useContext, useId } from 'react'
 import Icon from './Icon.jsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.js'
 import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
@@ -487,7 +487,11 @@ function SelectSheet({ title, value, options, onChange, search, close }) {
     sheet.style.setProperty('--picker-visual-height', `${visualHeight}px`)
   }, [])
   const matcher = typeof search === 'function' ? search : search?.match
-  const visible = matcher ? options.filter(o => matcher(o, query)) : options
+  // `search.more`: options that only a search brings, listed after the ones it leaves.
+  const more = search?.more
+  const extra = useMemo(() => (more && query.trim() ? more(query) : []), [more, query])
+  const matching = matcher ? options.filter(o => matcher(o, query)) : options
+  const visible = extra.length ? [...matching, ...extra] : matching
 
   useEffect(() => {
     if (!search) return

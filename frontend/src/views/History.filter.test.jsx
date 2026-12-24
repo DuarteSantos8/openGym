@@ -53,3 +53,29 @@ it('narrows to an exercise and to dates, counts what is left, and clears again',
   expect(rows(host)).toBe(before)
   expect(button(host, 'Clear filters')).toBeUndefined()
 })
+
+it('finds a workout by its name and by its notes, after the exercises, one pick at a time', () => {
+  const st = useStore.getState().S
+  useStore.setState({ S: { ...st, workouts: st.workouts.map((w, i) => (i === 1 ? { ...w, name: 'Bench focus', note: 'bench felt light' } : w)) } })
+  const host = mount(<History />)
+  const search = q => {
+    const picker = sheet()
+    const input = picker.querySelector('input')
+    act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, q); input.dispatchEvent(new Event('input', { bubbles: true })) })
+    return picker
+  }
+  act(() => button(host, 'Any exercise').click())
+  let picker = search('bench')
+  expect([...picker.querySelectorAll('.lrow-t')].map(x => x.textContent.toLowerCase())).toEqual(['barbell bench press', 'bench focus', 'notes with “bench”'])
+  act(() => button(picker, 'Bench focus').click())
+  expect(rows(host)).toBe(1)
+  act(() => button(host.querySelector('.jn-filters'), 'Bench focus').click())
+  picker = search('knee')
+  act(() => button(picker, 'Notes with').click())
+  expect(rows(host)).toBe(1)                                  // the day note, no workout
+  expect(host.querySelector('.hdr .sub').textContent).toBe('0 workouts')
+  act(() => button(host.querySelector('.jn-filters'), 'Notes with “knee”').click())
+  picker = sheet()
+  act(() => button(picker, 'Any exercise').click())
+  expect(rows(host)).toBe(4)
+})
