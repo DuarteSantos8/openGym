@@ -570,24 +570,29 @@ h4.sec{
    into place (lib/use-list-reorder.js). EMIL: transform/opacity only, ease-out, under 300 ms. */
 .lay-group{margin-top:14px}
 .lay-list{position:relative}
-.lay-row{padding:10px 14px 12px;background:var(--row-fill);border-radius:inherit;position:relative;
+.lay-row{padding:4px 14px;background:var(--row-fill);border-radius:inherit;position:relative;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;
   transition:box-shadow .2s var(--ease),background-color .2s var(--ease)}
 .lay-row+.lay-row{box-shadow:inset 0 .5px 0 var(--separator)}
 .lay-row.held{z-index:2;border-radius:14px;background:var(--surface-2)}
-.lay-top{display:flex;align-items:center;gap:6px;margin-bottom:8px;min-height:36px}
+.lay-top{display:flex;align-items:center;gap:6px;min-height:44px}
+/* The card's name and its state (Show, Collapsed, Hide) are one button that opens the picker. Three
+   segments per card ran into each other in German and made the sheet twice as long. */
+.lay-pick{flex:1;min-width:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;text-align:start;color:inherit}
+.lay-pick .lay-name{flex:1 1 9rem}
+.lay-pick .lay-val{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--label-2);font-size:var(--fs-body)}
+.lay-pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
   touch-action:none;cursor:grab;transition:color .16s var(--ease),transform .16s var(--ease)}
 /* The grip shows where a mouse looks for it, like the routine editor's (#277); a finger holds the
    row anywhere instead, on every list (lib/use-list-reorder.js). */
 @media (hover:hover) and (pointer:fine){.lay-grip,.reorder-grip{display:grid}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
 .lay-grip:active,.lay-row.held .lay-grip,.reorder-grip:active,[data-held] .reorder-grip{color:var(--acc);cursor:grabbing;transform:scale(.94)}
-.lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
+.lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:2px}
 .lay-hint{font-weight:400;font-size:var(--fs-footnote);color:var(--label-2)}
 .lay-row.off .lay-name{color:var(--label-2)}
-.lay-row .seg{margin-inline-start:0}
-@media (hover:hover) and (pointer:fine){.lay-row{padding-inline-start:6px}.lay-row .seg{margin-inline-start:38px}}
-.lay-subs{margin-top:10px;display:flex;flex-direction:column;border-top:var(--hair,.5px) solid var(--separator)}
+@media (hover:hover) and (pointer:fine){.lay-row{padding-inline-start:6px}}
+.lay-subs{margin:4px 0 8px;display:flex;flex-direction:column;border-top:var(--hair,.5px) solid var(--separator)}
 .lay-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px;color:var(--label)}
 .lay-sub+.lay-sub{box-shadow:inset 0 .5px 0 var(--separator)}
 @media (hover:hover) and (pointer:fine){.lay-subs{margin-inline-start:38px}}
@@ -1360,11 +1365,6 @@ textarea{unicode-bidi:plaintext}
    the title beside it once that is down to its longest word: the Polish "Godzina rozpoczęcia" plus
    the clock leaves a 320px row 17px short, and the field then hangs over the edge of the card with
    its picker icon. Such a row wraps the field onto a line of its own under the title instead, still
-   flush right — the same way a row carrying an inline segmented control does. */
-.lrow:has(.timef){flex-wrap:wrap}
-.lrow>.timef{margin-inline-start:auto}
-.timef::-webkit-calendar-picker-indicator{filter:invert(.5)}
-:root[data-theme="light"] .timef::-webkit-calendar-picker-indicator{filter:none}
 /* Large text: the control goes under the title as soon as the two do not fit side by side. A word
    wider than 150px ("Geschwindigkeitseinheit") ran out of its column and under the control. */
 .text-big .lrow:has(>.seg-inline)>.lrow-m{flex:1 1 calc(100% - 48px);min-width:0;max-width:100%;overflow-wrap:break-word}
@@ -1372,6 +1372,11 @@ textarea{unicode-bidi:plaintext}
    goes to the words, not to the padding, and they stop growing before they touch. */
 .text-big .seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
 @media (max-width:359px){.seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),13px);letter-spacing:-.02em}}
+   flush right — the same way a row carrying an inline segmented control does. */
+.lrow:has(.timef){flex-wrap:wrap}
+.lrow>.timef{margin-inline-start:auto}
+.timef::-webkit-calendar-picker-indicator{filter:invert(.5)}
+:root[data-theme="light"] .timef::-webkit-calendar-picker-indicator{filter:none}
 
 /* --- stepper --- */
 .stp-w{display:flex;flex-direction:column;gap:6px;min-width:0}

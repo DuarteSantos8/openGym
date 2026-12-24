@@ -11,6 +11,9 @@ import { Arranged, layoutSheet } from './PageLayout.jsx'
 import { orderedCards } from '../lib/page-layout.js'
 import { resetLive } from '../lib/card-live.js'
 import { HOLD_MS } from '../lib/use-list-reorder.js'
+import { bindUI } from './ui.jsx'
+
+bindUI(useUI)
 
 const mounted = []
 const render = el => {
@@ -61,7 +64,13 @@ describe('the Customize sheet', () => {
     expect(rows(sh)).toContain('recap')
     const row = sh.querySelector('[data-lay="recap"]')
     expect(row.querySelector('.lay-hint')).toBeNull()
-    act(() => [...row.querySelectorAll('.seg button')].find(b => b.textContent === 'Show').click())
+    // the row says the state and opens a picker with the three (4C): no segments that run into each other
+    expect(row.querySelector('.lay-val').textContent).toBe('Hide')
+    act(() => row.querySelector('.lay-pick').click())
+    const pick = render(useUI.getState().sheets.at(-1).render(() => {}))
+    expect([...pick.querySelectorAll('.lrow-t')].map(x => x.textContent)).toEqual(['Show', 'Collapsed', 'Hide'])
+    act(() => [...pick.querySelectorAll('.lrow')].find(b => b.textContent === 'Show').click())
+    expect(row.querySelector('.lay-val').textContent).toBe('Show')
     expect(sh.querySelector('[data-lay="recap"] .lay-hint').textContent).toBe('Shows up when there is something to show')
   })
 
