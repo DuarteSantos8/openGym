@@ -446,9 +446,9 @@ export default function FocusView({
           {ex.eq && <span className="tag">{capFirst(t(ex.eq))}</span>}
           {onSwapBackup && !editing && <SwapChip entry={entry} backups={backups} busy={busy} onSwap={onSwapBackup} />}
         </div>
-        {entry.target?.note && <div className="focus-note">{entry.target.note}</div>}
-        {pinnedNote && <div className="focus-note pinned"><Icon name="flag" />{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</div>}
-        {entry.note && <div className="focus-note">{entry.note}</div>}
+        {entry.target?.note && <div className="focus-note" dir="auto">{entry.target.note}</div>}
+        {pinnedNote && <div className="focus-note pinned"><Icon name="flag" />{t('From {0}:', fmtDate(pinnedNote.d, true))} <bdi>{pinnedNote.note}</bdi></div>}
+        {entry.note && <div className="focus-note" dir="auto">{entry.note}</div>}
         {last && <div className="focus-last">{t('Last time')} · {fmtDate(last.d)}</div>}
         {firstWeight && !S.active.backfill ? <FirstWeightLine S={S} id={entry.id} /> : guidance && <button className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
       </div>

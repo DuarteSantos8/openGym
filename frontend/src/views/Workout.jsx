@@ -94,6 +94,7 @@ import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbel
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
+import { longSides } from '../lib/side-words.ts'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { formulaOf } from '../lib/onerm.ts'
 import { cues } from '../lib/spoken-cues.js'
@@ -916,7 +917,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const sideRow = (s, i, side, col1, col2, col3) => {
     const sd = (s.sides && s.sides[side]) || { w: 0, r: 0, done: false }
     return <div className={'setrow side' + (sd.done ? ' done' : '') + (col3 ? ' eff3' : '')}>
-      <span className="sidetag" aria-hidden="true">{side === 'L' ? t('L') : t('R')}</span>
+      <span className={'sidetag' + (longSides() ? ' long' : '')} aria-hidden="true"><span>{side === 'L' ? t('L') : t('R')}</span></span>
       {sideCell(s, sd, i, side, col1, 'w')}
       {col2 && sideCell(s, sd, i, side, col2, 'r')}
       {col3 && sideEffortCell(s, sd, i, side, col3)}
@@ -1005,7 +1006,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
           after them line up (#322). */}
-      {sideTagOf(s) && <span className="tag acc nocap sidepill" data-l={t('Left')} data-r={t('Right')}><span className="full">{sideTagOf(s)}</span><span className="short" aria-hidden="true">{s.side === 'L' ? t('L') : t('R')}</span></span>}
+      {sideTagOf(s) && <span className={'tag acc nocap sidepill' + (longSides() ? ' long' : '')} data-l={t('Left')} data-r={t('Right')}><span className="full">{sideTagOf(s)}</span><span className="short" aria-hidden="true">{s.side === 'L' ? t('L') : t('R')}</span></span>}
       {cell(s, i, col1, 'w')}
       {col2 && cell(s, i, col2, col2.dec ? 'r dec' : 'r')}
       {col3 && (col3.eff ? effortCell(s, i, col3) : cell(s, i, col3, 'r inc'))}
@@ -1090,14 +1091,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         own line and its own icon: the plan's instruction (cfg.note, from the routine), the
         standing fact about the movement (exNotes), and the message you pinned to yourself last
         session. Today's own note is edited through the button in the header and shown last. */}
-    {cfg.note && <div className="exnote">{cfg.note}</div>}
-    {standingNote && <div className="exnote"><Icon name="info" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{standingNote}</div>}
-    {gymNote && <div className="exnote gym-pin" title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{gymNote.text}</div>}
+    {cfg.note && <div className="exnote" dir="auto">{cfg.note}</div>}
+    {standingNote && <div className="exnote" dir="auto"><Icon name="info" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{standingNote}</div>}
+    {gymNote && <div className="exnote gym-pin" dir="auto" title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{gymNote.text}</div>}
     {pinnedNote && <div className="exnote" style={{ color: 'var(--yellow)' }}>
       <Icon name="pin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
-      {t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}
+      {t('From {0}:', fmtDate(pinnedNote.d, true))} <bdi>{pinnedNote.note}</bdi>
     </div>}
-    {entry.note && <div className="exnote">{entry.note}</div>}
+    {entry.note && <div className="exnote" dir="auto">{entry.note}</div>}
     {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
     {entry.sessionTarget && <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><Icon name="calendar" style={{ fontSize: 'var(--fs-footnote)', flex: 'none', transform: 'translateY(1px)' }} />
       <span>{entry.sessionTarget.by ? t('Today’s rows come from {0}. Your routine stays as it is.', entry.sessionTarget.by) : t('Today’s rows were planned for this day. Your routine stays as it is.')}</span></div>}
@@ -3104,7 +3105,7 @@ function ActiveWorkout() {
     {A.backfill && <div className="muted small" style={{ marginBottom: 8 }}>{t('Logging a past workout, so no rest timers.')}</div>}
     {/* A note pinned at this gym for every workout here (journal → Pin at a gym): the locker code, "squat rack 3 wobbles". */}
     {sessionPin && <div className="exnote gym-pin wk-gym-pin" role="note"><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
-      <b>{sessionPin.gym.name || t('My gym')}:</b> {sessionPin.text}</div>}
+      <b>{sessionPin.gym.name || t('My gym')}:</b> <bdi>{sessionPin.text}</bdi></div>}
     {/* The note of each routine this session holds (#1742, lib/routine-note.ts), read only, above
         whichever exercise is on screen. Not while editing a saved workout: that is the log. */}
     {!editing && sessionRoutineNotes(S, A).map(n => <RoutineNoteCard key={n.id} name={n.name} note={n.note} />)}
@@ -3261,7 +3262,7 @@ function ActiveWorkout() {
         <Icon name="note" className="wk-end-i" />
         <span className="lrow-m">
           <span className="lrow-t">{A.note ? t('Edit session note') : t('Add session note')}</span>
-          {A.note && <span className="lrow-s wk-end-note">{A.note}</span>}
+          {A.note && <span className="lrow-s wk-end-note" dir="auto">{A.note}</span>}
         </span>
         <Icon name="chevronRight" className="lrow-c" />
       </button>
@@ -3321,9 +3322,9 @@ function RoutineNoteCard({ name, note }) {
     return () => { if (frame) window.cancelAnimationFrame(frame); ro?.disconnect() }
   }, [note, open, long])
   const inner = <>
-    <span className="wk-rnote-h"><Icon name="note" /><span className="wk-rnote-n">{name}</span>
+    <span className="wk-rnote-h"><Icon name="note" /><span className="wk-rnote-n" dir="auto">{name}</span>
       {long && <Icon name={open ? 'chevronUp' : 'chevronDown'} className="wk-rnote-c" />}</span>
-    <span ref={body} className={'wk-rnote-b' + (open ? ' open' : '')}>{note}</span>
+    <span ref={body} dir="auto" className={'wk-rnote-b' + (open ? ' open' : '')}>{note}</span>
   </>
   return long
     ? <button type="button" className="exnote wk-rnote" data-routine-note aria-expanded={open} onClick={() => setOpen(o => !o)}>{inner}</button>

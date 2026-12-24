@@ -364,7 +364,7 @@ export default function Measurements() {
           {bp && bpText(bp) && <span>{t('Blood pressure')} <b>{bpText(bp)}</b></span>}
           {bp?.pulse != null && <span>{t('Pulse')} <b>{bp.pulse}</b></span>}
           {previewFields.map(({ field: f, value }) => <span key={f.key}>{t(f.label)} <b>{withUnit(value, fieldUnit(f, lengthUnitOf(S)))}</b></span>)}</div>}
-        {entry.note && <div className="measure-note-line">{entry.note}</div>}
+        {entry.note && <div className="measure-note-line" dir="auto">{entry.note}</div>}
       </div>
     })}</div> : <div className="empty small">{t('No measurements yet')}</div>}
   </div>

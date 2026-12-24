@@ -45,6 +45,7 @@ describe('duplicate an exercise', () => {
   it('makes a custom copy of a catalogue exercise, opens it to rename, with no history', () => {
     exerciseDetailSheet(EXIDX[BENCH])
     const host = renderTop()
+    act(() => host.querySelector('[data-optfold] button').click())
     expect(button(host, 'Duplicate')).toBeUndefined()
     act(() => button(host, 'Make a custom copy').click())
     const copy = S().customEx.at(-1)
@@ -64,6 +65,7 @@ describe('duplicate an exercise', () => {
   it('shows the original animation still for the copy, by reference', () => {
     exerciseDetailSheet(EXIDX[BENCH])
     const h0 = renderTop()
+    act(() => h0.querySelector('[data-optfold] button').click())
     expect(button(h0, 'Make a custom copy')).toBeTruthy()
     act(() => button(h0, 'Make a custom copy').click())
     const copy = EXIDX[S().customEx.at(-1).id]
@@ -76,6 +78,7 @@ describe('duplicate an exercise', () => {
     useStore.getState().update(s => { s.customEx = [{ id: 'c1', n: 'Hack squat', custom: true, bp: 'upper legs', eq: 'machine', tg: 'quads', media: ref }] })
     exerciseDetailSheet(EXIDX.c1)
     const host = renderTop()
+    act(() => host.querySelector('[data-optfold] button').click())
     expect(button(host, 'Make a custom copy')).toBeUndefined()
     act(() => button(host, 'Duplicate').click())
     expect(S().customEx).toHaveLength(2)

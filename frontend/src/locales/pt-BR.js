@@ -4708,6 +4708,7 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  "Routine settings": "Configurações da rotina",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
