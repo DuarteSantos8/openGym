@@ -20,7 +20,7 @@
 import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { isAssisted, isCardio } from './exercises.ts'
-import { sessionType } from './health-connect.js'
+import { exerciseType } from './health-connect.js'
 import { MUSCLES, loadOfWorkouts } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf, weekOrder } from './format.ts'
 import { LB_KG } from './units.js'
@@ -50,10 +50,11 @@ const isValidSet = s => s && typeof s === 'object' && !Array.isArray(s)
 // Completed work only: warm-up rows never count, and a set counts once a unit of it is done.
 const workSets = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => isValidSet(s) && !isWarmupRow(s) && doneUnits(s) > 0)
 
-/** Keep the session type and require at least one completed, non-warm-up work set. */
+/** One strength entry has to hold the completed work itself: a strength warm-up plus a cardio
+ *  work set is not a year, while a mixed session whose strength entry has work still is. */
 export function isWrappedWorkout(w) {
-  return sessionType(w) === 'strength_training' && Array.isArray(w?.entries)
-    && w.entries.some(e => workSets(e).length > 0)
+  return Array.isArray(w?.entries)
+    && w.entries.some(e => exerciseType(e) === 'strength_training' && workSets(e).length > 0)
 }
 
 /** The Wrapped workouts of one local calendar year, oldest first: strength sessions only. */

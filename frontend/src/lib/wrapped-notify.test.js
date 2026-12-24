@@ -12,6 +12,7 @@ const cap = vi.hoisted(() => ({
   cancelled: [],
   order: [],
   failSchedule: false,
+  failCancel: false,
   gate: null,
   enter: null,
   store: null,
@@ -32,6 +33,7 @@ vi.mock('@capacitor/local-notifications', () => ({
     cancel: async ({ notifications }) => {
       cap.cancelled.push(...notifications)
       cap.order.push('cancel')
+      if (cap.failCancel) throw new Error('no')
     },
   },
 }))
@@ -58,6 +60,7 @@ beforeEach(() => {
   cap.cancelled = []
   cap.order = []
   cap.failSchedule = false
+  cap.failCancel = false
   cap.gate = null
   cap.enter = null
   cap.store = null
@@ -106,6 +109,39 @@ describe('syncWrappedNotification', () => {
     expect(cap.scheduled).toHaveLength(0)
     expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
     expect(store.S.wrapped.phone).toBeUndefined()
+    expect(updates()).toBe(0)
+  })
+
+  it('keeps the year to retry when the system refuses to take the notification back', async () => {
+    cap.failCancel = true
+    const { store, update, updates } = makeStore(state({ workouts: [], wrapped: { phone: 2026 } }))
+    expect(await syncWrappedNotification(update, nov)).toBe('none')
+    expect(cap.cancelled).toHaveLength(1)
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+    // The next sync still plans the cancellation and clears the marker once the system agrees.
+    cap.failCancel = false
+    expect(await syncWrappedNotification(update, nov)).toBe('cancel')
+    expect(cap.cancelled).toHaveLength(2)
+    expect(store.S.wrapped.phone).toBeNull()
+    expect(updates()).toBe(1)
+  })
+
+  it('keeps the year when the cleanup cancel after a failed plan is refused too', async () => {
+    cap.failSchedule = true
+    cap.failCancel = true
+    const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
+    expect(await syncWrappedNotification(update, nov)).toBe('none')
+    expect(cap.scheduled).toHaveLength(0)
+    expect(cap.cancelled).toHaveLength(1)
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+    // The plan is retried, and the marker still says the year the system is now given.
+    cap.failSchedule = false
+    cap.failCancel = false
+    expect(await syncWrappedNotification(update, nov)).toBe('schedule')
+    expect(cap.scheduled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(store.S.wrapped.phone).toBe(2026)
     expect(updates()).toBe(0)
   })
 

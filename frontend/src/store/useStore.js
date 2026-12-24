@@ -534,7 +534,8 @@ export const useStore = create((set, get) => {
      `pending`: a change is owed and the last attempt did not land. `lastSynced`: when this device
      and the server last held the same copy. `lastError`: { status, code } of the failure behind
      'auth', 'offline' or 'error' (status 0 without an HTTP answer). `server`: the base URL this
-     device syncs with, or null on a phone that has none. */
+     device syncs with, or null on a phone that has none. `adopting`: a sign-in's adoption is
+     still running, even after the hold closed, so what it may restore is not decided yet. */
   // 'held': a sign-in's question about this device's own entries is still open (adoptProfile), and
   // nothing syncs until it is answered — said after a failed connection, which is why it is held.
   const statusOf = (x, user) => x.auth ? 'auth' : !user ? 'local' : x.offline ? 'offline' : x.lastError ? 'error' : x.held ? 'held' : x.pending ? 'pending' : 'ok'
@@ -598,6 +599,8 @@ export const useStore = create((set, get) => {
     pushAgain = false
     pulling = null
     adopting = null
+    // An adoption still running for the old session must not leave the screens waiting.
+    setSync({ adopting: false })
   }
   // The session of the account and server this device syncs with now. Every way to another
   // account starts one on its own (newSession: setUser, the owner changing in another tab, a new
@@ -1556,7 +1559,7 @@ export const useStore = create((set, get) => {
   const user0 = (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })()
   adoptHold = !!user0 && readAdopt()?.uid === user0.id
   syncSession = { uid: user0?.id ?? null, server: serverBase() }
-  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold }
+  const sync0 = { offline: false, pending: storedOwed(), auth: false, lastError: null, lastSynced: (() => { try { return +localStorage.getItem(SYNCED_AT_KEY) || 0 } catch { return 0 } })(), server: serverBase(), held: adoptHold, adopting: false }
   sync0.status = statusOf(sync0, user0)
 
   return {
@@ -2084,13 +2087,18 @@ export const useStore = create((set, get) => {
       const tok = currentSession()   // first: a session another account left drops its adoption
       if (adopting) return adopting
       setHold(true)
+      setSync({ adopting: true })
       // Whatever throws on the way (the server, the question itself): a sign-in that marked it
       // stays held, and the next check or "Sync now" runs it again; a bare call has nothing to
       // hold for and lets go.
       adopting = runAdopt(ask, opts, tok)
         .then(r => { if (isCurrent(tok)) claimSaved(); return r })
         .catch(e => { if (isCurrent(tok) && !adoptOwed()) releaseAdopt(); throw e })
-        .finally(() => { if (tok === syncSession) adopting = null })
+        .finally(() => {
+          if (tok !== syncSession) return
+          adopting = null
+          setSync({ adopting: false })
+        })
       return adopting
     },
     // The adoption a sign-in still owes — the app was closed with its question open, or the server

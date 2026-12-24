@@ -57,6 +57,8 @@ const CASES = [
   ['a completed warm-up strength set', workout(entry('0043', [done({ w: 40, r: 8, phase: 'warmup' })])), false],
   ['a completed warm-up with the work set left open', workout(entry('0043', [done({ phase: 'warmup' }), done({ done: false })])), false],
   ['a completed warm-up beside a completed work set', workout(entry('0043', [done({ phase: 'warmup' }), done()])), true],
+  ['a strength warm-up with the work set on a cardio entry', workout(entry('0043', [done({ w: 40, r: 8, phase: 'warmup' })]), entry('3531')), false],
+  ['a strength warm-up with a custom cardio work set', workout(entry('custom-strength', [done({ phase: 'warmup' })]), entry('custom-cardio')), false],
   ['a completed side set on a strength exercise', workout(entry('0043', [{ sides: { L: { done: true }, R: { done: false } } }])), true],
   ['a row tick with both sides open', workout(entry('0043', [{ done: true, sides: { L: { done: false }, R: { done: false } } }])), false],
   ['null entries do not hide valid strength work', workout(null, 'nope', { id: '0043', sets: null }, entry('0043')), true],

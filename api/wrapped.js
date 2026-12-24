@@ -168,10 +168,10 @@ const isWorkSet = set => isRow(set) && !isWarmupRow(set) && hasCompletedWork(set
 export function isWrappedWorkout(w, customEx) {
   const entries = Array.isArray(w?.entries) ? w.entries : [];
   const custom = customEx instanceof Map ? customEx : customById(customEx);
-  // Entries with a completed set, as sessionType reads them. Strength has to be among them, and
-  // one of them has to hold the completed work set: a lone finished warm-up row is not a year.
-  const live = entries.filter(e => isRow(e) && Array.isArray(e.sets) && e.sets.some(hasCompletedWork));
-  return live.some(e => entryIsStrength(e, custom)) && live.some(e => e.sets.some(isWorkSet));
+  // One strength entry has to hold the completed, non-warm-up work itself (frontend
+  // isWrappedWorkout): a finished strength warm-up beside a cardio work set is not a year, and a
+  // mixed session whose strength entry has the work still is.
+  return entries.some(e => isRow(e) && Array.isArray(e.sets) && entryIsStrength(e, custom) && e.sets.some(isWorkSet));
 }
 
 /** The year the push is due for at `now` (server local time), or null outside Dec 1 18:00–23:59. */

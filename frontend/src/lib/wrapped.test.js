@@ -141,6 +141,23 @@ describe('what counts as a Wrapped workout', () => {
     expect(yearStats(S([both]), 2026).sets).toBe(1)
   })
 
+  it('needs the completed strength work on the strength entry itself', () => {
+    // The finished squat warm-up makes the session read as strength; the cardio entry holds the work.
+    const stray = W('2026-05-07', '07:00', 40, [
+      [SQUAT, [{ w: 40, r: 8, done: true, phase: 'warmup' }]],
+      [CARDIO, [{ min: 20, done: true }]],
+    ])
+    expect(sessionType(stray)).toBe('strength_training')
+    expect(isWrappedWorkout(stray)).toBe(false)
+    expect(hasWrappedYear(S([stray]), 2026)).toBe(false)
+    // A strength entry with completed work still carries a mixed session.
+    const mixed = W('2026-05-08', '07:00', 40, [
+      [SQUAT, [set(60, 5)]],
+      [CARDIO, [{ min: 20, done: true }]],
+    ])
+    expect(isWrappedWorkout(mixed)).toBe(true)
+  })
+
   it('counts the real sets of an entry that also holds null or malformed rows', () => {
     const messy = W('2026-06-01', '07:00', 45, [[BENCH, [null, 'oops', 7, [], set(60, 5), set(60, 5)]]])
     const st = S([messy])

@@ -54,8 +54,8 @@ beforeEach(() => {
   notify.open = null
   notify.sync.mockClear()
   useWrappedUI.setState({ year: null, month: null })
-  // No adoption in flight unless a test says so (store/useStore.js, sync.held).
-  useStore.setState({ sync: { ...useStore.getState().sync, held: false } })
+  // No adoption in flight unless a test says so (store/useStore.js, sync.held/adopting).
+  useStore.setState({ sync: { ...useStore.getState().sync, held: false, adopting: false } })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -120,6 +120,38 @@ describe('Wrapped entry points', () => {
     await act(async () => { seed([walk]) })
     expect(useWrappedUI.getState().year).toBeNull()
     // Later history never revives a link that the restored copy already refused.
+    await act(async () => { seed([walk, strength]) })
+    expect(useWrappedUI.getState().year).toBeNull()
+  })
+  it('keeps a pending ?wrapped= year while the adoption that closed the hold is still landing', async () => {
+    const oldLift = { ...strength, id: 'old-lift', d: '2025-03-10' }
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true, adopting: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    // A workout logged during the hold moves S without bringing the year.
+    await act(async () => { seed([walk, oldLift]) })
+    // The adoption closes the question before it applies the server copy (releaseAdopt in
+    // runAdopt): S has changed, but the request is still in flight, so the link is not refused.
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, held: false } }) })
+    expect(useWrappedUI.getState().year).toBeNull()
+    // The restored copy brings the year the link asked for.
+    await act(async () => { seed([strength]) })
+    expect(useWrappedUI.getState().year).toBe(2026)
+  })
+  it('gives up a pending ?wrapped= year only once the adoption settles without it', async () => {
+    const oldLift = { ...strength, id: 'old-lift', d: '2025-03-10' }
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true, adopting: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    await act(async () => { seed([walk, oldLift]) })
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, held: false } }) })
+    // The restored copy arrives without the year, while the adoption has not settled yet.
+    await act(async () => { seed([walk]) })
+    expect(useWrappedUI.getState().year).toBeNull()
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, adopting: false } }) })
+    // Settled without the year: the link is given up for good.
     await act(async () => { seed([walk, strength]) })
     expect(useWrappedUI.getState().year).toBeNull()
   })

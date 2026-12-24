@@ -34,8 +34,9 @@ let syncQueue = Promise.resolve()
  * the marker really changes: a denied permission, a date out of the window or a year already
  * planned writes nothing. The native operation runs first and the marker follows it, so a process
  * that dies in between leaves a system without the alarm, never an alarm the profile no longer
- * justifies. Returns what was done ('schedule' | 'cancel' | 'none'), and 'none' when the system
- * refused to schedule it (the profile does not keep a plan that is not there).
+ * justifies. Returns what was done ('schedule' | 'cancel' | 'none'), with 'none' when the system
+ * refused the plan. The marker changes only after the system confirmed the native step it
+ * records, so a refused call leaves it for the next sync to retry.
  */
 export function syncWrappedNotification(update, now = wrappedNow()) {
   const run = syncQueue.then(() => syncOnce(update, now))
@@ -51,8 +52,9 @@ async function syncOnce(update, now) {
     const plan = notificationPlan(useStore.getState().S, now, { granted })
     if (plan.action === 'cancel') {
       // Native first, marker after: dying in between leaves an alarm taken back and a marker the
-      // next sync clears, never a scheduled alarm the profile no longer justifies.
-      await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] }).catch(() => {})
+      // next sync clears, never a scheduled alarm the profile no longer justifies. A refused
+      // cancel keeps the marker, so the next sync asks the system again.
+      await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
       if (wrappedOf(useStore.getState().S).phone != null) {
         await update(s => { if (wrappedOf(s).phone != null) s.wrapped = { ...wrappedOf(s), phone: null } })
       }
@@ -63,7 +65,8 @@ async function syncOnce(update, now) {
       await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(plan.year, plan.at)]) })
     } catch (e) {
       // The system refused it: whatever it may have kept goes, and the profile keeps no plan.
-      await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] }).catch(() => {})
+      // A refused cancel keeps the marker, so the next sync asks the system again.
+      await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
       if (wrappedOf(useStore.getState().S).phone === plan.year) {
         await update(s => { if (wrappedOf(s).phone === plan.year) s.wrapped = { ...wrappedOf(s), phone: null } })
       }

@@ -42,8 +42,10 @@ export function WrappedLayer({ ready }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   // A sign-in's adoption has not decided yet what this copy is (store/useStore.js, adoptHold):
-  // the year a link asks for may be on its way from the server.
+  // the year a link asks for may be on its way from the server. `held` is the open question;
+  // `adopting` stays set until the restore it decided has been applied.
   const held = useStore(s => s.sync.held)
+  const adopting = useStore(s => s.sync.adopting)
   // A link's year that this copy does not have yet, kept while adoption may still supply it.
   const pending = useRef(null)
   const loc = useLocation()
@@ -81,15 +83,15 @@ export function WrappedLayer({ ready }) {
     nav(loc.pathname, { replace: true })
   }, [ready, on, loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
   // The year a link asked for while adoption was pending: opened once this copy has it, and given
-  // up only when the hold is gone and the restored copy still does not.
+  // up only when the hold is gone, no adoption is still landing, and the copy still does not.
   useEffect(() => {
     if (!ready || !on || !pending.current) return
     if (hasWrappedYear(S, pending.current.year)) {
       const y = pending.current.year
       pending.current = null
       openWrapped(y)
-    } else if (!held && S !== pending.current.S) pending.current = null
-  }, [ready, on, held, S]) // eslint-disable-line react-hooks/exhaustive-deps
+    } else if (!held && !adopting && S !== pending.current.S) pending.current = null
+  }, [ready, on, held, adopting, S]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!on || (!year && !month)) return null
   return <Suspense fallback={null}><Wrapped /></Suspense>
 }
