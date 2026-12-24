@@ -253,7 +253,7 @@ describe('the Settings search', () => {
     expect(searchSettings('webhook', { user: { id: 'u' }, mobile: false, integrations: [] }, tr).map(h => h.title)).not.toContain('Webhooks')
     // On a phone the health store is its own page, found under Integrations.
     const phone = searchSettings('healthkit', { mobile: true, ios: true }, tr)
-    expect(phone[0]).toMatchObject({ page: 'apple-health', trail: 'Settings' })
+    expect(phone[0]).toMatchObject({ page: 'apple-health', trail: 'Integrations' })
   })
 
   it('Strava (#478): connect goes to the sign-in, the sheet switches strength on, the way back says how it went', async () => {

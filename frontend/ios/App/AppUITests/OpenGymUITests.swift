@@ -36,7 +36,8 @@ final class OpenGymUITests: XCTestCase {
         guard app.buttons["Pick a starter plan"].waitForExistence(timeout: 5) else { return }
         // Both Plan views offer the same chooser, without Home's seasonal cards.
         tap(app.buttons["Plan"], "Plan tab")
-        XCTAssertTrue(app.buttons["Plan options"].waitForExistence(timeout: 15), "Plan did not show up")
+        // Any element: a button that opens a menu (aria-haspopup) is not under app.buttons on iOS.
+        XCTAssertTrue(app.descendants(matching: .any)["Plan options"].firstMatch.waitForExistence(timeout: 15), "Plan did not show up")
         tap(app.buttons["Pick a starter plan"], "Pick a starter plan")
         tap(button(startingWith: "Full Body"), "the Full Body plan")
         tap(app.buttons["Use this plan"], "Use this plan")
