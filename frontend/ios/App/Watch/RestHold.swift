@@ -83,7 +83,8 @@ struct RestView: View {
                     .padding(.leading, roomy ? 12 : 8)
                 }
                 Spacer(minLength: 0)
-                RestHeart(health: store.health)
+                // First to be offered the room between ‹ and the clock (the spacer would take half of it).
+                RestHeart(health: store.health).layoutPriority(1)
                 Color.clear.frame(width: 72, height: 1) // the clock's corner: its time and the workout glyph the system puts before it (65 pt on a 42 mm)
             }
             .offset(y: roomy ? 9 : 4) // the clock sits lower the bigger the case
@@ -242,16 +243,25 @@ struct RestHeart: View {
 
     var body: some View {
         if store.show.showHr, let hr = health.heartRate {
-            HStack(spacing: 2) {
-                Image(systemName: "heart.fill").foregroundStyle(.red)
-                Text(verbatim: "\(SafeNum.rounded(hr))")
+            let number = Text(verbatim: "\(SafeNum.rounded(hr))")
+            let heart = Image(systemName: "heart.fill")
+            // What fits beside ‹: at the text size, at the normal one, the heart over the number (a 40 mm).
+            // Wider than its room it pushed ‹ off the screen's left edge.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 2) { heart.foregroundStyle(.red); number }
+                    .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // the clock's corner does not grow with the text
+                HStack(spacing: 2) { heart.foregroundStyle(.red); number }
+                    .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                VStack(spacing: 0) { heart.font(.system(size: 10, weight: .bold)).foregroundStyle(.red); number }
+                    .fixedSize()
+                    .dynamicTypeSize(...DynamicTypeSize.large)
             }
             .font(.system(.callout, design: .rounded).weight(.bold).monospacedDigit())
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // the clock's corner does not grow with the text
             .foregroundStyle(.white)
             .opacity(dimmed ? 0.75 : 1)
             .lineLimit(1)
-            .fixedSize()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("Heart rate"))
             .accessibilityValue(Text(verbatim: "\(SafeNum.rounded(hr))"))

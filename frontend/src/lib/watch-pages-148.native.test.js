@@ -12,7 +12,7 @@ describe('the set page', () => {
   // It waited for a page of 160 pt; the tallest there is, an Ultra's, has 151.
   it('shows last time under the button, or in the row above the boxes, never nowhere (#2142)', () => {
     expect(page).not.toMatch(/height >= 160|func room\(/)
-    expect(page).toContain('last: under ? nil : last)')
+    expect(page).toContain('last: under ? nil : last,')
     expect(page).toContain('if under, let last = last {')
     expect(page).toContain('fixing: fixing) || last != nil {')
   })

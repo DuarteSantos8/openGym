@@ -127,7 +127,9 @@ struct MetricsStack: View {
             MusclesPage().metricsTitle(Text("Muscles"), .white).modifier(DemoEnvironment()).tag(Part.muscles)
         }
         .tabViewStyle(.verticalPage)
-        .onChange(of: dimmed) { down in if down { part = .summary } }
+        // Not in CI's Always On: the pager hands it down a moment late now and then, which counted as a wrist
+        // going down, and the picture asked for (pulse, effort, muscles) showed the Summary.
+        .onChange(of: dimmed) { down in if down && !SessionStore.demoAOD { part = .summary } }
         .onChange(of: hasPulse) { on in if !on && (part == .pulse || part == .zones) { part = .summary } }
         .onChange(of: store.show.showZones) { on in if !on && part == .zones { part = .summary } }
     }
