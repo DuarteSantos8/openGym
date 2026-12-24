@@ -1766,6 +1766,7 @@ export default {
   "Tap a plate to put one on each side.": "দুই পাশে একটি করে বসাতে প্লেটে ট্যাপ করুন।",
   "Tap a plate to put it on.": "বসাতে প্লেটে ট্যাপ করুন।",
   "Your plate list is empty.": "আপনার প্লেটের তালিকা খালি।",
+  "The numbers you typed stay. Only this workout changes.": "আপনার লেখা সংখ্যাগুলো একই থাকে। শুধু এই ওয়ার্কআউট বদলায়।",
   'Single stack': 'একক স্ট্যাক',
   'Bar only': 'শুধু বার',
   'Load {0}': '{0} লোড করুন',

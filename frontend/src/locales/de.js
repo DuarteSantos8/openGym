@@ -1727,6 +1727,7 @@ export default {
   "Tap a plate to put one on each side.": "Tippe auf eine Scheibe, um auf jeder Seite eine aufzulegen.",
   "Tap a plate to put it on.": "Tippe auf eine Scheibe, um sie aufzulegen.",
   "Your plate list is empty.": "Deine Scheibenliste ist leer.",
+  "The numbers you typed stay. Only this workout changes.": "Deine Zahlen bleiben, wie du sie eingetippt hast. Nur dieses Training ändert sich.",
   'Single stack': 'Einzelstapel',
   'Bar only': 'Nur Stange',
   'Load {0}': '{0} laden',

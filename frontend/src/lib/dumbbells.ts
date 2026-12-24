@@ -104,6 +104,22 @@ export function withMeaning<C extends ExerciseCfg | null | undefined>(S: DbState
 
 /** The meaning a logged entry was saved with: its target's stamp, 'as' when it has none. */
 export const entryDbLoad = (entry: Entry | null | undefined): DbLoad => dbLoadOf(entry?.target?.dbLoad) || 'as'
+/**
+ * Says afterwards what an entry's weights meant (a saved workout being corrected): only the stamp
+ * on its target changes, every number stays as typed. "As entered" is no stamp, as a session
+ * writes it. Mutates the entry and returns the way back, for an Undo.
+ */
+export function setEntryDbLoad(entry: Entry, mode: DbLoad): (e: Entry) => void {
+  const put = (e: Entry, value: unknown) => {
+    const { dbLoad: _was, ...rest } = (e.target || {}) as Record<string, unknown>
+    const next = value == null ? rest : { ...rest, dbLoad: value }
+    // An imported entry without a target goes back to having none.
+    e.target = (Object.keys(next).length ? next : null) as Entry['target']
+  }
+  const was = entry.target?.dbLoad
+  put(entry, mode === 'as' ? null : mode)
+  return e => put(e, was)
+}
 const cfgOfEntry = (entry: Entry | null | undefined): ExerciseCfg => ({ ...(entry?.target || {}), id: entry?.id })
 
 /** What one logged kilo of this entry is worth in volume: 2 for "each" on two bells, else 1. */

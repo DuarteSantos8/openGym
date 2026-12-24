@@ -1415,6 +1415,7 @@ export default {
   "Tap a plate to put one on each side.": "プレートをタップすると左右に1枚ずつ付きます。",
   "Tap a plate to put it on.": "プレートをタップすると追加されます。",
   "Your plate list is empty.": "プレートのリストが空です。",
+  "The numbers you typed stay. Only this workout changes.": "入力した数字はそのままです。変わるのはこのワークアウトだけです。",
   "Single stack": "1か所に装着",
   "Bar only": "バーのみ",
   "Load {0}": "{0}を装着",

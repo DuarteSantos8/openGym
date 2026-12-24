@@ -1723,6 +1723,7 @@ export default {
   "Tap a plate to put one on each side.": "Palieskite diską, kad uždėtumėte po vieną kiekvienoje pusėje.",
   "Tap a plate to put it on.": "Palieskite diską, kad jį uždėtumėte.",
   "Your plate list is empty.": "Jūsų diskų sąrašas tuščias.",
+  "The numbers you typed stay. Only this workout changes.": "Įvesti skaičiai lieka tokie patys. Keičiasi tik ši treniruotė.",
   "Single stack": "Vienas diskų rinkinys",
   "Bar only": "Tik štanga",
   "Load {0}": "Uždėti {0}",

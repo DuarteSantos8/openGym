@@ -1523,6 +1523,7 @@ export default {
   "Tap a plate to put one on each side.": "روی یک صفحه بزن تا یکی در هر طرف اضافه شود.",
   "Tap a plate to put it on.": "روی یک صفحه بزن تا اضافه شود.",
   "Your plate list is empty.": "فهرست صفحه‌های تو خالی است.",
+  "The numbers you typed stay. Only this workout changes.": "عددهایی که نوشتی همان می‌مانند. فقط همین تمرین تغییر می‌کند.",
   "Single stack": "یک دسته وزنه",
   "Bar only": "فقط هالتر",
   "Load {0}": "وزنه‌گذاری {0}",

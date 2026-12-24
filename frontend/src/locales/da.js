@@ -1763,6 +1763,7 @@ export default {
   "Tap a plate to put one on each side.": "Tryk på en skive for at lægge en på hver side.",
   "Tap a plate to put it on.": "Tryk på en skive for at lægge den på.",
   "Your plate list is empty.": "Din liste over skiver er tom.",
+  "The numbers you typed stay. Only this workout changes.": "Tallene, du skrev, bliver stående. Kun denne træning ændres.",
   "Single stack": "Én stak",
   "Bar only": "Kun stang",
   "Load {0}": "Læs {0} på",

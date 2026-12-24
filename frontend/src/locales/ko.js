@@ -1707,6 +1707,7 @@ export default {
   "Tap a plate to put one on each side.": "플레이트를 탭하면 양쪽에 하나씩 끼워집니다.",
   "Tap a plate to put it on.": "플레이트를 탭하면 추가됩니다.",
   "Your plate list is empty.": "플레이트 목록이 비어 있습니다.",
+  "The numbers you typed stay. Only this workout changes.": "입력한 숫자는 그대로예요. 이 운동만 바뀝니다.",
   'Single stack': '단일 스택',
   'Bar only': '빈 바',
   'Load {0}': '{0} 불러오기',

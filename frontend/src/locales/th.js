@@ -1402,6 +1402,7 @@ export default {
   "Tap a plate to put one on each side.": "แตะแผ่นน้ำหนักเพื่อใส่ข้างละหนึ่งแผ่น",
   "Tap a plate to put it on.": "แตะแผ่นน้ำหนักเพื่อใส่",
   "Your plate list is empty.": "รายการแผ่นน้ำหนักของคุณว่างอยู่",
+  "The numbers you typed stay. Only this workout changes.": "ตัวเลขที่คุณพิมพ์ยังเหมือนเดิม เปลี่ยนเฉพาะการฝึกครั้งนี้",
   'Single stack': 'กองเดียว',
   'Bar only': 'บาร์เปล่า',
   'Load {0}': 'โหลด {0}',

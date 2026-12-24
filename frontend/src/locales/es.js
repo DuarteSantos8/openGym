@@ -1707,6 +1707,7 @@ export default {
   "Tap a plate to put one on each side.": "Toca un disco para poner uno en cada lado.",
   "Tap a plate to put it on.": "Toca un disco para ponerlo.",
   "Your plate list is empty.": "Tu lista de discos está vacía.",
+  "The numbers you typed stay. Only this workout changes.": "Los números que escribiste se quedan igual. Solo cambia este entrenamiento.",
   'Single stack': 'Pila única',
   'Bar only': 'Solo barra',
   'Load {0}': 'Cargar {0}',

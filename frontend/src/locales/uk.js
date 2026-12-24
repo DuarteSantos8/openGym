@@ -1503,6 +1503,7 @@ export default {
   "Tap a plate to put one on each side.": "Торкнися блина, щоб додати по одному з кожного боку.",
   "Tap a plate to put it on.": "Торкнися блина, щоб додати його.",
   "Your plate list is empty.": "Твій список блинів порожній.",
+  "The numbers you typed stay. Only this workout changes.": "Введені числа залишаються. Змінюється лише це тренування.",
   'Single stack': 'Одним стосом',
   'Bar only': 'Лише гриф',
   'Load {0}': 'Навісити {0}',

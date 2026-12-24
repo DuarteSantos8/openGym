@@ -1707,6 +1707,7 @@ export default {
   "Tap a plate to put one on each side.": "点一下杠铃片，两侧各加一片。",
   "Tap a plate to put it on.": "点一下杠铃片即可加上。",
   "Your plate list is empty.": "你的杠铃片列表是空的。",
+  "The numbers you typed stay. Only this workout changes.": "你输入的数字保持不变，只有这次训练会改变。",
   'Single stack': '单堆',
   'Bar only': '空杠',
   'Load {0}': '加载{0}',

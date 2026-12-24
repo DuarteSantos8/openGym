@@ -1722,6 +1722,7 @@ export default {
   "Tap a plate to put one on each side.": "Chạm vào một bánh tạ để lắp mỗi bên một bánh.",
   "Tap a plate to put it on.": "Chạm vào một bánh tạ để lắp thêm.",
   "Your plate list is empty.": "Danh sách bánh tạ của bạn đang trống.",
+  "The numbers you typed stay. Only this workout changes.": "Các số bạn đã nhập vẫn giữ nguyên. Chỉ buổi tập này thay đổi.",
   'Single stack': 'Cọc tạ đơn',
   'Bar only': 'Chỉ thanh đòn',
   'Load {0}': 'Lắp {0}',

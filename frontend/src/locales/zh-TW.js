@@ -1700,6 +1700,7 @@ export default {
   "Tap a plate to put one on each side.": "點一下槓片，左右兩側各加一片。",
   "Tap a plate to put it on.": "點一下槓片即可加上。",
   "Your plate list is empty.": "你的槓片清單是空的。",
+  "The numbers you typed stay. Only this workout changes.": "你輸入的數字保持不變，只有這次訓練會改變。",
   'Single stack': '單側配重 / 插銷配重',
   'Bar only': '空槓',
   'Load {0}': '裝載 {0}',

@@ -8,7 +8,7 @@ import { EXIDX, exOr } from '../lib/exercises.ts'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/format.ts'
-import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
+import { EFFORT, effortOf, warmupEffortOn, modeOf, isBw } from '../lib/history.ts'
 import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
@@ -23,11 +23,11 @@ import {
 } from '../lib/workout-model.ts'
 import { weightIncrement, stepWeight } from '../lib/progression.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
-import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet } from '../sheets.jsx'
+import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet, weightMeansSheet, weightMeansLabel } from '../sheets.jsx'
 import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
 import { usesBar } from '../lib/bar.ts'
 import { plateText } from '../lib/plate-text.js'
-import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
+import { entryDbLoad, isBellEx, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView } from '../lib/gym-inventory.ts'
 import { entryContext } from '../lib/gym-split.js'
 import { sessionHistory } from '../lib/backfill.js'
@@ -382,6 +382,8 @@ export default function FocusView({
         { icon: 'sunrise', label: t('Add warm-up set'), onClick: addRow(onAddWarmup) },
         { icon: 'note', label: entry.note ? t('Edit note') : t('Add note'), onClick: () => exerciseNoteSheet(entryIdx) },
         { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: busy },
+        // A saved workout being corrected: what its dumbbell weight meant, as on the card.
+        editing && mode === 'reps' && isBellEx(ex) && !isBw(plateCfg) && { icon: 'dumbbell', label: t('Weight means'), sub: weightMeansLabel(entryDbLoad(entry)), onClick: () => weightMeansSheet(entryIdx) },
         ...(onSwapBackup ? backupItems(entry, backups, onSwapBackup, busy) : []),
         { icon: 'history', label: t('History'), onClick: () => exerciseHistorySheet(entry.id) },
       ] },
@@ -421,9 +423,9 @@ export default function FocusView({
         { icon: 'bolt', label: t('Add burst'), onClick: addBurst },
       ] },
       { more: [{ items: [
+        enterPlates && { icon: 'plate', label: t('Enter by plates'), onClick: enterPlates },
         { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
       ] }] },
-        enterPlates && { icon: 'plate', label: t('Enter by plates'), onClick: enterPlates },
       { items: [
         { icon: 'trash', label: t('Delete set'), danger: true, disabled: sets.length <= 1, onClick: () => onRemoveSetAt(setIdx, onProgress) },
       ] },

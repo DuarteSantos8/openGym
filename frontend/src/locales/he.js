@@ -1534,6 +1534,7 @@ export default {
   "Tap a plate to put one on each side.": "הקישו על צלחת כדי לשים אחת בכל צד.",
   "Tap a plate to put it on.": "הקישו על צלחת כדי להוסיף אותה.",
   "Your plate list is empty.": "רשימת הצלחות שלך ריקה.",
+  "The numbers you typed stay. Only this workout changes.": "המספרים שהקלדת נשארים. רק האימון הזה משתנה.",
   "Single stack": "ערימה אחת",
   "Bar only": "מוט בלבד",
   "Load {0}": "העמסה {0}",

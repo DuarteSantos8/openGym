@@ -1707,6 +1707,7 @@ export default {
   "Tap a plate to put one on each side.": "हर तरफ़ एक लगाने के लिए प्लेट पर टैप करें।",
   "Tap a plate to put it on.": "लगाने के लिए प्लेट पर टैप करें।",
   "Your plate list is empty.": "आपकी प्लेटों की सूची खाली है।",
+  "The numbers you typed stay. Only this workout changes.": "आपके लिखे अंक वैसे ही रहते हैं। सिर्फ़ यही वर्कआउट बदलता है।",
   'Single stack': 'एक स्टैक',
   'Bar only': 'सिर्फ़ बार',
   'Load {0}': '{0} लोड करें',

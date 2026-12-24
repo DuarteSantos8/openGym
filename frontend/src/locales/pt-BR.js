@@ -1819,6 +1819,7 @@ export const PT_BR_OVERRIDES = {
   "Tap a plate to put one on each side.": "Toque em uma anilha para colocar uma de cada lado.",
   "Tap a plate to put it on.": "Toque em uma anilha para colocá-la.",
   "Your plate list is empty.": "Sua lista de anilhas está vazia.",
+  "The numbers you typed stay. Only this workout changes.": "Os números que você digitou continuam iguais. Só este treino muda.",
   'Plates split over both sides of a bar.': 'Anilhas divididas nos dois lados da barra.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Uma pilha só: um cinto, uma landmine, uma máquina de anilhas, um trenó.',
   'No plate line under the sets.': 'Sem linha de anilhas embaixo das séries.',

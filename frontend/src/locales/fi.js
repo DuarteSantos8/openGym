@@ -1756,6 +1756,7 @@ export default {
   "Tap a plate to put one on each side.": "Napauta levypainoa, niin kummallekin puolelle tulee yksi.",
   "Tap a plate to put it on.": "Lisää levypaino napauttamalla sitä.",
   "Your plate list is empty.": "Levypainolistasi on tyhjä.",
+  "The numbers you typed stay. Only this workout changes.": "Kirjoittamasi luvut pysyvät ennallaan. Vain tämä treeni muuttuu.",
   "Single stack": "Yksi pino",
   "Bar only": "Pelkkä tanko",
   "Load {0}": "Lastaa {0}",

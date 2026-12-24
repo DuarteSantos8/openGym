@@ -1544,6 +1544,7 @@ export default {
   "Tap a plate to put one on each side.": "اضغط على قرص لتضع واحدًا على كل جانب.",
   "Tap a plate to put it on.": "اضغط على قرص لإضافته.",
   "Your plate list is empty.": "قائمة أقراصك فارغة.",
+  "The numbers you typed stay. Only this workout changes.": "الأرقام التي كتبتها تبقى كما هي. يتغير هذا التمرين فقط.",
   'Single stack': 'كومة واحدة',
   'Bar only': 'البار فقط',
   'Load {0}': 'حمّل {0}',

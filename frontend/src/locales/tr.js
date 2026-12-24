@@ -1707,6 +1707,7 @@ export default {
   "Tap a plate to put one on each side.": "Her iki tarafa birer tane takmak için bir diske dokun.",
   "Tap a plate to put it on.": "Takmak için bir diske dokun.",
   "Your plate list is empty.": "Disk listen boş.",
+  "The numbers you typed stay. Only this workout changes.": "Yazdığın sayılar aynı kalır. Yalnızca bu antrenman değişir.",
   'Single stack': 'Tek tarafa',
   'Bar only': 'Sadece bar',
   'Load {0}': '{0} yükle',

@@ -1677,6 +1677,7 @@ export default {
   "Tap a plate to put one on each side.": "Нажми на блин, чтобы повесить по одному с каждой стороны.",
   "Tap a plate to put it on.": "Нажми на блин, чтобы добавить его.",
   "Your plate list is empty.": "Твой список блинов пуст.",
+  "The numbers you typed stay. Only this workout changes.": "Введённые числа остаются. Меняется только эта тренировка.",
   'Single stack': 'В стопку',
   'Bar only': 'Только гриф',
   'Load {0}': 'Загрузить {0}',

@@ -1722,6 +1722,7 @@ export default {
   "Tap a plate to put one on each side.": "Klepnutím na kotouč přidáš jeden na každou stranu.",
   "Tap a plate to put it on.": "Klepnutím na kotouč ho přidáš.",
   "Your plate list is empty.": "Tvůj seznam kotoučů je prázdný.",
+  "The numbers you typed stay. Only this workout changes.": "Zapsaná čísla zůstanou. Změní se jen tento trénink.",
   'Single stack': 'Jeden stoh',
   'Bar only': 'Jen osa',
   'Load {0}': 'Naložit {0}',

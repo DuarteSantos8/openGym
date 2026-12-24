@@ -1728,6 +1728,7 @@ export default {
   "Tap a plate to put one on each side.": "Tryck på en skiva för att lägga en på varje sida.",
   "Tap a plate to put it on.": "Tryck på en skiva för att lägga på den.",
   "Your plate list is empty.": "Din lista över skivor är tom.",
+  "The numbers you typed stay. Only this workout changes.": "Siffrorna du skrev står kvar. Bara det här passet ändras.",
   'Single stack': 'En stapel',
   'Bar only': 'Bara stången',
   'Load {0}': 'Ladda {0}',

@@ -1346,6 +1346,7 @@ export default {
   "Tap a plate to put one on each side.": "Toca un disc per posar-ne un a cada banda.",
   "Tap a plate to put it on.": "Toca un disc per posar-lo.",
   "Your plate list is empty.": "La teva llista de discos és buida.",
+  "The numbers you typed stay. Only this workout changes.": "Els números que has escrit es queden igual. Només canvia aquest entrenament.",
   'Single stack': 'Columna única',
   'Bar only': 'Només la barra',
   'Load {0}': 'Carrega {0}',
