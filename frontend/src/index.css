@@ -4619,6 +4619,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* a list among the cards keeps their distance, wherever it was moved to (#2027) */
 .stats-recent{margin-bottom:12px}
 .stats-links{margin-bottom:12px}
+/* Records: the heaviest set and the estimated 1RM on a line each, the figure ahead of its date */
+.rec-l{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rec-l b{font-weight:600;color:var(--label)}
+.rec-row .lrow-t{overflow-wrap:anywhere}
 .effort-card h4.sec{margin:16px 0 6px;padding:0}
 /* A phone under 360px: three cells of about 90px; the figure a step smaller so "-1.6 kg" stays on
    one line (it broke as "-1.6 / kg" at 320). */

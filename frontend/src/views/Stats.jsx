@@ -35,6 +35,8 @@ import { reportSheet } from '../components/ReportSheet.jsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
 import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.jsx'
+import RecordsCard from '../components/Records.jsx'
+import { liftRecords } from '../lib/lift-records.ts'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import { strengthLevels } from '../lib/strength-level.js'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
@@ -928,6 +930,8 @@ export default function Stats() {
       heatmap: <Heatmap S={hm === 'vol' ? S : logS} metric={hm}
         onMetricChange={metric => useStore.getState().update(s => { s.heatmapMetric = metric })}
         onDay={iso => { const ws = logged.filter(w => workoutDay(w) === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso); else dayOverrideSheet(iso) }} />,
+      // The whole log, as the exercise page and its history read it, not the counted one.
+      records: liftRecords(logS),
       wrapped: motivationOn ? wrappedYears(S) : [],
       // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
       storyMonth: motivationOn ? offeredMonth(S, today) : null,
@@ -944,6 +948,8 @@ export default function Stats() {
   const hasEffortSect = arrange(S, 'stats', [effortCard && 'effort', effortOn && timeCard && 'time'].filter(Boolean)).length > 0
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
   const { wrapped, storyMonth } = kept
+  // What a lift is called is only known for one still in the library or logged with its name.
+  const recordRows = kept.records.filter(r => exHist.includes(r.id) || EXIDX[r.id])
   const thisYear = new Date().getFullYear()
   const exLegend = onSets && !rangeTooShort && perSetChart.ns.length > 0
   // The pages behind Stats as one grouped list (stats redesign): they were four cards with a
@@ -1066,6 +1072,7 @@ export default function Stats() {
         })}</div>
       </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
     </div> },
+      { id: 'records', node: recordRows.length > 0 && <RecordsCard records={recordRows} nameOf={exLabel} match={(id, q) => matchExercise(matcherOf(id), q)} /> },
       { id: 'muscles', node: (workouts.length > 0 || kept.hasPlanned) && kept.muscles },
       { id: 'strength', node: kept.strength },
       { id: 'time', node: !effortOn && timeCard },

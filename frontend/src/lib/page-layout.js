@@ -46,6 +46,7 @@ export const PAGES = {
     { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'bodyweight', label: 'Body weight', group: 'body', needs: 'body' },
     { id: 'progress', label: 'Exercise progress', group: 'lifts' },
+    { id: 'records', label: 'Records', group: 'lifts' },
     { id: 'muscles', label: 'Sets per muscle', group: 'lifts' },
     { id: 'strength', label: 'Strength levels', group: 'lifts', needs: 'strength' },
     { id: 'effort', label: 'Effort', group: 'effort', needs: 'effort' },
