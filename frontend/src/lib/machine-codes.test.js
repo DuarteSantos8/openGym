@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { cleanText, codeFromQr, codeFromNfc, nfcRecord, isRandomUid, refusal, codesOf, exercisesFor, link, unlink, shownCode, searchHint } from './machine-codes.js'
 
 describe('cleaning', () => {

@@ -5,7 +5,7 @@
  * only what the worker's cache is missing. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { planMediaUrls, prefetchAllowed, prefetchMedia, startMediaPrefetch, installedApp, MEDIA_CACHE, PREFETCH_DELAY_MS } from './media-prefetch.js'
-import { EXIDX, imgSrc, gifSrc } from './exercises.js'
+import { EXIDX, imgSrc, gifSrc } from './exercises.ts'
 
 const BASE = 'https://gym.test/app/'
 const abs = src => new URL(src, BASE).href

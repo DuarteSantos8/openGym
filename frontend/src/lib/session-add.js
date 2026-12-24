@@ -1,7 +1,7 @@
 // The entry a workout gets when an exercise is added to it mid-session (a scanned machine, a tapped
 // sticker): the routine block the current exercise sits in decides the prescription, freestyle
 // repeats last time. Pure: the caller places it.
-import { freestyleConfig, pickedExerciseConfig } from './history.js'
+import { freestyleConfig, pickedExerciseConfig } from './history.ts'
 import { buildSessionEntry, builtOutOfProgression } from './session-start.js'
 import { joinSessionNoProg } from './session-noprog.js'
 import { sessionHistory } from './backfill.js'

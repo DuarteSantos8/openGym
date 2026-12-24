@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { scanSlot, scanInWorkout, pickForScan } from './machine-scan.js'
 import { moveActiveWorkoutUnitToSlot } from './active-workout-order.js'
 import { EXALIAS } from './exercises-data.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && id !== to)
 

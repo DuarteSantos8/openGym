@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { isFailureSet, toggleFailure, makeSideSet } from './workout-model.js'
-import { rirOf, effortSummary, effortHistogram, isHardSet, hasEffort } from './effort.js'
-import { resolveSetRir, anchorsByWorkout } from './recovery.js'
-import { setLabel, workoutVolume, applyFailurePlan, applyIntensifierPlan, copyRowAt, makeWarmupAt } from './history.js'
+import { isFailureSet, toggleFailure, makeSideSet } from './workout-model.ts'
+import { rirOf, effortSummary, effortHistogram, isHardSet, hasEffort } from './effort.ts'
+import { resolveSetRir, anchorsByWorkout } from './recovery.ts'
+import { setLabel, workoutVolume, applyFailurePlan, applyIntensifierPlan, copyRowAt, makeWarmupAt, exLine } from './history.ts'
 import { buildSessionEntries } from './session-start.js'
-import { readSession, nextPrescription } from './progression.js'
+import { readSession, nextPrescription } from './progression.ts'
 import { workoutText } from './workout-text.js'
 import { finishCompare } from './finish-compare.js'
 import { buildPlanBundle, parsePlan, planPrintHTML } from './plan-share.js'
@@ -181,5 +181,119 @@ describe('imports keep a failure set', () => {
     ] }
     const sets = parseHevyWorkouts([workout], [], { unit: 'kg' }).workouts[0].entries[0].sets
     expect(sets.map(s => !!s.failure)).toEqual([false, true])
+  })
+})
+
+// More than the last set (engine v2 port, "Ported from giulioleuci's engine v2 (#823-#825)"):
+// `failureSets` is 'all' or the 1-based numbers of the work sets; `lastToFailure` stays "last".
+describe('sets to failure: all of them, or the ones you pick', () => {
+  const rows3 = () => [{ w: 60, r: 5 }, { w: 60, r: 5 }, { w: 60, r: 5 }]
+  const marks = rows => rows.map(s => !!s.failure)
+  const st = { unit: 'kg', workouts: [], exWeights: {}, routines: [] }
+
+  it('marks every work set for all, and never a warm-up', () => {
+    const rows = [{ w: 20, r: 8, phase: 'warmup' }, ...rows3()]
+    expect(marks(applyFailurePlan(rows, { id: '0025', failureSets: 'all' }))).toEqual([false, true, true, true])
+  })
+
+  it('marks only the sets on the list, counted among the work sets', () => {
+    expect(marks(applyFailurePlan(rows3(), { id: '0025', failureSets: [1, 3] }))).toEqual([true, false, true])
+    const rows = [{ w: 20, r: 8, phase: 'warmup' }, { w: 40, r: 5, phase: 'warmup' }, ...rows3()]
+    expect(marks(applyFailurePlan(rows, { id: '0025', failureSets: [1] }))).toEqual([false, false, true, false, false])
+    // the list wins over a flag left beside it
+    expect(marks(applyFailurePlan(rows3(), { id: '0025', failureSets: [2], lastToFailure: true }))).toEqual([false, true, false])
+  })
+
+  it('skips the numbers past the sets there are, and leaves a list of only those alone', () => {
+    expect(marks(applyFailurePlan(rows3(), { id: '0025', failureSets: [2, 5, 9] }))).toEqual([false, true, false])
+    const none = rows3()
+    expect(applyFailurePlan(none, { id: '0025', failureSets: [4, 5] })).toBe(none)
+    expect(applyFailurePlan(none, { id: '0025', failureSets: [] })).toBe(none)
+    expect(applyFailurePlan(none, { id: '0025', failureSets: 'sometimes' })).toBe(none)
+  })
+
+  it('takes both halves of a timed per-side hold as one set', () => {
+    const hold = () => [1, 2, 3].flatMap(() => [{ sec: 30, side: 'L' }, { sec: 30, side: 'R' }])
+    const cfg = { id: '0025', mode: 'time', side: true }
+    expect(marks(applyFailurePlan(hold(), { ...cfg, failureSets: [1, 3] }))).toEqual([true, true, false, false, true, true])
+    expect(marks(applyFailurePlan(hold(), { ...cfg, failureSets: 'all' }))).toEqual([true, true, true, true, true, true])
+    expect(marks(applyFailurePlan(hold(), { ...cfg, failureSets: [4] }))).toEqual([false, false, false, false, false, false])
+    // a per-side reps set is one row holding both sides: it is one set
+    const side = [1, 2].map(() => makeSideSet({ w: 20, r: 16 }))
+    expect(marks(applyFailurePlan(side, { id: '0025', side: true, failureSets: [2] }))).toEqual([false, true])
+  })
+
+  it('never marks a logged row, and leaves cardio alone', () => {
+    const logged = applyFailurePlan([{ w: 60, r: 5 }, { w: 60, r: 5, done: true }], { id: '0025', failureSets: 'all' })
+    expect([logged[0].failure, logged[1].failure]).toEqual([true, undefined])
+    const cardio = [{ min: 20, speed: 8 }, { min: 10, speed: 6 }]
+    expect(applyFailurePlan(cardio, { id: '0025', mode: 'cardio', failureSets: 'all' })).toBe(cardio)
+    expect(applyFailurePlan(cardio, { id: '0025', mode: 'cardio', failureSets: [1] })).toBe(cardio)
+  })
+
+  it('runs inside applyIntensifierPlan, so a drop set built on the row keeps the mark', () => {
+    const out = applyIntensifierPlan(rows3(), { id: '0025', failureSets: [2], intensifier: { type: 'dropset', count: 1, pct: 20 } })
+    expect(marks(out)).toEqual([false, true, false])
+    expect(out[1].drops).toHaveLength(1)
+  })
+
+  it('builds the chosen sets of a session from the routine', () => {
+    const build = fields => buildSessionEntries(st, { id: 'r', prog: 'off', ex: [{ id: '0025', sets: 4, reps: 5, weight: 60, warmupSets: 2, ...fields }] })[0]
+    expect(marks(work(build({ failureSets: [2, 4] }).sets))).toEqual([false, true, false, true])
+    expect(marks(work(build({ failureSets: 'all' }).sets))).toEqual([true, true, true, true])
+    expect(build({ failureSets: 'all' }).sets.filter(s => s.phase === 'warmup' && s.failure)).toHaveLength(0)
+    expect(build({ failureSets: [2, 4] }).target.failureSets).toEqual([2, 4])
+  })
+
+  it('builds a plan with only the flag exactly the way it always did', () => {
+    // The 1.4.6 rule, kept here as the reference: the last work row, and an L row before an R one.
+    const before = (sets, cfg) => {
+      if (!cfg || cfg.lastToFailure !== true || cfg.mode === 'cardio') return sets
+      let last = -1
+      sets.forEach((s, i) => { if (s.phase !== 'warmup') last = i })
+      const from = last > 0 && sets[last]?.side === 'R' && sets[last - 1]?.side === 'L' ? last - 1 : last
+      if (last < 0) return sets
+      return sets.map((s, i) => (i >= from && i <= last && !s.done ? { ...s, failure: true } : s))
+    }
+    const cases = [
+      [rows3(), { id: '0025', lastToFailure: true }],
+      [[{ w: 20, r: 8, phase: 'warmup' }, ...rows3()], { id: '0025', lastToFailure: true }],
+      [[{ w: 20, r: 8, phase: 'warmup' }], { id: '0025', lastToFailure: true }],
+      [[{ w: 60, r: 5 }, { w: 60, r: 5, done: true }], { id: '0025', lastToFailure: true }],
+      [[1, 2].flatMap(() => [{ sec: 30, side: 'L' }, { sec: 30, side: 'R' }]), { id: '0025', mode: 'time', side: true, lastToFailure: true }],
+      [[{ sec: 30, side: 'L' }], { id: '0025', mode: 'time', side: true, lastToFailure: true }],
+      [rows3(), { id: '0025', lastToFailure: false }],
+      [rows3(), { id: '0025' }],
+    ]
+    for (const [rows, cfg] of cases) expect(applyFailurePlan(rows, cfg)).toEqual(before(rows, cfg))
+    const r = { id: 'r', prog: 'off', ex: [{ id: '0025', sets: 3, reps: 5, weight: 60, warmupSets: 2, lastToFailure: true }] }
+    const [entry] = buildSessionEntries(st, r)
+    const [plain] = buildSessionEntries(st, { ...r, ex: [{ ...r.ex[0], lastToFailure: undefined }] })
+    expect(entry.sets).toEqual(before(plain.sets, r.ex[0]))
+  })
+})
+
+describe('the plan line', () => {
+  it('reads + when every set goes to failure and (+) when some do', () => {
+    const cfg = { id: '0025', sets: 3, reps: 5, weight: 60 }
+    expect(exLine(cfg, 'kg')).toBe('3 × 5 · 60 kg')
+    expect(exLine({ ...cfg, failureSets: 'all' }, 'kg')).toBe('3 × 5+ · 60 kg')
+    expect(exLine({ ...cfg, lastToFailure: true }, 'kg')).toBe('3 × 5(+) · 60 kg')
+    expect(exLine({ ...cfg, failureSets: [1, 2, 3] }, 'kg')).toBe('3 × 5+ · 60 kg')
+    expect(exLine({ ...cfg, failureSets: [9] }, 'kg')).toBe('3 × 5 · 60 kg')
+    expect(exLine({ ...cfg, sets: 1, lastToFailure: true }, 'kg')).toBe('1 × 5+ · 60 kg')
+    expect(exLine({ ...cfg, repsMin: 8, reps: 12, failureSets: 'all' }, 'kg')).toBe('3 × 8–12+ · 60 kg')
+    expect(exLine({ id: '0463', mode: 'time', sets: 3, sec: 45, failureSets: [3] }, 'kg')).toBe('3 × 0:45(+)')
+    expect(exLine({ id: '0025', mode: 'cardio', sets: 1, min: 20, speed: 8, failureSets: 'all' }, 'kg')).not.toContain('+')
+  })
+
+  it('shows the training max of a TM rule in place of the load, with the rule\'s own sets and reps (QA 1.4.7)', () => {
+    const cfg = { id: '0025', sets: 3, reps: 5, weight: 60 }
+    expect(exLine({ ...cfg, prog: 'wendler', tm: 100 }, 'kg')).toBe('3 × 5+ · TM 100 kg')
+    expect(exLine({ ...cfg, prog: 'accumulation', tm: 225, tmU: 'lb' }, 'kg')).toBe('3 × 3–5 · TM 225 lb')
+    expect(exLine({ ...cfg, prog: 'wendler', tm: 102.5, failureSets: [3] }, 'kg')).toBe('3 × 5+ · TM 102.5 kg')
+    // no TM yet, or not a TM rule: the plan's own load
+    expect(exLine({ ...cfg, prog: 'wendler' }, 'kg')).toBe('3 × 5 · 60 kg')
+    expect(exLine({ ...cfg, prog: 'linear', tm: 100 }, 'kg')).toBe('3 × 5 · 60 kg')
   })
 })

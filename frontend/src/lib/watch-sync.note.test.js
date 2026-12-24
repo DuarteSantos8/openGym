@@ -2,7 +2,7 @@
 // The workout's note from the watch's Overview ("Add note"): applied once, to the running workout
 // only, and only when the phone's note is still the one the watch last saw (the phone wins).
 import { beforeEach, describe, expect, it } from 'vitest'
-import { buildSnapshot, applyEvents, bindWatchAppActions, setWatchNote, watchExtras, WATCH_NOTE_MAX, _resetWatchSync } from './watch-sync.js'
+import { buildSnapshot, applyEvents, bindWatchAppActions, setWatchNote, watchExtras, WATCH_NOTE_MAX, _resetWatchSync } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 

@@ -5,17 +5,18 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { todayISO, exerciseNameText } from '../lib/format.js'
-import { EXIDX } from '../lib/exercises.js'
+import { todayISO, exerciseNameText } from '../lib/format.ts'
+import { EXIDX } from '../lib/exercises.ts'
 import { nav, navToWorkout } from '../lib/nav.js'
 import { platformNow } from '../lib/platform-now.js'
 import { tagUrl, parseTagUrl, routeTag, tagDebouncer } from '../lib/nfc-tags.js'
 import { nfcSupport, writeTag, cancelWrite, onTagLink } from '../lib/nfc.js'
 import { autoGymHere } from '../lib/gym-auto.js'
-import { supersetUnits } from '../lib/history.js'
+import { supersetUnits } from '../lib/history.ts'
 import { insertionIndexAfterCurrentUnit } from '../lib/supersetFlow.js'
 import { entryToAdd } from '../lib/session-add.js'
-import { startFlow, confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
+import { confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
+import { startOrPreview } from './StartSheets.jsx'
 import { Button, Section, Row } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -145,7 +146,7 @@ export function handleTagLink(url, now = Date.now()) {
   // start sticker gets there through beginWorkout, which does the same.
   if (tag.kind === 'checkin' && r.do !== 'start') autoGymHere()
   switch (r.do) {
-    case 'start': startFlow(r.ids); break
+    case 'start': startOrPreview(r.ids); break
     case 'open-workout':
     case 'open-start': toWorkout(); break
     case 'checkin':

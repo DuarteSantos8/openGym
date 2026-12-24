@@ -2,7 +2,7 @@
 // A code is untrusted text from outside: it is only ever data. It is never
 // used as an object key (the map is exercise id -> code[]), never parsed as
 // markup, and never trusted to be short or printable until cleanText has run.
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
 import { mergedInto } from './exercise-merge.js'
 
 const MAX_LEN = 512

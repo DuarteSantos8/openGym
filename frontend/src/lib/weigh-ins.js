@@ -99,6 +99,21 @@ export function readingsOf(e) {
   return [r]
 }
 
+/**
+ * Where a weigh-in came from (#1647), for the muted line under it in the weigh-ins list and the
+ * check-in: an icon and a phrase (an English string, t() it). The phrases are the ones activities
+ * already show (components/ActivitySheet.jsx). No `src` is a weigh-in typed in, or edited since
+ * (editing clears the mark). An older version's 'health' mark cannot tell the hubs apart, so it
+ * keeps the heart without a phrase.
+ */
+export function weighInSource(src) {
+  if (src === 'ah') return { icon: 'heart', line: 'From Apple Health' }
+  if (src === 'hc') return { icon: 'heart', line: 'From Health Connect' }
+  if (src === 'import') return { icon: 'download', line: 'From an import' }
+  if (src) return { icon: 'heart', line: null }
+  return { icon: 'pencil', line: 'Manual' }
+}
+
 /** How many readings a day holds. */
 export const readingCount = e => readingsOf(e).length
 

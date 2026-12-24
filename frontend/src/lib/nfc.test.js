@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { nfcSupport, nfcReadSupport, readMachineTags, writeTag, writeErrorCode, _resetNfcForTests } from './nfc.js'
+import { nfcSupport, nfcReadSupport, readMachineTags, writeTag, writeErrorCode, widgetOwned, _resetNfcForTests } from './nfc.js'
 
 afterEach(() => { delete globalThis.NDEFReader; _resetNfcForTests() })
 
@@ -94,5 +94,12 @@ describe('reading a machine tag (Web NFC)', () => {
     expect(r.signal.aborted).toBe(false)
     stop()
     expect(r.signal.aborted).toBe(true)
+  })
+})
+
+describe('widgetOwned', () => {
+  it('claims the widget, Siri and shortcut start links, not the bare one or a sticker', () => {
+    for (const u of ['opengym://start?r=r1', 'opengym://start?today=1', 'opengym://start/?do=finish', ' OPENGYM://start?r=a,b']) expect(widgetOwned(u)).toBe(true)
+    for (const u of ['opengym://start', 'opengym://nfc?do=start', 'opengym://checkin?start=1', 'https://opengym.ch/nfc?do=start']) expect(widgetOwned(u)).toBe(false)
   })
 })

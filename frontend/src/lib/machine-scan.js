@@ -1,6 +1,6 @@
-import { supersetUnits } from './history.js'
+import { supersetUnits } from './history.ts'
 import { entryProgress } from './exercise-chips.js'
-import { canonicalExId } from './exercises.js'
+import { canonicalExId } from './exercises.ts'
 
 // Where an exercise scanned from a machine code goes in the workout in progress. Pure: the
 // workout screen applies the answer (see moveActiveWorkoutUnitToSlot for the move).
