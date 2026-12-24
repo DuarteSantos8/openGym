@@ -246,6 +246,8 @@
 .xm-plandeco .xm-pk-gift{right:0;width:17px;animation-delay:.7s}
 [dir="rtl"] .xm-plandeco .xm-pk{right:auto;left:18px}
 [dir="rtl"] .xm-plandeco .xm-pk-gift{left:0}
+/* From here on Week and Rotation sit beside the title, right where the tree stands. */
+@media (min-width:460px){.xm-plandeco{display:none}}
 @keyframes xm-popin{from{transform:scale(.6);opacity:0}}
 .xm-decotree{display:block;width:100%;height:auto}
 .xm-decotree .xm-b1{fill:var(--xm-red)}.xm-decotree .xm-b2{fill:var(--xm-gold)}.xm-decotree .xm-b3{fill:#7fd3ff}
@@ -512,7 +514,8 @@
 /* ------------------------------------------------- round 2: more Christmas -- */
 /* A snowman standing by the Home week card, waving now and then (a short wave every 14 s, six
    times, then he just stands there), and the one on Stats waves too. */
-.xm-peek.xm-peek-snowman.xm-peek-home{inset-inline-end:auto;inset-inline-start:72px}
+/* beside the gingerbread house, clear of the date above the card */
+.xm-peek.xm-peek-snowman.xm-peek-home{inset-inline-end:68px}
 .xm-snowmansvg .xm-arm{fill:none;stroke:#7a4e1d;stroke-width:1.3;stroke-linecap:round}
 .xm-snowmansvg.xm-waver{overflow:visible}
 .xm-arm-wave{transform-box:view-box;transform-origin:27px 24.4px;animation:xm-wave 14s ease-in-out 2s 6}

@@ -460,9 +460,10 @@ button.conn:active{filter:brightness(1.12)}
    button, which left it ~200px on a phone: the catalogue count plus your own exercises stays one
    line in every language. The ellipsis is only the safety net (the strings are kept short), and
    text-overflow follows the text direction, so Arabic clips on its own end. */
-.hdr.lib-hdr{flex-wrap:wrap;align-items:center;row-gap:0}
-.hdr.lib-hdr>.sub.lib-count{flex:1 0 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr.lib-hdr{flex-wrap:wrap;align-items:center;row-gap:6px}
+.hdr.lib-hdr>.sub.lib-count{flex:1 0 100%;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){.hdr.lib-hdr>.sub.lib-count{white-space:normal;overflow:visible;text-overflow:clip}}
+.text-big .hdr.lib-hdr>.sub.lib-count{white-space:normal;overflow:visible;text-overflow:clip}
 /* Create your own, at the end of the title's line; the labelled buttons wrap under it on a phone. */
 .hdr.lib-hdr>.lib-new{margin-inline-start:auto}
 /* With the Community button (LIBRARY=on) three buttons share the row: at 360 px "By muscle" broke
