@@ -5,11 +5,12 @@ import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
 import { dayPhotosOf, serverTakesDayPhotos } from '../lib/day-photos.js'
 import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
-import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.ts'
+import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.ts'
 import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText, setCount, rangeLabel } from '../lib/format.ts'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
-import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, useLang, getWordsVersion } from '../lib/i18n.js'
+import { exerciseCurrents, metricDataOf } from '../lib/exercise-current.ts'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 import { arrange, groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
@@ -42,7 +43,7 @@ import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
 import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
 import { e1rmSeries, best1RM, formulaOf, e1rmSpread } from '../lib/onerm.ts'
-import { currentDbLoad, workoutAs } from '../lib/dumbbells.ts'
+import { currentDbLoad } from '../lib/dumbbells.ts'
 import { maxRepsSeries } from '../lib/pyramid.js'
 import { weighInAt } from '../lib/bodyweight.js'
 import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.js'
@@ -219,7 +220,7 @@ function MusclesCard({ S, planFocus = false }) {
   const [more, setMore] = useState(false)
   const [missOpen, setMissOpen] = useState(false)
   const now = useNow(S)
-  const lang = getLang()
+  const lang = getWordsVersion()
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
   // Runs and matches (lib/activities.js) load the muscles they use, next to the workouts.
@@ -608,6 +609,9 @@ export function StatsIndex({ sections }) {
 
 export default function Stats() {
   const nav = useNavigate()
+  useLang()                         // drawn again when a language pack lands
+  const words = getWordsVersion()
+  const today = todayISO()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.js).
   // What only says you trained that day, the Activity heatmap by time and Recent workouts, reads
   // the log as it is, like History and the calendar: a workout kept out of progression was still
@@ -644,7 +648,7 @@ export default function Stats() {
   const exFrom = useMemo(() => rangeStart(exRange), [exRange])
   const inExRange = p => p.t >= exFrom
   const now = Date.now()
-  const kind = displayScale(S)
+  const kind = useMemo(() => displayScale(S), [logS]) // eslint-disable-line react-hooks/exhaustive-deps
   const hd = scaleName(kind)
   // Settings → Modules (lib/modules.js): a module switched off takes its parts of Stats with it.
   const on = id => isOn(S, id)
@@ -655,28 +659,25 @@ export default function Stats() {
   const bw30 = S.bodyweight.filter(b => weighInAt(b) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1].w - bw30[0].w : null
   const workouts = S.workouts
-  const monthW = workouts.filter(w => workoutDay(w)?.slice(0, 7) === todayISO().slice(0, 7)).length
-  const lifetime = lifetimeVolume(S)
-  const totals = useMemo(() => lifetimeTotals(S), [S.workouts]) // eslint-disable-line react-hooks/exhaustive-deps
+  // What walks the whole log is kept until the profile, the words or the day change. The profile as
+  // a whole on purpose, not a list of the fields each sum happens to read: every change makes a new
+  // one (store/useStore.js update), so a tap on a range draws no old number and works nothing out
+  // again. `S` is made from `logS` and changes with it. (@cubetes had the idea and a first
+  // version in #2149.)
+  const { monthW, lifetime, totals, streak } = useMemo(() => ({
+    monthW: workouts.filter(w => workoutDay(w)?.slice(0, 7) === today.slice(0, 7)).length,
+    lifetime: lifetimeVolume(S),
+    totals: lifetimeTotals(S),
+    // The streak with its best run, freezes and badges (lib/streak.js).
+    streak: streakInfo(logS, today),
+  }), [logS, today]) // eslint-disable-line react-hooks/exhaustive-deps
   const likeness = likenessOf(S.unit === 'lb' ? lifetime * LB_KG : lifetime)
-  // The streak with its best run, freezes and badges (lib/streak.js).
-  const streak = streakInfo(logS)
 
-  // Dumbbell weights are read in each exercise's current meaning (lib/dumbbells.js), so the
-  // chart and its best compare like with like across a switch between per bell and total.
-  const meantIn = {}
-  const metricDataOf = (workout, id) => {
-    const entries = metricEntriesForExercise(workoutAs(workout, id, meantIn[id] ??= currentDbLoad(S, id)), id)
-    const mode = entries.at(-1)?.mode || null
-    const sameMode = entries.filter(item => item.mode === mode)
-    const best = mode === 'reps' ? sameMode.reduce((value, item) => {
-      const candidate = bestWeightForEntry(item.entry)
-      if (!(candidate > 0)) return value
-      return value > 0 ? betterWeight(id, value, candidate) : candidate
-    }, 0) : 0
-    return { mode, entries: sameMode, rows: sameMode.flatMap(item => item.rows), best }
-  }
-  const entryOf = id => workouts.flatMap(w => w.entries).find(e => e.id === id)
+  // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (lib/speed.js).
+  const speedUnit = speedUnitOf(S)
+  // Every logged exercise with its oldest entry, and what it stands at now (lib/exercise-current.ts).
+  const { first: firstEntry, current: currents } = useMemo(() => exerciseCurrents(S, speedUnit), [logS]) // eslint-disable-line react-hooks/exhaustive-deps
+  const entryOf = id => firstEntry.get(id)
   const listOf = value => Array.isArray(value) ? value : value == null || value === '' ? [] : [value]
   const firstAvailable = (...values) => {
     for (const value of values) {
@@ -708,32 +709,19 @@ export default function Stats() {
       desc: snapshot.desc || entry?.desc || '',
     }
   }
-  // Cardio is charted and ranked in the profile's speed unit; the sets keep km/h (lib/speed.js).
-  const speedUnit = speedUnitOf(S)
   const currentOf = id => {
-    for (let i = workouts.length - 1; i >= 0; i--) {
-      const data = metricDataOf(workouts[i], id)
-      if (!data.mode) continue
-      const mode = data.mode
-      const rows = data.rows
-      const mx = mode === 'reps'
-        ? data.best
-        : Math.max(0, ...rows.map(s => mode === 'cardio' ? toSpeed(s.speed || 0, speedUnit) : mode === 'time' ? (s.sec || 0) : mode === 'distance' ? (s.m || 0) : (s.w || 0)))
-      if (mx > 0) return mode === 'cardio' || mode === 'time' || mode === 'distance' ? { mx, unit: mode === 'cardio' ? speedLabel(speedUnit) : mode === 'distance' ? 'm' : 's' }
-        // Sorted by the stored weight, labelled in the exercise's own unit (#657).
-        : { mx, shown: shownWeight(S, id, mx), unit: exUnitOf(S, id) }
-      // Unloaded reps work still has a current figure — its rep count. Without this the whole
-      // picker label went blank and the exercise sorted to the bottom as if it had no history.
-      if (mode === 'reps') {
-        const reps = Math.max(0, ...rows.map(completedRepsOf))
-        if (reps > 0) return { mx: reps, unit: t('reps') }
-      }
-    }
-    return { mx: 0, unit: S.unit }
+    const c = currents.get(id)
+    if (!c) return { mx: 0, unit: S.unit }
+    // Sorted by the stored weight, labelled in the exercise's own unit (#657).
+    if (c.of === 'load') return { mx: c.mx, shown: shownWeight(S, id, c.mx), unit: exUnitOf(S, id) }
+    return { mx: c.mx, unit: c.of === 'cardio' ? speedLabel(speedUnit) : c.of === 'distance' ? 'm' : c.of === 'time' ? 's' : t('reps') }
   }
-  const exHist = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
-  const exCurrent = Object.fromEntries(exHist.map(id => [id, currentOf(id)]))
-  exHist.sort((a, b) => exCurrent[b].mx - exCurrent[a].mx || nameOf(a).localeCompare(nameOf(b)))
+  const { exHist, exCurrent } = useMemo(() => {
+    const ids = [...firstEntry.keys()].filter(id => EXIDX[id] || nameOf(id) !== id)
+    const now = Object.fromEntries(ids.map(id => [id, currentOf(id)]))
+    ids.sort((a, b) => now[b].mx - now[a].mx || nameOf(a).localeCompare(nameOf(b)))
+    return { exHist: ids, exCurrent: now }
+  }, [logS, words]) // eslint-disable-line react-hooks/exhaustive-deps
   // Your key lifts (lib/key-lifts.ts) lead the list and the card opens on the first of them;
   // without any it opens on the heaviest, as it always did.
   const keyLifts = keyLiftsOf(S).filter(id => exHist.includes(id))
@@ -753,9 +741,12 @@ export default function Stats() {
   // its history read as it sees it. The tiles and totals above stay in the profile's unit.
   const XS = exView(S, curEx)
   const xw = XS.workouts
-  const curMode = curEx ? (() => {
+  // Dumbbell weights are read in the exercise's current meaning (lib/dumbbells.js), so the
+  // chart and its best compare like with like across a switch between per bell and total.
+  const meant = useMemo(() => (curEx ? currentDbLoad(S, curEx) : null), [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
+  const curMode = useMemo(() => curEx ? (() => {
     for (let i = xw.length - 1; i >= 0; i--) {
-      const data = metricDataOf(xw[i], curEx)
+      const data = metricDataOf(xw[i], curEx, meant)
       if (data.mode) return data.mode
       const entries = entriesForExercise(xw[i], curEx)
       for (let j = entries.length - 1; j >= 0; j--) {
@@ -764,7 +755,7 @@ export default function Stats() {
       }
     }
     return modeOf({ id: curEx })
-  })() : 'reps'
+  })() : 'reps', [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
   const curCardio = curMode === 'cardio'
   const curTimed = curMode === 'time'
   // A pull-up or a push-up carries no weight, so its "best weight" is 0 — and dropping every
@@ -772,14 +763,15 @@ export default function Stats() {
   // them (issue #5). When nothing in an exercise's history was ever loaded, the progress IS
   // the rep count, so plot that. Add a weighted set later and it switches back to weight on
   // its own, which is also the honest reading: that is when load became the thing improving.
-  const repsOnly = curEx && curMode === 'reps' && !xw.some(w =>
-    entriesForExercise(w, curEx).some(en => bestWeightForEntry(en) > 0))
+  const repsOnly = useMemo(() => curEx && curMode === 'reps' && !xw.some(w =>
+    entriesForExercise(w, curEx).some(en => bestWeightForEntry(en) > 0)), [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
   const metric = s => curCardio ? toSpeed(s.speed || 0, speedUnit) : curTimed ? (s.sec || 0) : (s.w || 0)
   const exUnit = curCardio ? speedLabel(speedUnit) : curTimed ? 's' : repsOnly ? t('reps') : XS.unit
-  let exPts = [], exList = [], exBest = 0
-  if (curEx) {
-    xw.forEach(w => {
-      const data = metricDataOf(w, curEx)
+  const { exPts, exBest } = useMemo(() => {
+    const exPts = []
+    let exBest = 0
+    if (curEx) xw.forEach(w => {
+      const data = metricDataOf(w, curEx, meant)
       if (data.mode === curMode) {
         const doneSets = data.rows
         const representative = data.entries.at(-1)?.entry
@@ -795,8 +787,9 @@ export default function Stats() {
         }
       }
     })
-    exList = exPts.slice(-5).reverse()
-  }
+    return { exPts, exBest }
+  }, [logS, curEx]) // eslint-disable-line react-hooks/exhaustive-deps
+  const exList = exPts.slice(-5).reverse()
   // Estimated 1RM (issue #18) — only reps-mode training produces one, so cardio and timed
   // work simply have no points and the toggle stays hidden.
   // Both memoised on the same inputs, and it has to start at e1rmSeries: LineChart clears its
@@ -808,7 +801,7 @@ export default function Stats() {
     [XS, curEx, curMode],
   )
   const e1ChartPts = useMemo(() => e1Pts.filter(p => p.t >= exFrom).map(p => ({ t: p.t, y: p.y, d: p.d })), [e1Pts, exFrom])
-  const e1Best = curEx && curMode === 'reps' ? best1RM(XS, curEx) : null
+  const e1Best = useMemo(() => (curEx && curMode === 'reps' ? best1RM(XS, curEx) : null), [XS, curEx, curMode])
   const e1Spread = e1rmSpread(e1Best, formulaOf(XS))
   const showE1 = e1Pts.length > 0
   // Effort on this exercise, per session. It rides on the top-set curve as well as having a
@@ -833,10 +826,8 @@ export default function Stats() {
   // where reps were lost. Reps instead for unloaded work, an assistance machine (where a 1RM
   // reads backwards), or a history of sets all past the estimate's rep cap.
   const oneRmFormula = formulaOf(S)
-  // The language, read here for the names the per-set series carry. The shell re-renders when the
-  // language changes (App's useLang), and the memo has to follow it: the legend under the chart
-  // renames itself on every render, so a name left in the old language disagrees with it.
-  const lang = getLang()
+  // The words, for the names the per-set series carry: the legend under the chart renames itself on
+  // every render, so a name left in the old language would disagree with it.
   const perSet = useMemo(() => {
     if (!curEx || curMode !== 'reps') return null
     const usable = list => list.length >= 2 && list.some(s => s.sets.length >= 2)
@@ -857,7 +848,7 @@ export default function Stats() {
       metric,
       drop: dropOffSet(sessions),
     }
-  }, [xw, curEx, curMode, repsOnly, oneRmFormula, lang])
+  }, [xw, curEx, curMode, repsOnly, oneRmFormula, words])
   // The same sessions cut to the range; a set number with nothing left in it drops out of the legend.
   const perSetChart = useMemo(() => {
     if (!perSet) return null
@@ -930,8 +921,33 @@ export default function Stats() {
     return best || sets[0] || null
   }
 
-  const effortCard = effortOn && (hasEffort(S) || hasEstimableEffort(S))
-  const timeCard = workouts.some(w => entryTimes(w).length)
+  // The cards that work the log out for themselves. Kept as drawn while nothing they are given
+  // changes: React then leaves them alone when a range or an exercise is picked on this page.
+  const hm = S.heatmapMetric === 'vol' ? 'vol' : 'time'
+  const kept = useMemo(() => {
+    const some = workouts.length > 0
+    return {
+      hasPlanned: Object.keys(loadOfWeeklyPlan(S)).length > 0,
+      time: workouts.some(w => entryTimes(w).length) && <ExerciseTimeCard S={S} />,
+      effort: (hasEffort(S) || hasEstimableEffort(S)) && <EffortCard S={S} />,
+      muscles: <MusclesCard S={S} planFocus={planFocus} />,
+      // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
+      strength: some && on('strength') && strengthLevels(S).length > 0 && <StrengthLevelsCard S={S} />,
+      streak: logged.length > 0 && motivationOn && <StreakCard info={streak} onHelp={() => calendarSheet(undefined, { help: true })} />,
+      // The month's challenges and the trophy shelf (lib/challenges.js), folded to one line.
+      challenges: some && motivationOn && <ChallengesStatsCard S={S} />,
+      // Cardio minutes a week, with a goal if you set one (D#84).
+      cardio: some && <CardioWeekCard S={S} />,
+      heatmap: <Heatmap S={hm === 'vol' ? S : logS} metric={hm}
+        onMetricChange={metric => useStore.getState().update(s => { s.heatmapMetric = metric })}
+        onDay={iso => { const ws = logged.filter(w => workoutDay(w) === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso); else dayOverrideSheet(iso) }} />,
+      wrapped: motivationOn ? wrappedYears(S) : [],
+      // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
+      storyMonth: motivationOn ? offeredMonth(S, today) : null,
+    }
+  }, [logS, words, today]) // eslint-disable-line react-hooks/exhaustive-deps
+  const effortCard = effortOn && kept.effort
+  const timeCard = kept.time
   // With Effort off the time per exercise moves to the end of Lifts, so no part is a lone card.
   // Hidden in Customize: a part whose cards are all hidden goes with them (Body and Lifts are
   // asked what they draw, further down, since their list of pages can be switched off too).
@@ -940,9 +956,7 @@ export default function Stats() {
   // exercise logged yet, nothing is left, so the heading and its index tab go too.
   const hasEffortSect = arrange(S, 'stats', [effortCard && 'effort', effortOn && timeCard && 'time'].filter(Boolean)).length > 0
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
-  const wrapped = motivationOn ? wrappedYears(S) : []
-  // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
-  const storyMonth = motivationOn ? offeredMonth(S, todayISO()) : null
+  const { wrapped, storyMonth } = kept
   const thisYear = new Date().getFullYear()
   const exLegend = onSets && !rangeTooShort && perSetChart.ns.length > 0
   // The pages behind Stats as one grouped list (stats redesign): they were four cards with a
@@ -1065,10 +1079,9 @@ export default function Stats() {
         })}</div>
       </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
     </div> },
-      { id: 'muscles', node: (workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} /> },
-      // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
-      { id: 'strength', node: workouts.length > 0 && on('strength') && strengthLevels(S).length > 0 && <StrengthLevelsCard S={S} /> },
-      { id: 'time', node: !effortOn && timeCard && <ExerciseTimeCard S={S} /> },
+      { id: 'muscles', node: (workouts.length > 0 || kept.hasPlanned) && kept.muscles },
+      { id: 'strength', node: kept.strength },
+      { id: 'time', node: !effortOn && timeCard },
       { id: 'links', node: !bodyOn && statsLinks },
     ]
   // A part with nothing left to draw (every card hidden in Customize, the More rows all off, or
@@ -1106,22 +1119,15 @@ export default function Stats() {
         {likeness && <div className="small lifetime-like">{likeness}</div>}
       </div>}
     </div> },
-      { id: 'streak', node: logged.length > 0 && motivationOn && <StreakCard info={streak} onHelp={() => calendarSheet(undefined, { help: true })} /> },
-      // The month's challenges and the trophy shelf (lib/challenges.js), folded to one line.
-      { id: 'challenges', node: workouts.length > 0 && motivationOn && <ChallengesStatsCard S={S} /> },
+      { id: 'streak', node: kept.streak },
+      { id: 'challenges', node: kept.challenges },
       // Daily form (v1.4.5): vitals from the phone's health store and what the check-ins say.
       { id: 'dailyform', node: on('health') && <DailyFormCard S={S} /> },
-      // Cardio minutes a week, with a goal if you set one (D#84).
-      { id: 'cardio', node: workouts.length > 0 && <CardioWeekCard S={S} /> },
+      { id: 'cardio', node: kept.cardio },
       { id: 'activity', node: <div className="card">
       <SeasonDeco spot="stats-heatmap" />
       <h2>{t('Activity (last 12 months)')}</h2>
-      <Heatmap
-        S={S.heatmapMetric === 'vol' ? S : logS}
-        metric={S.heatmapMetric === 'vol' ? 'vol' : 'time'}
-        onMetricChange={metric => useStore.getState().update(s => { s.heatmapMetric = metric })}
-        onDay={iso => { const ws = logged.filter(w => workoutDay(w) === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso); else dayOverrideSheet(iso) }}
-      />
+      {kept.heatmap}
     </div> },
       { id: 'recent', node: logged.length > 0 && <div className="stats-recent">
       <div className="row between stats-list-h">
@@ -1144,8 +1150,8 @@ export default function Stats() {
     effort: <section key="effort" className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
       <h2 className="stats-sect-h" id="stats-h-effort">{t('Effort')}</h2>
     <Arranged page="stats" S={S} items={[
-      { id: 'effort', node: effortCard && <EffortCard S={S} /> },
-      { id: 'time', node: timeCard && <ExerciseTimeCard S={S} /> },
+      { id: 'effort', node: effortCard },
+      { id: 'time', node: timeCard },
     ]} />
     </section>,
   }

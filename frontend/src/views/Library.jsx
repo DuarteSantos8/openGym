@@ -1,5 +1,5 @@
 import { laddersSheet } from '../components/Ladders.jsx'
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
@@ -10,7 +10,7 @@ import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { NotHereButton } from '../components/MachinePicker.jsx'
 import { bestWeights } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass, useLang } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseNameClass, useLang, getWordsVersion } from '../lib/i18n.js'
 import { said } from '../lib/a11y-name.js'
 import { Thumb } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
@@ -27,7 +27,8 @@ import { isOn } from '../lib/modules.js'
 
 export default function Library() {
   const nav = useNavigate()
-  const langV = useLang()
+  useLang()
+  const langV = getWordsVersion()   // names and words, not the instructions that land after them
   const S = useStore(s => s.S)
   // The server's community library (views/Community.jsx), where it has one.
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
@@ -44,8 +45,9 @@ export default function Library() {
   // Your own exercises, counted the way the list below shows them (allExercises puts every
   // custom entry in front of the catalogue; deleting one removes it from customEx outright).
   const ownCount = (S.customEx || []).filter(c => c && c.id).length
-  // The search words of every exercise, built while the phone is idle before the first letter.
-  useEffect(() => { warmSearch(allExercises(useStore.getState().S)) }, [])
+  // The search words of every exercise, built while the keyboard comes up, before the first letter.
+  // Not when the tab opens: that was a third of its work, also for whoever only looks.
+  const warm = () => warmSearch(all)
   // By name, and by the machine brand you gave it at a gym (#1082, lib/brand-search.js).
   // Kept while neither the state nor the filters change: typing draws the page twice per letter
   // (qLate below), and the whole catalogue was searched both times.
@@ -122,7 +124,7 @@ export default function Library() {
         : t('{0} exercises with animations', EXDB.length)}</div>
     </div>
     <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}><div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-      <input className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
+      <input className="input" placeholder={t('Search…')} value={q} onFocus={warm} onChange={e => { setQ(e.target.value); setShown(40) }} />
       {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
       {q && <button className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
       <ExerciseViewToggle /></div>

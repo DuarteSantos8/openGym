@@ -77,10 +77,18 @@ let detailsAsked = false
 let enParens = true               // whether translated names show the English original in parentheses
 let enOnly = false                // whether translated names are replaced entirely by the English original
 let version = 0                 // bumped on every setLang; drives the React subscription selector
+let wordsVersion = 0            // bumped only when the words or the exercise names change, not for instructions
+let instrPending = false        // this language's own steps are on their way: no English ones meanwhile
 
 export const getLang = (): string => lang
 export const dateLocale = (): string => DATE_LOCALES[lang] || 'en-GB'
 export const getVersion = (): number => version
+/**
+ * Changes when t() or an exercise's name may read differently, and not when instructions or
+ * descriptions arrive: for what is worked out from the words alone (the search index of 5,600
+ * exercises, their A to Z), which is thrown away on a change.
+ */
+export const getWordsVersion = (): number => wordsVersion
 
 // `v` with its {0}, {1}… filled in. A value that brings its own full stop to the end of a sentence
 // (a German "22. Dez.") does not get a second one.
@@ -199,6 +207,7 @@ export function _detailsFailed(retryMs: number = 20000): void {
 export const instrFor = (ex: Partial<Exercise>): string[] => {
   const own = instr && instr[ex.id!]
   if (own) return own
+  if (instrPending) return ex.st || []
   if (!enInstr) askDetails()
   return (enInstr && enInstr[ex.id!]) || ex.st || []
 }
@@ -242,6 +251,10 @@ export function _setDetails(newEnInstr: Record<string, string[]> | null | undefi
 // An exercise shown by one of its other names (#903) carries that name everywhere, as typed.
 export const exerciseNameFor = (ex: Partial<Exercise> | null | undefined): string => shownNameOf(ex) || exerciseOwnName(ex)
 
+// The languages that lower-case by rules of their own (the Turkish dotless i). Only these go through
+// toLocaleLowerCase: asked for 5,600 names, as an unsearched list does, it took most of the time.
+const OWN_CASING = new Set(['tr', 'az', 'lt'])
+
 /** The exercise's own name in the active language, whatever other name it is shown by. */
 export const exerciseOwnName = (ex: Partial<Exercise> | null | undefined): string => {
   // A language that chose "English names only" sees the canonical catalogue title, not the
@@ -252,10 +265,8 @@ export const exerciseOwnName = (ex: Partial<Exercise> | null | undefined): strin
   const own = sentenceCase(translated)
   // Some names (Burpee, Pilates, brand/model terms) are the established term in the target
   // language too. Repeating an identical loanword in parentheses adds noise rather than
-  // context. Compared in the active language's own casing rules, not hardcoded to one —
-  // this only ever differs from ordinary casing for languages with locale-specific rules
-  // (e.g. Turkish dotless i), which does not include any language shipped here today.
-  return translated.toLocaleLowerCase(lang) === ex.n!.toLocaleLowerCase('en')
+  // context. Compared in the active language's own casing rules, where it has its own.
+  return (OWN_CASING.has(baseLang(lang)) ? translated.toLocaleLowerCase(lang) : translated.toLowerCase()) === ex.n!.toLowerCase()
       || !enParens
     ? own
     : `${own} ${englishInParens(ex.n)}`
@@ -325,7 +336,8 @@ export const exerciseNamesSearched = (ex: Partial<Exercise> | null | undefined):
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than
 // exported as setLang because loading packs requires import.meta.glob, which is Vite-only.
 // `dict`, `instr` and `exerciseNames` may be null to reset to their English fallbacks.
-export function _setLangState(newLang: string, newDict?: LocaleDict | null, newInstr?: Record<string, string[]> | null, newExerciseNames?: Record<string, string> | null, showEn: unknown = true, enOnlyFlag: unknown = false): number {
+// `pending`: the instructions are still being fetched, _setInstr brings them (or says they did not come).
+export function _setLangState(newLang: string, newDict?: LocaleDict | null, newInstr?: Record<string, string[]> | null, newExerciseNames?: Record<string, string> | null, showEn: unknown = true, enOnlyFlag: unknown = false, pending: boolean = false): number {
   const was = lang
   lang = LANGS[newLang] ? newLang : 'en'
   // The old language's descriptions are not this one's: English until its own have loaded.
@@ -337,6 +349,15 @@ export function _setLangState(newLang: string, newDict?: LocaleDict | null, newI
     : (newExerciseNames || null)
   enParens = !!showEn
   enOnly = !!enOnlyFlag
+  instrPending = pending && lang !== 'en'
   version++
+  wordsVersion++
   return version
+}
+
+/** The current language's instructions, fetched after its words; null when they could not be. */
+export function _setInstr(newInstr: Record<string, string[]> | null): void {
+  instr = lang === 'en' || !INSTR_LANGS.includes(baseLang(lang)) ? null : newInstr
+  instrPending = false
+  version++
 }

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '../lib/history.ts'
 
 const source = readFileSync(new URL('./Stats.jsx', import.meta.url), 'utf8')
+const currentSource = readFileSync(new URL('../lib/exercise-current.ts', import.meta.url), 'utf8')
 const uiSource = readFileSync(new URL('../components/ui.jsx', import.meta.url), 'utf8')
 const cssSource = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 
@@ -27,7 +28,8 @@ describe('Stats mixed-entry metric contract', () => {
 
   it('uses the shared metric mode and occurrence helpers rather than entryMode as a chart gate', () => {
     expect(source).toContain('metricModeForEntry')
-    expect(source).toContain('metricEntriesForExercise')
+    expect(source).toContain('metricDataOf')
+    expect(currentSource).toContain('metricEntriesForExercise')
     expect(source).toContain('completedRepsOf')
     expect(source).toContain('bestWeightForEntry')
     expect(source).not.toContain('const loggedMode = entryMode(en)')

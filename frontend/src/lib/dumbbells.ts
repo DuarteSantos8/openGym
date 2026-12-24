@@ -202,6 +202,18 @@ export function currentDbLoad(S: DbState, exId: string): DbLoad {
   return 'as'
 }
 
+/** currentDbLoad for every exercise at once, in one walk; one that is not in it reads 'as'. */
+export function currentDbLoads(S: DbState): Map<string, DbLoad> {
+  const out = new Map<string, DbLoad>()
+  for (const [id, value] of Object.entries(isMap(S?.dbLoad) ? S.dbLoad : {})) { const own = dbLoadOf(value); if (own) out.set(id, own) }
+  const ws = Array.isArray(S?.workouts) ? S.workouts : []
+  for (let i = ws.length - 1; i >= 0; i--) {
+    const list = Array.isArray(ws[i]?.entries) ? ws[i]!.entries : []
+    for (let j = list.length - 1; j >= 0; j--) { const e = list[j]; if (e?.target?.dbLoad && !out.has(e.id)) out.set(e.id, entryDbLoad(e)) }
+  }
+  return out
+}
+
 // ---- dumbbell inventory (issue #376) ---------------------------------------------------------
 
 /** The quick lists the inventory editor offers, per unit: 2–50 kg in 2s, 5–100 lb in 5s. */

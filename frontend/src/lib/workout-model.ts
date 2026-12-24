@@ -19,9 +19,10 @@ function normalizedPhase(value: unknown, fallback: unknown = 'work'): SetPhase {
 
 /** Resolve a row's phase. An explicit phase wins over the legacy warmup boolean. */
 export function phaseForSet(set: unknown, fallback: unknown = 'work'): SetPhase {
-  const source = objectOf(set)
-  if (source.phase != null && source.phase !== '') return normalizedPhase(source.phase, fallback)
-  return source.warmup === true ? 'warmup' : normalizedPhase(undefined, fallback)
+  const source = objectOf(set), phase = source.phase as unknown
+  if (phase === 'work' || phase === 'warmup') return phase   // as the app writes it: no trimming, this is asked per set
+  if (phase != null && phase !== '') return normalizedPhase(phase, fallback)
+  return source.warmup === true || fallback === 'warmup' ? 'warmup' : 'work'
 }
 
 export function isWarmupRow(set: unknown): boolean {
@@ -467,25 +468,31 @@ export function normalizeMode(value: unknown, fallback: unknown = 'reps'): SetMo
   return isMode(fallback) ? fallback : 'reps'
 }
 
-function modeFromUnit(value: unknown): SetMode | null {
-  const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  if (['rep', 'reps', 'repetition', 'repetitions'].includes(token)) return 'reps'
-  if (['sec', 'secs', 'second', 'seconds'].includes(token)) return 'time'
-  if (['min', 'mins', 'minute', 'minutes'].includes(token)) return 'cardio'
-  return null
-}
+const UNIT_MODE = new Map<string, SetMode>([
+  ['rep', 'reps'], ['reps', 'reps'], ['repetition', 'reps'], ['repetitions', 'reps'],
+  ['sec', 'time'], ['secs', 'time'], ['second', 'time'], ['seconds', 'time'],
+  ['min', 'cardio'], ['mins', 'cardio'], ['minute', 'cardio'], ['minutes', 'cardio'],
+])
+const modeFromUnit = (value: unknown): SetMode | null =>
+  (typeof value === 'string' && UNIT_MODE.get(value.trim().toLowerCase())) || null
 
+// Asked several times for every set of the whole history (Stats, records): the usual row, with
+// neither a mode nor a unit of its own, is through after two checks.
 function explicitMode(source: unknown): SetMode | null {
-  const value = objectOf(source).mode
-  const token = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  return isMode(token) ? token : modeFromUnit(objectOf(source).unit)
+  const { mode, unit } = objectOf(source) as { mode?: unknown; unit?: unknown }
+  if (typeof mode === 'string') {
+    if (isMode(mode)) return mode
+    const token = mode.trim().toLowerCase()
+    if (isMode(token)) return token
+  }
+  return unit == null ? null : modeFromUnit(unit)
 }
 
 function inferredMode(source: unknown): SetMode | null {
   const value = objectOf(source)
   const explicit = explicitMode(value)
   if (explicit) return explicit
-  if (String(value.mode || '').trim().toLowerCase() === 'amrap') return 'reps'
+  if (value.mode && String(value.mode).trim().toLowerCase() === 'amrap') return 'reps'
   if (value.min != null || value.speed != null) return 'cardio'
   if (value.sec != null || value.seconds != null || value.durationSec != null) return 'time'
   if (value.m != null && value.r == null) return 'distance'
@@ -496,6 +503,12 @@ function inferredMode(source: unknown): SetMode | null {
 /** Resolve one row's mode: explicit row, parent target, then legacy result fields. */
 export function modeForSet(set: unknown, target: unknown = {}): SetMode {
   return explicitMode(set) || inferredMode(target) || inferredMode(set) || 'reps'
+}
+
+/** modeForSet for the rows of one target, which is read once and not again for every row. */
+export function modeReader(target: unknown): (set: unknown) => SetMode {
+  const planned = inferredMode(target)
+  return set => explicitMode(set) || planned || inferredMode(set) || 'reps'
 }
 
 /** A logged row can outlive an edit to its target. Use that target only if the row has no mode evidence. */

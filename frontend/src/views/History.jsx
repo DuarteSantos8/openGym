@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, tn, exerciseNameClass } from '../lib/i18n.js'
+import { t, tn, exerciseNameClass, useLang, getWordsVersion } from '../lib/i18n.js'
+import { todayISO } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
 import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
 import { Button, openSelectSheet } from '../components/ui.jsx'
@@ -29,6 +30,17 @@ export function historyRows(S) {
   return rows.map((r, i) => [r, i]).sort((a, b) => (a[0].d < b[0].d ? 1 : a[0].d > b[0].d ? -1 : b[1] - a[1])).map(([r]) => r)
 }
 
+// One row, drawn again only when its own workout, note or session, the words or the day (it says
+// "Today") change: 60 more of them no longer redraw the ones already there. What a row reads from
+// the profile it subscribes to itself.
+const HistoryRow = memo(function HistoryRow({ r, tour }) {
+  return r.w ? <WorkoutRow w={r.w} tour={tour} onClick={() => workoutDetailSheet(r.w)} />
+    : r.rec ? <RecoveryRow r={r.rec} />
+    : r.act ? <ActivityRow a={r.act} />
+    : <DayNoteRow iso={r.d} note={r.note} />
+})
+const rowKey = r => (r.w ? r.w.id : r.rec ? 'rec-' + r.rec.id : r.act ? 'act-' + r.act.id : 'note-' + r.d)
+
 // The list grows as it is scrolled: the first PAGE rows, then PAGE more whenever its end comes
 // within a screen or so. A 400-workout history rendered every row (some 1500 components) on each
 // open. How far it had grown is kept for the session, so coming back (the back button, the edge
@@ -39,12 +51,14 @@ let grownTo = HISTORY_PAGE
 export default function History() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  const all = historyRows(S)
+  useLang()
+  const words = getWordsVersion(), today = todayISO()
+  const all = useMemo(() => historyRows(S), [S])
   // One exercise, some days, or both (#2024). It ends with the page: coming back shows everything.
   const [filter, setFilter] = useState({})
   const filtered = historyFilterOn(filter)
-  const rows = filterHistoryRows(all, filter)
-  const logged = useMemo(() => loggedExercises(S.workouts), [S.workouts, S.customEx, S.exAliases, S.exShownName]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => filterHistoryRows(all, filter), [all, filter])
+  const logged = useMemo(() => loggedExercises(S.workouts), [S.workouts, S.customEx, S.exAliases, S.exShownName, words]) // eslint-disable-line react-hooks/exhaustive-deps
   const exLabel = e => <span className={exerciseNameClass(exOr(e.id))}>{e.name}</span>
   const picked = filter.exId && logged.find(e => e.id === filter.exId)
   const pickExercise = () => openSelectSheet({
@@ -81,11 +95,8 @@ export default function History() {
         <Icon name="calendar" />{datesLabel(filter)}<Icon name="chevronDown" /></button>
       {filtered && <button type="button" className="chip nocap ichip" onClick={() => setFilter({})}><Icon name="xmark" />{t('Clear filters')}</button>}
     </div>}
-    {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) => r.w
-      ? <WorkoutRow key={r.w.id} w={r.w} tour={i === 0 ? 'history-row' : undefined} onClick={() => workoutDetailSheet(r.w)} />
-      : r.rec ? <RecoveryRow key={'rec-' + r.rec.id} r={r.rec} />
-      : r.act ? <ActivityRow key={'act-' + r.act.id} a={r.act} />
-      : <DayNoteRow key={'note-' + r.d} iso={r.d} note={r.note} />)}</div>
+    {rows.length ? <><div className="list">{(more ? rows.slice(0, shown) : rows).map((r, i) =>
+      <HistoryRow key={rowKey(r)} r={r} tour={i === 0 && r.w ? 'history-row' : undefined} words={words} today={today} />)}</div>
       {more && <div ref={end} aria-hidden="true" style={{ height: 1 }} />}</>
       : filtered ? <EmptyState icon="history" text={t('No match')}>
         <Button variant="tinted" onClick={() => setFilter({})}>{t('Clear filters')}</Button>

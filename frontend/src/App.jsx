@@ -8,6 +8,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
+import { useToday } from './lib/use-today.js'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
 import { applyDarkMedia, applyStyle, barColor, fillsOf, modeFor, styleOf } from './lib/themes/index.ts'
@@ -157,7 +158,13 @@ function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
   const navType = useNavigationType()
-  const { S, user, ready } = useStore()
+  // The three it reads, not the whole store: every save also moves the sync state (sending, sent, the
+  // time) and each of those steps drew the page on screen again (@cubetes, #2151). Still all of S,
+  // not single fields: sheets and settings under it count on being drawn when the profile changes.
+  const S = useStore(s => s.S)
+  const user = useStore(s => s.user)
+  const ready = useStore(s => s.ready)
+  useToday()   // and the day: the page on screen says what is on today
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
@@ -264,7 +271,8 @@ function Shell() {
   // 52.25 would read 52.3.
   applyProfileSteps(S)
   const ownStep = profileStep(S)
-  useEffect(() => { setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec) }, [S.wdec, ownStep])
+  // Set here too, not after the drawing: History and Stats keep what they drew, with the old places.
+  setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec)
   useEffect(() => { document.documentElement.lang = lang }, [langV, lang])
   // Forward navigation starts at the top; going back lands where you left off.
   // The position is recorded from scroll events rather than read at route
