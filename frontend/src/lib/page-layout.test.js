@@ -37,11 +37,11 @@ describe('page layout (Home and Stats, #1119)', () => {
 
   it('on Stats a card stays inside its own part', () => {
     const s = {}
-    expect(moveCard(s, 'stats', 'recent', 1)).toBe(false) // last of Overview
+    expect(moveCard(s, 'stats', 'activity', 1)).toBe(false) // last of Overview
     expect(moveCard(s, 'stats', 'bodyweight', -1)).toBe(false) // alone in Body
     expect(moveCard(s, 'stats', 'muscles', -1)).toBe(true)
     const lifts = orderedCards(s, 'stats').filter(c => c.group === 'lifts').map(c => c.id)
-    expect(lifts).toEqual(['muscles', 'progress', 'strength'])
+    expect(lifts).toEqual(['progress', 'muscles', 'records', 'strength'])
     // The More list sits last on purpose: it is the end of Body, or of Lifts with Body off.
     const groups = orderedCards(s, 'stats').filter(c => c.id !== 'links').map(c => c.group)
     expect(groups).toEqual([...groups].sort((a, b) => ['overview', 'body', 'lifts', 'effort'].indexOf(a) - ['overview', 'body', 'lifts', 'effort'].indexOf(b)))
@@ -53,6 +53,16 @@ describe('page layout (Home and Stats, #1119)', () => {
     expect(got.slice(0, 2)).toEqual(['streak', 'recap'])
     expect(got).toHaveLength(ids('home').length)
     expect(got.indexOf('recovery')).toBe(got.indexOf('recap') + 1)
+  })
+
+  it('Recent workouts sit under the numbers, unless the cards were moved before (1.4.9)', () => {
+    const overview = S => orderedCards(S, 'stats').filter(c => c.group === 'overview').map(c => c.id)
+    expect(overview({}).slice(0, 2)).toEqual(['totals', 'recent'])
+    const before = ['streak', 'totals', 'challenges', 'dailyform', 'cardio', 'activity', 'recent', 'bodyweight', 'progress', 'muscles']
+    expect(overview({ layout: { stats: { order: before } } })).toEqual(before.slice(0, 7))
+    // and the new Records card finds its place in it
+    const ids = orderedCards({ layout: { stats: { order: before } } }, 'stats').map(c => c.id)
+    expect(ids.indexOf('records')).toBe(ids.indexOf('progress') + 1)
   })
 
   it('ignores ids it does not know', () => {

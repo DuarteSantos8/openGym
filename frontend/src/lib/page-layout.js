@@ -38,12 +38,12 @@ export const PAGES = {
   ],
   stats: [
     { id: 'totals', label: 'Totals', group: 'overview' },
+    { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'streak', label: 'Streak', group: 'overview', needs: 'motivation' },
     { id: 'challenges', label: 'Challenges', group: 'overview', needs: 'motivation' },
     { id: 'dailyform', label: 'Daily form', group: 'overview', needs: 'health' },
     { id: 'cardio', label: 'Cardio', group: 'overview' },
     { id: 'activity', label: 'Activity', group: 'overview' },
-    { id: 'recent', label: 'Recent workouts', group: 'overview' },
     { id: 'bodyweight', label: 'Body weight', group: 'body', needs: 'body' },
     { id: 'progress', label: 'Exercise progress', group: 'lifts' },
     { id: 'records', label: 'Records', group: 'lifts' },

@@ -73,7 +73,7 @@ const rangeOptions = () => [{ value: 30, label: rangeLabel(1, 'month') }, { valu
 // Where a range starts, in ms. Worked out once per pick rather than from each render's clock, so
 // the memoised chart arrays below keep their identity (LineChart drops its hover on a new one).
 const rangeStart = days => (days ? Date.now() - days * 86400000 : 0)
-// Recent workouts on Overview: three, then History has them all.
+// Recent workouts right under the numbers: three, then History has them all.
 const RECENT_ROWS = 3
 
 // Which muscles the training in a window actually hit — and, the point of the card,
@@ -1113,6 +1113,13 @@ export default function Stats() {
         {likeness && <div className="small lifetime-like">{likeness}</div>}
       </div>}
     </div> },
+      { id: 'recent', node: logged.length > 0 && <div className="stats-recent">
+      <div className="row between stats-list-h">
+        <h4 className="sec" style={{ margin: 0 }}>{t('Recent workouts')}</h4>
+        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {logged.length}</Button>
+      </div>
+      <div className="list">{recent.map(w => <WorkoutRow key={w.id} w={w} onClick={() => workoutDetailSheet(w)} />)}</div>
+    </div> },
       { id: 'streak', node: kept.streak },
       { id: 'challenges', node: kept.challenges },
       // Daily form (v1.4.5): vitals from the phone's health store and what the check-ins say.
@@ -1122,13 +1129,6 @@ export default function Stats() {
       <SeasonDeco spot="stats-heatmap" />
       <h2>{t('Activity (last 12 months)')}</h2>
       {kept.heatmap}
-    </div> },
-      { id: 'recent', node: logged.length > 0 && <div className="stats-recent">
-      <div className="row between stats-list-h">
-        <h4 className="sec" style={{ margin: 0 }}>{t('Recent workouts')}</h4>
-        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/history')}>{t('All')} {logged.length}</Button>
-      </div>
-      <div className="list">{recent.map(w => <WorkoutRow key={w.id} w={w} onClick={() => workoutDetailSheet(w)} />)}</div>
     </div> },
     ]} />
 
