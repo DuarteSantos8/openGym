@@ -8,7 +8,7 @@
 //                     set). A slot that has one keeps it exactly as before.
 //   S.warmupAuto      Settings → Workout: 'off' (the default, nothing changes), 'compounds' or
 //                     'all'. What every slot without a choice of its own follows.
-//   S.warmupRamp      Settings → Workout → Your warm-up ramp (#1423): rows like a slot's own,
+//   S.warmupRamp      Settings → Workout → Set rows → Your warm-up ramp (#1423): rows like a slot's own,
 //                     used wherever Auto would build the block, and the start of "My own".
 //                     Absent means the built-in ramp below.
 //
@@ -38,7 +38,7 @@ export const OWN_REPS_MAX = 30
 
 const LB_KG = 0.45359237
 
-/** Settings → Workout → Warm-ups, read safely: anything unknown is off. */
+/** Settings → Workout → Automatic warm-ups, read safely: anything unknown is off. */
 // Settings → Modules: Plates and warm-ups off is no generated warm-ups (the planned ones stay).
 export const warmupAutoOf = S => (!isOn(S, 'plates') ? 'off' : S?.warmupAuto === 'compounds' || S?.warmupAuto === 'all' ? S.warmupAuto : 'off')
 

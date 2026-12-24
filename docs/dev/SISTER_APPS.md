@@ -16,7 +16,7 @@ serve. The openGym side is in `frontend/src/lib/sister-nutrition.js` (openNutrit
 | Nutrition in the month story | Stats → Your month, card "Fuel" | linked + switch "Your month" | cached |
 | Fasting window on Home | Home, under today's session | linked + switch "Fasting window on Home" | cached |
 | Runs and matches from Apple Health / Health Connect | Settings → Integrations → Apple Health / Health Connect → "Runs, rides and matches from other apps" | yes | no (on the phone) |
-| Sport in the week streak | Settings → Look & Home → "Sport counts for the streak" | yes | no |
+| Sport in the week streak | Settings → Look & Home → Streak → "Sport counts for the streak" | yes | no |
 | Sport in the recovery map | Stats → Muscles, Home recovery hint | on whenever there are activities (`S.activityRecovery === false` turns it off) | no |
 | Sport days from imports | Settings → Data → Import (Apple Health export.xml workouts; Hevy / Strong sessions that were only sport) | the import itself is the opt-in | no |
 | Sport in the calendar and History | Stats → calendar (blue dot), History rows, a day's sheet ("Log an activity") | shows whatever came in | no |

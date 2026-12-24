@@ -579,8 +579,10 @@ h4.sec{
 .lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
   touch-action:none;cursor:grab;transition:color .16s var(--ease),transform .16s var(--ease)}
 /* The grip shows where a mouse looks for it, like the routine editor's (#277); a finger holds the
-   row anywhere instead, on every list (lib/use-list-reorder.js). */
-@media (hover:hover) and (pointer:fine){.lay-grip,.reorder-grip{display:grid}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
+   row anywhere, on every list (lib/use-list-reorder.js). Customize shows it on a phone too, or
+   nothing there says its rows move (#1980): the hold works as before, the grip lifts at once. */
+.lay-grip{display:grid;margin-inline-start:-8px}
+@media (hover:hover) and (pointer:fine){.reorder-grip{display:grid}.lay-grip{margin-inline-start:0}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
 .lay-grip:active,.lay-row.held .lay-grip,.reorder-grip:active,[data-held] .reorder-grip{color:var(--acc);cursor:grabbing;transform:scale(.94)}
 .lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
 .lay-hint{font-weight:400;font-size:var(--fs-footnote);color:var(--label-2)}
@@ -2056,6 +2058,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* effort quick picker sheet: colour-coded preset buttons, hardest (purple) first */
 /* effort picker: the ⋯-menu list with the value in the icon square, tinted per band; the
    exact-value row carries the same stepper as the logged cell in the set row. */
+.effpick-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:2px}
+.effpick-h h3{margin:0;min-width:0}
+.effpick-h .helpbtn{font-size:var(--fs-title3,20px);margin-block:-9px;margin-inline:0 -4px}
 .effpick.menu-list .menu-item .effpick-n{
   background:var(--bc);color:#fff;font-size:var(--fs-footnote);font-weight:700;letter-spacing:-.02em;
   font-variant-numeric:tabular-nums;

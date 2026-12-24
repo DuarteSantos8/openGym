@@ -67,7 +67,7 @@ export default function DisplayRows() {
   const cur = textSizeOptions().find(o => o.value === d.text)
   const openText = () => useUI.getState().openSheet(close => <TextSizeSheet value={d.text} onChange={v => set({ text: v })} close={close} />)
   return <>
-    <Row icon="sparkles" iconTint="var(--teal)" title={t('Motion')} subtitle={t('Less: no sliding, bouncing or snow. Things just appear.')}>
+    <Row icon="motion" iconTint="var(--teal)" title={t('Motion')} subtitle={t('Less: no sliding, bouncing or snow. Things just appear.')}>
       <Segmented className="seg-inline"
         options={[{ value: 'system', label: t('Like the phone') }, { value: 'less', label: t('Less') }]}
         value={d.motion} onChange={v => set({ motion: v })} />

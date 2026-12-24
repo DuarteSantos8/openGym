@@ -1136,7 +1136,7 @@ function PresentDoor({ present, did }) {
       <span className="xm-gift-i" aria-hidden="true"><Icon name={FESTIVE_FLAME.v} /></span>
       <div className="xm-gift-t">
         <div className="ttl">{t('Your present: a festive flame')}</div>
-        <div className="muted small">{t('Your streak wears a Santa hat, all year if you like. Change it any time in Settings, Icons.')}</div>
+        <div className="muted small">{t('Your streak wears a Santa hat, all year if you like. Change it any time in Settings, Streak.')}</div>
       </div>
     </div>
     <div className="xm-actions">

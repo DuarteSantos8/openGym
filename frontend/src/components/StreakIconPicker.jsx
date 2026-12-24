@@ -7,7 +7,7 @@ import { StreakFlame, Freezes, FreezeGlyph } from './Streak.jsx'
 import Icon from './Icon.jsx'
 import { Button, Row } from './ui.jsx'
 
-/* Settings → Look & Home → Icons → Streak flame / Streak freeze: pick one of openGym's icons or
+/* Settings → Look & Home → Streak → Streak flame / Streak freeze: pick one of openGym's icons or
    any emoji. It applies at once (and syncs, S.flameIcon / S.freezeIcon), the preview on top
    shows it with the tints worked out from its colour (lib/streak-icons.js), Reset puts the
    default back. */
@@ -27,7 +27,7 @@ export function StreakIconValue ({ kind }) {
   </span>
 }
 
-/** The two rows under Icons. */
+/** The two rows on Settings → Look & Home → Streak. */
 export function StreakIconRows () {
   return <>
     {['flame', 'freeze'].map(kind => <Row key={kind} icon={kind === 'freeze' ? 'snowflake' : 'flame'} iconTint={kind === 'freeze' ? 'var(--teal)' : 'var(--orange)'}

@@ -263,7 +263,7 @@ export const CHALLENGES = [
     target: L => ({ n: stretch(L.pushups, { min: 30, max: 5000, step: 10 }) }), have: F => F.pushups },
   { id: 'cardio', kind: 'effort', icon: 'figureRun', fits: L => L.cardioMin > 0,
     target: L => ({ n: stretch(L.cardioMin, { min: 30, max: 3000, step: 15 }) }), have: F => Math.floor(F.cardioMin) },
-  { id: 'newex', kind: 'explore', icon: 'sparkles', fits: () => true,
+  { id: 'newex', kind: 'explore', icon: 'magnifier', fits: () => true,
     target: L => ({ n: L.fresh ? 3 : L.perWeek < 2 ? 2 : L.perWeek < 4 ? 3 : 4 }), have: F => F.newEx },
   { id: 'muscles', kind: 'explore', icon: 'figureStrength', fits: L => L.fresh || L.groups < GROUP_IDS.length - 0.01,
     target: () => ({ n: GROUP_IDS.length }), have: F => F.groups },

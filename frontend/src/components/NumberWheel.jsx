@@ -1,4 +1,4 @@
-// The number wheel for a set's weight and reps (#1722): Settings → Workout → Number wheel, off by
+// The number wheel for a set's weight and reps (#1722): Settings → Workout → Set rows → Number wheel, off by
 // default. With it on, a tap on the number on a touch screen opens this sheet instead of the
 // keyboard: one wheel through the same numbers the − and + walk, and the number above it still takes
 // typing. It is the duration wheel's drum (DurationWheel.jsx), so it feels like the rest timer's.

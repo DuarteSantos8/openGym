@@ -2,7 +2,7 @@
 // the day is a rough one. Optional on every level:
 //
 //   - S.dailyForm: off until switched on. Undefined means never asked: the Daily form card in Stats
-//     asks once (Turn it on / Not for me), and Settings → Workout → Before and during switches it
+//     asks once (Turn it on / Not for me), and Settings → Workout → Fine-tuning switches it
 //     either way. Starting a workout is never held up by the question. Nothing asks with the Health
 //     module off.
 //   - every row is optional, and Skip starts the workout as planned;
@@ -176,7 +176,7 @@ export const registerDailyFormSource = () => setDailyFormSource(dailyFormSource)
 // (lib/watch-sync.js) and are stored here exactly like the phone's own, so the journal, the history
 // and the deload suggestion read them the same.
 //
-//   S.dailyFormWatch: "Ask on the watch too" under Settings → Workout → Daily check-in. Undefined is
+//   S.dailyFormWatch: "Ask on the watch too" under Settings → Workout → Fine-tuning → Daily check-in. Undefined is
 //   on: it only ever counts while the check-in itself is on, so whoever uses the check-in gets it on
 //   the wrist too, and nobody else is ever asked.
 //

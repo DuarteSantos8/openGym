@@ -71,7 +71,7 @@ export function DeloadRows () {
         options={EVERY_CHOICES.map(n => ({ value: String(n), label: n ? String(n) : t('Off') }))}
         onChange={v => update(s => { setDeloadEvery(s, Number(v)) })} />
     </Row>
-    <Row icon="sparkles" iconTint="var(--indigo)" title={t('Suggest a deload when I need one')}
+    <Row icon="lightbulb" iconTint="var(--indigo)" title={t('Suggest a deload when I need one')}
       subtitle={t('When your numbers dip two weeks running (and your check-ins say tired, if you log them), Home asks.')}>
       <Switch aria-label={t('Suggest a deload when I need one')} checked={c.auto} onChange={v => update(s => { setDeloadAuto(s, v) })} />
     </Row>

@@ -392,7 +392,7 @@ workout in Apple Health, the watch's).
 
 ### Animation quality and the animation packs (store apps)
 
-Settings → Workout → **Animation quality**, in the store apps only (the web and a self-hosted
+Settings → Workout → Fine-tuning → **Animation quality**, in the store apps only (the web and a self-hosted
 server show nothing new): **Auto** (360 px on a phone, 720 px on a tablet), **Still only** (no
 animation, just the still), **Built in** (the files inside the app), or 240, 360, 480, 720 or
 1080 px. Plus **Download over Wi-Fi only** (on by default) and, per pack on the device, its size

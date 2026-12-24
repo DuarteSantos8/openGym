@@ -583,7 +583,7 @@ export default function App() {
     })
     return () => { gone = true; stop?.(); stopRelay?.(); unbind() }
   }, [])
-  // Settings → Workout → Forgotten workouts (lib/forgotten-phone.js): "Still training?" after a
+  // Settings → Workout → Fine-tuning → Forgotten workouts (lib/forgotten-phone.js): "Still training?" after a
   // quiet spell, "Looks like you left the gym" from the gym reminder, and the finish nobody answered.
   useEffect(() => {
     if (!ready) return

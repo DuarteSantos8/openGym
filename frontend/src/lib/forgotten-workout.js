@@ -1,4 +1,4 @@
-// Settings → Workout → Forgotten workouts (1.4.5): a workout left running after the gym.
+// Settings → Workout → Fine-tuning → Forgotten workouts (1.4.5): a workout left running after the gym.
 //
 // One decision, made here and followed by every screen that can ask: the phone (an in-app card and
 // a local notification with Keep going / Finish), the Apple Watch (WatchCore Idle) and Wear OS

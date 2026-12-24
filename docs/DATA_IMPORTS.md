@@ -10,7 +10,7 @@ Everything here lives in the app under **Settings → Data & backup**, except pl
 | Pull workouts, routines and weigh-ins from Hevy Pro | **Import from Hevy** (API key) |
 | Bring body weight over from an iPhone | **Import from another app** with the Apple Health export |
 | Bring your runs and rides over from Strava | **Import from another app** with `activities.csv` from your Strava archive |
-| Give someone your routines | **Plan → share button (top right) → Export plan file** |
+| Give someone your routines | **Plan → ⋯ (top right) → Export plan file** |
 | Back up or move everything | **Export backup** / **Import backup** |
 
 ## Workout history from another app
@@ -168,7 +168,7 @@ types in the account's language.
 
 ## Sharing a plan
 
-On the **Plan** screen, tap the share icon:
+On the **Plan** screen, tap **⋯** at the top right:
 
 - **Export plan file** writes your routines and weekly schedule to a small JSON file. It contains
   no workouts and no weigh-ins.

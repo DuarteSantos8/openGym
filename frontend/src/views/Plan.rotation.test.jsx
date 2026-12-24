@@ -360,15 +360,20 @@ describe('Plan — someone else’s queue, and a broken one', () => {
 })
 
 describe('Plan — Schedule extras', () => {
-  it('links to the weekly muscle volume in Stats', () => {
+  it('no longer points at the weekly volume, which has been in Stats for a while', () => {
     mount()
-    click(byLabel('Weekly muscle volume') || [...host.querySelectorAll('.plan-link button')][0])
-    expect(mocks.nav).toHaveBeenCalledWith('/stats?focus=weekly-volume')
+    expect(host.textContent).not.toContain('Weekly muscle volume')
+    expect(host.querySelector('.plan-link')).toBe(null)
   })
 
-  it('has no volume link before there is a routine (Stats has no card to show then)', () => {
-    mount({ routines: [], week: {} })
-    expect(host.querySelector('.plan-link')).toBe(null)
+  it('has programmes and starter plans as a row under Routines, also before the first routine', () => {
+    for (const over of [{}, { routines: [], week: {} }]) {
+      localStorage.setItem('gym_plan_view', 'routines')
+      mount(over)
+      const row = [...host.querySelectorAll('.plan-link .lrow')].find(r => r.textContent.includes('Programmes and starter plans'))
+      click(row)
+      expect(mocks.nav).toHaveBeenLastCalledWith('/plan/programmes')
+    }
   })
 
   it('switches to Routines and remembers it for next time', () => {
@@ -386,11 +391,17 @@ describe('Plan — Schedule extras', () => {
     expect(host.querySelector('.plan-mode')).toBeTruthy()
   })
 
-  it('one Plan menu holds share, print, import, the QR scanner, the starter plans and the programmes', () => {
+  it('one Plan menu, three dots, in two groups: what comes in and what goes out', () => {
     mount()
-    click(byLabel('Plan options'))
-    const items = menuSheet.mock.calls.at(-1)[0].items.filter(Boolean)
-    expect(items.map(i => i.label)).toEqual(['Export plan file', 'Print / Save as PDF', 'Import a plan file', 'Scan a QR code', 'Pick a starter plan', 'Routine from a past workout', 'Programmes'])
+    const btn = byLabel('Plan options')
+    expect(btn.querySelector('[data-icon]').getAttribute('data-icon')).toBe('more')
+    click(btn)
+    const sections = menuSheet.mock.calls.at(-1)[0].sections
+    expect(sections.map(g => [g.title, g.items.filter(Boolean).map(i => i.label)])).toEqual([
+      ['Bring in', ['Import a plan file', 'Scan a QR code', 'Routine from a past workout']],
+      ['Share', ['Export plan file', 'Print / Save as PDF']],
+    ])
+    const items = sections.flatMap(g => g.items)
     // #1010: off until there is a workout to start from.
     expect(items.find(i => i.label === 'Routine from a past workout').disabled).toBe(!(mocks.S.workouts || []).length)
   })

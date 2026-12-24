@@ -1,4 +1,4 @@
-// Settings → Workout → Animation quality, and the hooks that put the chosen quality on screen
+// Settings → Workout → Fine-tuning → Animation quality, and the hooks that put the chosen quality on screen
 // (store apps only; the web and a self-hosted server show nothing new and keep their 180 px
 // files). The rules are lib/anim-quality.js, the packs and the per-device choice lib/anim-packs.js.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -40,7 +40,7 @@ export function useAnimPacksBoot() {
 /**
  * Google Play and the App Store: the one-time offer of sharper animations (anim-packs.js offerFor), once the app is
  * set up and no workout is running, on Wi-Fi with room to spare. Asked once: Later is an answer
- * too, and Settings → Workout → Animation quality is where to change it afterwards.
+ * too, and Settings → Workout → Fine-tuning → Animation quality is where to change it afterwards.
  */
 export function useAnimOffer(ready) {
   const figure = useStore(s => figureOf(s.S))

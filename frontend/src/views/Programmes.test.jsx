@@ -26,7 +26,7 @@ vi.mock('../store/useUI.js', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to), useParams: () => mocks.params }))
-vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o }, exportProgrammeFile: vi.fn() }))
+vi.mock('../sheets.jsx', () => ({ confirmSheet: o => { mocks.confirm = o }, exportProgrammeFile: vi.fn(), starterPlanSheet: () => { mocks.starterPlans = (mocks.starterPlans || 0) + 1 } }))
 
 const { default: Programmes, ProgrammeEdit } = await import('./Programmes.jsx')
 
@@ -63,6 +63,12 @@ describe('the programme list', () => {
     expect(mocks.S.routines).toHaveLength(4)
     expect(mocks.S.week).toEqual({ 1: ['r1'] })
     expect(mocks.navs.at(-1)).toBe('/plan/prog/' + p.id)
+  })
+
+  it('leads to the starter plans, which moved here from the menu on Plan', () => {
+    render(<Programmes />)
+    click(button('Pick a starter plan'))
+    expect(mocks.starterPlans).toBe(1)
   })
 
   it('makes a new one from the plan you have', () => {

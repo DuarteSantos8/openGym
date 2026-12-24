@@ -54,6 +54,17 @@ const P = {
   heart: <path d="M12 20c-.4 0-.8-.1-1-.4l-6.2-6a4.6 4.6 0 0 1 0-6.6 4.4 4.4 0 0 1 6.2 0l1 1 1-1a4.4 4.4 0 0 1 6.2 0 4.6 4.6 0 0 1 0 6.6l-6.2 6c-.2.3-.6.4-1 .4Z" />,
   rocket: <><path d="M12 3.6c2.8 2.5 4.2 5.7 4.2 9.1v4.5H7.8v-4.5c0-3.4 1.4-6.6 4.2-9.1Z" /><circle cx="12" cy="10.3" r="1.8" /><path d="M7.8 14 5.2 16.6v3.8l2.6-2M16.2 14l2.6 2.6v3.8l-2.6-2" /></>,
   sparkles: <><path d="m8.4 3.8 1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9L4.4 7.8l2.9-1.1Z" /><path d="m16.2 12.4.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8Z" /></>,
+  // sparkles is the Coach's, and only the Coach's (1.4.9). What else used it has its own:
+  // recovery (sauna, ice bath, massage): steam over a hot spring
+  recovery: <><path d="M6.6 11.8c-2 .8-3.2 2-3.2 3.4 0 2.8 3.9 5 8.6 5s8.6-2.2 8.6-5c0-1.4-1.2-2.6-3.2-3.4" /><path d="M8.4 14.8c-1.3-1.6 1.2-2.9 0-4.8M12 15.4c-2-2.6 2-5.2 0-7.8-.9-1.3-.9-2.6 0-3.8M15.6 14.8c-1.3-1.6 1.2-2.9 0-4.8" /></>,
+  // Settings → Motion: something on the move
+  motion: <><circle cx="15.2" cy="12" r="5.2" /><path d="M3.4 8.4h5M2.8 12h4.4M3.4 15.6h5" /></>,
+  // What's new in this version
+  megaphone: <><path d="M4 10.2v3.6a1.4 1.4 0 0 0 1.4 1.4h2.4l8.4 4V4.8l-8.4 4H5.4A1.4 1.4 0 0 0 4 10.2Z" /><path d="M8 15.4l1 4.4h2.4l-.9-3.4M19 9.6a3.6 3.6 0 0 1 0 4.8" /></>,
+  // Your year in openGym: a party popper
+  party: <><path d="M4 20.2 8.4 8.8l6.8 6.8Z" /><path d="M12.6 8.6c1.4-1 1.6-2.6 1-4.4M15.4 11.4c1-1.4 2.6-1.6 4.6-.8M17.4 6.8v.01M9.4 4.6v.01M19.8 15v.01" /></>,
+  // dancing, in the activity log
+  music: <><path d="M9 17.2V6.2l10-2v11" /><circle cx="6.6" cy="17.4" r="2.4" /><circle cx="16.6" cy="15.4" r="2.4" /></>,
   lightbulb: <><path d="M9.2 16.4a5.6 5.6 0 1 1 5.6 0v1.8H9.2Z" /><path d="M10 20.6h4" /></>,
 
   /* ---- routine glyphs: what a training day actually is ---- */

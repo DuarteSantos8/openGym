@@ -103,7 +103,7 @@ function LinkManage({ l, close }) {
       <Row icon="note" iconTint="var(--indigo)" title={t('Performance report')} subtitle={t('Calories, protein and protein meals for the stretch you print.')}>
         <Switch aria-label={t('Performance report')} checked={l.show.report !== false} onChange={v => setShown('report', v)} />
       </Row>
-      <Row icon="sparkles" iconTint="var(--pink)" title={t('Your month')} subtitle={t('A nutrition card in the month story.')}>
+      <Row icon="calendar" iconTint="var(--pink)" title={t('Your month')} subtitle={t('A nutrition card in the month story.')}>
         <Switch aria-label={t('Your month')} checked={l.show.story !== false} onChange={v => setShown('story', v)} />
       </Row>
       <Row icon="moon" iconTint="var(--indigo)" title={t('Fasting window on Home')} subtitle={t('When a fast runs in openNutrition, Home says until when.')}>

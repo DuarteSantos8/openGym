@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
-import { confirmSheet, exportProgrammeFile } from '../sheets.jsx'
+import { confirmSheet, exportProgrammeFile, starterPlanSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { flowArrow, isoRun } from '../lib/bidi.js'
 import EmptyState from '../components/EmptyState.jsx'
@@ -150,6 +150,10 @@ export default function Programmes() {
         return <Row key={o.id} icon="clipboard" title={c.name} accessory="chevron"
           subtitle={c.about + ' ' + tn('{0} day a week', '{0} days a week', o.days)} onClick={() => addStarter(o.id)} />
       })}
+    </Section>
+    {/* The starter plans moved here from Plan's menu (1.4.9): a ready-made week, no block around it. */}
+    <Section>
+      <Row icon="clipboard" iconTint="var(--green)" title={t('Pick a starter plan')} accessory="chevron" onClick={starterPlanSheet} />
     </Section>
   </div>
 }

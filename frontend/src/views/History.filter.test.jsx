@@ -79,3 +79,14 @@ it('finds a workout by its name and by its notes, after the exercises, one pick 
   act(() => button(picker, 'Any exercise').click())
   expect(rows(host)).toBe(4)
 })
+
+it('has one menu with words in the header: recovery and the report', () => {
+  const host = mount(<History />)
+  const icons = [...host.querySelectorAll('.hdr-actions .iconbtn')]
+  expect(icons.map(b => b.getAttribute('aria-label'))).toEqual(['More options'])
+  act(() => icons[0].click())
+  const items = [...sheet().querySelectorAll('.menu-item')]
+  expect(items.map(i => i.querySelector('.tt').textContent)).toEqual(['Log recovery', 'Performance report'])
+  act(() => items[0].click())
+  expect(sheet().querySelector('h3').textContent).toBe('Log recovery')
+})
