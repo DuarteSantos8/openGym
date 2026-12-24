@@ -278,39 +278,44 @@ function useCardKeys(cardRef, onEscape, trap = true) {
 
 /* "Want a 1-minute tour?" after the first setup, or "Finish the tour?" once after it was closed
    halfway. A small card in the middle; either answer is remembered.
-   The first one also asks how much app this profile wants (Settings → Modules, lib/modules.js):
-   three presets, Everything chosen until another is tapped, so a new profile that skips straight
-   on has every module, like an existing one. A tap applies it at once; both buttons keep it. */
+   One question at a time (1.4.9): how much app this profile wants (Settings → Modules,
+   lib/modules.js) waits behind a quiet link, on a card of its own that leads back here. Everything
+   is chosen until another preset is tapped, and a tap applies it at once, so a new profile that
+   skips straight on has every module, like an existing one. */
 function Question({ kind, at }) {
   const cardRef = useRef(null)
   const resume = kind === 'resume'
+  const [size, setSize] = useState(false)
   useEffect(() => { if (resume) markResumeAsked(); else markOffered() }, [resume])
-  useEffect(() => { cardRef.current?.focus() }, [])
+  useEffect(() => { cardRef.current?.focus() }, [size])
   const no = () => { if (resume) markTourDone(); closeTour() }
   const yes = () => openTour({ kind: 'run', at: resume ? at : null })
-  useCardKeys(cardRef, no)
+  useCardKeys(cardRef, () => (size ? setSize(false) : no()))
   const S = useStore(s => s.S)
   const preset = presetOf(S)
   const pick = id => { if (id !== preset) useStore.getState().update(s => applyPreset(s, id)) }
   return <div className="tour tour-ask">
     <div className="tour-block tour-dim" />
     <div className="tour-card tour-center" ref={cardRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="tour-t" aria-describedby="tour-b">
-      {!resume && <>
-        <h2 id="tour-m">{t('How much app do you want?')}</h2>
-        <div className="tour-list tour-presets" role="radiogroup" aria-labelledby="tour-m">
+      {size ? <>
+        <h2 id="tour-t">{t('How much app do you want?')}</h2>
+        <div className="tour-list tour-presets" role="radiogroup" aria-labelledby="tour-t">
           {PRESETS.map(p => <button key={p.id} type="button" role="radio" aria-checked={preset === p.id} className="tour-tut tour-pick" data-preset={p.id} onClick={() => pick(p.id)}>
             <span className="tour-tut-m"><span className="tour-tut-t">{presetCopy()[p.id][0]}</span><span className="tour-tut-s">{presetCopy()[p.id][1]}</span></span>
             <Icon name="check" className="tour-pick-k" aria-hidden="true" />
           </button>)}
         </div>
-        <p className="tour-pick-f">{t('Change it anytime in Settings → Modules.')}</p>
+        <p id="tour-b" className="tour-pick-f">{t('Change it anytime in Settings → Modules.')}</p>
+        <div className="tour-acts"><Button variant="primary" onClick={() => setSize(false)}>{t('Done')}</Button></div>
+      </> : <>
+        <h2 id="tour-t">{resume ? t('Finish the tour?') : t('Want a 1-minute tour?')}</h2>
+        <p id="tour-b">{resume ? t('You stopped halfway. Want to see the rest?') : t('A practice workout on the real screens. Bail out anytime.')}</p>
+        <div className="tour-acts">
+          <Button onClick={no}>{resume ? t('No thanks') : t('Skip')}</Button>
+          <Button variant="primary" onClick={yes}>{resume ? t('Continue') : t('Show me')}</Button>
+        </div>
+        {!resume && <button type="button" className="tour-size" onClick={() => setSize(true)}>{t('Choose how much app you want')}</button>}
       </>}
-      <h2 id="tour-t" className={resume ? '' : 'tour-q2'}>{resume ? t('Finish the tour?') : t('Want a 1-minute tour?')}</h2>
-      <p id="tour-b">{resume ? t('You stopped halfway. Want to see the rest?') : t('A practice workout on the real screens. Bail out anytime.')}</p>
-      <div className="tour-acts">
-        <Button onClick={no}>{resume ? t('No thanks') : t('Skip')}</Button>
-        <Button variant="primary" onClick={yes}>{resume ? t('Continue') : t('Show me')}</Button>
-      </div>
     </div>
   </div>
 }

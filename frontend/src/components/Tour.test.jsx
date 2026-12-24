@@ -125,10 +125,13 @@ describe('the first-run question', () => {
     expect(tourState()).toBe(null)
     expect(card()).toBe(null)
   })
-  it('also asks how much app this profile wants (Settings → Modules): Everything until a tap, a tap applies it', async () => {
+  it('asks one thing: how much app this profile wants (Settings → Modules) waits behind a link, Everything until a tap', async () => {
     useStore.setState(st => ({ S: { ...st.S, modules: undefined } }))
     await act(async () => { openTour({ kind: 'offer' }) })
     await render()
+    expect(card().querySelector('[role="radiogroup"]')).toBe(null)
+    await click(btn('Choose how much app you want'))
+    expect(document.activeElement).toBe(card())
     const radios = [...card().querySelectorAll('[role="radio"]')]
     expect(radios.map(r => r.querySelector('.tour-tut-t').textContent)).toEqual(['Just training', 'Training and body', 'Everything'])
     expect(radios.map(r => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true'])
@@ -137,8 +140,13 @@ describe('the first-run question', () => {
     expect(useStore.getState().S.modules.body).toBe(false)
     expect(useStore.getState().S.modules.effort).toBe(true)
     expect(card().querySelector('[data-preset="training"]').getAttribute('aria-checked')).toBe('true')
-    // the choice holds whichever way the card closes, and the tour question is still there
+    // Escape and Done lead back to the tour question, and the choice holds
+    await key('Escape')
+    expect(card().textContent).toContain('Want a 1-minute tour?')
+    await click(btn('Choose how much app you want'))
+    await click(btn('Done'))
     await click(btn('Skip'))
+    expect(tourState()).toBe(null)
     expect(useStore.getState().S.modules.body).toBe(false)
     useStore.setState(st => ({ S: { ...st.S, modules: undefined } }))
   })

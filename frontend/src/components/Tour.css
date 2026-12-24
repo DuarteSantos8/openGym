@@ -49,9 +49,10 @@
 .tour-pick[aria-checked="true"] .tour-pick-k{visibility:visible}
 .tour-presets{margin-bottom:8px}
 .tour-card p.tour-pick-f{font-size:var(--fs-footnote);color:var(--label-dim,var(--label-2));margin:0 0 14px}
-/* The tour question under the choice: one step down, a hairline above it, so the card reads as
-   two questions in order rather than one long one. */
-.tour-card h2.tour-q2{font-size:var(--fs-callout);padding-top:12px;border-top:var(--hair,.5px) solid var(--sep,transparent)}
+/* The quiet way to that choice, under the tour question. */
+.tour-size{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px;background:none;border:0;font:inherit;font-size:var(--fs-footnote);line-height:1.35;color:var(--label-2,var(--label));text-align:center;cursor:pointer}
+.tour-size:active{opacity:.6}
+.tour-size:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;border-radius:10px}
 /* A stop that hands the screen over (a sheet to use): no dimmer, a ring and a slim bar at the
    top, or at the bottom when the sheet reaches that high. */
 .tour-free{pointer-events:none}
