@@ -65,5 +65,6 @@ it('one long word as an exercise’s name breaks instead of pushing the star off
 })
 it('the weigh-in’s time field has a set width, an iPhone drew it over the edge of the screen without one', () => {
   expect(rule('.bw-when>.bw-time')).toContain('flex:0 0 8rem')
+  expect(css).toContain('@supports (-webkit-touch-callout:none){.bw-time .timef{padding-inline:0;')
   expect(rule('.bw-when>.measure-date')).toContain('min-width:0')
 })

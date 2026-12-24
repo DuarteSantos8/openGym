@@ -1150,6 +1150,9 @@ h4.sec{
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px)}
 .lib-stick.stuck{box-shadow:0 1px 0 var(--sep)}
+.lib-stick.stuck::before{content:none;position:absolute;inset-inline:0;bottom:100%;height:calc(var(--sat) + var(--conn));background:var(--bg)}
+/* Moved down with the page, the rows would show above it, behind the clock. */
+:root[data-kb] .lib-stick.stuck::before{content:''}
 .lib-stick>.search-row{margin-bottom:8px}
 .lib-stick>.lib-filters{margin-bottom:0}
 /* No room to give away: a phone held sideways, or very large text. */
@@ -1201,12 +1204,14 @@ textarea{unicode-bidi:plaintext}
 /* The weigh-in sheet's date and time side by side (#859); the list's rows open a weigh-in to edit. */
 .bw-when{gap:10px;align-items:stretch;margin-bottom:14px}
 .bw-when>.measure-date{flex:1;min-width:0;margin-bottom:0}
-/* A set width: from the field's own size alone an iPhone draws it wider than its place, off the screen. */
+/* A set width, and on an iPhone no padding of its own (below): WebKit there adds it on top of the
+   width whatever box-sizing says, and the field ran off the screen. */
 .bw-when>.bw-time{flex:0 0 8rem;min-width:0;display:flex;flex-direction:column}
 /* Large text: the time goes under the date before the date is cut. */
 .text-big .bw-when{flex-wrap:wrap}
 .text-big .bw-when>*{flex:1 1 auto;max-width:100%}
 .bw-time .timef{display:flex;flex:1;min-height:44px;width:100%;box-sizing:border-box;background:var(--surface-2)}
+@supports (-webkit-touch-callout:none){.bw-time .timef{padding-inline:0;min-width:0;max-width:100%}}
 .bw-row{padding:9px 2px;border-bottom:1px solid var(--sep)}
 .bw-row.bw-sub{padding-inline-start:14px}
 .bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
