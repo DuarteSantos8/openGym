@@ -135,6 +135,7 @@ import { editDay, editedLabel, anyDayEdited } from './components/DayEdit.jsx'
 import { stretchBlockChoices, canAddStretchBlock } from './lib/stretch-routines.ts'
 import { dayPicks, setDayPick } from './lib/day-pick.ts'
 import { leadEntries } from './lib/leftovers.js'
+import { usualSlot } from './lib/session-length.ts'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
@@ -4269,19 +4270,21 @@ function LogPastWorkout({ initial, close }) {
   const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1)
   const planned = [].concat(initial?.routineIds || []).map(id => st.routines.find(r => r.id === id)).filter(Boolean)
   const [date, setDate] = useState(initial?.iso || isoOf(yesterday))
-  const [time, setTime] = useState('18:00')
-  const [dur, setDur] = useState(60)
   const [routineId, setRoutineId] = useState(planned.length > 1 ? PLANNED_DAY : planned[0]?.id || '')
+  const routineIds = routineId === PLANNED_DAY ? planned.map(r => r.id) : routineId ? [routineId] : []
+  // When you usually train and for how long, from your last timed workouts (lib/session-length.ts):
+  // the chosen routine's own where it has some. What you set yourself stays when the routine changes.
+  const usual = useMemo(() => usualSlot(st, routineIds), [st.workouts, routineId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [ownTime, setTime] = useState(null)
+  const [ownDur, setDur] = useState(null)
+  const time = ownTime ?? usual?.time ?? '18:00'
+  const dur = ownDur ?? usual?.min ?? 60
   const today = todayISO()
-  const options = [
-    { value: '', label: t('Freestyle') },
-    ...(planned.length > 1 ? [{ value: PLANNED_DAY, label: deriveSessionName(planned.map(r => r.name)) }] : []),
-    ...st.routines.map(r => ({ value: r.id, label: r.name })),
-  ]
+  const plannedName = planned.length > 1 ? deriveSessionName(planned.map(r => r.name)) : ''
+  const routineName = routineId === PLANNED_DAY ? plannedName : st.routines.find(r => r.id === routineId)?.name || t('Freestyle')
 
   const go = replaceId => {
     close()
-    const routineIds = routineId === PLANNED_DAY ? planned.map(r => r.id) : routineId ? [routineId] : []
     beginBackfill({ iso: date, time, durationMin: Math.max(1, dur), routineIds, replaceId })
   }
   const submit = () => {
@@ -4306,12 +4309,29 @@ function LogPastWorkout({ initial, close }) {
     {!(dur >= 1) && <div className="small" style={{ color: 'var(--red)', marginTop: 6 }}>{t('Enter how long it took (at least 1 minute).')}</div>}
     {dur > MAX_DURATION_MIN && <div className="small" style={{ color: 'var(--red)', marginTop: 6 }}>{t('That’s more than a day. Keep it to 24 hours or less.')}</div>}
     <div style={{ height: 8 }} />
-    <SelectRow icon="dumbbell" title={t('Routine')} value={routineId} options={options} onChange={setRoutineId} />
+    <Row icon="dumbbell" title={t('Routine')} value={routineName} accessory="chevron"
+      onClick={() => ui().openSheet(c => <PastRoutinePick value={routineId} plannedName={plannedName} onPick={id => { c(); setRoutineId(id) }} />)} />
     <div style={{ height: 18 }} />
     <Button variant="primary" onClick={submit}>{t('Continue')}</Button>
     {/* The same day written out as text instead (components/TypedWorkoutSheet.jsx). */}
     <div style={{ height: 8 }} />
     <Button variant="ghost" icon="pencil" data-typed-open onClick={() => { close(); typedWorkoutSheet({ date, time, dur }) }}>{t('Type it out instead')}</Button>
+  </>
+}
+// Which routine it was: the list every sheet offers routines in (components/RoutineGroups.jsx), with
+// its folders, stars and search, after freestyle and the day's own plan.
+function PastRoutinePick({ value, plannedName, onPick }) {
+  const routines = useStore(s => s.S.routines)
+  const row = (id, icon, title, subtitle) => <Row key={id} icon={icon} title={title} subtitle={subtitle}
+    accessory={id === value ? 'check' : 'none'} onClick={() => onPick(id)} />
+  return <>
+    <h3>{t('Routine')}</h3>
+    <div className="list menu-list" style={{ marginBottom: 14 }}>
+      {plannedName && row(PLANNED_DAY, 'calendar', plannedName)}
+      {row('', 'shuffle', t('Freestyle'))}
+    </div>
+    {routines.length > 0 && <RoutineGroups routines={routines} chosen={[value]} listClass="list menu-list"
+      row={(r, folder) => row(r.id, glyphOf(r.emoji), <RoutineName r={r} />, [exCount((r.ex || []).length), folder].filter(Boolean).join(' · '))} />}
   </>
 }
 // Three ways out when the day already has a workout. Replacing with several on that day means

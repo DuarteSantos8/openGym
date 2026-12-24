@@ -2,7 +2,7 @@ import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { startFlow, menuSheet, starterPlanSheet } from '../sheets.jsx'
+import { startFlow, menuSheet, starterPlanSheet, logPastWorkoutSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo, fmtDur } from '../lib/format.ts'
 import { setLabel, setsFromRows } from '../lib/history.ts'
@@ -114,6 +114,9 @@ function StartPicker({ gymAsked, close }) {
         onClick={() => { close(); activitySheet({ day: today }) }} />
       <Row icon="recovery" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
         onClick={() => { close(); recoverySheet({ day: today }) }} />
+      {/* The one you never hit start for: only History and the day sheet led there (1.4.9). */}
+      <Row icon="history" title={t('Log a past workout')} subtitle={t('Forgot one?')} accessory="chevron"
+        onClick={() => { close(); logPastWorkoutSheet() }} />
     </div>
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
