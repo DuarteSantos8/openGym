@@ -31,6 +31,13 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Can't find an exercise? Create it right from the search, the name you typed is already filled in.
 - The list says when you last did an exercise, or which routine it is in.
 
+**How long, how heavy, how it went**
+- The start preview says how long this workout usually takes you, or about how long if it is new.
+- Log a past workout starts with your usual time and length, has the full routine list with folders and search, and is on the Start sheet too.
+- Stats, Lifts has a Records list: the heaviest set and best estimated 1RM of every lift, one tap from its history.
+- Recent workouts sit right under the numbers in Stats.
+- Dumbbells logged as each when you meant both? Edit the saved workout and correct it with "Weight means" in the exercise's menu. The numbers you typed stay.
+
 **Tidier settings and menus**
 - Settings, Workout keeps the eight things you change most. Rest, Set rows and Fine-tuning have their own pages, and the search finds every row in its new place.
 - Everything about your streak is on one page, under Look & Home.
@@ -61,15 +68,23 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A planned backup shows as a Swap button on the exercise until you tick the first set, with Undo (asked for on Discord).
 - The tick and the set numbers are bigger and easier to hit.
 - The device button in the workout header only shows once a watch or a sensor is set up.
+- Enter a weight by tapping plates: tap the plate line under a set and put on what is on the bar. Typing works as before (asked for on Discord).
 - The finish screen names your next workout, and your very first one shows starting numbers instead of records.
 
 **Faster**
 - With years of workouts: the Exercises tab opens in about half the time, a new time range on Stats responds right away, and History scrolls smoother (ideas from #2149 and #2151).
 - Ticking a set no longer makes the phone set up all your reminders again.
+- The app loads less when it starts, and muscle recovery is worked out once instead of on every screen (ideas from #2149 and #2165).
+- A paused circuit rests too, and the Christmas snow hangs still while you train. Both save a little battery.
+- Your own server behind another proxy now sends compressed files (idea from #2152).
 - On a slow connection the app switches to your language sooner.
 
 **Fixed**
 - A workout note from the watch no longer gets lost while that workout is open for editing on the phone.
+- The exercise history estimates your 1RM with the formula you chose, like the exercise page.
+- Editing a saved workout no longer takes away a record badge when dumbbell weights were logged both ways.
+- A screen that cannot be loaded says so instead of staying empty.
+- A routine named with one very long word no longer pushes the list past the edge.
 - Undoing a Coach change that removed a routine puts it back in its place in the rotation, and names the planned dates it clears before you confirm.
 - The tour: back goes back a step or closes the card, and a quick double tap no longer skips one.
 - Garmin on iPhone: when openGym may not use Bluetooth, the Garmin page says so and takes you to the settings.
