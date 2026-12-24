@@ -2388,10 +2388,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .swap-chip:disabled{opacity:.4}
 .focus-card .swap-chip{background:var(--surface-2)}
 /* Cards and Focus: the exercise is done, so the way on is filled and says where it goes. A long name
-   takes two lines, no more (a screen reader has all of it); Prev keeps only its arrow beside it. */
+   gets three lines, no more (a screen reader has all of it): two cut "Bankdrücken mit Langhantel" before
+   the word that tells it from the dumbbell one at 320px. Prev keeps only its arrow beside it. */
 .wk-prev{width:52px;flex:none;padding-inline:0}
-.wk-next{flex:1;min-width:0;padding-inline:14px}
-.wk-next>span{min-width:0;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.wk-next{flex:1;min-width:0;padding-inline:14px;font-size:var(--fs-subhead)}
+.wk-next>span{min-width:0;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .progline.warn{color:var(--gold-ink)}
 .progline svg{flex:none;margin-top:2px}
 /* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
