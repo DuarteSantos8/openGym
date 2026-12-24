@@ -10,6 +10,8 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
+import { applyLiveEvents } from '../lib/live-activity.js'
+import { firstTickAt } from '../lib/workout-pause.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
@@ -81,6 +83,19 @@ describe('the end of a hold', () => {
     expect(chime).not.toHaveBeenCalled()
     expect(tickBeeps()).toHaveLength(1)
     expect(vibrate).toHaveBeenLastCalledWith(30)
+  })
+
+  it('finished from the Lock Screen, heard five seconds late: the first tick is the tap (PR #2117 review)', () => {
+    renderWorkout([plank()])
+    startHold()
+    act(() => { vi.advanceTimersByTime(3_000) })
+    const tapped = Date.now()
+    act(() => { vi.advanceTimersByTime(5_000) })
+    act(() => { applyLiveEvents([{ id: 'hold-1', type: 'setDone', wid: 'hold-test', exId: '1001', entryIdx: 0, setIdx: 0, at: tapped }], () => useStore.getState()) })
+    expect(doneOf()).toEqual([true, false])
+    const A = useStore.getState().S.active
+    expect(A.entries[0].sets[0].sec).toBe(3)
+    expect(firstTickAt(A)).toBe(tapped)
   })
 })
 

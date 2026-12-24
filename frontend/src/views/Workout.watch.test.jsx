@@ -10,6 +10,7 @@ import Workout, { _resetHintQuiet } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { applyEvents, _resetWatchSync } from '../lib/watch-sync.ts'
+import { firstTickAt } from '../lib/workout-pause.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
@@ -189,5 +190,19 @@ describe('sets of every kind from the watch', () => {
     })
     expect(useStore.getState().S.active.entries.every(e => e.sets.every(s => s.done))).toBe(true)
     expect(useUI.getState().sheets).toHaveLength(1)
+  })
+})
+
+// Adjust start time stops at the first tick (lib/workout-pause.js firstTickAt), whichever side
+// the workout heard of first (PR #2117 review).
+describe('the first tick, for Adjust start time', () => {
+  it('a watch tick older than the phone\'s own keeps the phone\'s row and still counts as the first', () => {
+    const t0 = Date.now()
+    act(() => { vi.advanceTimersByTime(120_000) })
+    act(() => { useStore.getState().update(s => { Object.assign(s.active.entries[0].sets[0], { w: 70, r: 5, done: true, at: t0 + 120_000 }); s.active.tickedAt = t0 + 120_000 }) })
+    act(() => { applyEvents([{ id: 'late', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 60, r: 8, at: t0 + 1_000 }], () => useStore.getState()) })
+    const A = useStore.getState().S.active
+    expect(A.entries[0].sets[0]).toMatchObject({ w: 70, r: 5, done: true, at: t0 + 120_000 })
+    expect(firstTickAt(A)).toBe(t0 + 1_000)
   })
 })
