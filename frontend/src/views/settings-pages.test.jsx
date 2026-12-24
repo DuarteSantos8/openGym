@@ -508,6 +508,12 @@ describe('the pages', () => {
     // rows that start with the word come first, the page itself after them
     expect(searchSettings('streak', phone, x => x).map(h => [h.title, h.trail])).toContainEqual(['Streak', 'Look & Home'])
     expect(searchSettings('fine-tuning', phone, x => x).filter(h => h.title === 'Fine-tuning')).toHaveLength(1)
+    // a page and the row that opens it are one hit, not two that read the same
+    for (const q of ['live widget', 'rest', 'gym reminder', 'streak', 'seasonal']) {
+      const seen = searchSettings(q, { ...phone, gymReminder: true }, x => x).map(h => h.title + ' | ' + h.trail)
+      expect(new Set(seen).size, q).toBe(seen.length)
+    }
+    expect(searchSettings('live widget', phone, x => x)[0]).toMatchObject({ page: 'live', isPage: true, trail: 'Workout' })
   })
 
   it('#1535: "Ask on the watch too" sits under the daily check-in on the phones, on until switched off', () => {

@@ -455,7 +455,7 @@ export function searchSettings(query, ctx, tr = t) {
   const words = queryWords(query)
   if (!words.length) return []
   const rows = searchRows(words.join(' '), ctx, tr)
-  const byRank = list => list.map(r => r.hit).sort((a, b) => a.rank - b.rank)
+  const byRank = list => once(list.map(r => r.hit)).sort((a, b) => a.rank - b.rank)
   const forms = words.map(formsOf)
   const real = rows.filter(r => forms.every(f => has(r, f)))
   const run = words.join('')
@@ -477,7 +477,7 @@ export function closeSettings(query, ctx, tr = t) {
   const sum = list => list.reduce((a, b) => a + b, 0)
   const best = (list, max) => list.sort((a, b) => b.score - a.score || a.r.hit.rank - b.r.hit.rank).slice(0, max).map(x => x.r.hit)
   const oneTypo = all.filter(x => x.one.length && x.one.every(Boolean)).map(x => ({ r: x.r, score: sum(x.one) }))
-  if (oneTypo.length) return best(oneTypo, 40)
+  if (oneTypo.length) return once(best(oneTypo, 40))
   // Words like "of" and "the", or "turn off", say nothing about a row on their own.
   const telling = words.map((_, i) => i).filter(i => (words[i].length > 2 && !SAYS_NOTHING.has(words[i])) || UNSPACED.test(words[i]))
   if (!telling.length) return []
@@ -486,8 +486,12 @@ export function closeSettings(query, ctx, tr = t) {
     return { r: x.r, found: got.filter(Boolean).length, score: sum(got) }
   }).filter(x => x.found * 2 >= telling.length)
   const most = Math.max(0, ...partly.map(x => x.found))
-  return best(partly.filter(x => x.found === most), 8)
+  return once(best(partly.filter(x => x.found === most), 8))
 }
+
+// A page under another and the row that opens it ("Live widget" on Workout) read the same, so only
+// the page is listed: it is one tap closer.
+const once = hits => hits.filter(h => h.isPage || !hits.some(p => p.isPage && !p.route && p.title === h.title && PAGES[p.page].parent === h.page))
 
 const SAYS_NOTHING = new Set(['the', 'and', 'for', 'how', 'turn', 'off', 'change', 'set', 'und', 'der', 'die', 'das', 'les', 'des', 'los', 'las', 'del', 'que', 'con', 'com', 'per', 'och'])
 const queryWords = query => fold(query).trim().split(/\s+/).filter(Boolean)
