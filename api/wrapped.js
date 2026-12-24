@@ -66,11 +66,12 @@ function dayInZone(ms, tz) {
   }
 }
 
-/* The annual rule, hand-copied from frontend/src/lib/health-connect.js and workout-model.ts
-   because the API cannot import the frontend. A Wrapped year counts a workout only when the
-   frontend's sessionType calls it strength_training: at least one completed set on an entry
-   whose exercise is strength, not cardio. The parity test (test/wrapped-parity.test.js) runs both
-   rules on the same cases, so a change on one side belongs on the other. */
+/* The annual rule, hand-copied from frontend/src/lib/wrapped.js, health-connect.js and
+   workout-model.ts because the API cannot import the frontend. A Wrapped year counts a workout
+   only when the frontend's isWrappedWorkout accepts it: sessionType is strength_training (a
+   strength entry with something done, not cardio) and at least one completed set that is not a
+   warm-up. The parity test (test/wrapped-parity.test.js) runs both rules on the same cases, so a
+   change on one side belongs on the other. */
 const CARDIO_TYPES = new Set(['3666', '0685', '0684', '3656', '2138', '0798', '2141', '2331', '2311']);
 const MODES = new Set(['reps', 'time', 'cardio', 'distance']);
 const isRow = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -160,13 +161,17 @@ function entryIsStrength(entry, custom) {
   if (ex && (ex.cat === 'cardio' || ex.cat === 'plyometrics' || ex.bp === 'cardio')) return false;
   return modeForEntry(entry) !== 'cardio';
 }
-/** Whether a workout makes its year eligible for Wrapped (frontend: sessionType === strength_training). */
+// A completed row that is not a warm-up: the set the year card and the push count (frontend
+// workSets in lib/wrapped.js). A restored entry whose only completed row is a warm-up has none.
+const isWorkSet = set => isRow(set) && !isWarmupRow(set) && hasCompletedWork(set);
+/** Whether a workout makes its year eligible for Wrapped (frontend lib/wrapped.js isWrappedWorkout). */
 export function isWrappedWorkout(w, customEx) {
   const entries = Array.isArray(w?.entries) ? w.entries : [];
   const custom = customEx instanceof Map ? customEx : customById(customEx);
-  return entries.some(e =>
-    e && typeof e === 'object' && !Array.isArray(e) && Array.isArray(e.sets)
-    && e.sets.some(hasCompletedWork) && entryIsStrength(e, custom));
+  // Entries with a completed set, as sessionType reads them. Strength has to be among them, and
+  // one of them has to hold the completed work set: a lone finished warm-up row is not a year.
+  const live = entries.filter(e => isRow(e) && Array.isArray(e.sets) && e.sets.some(hasCompletedWork));
+  return live.some(e => entryIsStrength(e, custom)) && live.some(e => e.sets.some(isWorkSet));
 }
 
 /** The year the push is due for at `now` (server local time), or null outside Dec 1 18:00–23:59. */

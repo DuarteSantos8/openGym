@@ -54,6 +54,8 @@ beforeEach(() => {
   notify.open = null
   notify.sync.mockClear()
   useWrappedUI.setState({ year: null, month: null })
+  // No adoption in flight unless a test says so (store/useStore.js, sync.held).
+  useStore.setState({ sync: { ...useStore.getState().sync, held: false } })
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -92,6 +94,33 @@ describe('Wrapped entry points', () => {
       notify.open(null)
       await Promise.resolve()
     })
+    expect(useWrappedUI.getState().year).toBeNull()
+  })
+  it('keeps a ?wrapped= year a pending adoption may still bring', async () => {
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    expect(useWrappedUI.getState().year).toBeNull()
+    expect(loc.navigate).toHaveBeenCalledWith('/stats', { replace: true })
+    // The sign-in's adoption lands: the server's copy has the year, and the hold goes.
+    await act(async () => {
+      seed([strength])
+      useStore.setState({ sync: { ...useStore.getState().sync, held: false } })
+    })
+    expect(useWrappedUI.getState().year).toBe(2026)
+  })
+  it('gives up a pending ?wrapped= year the restored copy does not have', async () => {
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    // The hold goes before the copy does, then the restored copy arrives without that year.
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, held: false } }) })
+    await act(async () => { seed([walk]) })
+    expect(useWrappedUI.getState().year).toBeNull()
+    // Later history never revives a link that the restored copy already refused.
+    await act(async () => { seed([walk, strength]) })
     expect(useWrappedUI.getState().year).toBeNull()
   })
   it('stays mounted with the Motivation module off, so a plan made while it was on is taken back', async () => {

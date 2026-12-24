@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   yearStats, wrappedYears, workoutsOfYear, wrappedWorkoutsOfYear, hasWrappedYear, seasonYear, homeCardYear, notificationPlan, withYear, wrappedOf,
-  comparisonFor, personalityOf, longestStreak, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR,
+  comparisonFor, personalityOf, longestStreak, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR, isWrappedWorkout,
 } from './wrapped.js'
 import { sessionType } from './health-connect.js'
 import { LB_KG } from './units.js'
@@ -129,10 +129,16 @@ describe('what counts as a Wrapped workout', () => {
     const incomplete = W('2026-05-04', '07:00', 30, [[BENCH, [set(60, 5, false)]]])
     const warmupOnly = W('2026-05-05', '07:00', 30, [[BENCH, [{ w: 40, r: 8, done: true, phase: 'warmup' }]]])
     const st = S([incomplete, warmupOnly])
+    // The session type still reads the finished warm-up row; Wrapped asks for finished work on top.
     expect(sessionType(incomplete)).toBe('other_workout')
     expect(sessionType(warmupOnly)).toBe('strength_training')
-    expect(wrappedWorkoutsOfYear(st, 2026).map(w => w.id)).toEqual([warmupOnly.id])
-    expect(yearStats(st, 2026).sets).toBe(0)
+    expect(isWrappedWorkout(warmupOnly)).toBe(false)
+    expect(wrappedWorkoutsOfYear(st, 2026)).toEqual([])
+    expect(yearStats(st, 2026)).toBeNull()
+    // One finished work set beside the warm-up makes the session count.
+    const both = W('2026-05-06', '07:00', 30, [[BENCH, [{ w: 40, r: 8, done: true, phase: 'warmup' }, set(60, 5)]]])
+    expect(isWrappedWorkout(both)).toBe(true)
+    expect(yearStats(S([both]), 2026).sets).toBe(1)
   })
 
   it('counts the real sets of an entry that also holds null or malformed rows', () => {

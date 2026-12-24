@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // syncWrappedNotification (lib/wrapped-notify.js): the one December notification is planned from the
-// profile's latest state and taken back the moment that state stops justifying it. The check and the
-// write happen inside one `update`, so a session removed between two syncs cannot leave the profile
-// saying a notification is planned when it is not.
+// profile's latest state and taken back the moment that state stops justifying it. Each sync reads
+// the profile from the store, and the write that remembers the plan happens only when the marker
+// really changes, so a refused or repeat sync writes nothing.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NOW_KEY, NOTIFY_ID } from './wrapped.js'
 
@@ -14,8 +14,10 @@ const cap = vi.hoisted(() => ({
   failSchedule: false,
   gate: null,
   enter: null,
+  store: null,
 }))
 vi.mock('./mobile.js', () => ({ MOBILE: true }))
+vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => cap.store.getState() } }))
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
     checkPermissions: async () => ({ display: cap.granted }),
@@ -36,11 +38,14 @@ vi.mock('@capacitor/local-notifications', () => ({
 
 const { syncWrappedNotification } = await import('./wrapped-notify.js')
 const strength = { id: 's', d: '2026-03-10', start: 1, end: 2, entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }
-// The store's update hands the profile itself, the way the real one does.
+// The store as this module sees it: the profile through getState, the write through update, which
+// hands the profile itself the way the real one does. `updates()` counts the writes asked for.
 function makeStore(S) {
-  const store = { S }
-  const update = fn => { fn(store.S) }
-  return { store, update }
+  const store = { S, getState: () => ({ S: store.S }) }
+  let updates = 0
+  const update = fn => { updates += 1; fn(store.S) }
+  cap.store = store
+  return { store, update, updates: () => updates }
 }
 const state = (over = {}) => ({ unit: 'kg', weekStart: 1, workouts: [strength], wrapped: {}, ...over })
 const nov = new Date(2026, 10, 15, 9)
@@ -55,15 +60,17 @@ beforeEach(() => {
   cap.failSchedule = false
   cap.gate = null
   cap.enter = null
+  cap.store = null
 })
 
 describe('syncWrappedNotification', () => {
   it('plans the December notification and remembers the year in the profile', async () => {
-    const { store, update } = makeStore(state())
+    const { store, update, updates } = makeStore(state())
     expect(await syncWrappedNotification(update, nov)).toBe('schedule')
     expect(cap.scheduled.map(n => n.id)).toEqual([NOTIFY_ID])
     expect(cap.scheduled[0].extra.wrapped).toBe(2026)
     expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(1)
   })
 
   it('takes the planned notification back when the last strength workout goes', async () => {
@@ -83,20 +90,23 @@ describe('syncWrappedNotification', () => {
     expect(cap.cancelled).toHaveLength(1)
   })
 
-  it('plans again over an existing plan without losing the year', async () => {
-    // Planning the same fixed id again replaces it, and the profile keeps saying it is planned.
-    const { store, update } = makeStore(state({ wrapped: { phone: 2026 } }))
+  it('plans again over an existing plan without writing the year twice', async () => {
+    // Planning the same fixed id again replaces it, and the profile already says it is planned.
+    const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
     expect(await syncWrappedNotification(update, nov)).toBe('schedule')
     expect(store.S.wrapped.phone).toBe(2026)
     expect(cap.scheduled).toHaveLength(1)
+    expect(updates()).toBe(0)
   })
 
-  it('drops the year it could not actually plan', async () => {
+  it('takes back what the system kept when the plan fails, and keeps no year', async () => {
     cap.failSchedule = true
-    const { store, update } = makeStore(state())
+    const { store, update, updates } = makeStore(state())
     expect(await syncWrappedNotification(update, nov)).toBe('none')
-    expect(store.S.wrapped.phone).toBeNull()
     expect(cap.scheduled).toHaveLength(0)
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(store.S.wrapped.phone).toBeUndefined()
+    expect(updates()).toBe(0)
   })
 
   it('finishes one plan before starting the next, so a stale call cannot leave an alarm behind', async () => {
@@ -112,7 +122,7 @@ describe('syncWrappedNotification', () => {
     const first = syncWrappedNotification(update, nov)
     await reached
     expect(cap.scheduled).toHaveLength(0)   // still inside the native call
-    expect(store.S.wrapped.phone).toBe(2026)
+    expect(store.S.wrapped.phone).toBeUndefined()   // the marker follows the system, never the other way
     store.S = state({ workouts: [], wrapped: { phone: 2026 } })
     const second = syncWrappedNotification(update, nov)
     release()
@@ -126,9 +136,10 @@ describe('syncWrappedNotification', () => {
 
   it('plans nothing with notifications off', async () => {
     cap.granted = 'denied'
-    const { store, update } = makeStore(state())
+    const { store, update, updates } = makeStore(state())
     expect(await syncWrappedNotification(update, nov)).toBe('none')
     expect(store.S.wrapped.phone).toBeUndefined()
     expect(cap.scheduled).toHaveLength(0)
+    expect(updates()).toBe(0)
   })
 })

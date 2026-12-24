@@ -44,16 +44,28 @@ export function workoutsOfYear(S, year) {
     .sort((a, b) => (workoutDay(a) < workoutDay(b) ? -1 : workoutDay(a) > workoutDay(b) ? 1 : (Number(a.start) || 0) - (Number(b.start) || 0)))
 }
 
+// A set's weight as logged (the heavier side of a per-side set, as its row shows it).
+const setWeight = s => Number(s?.w) || 0
+const isValidSet = s => s && typeof s === 'object' && !Array.isArray(s)
+// Completed work only: warm-up rows never count, and a set counts once a unit of it is done.
+const workSets = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => isValidSet(s) && !isWarmupRow(s) && doneUnits(s) > 0)
+
+/** Keep the session type and require at least one completed, non-warm-up work set. */
+export function isWrappedWorkout(w) {
+  return sessionType(w) === 'strength_training' && Array.isArray(w?.entries)
+    && w.entries.some(e => workSets(e).length > 0)
+}
+
 /** The Wrapped workouts of one local calendar year, oldest first: strength sessions only. */
 export function wrappedWorkoutsOfYear(S, year) {
-  return workoutsOfYear(S, year).filter(w => sessionType(w) === 'strength_training')
+  return workoutsOfYear(S, year).filter(isWrappedWorkout)
 }
 
 /** Every year with at least one Wrapped workout, newest first. */
 export function wrappedYears(S) {
   const years = new Set()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
-    if (sessionType(w) !== 'strength_training') continue
+    if (!isWrappedWorkout(w)) continue
     const day = w && workoutDay(w)
     if (day) years.add(Number(day.slice(0, 4)))
   }
@@ -149,10 +161,6 @@ export function notificationPlan(S, now = new Date(), { granted = false } = {}) 
 
 /* ---------- the year in numbers ---------- */
 
-// A set's weight as logged (the heavier side of a per-side set, as its row shows it).
-const setWeight = s => Number(s?.w) || 0
-const isValidSet = s => s && typeof s === 'object' && !Array.isArray(s)
-const workSets = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => isValidSet(s) && !isWarmupRow(s) && doneUnits(s) > 0)
 const entryName = e => (typeof e?.exercise?.n === 'string' ? e.exercise.n : typeof e?.ex?.n === 'string' ? e.ex.n : null)
 
 /** Morning 5–11, midday 11–14, afternoon 14–17, evening 17–21, night 21–5. */

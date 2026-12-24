@@ -1,13 +1,12 @@
-/* The Wrapped annual rule exists twice: frontend/src/lib/health-connect.js sessionType (what
-   the app counts in a year) and api/wrapped.js isWrappedWorkout (what the December web push
-   counts). The API cannot import the frontend, so this pins the two copies against each other on
-   the catalogue, custom exercises, malformed entries, incomplete work, warm-ups, modes and sides.
+/* The Wrapped annual rule exists twice: frontend/src/lib/wrapped.js isWrappedWorkout (what the
+   app counts in a year) and api/wrapped.js isWrappedWorkout (what the December web push counts).
+   The API cannot import the frontend, so this pins the two copies against each other on the
+   catalogue, custom exercises, malformed entries, incomplete work, warm-ups, modes and sides.
    Run under plain node:test like the other api parity tests. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isWrappedWorkout, wrappedSummary } from '../wrapped.js';
-import { sessionType } from '../../frontend/src/lib/health-connect.js';
-import { wrappedYears } from '../../frontend/src/lib/wrapped.js';
+import { isWrappedWorkout as appIsWrappedWorkout, wrappedYears } from '../../frontend/src/lib/wrapped.js';
 import { registerCustom } from '../../frontend/src/lib/exercises.ts';
 
 const CUSTOM = [
@@ -55,8 +54,9 @@ const CASES = [
   ['unknown exercise with cardio mode does not', workout(entry('ghost-123', [{ done: true }], { mode: 'cardio' })), false],
   ['ambiguous custom modes are not classified as cardio', workout(entry('custom-mystery', [done(), { sec: 20, done: true }], {})), true],
   ['incomplete strength work only', workout(entry('0043', [done({ done: false })])), false],
-  ['a completed warm-up strength set', workout(entry('0043', [done({ w: 40, r: 8, phase: 'warmup' })])), true],
-  ['a completed warm-up with the work set left open', workout(entry('0043', [done({ phase: 'warmup' }), done({ done: false })])), true],
+  ['a completed warm-up strength set', workout(entry('0043', [done({ w: 40, r: 8, phase: 'warmup' })])), false],
+  ['a completed warm-up with the work set left open', workout(entry('0043', [done({ phase: 'warmup' }), done({ done: false })])), false],
+  ['a completed warm-up beside a completed work set', workout(entry('0043', [done({ phase: 'warmup' }), done()])), true],
   ['a completed side set on a strength exercise', workout(entry('0043', [{ sides: { L: { done: true }, R: { done: false } } }])), true],
   ['a row tick with both sides open', workout(entry('0043', [{ done: true, sides: { L: { done: false }, R: { done: false } } }])), false],
   ['null entries do not hide valid strength work', workout(null, 'nope', { id: '0043', sets: null }, entry('0043')), true],
@@ -79,7 +79,7 @@ const CASES = [
 test('the API and the app agree on what counts as a Wrapped workout', () => {
   for (const [label, w, expected] of CASES) {
     assert.equal(isWrappedWorkout(w, CUSTOM), expected, 'api: ' + label);
-    assert.equal(sessionType(w) === 'strength_training', expected, 'frontend: ' + label);
+    assert.equal(appIsWrappedWorkout(w), expected, 'frontend: ' + label);
   }
 });
 

@@ -10,6 +10,7 @@ import { notificationPlan, wrappedOf, wrappedNow, NOTIFY_ID } from './wrapped.js
 import { t } from './i18n-core.ts'
 import { WRAPPED_PUSH } from './wrapped-copy.js'
 import { withoutAlarmPrompt } from './exact-alarm.js'
+import { useStore } from '../store/useStore.js'
 
 /** The notification itself, for `year`, at `at`. */
 export function wrappedNotification(year, at) {
@@ -23,19 +24,18 @@ export function wrappedNotification(year, at) {
 }
 
 // One plan at a time. Two syncs can overlap (the effect that calls this re-runs while an older
-// call is still waiting on the system), and the steps are only atomic in memory: a newer call
-// can cancel while the older one is between writing `phone` and handing the alarm to the system,
-// which would leave an alarm for a year that no longer has a story. Queued, each call reads the
-// profile when its turn comes, so the last plan written is the one the profile states.
+// call is still waiting on the system), and the native step is not synchronous. Queued, each call
+// reads the profile when its turn comes, so the last plan written is the one the profile states.
 let syncQueue = Promise.resolve()
 
 /**
- * Plans, re-plans or takes back the notification, as notificationPlan says. `update` is the
- * store's, to remember the year; returns what was done ('schedule' | 'cancel' | 'none'), and
- * 'none' when the system refused to schedule it (the profile does not keep a plan that is not
- * there). The check-and-write is done inside `update` to avoid a race where a workout is removed
- * between two sync calls and the first one writes `phone` after the second saw it empty; the
- * queue above covers the rest of the operation, which is not synchronous.
+ * Plans, re-plans or takes back the notification, as notificationPlan says. The profile is read
+ * from the store, not from the caller's snapshot, and `update` (the store's) is only called when
+ * the marker really changes: a denied permission, a date out of the window or a year already
+ * planned writes nothing. The native operation runs first and the marker follows it, so a process
+ * that dies in between leaves a system without the alarm, never an alarm the profile no longer
+ * justifies. Returns what was done ('schedule' | 'cancel' | 'none'), and 'none' when the system
+ * refused to schedule it (the profile does not keep a plan that is not there).
  */
 export function syncWrappedNotification(update, now = wrappedNow()) {
   const run = syncQueue.then(() => syncOnce(update, now))
@@ -48,44 +48,32 @@ async function syncOnce(update, now) {
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     const granted = (await LocalNotifications.checkPermissions()).display === 'granted'
-    let decided = 'none'
-    let planYear = null
-    let planAt = null
-    await update(s => {
-      const plan = notificationPlan(s, now, { granted })
-      if (plan.action === 'cancel') {
-        decided = 'cancel'
-        // Clear the phone marker; native cancel is fire-and-forget below.
-        if (wrappedOf(s).phone != null) {
-          s.wrapped = { ...wrappedOf(s), phone: null }
-        }
-        return
-      }
-      if (plan.action !== 'schedule') {
-        decided = 'none'
-        return
-      }
-      // Schedule: write phone marker now. If the native schedule fails, we clear it below.
-      if (wrappedOf(s).phone !== plan.year) {
-        s.wrapped = { ...wrappedOf(s), phone: plan.year }
-      }
-      decided = 'schedule'
-      planYear = plan.year
-      planAt = plan.at
-    })
-    // Fire-and-forget the native operations AFTER the state update.
-    if (decided === 'cancel') {
+    const plan = notificationPlan(useStore.getState().S, now, { granted })
+    if (plan.action === 'cancel') {
+      // Native first, marker after: dying in between leaves an alarm taken back and a marker the
+      // next sync clears, never a scheduled alarm the profile no longer justifies.
       await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] }).catch(() => {})
-    } else if (decided === 'schedule' && planYear != null && planAt != null) {
-      try {
-        await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(planYear, planAt)]) })
-      } catch (e) {
-        // The system refused it; the profile does not claim a plan that is not there.
-        await update(s => { if (wrappedOf(s).phone === planYear) s.wrapped = { ...wrappedOf(s), phone: null } })
-        return 'none'
+      if (wrappedOf(useStore.getState().S).phone != null) {
+        await update(s => { if (wrappedOf(s).phone != null) s.wrapped = { ...wrappedOf(s), phone: null } })
       }
+      return 'cancel'
     }
-    return decided
+    if (plan.action !== 'schedule') return 'none'
+    try {
+      await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(plan.year, plan.at)]) })
+    } catch (e) {
+      // The system refused it: whatever it may have kept goes, and the profile keeps no plan.
+      await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] }).catch(() => {})
+      if (wrappedOf(useStore.getState().S).phone === plan.year) {
+        await update(s => { if (wrappedOf(s).phone === plan.year) s.wrapped = { ...wrappedOf(s), phone: null } })
+      }
+      return 'none'
+    }
+    // The system took it: the marker may remember the plan, and only when it changed.
+    if (wrappedOf(useStore.getState().S).phone !== plan.year) {
+      await update(s => { if (wrappedOf(s).phone !== plan.year) s.wrapped = { ...wrappedOf(s), phone: plan.year } })
+    }
+    return 'schedule'
   } catch (e) { return 'none' }
 }
 
