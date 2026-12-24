@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { test as base, expect, workout, enterAsGuest, seedOnNextLoad, answerAge } from '../fixtures.mjs'
 import { linkedApi } from './linked-fixture.mjs'
+import { inApp } from './in-app.mjs'
 import { pretendProject, PROJECT } from './pretend-project.mjs'
 
 const test = base.extend(linkedApi)
@@ -21,17 +22,6 @@ const mode = page => page.locator('.iv-acct')
 const answerFirstScreen = async page => {
   await expect(page.getByRole('heading', { name: 'How old are you?' })).toBeVisible({ timeout: 15_000 })
   await page.getByRole('button', { name: '18 or older' }).click()
-}
-// Into the app as Sam. A profile made just now on the app's server has no age range of its own yet:
-// the first screen's answer stays on this device (src/lib/age-policy.js), so the app asks once
-// more, for the account. It may ask a moment after Home shows (once boot has pulled), hence the wait.
-const inApp = async (page, timeout = 20_000) => {
-  const hi = page.getByText(/^Hi Sam\b/)
-  const asked = page.getByRole('heading', { name: 'How old are you?' })
-  await expect(hi.or(asked)).toBeVisible({ timeout })
-  await asked.waitFor({ timeout: 3000 }).catch(() => {})
-  if (await asked.isVisible()) await page.getByRole('button', { name: '18 or older' }).click()
-  await expect(hi).toBeVisible({ timeout })
 }
 const signIn = async (page, password = 'right-password') => {
   await page.fill('input[name="email"]', 'sam@example.com')
