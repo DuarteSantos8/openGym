@@ -38,7 +38,7 @@ If this is your first time in the project, do the steps below in order before yo
 
 ## 4. Hard rules
 
-- **PRs and merging:** draft PRs on the fork only, always with `--repo sorensadrgit-art/openGym`; never touch upstream. Never merge; the owner merges.
+- **PRs and merging:** draft PRs on the fork only, always with `--repo sorensadrgit-art/openGym`; never touch upstream. Coding agents never merge their own PRs. Exception (owner direction, Dec 24, 2026): Muse, acting as the owner's monitor, may merge a PR when all checks are green, review threads are resolved, and the branch is up to date — never force-push, never bypass branch protection. The owner may also merge at any time.
 - **Charter:** local-first; **no telemetry**; no third-party runtime calls; AGPL-3.0; keep media licences and attributions (e.g. `frontend/public/anatomy/ATTRIBUTION.md`).
   - **One approved exception (ADR 0008):** the Cloud edition, built only with `VITE_EDITION=cloud`, may call Supabase and Stripe. The default build, every self-hosted server and every default E2E test keep "no third-party runtime calls" exactly as written. Cloud code lives under `frontend/src/lib/cloud/` and `supabase/`, and is never imported statically from anywhere else.
   - **Exercise media and money (ADR 0009):** nothing under `catalogue/media/` goes into a build that takes payment, and none of it is ever given to a model.
