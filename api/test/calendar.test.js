@@ -190,3 +190,12 @@ test('modern routine glyph keys render as Unicode emojis while omitted icons sta
     .filter(e => e['DTSTART;VALUE=DATE'] === '20261104');
   assert.deepEqual(wed.map(e => e.SUMMARY), ['🏋️ Push', '🏃 Run', '🏋️ Old', 'Plain']);
 });
+
+test('a weekday plan is not in the feed before the date it counts from (weekFrom)', () => {
+  // Loaded on Wednesday 11-04: this week's Monday has no plan, next week's does.
+  const P = { routines: [{ id: 'a', name: 'A', ex: [] }], week: { 1: ['a'], 3: ['a'] }, weekFrom: { 1: '2026-11-04', 3: '2026-11-04' }, workouts: [] };
+  assert.deepEqual(dayRoutines(P, '2026-11-02', '2026-11-04'), []);
+  assert.deepEqual(dayRoutines(P, '2026-11-04', '2026-11-04'), ['a']);
+  assert.deepEqual(dayRoutines(P, '2026-11-09', '2026-11-04'), ['a']);
+  assert.deepEqual(dayRoutines({ ...P, weekFrom: undefined }, '2026-11-02', '2026-11-04'), ['a']);
+});
