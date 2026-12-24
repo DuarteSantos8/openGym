@@ -200,9 +200,9 @@ export default function MobileOnboarding() {
           {t('Back it up now and then in Settings, Data & backup. A file on your phone is the only copy there is.')}
         </div>
       </> : <>
-      <div className="muted" style={{ marginBottom: 34 }}>{t('Plan your workouts, log every set, watch it add up.')}</div>
+      <div className="muted" style={{ marginBottom: 34, textWrap: 'balance' }}>{t('Plan your workouts, log every set, watch it add up.')}</div>
       <Button variant="primary" onClick={() => chooseLocalMode()}>{t('Get started')}</Button>
-      <div className="dim small" style={{ marginTop: 12, lineHeight: 1.5 }}>{t('No account needed. Your training stays on this phone.')}</div>
+      <div className="dim small" style={{ marginTop: 12, lineHeight: 1.5, textWrap: 'balance' }}>{t('No account needed. Your training stays on this phone.')}</div>
       <div style={{ height: 26 }} />
       {/* The Cloudflare Access token has its button in that sheet. */}
       <Button variant="ghost" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('I have an openGym server')}</Button>
