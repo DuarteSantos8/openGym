@@ -5547,6 +5547,7 @@ export default {
   "A set of bands and a door to anchor them.": "ยางยืดหนึ่งชุดกับประตูไว้ยึด",
   "A sick or travel note excused the week of {0}.": "บันทึกป่วยหรือเดินทางทำให้สัปดาห์ {0} ได้รับการยกเว้น",
   "About {0} min, {1}.": "ประมาณ {0} นาที, {1}",
+  "About {0}": "ประมาณ {0}",
   "Add a rung": "เพิ่มขั้น",
   "Add your own kit": "เพิ่มอุปกรณ์ของคุณเอง",
   "Away from the gym": "อยู่ห่างจากยิม",

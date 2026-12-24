@@ -5477,6 +5477,7 @@ export default {
   "A set of bands and a door to anchor them.": "バンド一式と、固定するためのドア。",
   "A sick or travel note excused the week of {0}.": "体調不良または移動のメモにより、{0}の週は免除されました。",
   "About {0} min, {1}.": "約{0}分、{1}。",
+  "About {0}": "約{0}",
   "Add a rung": "段階を追加",
   "Add your own kit": "自分の器具を追加",
   "Away from the gym": "ジム以外",

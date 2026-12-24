@@ -5536,6 +5536,7 @@ export default {
   "A set of bands and a door to anchor them.": "Unas bandas y una puerta para anclarlas.",
   "A sick or travel note excused the week of {0}.": "Una nota de enfermedad o viaje justificó la semana del {0}.",
   "About {0} min, {1}.": "Unos {0} min, {1}.",
+  "About {0}": "Aprox. {0}",
   "Add a rung": "Añadir peldaño",
   "Add your own kit": "Añadir tu propio equipo",
   "Away from the gym": "Lejos del gimnasio",

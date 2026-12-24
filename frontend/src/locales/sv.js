@@ -5583,6 +5583,7 @@ export default {
   "A set of bands and a door to anchor them.": "Några gummiband och en dörr att fästa dem i.",
   "A sick or travel note excused the week of {0}.": "En sjuk- eller reseanteckning ursäktade veckan från {0}.",
   "About {0} min, {1}.": "Cirka {0} min, {1}.",
+  "About {0}": "Cirka {0}",
   "Add a rung": "Lägg till ett steg",
   "Add your own kit": "Lägg till egen utrustning",
   "Away from the gym": "Borta från gymmet",

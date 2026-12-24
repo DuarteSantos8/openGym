@@ -5502,6 +5502,7 @@ export default {
   "A set of bands and a door to anchor them.": "Một bộ dây kháng lực và một cánh cửa để móc chúng.",
   "A sick or travel note excused the week of {0}.": "Ghi chú ốm hoặc đi xa đã miễn cho tuần {0}.",
   "About {0} min, {1}.": "Khoảng {0} phút, {1}.",
+  "About {0}": "Khoảng {0}",
   "Add a rung": "Thêm bậc",
   "Add your own kit": "Thêm dụng cụ riêng",
   "Away from the gym": "Xa phòng tập",

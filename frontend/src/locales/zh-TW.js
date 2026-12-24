@@ -5529,6 +5529,7 @@ export default {
   "A set of bands and a door to anchor them.": "一組彈力帶，加上一扇用來固定的門。",
   "A sick or travel note excused the week of {0}.": "一則生病或旅行備註豁免了 {0} 那一週。",
   "About {0} min, {1}.": "約 {0} 分鐘，{1}。",
+  "About {0}": "約 {0}",
   "Add a rung": "新增一階",
   "Add your own kit": "新增自己的器材",
   "Away from the gym": "不在健身房",

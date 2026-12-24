@@ -130,6 +130,17 @@ describe('the preview (#976)', () => {
     const line = host.querySelector('.preview-list li .lrow-s').textContent
     expect(line).toMatch(/^3 sets · 0:45 · per side/)
   })
+  it('says how long it takes: the plan’s estimate, then your own last sessions (1.4.9)', () => {
+    const time = () => host.querySelector('.preview-time').textContent
+    previewSheet(['push']); renderTop()
+    expect(time()).toBe(' · About 5 min')
+    const w = (n, min) => ({ id: 'w' + n, d: '2026-11-0' + n, start: Date.parse(`2026-11-0${n}T17:00:00Z`), end: Date.parse(`2026-11-0${n}T17:00:00Z`) + min * 60000, routineIds: ['push'], entries: [] })
+    act(() => useStore.setState(st => ({ S: { ...st.S, workouts: [w(1, 50), w(2, 52), w(3, 70)] } })))
+    renderTop()
+    expect(time()).toBe(' · Usually 52 min')
+    previewSheet(['pull']); renderTop()
+    expect(time()).toMatch(/^ · About/)
+  })
   it('marks the exercises of a superset', () => {
     act(() => useStore.getState().update(s => {
       s.routines.push({ id: 'ss', name: 'Pairs', emoji: null, ex: [{ id: '0025', sets: 3, reps: 8, sg: 'g1' }, { id: '0652', sets: 3, reps: 8, sg: 'g1' }, { id: '0334', sets: 3, reps: 8 }] })

@@ -5472,6 +5472,7 @@ export default {
   "A set of bands and a door to anchor them.": "סט גומיות ודלת לעגן אותן.",
   "A sick or travel note excused the week of {0}.": "הערת מחלה או נסיעה פטרה את השבוע של {0}.",
   "About {0} min, {1}.": "בערך {0} דק׳, {1}.",
+  "About {0}": "בערך {0}",
   "Add a rung": "הוספת שלב",
   "Add your own kit": "הוספת ציוד משלך",
   "Away from the gym": "מחוץ לחדר הכושר",

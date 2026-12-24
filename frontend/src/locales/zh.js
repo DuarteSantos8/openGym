@@ -5536,6 +5536,7 @@ export default {
   "A set of bands and a door to anchor them.": "一套弹力带，外加一扇用来固定它们的门。",
   "A sick or travel note excused the week of {0}.": "一条生病或旅行备注豁免了 {0} 那一周。",
   "About {0} min, {1}.": "约 {0} 分钟，{1}。",
+  "About {0}": "约 {0}",
   "Add a rung": "添加一级",
   "Add your own kit": "添加自己的器械",
   "Away from the gym": "不在健身房",

@@ -5502,6 +5502,7 @@ export default {
   "A set of bands and a door to anchor them.": "Pár gum a dveře, kde je uchytit.",
   "A sick or travel note excused the week of {0}.": "Poznámka o nemoci nebo cestě omluvila týden od {0}.",
   "About {0} min, {1}.": "Asi {0} min, {1}.",
+  "About {0}": "Asi {0}",
   "Add a rung": "Přidat příčku",
   "Add your own kit": "Přidat vlastní vybavení",
   "Away from the gym": "Mimo posilovnu",

@@ -5532,6 +5532,7 @@ export default {
   "A set of bands and a door to anchor them.": "Kelios gumos ir durys joms pritvirtinti.",
   "A sick or travel note excused the week of {0}.": "Ligos ar kelionės pastaba pateisino savaitę nuo {0}.",
   "About {0} min, {1}.": "Apie {0} min., {1}.",
+  "About {0}": "Apie {0}",
   "Add a rung": "Pridėti laiptelį",
   "Add your own kit": "Pridėti savo įrangą",
   "Away from the gym": "Toli nuo sporto salės",

@@ -5501,6 +5501,7 @@ export default {
   "A set of bands and a door to anchor them.": "Satu set resistance band dan pintu untuk mengaitkannya.",
   "A sick or travel note excused the week of {0}.": "Catatan sakit atau perjalanan memaafkan minggu {0}.",
   "About {0} min, {1}.": "Sekitar {0} mnt, {1}.",
+  "About {0}": "Sekitar {0}",
   "Add a rung": "Tambah anak tangga",
   "Add your own kit": "Tambah alatmu sendiri",
   "Away from the gym": "Jauh dari gym",

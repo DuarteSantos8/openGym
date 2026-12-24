@@ -5540,6 +5540,7 @@ export default {
   "A set of bands and a door to anchor them.": "Пара резинок и дверь, чтобы их закрепить.",
   "A sick or travel note excused the week of {0}.": "Заметка о болезни или поездке засчитала неделю с {0} как уважительную.",
   "About {0} min, {1}.": "Около {0} мин, {1}.",
+  "About {0}": "Около {0}",
   "Add a rung": "Добавить ступень",
   "Add your own kit": "Добавить свой инвентарь",
   "Away from the gym": "Вдали от зала",

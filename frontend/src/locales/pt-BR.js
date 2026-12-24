@@ -527,6 +527,7 @@ export const PT_BR_OVERRIDES = {
   "A set of bands and a door to anchor them.": "Um jogo de elásticos e uma porta para prendê-los.",
   "A sick or travel note excused the week of {0}.": "Uma nota de doença ou viagem justificou a semana de {0}.",
   "About {0} min, {1}.": "Cerca de {0} min, {1}.",
+  "About {0}": "Cerca de {0}",
   "Add a rung": "Adicionar degrau",
   "Add your own kit": "Adicionar seu equipamento",
   "Away from the gym": "Longe da academia",

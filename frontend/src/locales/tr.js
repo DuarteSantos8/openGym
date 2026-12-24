@@ -5536,6 +5536,7 @@ export default {
   "A set of bands and a door to anchor them.": "Bir set direnç bandı ve onları bağlayacak bir kapı.",
   "A sick or travel note excused the week of {0}.": "Bir hastalık ya da seyahat notu {0} haftasını mazur saydı.",
   "About {0} min, {1}.": "Yaklaşık {0} dk, {1}.",
+  "About {0}": "Yaklaşık {0}",
   "Add a rung": "Basamak ekle",
   "Add your own kit": "Kendi ekipmanını ekle",
   "Away from the gym": "Spor salonundan uzakta",

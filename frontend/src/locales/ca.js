@@ -3882,6 +3882,7 @@ export default {
   "A set of bands and a door to anchor them.": "Un joc de bandes i una porta on fixar-les.",
   "A sick or travel note excused the week of {0}.": "Una nota per malaltia o viatge va justificar la setmana del {0}.",
   "About {0} min, {1}.": "Uns {0} min, {1}.",
+  "About {0}": "Aprox. {0}",
   "Add a rung": "Afegeix un esglaó",
   "Add your own kit": "Afegeix el teu propi material",
   "Away from the gym": "Fora del gimnàs",

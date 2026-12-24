@@ -5539,6 +5539,7 @@ export default {
   "A set of bands and a door to anchor them.": "Pár gumiszalag és egy ajtó, amihez rögzíted őket.",
   "A sick or travel note excused the week of {0}.": "Egy betegség vagy utazás jegyzet igazolta a(z) {0} hetét.",
   "About {0} min, {1}.": "Kb. {0} perc, {1}.",
+  "About {0}": "Kb. {0}",
   "Add a rung": "Fok hozzáadása",
   "Add your own kit": "Saját eszköz hozzáadása",
   "Away from the gym": "Edzőtermen kívül",

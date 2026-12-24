@@ -5591,6 +5591,7 @@ export default {
   "A set of bands and a door to anchor them.": "مجموعة أشرطة مقاومة وباب لتثبيتها.",
   "A sick or travel note excused the week of {0}.": "ملاحظة مرض أو سفر أعفت أسبوع {0}.",
   "About {0} min, {1}.": "نحو {0} دقيقة، {1}.",
+  "About {0}": "نحو {0}",
   "Add a rung": "أضف درجة",
   "Add your own kit": "أضف أدواتك الخاصة",
   "Away from the gym": "بعيدًا عن النادي",

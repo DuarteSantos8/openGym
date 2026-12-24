@@ -5483,6 +5483,7 @@ export default {
   "A set of bands and a door to anchor them.": "Et sæt elastikker og en dør at fæstne dem i.",
   "A sick or travel note excused the week of {0}.": "En syge- eller rejsenote undskyldte ugen {0}.",
   "About {0} min, {1}.": "Cirka {0} min, {1}.",
+  "About {0}": "Cirka {0}",
   "Add a rung": "Tilføj et trin",
   "Add your own kit": "Tilføj dit eget udstyr",
   "Away from the gym": "Væk fra centret",

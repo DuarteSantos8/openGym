@@ -5536,6 +5536,7 @@ export default {
   "A set of bands and a door to anchor them.": "밴드 한 세트와 고정할 문 하나.",
   "A sick or travel note excused the week of {0}.": "아픔 또는 여행 메모로 {0} 주가 인정됐어요.",
   "About {0} min, {1}.": "약 {0}분, {1}.",
+  "About {0}": "약 {0}",
   "Add a rung": "칸 추가",
   "Add your own kit": "내 장비 추가",
   "Away from the gym": "헬스장 밖에서",

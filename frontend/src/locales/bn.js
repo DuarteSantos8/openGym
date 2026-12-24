@@ -5615,6 +5615,7 @@ export default {
   "A set of bands and a door to anchor them.": "এক সেট ব্যান্ড আর সেগুলো আটকানোর জন্য একটা দরজা।",
   "A sick or travel note excused the week of {0}.": "অসুস্থতা বা ট্রাভেলের নোটের জন্য {0}-এর সপ্তাহ ছাড় পেয়েছে।",
   "About {0} min, {1}.": "প্রায় {0} মিনিট, {1}।",
+  "About {0}": "প্রায় {0}",
   "Add a rung": "ধাপ যোগ করুন",
   "Add your own kit": "নিজের ইকুইপমেন্ট যোগ করুন",
   "Away from the gym": "জিম থেকে দূরে",

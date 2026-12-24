@@ -5472,6 +5472,7 @@ export default {
   "A set of bands and a door to anchor them.": "Muutama vastuskuminauha ja ovi niiden kiinnitykseen.",
   "A sick or travel note excused the week of {0}.": "Sairaus- tai matkamerkintä vapautti viikon alkaen {0}.",
   "About {0} min, {1}.": "Noin {0} min, {1}.",
+  "About {0}": "Noin {0}",
   "Add a rung": "Lisää askelma",
   "Add your own kit": "Lisää oma väline",
   "Away from the gym": "Poissa salilta",

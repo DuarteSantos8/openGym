@@ -5502,6 +5502,7 @@ export default {
   "A set of bands and a door to anchor them.": "یک دست کش و یک در برای بستنشان.",
   "A sick or travel note excused the week of {0}.": "یک یادداشت بیماری یا سفر هفتهٔ {0} را معاف کرد.",
   "About {0} min, {1}.": "حدود {0} دقیقه، {1}.",
+  "About {0}": "حدود {0}",
   "Add a rung": "افزودن پله",
   "Add your own kit": "تجهیزات خودت را اضافه کن",
   "Away from the gym": "دور از باشگاه",

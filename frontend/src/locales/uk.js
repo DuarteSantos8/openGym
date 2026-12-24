@@ -5533,6 +5533,7 @@ export default {
   "A set of bands and a door to anchor them.": "Кілька гумок і двері, щоб їх закріпити.",
   "A sick or travel note excused the week of {0}.": "Нотатка про хворобу чи поїздку зарахувала тиждень з {0} як поважний.",
   "About {0} min, {1}.": "Близько {0} хв, {1}.",
+  "About {0}": "Близько {0}",
   "Add a rung": "Додати щабель",
   "Add your own kit": "Додати свій інвентар",
   "Away from the gym": "Далеко від залу",
