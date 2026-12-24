@@ -14,6 +14,24 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - No plan yet? Home and Start say so and offer a starter plan, an open workout or building your own.
 - The weigh-in before a workout is asked once a day: with a weight for today, Start goes straight to the workout (first step for #1299).
 
+**A calmer start**
+- The first screen of the phone app says what openGym does and has one clear button to get started. Your own server is one quiet link below.
+- The first start asks one thing at a time: take the tour or skip it.
+- A new profile starts with your week and your plan. The other cards come once you have trained, and how strict your streak should be is asked after your third workout. Existing profiles keep every card.
+- The gym check-in card shows on a new Home once you saved a code. Until then it is in Settings under Look & Home.
+- With a rotation, Home shows today's workout first and then one line with what comes next; tap it for the whole round (#1975, thanks @andrew-manger).
+- Your year in openGym comes up once the year has at least ten workouts.
+
+**Exercises and routines**
+- The exercise page starts with your last time, your best and the first steps. Everything you set up once is in one row, "Set up this exercise".
+- The routine editor shows the name and the exercises first; folder, progression, type and note are in "Routine settings". Long names wrap to a second line.
+
+**Search**
+- Exercise search understands gym words in your language, like KH Bankdrücken, supino reto or rowing barre, and plurals too.
+- Routine search knows short forms like rdl and db.
+- The History filter also finds workouts by name and by your notes.
+- Settings search finds plurals and words typed together, and shows the closest settings when nothing matches exactly.
+
 **During the workout**
 - An exercise you have never done tells you in plain words how to pick a first weight.
 - Ticked a set without a weight? A small line lets you add it with one tap. The set is logged either way.
@@ -33,6 +51,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Undoing a Coach change that removed a routine puts it back in its place in the rotation, and names the planned dates it clears before you confirm.
 - The tour: back goes back a step or closes the card, and a quick double tap no longer skips one.
 - Garmin on iPhone: when openGym may not use Bluetooth, the Garmin page says so and takes you to the settings.
+- English notes and descriptions read correctly when the app is in Arabic, Hebrew or Persian, and the words for left and right no longer touch the minus button of a set.
+- The "First time" badge on the finish screen stays on one line.
+- Back on the check-in screen returns to where you opened it.
 
 ## v1.4.8 (unreleased)
 
