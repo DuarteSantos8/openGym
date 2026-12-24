@@ -49,6 +49,37 @@ describe('the worker keeps the on-demand code too', () => {
     expect([...cache.keys()]).not.toContain('./assets/media-ingest-x.js')   // a login page is not the ingest
   })
 
+  it('the next start fetches the chunks the install missed, and only those', async () => {
+    const lazy = ['./assets/History-aaaaaaaa.js', './assets/Settings-bbbbbbbb.js']
+    const sw = stampSw(source, { stamp: 'abc', lazy })
+    const listeners = {}, store = new Map(), asked = []
+    let down = true
+    const c = { put: async (k, v) => { store.set(String(k.url || k), v) }, add: async () => {}, match: async k => store.get(String(k.url || k)), keys: async () => [...store.keys()].map(url => ({ url })) }
+    vm.runInNewContext(sw, {
+      self: { addEventListener: (t, f) => { listeners[t] = f }, skipWaiting: () => {}, clients: { claim: async () => {} }, registration: {} },
+      caches: { open: async () => c, keys: async () => [], match: async () => undefined },
+      fetch: async u => { asked.push(String(u.url || u)); if (down && String(u).includes('History')) throw new TypeError('network down'); return { ...ok(shell), clone: () => ok(shell) } },
+      location: { origin: 'https://gym.example', href: 'https://gym.example/sw.js' }, URL, setTimeout, clearTimeout, console, Response,
+    })
+    let done
+    listeners.install({ waitUntil: p => { done = p } })
+    await done
+    expect(store.has(lazy[0])).toBe(false)
+    down = false; asked.length = 0
+    const start = async () => {
+      const waits = []
+      listeners.fetch({ request: { method: 'GET', mode: 'navigate', url: 'https://gym.example/' }, respondWith: p => waits.push(p), waitUntil: p => waits.push(p) })
+      await Promise.all(waits)
+    }
+    await start()
+    expect(store.has(lazy[0])).toBe(true)
+    expect(asked).toEqual(expect.arrayContaining([lazy[0]]))
+    expect(asked).not.toContain(lazy[1])
+    asked.length = 0
+    await start()
+    expect(asked).toEqual(['https://gym.example/'])
+  })
+
   it('an unstamped worker (dev, tests) has nothing extra to fetch', async () => {
     const asked = []
     await install(source, async u => { asked.push(String(u)); return String(u) === 'index.html' ? ok(shell) : ok('') })
