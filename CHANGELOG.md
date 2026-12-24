@@ -85,6 +85,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Editing a saved workout no longer takes away a record badge when dumbbell weights were logged both ways.
 - A screen that cannot be loaded says so instead of staying empty.
 - A routine named with one very long word no longer pushes the list past the edge.
+- iPhone: the time field in "Log body weight" no longer runs off the screen.
 - Undoing a Coach change that removed a routine puts it back in its place in the rotation, and names the planned dates it clears before you confirm.
 - The tour: back goes back a step or closes the card, and a quick double tap no longer skips one.
 - Garmin on iPhone: when openGym may not use Bluetooth, the Garmin page says so and takes you to the settings.

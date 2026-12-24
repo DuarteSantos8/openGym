@@ -1183,7 +1183,8 @@ textarea{unicode-bidi:plaintext}
 /* The weigh-in sheet's date and time side by side (#859); the list's rows open a weigh-in to edit. */
 .bw-when{gap:10px;align-items:stretch;margin-bottom:14px}
 .bw-when>.measure-date{flex:1;min-width:0;margin-bottom:0}
-.bw-when>.bw-time{flex:0 0 auto;display:flex;flex-direction:column}
+/* A set width: from the field's own size alone an iPhone draws it wider than its place, off the screen. */
+.bw-when>.bw-time{flex:0 0 8rem;min-width:0;display:flex;flex-direction:column}
 /* Large text: the time goes under the date before the date is cut. */
 .text-big .bw-when{flex-wrap:wrap}
 .text-big .bw-when>*{flex:1 1 auto;max-width:100%}

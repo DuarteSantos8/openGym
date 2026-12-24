@@ -305,6 +305,13 @@ final class OpenGymUITests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard")
         shot("5-keyboard")
+        // Safari draws a time field wider than Chrome does: it once hung over the right edge here.
+        let edge = app.windows.firstMatch.frame.maxX
+        let times = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Time"))
+        XCTAssertGreaterThan(times.count, 0, "no time field")
+        for i in 0..<times.count {
+            XCTAssertLessThanOrEqual(times.element(boundBy: i).frame.maxX, edge, "the time field runs off the screen")
+        }
         // The sheet's Save is the last one, whatever else on the page has its own.
         let saves = app.buttons.matching(NSPredicate(format: "label == %@", "Save"))
         XCTAssertTrue(saves.firstMatch.waitForExistence(timeout: 5), "no Save button")
