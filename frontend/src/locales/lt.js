@@ -4269,7 +4269,6 @@ export default {
   "Which machines does {0} have?": "Kokius treniruoklius turi {0}?",
   "Which machines does your gym have?": "Kokius treniruoklius turi jūsų sporto salė?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Bakstelėkite tuos, kurie yra. Kiti nebebus rodomi pasirinkime, keitimuose, planuose ir Trenerio pasiūlymuose.",
-  "Search machines, like leg press or LP": "Ieškoti treniruoklių, pvz., kojų presas",
   "Search machines": "Ieškoti treniruoklių",
   "{0} of {1} picked": "Pasirinkta {0} iš {1}",
   "Clear all": "Išvalyti viską",

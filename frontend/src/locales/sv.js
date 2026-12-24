@@ -4317,7 +4317,6 @@ export default {
   "Which machines does {0} have?": "Vilka maskiner har {0}?",
   "Which machines does your gym have?": "Vilka maskiner har ditt gym?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Tryck på dem som finns. Resten slutar dyka upp i väljaren, byten, planer och hos Coachen.",
-  "Search machines, like leg press or LP": "Sök maskiner, som benpress eller LP",
   "Search machines": "Sök maskiner",
   "{0} of {1} picked": "{0} av {1} valda",
   "Clear all": "Rensa alla",

@@ -4218,7 +4218,6 @@ export default {
   "Which machines does {0} have?": "Mitä laitteita salilla {0} on?",
   "Which machines does your gym have?": "Mitä laitteita salillasi on?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Napauta ne, jotka salilta löytyvät. Muut eivät enää näy valitsimessa, vaihdoissa, suunnitelmissa eivätkä AI-valmentajan ehdotuksissa.",
-  "Search machines, like leg press or LP": "Hae laitteita, esim. jalkaprässi tai LP",
   "Search machines": "Hae laitteita",
   "{0} of {1} picked": "{0} / {1} valittu",
   "Clear all": "Tyhjennä kaikki",

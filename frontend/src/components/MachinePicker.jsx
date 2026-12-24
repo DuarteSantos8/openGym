@@ -28,7 +28,7 @@ function MachinePicker({ gymName, initial, onDone, close }) {
     </p>
     <div className="picker-search mk-search">
       <SearchField value={q} onChange={e => setQ(e.target.value)} onClear={() => setQ('')}
-        placeholder={t('Search machines, like leg press or LP')} aria-label={t('Search machines')} />
+        placeholder={t('Search machines')} aria-label={t('Search machines')} />
     </div>
     <div className="row" style={{ gap: 8, margin: '10px 0 2px' }}>
       <span className="small dim" role="status" style={{ flex: 1 }}>{t('{0} of {1} picked', on.size, KIND_IDS.length)}</span>

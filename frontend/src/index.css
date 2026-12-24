@@ -114,6 +114,10 @@
      the bars does not count them twice. */
   --sab:max(env(safe-area-inset-bottom,0px),var(--native-sab,0px));
   --sat:max(env(safe-area-inset-top,0px),var(--native-sat,0px));
+  /* The notch beside the page on a phone held sideways. Left and right, not start and end: the
+     notch does not move with the language. */
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
   /* height of the connection indicator under the status bar, 0 while there is none — set by
      components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
   --conn:0px;
@@ -570,12 +574,18 @@ h4.sec{
    into place (lib/use-list-reorder.js). EMIL: transform/opacity only, ease-out, under 300 ms. */
 .lay-group{margin-top:14px}
 .lay-list{position:relative}
-.lay-row{padding:10px 14px 12px;background:var(--row-fill);border-radius:inherit;position:relative;
+.lay-row{padding:4px 14px;background:var(--row-fill);border-radius:inherit;position:relative;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;
   transition:box-shadow .2s var(--ease),background-color .2s var(--ease)}
 .lay-row+.lay-row{box-shadow:inset 0 .5px 0 var(--separator)}
 .lay-row.held{z-index:2;border-radius:14px;background:var(--surface-2)}
-.lay-top{display:flex;align-items:center;gap:6px;margin-bottom:8px;min-height:36px}
+.lay-top{display:flex;align-items:center;gap:6px;min-height:44px}
+/* The card's name and its state (Show, Collapsed, Hide) are one button that opens the picker. Three
+   segments per card ran into each other in German and made the sheet twice as long. */
+.lay-pick{flex:1;min-width:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;text-align:start;color:inherit}
+.lay-pick .lay-name{flex:1 1 9rem}
+.lay-pick .lay-val{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--label-2);font-size:var(--fs-body)}
+.lay-pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
   touch-action:none;cursor:grab;transition:color .16s var(--ease),transform .16s var(--ease)}
 /* The grip shows where a mouse looks for it, like the routine editor's (#277); a finger holds the
@@ -584,12 +594,11 @@ h4.sec{
 .lay-grip{display:grid;margin-inline-start:-8px}
 @media (hover:hover) and (pointer:fine){.reorder-grip{display:grid}.lay-grip{margin-inline-start:0}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
 .lay-grip:active,.lay-row.held .lay-grip,.reorder-grip:active,[data-held] .reorder-grip{color:var(--acc);cursor:grabbing;transform:scale(.94)}
-.lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
+.lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:break-word;display:flex;flex-direction:column;gap:2px}
 .lay-hint{font-weight:400;font-size:var(--fs-footnote);color:var(--label-2)}
 .lay-row.off .lay-name{color:var(--label-2)}
-.lay-row .seg{margin-inline-start:0}
-@media (hover:hover) and (pointer:fine){.lay-row{padding-inline-start:6px}.lay-row .seg{margin-inline-start:38px}}
-.lay-subs{margin-top:10px;display:flex;flex-direction:column;border-top:var(--hair,.5px) solid var(--separator)}
+@media (hover:hover) and (pointer:fine){.lay-row{padding-inline-start:6px}}
+.lay-subs{margin:4px 0 8px;display:flex;flex-direction:column;border-top:var(--hair,.5px) solid var(--separator)}
 .lay-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px;color:var(--label)}
 .lay-sub+.lay-sub{box-shadow:inset 0 .5px 0 var(--separator)}
 @media (hover:hover) and (pointer:fine){.lay-subs{margin-inline-start:38px}}
@@ -694,8 +703,22 @@ h4.sec{
    title column was left its longest word and stacked "Rest / between / warm-ups" one word a line
    (design review 1.4.5). */
 .lrow:has(.lrow-s)>.lrow-v{max-width:44%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
+/* On a phone a value too long for its share takes a second line instead of losing its end: "Linear
+   pro…" on a routine's Progression row, "Wie i…" on an exercise's weight unit. Two at most, so a
+   list of many picks stays a row. Not where the value has always been shown whole: under its title
+   (Stats' exercise, whose weight comes last) and beside a subtitle. :where adds no weight, so the
+   large-text rule below still wins. */
+@media (max-width:440px){
+  .lrow.tap>.lrow-v{white-space:normal;overflow-wrap:break-word;text-wrap:balance;line-height:1.25}
+  .lrow.tap:where(:not(.lrow-stack-value):not(:has(.lrow-s)))>.lrow-v{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+}
+/* A switch stays inside its card at large text: the title breaks a word longer than its column
+   ("Wochen- und Monatsrückblick" pushed it over the edge). */
+.text-big .lrow:has(>.sw)>.lrow-m{min-width:0}
+.text-big .lrow:has(>.sw)>.lrow-m>.lrow-t{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.lrow>.sw{flex:none}
 /* Larger text and up (lib/display-prefs.js): a value wraps onto two lines rather than end in "…". */
-.text-big .lrow-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
+.text-big .lrow-v,.text-big .lrow.tap>.lrow-v{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
 /* …and a picker row's value goes under its title, the way iOS lays out rows at large text sizes,
    instead of leaving "New exercises start with" a column a word wide. */
 .text-big .lrow.tap:has(>.lrow-i):has(>.lrow-v){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:3px}
@@ -714,6 +737,14 @@ h4.sec{
   .lrow.lrow-vlong>.lrow-m{grid-column:2;grid-row:1}
   .lrow.lrow-vlong>.lrow-v{grid-column:2;grid-row:2;max-width:none;text-align:start;font-size:var(--fs-subhead);color:var(--label)}
   .lrow.lrow-vlong>.lrow-c{grid-column:3;grid-row:1 / span 2}
+}
+@media (max-width:359px){
+  .lrow.lrow-vsmall:not(.lrow-stack-value){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:3px}
+  .lrow.lrow-vsmall:not(.lrow-stack-value):has(>.lrow-i){grid-template-columns:auto minmax(0,1fr) auto}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-i{grid-column:1;grid-row:1 / span 2}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-m{grid-column:-3;grid-row:1}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-v{grid-column:-3;grid-row:2;max-width:none;text-align:start;font-size:var(--fs-subhead)}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-c{grid-column:-2;grid-row:1 / span 2}
 }
 .lrow-c{color:var(--label);font-size:var(--fs-subhead);flex:none;--icon-stroke:2.4}
 .lrow-k{color:var(--acc-ink);font-size:var(--fs-body);flex:none;--icon-stroke:2.4}
@@ -837,6 +868,20 @@ h4.sec{
 #tabbar button.start.rec .cir::after{
   content:'';position:absolute;inset:0;border-radius:50%;
   border:2px solid var(--orange);animation:ping 1.9s var(--ease) 3 both;
+}
+/* A phone held sideways has little height: the icon beside its word, Start inside the bar and not
+   raised over it. The width keeps this off a phone held upright whose keyboard has made the page
+   wider than it is tall. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:500px) and (max-width:999px){
+  #tabbar{align-items:center;padding:0 max(6px,var(--sar)) var(--sab) max(6px,var(--sal))}
+  #tabbar button{flex-direction:row;justify-content:center;gap:7px;min-width:0;min-height:44px;padding-top:0;font-size:min(var(--fs-caption),15px)}
+  #tabbar button>span:last-child{white-space:nowrap}
+  #tabbar button .icn{font-size:1.375rem}
+  #tabbar button.start{margin-top:0}
+  #tabbar button.start .cir{width:32px;height:32px;box-shadow:none}
+  #tabbar button.start .cir .icn{font-size:1.125rem}
+  #app{padding-bottom:calc(60px + var(--sab))}
+  body.resting #app{padding-bottom:calc(136px + var(--sab))}
 }
 @keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
 
@@ -1037,7 +1082,10 @@ h4.sec{
 
 /* ---------------------------------------------------------------- chips -- */
 .chips{
-  display:flex;gap:7px;overflow-x:auto;padding:4px 4px 6px;   /* room for a chip's focus outline inside a sheet (#162) */
+  /* Room for a chip's focus outline inside a sheet (#162), and for its tap target: the strip clips
+     what pokes out of it, so the target grows into this padding (--chip-hit) and no further. */
+  --chip-hit:6px;
+  display:flex;gap:7px;overflow-x:auto;padding:var(--chip-hit) 4px;
   scrollbar-width:none;
 }
 .chips::-webkit-scrollbar{display:none}
@@ -1054,12 +1102,16 @@ h4.sec{
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
 .chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
-:is(.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
+/* .chips and .seg.seg-scroll are left out on purpose: their padding is the room for the target. */
+:is(.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
    overflow-x:auto makes overflow-y auto as well, and that 6px of positioned overflow gave
    the 32px row a 36px scroll height — a diagonal swipe, wheel or drag then scrolled the
-   whole row up by 4px and left it there. Vertical slop is clipped by the strip anyway. */
-.chips .chip::before{top:0;bottom:0}
+   whole row up by 4px and left it there. So it grows by the strip's own padding and no more: that
+   is inside the scroll box, and a 32px chip still gets a 44px target. */
+.chips .chip::before{top:calc(-1 * var(--chip-hit));bottom:calc(-1 * var(--chip-hit))}
+/* Chips on several lines: each target ends where the next line's begins. */
+.chips.wrap,.chips[style*="flex-wrap"]{--chip-hit:5px;row-gap:10px}
 /* A row of a few chips that never scrolls (the weigh-in nudges): no strip to poke out of, so each
    chip gets the full 44 pt tap height, and they wrap rather than run off a narrow screen. */
 .chips.fit{overflow:visible;flex-wrap:wrap}
@@ -1127,6 +1179,9 @@ textarea{unicode-bidi:plaintext}
 .bw-when{gap:10px;align-items:stretch;margin-bottom:14px}
 .bw-when>.measure-date{flex:1;min-width:0;margin-bottom:0}
 .bw-when>.bw-time{flex:0 0 auto;display:flex;flex-direction:column}
+/* Large text: the time goes under the date before the date is cut. */
+.text-big .bw-when{flex-wrap:wrap}
+.text-big .bw-when>*{flex:1 1 auto;max-width:100%}
 .bw-time .timef{display:flex;flex:1;min-height:44px;width:100%;box-sizing:border-box;background:var(--surface-2)}
 .bw-row{padding:9px 2px;border-bottom:1px solid var(--sep)}
 .bw-row.bw-sub{padding-inline-start:14px}
@@ -1306,12 +1361,27 @@ textarea{unicode-bidi:plaintext}
 .seg-inline{flex:none;min-width:132px;max-width:100%;margin-inline-start:auto}
 .lrow:has(.seg-inline){flex-wrap:wrap}
 .lrow:has(.seg-inline) .lrow-m{min-width:min(150px,100%)}
+/* Large text: the control goes under the title as soon as the two do not fit side by side. A word
+   wider than 150px ("Geschwindigkeitseinheit") ran out of its column and under the control. */
+.text-big .lrow:has(>.seg-inline)>.lrow-m{flex:1 1 calc(100% - 48px);min-width:0;max-width:100%;overflow-wrap:break-word}
+/* Equal shares get tight on a small phone and with large text ("Angepasst", "3 Monate"): the room
+   goes to the words, not to the padding, and they stop growing before they touch. */
+.text-big .seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
+@media (max-width:359px){.seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),13px);letter-spacing:-.02em}}
 .seg-range{margin-bottom:10px}
 /* More choices than a phone row holds (Stats → Exercise progress can offer five): each segment as
    wide as its label, the row scrolling sideways inside its track, the chosen one lifted in place.
    Squeezed into fifths, "Top set" broke onto two lines and "Bodyweight" ran out of the track.
    Where the row does fit, the segments still share it out evenly (design review 1.4.5). */
-.seg.seg-scroll{overflow-x:auto;scrollbar-width:none}
+/* The track is a 36px band inside a taller box: the box is what clips, so the tabs' targets reach
+   44px (tap-targets.test.js). The margin gives the extra height back to the page. */
+.seg.seg-scroll{overflow-x:auto;scrollbar-width:none;padding:6px 2px;margin-block:-4px;border-radius:11px/15px;background-clip:content-box!important}
+.seg.seg-scroll>button::before{top:-6px;bottom:-6px}
+/* More to the side: the row fades out there (ui.jsx sets data-more while there is). */
+.seg.seg-scroll[data-more]{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.seg.seg-scroll[data-more~="left"]{--fl:28px}
+.seg.seg-scroll[data-more~="right"]{--fr:28px}
+.text-big .seg.seg-scroll>button{padding-inline:9px}
 .seg.seg-scroll::-webkit-scrollbar{display:none}
 .seg.seg-scroll>button{flex:1 0 auto;padding-inline:12px;white-space:nowrap;border-radius:7px;transition:background var(--fast),opacity var(--fast)}
 .seg.seg-scroll>.seg-sel{display:none}
@@ -1335,6 +1405,12 @@ textarea{unicode-bidi:plaintext}
   .seg-inline.seg-full button{padding-inline:2px}
 }
 @media (max-width:359px){.seg-inline button{padding-inline:6px}.seg-inline button span{line-height:1.2}.seg-inline.seg-full button{font-size:var(--fs-caption)}}
+/* The same for the control in a row: at large text the letters stop before they run into the next
+   word ("Einzelstapel"). Stats' muscle map ("Abgeschlossen") and the full-width one ("Im
+   Dunkelmodus") have the least room per word, so there the width of the phone sets the size. */
+.text-big .seg-inline button{padding-inline:3px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
+@media (max-width:440px){.seg-inline.mus-mode button{padding-inline:1px;font-size:min(var(--fs-footnote),3.4vw);letter-spacing:-.02em}
+  .text-big .seg-inline.seg-full button{font-size:min(var(--fs-caption),3.6vw)}}
 .seg-inline button .icn{font-size:.875rem}
 
 /* native time input, restyled to sit in a row like a value label */
@@ -1904,7 +1980,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @media (prefers-reduced-motion: reduce){.pp-flash{animation:none;outline:3px solid var(--acc)}.pp-tile{transition:none}}
 .mviewer{
   position:absolute;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;
-  padding:var(--sat) 0 var(--sab);animation:pop-fade .2s var(--ease);
+  padding:var(--sat) var(--sar) var(--sab) var(--sal);animation:pop-fade .2s var(--ease);
 }
 @keyframes pop-fade{from{opacity:0}to{opacity:1}}
 .mviewer-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;flex:none}
@@ -2418,6 +2494,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wk-prev{width:52px;flex:none;padding-inline:0}
 .wk-next{flex:1;min-width:0;padding-inline:14px;font-size:var(--fs-subhead)}
 .wk-next>span{min-width:0;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* Large text: a long name ("Vordere Plank mit Zusatzgewicht") still fits, a little smaller and on four lines. */
+.text-big .wk-next{font-size:min(var(--fs-subhead),17px)}
+.text-big .wk-next>span{-webkit-line-clamp:4}
 .progline.warn{color:var(--gold-ink)}
 .progline svg{flex:none;margin-top:2px}
 /* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
@@ -2572,7 +2651,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    inside it. */
 body.no-tabbar #timer{
   inset-inline-start:0;inset-inline-end:0;bottom:0;
-  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
+  border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px max(14px,var(--sar)) calc(10px + var(--sab)) max(14px,var(--sal));
   box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
 }
 body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
@@ -2658,6 +2737,10 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   padding-bottom:20px;scroll-padding-bottom:20px;
 }
 :root[data-theme="light"] .sheet{background:var(--bg)}
+/* From a phone held sideways up, a sheet is a column in the middle instead of rows as wide as the
+   screen. That also keeps it clear of the notch; narrower screens step around it. */
+.sheet{padding-left:max(18px,var(--sal));padding-right:max(18px,var(--sar))}
+@media (min-width:600px) and (max-width:999px){.sheet{max-width:560px;margin-inline:auto;padding-inline:18px}}
 @keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
 .sheet .grab{width:36px;height:5px;border-radius:99px;background:var(--label-4);margin:6px auto 14px}
 .sheet h3{font-size:var(--fs-title3);font-weight:600;letter-spacing:-.021em;margin-bottom:14px}
@@ -2763,7 +2846,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mk-gb{padding:6px 10px;border-radius:var(--r-sm);font-size:var(--fs-footnote);color:var(--acc-ink);position:relative}
 .mk-gb::before{content:'';position:absolute;inset:-6px -2px}
 .mk-gb:disabled{color:var(--label-3)}
-.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.375rem),1fr));gap:8px}
 .mk-card{
   display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 10px 10px 12px;text-align:start;
   border-radius:var(--r-card);background:var(--surface);color:var(--label);
@@ -2774,7 +2857,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mk-ic{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--surface-2);color:var(--label-2);font-size:1.125rem;transition:background var(--fast),color var(--fast)}
 .mk-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mk-n{font-size:var(--fs-subhead);font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+.mk-n{font-size:var(--fs-subhead);font-weight:500;line-height:1.25;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .mk-c{font-size:var(--fs-caption);color:var(--label-2)}
 .mk-ck{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   box-shadow:inset 0 0 0 1.5px var(--label-4);font-size:.875rem}
@@ -2895,7 +2978,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sharew-stage.is-full .sharew-canvas{width:100%;max-height:none}
 .sharew-stage.can-move .sharew-canvas{touch-action:none;cursor:grab}
 .sharew-stage.can-move .sharew-canvas:active{cursor:grabbing}
-.sharew-tpl{margin-bottom:10px}
+.seg.seg-scroll.sharew-tpl{margin-bottom:6px}   /* 10 px to the row below, less the strip's own -4 */
 .sharew-hint{margin:2px 2px 12px;text-wrap:pretty}
 .sharew-photo{margin-bottom:4px}
 .sharew-pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -3392,6 +3475,15 @@ body.resting #totop{bottom:calc(172px + var(--sab))}
    out from under it rather than sitting beneath it. */
 body.totop-on #app{padding-bottom:calc(144px + var(--sab))}
 body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
+/* What floats above the tab bar sits lower with the low one of a phone held sideways. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:500px) and (max-width:999px){
+  body:not(.no-tabbar) #timer{bottom:calc(52px + var(--sab))}
+  body:not(.no-tabbar) #toast{bottom:calc(56px + var(--sab))}
+  #totop{inset-inline-end:max(16px,var(--sal),var(--sar));bottom:calc(54px + var(--sab))}
+  body.resting #totop{bottom:calc(136px + var(--sab))}
+  body.totop-on #app{padding-bottom:calc(112px + var(--sab))}
+  body.totop-on.resting #app{padding-bottom:calc(196px + var(--sab))}
+}
 
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:var(--fs-subhead);line-height:1.45}
@@ -3761,7 +3853,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    chip is the same height whatever its state, and the row scrolls sideways (.chips), so nothing
    here can move the page while you type. 28px chips with the strip's own padding keep the row at
    about the height of the line it replaces. */
-.chips.wchips{gap:6px;padding:4px 5px 5px;margin-bottom:11px}   /* room for the current chip's ring: the strip clips; 11 + its 5px padding = 16px under the chips */
+.chips.wchips{--chip-hit:4px;gap:6px;padding:4px 5px 5px;margin-bottom:11px}   /* room for the current chip's ring: the strip clips; 11 + its 5px padding = 16px under the chips */
 .whdr.stick .chips.wchips{margin-bottom:5px}   /* the pinned header's own 6px margin is the rest of the 16 */
 .wchip{
   --ring:var(--sep);
@@ -4065,6 +4157,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   min-width:0;max-width:50vw;justify-self:start}
 .sp-back span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sp-back .icn{font-size:var(--fs-title2);--icon-stroke:2.2;flex:none}
+/* Little room or large text: the arrow alone, as on the iPhone. The words are still there for a
+   screen reader; beside a long title they were cut to "Einstellu…". */
+.text-big .sp-back,.text-big .sp-nav .sp-title{min-width:0}
+.text-big .sp-back{min-width:44px}
+.text-big .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:359px){
+  .sp-back{min-width:44px}
+  .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 /* A long title ("Alertas do temporizador", "Megjelenés és Kezdőlap") takes a second line rather
    than lose its end to an ellipsis next to a whole back label. */
 .sp-title{text-align:center;font-weight:600;font-size:var(--fs-body);line-height:1.2;margin:0;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;
@@ -4158,6 +4259,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    the same hue. The bare system green and orange were 2:1 as text in the light theme. */
 .intg-pill{display:inline-flex;align-self:flex-start;margin-top:5px;padding:2px 8px;border-radius:99px;font-size:var(--fs-caption);font-weight:600;
   line-height:1.35;background:var(--surface-2);color:var(--label-2);white-space:nowrap}
+.text-big .intg-pill{white-space:normal;max-width:100%;box-sizing:border-box;border-radius:14px}
+.text-big .card-head-indent.row{flex-wrap:wrap}   /* two buttons side by side ran off a 320 px phone */
 .intg-pill.connected{background:rgba(48,209,88,.16);background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink)}
 .intg-pill.attention{background:rgba(255,159,10,.18);background:color-mix(in srgb,var(--orange) 18%,transparent);color:var(--orange-ink)}
 .lrow-s .intg-pill{margin-inline-start:6px;margin-top:0;vertical-align:1px}
@@ -4237,7 +4340,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 [dir="rtl"] .chart-i svg{direction:ltr}
 /* Tight tracking is tuned for Latin; Arabic is a connected script and gets none. */
 [dir="rtl"] *{letter-spacing:0}
-.exfix-link{display:inline-flex;align-items:center;gap:5px;margin:14px 0 4px;color:var(--label-3);text-decoration:none}
+.exfix-link{display:inline-flex;align-items:center;gap:5px;margin:2px 0 -8px;padding:12px 0;color:var(--label-3);text-decoration:none}
 .list .similar-label{margin:16px 2px 6px;grid-column:1/-1}
 
 /* The edge swipe back (lib/edge-swipe-back.js): the page follows the finger, the one it goes
@@ -4438,7 +4541,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Your week / Your month: four tiles in the sheet. The figure is a display size in a fixed box. */
 .recap-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .recap-tile{padding:12px;border-radius:var(--r-card);background:var(--surface-2);min-width:0}
-.recap-v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recap-v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* the lifted total: a long number gets smaller, its unit smaller still, and neither is cut */
+.recap-v.long{font-size:min(1.25rem,6vw)}
+.recap-u{font-size:.7em;font-weight:600;letter-spacing:0;color:var(--label-2)}
 .recap-most{display:flex;align-items:center;gap:6px;margin:4px 0 16px}
 .recap-most .icn{flex:none}
 
@@ -4468,7 +4574,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card .ex-pick{background:var(--surface-2);margin-bottom:10px}
 .ex-pick .lrow-stack-value .lrow-v{white-space:normal;overflow-wrap:break-word}
 /* the key lifts as chips under the picker (lib/key-lifts.ts), the strip running to the card's edge */
-.chips.key-lifts{margin:-4px -4px 6px}
+.chips.key-lifts{margin:-6px -4px 6px}
 .ex-cap{margin-top:8px;line-height:var(--lh-small)}
 .ex-cap b{font-weight:600}
 .ex-note{margin-top:4px;line-height:var(--lh-small)}
@@ -4790,11 +4896,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .tools-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--fs-body);font-weight:600;letter-spacing:-.01em}
 .tools-h .icn{color:var(--acc-ink);font-size:1.125rem}
 .tools-sub{margin:14px 0 6px;font-size:var(--fs-subhead);font-weight:600}
-.tools-chips{margin-bottom:10px;flex-wrap:wrap;overflow:visible}
-/* A long exercise name (or a long translation of one) stays inside the card: one line, cut with an
-   ellipsis on the name, so the chip keeps its hit area (::before) around it. */
-.tools-chips .chip{flex:none;max-width:100%;display:inline-flex}
-.tools-chips .chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* One row that scrolls sideways to the card's edges, as on the Exercises tab: six long names under
+   each other pushed the calculator off the screen. */
+.tools-chips{margin:-6px -14px 4px;padding-inline:14px;scroll-padding-inline:14px}
+.tools-chips .chip{white-space:nowrap}
 .tools-chips .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink)}
 .tools-result{display:flex;flex-direction:column;gap:2px;padding:6px 0 2px}
 .tools-big{font-size:var(--fs-title2);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -4848,7 +4953,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    app, under the sheets (#modal-root, z 100), so a confirm can still open over it. */
 .cp-screen{position:fixed;inset:0;z-index:95;background:var(--bg);color:var(--label);display:flex;justify-content:center;
   overflow-y:auto;overscroll-behavior:contain;outline:none;
-  padding:calc(var(--sat) + 8px) 16px calc(var(--sab) + 16px);
+  padding:calc(var(--sat) + 8px) max(16px,var(--sar)) calc(var(--sab) + 16px) max(16px,var(--sal));
   --cp-phase:var(--acc);animation:cp-in 260ms var(--ease)}
 @keyframes cp-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 .cp-body{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:14px;min-height:100%}
@@ -4967,8 +5072,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sb-note .icon,.sb-note svg{flex:none;margin-top:1px}
 .sb-item .ss{white-space:normal}
 .sb-total{margin:10px 2px 0}
-.sb-actions{display:grid;gap:8px;margin-top:16px}
-.sb-actions-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.sb-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:16px}
+.sb-actions-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+@media (max-width:480px){.text-big .sb-actions-2{grid-template-columns:minmax(0,1fr)}}
 /* Skill ladders (components/Ladders.jsx): each chain a card, its rungs a vertical track with a dot
    per rung, filled once reached, the next one ringed in the accent. Shapes as well as colour. */
 .ladder-card h3{font-size:var(--fs-title3)}
@@ -5080,10 +5186,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-surface,.gl-kinds,.gl-moments{width:100%}
 .gl-kinds button span{font-size:var(--fs-footnote)}
 /* Five kinds share 358px at 390 wide: a long single word ("Bæreøvelser", "Transportes") ran out of
-   its segment and into the next one (QA 1.4.5, Danish). Tighter sides, and a word that still does
-   not fit breaks, hyphenated where the language allows. */
-.gl-kinds button{padding-inline:3px}
-.gl-kinds button span{min-width:0;text-align:center;hyphens:auto;overflow-wrap:anywhere}
+   its segment, and at large text "Strength" broke in two. So this row scrolls sideways. */
+.seg.seg-scroll.gl-kinds>button{padding-inline:8px}
 /* The same for the surfaces (three on the web: "Dynamic Island" took two lines and pushed out of
    its segment) and the moments ("Your workout" makes four while a workout runs). */
 .gl-surface button,.gl-moments button{padding-inline:4px}
@@ -5126,7 +5230,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-look .seg{width:100%}
 
 /* The stage: a Lock Screen's wallpaper, the top of the screen for the island, the shade. */
-.gl-stage{--gl-wall:#e4e7ed;--gl-mat:rgba(255,255,255,.82);--gl-ink:#0c0e12;--gl-ink-2:rgba(12,14,18,.62);--gl-btn:rgba(12,14,18,.08);
+/* The real card has the size the phone gives it, not the app's: --gl-rem takes Settings → Text size
+   out again, or "Set 3 of 4" ran off the edge here and nowhere else. */
+.gl-stage{--gl-rem:calc(1rem / var(--text-k,1));--gl-wall:#e4e7ed;--gl-mat:rgba(255,255,255,.82);--gl-ink:#0c0e12;--gl-ink-2:rgba(12,14,18,.62);--gl-btn:rgba(12,14,18,.08);
   border-radius:var(--r-xl);padding:14px 6px 8px;background:var(--gl-wall);display:flex;flex-direction:column;align-items:stretch;gap:10px;
   font-family:-apple-system,system-ui,sans-serif;min-height:228px;justify-content:flex-end;position:relative}
 /* The card in its place: at the foot of the wallpaper, under the top of the screen for the island.
@@ -5150,27 +5256,27 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 :root:not([data-theme="light"]) .gl-stage{--gl-wall:#151820;--gl-mat:rgba(44,46,52,.92);--gl-ink:#f2f4f8;--gl-ink-2:rgba(242,244,248,.62);--gl-btn:rgba(255,255,255,.12)}
 .gl-stage-island{justify-content:flex-start;background:var(--surface-2);min-height:0}
 .gl-stage-android{background:var(--surface-2);min-height:0;padding:12px}
-.gl-stage-app{min-height:0;background:var(--bg);padding:0}
-.gl-wall-time{align-self:center;font-size:3.25rem;line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--gl-ink);opacity:.9;margin:4px 0 auto;font-variant-numeric:tabular-nums}
+.gl-stage-app{--gl-rem:1rem;min-height:0;background:var(--bg);padding:0}
+.gl-wall-time{align-self:center;font-size:calc(3.25 * var(--gl-rem,1rem));line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--gl-ink);opacity:.9;margin:4px 0 auto;font-variant-numeric:tabular-nums}
 
 /* The Lock Screen: at most 160 points tall on the phone, so the same here. */
 .gl-lock{box-sizing:border-box;max-height:160px;min-height:120px;padding:14px;border-radius:22px;background:var(--gl-mat);color:var(--gl-ink);
   display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .gl-top{display:flex;align-items:flex-start;gap:10px;min-width:0}
 .gl-head{display:flex;flex-direction:column;min-width:0;flex:1}
-.gl-title{font-size:1.0625rem;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gl-sub{font-size:.8125rem;line-height:1.3;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-title{font-size:calc(1.0625 * var(--gl-rem,1rem));font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-sub{font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl-strong{color:var(--gl-ink);font-weight:600;font-variant-numeric:tabular-nums}
-.gl-kicker{font-size:.6875rem;font-weight:600;line-height:1.2;color:var(--gl-ink-2)}
+.gl-kicker{font-size:calc(.6875 * var(--gl-rem,1rem));font-weight:600;line-height:1.2;color:var(--gl-ink-2)}
 .gl-bigrow{display:flex;align-items:baseline;gap:10px;min-width:0}
 .gl-bigrow .gl-sub{margin-inline-start:auto;flex:none}
-.gl-big-long{font-size:1.25rem}
+.gl-big-long{font-size:calc(1.25 * var(--gl-rem,1rem))}
 /* The numbers are never cut: the set's line beside them gives way first (flex:none here). */
-.gl-big{flex:none;font-size:1.625rem;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
+.gl-big{flex:none;font-size:calc(1.625 * var(--gl-rem,1rem));font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
 /* unicode-bidi:plaintext: "80 kg × 8" keeps its order in a right-to-left language, as the phone's
    own text does (the page's direction turned it into "kg × 8 80" in Arabic). */
 .gl-bigline{display:flex;align-items:baseline;gap:8px;min-width:0;margin-top:2px}
-.gl-bigline .gl-big{font-size:1.375rem}
+.gl-bigline .gl-big{font-size:calc(1.375 * var(--gl-rem,1rem))}
 .gl-bigline .gl-sub{min-width:0}
 .gl-top-line{align-items:center}
 .gl-top-line .gl-title{flex:1;min-width:0}
@@ -5178,24 +5284,24 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-steps{display:flex;align-items:center;gap:6px;min-width:0}
 .gl-step{display:inline-flex;align-items:center;gap:4px;flex:none}
 .gl-step-btn{height:30px;min-width:30px;padding:0}
-.gl-step-v{font-size:1.1875rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.gl-step-v{font-size:calc(1.1875 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
 .gl-step-x{color:var(--gl-ink-2);font-weight:600;margin-inline-end:2px}
 .gl-step-sub{margin-inline-start:auto;min-width:0}
-.gl-since{display:inline-flex;align-items:center;gap:3px;margin-top:2px;font-size:.75rem;font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums}
+.gl-since{display:inline-flex;align-items:center;gap:3px;margin-top:2px;font-size:calc(.75 * var(--gl-rem,1rem));font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums}
 .gl-primary.gl-icon-only{padding:0 12px}
 .gl-timer{display:flex;flex-direction:column;flex:none}
 .gl-timer.end{align-items:flex-end}
-.gl-countdown{font-size:2.125rem;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc-ink)}
-.gl-countdown.sm{font-size:1.375rem}
+.gl-countdown{font-size:calc(2.125 * var(--gl-rem,1rem));font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc-ink)}
+.gl-countdown.sm{font-size:calc(1.375 * var(--gl-rem,1rem))}
 .gl-split{gap:16px;align-items:center}
-.gl-elapsed{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--gl-ink-2)}
+.gl-elapsed{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;font-variant-numeric:tabular-nums;color:var(--gl-ink-2)}
 .gl-chips{display:flex;flex-wrap:nowrap;gap:4px 12px;min-width:0;overflow:hidden}
-.gl-chip{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.8125rem;line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.gl-heart{color:#ff375f;font-size:.75rem}
+.gl-chip{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gl-heart{color:#ff375f;font-size:calc(.75 * var(--gl-rem,1rem))}
 /* The record hint shares the chips' line on the Lock Screen (WidgetViews.swift GlanceChips: one
    line, never two), in their type and colour. It is the part that gives way: the chips keep their
    words, the hint ends in an ellipsis, as the phone cuts it. */
-.gl-note{flex:1 1 0;display:flex;align-items:center;gap:4px;min-width:0;font-size:.8125rem;line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden}
+.gl-note{flex:1 1 0;display:flex;align-items:center;gap:4px;min-width:0;font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden}
 .gl-note .icn{flex:none}
 .gl-note span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* The same numbers where they are small: beside a rest's clock, in the island, in a stepper. Each
@@ -5206,13 +5312,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-foot{display:flex;align-items:center;gap:8px;margin-top:auto;min-width:0}
 .gl-bar{flex:1;min-width:24px;height:6px;border-radius:3px;background:var(--gl-btn);overflow:hidden}
 .gl-bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
-.gl-count{font-size:.75rem;font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.gl-count{font-size:calc(.75 * var(--gl-rem,1rem));font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .gl-fill{flex:1}
 .gl-btns{display:flex;gap:6px;margin-inline-start:auto;flex:none}
 .gl-btn:not(.gl-primary){padding:0 8px;min-width:34px}
 .gl-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;min-width:38px;padding:0 10px;border-radius:99px;box-sizing:border-box;
-  font-size:.875rem;font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
-.gl-btn-sub{font-size:.625rem;opacity:.8}
+  font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
+.gl-btn-sub{font-size:calc(.625 * var(--gl-rem,1rem));opacity:.8}
 .gl-primary{background:var(--acc);color:var(--on-acc);padding:0 14px}
 .gl-still{flex:none;border-radius:9px;overflow:hidden;background:#fff;display:block}
 .gl-still img,.gl-and-img img{width:100%;height:100%;object-fit:contain;display:block}
@@ -5224,27 +5330,27 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-cap+.gl-pill,.gl-cap+.gl-island{margin-top:-6px}
 .gl-island-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;--gl-ink:#fff;--gl-ink-2:rgba(235,235,245,.62);--gl-btn:rgba(255,255,255,.14)}
 .gl-pill{display:flex;align-items:center;gap:8px;width:236px;height:37px;padding:0 12px;border-radius:99px;background:#000;color:#fff;box-sizing:border-box}
-.gl-pill-side{flex:1;display:flex;align-items:center;min-width:0;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.gl-pill-side{flex:1;display:flex;align-items:center;min-width:0;font-size:calc(.8125 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
 .gl-pill-side.end{justify-content:flex-end}
 .gl-cam{width:86px;height:24px;border-radius:99px;background:#111;flex:none}
 .gl-island{width:100%;box-sizing:border-box;padding:16px 18px 14px;border-radius:44px;background:#000;color:#fff;display:flex;flex-direction:column;gap:8px}
 .gl-isl-row{display:flex;align-items:flex-start;gap:12px}
-.gl-isl-big{font-size:1.0625rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.gl-isl-big{font-size:calc(1.0625 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .gl-island .gl-countdown{color:var(--acc)}
 .gl-island .gl-btn{color:var(--acc)}
 .gl-island .gl-primary{color:var(--on-acc)}
 
 /* Android's notification: Material type, actions as words. */
 .gl-android{padding:14px 16px 12px;border-radius:24px;background:var(--surface);color:var(--label);display:flex;flex-direction:column;gap:8px;font-family:Roboto,system-ui,sans-serif;--gl-btn:var(--surface-2)}
-.gl-and-head{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--label-2)}
+.gl-and-head{display:flex;align-items:center;gap:6px;font-size:calc(.75 * var(--gl-rem,1rem));color:var(--label-2)}
 .gl-and-head .icn{color:var(--acc-ink)}
 .gl-and-clock{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--acc-ink);font-weight:600}
 .gl-and-body{display:flex;gap:12px;align-items:center}
 .gl-and-m{flex:1;min-width:0}
-.gl-and-title{font-size:.9375rem;font-weight:600;line-height:1.3}
-.gl-and-text{font-size:.875rem;color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
+.gl-and-title{font-size:calc(.9375 * var(--gl-rem,1rem));font-weight:600;line-height:1.3}
+.gl-and-text{font-size:calc(.875 * var(--gl-rem,1rem));color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
 .gl-and-img{width:44px;height:44px;border-radius:50%;background:#fff;flex:none;display:block;overflow:hidden}
-.gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:.875rem;font-weight:600;color:var(--acc-ink)}
+.gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;color:var(--acc-ink)}
 
 /* The strip on the workout screen (components/LiveCard.jsx). */
 .gl-card{padding:12px 14px;--gl-ink:var(--label);--gl-ink-2:var(--label-2)}
@@ -5305,7 +5411,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* #1037: the language on the first screen (components/LanguageChip.jsx), top corner, clear of the
    notch and any connection banner (--conn). The button's own ::before already widens the hit area;
    min-height keeps it at 44 px. Qualified with .btn.sm so it beats `.btn.sm { position: relative }`. */
-.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
+.btn.sm.lang-chip{position:fixed;top:calc(var(--sat) + var(--conn) + 10px);inset-inline-end:max(16px,var(--sal),var(--sar));z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
 .lang-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */

@@ -4235,7 +4235,6 @@ export default {
   "Which machines does {0} have?": "Mesin apa saja yang ada di {0}?",
   "Which machines does your gym have?": "Mesin apa saja yang ada di gym kamu?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Ketuk yang ada di sana. Sisanya tidak muncul lagi di pemilih, tukar, rencana, dan Pelatih.",
-  "Search machines, like leg press or LP": "Cari mesin, misalnya leg press atau LP",
   "Search machines": "Cari mesin",
   "{0} of {1} picked": "{0} dari {1} dipilih",
   "Clear all": "Hapus semua",

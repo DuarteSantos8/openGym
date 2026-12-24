@@ -11,7 +11,7 @@ import { exName, flagText, changeLines, weekdayName, initials, tintOf } from '..
 import { Segmented, Button } from './ui.jsx'
 import Icon from './Icon.jsx'
 import TrainerPhotos from './TrainerPhotos.jsx'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun, ltrRun } from '../lib/bidi.js'
 
 const TAB_CATS = { overview: ['metrics', 'bodyweight'], workouts: ['workouts'], plan: ['plans'], body: ['bodyweight', 'measurements'], notes: ['notes'] }
 
@@ -64,7 +64,7 @@ function Overview({ d }) {
         const pct = l.before ? Math.round((l.e1rm - l.before) / l.before * 100) : null
         return <div key={l.id} className="tr-line">
           <span className="tr-line-t">{exName(l.id, d.customEx)}</span>
-          <span className="tr-line-v">{fmtNum(l.e1rm)} {d.unit}{pct != null && pct !== 0 && <b className={pct > 0 ? 'up' : 'down'}> {pct > 0 ? '+' : ''}{pct}%</b>}</span>
+          <span className="tr-line-v">{fmtNum(l.e1rm)} {d.unit}{pct != null && pct !== 0 && <b className={pct > 0 ? 'up' : 'down'}> {ltrRun((pct > 0 ? '+' : '') + pct + '%')}</b>}</span>
         </div>
       })}
     </div>}

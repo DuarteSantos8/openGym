@@ -4236,7 +4236,6 @@ export default {
   "Which machines does {0} have?": "{0} چه دستگاه‌هایی دارد؟",
   "Which machines does your gym have?": "باشگاهت چه دستگاه‌هایی دارد؟",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "روی آن‌هایی که هست بزن. بقیه دیگر در انتخاب، جایگزینی، برنامه‌ها و پیش مربی نمی‌آیند.",
-  "Search machines, like leg press or LP": "دستگاه را جست‌وجو کن، مثلاً پرس پا یا LP",
   "Search machines": "جست‌وجوی دستگاه",
   "{0} of {1} picked": "{0} از {1} انتخاب شده",
   "Clear all": "برداشتن همه",

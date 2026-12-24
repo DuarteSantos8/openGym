@@ -18,11 +18,14 @@ import { isOn } from '../lib/modules.js'
 const titleOf = r => (r.kind === 'month' ? t('Your month') : t('Your week'))
 const datesOf = r => fmtDateRange(r.from, r.to, true)
 
+// From ten tonnes up nobody misses the decimals, and "106,091.3 kg" did not fit its tile.
+const volOf = r => (r.volume >= 10000 ? Math.round(r.volume) : r.volume)
+
 /** The four headline tiles, translated, for the sheet and the picture. */
 function tilesOf(r, unit) {
   return [
     { label: tn('workout', 'workouts', r.workouts), value: fmtNum(r.workouts) },
-    { label: t('Volume'), value: fmtVol(r.volume, unit) },
+    { label: t('Volume'), value: fmtVol(volOf(r), unit), num: fmtNum(volOf(r)), unit },
     { label: tn('new best', 'new bests', r.prs), value: fmtNum(r.prs) },
     { label: tn('week in a row', 'weeks in a row', r.streak), value: fmtNum(r.streak) },
   ]
@@ -31,7 +34,7 @@ const topOf = r => (r.top ? t('Most work: {0}, {1} sets', t(r.top.name), fmtNum(
 
 /** One line for the Home card: "4 workouts · 12,300 kg · 2 new bests". */
 function lineOf(r, unit) {
-  return [tn('{0} workout', '{0} workouts', r.workouts), fmtVol(r.volume, unit), r.prs ? tn('{0} new best', '{0} new bests', r.prs) : null].filter(Boolean).join(' · ')
+  return [tn('{0} workout', '{0} workouts', r.workouts), fmtVol(volOf(r), unit), r.prs ? tn('{0} new best', '{0} new bests', r.prs) : null].filter(Boolean).join(' · ')
 }
 
 /** Home: the recap due today, or nothing. */
@@ -61,7 +64,7 @@ function RecapSheet({ period, close }) {
     <div className="lbl2">{datesOf(r)}</div>
     <h3 style={{ marginTop: 2 }}>{titleOf(r)}</h3>
     <div className="recap-tiles">
-      {tiles.map(tile => <div key={tile.label} className="recap-tile"><div className="recap-v">{tile.value}</div><div className="small muted">{tile.label}</div></div>)}
+      {tiles.map(tile => <div key={tile.label} className="recap-tile"><div className={'recap-v' + (tile.unit && tile.num.length > 6 ? ' long' : '')}>{tile.unit ? <bdi dir="ltr">{tile.num} <span className="recap-u">{tile.unit}</span></bdi> : tile.value}</div><div className="small muted">{tile.label}</div></div>)}
     </div>
     {r.top && <div className="small muted recap-most"><Icon name="figureStrength" /><span>{topOf(r)}</span></div>}
     {/* The month as stories (v1.4.5, lib/month-story.js), on the year's engine. */}

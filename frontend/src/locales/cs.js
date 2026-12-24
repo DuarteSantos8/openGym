@@ -4236,7 +4236,6 @@ export default {
   "Which machines does {0} have?": "Jaké stroje má {0}?",
   "Which machines does your gym have?": "Jaké stroje má tvoje posilovna?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Ťukni na ty, které tam jsou. Zbytek zmizí z výběru, záměn, plánů i od Coache.",
-  "Search machines, like leg press or LP": "Hledej stroje, třeba legpress nebo LP",
   "Search machines": "Hledat stroje",
   "{0} of {1} picked": "Vybráno {0} z {1}",
   "Clear all": "Zrušit vše",

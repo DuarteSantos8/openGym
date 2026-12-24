@@ -15,6 +15,7 @@ import { useStore } from '../store/useStore.js'
 import { Button } from './ui.jsx'
 import { formInsights, insightProgress, workoutPerformance } from '../lib/form-insights.js'
 import { displayScale } from '../lib/effort.ts'
+import { ltrRun } from '../lib/bidi.js'
 import CardHead from './CardHead.jsx'
 
 // The good side of each factor, as the row's title.
@@ -29,7 +30,7 @@ const FACTOR_LABEL = {
 const METRIC_LABEL = { strength: () => t('Estimated strength'), volume: () => t('Volume'), effort: () => t('Reps in reserve') }
 const SURE = { chance: () => t('Could easily be chance'), maybe: () => t('Leaning that way'), consistent: () => t('Pretty consistent so far') }
 
-const signed = (n, digits = 0) => (n > 0 ? '+' : n < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(n * 10 ** digits) / 10 ** digits))
+const signed = (n, digits = 0) => ltrRun((n > 0 ? '+' : n < 0 ? '−' : '±') + fmtNum(Math.abs(Math.round(n * 10 ** digits) / 10 ** digits)))
 
 /** The words of one insight row: { title, value, sub }. */
 export function insightWords(x, S) {

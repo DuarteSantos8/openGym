@@ -4349,7 +4349,6 @@ export default {
   "Which machines does {0} have?": "{0}-এ কোন কোন মেশিন আছে?",
   "Which machines does your gym have?": "আপনার জিমে কোন কোন মেশিন আছে?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "যেগুলো আছে সেগুলোতে ট্যাপ করুন। বাকিগুলো পিকার, অদলবদল, প্ল্যান আর কোচে আর আসবে না।",
-  "Search machines, like leg press or LP": "মেশিন খুঁজুন, যেমন লেগ প্রেস বা LP",
   "Search machines": "মেশিন খুঁজুন",
   "{0} of {1} picked": "{1}টির মধ্যে {0}টি বাছা",
   "Clear all": "সব সরান",

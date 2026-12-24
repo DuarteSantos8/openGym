@@ -4236,7 +4236,6 @@ export default {
   "Which machines does {0} have?": "{0} có những máy nào?",
   "Which machines does your gym have?": "Phòng tập của bạn có những máy nào?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Chạm vào những máy có ở đó. Phần còn lại sẽ không hiện trong bộ chọn, đổi bài, kế hoạch và Coach nữa.",
-  "Search machines, like leg press or LP": "Tìm máy, ví dụ đạp đùi hoặc LP",
   "Search machines": "Tìm máy",
   "{0} of {1} picked": "Đã chọn {0}/{1}",
   "Clear all": "Bỏ chọn tất cả",

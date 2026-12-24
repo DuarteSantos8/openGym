@@ -2,7 +2,7 @@
 //   <Arranged>      draws a page's cards in the person's order, folded ones as one line, and tells
 //                   lib/card-live.js which of them drew anything
 //   <CustomizeLink> the quiet button at the end of the page that opens the sheet
-//   layoutSheet()   the sheet: Show / Collapsed / Hide per card, and its place among its neighbours;
+//   layoutSheet()   the sheet: Show, Collapsed or Hide per card (a picker), and its place among its neighbours;
 //                   on Stats also the order of the parts themselves (#1833)
 //
 // Moving (1.4.6, owner 2026-11-23): hold a row and drag it, or drag it by its grip at once; the
@@ -18,7 +18,7 @@ import { isOn } from '../lib/modules.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
 import Icon from './Icon.jsx'
-import { Button, Segmented, Switch } from './ui.jsx'
+import { Button, openSelectSheet, Switch } from './ui.jsx'
 import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote, sortSections, placeSection, moveSection } from '../lib/page-layout.js'
 
 const labelOf = (page, id) => t(PAGES[page].find(c => c.id === id).label)
@@ -93,7 +93,11 @@ function LayoutGroup({ page, group, cards, S, update }) {
             {cards.length > 1 && <button type="button" className="lay-grip" aria-label={t('Move {0}', name)} title={t('Drag to reorder')} {...r.handle(i)}>
               <Icon name="grip" />
             </button>}
+            <button type="button" className="lay-pick" data-row-open aria-haspopup="dialog"
+              onClick={() => openSelectSheet({ title: name, value: state, options: STATES(), onChange: v => update(s => { setCardState(s, page, c.id, v) }) })}>
             <span className="lay-name">{name}{empty && <span className="lay-hint">{t('Shows up when there is something to show')}</span>}{note && <span className="lay-hint" data-dismissed>{t(note)}</span>}</span>
+              <span className="lay-val">{STATES().find(x => x.value === state).label}<Icon name="chevronRight" className="lrow-c" /></span>
+            </button>
             <span className="lay-move">
               <button type="button" className="vh" aria-label={t('Move {0} up', name)} disabled={i === 0}
                 onClick={() => update(s => { moveCard(s, page, c.id, -1) })}><Icon name="chevronUp" /></button>
@@ -101,7 +105,6 @@ function LayoutGroup({ page, group, cards, S, update }) {
                 onClick={() => update(s => { moveCard(s, page, c.id, 1) })}><Icon name="chevronDown" /></button>
             </span>
           </div>
-          <Segmented of={name} value={state} options={STATES()} onChange={v => update(s => { setCardState(s, page, c.id, v) })} />
           {page === 'stats' && c.id === 'links' && state !== 'hidden' && <LinkSwitches S={S} update={update} />}
         </div>
       })}

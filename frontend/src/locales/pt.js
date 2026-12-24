@@ -4270,7 +4270,6 @@ export default {
   "Which machines does {0} have?": "Que máquinas tem {0}?",
   "Which machines does your gym have?": "Que máquinas tem o teu ginásio?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Toca nas que lá estão. As outras deixam de aparecer na escolha, nas trocas, nos planos e no Coach.",
-  "Search machines, like leg press or LP": "Procurar máquinas, como prensa ou LP",
   "Search machines": "Procurar máquinas",
   "{0} of {1} picked": "{0} de {1} escolhidas",
   "Clear all": "Tirar todas",

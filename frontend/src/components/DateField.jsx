@@ -140,13 +140,17 @@ export function datePickerSheet(opts) {
 
 export default function DateField({ value, min, max, onChange, label, compact = false, className = '' }) {
   useStore(s => s.S.weekStart) // re-render with the profile, like every other date on screen
-  const text = ISO.test(value || '') ? fmtDate(value, !compact, true) : t('Pick a day')
+  const set = ISO.test(value || ''), today = todayISO()
+  // Short on the button, or a 360 px phone cut it ("Wed, 23 Dec 20…"): today by its name, and the
+  // year only where it is not this one. A screen reader hears the whole date.
+  const full = set ? fmtDate(value, !compact, true) : t('Pick a day')
+  const text = !set ? full : value === today ? t('Today') : fmtDate(value, !compact, value.slice(0, 4) !== today.slice(0, 4))
   return (
     <button type="button" value={value || ''} data-datefield
       className={(compact ? 'timef' : 'field') + ' datef ' + className}
-      aria-haspopup="dialog" aria-label={label ? label + ': ' + text : text}
+      aria-haspopup="dialog" aria-label={(label ? label + ': ' : '') + (set && value === today ? text + ', ' : '') + full}
       onClick={() => datePickerSheet({ value, min, max, label, onPick: onChange })}>
-      {ISO.test(value || '') ? <time dateTime={value}>{text}</time> : <span className="datef-ph">{text}</span>}
+      {set ? <time dateTime={value}>{text}</time> : <span className="datef-ph">{text}</span>}
       {!compact && <Icon name="calendar" />}
     </button>
   )

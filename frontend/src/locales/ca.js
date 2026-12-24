@@ -5493,7 +5493,6 @@ export default {
   "Which machines does {0} have?" : "Quines màquines hi ha a {0}?",
   "Which machines does your gym have?": "Quines màquines hi ha al teu gimnàs?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Toca les que hi hagin disponibles. La resta deixaran d'aparèixer al selector, als canvis, als plans i a l'entrenador.",
-  "Search machines, like leg press or LP": "Cerca màquines, com ara premsa de cames",
   "Search machines": "Cerca màquines",
   "{0} of {1} picked": "{0} de {1} seleccionades",
   "Clear all": "Desmarca-ho tot",

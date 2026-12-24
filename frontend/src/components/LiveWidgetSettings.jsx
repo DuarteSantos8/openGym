@@ -469,7 +469,7 @@ export function LiveWidgetCustomise () {
   const buttonKeys = KIND_BUTTONS[kind].filter(k => k !== 'effort' || effortOn)
   return <div className="gl-settings">
     <div className="gl-preview-head">
-      <Segmented className="gl-kinds" value={kind} onChange={setKind} options={KINDS.map(k => ({ value: k, label: kindName(k) }))} />
+      <Segmented className="gl-kinds seg-scroll" value={kind} onChange={setKind} options={KINDS.map(k => ({ value: k, label: kindName(k) }))} />
     </div>
     <StickyPreview>
       <GlancePreview S={S} surface={surface} sample={sample} G={G} />

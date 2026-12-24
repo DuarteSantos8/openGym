@@ -4270,7 +4270,6 @@ export default {
   "Which machines does {0} have?": "{0}有哪些器械？",
   "Which machines does your gym have?": "你的健身房有哪些器械？",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "点选那里有的。其余的不会再出现在选择、替换、计划和教练里。",
-  "Search machines, like leg press or LP": "搜索器械，比如腿举或 LP",
   "Search machines": "搜索器械",
   "{0} of {1} picked": "已选 {0}/{1}",
   "Clear all": "全部取消",

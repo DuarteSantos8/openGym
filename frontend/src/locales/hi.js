@@ -4270,7 +4270,6 @@ export default {
   "Which machines does {0} have?": "{0} में कौन सी मशीनें हैं?",
   "Which machines does your gym have?": "आपके जिम में कौन सी मशीनें हैं?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "जो वहाँ हैं उन पर टैप करें। बाकी पिकर, स्वैप, प्लान और कोच में नहीं दिखेंगी।",
-  "Search machines, like leg press or LP": "मशीन खोजें, जैसे लेग प्रेस या LP",
   "Search machines": "मशीनें खोजें",
   "{0} of {1} picked": "{1} में से {0} चुनी",
   "Clear all": "सब हटाएँ",

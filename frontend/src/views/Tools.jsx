@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { countedS } from '../lib/counted-log.js'
 import { exOr } from '../lib/exercises.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
+import { t, tn, exerciseNameFor, exerciseShortName, exerciseNameClass } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.ts'
 import Icon from '../components/Icon.jsx'
 import { Segmented, Stepper, TextField } from '../components/ui.jsx'
@@ -72,9 +72,13 @@ export default function Tools() {
 }
 
 function LiftChips({ lifts, value, onPick, onOther }) {
+  // Two lifts can share one translated name (band squat and resistance band squat): those keep the
+  // English one in brackets, or nobody could tell the chips apart.
+  const names = lifts.map(l => exerciseShortName(exOr(l.id)))
+  const nameOf = i => (names.filter(n => n === names[i]).length > 1 ? exerciseNameFor(exOr(lifts[i].id)) : names[i])
   return <div className="chips tools-chips">
-    {lifts.map(l => <button key={l.id} type="button" className={'chip nocap' + (value === l.id ? ' on' : '')} aria-pressed={value === l.id} onClick={() => onPick(l.id)}>
-      <span className={exerciseNameClass(exOr(l.id))}>{exerciseNameFor(exOr(l.id))}</span></button>)}
+    {lifts.map((l, i) => <button key={l.id} type="button" className={'chip nocap' + (value === l.id ? ' on' : '')} aria-pressed={value === l.id} onClick={() => onPick(l.id)}>
+      <span className={exerciseNameClass(exOr(l.id))}>{nameOf(i)}</span></button>)}
     <button type="button" className="chip add" onClick={onOther}><Icon name="magnifier" />{t('Other')}</button>
   </div>
 }

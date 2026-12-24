@@ -47,3 +47,12 @@ it('the filled Next has three lines at a smaller size, so a long name keeps the 
   expect(rule('.wk-next')).toContain('font-size:var(--fs-subhead)')
   expect(rule('.wk-next>span')).toContain('-webkit-line-clamp:3')
 })
+it('large text: the filled Next gets a fourth line and smaller letters instead of losing the end of the name', () => {
+  expect(rule('.text-big .wk-next')).toBe('font-size:min(var(--fs-subhead),17px)')
+  expect(rule('.text-big .wk-next>span')).toBe('-webkit-line-clamp:4')
+})
+it('the words of a control in a row stop growing before they touch ("Abgeschlossen", "Im Dunkelmodus")', () => {
+  expect(rule('.text-big .seg-inline button')).toContain('font-size:min(var(--fs-footnote),15px)')
+  expect(css).toMatch(/\.seg-inline\.mus-mode button\{[^}]*font-size:min\(var\(--fs-footnote\),3\.4vw\)/)
+  expect(css).toMatch(/\.text-big \.seg-inline\.seg-full button\{font-size:min\(var\(--fs-caption\),3\.6vw\)\}/)
+})

@@ -1,5 +1,5 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
-import { dateLocale, getLang, t, tn, tnf, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
+import { dateLocale, getLang, t, tn, tnf, exerciseNameFor, exerciseShortName, exerciseNameClass } from './i18n-core.ts'
 import { isoRun } from './bidi.js'
 import type { ISODate, Millis, State } from '../types/model.ts'
 import type { ExerciseLike } from '../types/training.ts'
@@ -102,6 +102,8 @@ export const capFirst = (s: unknown): string => {
 // (exerciseNameClass): for a toast, a dialog title or a picker label, which have no element of
 // their own to put the class on.
 export const exerciseNameText = (ex: ExerciseLike | null | undefined): string => (exerciseNameClass(ex) ? capWords(exerciseNameFor(ex)) : exerciseNameFor(ex))
+/** The same without the English name in brackets (i18n-core exerciseShortName). */
+export const exerciseShortText = (ex: ExerciseLike | null | undefined): string => (exerciseNameClass(ex) ? capWords(exerciseShortName(ex)) : exerciseShortName(ex))
 /* How many decimals a weight is shown with. One is enough for plate-loadable numbers, but a
  * per-side figure from kg plates lands on .25 and .75 and reading those as .3 and .8 is the
  * complaint in issue #139 — as is microplate work. The setting is read here rather than passed

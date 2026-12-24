@@ -8,6 +8,7 @@ import { bodyCompSummary, LB_PER_KG } from '../lib/health-read.js'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { fmtDate, fmtNum, isoOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
+import { ltrRun } from '../lib/bidi.js'
 
 const LABEL = { fat: 'Body fat', lean: 'Lean mass', bone: 'Bone mass', water: 'Body water', bmr: 'Basal metabolic rate' }
 
@@ -47,7 +48,7 @@ export default function HealthBodyCard({ unit }) {
         return <div className="hc-body-cell" key={r.kind}>
           <span className="hc-body-k">{t(LABEL[r.kind])}</span>
           <b>{fmtNum(now.v)} <i>{now.unit}</i></b>
-          <span className="hc-body-s">{ch ? t('{0} in a month', (r.change > 0 ? '+' : '−') + fmtNum(ch.v) + ' ' + ch.unit) : fmtDate(isoOf(new Date(r.t)), true)}</span>
+          <span className="hc-body-s">{ch ? t('{0} in a month', ltrRun((r.change > 0 ? '+' : '−') + fmtNum(ch.v) + ' ' + ch.unit)) : fmtDate(isoOf(new Date(r.t)), true)}</span>
         </div>
       })}
     </div>
