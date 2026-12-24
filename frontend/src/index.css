@@ -1054,6 +1054,8 @@ h4.sec{
    chip gets the full 44 pt tap height, and they wrap rather than run off a narrow screen. */
 .chips.fit{overflow:visible;flex-wrap:wrap}
 .chips.fit .chip::before{top:-7px;bottom:-7px}
+/* A long name (an equipment profile's) goes on two lines instead of out of the sheet. */
+.chips.fit .chip{max-width:100%;overflow-wrap:anywhere}
 .chip{
   flex:none;padding:6px 13px;border-radius:99px;background:var(--surface);
   font-size:.875rem;font-weight:400;color:var(--label);

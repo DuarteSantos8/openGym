@@ -2,6 +2,7 @@
 // The way from no plan to a plan: the chooser, the preview with its days, the one button that
 // writes, and the Undo. It can quietly do the wrong thing: overwrite a weekday without asking, ask
 // when there was nothing to overwrite, or take back more than it added.
+import { readFileSync } from 'node:fs'
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -83,6 +84,13 @@ describe('the chooser', () => {
     press(host, chip)   // a second tap takes the answer back
     expect(headed(host)[0][0]).toBe('')
   })
+})
+
+// A profile with a long name ran 30 px out of the sheet at 320 px (measured in Chrome).
+it('a long profile name wraps inside the sheet', () => {
+  patch({ equipProfiles: [{ id: 'p', name: 'My basement gym with a very long name', equipment: ['dumbbell'] }] })
+  expect(buttonFor(chooser(), 'My basement gym with a very long name').closest('.chips.fit')).not.toBeNull()
+  expect(readFileSync('src/index.css', 'utf8')).toMatch(/\.chips\.fit \.chip\{max-width:100%;overflow-wrap:anywhere\}/)
 })
 
 describe('the preview', () => {
