@@ -121,6 +121,8 @@
   position:absolute;top:-19px;left:calc(var(--pad) * -1 + 4px);right:calc(var(--pad) * -1 + 4px);height:24px;
   pointer-events:none;z-index:0;
 }
+[data-season="christmas"] .lib-stick .hdr:has(> .xm-lights){padding-top:12px}
+[data-season="christmas"] .lib-stick .xm-lights{top:-7px}
 .xm-wire{position:absolute;left:0;top:0;width:100%;height:22px;fill:none;stroke:var(--xm-wire);stroke-width:1.2;vector-effect:non-scaling-stroke}
 .xm-bulb{
   position:absolute;width:6px;height:9px;margin-left:-3px;border-radius:50% 50% 50% 50%/42% 42% 58% 58%;
@@ -554,10 +556,10 @@
    the rest is paused, and goes once the bar is empty (Ready). */
 [data-season="christmas"] #timer:has(> .xm-reststar){overflow:visible}
 [data-season="christmas"] #timer:has(> .xm-reststar) > .bar{clip-path:inset(0 0 -40px round var(--r-lg) var(--r-lg) 0 0)}
-[data-season="christmas"] body.no-tabbar #timer:has(> .xm-reststar) > .bar{clip-path:inset(0 0 -40px round var(--r-xl) var(--r-xl) 0 0)}
+[data-season="christmas"] body.no-tabbar #timer:has(> .xm-reststar) > .bar, [data-season="christmas"] body.kb-open #timer:has(> .xm-reststar) > .bar{clip-path:inset(0 0 -40px round var(--r-xl) var(--r-xl) 0 0)}
 #timer > .xm-reststar{position:absolute;left:0;right:0;top:-4.5px;height:12px;z-index:1;pointer-events:none;--xm-star-in:9px;
   transform:translateX(clamp(var(--xm-star-in) - 6px, var(--rest-p, 1) * 100% - 6px, 100% - var(--xm-star-in) - 6px));transition:transform 1s linear}
-body.no-tabbar #timer > .xm-reststar{--xm-star-in:14px}
+body.no-tabbar #timer > .xm-reststar, body.kb-open #timer > .xm-reststar{--xm-star-in:14px}
 [dir="rtl"] #timer > .xm-reststar{transform:translateX(clamp(var(--xm-star-in) + 6px - 100%, var(--rest-p, 1) * -100% + 6px, 6px - var(--xm-star-in)))}
 .xm-reststar-i{position:absolute;inset-inline-start:0;top:0;width:12px;height:12px}
 #timer.paused > .xm-reststar{opacity:.5}
