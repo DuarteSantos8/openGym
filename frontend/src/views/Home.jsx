@@ -308,6 +308,17 @@ export default function Home() {
       : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div> },
   ].map(c => homeCardDue(S, c.id) ? c : { id: c.id, node: null })
 
+  // No plan yet: the way to one. On a profile started from nothing it comes before the seasonal card,
+  // which pushed its button off a small phone's screen; an older profile keeps its order (lib/calm-home.ts).
+  const welcome = noPlan && !S.active && (
+    <div className="card">
+      <CardHead icon="calendar" title={t('Welcome!')} sub={t('Set up your weekly routine to get going, or grab a ready-made starter plan.')} />
+      <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Pick a starter plan')}</Button>
+      <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
+    </div>
+  )
+  const welcomeFirst = S.calmHome === true
+
   return <div className="narrow">
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
@@ -370,19 +381,15 @@ export default function Home() {
       <SeasonDeco spot="home-hero" />
     </div>
 
+    {welcomeFirst && welcome}
+
     {/* Christmas (lib/seasonal.js): the advent calendar's card, 1 to 24 December, from the theme's chunk. */}
     <SeasonDeco spot="home-advent" />
 
     {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
     {on('motivation') && <WrappedHomeCard S={S} />}
 
-    {!S.routines.length && !S.active && (
-      <div className="card">
-        <CardHead icon="calendar" title={t('Welcome!')} sub={t('Set up your weekly routine to get going, or grab a ready-made starter plan.')} />
-        <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Pick a starter plan')}</Button>
-        <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
-      </div>
-    )}
+    {!welcomeFirst && welcome}
 
     {/* A new profile picks how forgiving its streak is, once, after its third workout
         (components/StreakRule.jsx, lib/calm-home.ts). */}

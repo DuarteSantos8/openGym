@@ -14,6 +14,8 @@ vi.mock('../sheets.jsx', () => ({
   calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '', weighInsSheet: vi.fn(),
 }))
 
+vi.mock('../components/Seasonal.jsx', () => ({ SeasonDeco: ({ spot }) => <i data-spot={spot} /> }))
+
 let host, root
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -37,6 +39,13 @@ describe('Home of a new profile', () => {
     expect(has('Choose a different workout')).toBe(false)
     expect(has('Customize')).toBe(false)
     expect(host.querySelector('[data-rule-welcome]')).toBeNull()
+  })
+  it('Welcome comes before the seasonal card until there is a plan; an older profile keeps its order', () => {
+    const order = () => [...host.querySelectorAll('.card-head-title, [data-spot="home-advent"]')].map(e => e.dataset.spot || e.textContent).slice(0, 2)
+    home()
+    expect(order()).toEqual(['Welcome!', 'home-advent'])
+    home({ calmHome: undefined })
+    expect(order()).toEqual(['home-advent', 'Welcome!'])
   })
   it('with a plan, before the first workout: only the week card', () => {
     home(plan)
