@@ -21,7 +21,7 @@ const openField = (el, side) => {
   const field = cells[side === 'R' ? 1 : 0]?.querySelector('input,button')
   if (!field) return
   field.focus()
-  if (field.tagName === 'BUTTON') field.click()
+  if (field.type === 'button') field.click()   // with the number wheel on, the field is TapNumber's <input type="button">
 }
 
 /** The quiet line for a set ticked without a weight. The set is logged either way. */

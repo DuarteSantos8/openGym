@@ -166,6 +166,16 @@ describe('the number wheel (#1722)', () => {
     expect(sets().map(s => s.r)).toEqual([8])
     expect(useUI.getState().toastMsg).toMatch(/gone/)
   })
+  it('opens from the line under a set ticked without a weight, on the side it is about', () => {
+    const one = w => ({ w, r: 8, done: true })
+    touch(true); mount([{ id: BENCH, target: { sets: 1, reps: 16, mode: 'reps', weight: 0, side: true }, sets: [{ w: 20, r: 16, done: true, sides: { L: one(20), R: one(0) } }] }], { numberWheel: true })
+    click(host.querySelector('.no-w'))
+    const el = openSheet()
+    type(el.querySelector('.nw-read input'), '22.5')
+    done(el)
+    expect([sets()[0].sides.L.w, sets()[0].sides.R.w]).toEqual([20, 22.5])
+    expect(host.querySelector('.no-w')).toBeNull()
+  })
   it('works in Focus too', () => {
     touch(true); mount([entry([set(80)])], { numberWheel: true, workoutView: 'focus' })
     const taps = host.querySelectorAll('.num-tap')
