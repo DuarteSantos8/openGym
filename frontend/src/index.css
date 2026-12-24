@@ -703,10 +703,12 @@ h4.sec{
 .lrow:has(.lrow-s)>.lrow-v{max-width:44%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
 /* On a phone a value too long for its share takes a second line instead of losing its end: "Linear
    pro…" on a routine's Progression row, "Wie i…" on an exercise's weight unit. Two at most, so a
-   list of many picks stays a row. */
+   list of many picks stays a row. Not where the value has always been shown whole: under its title
+   (Stats' exercise, whose weight comes last) and beside a subtitle. :where adds no weight, so the
+   large-text rule below still wins. */
 @media (max-width:440px){
-  .lrow.tap>.lrow-v{white-space:normal;overflow-wrap:break-word;text-wrap:balance;line-height:1.25;
-    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+  .lrow.tap>.lrow-v{white-space:normal;overflow-wrap:break-word;text-wrap:balance;line-height:1.25}
+  .lrow.tap:where(:not(.lrow-stack-value):not(:has(.lrow-s)))>.lrow-v{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
 }
 /* A switch stays inside its card at large text: the title breaks a word longer than its column
    ("Wochen- und Monatsrückblick" pushed it over the edge). */

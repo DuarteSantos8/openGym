@@ -31,6 +31,12 @@ describe('a long worded value goes under a row’s text on a phone', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
     expect(css).toMatch(/@media \(max-width:359px\)\{\n  \.lrow\.lrow-vsmall/)
   })
+  it('the two-line limit leaves out values that were always shown whole', () => {
+    // Stats' exercise row ends in the weight; two lines cut "… (sled 45° leg press) · 150 kg" at 360 px.
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    const clamped = css.match(/\n  (\.lrow\.tap[^{]*)\{display:-webkit-box[^}]*line-clamp:2\}/)[1]
+    expect(clamped).toContain(':where(:not(.lrow-stack-value):not(:has(.lrow-s)))')
+  })
   it('index.css stacks it under the text up to phone width, Pro Max (440) included', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
     const block = css.slice(css.indexOf('@media (max-width:440px){\n  .lrow.lrow-vlong'))
