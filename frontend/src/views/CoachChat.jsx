@@ -49,7 +49,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import LineChart from '../components/LineChart.jsx'
 import { Button, Check, Switch, Section, Row, SelectRow } from '../components/ui.jsx'
 import '../coach.css'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun, ltrRun } from '../lib/bidi.js'
 
 export default function CoachChat() {
   const nav = useNavigate()
@@ -579,7 +579,7 @@ function Insights({ S, window: win, compact }) {
       <div className="ins-h">
         <span>{t('Body weight')}</span>
         <span className={'ins-delta' + (bw.delta > 0 ? ' up' : bw.delta < 0 ? ' down' : '')}>
-          {bw.delta > 0 ? '+' : ''}{fmtNum(bw.delta)} {S.unit}{bw.goal != null ? ` · ${t('goal')} ${fmtNum(bw.goal)}` : ''}
+          {ltrRun((bw.delta > 0 ? '+' : '') + fmtNum(bw.delta) + ' ' + S.unit)}{bw.goal != null ? ` · ${t('goal')} ${fmtNum(bw.goal)}` : ''}
         </span>
       </div>
       <div className="chart"><LineChart points={bw.points} h={compact ? 96 : 120} unit={S.unit} goal={bw.goal} axes={!compact} ariaLabel={t('Body weight')} /></div>
@@ -644,7 +644,7 @@ function DebriefBody({ p, S }) {
     <DebriefList icon="arrowUp" tint="var(--acc)" title={t('Next time')} items={p.nextTime} />
   </>
 }
-const Delta = ({ v, unit, label }) => <span className={'ins-delta' + (v > 0 ? ' up' : v < 0 ? ' down' : '')}>{v > 0 ? '+' : ''}{fmtNum(v)} {unit} {label}</span>
+const Delta = ({ v, unit, label }) => <span className={'ins-delta' + (v > 0 ? ' up' : v < 0 ? ' down' : '')}>{ltrRun((v > 0 ? '+' : '') + fmtNum(v) + ' ' + unit)} {label}</span>
 const DebriefList = ({ icon, tint, title, items }) => !!items?.length && <div className="deb-list">
   <div className="deb-list-h" style={{ color: tint }}><Icon name={icon} />{title}</div>
   {items.map((x, i) => <div key={i} className="deb-item">{x}</div>)}

@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { REST_MAX } from '../lib/duration.js'
+import { ltrRun } from '../lib/bidi.js'
 import { durationSheet } from './DurationWheel.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
@@ -160,7 +161,7 @@ export default function RestTimer() {
     <div id="timer" className={'working' + (work.auto ? ' auto' : '') + (work.paused ? ' paused' : '')}>
       <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <div className="tclock">
-        <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
+        <span className="t">{work.left <= 0 && work.overtime ? ltrRun('+' + clock(-work.left)) : clock(work.left)}</span>
         {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + sided(work.label) : sided(work.label)}</span>}
       </div>
       <div className="acts">
@@ -191,7 +192,7 @@ export default function RestTimer() {
       <button type="button" className="tclock" onClick={adjustRestSheet}
         aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>
         {countOn
-          ? <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? '+' + clock(over) : clock(timer.left)}</span>
+          ? <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? ltrRun('+' + clock(over)) : clock(timer.left)}</span>
           : <span className="t" role={timer.ready ? 'status' : undefined} data-alt={timer.ready ? '0:00' : t('Ready')}>{timer.ready ? t('Ready') : clock(timer.left)}</span>}
         <span className="lbl" role={timer.ready && countOn ? 'status' : undefined}>{label}<Icon name="chevronDown" /></span>
       </button>

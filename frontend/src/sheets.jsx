@@ -324,10 +324,10 @@ function WeightInput({ value, setValue, unit, onEnter }) {
       <button className="bw-pm" onClick={() => onSlide(value + 0.1)} aria-label={t('Increase by {0}', fmtNum(0.1))}><Icon name="plus" /></button>
     </div>
     <div className="chips fit bw-quick" style={{ justifyContent: 'center', margin: '8px 0' }}>
-      <button className="chip" onClick={() => onSlide(value - 1)}>−1</button>
-      <button className="chip" onClick={() => onSlide(value - 0.5)}>−{fmtNum(0.5)}</button>
-      <button className="chip" onClick={() => onSlide(value + 0.5)}>+{fmtNum(0.5)}</button>
-      <button className="chip" onClick={() => onSlide(value + 1)}>+1</button>
+      <button className="chip" onClick={() => onSlide(value - 1)}>{ltrRun('−1')}</button>
+      <button className="chip" onClick={() => onSlide(value - 0.5)}>{ltrRun('−' + fmtNum(0.5))}</button>
+      <button className="chip" onClick={() => onSlide(value + 0.5)}>{ltrRun('+' + fmtNum(0.5))}</button>
+      <button className="chip" onClick={() => onSlide(value + 1)}>{ltrRun('+1')}</button>
     </div>
     <div className="bw-quick"><Slider value={sv} min={W_LO} max={W_HI} step={0.5} onChange={onSlide} ariaLabel={t('Weight ({0})', unit)} /></div>
   </>

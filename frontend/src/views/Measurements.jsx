@@ -15,6 +15,7 @@ import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
 import { fmtDate, fmtNum, todayISO, uid, rangeLabel } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
+import { ltrRun } from '../lib/bidi.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
 import HealthBodyCard from '../components/HealthBodyCard.jsx'
@@ -313,7 +314,7 @@ export default function Measurements() {
           <div className="muted small">{field ? t(field.label) : t('Body measurements')}</div>
           <div className="big" style={{ marginTop: 3 }}>{latest ? <>{latestBp ? bpText(latestBp) : fmtNum(latest.y)} <span className="muted" style={{ fontSize: 'var(--fs-callout)' }}>{unit}</span></> : '–'}</div>
           {latestBp?.pulse != null && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{t('Pulse {0} bpm', latestBp.pulse)}</div>}
-          {delta != null && delta !== 0 && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{delta > 0 ? '+' : ''}{withUnit(delta, unit)} {t('since previous')}</div>}
+          {delta != null && delta !== 0 && <div className="small" style={{ marginTop: 3, color: 'var(--label-2)' }}>{ltrRun((delta > 0 ? '+' : '') + withUnit(delta, unit))} {t('since previous')}</div>}
         </div>
         <Button size="sm" icon="plus" onClick={() => measurementLogSheet()}>{t('Log')}</Button>
       </div>
