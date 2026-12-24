@@ -5176,7 +5176,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-look .seg{width:100%}
 
 /* The stage: a Lock Screen's wallpaper, the top of the screen for the island, the shade. */
-.gl-stage{--gl-wall:#e4e7ed;--gl-mat:rgba(255,255,255,.82);--gl-ink:#0c0e12;--gl-ink-2:rgba(12,14,18,.62);--gl-btn:rgba(12,14,18,.08);
+/* The real card has the size the phone gives it, not the app's: --gl-rem takes Settings → Text size
+   out again, or "Set 3 of 4" ran off the edge here and nowhere else. */
+.gl-stage{--gl-rem:calc(1rem / var(--text-k,1));--gl-wall:#e4e7ed;--gl-mat:rgba(255,255,255,.82);--gl-ink:#0c0e12;--gl-ink-2:rgba(12,14,18,.62);--gl-btn:rgba(12,14,18,.08);
   border-radius:var(--r-xl);padding:14px 6px 8px;background:var(--gl-wall);display:flex;flex-direction:column;align-items:stretch;gap:10px;
   font-family:-apple-system,system-ui,sans-serif;min-height:228px;justify-content:flex-end;position:relative}
 /* The card in its place: at the foot of the wallpaper, under the top of the screen for the island.
@@ -5200,27 +5202,27 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 :root:not([data-theme="light"]) .gl-stage{--gl-wall:#151820;--gl-mat:rgba(44,46,52,.92);--gl-ink:#f2f4f8;--gl-ink-2:rgba(242,244,248,.62);--gl-btn:rgba(255,255,255,.12)}
 .gl-stage-island{justify-content:flex-start;background:var(--surface-2);min-height:0}
 .gl-stage-android{background:var(--surface-2);min-height:0;padding:12px}
-.gl-stage-app{min-height:0;background:var(--bg);padding:0}
-.gl-wall-time{align-self:center;font-size:3.25rem;line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--gl-ink);opacity:.9;margin:4px 0 auto;font-variant-numeric:tabular-nums}
+.gl-stage-app{--gl-rem:1rem;min-height:0;background:var(--bg);padding:0}
+.gl-wall-time{align-self:center;font-size:calc(3.25 * var(--gl-rem,1rem));line-height:1;font-weight:700;letter-spacing:-.02em;color:var(--gl-ink);opacity:.9;margin:4px 0 auto;font-variant-numeric:tabular-nums}
 
 /* The Lock Screen: at most 160 points tall on the phone, so the same here. */
 .gl-lock{box-sizing:border-box;max-height:160px;min-height:120px;padding:14px;border-radius:22px;background:var(--gl-mat);color:var(--gl-ink);
   display:flex;flex-direction:column;gap:6px;overflow:hidden}
 .gl-top{display:flex;align-items:flex-start;gap:10px;min-width:0}
 .gl-head{display:flex;flex-direction:column;min-width:0;flex:1}
-.gl-title{font-size:1.0625rem;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gl-sub{font-size:.8125rem;line-height:1.3;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-title{font-size:calc(1.0625 * var(--gl-rem,1rem));font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-sub{font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gl-strong{color:var(--gl-ink);font-weight:600;font-variant-numeric:tabular-nums}
-.gl-kicker{font-size:.6875rem;font-weight:600;line-height:1.2;color:var(--gl-ink-2)}
+.gl-kicker{font-size:calc(.6875 * var(--gl-rem,1rem));font-weight:600;line-height:1.2;color:var(--gl-ink-2)}
 .gl-bigrow{display:flex;align-items:baseline;gap:10px;min-width:0}
 .gl-bigrow .gl-sub{margin-inline-start:auto;flex:none}
-.gl-big-long{font-size:1.25rem}
+.gl-big-long{font-size:calc(1.25 * var(--gl-rem,1rem))}
 /* The numbers are never cut: the set's line beside them gives way first (flex:none here). */
-.gl-big{flex:none;font-size:1.625rem;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
+.gl-big{flex:none;font-size:calc(1.625 * var(--gl-rem,1rem));font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
 /* unicode-bidi:plaintext: "80 kg × 8" keeps its order in a right-to-left language, as the phone's
    own text does (the page's direction turned it into "kg × 8 80" in Arabic). */
 .gl-bigline{display:flex;align-items:baseline;gap:8px;min-width:0;margin-top:2px}
-.gl-bigline .gl-big{font-size:1.375rem}
+.gl-bigline .gl-big{font-size:calc(1.375 * var(--gl-rem,1rem))}
 .gl-bigline .gl-sub{min-width:0}
 .gl-top-line{align-items:center}
 .gl-top-line .gl-title{flex:1;min-width:0}
@@ -5228,24 +5230,24 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-steps{display:flex;align-items:center;gap:6px;min-width:0}
 .gl-step{display:inline-flex;align-items:center;gap:4px;flex:none}
 .gl-step-btn{height:30px;min-width:30px;padding:0}
-.gl-step-v{font-size:1.1875rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.gl-step-v{font-size:calc(1.1875 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
 .gl-step-x{color:var(--gl-ink-2);font-weight:600;margin-inline-end:2px}
 .gl-step-sub{margin-inline-start:auto;min-width:0}
-.gl-since{display:inline-flex;align-items:center;gap:3px;margin-top:2px;font-size:.75rem;font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums}
+.gl-since{display:inline-flex;align-items:center;gap:3px;margin-top:2px;font-size:calc(.75 * var(--gl-rem,1rem));font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums}
 .gl-primary.gl-icon-only{padding:0 12px}
 .gl-timer{display:flex;flex-direction:column;flex:none}
 .gl-timer.end{align-items:flex-end}
-.gl-countdown{font-size:2.125rem;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc-ink)}
-.gl-countdown.sm{font-size:1.375rem}
+.gl-countdown{font-size:calc(2.125 * var(--gl-rem,1rem));font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--acc-ink)}
+.gl-countdown.sm{font-size:calc(1.375 * var(--gl-rem,1rem))}
 .gl-split{gap:16px;align-items:center}
-.gl-elapsed{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--gl-ink-2)}
+.gl-elapsed{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;font-variant-numeric:tabular-nums;color:var(--gl-ink-2)}
 .gl-chips{display:flex;flex-wrap:nowrap;gap:4px 12px;min-width:0;overflow:hidden}
-.gl-chip{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:.8125rem;line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.gl-heart{color:#ff375f;font-size:.75rem}
+.gl-chip{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gl-heart{color:#ff375f;font-size:calc(.75 * var(--gl-rem,1rem))}
 /* The record hint shares the chips' line on the Lock Screen (WidgetViews.swift GlanceChips: one
    line, never two), in their type and colour. It is the part that gives way: the chips keep their
    words, the hint ends in an ellipsis, as the phone cuts it. */
-.gl-note{flex:1 1 0;display:flex;align-items:center;gap:4px;min-width:0;font-size:.8125rem;line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden}
+.gl-note{flex:1 1 0;display:flex;align-items:center;gap:4px;min-width:0;font-size:calc(.8125 * var(--gl-rem,1rem));line-height:1.3;font-weight:500;color:var(--gl-ink-2);white-space:nowrap;overflow:hidden}
 .gl-note .icn{flex:none}
 .gl-note span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* The same numbers where they are small: beside a rest's clock, in the island, in a stepper. Each
@@ -5256,13 +5258,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-foot{display:flex;align-items:center;gap:8px;margin-top:auto;min-width:0}
 .gl-bar{flex:1;min-width:24px;height:6px;border-radius:3px;background:var(--gl-btn);overflow:hidden}
 .gl-bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
-.gl-count{font-size:.75rem;font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.gl-count{font-size:calc(.75 * var(--gl-rem,1rem));font-weight:600;color:var(--gl-ink-2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
 .gl-fill{flex:1}
 .gl-btns{display:flex;gap:6px;margin-inline-start:auto;flex:none}
 .gl-btn:not(.gl-primary){padding:0 8px;min-width:34px}
 .gl-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;min-width:38px;padding:0 10px;border-radius:99px;box-sizing:border-box;
-  font-size:.875rem;font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
-.gl-btn-sub{font-size:.625rem;opacity:.8}
+  font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
+.gl-btn-sub{font-size:calc(.625 * var(--gl-rem,1rem));opacity:.8}
 .gl-primary{background:var(--acc);color:var(--on-acc);padding:0 14px}
 .gl-still{flex:none;border-radius:9px;overflow:hidden;background:#fff;display:block}
 .gl-still img,.gl-and-img img{width:100%;height:100%;object-fit:contain;display:block}
@@ -5274,27 +5276,27 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-cap+.gl-pill,.gl-cap+.gl-island{margin-top:-6px}
 .gl-island-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;--gl-ink:#fff;--gl-ink-2:rgba(235,235,245,.62);--gl-btn:rgba(255,255,255,.14)}
 .gl-pill{display:flex;align-items:center;gap:8px;width:236px;height:37px;padding:0 12px;border-radius:99px;background:#000;color:#fff;box-sizing:border-box}
-.gl-pill-side{flex:1;display:flex;align-items:center;min-width:0;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.gl-pill-side{flex:1;display:flex;align-items:center;min-width:0;font-size:calc(.8125 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
 .gl-pill-side.end{justify-content:flex-end}
 .gl-cam{width:86px;height:24px;border-radius:99px;background:#111;flex:none}
 .gl-island{width:100%;box-sizing:border-box;padding:16px 18px 14px;border-radius:44px;background:#000;color:#fff;display:flex;flex-direction:column;gap:8px}
 .gl-isl-row{display:flex;align-items:flex-start;gap:12px}
-.gl-isl-big{font-size:1.0625rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.gl-isl-big{font-size:calc(1.0625 * var(--gl-rem,1rem));font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .gl-island .gl-countdown{color:var(--acc)}
 .gl-island .gl-btn{color:var(--acc)}
 .gl-island .gl-primary{color:var(--on-acc)}
 
 /* Android's notification: Material type, actions as words. */
 .gl-android{padding:14px 16px 12px;border-radius:24px;background:var(--surface);color:var(--label);display:flex;flex-direction:column;gap:8px;font-family:Roboto,system-ui,sans-serif;--gl-btn:var(--surface-2)}
-.gl-and-head{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--label-2)}
+.gl-and-head{display:flex;align-items:center;gap:6px;font-size:calc(.75 * var(--gl-rem,1rem));color:var(--label-2)}
 .gl-and-head .icn{color:var(--acc-ink)}
 .gl-and-clock{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--acc-ink);font-weight:600}
 .gl-and-body{display:flex;gap:12px;align-items:center}
 .gl-and-m{flex:1;min-width:0}
-.gl-and-title{font-size:.9375rem;font-weight:600;line-height:1.3}
-.gl-and-text{font-size:.875rem;color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
+.gl-and-title{font-size:calc(.9375 * var(--gl-rem,1rem));font-weight:600;line-height:1.3}
+.gl-and-text{font-size:calc(.875 * var(--gl-rem,1rem));color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
 .gl-and-img{width:44px;height:44px;border-radius:50%;background:#fff;flex:none;display:block;overflow:hidden}
-.gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:.875rem;font-weight:600;color:var(--acc-ink)}
+.gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:calc(.875 * var(--gl-rem,1rem));font-weight:600;color:var(--acc-ink)}
 
 /* The strip on the workout screen (components/LiveCard.jsx). */
 .gl-card{padding:12px 14px;--gl-ink:var(--label);--gl-ink-2:var(--label-2)}
