@@ -283,7 +283,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.swatch,.hm-c,.lrow,.seg button,.stp butto
    no data-style and gets none. A new component on --surface or --panel goes on one of these lists
    (themes.test.js fails for one that is on neither). */
 /* panels: cards, grouped lists, sections */
-:where(:root[data-style] :is(.card,.sect-b,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none)){box-shadow:var(--edge)}
+:where(:root[data-style] :is(.card,.sect-b,.ex-last,.fold-h,.kpis,.empty-state,.tr-rows,.tr-hello,.tr-card,.gl-android,.menu-group.grouped .menu-list,.efftbl,.auto-ended,.cp-rounds,.cp-next-l,.cp-stations,.exlink-card,.wr-home,.streak-howto,.jn-view-text,.ob-group,.pcard,.as-detail,.as-none)){box-shadow:var(--edge)}
 /* rows that are a card of their own */
 :where(:root[data-style] .item){box-shadow:var(--edge-row)}
 /* small things, and anything that sits inside a panel: a fine line, never a second frame */
