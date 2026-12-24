@@ -53,6 +53,8 @@ const CASES = [
   ['unknown exercise with reps counts as strength', workout(entry('ghost-123')), true],
   ['unknown exercise with cardio mode does not', workout(entry('ghost-123', [{ done: true }], { mode: 'cardio' })), false],
   ['ambiguous custom modes are not classified as cardio', workout(entry('custom-mystery', [done(), { sec: 20, done: true }], {})), true],
+  ['custom without a category with only the cardio row done', workout(entry('custom-mystery', [{ min: 10, done: true }, done({ w: 40, r: 8, done: false })], {})), false],
+  ['custom without a category with the rep row done and cardio left open', workout(entry('custom-mystery', [{ min: 10, done: false }, done()], {})), true],
   ['incomplete strength work only', workout(entry('0043', [done({ done: false })])), false],
   ['a completed warm-up strength set', workout(entry('0043', [done({ w: 40, r: 8, phase: 'warmup' })])), false],
   ['a completed warm-up with the work set left open', workout(entry('0043', [done({ phase: 'warmup' }), done({ done: false })])), false],

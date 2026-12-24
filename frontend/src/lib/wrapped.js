@@ -50,11 +50,16 @@ const isValidSet = s => s && typeof s === 'object' && !Array.isArray(s)
 // Completed work only: warm-up rows never count, and a set counts once a unit of it is done.
 const workSets = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => isValidSet(s) && !isWarmupRow(s) && doneUnits(s) > 0)
 
-/** One strength entry has to hold the completed work itself: a strength warm-up plus a cardio
- *  work set is not a year, while a mixed session whose strength entry has work still is. */
+/** One strength entry has to hold the completed work itself, and the finished rows have to be
+ *  strength: a strength warm-up plus a cardio work set is not a year, a mixed session whose
+ *  strength entry has work still is, and a category-less custom entry with its cardio row done
+ *  and a rep row left open is not strength work. */
 export function isWrappedWorkout(w) {
   return Array.isArray(w?.entries)
-    && w.entries.some(e => exerciseType(e) === 'strength_training' && workSets(e).length > 0)
+    && w.entries.some(e => {
+      const done = workSets(e)
+      return done.length > 0 && exerciseType({ ...e, sets: done }) === 'strength_training'
+    })
 }
 
 /** The Wrapped workouts of one local calendar year, oldest first: strength sessions only. */

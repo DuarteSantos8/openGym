@@ -32,10 +32,10 @@ const clone = v => JSON.parse(JSON.stringify(v))
 const strength = { id: 'strength', d: '2026-03-10', start: 1, end: 2, entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }] }] }
 const walk = { id: 'walk', d: '2026-03-11', start: 1, end: 2, entries: [{ id: '3531', sets: [{ min: 20, done: true }] }] }
 let host, root
-function seed(workouts = [strength]) {
+function seed(workouts = [strength], user = null) {
   const st = clone(DEF)
   st.workouts = workouts
-  useStore.setState({ S: st, user: null })
+  useStore.setState({ S: st, user })
 }
 const mount = async () => {
   await act(async () => {
@@ -153,6 +153,51 @@ describe('Wrapped entry points', () => {
     await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, adopting: false } }) })
     // Settled without the year: the link is given up for good.
     await act(async () => { seed([walk, strength]) })
+    expect(useWrappedUI.getState().year).toBeNull()
+  })
+  it('drops a pending ?wrapped= year when adoption settles without replacing the copy', async () => {
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true, adopting: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    // The no-state adoption path leaves S with the same identity.
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, held: false, adopting: false } }) })
+    // A later workout that makes the year eligible must not revive the link.
+    await act(async () => { seed([walk, strength]) })
+    expect(useWrappedUI.getState().year).toBeNull()
+  })
+  it('drops a pending ?wrapped= year when another account takes over', async () => {
+    seed([walk], { id: 'first' })
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    // The second account already has a 2026 of its own; the link belongs to the first one.
+    await act(async () => { seed([strength], { id: 'second' }) })
+    expect(useWrappedUI.getState().year).toBeNull()
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, held: false } }) })
+    expect(useWrappedUI.getState().year).toBeNull()
+  })
+  it('keeps a ?wrapped= year while the adoption is landing after the hold closed', async () => {
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: false, adopting: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    expect(useWrappedUI.getState().year).toBeNull()
+    await act(async () => { seed([strength]) })
+    expect(useWrappedUI.getState().year).toBe(2026)
+  })
+  it('drops a pending ?wrapped= year when the Motivation module goes off', async () => {
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true, adopting: true } })
+    loc.search = '?wrapped=2026'
+    await mount()
+    await act(async () => { useStore.setState({ S: { ...useStore.getState().S, modules: { motivation: false } } }) })
+    // The URL was cleaned once the module went off; switching it back on must not resurrect the link.
+    loc.search = ''
+    await act(async () => {
+      seed([strength])
+      useStore.setState({ S: { ...useStore.getState().S, modules: { motivation: true } } })
+    })
     expect(useWrappedUI.getState().year).toBeNull()
   })
   it('stays mounted with the Motivation module off, so a plan made while it was on is taken back', async () => {

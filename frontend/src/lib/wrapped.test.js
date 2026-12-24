@@ -178,6 +178,18 @@ describe('what counts as a Wrapped workout', () => {
     // The same entry with a real rep row beside it is still mixed, and a mixed one counts.
     expect(sessionType({ ...w, entries: [{ ...entry, sets: [{ min: 10, done: true }, set(40, 8)] }] })).toBe('strength_training')
   })
+
+  it('classifies a mixed category-less entry by the rows that are finished', () => {
+    // The entry type still follows the mixed modes, but Wrapped asks for completed strength work.
+    // An open rep row cannot turn a finished cardio row into a strength year.
+    const entry = { id: 'custom-9', target: {}, sets: [{ min: 10, done: true }, set(40, 8, false)] }
+    const w = { id: 'mixed-open', d: '2026-07-02', start: Date.parse('2026-07-02T10:00:00Z'), entries: [entry] }
+    expect(sessionType(w)).toBe('strength_training')
+    expect(isWrappedWorkout(w)).toBe(false)
+    expect(hasWrappedYear(S([w]), 2026)).toBe(false)
+    // The same entry with the rep row finished holds the strength work it counts.
+    expect(isWrappedWorkout({ ...w, entries: [{ ...entry, sets: [{ min: 10, done: true }, set(40, 8)] }] })).toBe(true)
+  })
 })
 
 describe('yearStats', () => {

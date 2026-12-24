@@ -41,6 +41,7 @@ export function WrappedLayer({ ready }) {
   const month = useWrappedUI(s => s.month)
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
+  const uid = useStore(s => s.user?.id ?? null)
   // A sign-in's adoption has not decided yet what this copy is (store/useStore.js, adoptHold):
   // the year a link asks for may be on its way from the server. `held` is the open question;
   // `adopting` stays set until the restore it decided has been applied.
@@ -75,23 +76,27 @@ export function WrappedLayer({ ready }) {
     if (!m && !mm) return
     if (m) {
       const y = Number(m[1])
-      if (hasWrappedYear(useStore.getState().S, y)) openWrapped(y)
+      const state = useStore.getState()
+      if (hasWrappedYear(state.S, y)) openWrapped(y)
       // Ineligible under an adoption still pending: the copy may soon hold that year (the year is
-      // kept above and retried below as history changes), not a link to just throw away.
-      else if (held) pending.current = { year: y, S: useStore.getState().S }
+      // kept above and retried below as history changes), not a link to just throw away. The hold
+      // can close before the adoption applies the copy, so `adopting` keeps the request too.
+      else if (state.sync?.held || state.sync?.adopting) pending.current = { year: y, uid: state.user?.id ?? null }
     } else openMonthStory(mm[1])
     nav(loc.pathname, { replace: true })
   }, [ready, on, loc.search]) // eslint-disable-line react-hooks/exhaustive-deps
   // The year a link asked for while adoption was pending: opened once this copy has it, and given
-  // up only when the hold is gone, no adoption is still landing, and the copy still does not.
+  // up when the hold is gone and no adoption is still landing, when the account changes, or when
+  // the module is switched off.
   useEffect(() => {
-    if (!ready || !on || !pending.current) return
+    if (!ready || !pending.current) return
+    if (!on || uid !== pending.current.uid) { pending.current = null; return }
     if (hasWrappedYear(S, pending.current.year)) {
       const y = pending.current.year
       pending.current = null
       openWrapped(y)
-    } else if (!held && !adopting && S !== pending.current.S) pending.current = null
-  }, [ready, on, held, adopting, S]) // eslint-disable-line react-hooks/exhaustive-deps
+    } else if (!held && !adopting) pending.current = null
+  }, [ready, on, held, adopting, S, uid]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!on || (!year && !month)) return null
   return <Suspense fallback={null}><Wrapped /></Suspense>
 }
