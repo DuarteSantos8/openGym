@@ -4489,7 +4489,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Your week / Your month: four tiles in the sheet. The figure is a display size in a fixed box. */
 .recap-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .recap-tile{padding:12px;border-radius:var(--r-card);background:var(--surface-2);min-width:0}
-.recap-v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recap-v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* the lifted total: a long number gets smaller, its unit smaller still, and neither is cut */
+.recap-v.long{font-size:min(1.25rem,6vw)}
+.recap-u{font-size:.7em;font-weight:600;letter-spacing:0;color:var(--label-2)}
 .recap-most{display:flex;align-items:center;gap:6px;margin:4px 0 16px}
 .recap-most .icn{flex:none}
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { RecapHomeCard } from './Recap.jsx'
+import { RecapHomeCard, recapSheet } from './Recap.jsx'
 
 vi.mock('../lib/report-print.js', () => ({ printReport: vi.fn() }))
 const { printReport } = await import('../lib/report-print.js')
@@ -42,6 +42,13 @@ describe('Your week on Home', () => {
     expect(printReport).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ range: 'custom', from: '2026-10-19', to: '2026-10-25' }))
     act(() => host.querySelector('[aria-label="Put it away"]').click())
     expect(useStore.getState().S.recapSeen).toBe('w:2026-10-19')
+  })
+  it('a big total loses its decimals and keeps its unit, uncut', () => {
+    useStore.setState({ S: { ...structuredClone(DEF), weekStart: 1, workouts: [wk('2026-10-20')].map(w => ({ ...w, entries: [{ id: '0025', sets: [{ w: 1234.56, r: 10, done: true }] }] })) }, user: null })
+    act(() => recapSheet('week'))
+    const v = [...render(useUI.getState().sheets.at(-1).render(() => {})).querySelectorAll('.recap-v')][1]
+    expect(v.textContent).toBe('12,346 kg')
+    expect(v.querySelector('.recap-u').textContent).toBe('kg')
   })
   it('switched off, no card', () => {
     useStore.setState(s => ({ S: { ...s.S, recap: false } }))
