@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseNameClass, useLang, getWordsVersion } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
-import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.jsx'
+import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet, menuSheet } from '../sheets.jsx'
 import { Button, openSelectSheet } from '../components/ui.jsx'
 import { DatesSheet, datesLabel } from '../components/DatesSheet.jsx'
 import Icon from '../components/Icon.jsx'
@@ -94,12 +94,16 @@ export default function History() {
     if (end.current) io.observe(end.current)
     return () => io.disconnect()
   }, [more, shown])
+  // The header's one menu, with words: a sauna or an ice bath (components/RecoverySheet.jsx) is logged
+  // from here and listed below with the workouts, and the report prints what is there.
+  const openMenu = () => menuSheet({ title: t('History'), items: [
+    { icon: 'recovery', label: t('Log recovery'), sub: t('Sauna, ice bath, massage, mobility'), onClick: () => recoverySheet() },
+    { icon: 'note', label: t('Performance report'), sub: t('Print / Save as PDF'), disabled: !S.workouts.length, onClick: reportSheet },
+  ] })
   return <>
     <div className="hdr hdr-wrap"><button className="iconbtn" data-back="/stats" data-tour="history-back" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
       <div className="hdr-main"><h1>{t('History')}</h1><div className="sub" aria-live="polite">{tn('{0} workout', '{0} workouts', filtered ? rows.filter(r => r.w).length : S.workouts.length)}</div></div>
-      {/* A sauna, an ice bath (components/RecoverySheet.jsx): logged from here, listed below with the workouts. */}
-      {all.length > 0 && <div className="hdr-actions"><button className="iconbtn" onClick={() => recoverySheet()} aria-label={t('Log recovery')} title={t('Log recovery')}><Icon name="sparkles" /></button>
-        {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>}</div>
+      {all.length > 0 && <div className="hdr-actions"><button className="iconbtn" onClick={openMenu} aria-haspopup="dialog" aria-label={t('More options')} title={t('More options')}><Icon name="more" /></button></div>}</div>
     {all.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
     {all.length > 0 && <div className="chips jn-filters" role="toolbar" aria-label={t('Filter')} style={{ marginBottom: 8 }}>
       {logged.length > 0 && <button type="button" className={'chip nocap ichip' + (what ? ' on' : '')} aria-haspopup="dialog" onClick={pickExercise}>
@@ -117,7 +121,7 @@ export default function History() {
       : <EmptyState icon="history" text={t('No workouts yet. Your first one will land here.')}>
         <Button variant="tinted" icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet}>{t('Log a past workout')}</Button>
         <div style={{ height: 8 }} />
-        <Button variant="ghost" icon="sparkles" onClick={() => recoverySheet()}>{t('Log recovery')}</Button>
+        <Button variant="ghost" icon="recovery" onClick={() => recoverySheet()}>{t('Log recovery')}</Button>
       </EmptyState>}
   </>
 }
