@@ -258,3 +258,40 @@ describe('a hold started by hand on a locked phone', () => {
     expect(armRestAlert).toHaveBeenCalledTimes(1)
   })
 })
+
+// Stop auto turns a hold that runs itself into one like those above: the chain's alerts go, and
+// its own end is booked in their place.
+describe('Stop auto on a hold, on a locked phone', () => {
+  const owner = { idx: 0, i: 0, id: 'plank' }
+  const startAuto = () => {
+    useUI.getState().startWork(45, 'Plank', () => {}, owner, { auto: true })
+    vi.advanceTimersByTime(5000)
+  }
+  afterEach(() => { useUI.getState().stopWork() })
+  it('books the end again when a paused one is resumed, and takes it back when cancelled', () => {
+    startAuto()
+    useUI.getState().pauseWork()
+    armRestAlert.mockClear()
+    useUI.getState().stopAuto()
+    expect(armRestAlert).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(60_000)
+    useUI.getState().resumeWork()
+    expect(armRestAlert).toHaveBeenCalledTimes(1)
+    const [at, opts] = armRestAlert.mock.calls[0]
+    expect(at).toBe(Date.now() + 40_000)
+    expect(opts.title).toContain('Plank')
+    expect(opts.cues).toBeUndefined()   // no chain after it
+    disarmRestAlert.mockClear()
+    useUI.getState().stopWork()
+    expect(disarmRestAlert).toHaveBeenCalled()
+  })
+  it('books the end of one that is running in place of the chain', () => {
+    startAuto()
+    armRestAlert.mockClear(); disarmRestAlert.mockClear()
+    useUI.getState().stopAuto()
+    expect(armRestAlert).toHaveBeenCalledTimes(1)
+    expect(armRestAlert.mock.calls[0][0]).toBe(Date.now() + 40_000)
+    expect(armRestAlert.mock.calls[0][1].cues).toBeUndefined()
+    expect(disarmRestAlert.mock.invocationCallOrder[0]).toBeLessThan(armRestAlert.mock.invocationCallOrder[0])
+  })
+})

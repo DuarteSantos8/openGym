@@ -85,7 +85,9 @@ describe('a hold that runs itself', () => {
 })
 
 describe('Stop auto on a paused hold', () => {
-  afterEach(() => vi.useRealTimers())
+  // show() puts a spy in stopWork's place; the real one ends the tick and its listener.
+  const { stopWork } = useUI.getState()
+  afterEach(() => { act(() => stopWork()); vi.useRealTimers() })
   it('leaves a Resume that runs the hold on from where it stopped', () => {
     vi.useFakeTimers()
     const { resumeWork, pauseAuto, stopAuto } = useUI.getState()
@@ -103,7 +105,6 @@ describe('Stop auto on a paused hold', () => {
     expect(host.querySelector('#timer .t').textContent).toBe('0:20')
     expect(useUI.getState().work).toMatchObject({ auto: false })
     expect(buttons()).toEqual(['Cancel', 'Done'])
-    act(() => useUI.getState().stopWork())
   })
 })
 
