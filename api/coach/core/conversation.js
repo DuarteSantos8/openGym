@@ -23,8 +23,6 @@ import { estimateTokens, MESSAGE_OVERHEAD_TOKENS } from './context-window.js';
 // Fallback token budget when the model's context window is unknown (roughly the 20k characters
 // this used to be, for English). agent.js computes the real one from the window.
 export const CONVERSATION_BUDGET_TOKENS = 6000;
-// One turn's own ceiling. A single very long answer cannot crowd the rest out.
-export const CONVERSATION_LINE_MAX_TOKENS = 1200;
 // The compressed digest's ceiling (the model-written summary is capped at the same size).
 export const CONVERSATION_SUMMARY_TOKENS = 800;
 // How much of the oldest stretch goes into one summary call.
@@ -74,9 +72,9 @@ export function chatHistory(chat, current = []) {
     const text = textOf(m.text);
     if (!text) continue;
     if (m.role === 'user' && m.kind === 'text') {
-      out.push({ role: 'user', content: clipToTokens(text, CONVERSATION_LINE_MAX_TOKENS) });
+      out.push({ role: 'user', content: text });
     } else if (m.role === 'coach' && (m.kind === 'text' || m.kind === 'nochange')) {
-      out.push({ role: 'assistant', content: clipToTokens(text, CONVERSATION_LINE_MAX_TOKENS) });
+      out.push({ role: 'assistant', content: text });
     }
   }
   return out;
@@ -110,16 +108,9 @@ export function splitConversation(messages, budgetTokens = CONVERSATION_BUDGET_T
   const kept = [];
   for (let i = list.length - 1; i >= 0; i--) {
     const c = costOf(list[i]);
-    if (used + c > keepBudget) {
-      // A turn larger than the remaining budget is clipped; when even the newest turn does not
-      // fit, this is the only turn retained, and the caller still gets a bounded transcript.
-      if (!kept.length && keepBudget > messageOverhead) {
-        const clipped = clipToTokens(list[i].content || '', keepBudget - messageOverhead);
-        if (clipped) kept.unshift({ ...list[i], content: clipped });
-        keepFrom = i;
-      }
-      break;
-    }
+    // Messages are append-only and never content-clipped: a turn that does not fit goes to the
+    // older side (summarized or dropped as a whole) instead of being cut mid-sentence.
+    if (used + c > keepBudget) break;
     used += c;
     keepFrom = i;
     kept.unshift(list[i]);

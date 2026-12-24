@@ -6,7 +6,7 @@ import { tempData, sampleState } from './helpers.mjs';
 tempData();
 const {
   chatHistory, fitConversation, splitConversation, digestConversation, summaryInput, renderConversation, currentTexts,
-  conversationSummaryBudget, CONVERSATION_BUDGET_TOKENS, CONVERSATION_LINE_MAX_TOKENS, CONVERSATION_SUMMARY_TOKENS,
+  conversationSummaryBudget, CONVERSATION_BUDGET_TOKENS, CONVERSATION_SUMMARY_TOKENS,
   CONVERSATION_SUMMARY_HEADING_TOKENS, SUMMARY_INPUT_TOKENS, clipToTokens
 } = await import('../coach/core/conversation.js');
 const { estimateTokens, MESSAGE_OVERHEAD_TOKENS } = await import('../coach/core/context-window.js');
@@ -30,7 +30,7 @@ test('chatHistory: append-only — every turn is kept, no 6-line cap, only the c
   assert.deepEqual(msgs.slice(-1).map(m => [m.role, m.content]), [['assistant', 'nothing to change']]);
 });
 
-test('chatHistory: the message being sent is not echoed, long turns are cut, and fields are dropped', () => {
+test('chatHistory: the message being sent is not echoed, long turns stay whole, and fields are dropped', () => {
   const chat = [
     { role: 'user', kind: 'text', text: 'q', privateField: 'not context' },
     { role: 'coach', kind: 'text', text: 'y'.repeat(20000), privateField: 'nope' },
@@ -39,8 +39,7 @@ test('chatHistory: the message being sent is not echoed, long turns are cut, and
   const msgs = chatHistory(chat, ['current question']);
   assert.equal(msgs.length, 2);
   assert.equal(msgs[0].content, 'q');
-  assert.ok(estimateTokens(msgs[1].content) <= CONVERSATION_LINE_MAX_TOKENS, 'a long turn is cut to its token ceiling');
-  assert.ok(msgs[1].content.length < 20000);
+  assert.equal(msgs[1].content, 'y'.repeat(20000), 'conversation messages are not content-clipped');
   assert.ok(!JSON.stringify(msgs).includes('privateField'));
   assert.ok(!JSON.stringify(msgs).includes('current question'));
 });
@@ -99,21 +98,20 @@ test('splitConversation / fitConversation with a zero budget: no digest and no n
   assert.deepEqual(splitConversation(big, -5), { older: [], kept: [] });
 });
 
-test('splitConversation clips an oversized newest turn and leaves the summary only what is left', () => {
+test('splitConversation never clips a turn; an oversized newest turn moves to the summary side', () => {
   const big = [
     { role: 'user', content: 'old: ' + 'a'.repeat(2000) },
     { role: 'assistant', content: 'new: ' + 'b'.repeat(4000) }
   ];
   const budget = 100;
   const { older, kept } = splitConversation(big, budget);
-  assert.ok(older.length > 0);
-  assert.equal(kept.length, 1, 'the newest turn is clipped rather than overflowing the window');
-  assert.ok(estimateTokens(kept[0].content) <= budget);
-  assert.ok(kept[0].content.startsWith('new:'));
-  const summaryLeft = budget - estimateTokens(kept[0].content);
+  assert.ok(older.length > 0, 'the oversized turn is summarized rather than cut');
+  assert.ok(kept.every(m => big.some(x => x.content === m.content)), 'every kept turn is verbatim');
+  const summaryLeft = conversationSummaryBudget(kept, budget, { headingTokens: CONVERSATION_SUMMARY_HEADING_TOKENS });
   const fitted = fitConversation(big, budget);
   assert.ok(estimateTokens(fitted.summary || '') <= summaryLeft);
-  assert.ok(estimateTokens(fitted.summary || '') + fitted.messages.reduce((n, m) => n + estimateTokens(m.content), 0) <= budget);
+  assert.ok(estimateTokens(fitted.summary || '') + CONVERSATION_SUMMARY_HEADING_TOKENS
+    + fitted.messages.reduce((n, m) => n + estimateTokens(m.content) + MESSAGE_OVERHEAD_TOKENS, 0) <= budget);
 });
 
 test('splitConversation charges message framing and the summary heading to the budget', () => {
