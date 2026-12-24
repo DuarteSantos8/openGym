@@ -874,7 +874,8 @@ restoreRest()
 // the bar and the seconds with it. Kept beside the rest, with the set it belongs to (`owner`);
 // at boot it carries on while its end is ahead, and one that ended meanwhile is written to its set
 // as held to the end. The workout screen binds its own handler again (bindWork), and until it
-// does the time still lands on the set (ownerDone). Only the start, total and owner are kept:
+// does the time still lands on the set (ownerDone). `booked` is kept too: the phone's alert for
+// the end outlives the reload, and Cancel has to take it back. No seconds of a running hold:
 // the tick reads `endsAt`, so what it shows after the reload is what the clock says.
 export const WORK_KEY = 'gym_work'
 const saveWork = wk => {
@@ -882,7 +883,7 @@ const saveWork = wk => {
   if (!ls) return
   try {
     if (!wk?.owner) ls.removeItem(WORK_KEY)
-    else ls.setItem(WORK_KEY, JSON.stringify({ endsAt: wk.endsAt, total: wk.total, label: wk.label || '', overtime: !!wk.overtime, alerted: !!wk.alerted, owner: wk.owner, ...(wk.paused ? { paused: true, left: wk.left } : {}), ...(wk.auto ? { auto: true } : {}) }))
+    else ls.setItem(WORK_KEY, JSON.stringify({ endsAt: wk.endsAt, total: wk.total, label: wk.label || '', overtime: !!wk.overtime, alerted: !!wk.alerted, owner: wk.owner, ...(wk.paused ? { paused: true, left: wk.left } : {}), ...(wk.auto ? { auto: true } : {}), ...(wk.booked ? { booked: true } : {}) }))
   } catch { /* the hold just does not outlive a reload */ }
 }
 export function restoreWork(now = Date.now()) {
@@ -893,7 +894,7 @@ export function restoreWork(now = Date.now()) {
   const total = Math.round(Number(saved.total))
   const drop = () => { try { ls.removeItem(WORK_KEY) } catch { /* nothing to drop */ } return false }
   if (!(total > 0) || !(saved.endsAt > 0) || !ownerSet(saved.owner)) return drop()
-  const wk = { left: total, total, endsAt: saved.endsAt, label: saved.label || '', overtime: !!saved.overtime, ...(saved.alerted ? { alerted: true } : {}), ...(saved.auto ? { auto: true } : {}), owner: saved.owner }
+  const wk = { left: total, total, endsAt: saved.endsAt, label: saved.label || '', overtime: !!saved.overtime, ...(saved.alerted ? { alerted: true } : {}), ...(saved.auto ? { auto: true } : {}), ...(saved.booked ? { booked: true } : {}), owner: saved.owner }
   // A hold paused before the reload stays paused at the seconds it held.
   if (saved.paused && saved.left > 0) {
     useUI.setState({ work: { ...wk, left: Math.round(saved.left), paused: true } })

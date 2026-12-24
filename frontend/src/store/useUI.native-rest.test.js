@@ -18,7 +18,7 @@ vi.mock('../lib/rest-alert.js', () => ({
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 
-import { useUI } from './useUI.js'
+import { useUI, restoreWork, WORK_KEY } from './useUI.js'
 import { useStore } from './useStore.js'
 import { api } from '../lib/api.js'
 import { armRestAlert, disarmRestAlert, holdRestAlert } from '../lib/rest-alert.js'
@@ -293,5 +293,34 @@ describe('Stop auto on a hold, on a locked phone', () => {
     expect(armRestAlert.mock.calls[0][0]).toBe(Date.now() + 40_000)
     expect(armRestAlert.mock.calls[0][1].cues).toBeUndefined()
     expect(disarmRestAlert.mock.invocationCallOrder[0]).toBeLessThan(armRestAlert.mock.invocationCallOrder[0])
+  })
+  // A reload: the page's state is gone, what was saved and the phone's alert are not.
+  const reload = () => {
+    const kept = localStorage.getItem(WORK_KEY)
+    useUI.getState().stopWork()
+    localStorage.setItem(WORK_KEY, kept)
+    armRestAlert.mockClear(); disarmRestAlert.mockClear()
+    expect(restoreWork()).toBe(true)
+  }
+  const withPlank = () => useStore.setState({ S: { ...useStore.getState().S, active: { id: 'a', entries: [{ id: 'plank', sets: [{ sec: 45 }] }] } } })
+  it('takes the end back when a running one is cancelled after a reload', () => {
+    withPlank()
+    startAuto()
+    useUI.getState().stopAuto()
+    reload()
+    expect(useUI.getState().work).toMatchObject({ left: 40, booked: true })
+    expect(disarmRestAlert).not.toHaveBeenCalled()
+    useUI.getState().stopWork()
+    expect(disarmRestAlert).toHaveBeenCalled()
+  })
+  it('books the end when a paused one is resumed after a reload', () => {
+    withPlank()
+    startAuto()
+    useUI.getState().pauseWork()
+    useUI.getState().stopAuto()
+    reload()
+    useUI.getState().resumeWork()
+    expect(armRestAlert).toHaveBeenCalledTimes(1)
+    expect(armRestAlert.mock.calls[0][0]).toBe(Date.now() + 40_000)
   })
 })
