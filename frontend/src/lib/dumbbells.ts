@@ -76,16 +76,17 @@ export const withDbLoad = (map: unknown, exId: string, mode: unknown, now: Milli
 const ONE_ARM = /\b(one|single)[- ]?(arm|hand|handed)\b/i
 // A goblet lift holds one bell at the chest in both hands, per side or not.
 const GOBLET = /\bgoblet\b/i
+const HAND_ON_SUPPORT = /\bassisted\b/i
 
 // Per side means one bell for an arm (a concentration curl), not for a leg: a lunge, a split
 // squat or a step-up done one leg at a time still has a bell in each hand (#1657).
 const LEG_BP: Set<string | null | undefined> = new Set(['upper legs', 'lower legs'])
 
-/** Whether this exercise uses a single bell: an arm logged per side, named one-arm, or goblet. */
+/** Whether this exercise uses a single bell: an arm logged per side, named one-arm, goblet, or assisted (the other hand holds a support). */
 export const isOneArm = (cfg: ExerciseCfg | null | undefined): boolean => {
   const ex = exOf(cfg?.id)
   const n = ex?.n || ''
-  return (!!cfg?.side && !LEG_BP.has(ex?.bp)) || ONE_ARM.test(n) || GOBLET.test(n)
+  return (!!cfg?.side && !LEG_BP.has(ex?.bp)) || ONE_ARM.test(n) || GOBLET.test(n) || HAND_ON_SUPPORT.test(n)
 }
 /** Whether this is a goblet lift: one bell held at the chest in both hands. */
 export const isGoblet = (cfg: ExerciseCfg | null | undefined): boolean => GOBLET.test(exOf(cfg?.id)?.n || '')

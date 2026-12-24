@@ -76,6 +76,20 @@ describe('the setting', () => {
     expect(bellsIn({ id: '2290', side: true })).toBe(2)
   })
 
+  it('an assisted split squat holds one bell, the other hand is on a support (#2097)', () => {
+    // dumbbell and kettlebell assisted bulgarian split squat, one leg at a time
+    expect(isOneArm({ id: '4443', side: true })).toBe(true)
+    expect(bellsIn({ id: '4444', side: true })).toBe(1)
+    const sets = [{ w: 7.5, r: 10, done: true, sides: { L: { w: 7.5, r: 10, done: true }, R: { w: 7.5, r: 10, done: true } } }]
+    const each = { entries: [{ id: '4443', target: { mode: 'reps', side: true, dbLoad: 'each' }, sets: [...sets, ...sets] }] }
+    const total = { entries: [{ id: '4443', target: { mode: 'reps', side: true, dbLoad: 'total' }, sets: [...sets, ...sets] }] }
+    expect(workoutVolume(each)).toBe(300)
+    expect(workoutVolume(each)).toBe(workoutVolume(total))
+    expect(meaningFactor('total', 'each', { id: '4443', side: true })).toBe(1)
+    // the plain bulgarian split squat keeps its two bells
+    expect(bellsIn({ id: '2290', side: true })).toBe(2)
+  })
+
   it('a goblet lift holds one bell, per side or not', () => {
     // dumbbell goblet split squat, one leg at a time, and dumbbell goblet squat
     expect(isOneArm({ id: '3691', side: true })).toBe(true)
