@@ -93,7 +93,9 @@ const SCREENS = [
     tabs: true,
     dialogTrigger: async page => {
       await page.locator('[data-tour="settings-workout"]').click()
-      return page.getByRole('button', { name: /^Rest timer\b/ })
+      // The row on the Workout page only: the Settings root has a "Rest timer" tile too, and it is
+      // still mounted for about 130 ms after the click above, so a role-and-name locator aimed at it.
+      return page.locator('button.lrow', { hasText: /^Rest timer/ })
     },
   },
 ]
