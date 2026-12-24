@@ -17,7 +17,10 @@ describe('Brazilian Portuguese locale', () => {
   test('matches the source key set and preserves interpolation placeholders', () => {
     expect(Object.keys(ptBR).sort()).toEqual(Object.keys(pt).sort())
     for (const [source, translated] of Object.entries(ptBR)) {
-      expect(placeholders(translated), source).toEqual(placeholders(source))
+      // A plural entry (tn, tnf) is an object of forms, each held to the same rule.
+      for (const form of typeof translated === 'object' ? Object.values(translated) : [translated]) {
+        expect(placeholders(form), source).toEqual(placeholders(source))
+      }
     }
   })
 
