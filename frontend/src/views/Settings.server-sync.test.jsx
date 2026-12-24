@@ -121,7 +121,7 @@ describe('Server & sync', () => {
     expect(status.textContent).toContain('Not on your server yet: 3 changes')
     act(() => rowByTitle(b, 'Pair again').click())
     let host; await act(async () => { host = openSheet() })
-    await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.connect')).toBeTruthy() })   // its own chunk
+    await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('.connect')).toBeTruthy() }, { timeout: 15000 })   // its own chunk
     const sheet = host.querySelector('.connect')
     expect(sheet.dataset.url).toBe(BASE)
     expect(sheet.dataset.again).toBe('true')

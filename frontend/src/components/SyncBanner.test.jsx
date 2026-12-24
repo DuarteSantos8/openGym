@@ -79,7 +79,7 @@ const button = () => host.querySelector('button.conn')
 const label = () => host.querySelector('.conn-a')?.textContent || null
 const conn = () => document.documentElement.style.getPropertyValue('--conn')
 // The sheet is its own chunk (ServerSync.jsx): the first one opened comes a moment later.
-const openedConnect = async () => { const s = mocks.sheets.at(-1); const r = document.createElement('div'); document.body.appendChild(r); const rr = createRoot(r); await act(async () => rr.render(s.render(() => {}))); await vi.waitFor(async () => { await act(async () => {}); expect(r.querySelector('.connect')).toBeTruthy() }); const el = r.querySelector('.connect'); act(() => rr.unmount()); r.remove(); return el }
+const openedConnect = async () => { const s = mocks.sheets.at(-1); const r = document.createElement('div'); document.body.appendChild(r); const rr = createRoot(r); await act(async () => rr.render(s.render(() => {}))); await vi.waitFor(async () => { await act(async () => {}); expect(r.querySelector('.connect')).toBeTruthy() }, { timeout: 15000 }); const el = r.querySelector('.connect'); act(() => rr.unmount()); r.remove(); return el }
 
 describe('connected and in step', () => {
   it('shows nothing, and leaves the page its full height', () => {

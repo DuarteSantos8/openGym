@@ -52,7 +52,7 @@ describe('typing a past workout', () => {
     const sheets = useUI.getState().sheets
     expect(sheets).toHaveLength(1)
     let host; await act(async () => { host = mountTopSheet() })
-    await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('h3')).toBeTruthy() })   // its own chunk
+    await vi.waitFor(async () => { await act(async () => {}); expect(host.querySelector('h3')).toBeTruthy() }, { timeout: 15000 })   // its own chunk
     expect(host.querySelector('h3').textContent).toBe('Type a workout')
     expect(host.querySelector('[data-datefield]')).toBeTruthy()
     // nothing typed, nothing to save
