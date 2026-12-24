@@ -16,7 +16,7 @@ import { usesBar } from '../lib/bar.ts'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, plannedSetsOf, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume, exLine } from '../lib/history.ts'
-import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst, setCount } from '../lib/format.ts'
+import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, exerciseShortText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst, setCount } from '../lib/format.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
@@ -3243,7 +3243,7 @@ function ActiveWorkout() {
       {goOn || finishHere
         ? <Button icon="chevronLeft" className="wk-prev" aria-label={t('Prev')} disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)} />
         : <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>}
-      {goOn ? <Button variant="primary" className="wk-next" trailingIcon="chevronRight" onClick={() => selectFocusEntry(goOn[0])}>{t('Next: {0}', goOn.map(i => exerciseNameText(exOr(A.entries[i].id))).join(' + '))}</Button>
+      {goOn ? <Button variant="primary" className="wk-next" trailingIcon="chevronRight" onClick={() => selectFocusEntry(goOn[0])}>{t('Next: {0}', goOn.map(i => exerciseShortText(exOr(A.entries[i].id))).join(' + '))}</Button>
         : finishHere ? <Button variant="primary" className="wk-next" onClick={finishWorkout}>{t('Finish workout')}</Button>
           : <Button trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => navigateUnit(1)}>{t('Next')}</Button>}
     </div>}

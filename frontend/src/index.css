@@ -4847,11 +4847,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .tools-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--fs-body);font-weight:600;letter-spacing:-.01em}
 .tools-h .icn{color:var(--acc-ink);font-size:1.125rem}
 .tools-sub{margin:14px 0 6px;font-size:var(--fs-subhead);font-weight:600}
-.tools-chips{margin-bottom:10px;flex-wrap:wrap;overflow:visible}
-/* A long exercise name (or a long translation of one) stays inside the card: one line, cut with an
-   ellipsis on the name, so the chip keeps its hit area (::before) around it. */
-.tools-chips .chip{flex:none;max-width:100%;display:inline-flex}
-.tools-chips .chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* One row that scrolls sideways to the card's edges, as on the Exercises tab: six long names under
+   each other pushed the calculator off the screen. */
+.tools-chips{margin:-6px -14px 4px;padding-inline:14px;scroll-padding-inline:14px}
+.tools-chips .chip{white-space:nowrap}
 .tools-chips .chip.add{display:inline-flex;align-items:center;gap:4px;color:var(--acc-ink)}
 .tools-result{display:flex;flex-direction:column;gap:2px;padding:6px 0 2px}
 .tools-big{font-size:var(--fs-title2);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}

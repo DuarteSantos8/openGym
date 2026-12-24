@@ -272,6 +272,15 @@ export const exerciseOwnName = (ex: Partial<Exercise> | null | undefined): strin
     : `${own} ${englishInParens(ex.n)}`
 }
 
+/** The shown name without the English one in brackets behind it, for a place too narrow for two
+    names: a chip, the workout's Next button. */
+export const exerciseShortName = (ex: Partial<Exercise> | null | undefined): string => {
+  const shown = shownNameOf(ex)
+  if (shown) return shown
+  const translated = !enOnly && exerciseNames && ex && exerciseNames[ex.id!]
+  return translated ? sentenceCase(translated) : ex?.n || ''
+}
+
 // In a right-to-left language the English title in brackets is a left-to-right run inside
 // right-to-left text. Left loose, its closing bracket took the paragraph's direction wherever the
 // name broke across two lines, and the second line began with it turned round: "(Lunge". A

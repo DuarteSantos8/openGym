@@ -20,8 +20,9 @@ describe('the exercise settings steppers at 320 px', () => {
     expect(css).toMatch(/\.cfgrow \.stp button\{width:min\(30px, calc\(30px \/ var\(--text-k, 1\)\)\)\}/)
     expect(css).toMatch(/\.cfgrow \.stp \.num\{font-size:min\(var\(--fs-body\), calc\(17px \* 1\.12\)\)\}/)
   })
-  it('a long exercise name on the Tools chips stays inside its card', () => {
-    expect(css).toMatch(/\.tools-chips \.chip\{flex:none;max-width:100%;display:inline-flex\}/)
-    expect(css).toMatch(/\.tools-chips \.chip>span\{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap\}/)
+  it('the Tools chips are one row that scrolls inside its card', () => {
+    const rule = css.match(/\.tools-chips\{([^}]*)\}/)[1]
+    expect(rule).not.toMatch(/flex-wrap|overflow:visible/)
+    expect(css).toMatch(/\.tools-chips \.chip\{white-space:nowrap\}/)
   })
 })
