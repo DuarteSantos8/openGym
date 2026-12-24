@@ -451,7 +451,8 @@ function corpusOf(e: Exercise): CorpusEntry {
   // The joined form only counts from the start of a name word, or "thigh" would find "sumo
   // deadlift high pull" through "deadlifthighpull".
   // The name and the aliases, without the description and the muscles: where a one-side word counts.
-  const named = normalizeStr([name, ...exerciseAliases(e)].join(' '))
+  const others = exerciseAliases(e)
+  const named = others.length ? normalizeStr([name, ...others].join(' ')) : name
   const entry: CorpusEntry = { v, s, name, named, aliases: aliasSnapshot(), ...joinedOf(name), nameWords: wordsOf(name), titles: null, words: 0, body: null }
   for (const w of entry.nameWords) VOCAB.add(w)
   corpusCache.set(e, entry)
