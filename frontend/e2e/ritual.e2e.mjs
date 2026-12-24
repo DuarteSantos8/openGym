@@ -25,6 +25,9 @@ async function drag(page, dy) {
 }
 
 test('lift to start, one tap to finish, and the plate hangs on the rack', async ({ page }) => {
+  // Each step of a drag waits for a frame of the 3D weight. Drawn without a GPU on a slow CI runner
+  // a frame took about 2 s, so the two drags used 45 s of the 60 before Finish was ever tapped.
+  test.slow()
   await seed(page)
   await start(page)
   // The workout is already running behind it.
@@ -43,7 +46,8 @@ test('lift to start, one tap to finish, and the plate hangs on the rack', async 
   await expect(ritual(page)).toBeVisible()
   expect(await saved(page)).toBe(2) // saved before anything is lowered
   await ritual(page).getByRole('button', { name: 'Finish' }).click()
-  await expect(ritual(page)).toHaveCount(0)
+  // The ritual's own clock ends it 3.4 s after the tap; at 2 s a frame that is past the default 5.
+  await expect(ritual(page)).toHaveCount(0, { timeout: 15_000 })
   await expect(page.locator('.iv-plate-won')).toBeVisible()
   await click(page.getByRole('button', { name: 'Nice!' }))
   await page.goto('/#/stats')

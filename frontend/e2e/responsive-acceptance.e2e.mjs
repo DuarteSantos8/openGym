@@ -407,6 +407,9 @@ for (const vp of VIEWPORTS) {
     test.use({ viewport, screen: viewport })
     const options = vp.name === '390x844' ? { tag: '@firefox-smoke' } : {}
     test('screens fit without overflow, controls unoccluded, dialogs fit', options, async ({ page, assertMediaSafe }, testInfo) => {
+      // An iPhone's 3x pixels on a desktop screen, drawn without a GPU: 43 s of the 60 on an
+      // ordinary CI runner at 2560x1440, and over it on a slow one.
+      test.slow(vp.width >= 1920, 'a desktop viewport at 3x is slow to draw in software')
       const screenshots = process.env.E2E_TEXT_ONLY !== '1' && process.env.IV_W4_SCREENSHOTS === '1'
       if (screenshots) mkdirSync(SHOT_DIR, { recursive: true })
       await seedResponsiveState(page)

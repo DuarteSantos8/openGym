@@ -43,6 +43,9 @@ test('a page open before the recorder started keeps its timeline when closed', a
     const context = await browser.newContext({ baseURL })
     const pages = [await context.newPage(), await context.newPage()]
     await diag.attachDirectly(context)
+    // A blank document, not the app: the recorder writes its own first entry, and the sign-in
+    // screen's 3D start-up can hold a slow runner's page past the read limit (nav-diag.mjs READ_MS).
+    await context.route('**/*', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><main></main>' }))
     for (const p of pages) await p.goto('/')
     // The second page stops answering: the snapshot gives up and the close goes through.
     // Not awaited: the loop is queued ahead of the snapshot's read, so the read always waits on it.
