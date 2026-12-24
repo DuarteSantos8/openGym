@@ -35,6 +35,22 @@ describe('effectiveLang', () => {
   it('with nothing seen yet, shows the stored language unchanged until the config answers', () => {
     expect(effectiveLang({ lang: 'pt', langAuto: true }, null, ['it'])).toBe('pt')
   })
+  it('a new profile on a phone without a server speaks the phone\'s language', () => {
+    const fresh = { ...auto, calmHome: true }
+    expect(effectiveLang(fresh, null, ['de-CH', 'en'], true)).toBe('de-CH')
+    expect(effectiveLang(fresh, null, ['de-AT'], true)).toBe('de')
+    expect(effectiveLang(fresh, null, ['nl'], true)).toBe('en')
+    // On the web a config is on its way: no flash of another language before it.
+    expect(effectiveLang(fresh, null, ['de-CH'], false)).toBe('en')
+    // Picked on the first screen or in Settings, or a server with a default: those win.
+    expect(effectiveLang({ ...fresh, lang: 'en', langAuto: false }, null, ['de'], true)).toBe('en')
+    expect(effectiveLang(fresh, { default_lang: 'fr' }, ['de'], true)).toBe('fr')
+    rememberLangPick('it')
+    expect(effectiveLang(fresh, null, ['de'], true)).toBe('it')
+  })
+  it('a profile from before 1.4.9 on a phone without a server keeps its language', () => {
+    expect(effectiveLang(auto, null, ['de-CH'], true)).toBe('en')
+  })
 })
 
 describe('the first screen\'s pick (#1037)', () => {

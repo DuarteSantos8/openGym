@@ -15,6 +15,7 @@
 // device, pulled by the other, re-derived there and pushed back, round after round. `lang` is
 // only written when someone picks one in Settings, which also clears the mark.
 import { LANGS } from './i18n-core.ts'
+import { MOBILE } from './mobile.js'
 
 const KEYS = Object.keys(LANGS)
 
@@ -68,8 +69,11 @@ export function langPick() {
  * The language to show this copy in, on this device: its own `lang`, or for a copy that never
  * picked one, what autoLang says. Before the config is in, the default this device last saw
  * stands in for it; with none seen yet the copy's stored language is used unchanged.
+ * A phone app without a server never sees a config. A profile started there on 1.4.9 or later
+ * (freshState's calmHome, no field of its own needed) speaks the phone's language at once; an older
+ * one stays as it is, so nobody's app switches language with an update.
  */
-export function effectiveLang(S, config, navLangs = browserLangs()) {
+export function effectiveLang(S, config, navLangs = browserLangs(), mobile = MOBILE) {
   const own = (S && typeof S.lang === 'string' && S.lang) || 'en'
   if (!S || S.langAuto !== true) return own
   const pick = langPick()
@@ -77,7 +81,7 @@ export function effectiveLang(S, config, navLangs = browserLangs()) {
   let cfg = config
   if (!cfg) {
     const seen = cachedDefaultLang()
-    if (seen === null) return own
+    if (seen === null) return mobile && S.calmHome === true ? autoLang(S, null, navLangs) : own
     cfg = { default_lang: seen }
   }
   return autoLang(S, cfg, navLangs) || own

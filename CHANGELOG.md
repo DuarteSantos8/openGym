@@ -17,6 +17,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **A calmer start**
 - The first screen of the phone app says what openGym does and has one clear button to get started. Your own server is one quiet link below.
 - The first start asks one thing at a time: take the tour or skip it.
+- A new profile on a phone without a server starts in the phone's language. Existing profiles keep theirs.
 - A new profile starts with your week and your plan. The other cards come once you have trained, and how strict your streak should be is asked after your third workout. Existing profiles keep every card.
 - The gym check-in card shows on a new Home once you saved a code. Until then it is in Settings under Look & Home.
 - With a rotation, Home shows today's workout first and then one line with what comes next; tap it for the whole round (#1975, thanks @andrew-manger).

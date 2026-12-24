@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { t, baseLang } from '../lib/i18n.js'
+import { t, getLang } from '../lib/i18n.js'
 import { fmtDate } from '../lib/format.ts'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import { CATEGORY_IDS, TRAINER_DEFAULTS, leadScopes, sharesNothing } from '../lib/sharing-scopes.js'
@@ -144,7 +144,7 @@ function InboxCard({ item, unit, onAnswer }) {
 
 export default function MyTrainerPage() {
   const S = useStore(s => s.S)
-  const lang = S.lang || baseLang(navigator.language || 'en')
+  const lang = getLang()   // the language the consent is read in: what the app shows, not what the profile stores (#303)
   const toast = useUI(s => s.toast)
   const openSheet = useUI(s => s.openSheet)
   const loc = useLocation()
