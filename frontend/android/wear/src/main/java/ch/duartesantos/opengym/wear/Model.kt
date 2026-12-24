@@ -217,6 +217,8 @@ data class WatchSettings(
     val checkin: Boolean? = null,
     /** The newest day answered on the phone (YYYY-MM-DD): today's answered, nothing to ask. */
     val checkinDay: String? = null,
+    /** The decimal sign the phone prints, sent only when `lang` does not tell it (Swiss German). See NumberText. */
+    val dec: String? = null,
 )
 
 /** When "Still training?" comes and how long it waits (lib/forgotten-workout.js). Minutes; askMin 0 = never. */
@@ -250,23 +252,18 @@ data class WatchShow(
  * "+10 kg × 8", "× 12", "45 s" or "45 s · 24 kg" for a weighted hold (#2195), the side's own numbers on
  * a per-side set. Null for cardio or a set with nothing to say. The same line the Apple Watch shows (SessionStore.nextSetNumbers).
  */
-fun nextSetNumbers(e: Entry, si: Int, workoutUnit: String): String? {
+fun nextSetNumbers(e: Entry, si: Int, workoutUnit: String, mark: String = "."): String? {
     val s = e.sets.getOrNull(si) ?: return null
     if (e.isCardio) return null
     val side = s.sideUp
     val weight = (if (side != null) s.sides?.get(side)?.w else null) ?: s.w
-    val kg = loadText(e, weight, workoutUnit)
-    if (e.isTimed) return s.sec?.takeIf { it > 0 }?.let { listOfNotNull("${fmtNum(it)} s", kg).joinToString(" · ") }
+    val kg = loadText(e, weight, workoutUnit, mark)
+    if (e.isTimed) return s.sec?.takeIf { it > 0 }?.let { listOfNotNull("${formatNumber(it, mark)} s", kg).joinToString(" · ") }
     val reps = (if (side != null) s.sides?.get(side)?.r else null) ?: s.r
-    val times = reps?.takeIf { it > 0 }?.let { "× ${fmtNum(it)}" }
+    val times = reps?.takeIf { it > 0 }?.let { "× ${formatNumber(it, mark)}" }
     return listOfNotNull(kg, times).joinToString(" ").ifEmpty { null }
 }
 
 /** "24 kg", or "+10 kg" on a bodyweight exercise, in the exercise's own unit; null without a load. */
-fun loadText(e: Entry, load: Double?, workoutUnit: String): String? =
-    load?.takeIf { it > 0 }?.let { (if (e.isBodyweight) "+" else "") + fmtNum(it) + " " + e.weightUnit(workoutUnit) }
-
-private fun fmtNum(v: Double): String {
-    val r = Math.round(v * 100) / 100.0
-    return if (r == Math.floor(r)) r.toLong().toString() else r.toString().trimEnd('0').trimEnd('.')
-}
+fun loadText(e: Entry, load: Double?, workoutUnit: String, mark: String = "."): String? =
+    load?.takeIf { it > 0 }?.let { (if (e.isBodyweight) "+" else "") + formatNumber(it, mark) + " " + e.weightUnit(workoutUnit) }

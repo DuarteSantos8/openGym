@@ -16,7 +16,19 @@ export function ours (code) {
   return STRINGS[base] ? base : null
 }
 
-export function setLang (code) { lang = ours(code) || lang; return lang }
+// The app's languages with a decimal comma, as the phone prints them (the Wear OS app's NumberText).
+// frontend/src/lib/watch-numbers.test.js holds the list against the phone's.
+export const COMMA_LANGS = ['de', 'es', 'fr', 'it', 'pt', 'ca', 'pl', 'tr', 'ru', 'uk', 'hu', 'sv', 'cs', 'lt', 'id', 'vi', 'da', 'fi']
+let mark = '.'
+
+/** `dec`: the phone's own decimal sign, sent only when the language does not tell it (Swiss German). */
+export function setLang (code, dec) {
+  lang = ours(code) || lang
+  if (dec === ',' || dec === '.') mark = dec
+  else if (typeof code === 'string' && code) mark = COMMA_LANGS.includes(code.split(/[-_]/)[0].toLowerCase()) ? ',' : '.'
+  return lang
+}
+export const decimalMark = () => mark
 export const getLang = () => lang
 
 /** The word `key` in the current language, {0} {1} filled from `args`; English, then the key, when missing. */

@@ -9,6 +9,7 @@ class NextSetNumbersTest {
     @Test fun weightAndReps() {
         val e = Entry("sq", "Squat", sets = listOf(SetRow(w = 62.5, r = 8.0)))
         assertEquals("62.5 kg × 8", nextSetNumbers(e, 0, "kg"))
+        assertEquals("62,5 kg × 8", nextSetNumbers(e, 0, "kg", ","))
         assertEquals("62.5 lb × 8", nextSetNumbers(e.copy(unit = "lb"), 0, "kg"))
     }
 

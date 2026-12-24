@@ -278,7 +278,7 @@ struct MusclesPage: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.isLuminanceReduced) private var dimmed
     @Environment(\.accent) private var accent
-    @Environment(\.locale) private var locale
+    @Environment(\.decimalMark) private var mark
 
     var body: some View {
         let all = Metrics.muscles(store.workout)
@@ -297,7 +297,7 @@ struct MusclesPage: View {
                         .foregroundStyle(.secondary)
                 }
                 ForEach(top, id: \.slug) { m in
-                    let n = m.sets.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+                    let n = NumberText.string(m.sets, mark: mark, places: 1)
                     ZStack(alignment: .leading) {
                         RoundedRectangle(cornerRadius: row * 0.3).fill(accent.opacity(0.22))
                         GeometryReader { b in
@@ -373,7 +373,7 @@ struct EffortPage: View {
     @ScaledMetric(relativeTo: .body) private var nameScaled: CGFloat = 16
     @ScaledMetric(relativeTo: .headline) private var chipScaled: CGFloat = 18
 
-    private func one(_ v: Double) -> String { ((v * 10).rounded() / 10).formatted(.number.precision(.fractionLength(1))) }
+    @Environment(\.decimalMark) private var mark
 
     var body: some View {
         let rows = Metrics.effort(store.state)
@@ -390,7 +390,7 @@ struct EffortPage: View {
                             .lineLimit(2).minimumScaleFactor(0.8)
                             .fixedSize(horizontal: false, vertical: true) // wrap a long name before shrinking it
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(verbatim: one(r.value))
+                        Text(verbatim: NumberText.tenths(r.value, mark: mark))
                             .font(.system(size: min(chipScaled, 24), weight: .heavy, design: .rounded).monospacedDigit())
                             .foregroundStyle(dimmed ? color : .black)
                             .padding(.horizontal, 6).frame(minWidth: 38, minHeight: 24)
@@ -404,7 +404,7 @@ struct EffortPage: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.label3, lineWidth: dimmed ? 1 : 0))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: r.name))
-                    .accessibilityValue(Text(verbatim: "\(Effort.name(kind)) \(one(r.value))"))
+                    .accessibilityValue(Text(verbatim: "\(Effort.name(kind)) \(NumberText.tenths(r.value, mark: mark))"))
                 }
             } else {
                 Text("No effort rated yet")
@@ -663,6 +663,7 @@ struct WeighInView: View {
     @EnvironmentObject var store: SessionStore
     enum Part: Hashable { case whole, tenth }
     @FocusState private var part: Part?
+    @Environment(\.decimalMark) private var mark
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 40
     @Environment(\.accent) private var accent
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -683,7 +684,7 @@ struct WeighInView: View {
                 VStack(spacing: 6) {
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
                         digits(String(SafeNum.int(p.whole)), .whole, whole, 20...(store.unit == "lb" ? 700 : 320))
-                        Text(verbatim: ".").font(.system(size: size, weight: .semibold, design: .rounded)).foregroundStyle(Theme.label2)
+                        Text(verbatim: mark).font(.system(size: size, weight: .semibold, design: .rounded)).foregroundStyle(Theme.label2)
                         digits(String(SafeNum.int(p.tenth)), .tenth, tenth, 0...9)
                         Text(verbatim: " " + store.unit).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.label2)
                     }
@@ -694,7 +695,7 @@ struct WeighInView: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous).stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("Body weight"))
-                    .accessibilityValue(Text(verbatim: String(format: "%.1f %@", store.bodyWeight, store.unit)))
+                    .accessibilityValue(Text(verbatim: NumberText.tenths(store.bodyWeight, mark: mark) + " " + store.unit))
                     .accessibilityHint(Text("Turn the Digital Crown to change it."))
                     .accessibilityAdjustableAction { d in
                         let v = store.bodyWeight + (d == .increment ? 0.1 : -0.1)

@@ -222,6 +222,8 @@ export interface WatchSnapshotSettings {
   /** Only when on: the crown changes a number after a tap on it, not before (#1557). */
   crownTap?: boolean
   lang?: string
+  /** The decimal sign, only when `lang` does not tell it: Swiss German goes out as "de" but writes a point. */
+  dec?: string
   weighIn?: boolean
   workoutNote?: boolean
   lastBw?: number

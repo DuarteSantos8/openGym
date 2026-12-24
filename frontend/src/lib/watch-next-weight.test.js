@@ -17,7 +17,7 @@ describe('next set weight on the watch rest screen (#911)', () => {
     const screens = read('../../android/wear/src/main/java/ch/duartesantos/opengym/wear/ui/Screens.kt')
     // 1.4.5 redesign: RestView's UpNext, as on the Apple Watch
     const upNext = screens.slice(screens.indexOf('private fun UpNext'), screens.indexOf('private fun EffortChips'))
-    expect(upNext).toMatch(/R\.string\.up_next[\s\S]*?nextSetNumbers\(e, si, w\.unit\)/)
+    expect(upNext).toMatch(/R\.string\.up_next[\s\S]*?nextSetNumbers\(e, si, w\.unit, WearStore\.decimalMark\)/)
     expect(screens).toMatch(/fun RestView[\s\S]*?UpNext\(/)
     expect(read('../../android/wear/src/test/java/ch/duartesantos/opengym/wear/NextSetNumbersTest.kt')).toContain('"22 kg × 7"')
   })

@@ -137,7 +137,8 @@ Page(
     onInit () {
       this.store = createStore(new LocalStorage())
       const own = getText('lang')
-      setLang((this.store.state.settings && this.store.state.settings.lang) || (own !== 'lang' ? own : 'en'))
+      const st = this.store.state.settings || {}
+      setLang(st.lang || (own !== 'lang' ? own : 'en'), st.dec)
       // Back to openGym when the wrist comes up, not the watch face, while a workout runs.
       try { setWakeUpRelaunch({ relaunch: true }) } catch (e) { /* older firmware */ }
       this.hrSamples = []
@@ -175,7 +176,7 @@ Page(
       this.syncing = false
       if (this.again) setTimeout(() => this.syncNow(), 0)
       const s = this.store.state
-      if (s.settings && s.settings.lang) setLang(s.settings.lang)
+      if (s.settings && s.settings.lang) setLang(s.settings.lang, s.settings.dec)
       // What changed on the phone decides whether the screen does.
       if (this.state.screen === 'start') return this.go('start')
       if (before && !s.workout && ['set', 'rest', 'menu', 'finish'].includes(this.state.screen)) {

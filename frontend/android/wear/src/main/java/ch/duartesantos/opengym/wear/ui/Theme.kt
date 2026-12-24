@@ -107,8 +107,8 @@ fun CapText(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale.coerceAtMost(1.12f)), content = content)
 }
 
-/** 62.5 → "62.5", 60.0 → "60", 1.25 → "1.25". */
-fun fmt(v: Double?): String = ch.duartesantos.opengym.wear.formatNumber(v ?: 0.0)
+/** 62.5 → "62,5" or "62.5" as the app's language writes it, 60.0 → "60". */
+fun fmt(v: Double?): String = ch.duartesantos.opengym.wear.formatNumber(v ?: 0.0, ch.duartesantos.opengym.wear.WearStore.decimalMark)
 
 /** 3125 s → "52:05", 4000 s → "1:06:40". */
 fun clock(sec: Long): String {
