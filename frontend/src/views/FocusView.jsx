@@ -41,6 +41,7 @@ import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import Glyph from '../components/Glyph.jsx'
 import { Button, Stepper } from '../components/ui.jsx'
 import { wheelOn, openSetWheel } from '../components/NumberWheel.jsx'
+import { canEnterPlates, openPlateEntry, plateSides } from '../components/PlateEntry.jsx'
 import './FocusView.css'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
@@ -160,7 +161,8 @@ function PlanBadge({ entry, mode, unit }) {
   return <><span className="focus-badge plan">{t('Plan: {0}', plan.text)}</span>{racked}</>
 }
 
-function PlateBadge({ S, entry, set }) {
+// `onOpen`: a tap enters the weight by plates (components/PlateEntry.jsx), while the set can be changed.
+function PlateBadge({ S, entry, set, onOpen }) {
   if (!set || !isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
   if (modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
   const base = baseWeightFor(S, entry.id)
@@ -168,7 +170,10 @@ function PlateBadge({ S, entry, set }) {
   if (!load) return null
   // One set at a time here, so the bar it counts with is always named (lib/plate-text.js).
   const text = plateText(load, { unit: S.unit, base, first: true, bar: usesBar(entry.id) })
-  return <span className="focus-badge plate"><Icon name="plate" />{text}{load.missing > 0 && <> · <span className="short">{t('{0} short', isoRun(fmtPlate(load.missing) + ' ' + S.unit))}</span></>}</span>
+  const body = <><Icon name="plate" /><span>{text}{load.missing > 0 && <> · <span className="short">{t('{0} short', isoRun(fmtPlate(load.missing) + ' ' + S.unit))}</span></>}</span></>
+  return onOpen
+    ? <button type="button" className="focus-badge plate" aria-haspopup="dialog" title={t('Enter by plates')} onClick={onOpen}>{body}<Icon name="chevronRight" /></button>
+    : <span className="focus-badge plate">{body}</span>
 }
 
 export default function FocusView({
@@ -350,6 +355,15 @@ export default function FocusView({
     step: (v, dir) => stepLoad(v, loadStep, dir),
     write: (at, v) => (noWeight.side && onSideWeight ? onSideWeight(at, noWeight.side, v) : onField(at, 'w', v)) })
 
+  // The weight by tapping plates, from the plate badge and the set's menu; on a per-side set it goes
+  // to the sides still to do.
+  const plateCfg = { ...(entry.target || {}), id: entry.id }
+  const enterPlates = !readOnly && !editing && mode === 'reps' && canEnterPlates(S, plateCfg, set) ? () => openPlateEntry({
+    S, idx: entryIdx, i: setIdx, cfg: plateCfg, row: set, title: nameIn(t('Set {0}', setIdx + 1), t('Load ({0})', S.unit)),
+    write: (at, v) => (isSideSet(set) && onSideWeight ? plateSides(set).forEach(side => onSideWeight(at, side, v)) : onField(at, 'w', v)),
+    onSetup: () => barWeightSheet(entry.id, plateCfg),
+  }) : null
+
   const openEffort = () => effortPickerSheet(effort, effortValue, value => onField(setIdx, effortField, value))
 
   // One more set, or a warm-up in front, like the Cards layout's buttons (Discord: "how do I add an
@@ -409,6 +423,7 @@ export default function FocusView({
       { more: [{ items: [
         { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
       ] }] },
+        enterPlates && { icon: 'plate', label: t('Enter by plates'), onClick: enterPlates },
       { items: [
         { icon: 'trash', label: t('Delete set'), danger: true, disabled: sets.length <= 1, onClick: () => onRemoveSetAt(setIdx, onProgress) },
       ] },
@@ -454,7 +469,7 @@ export default function FocusView({
       </div>
       <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec} warmupRest={S.warmupRestSec}>
         <PlanBadge entry={entry} mode={mode} unit={S.unit} />
-        <PlateBadge S={S} entry={entry} set={set} />
+        <PlateBadge S={S} entry={entry} set={set} onOpen={enterPlates} />
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
       </Prescription>
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}

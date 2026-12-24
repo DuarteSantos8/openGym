@@ -2391,10 +2391,31 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 /* Plate line under a set row (Workout.jsx loadLine): the stack for this row's weight, what is
    missing from the inventory, and what to strip/add from the row above. */
-.plateline{display:flex;align-items:center;gap:6px;padding-block:0 5px;padding-inline:36px 0;font-size:var(--fs-caption);color:var(--label-2);line-height:1.3}
+/* A tap on it enters the weight by plates: 28px with a hit area over the gaps around it (44px). */
+.plateline{position:relative;display:flex;align-items:center;gap:6px;width:100%;min-height:28px;margin:0;padding-block:2px 5px;padding-inline:36px 2px;border:0;border-radius:var(--r-sm);
+  background:none;font:inherit;font-size:var(--fs-caption);color:var(--label-2);line-height:1.3;text-align:start;cursor:pointer;transition:background var(--fast)}
+.subrow{position:relative;z-index:1} /* a drop's fields win over the wider tap area of the plate line next to them */
+.plateline::before{content:'';position:absolute;inset:-8px 0}
+.plateline:active{background:var(--press-fill)}
+.plateline>span:not(.moves){min-width:0}
+.plateline>[data-icon="chevronRight"]{color:var(--label-3)}
+.plateline>span:last-of-type:not(.moves){flex:1}
 .plateline .icn{font-size:var(--fs-caption);flex:none;opacity:.8}
 .plateline .short{color:var(--orange)}
 .plateline .moves{margin-inline-start:auto;color:var(--label-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The weight by tapping plates (components/PlateEntry.jsx). The row of loaded plates keeps one
+   line's height while empty, so the sizes under it do not move away from the finger. */
+.pe-total{text-align:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.pe-line,.pe-hint{text-align:center;font-size:var(--fs-footnote);color:var(--label-2);line-height:1.35}
+.pe-line .short{color:var(--orange-ink)}
+.pe-on{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 8px;min-height:44px;margin:10px 0}
+.pe-on .chip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.pe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.75rem,1fr));gap:8px;margin:10px 0 16px}
+.pe-plate{min-height:52px;padding:4px;border:0;border-radius:var(--r);background:var(--surface-2);color:var(--label);font:inherit;font-size:var(--fs-body);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;touch-action:manipulation;transition:background var(--fast)}
+.pe-plate:active{background:var(--surface-3)}
+.pe-plate:disabled{opacity:.4;cursor:default}
+.pe-foot{gap:8px;margin-top:6px}
+.pe-foot>*{flex:1;min-width:0}
 /* The number is the set's menu (drop / burst / remove); a 24px circle needs a finger-sized hit area. */
 .setrow .n::before{content:'';position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 /* A set taken to failure: a small "F" on the number's corner, in the colour the effort scale
