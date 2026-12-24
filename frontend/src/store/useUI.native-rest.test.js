@@ -18,7 +18,7 @@ vi.mock('../lib/rest-alert.js', () => ({
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 
-import { useUI } from './useUI.js'
+import { useUI, restoreWork, WORK_KEY } from './useUI.js'
 import { useStore } from './useStore.js'
 import { api } from '../lib/api.js'
 import { armRestAlert, disarmRestAlert, holdRestAlert } from '../lib/rest-alert.js'
@@ -254,6 +254,46 @@ describe('a hold started by hand on a locked phone', () => {
     useUI.getState().startWork(45, 'Plank', () => {})
     useUI.getState().pauseWork()
     armRestAlert.mockClear()
+    useUI.getState().resumeWork()
+    expect(armRestAlert).toHaveBeenCalledTimes(1)
+  })
+})
+
+// The phone keeps a booked alert when the app is killed, so the hold that comes back has to know of it.
+describe('a booked hold after the app was restarted', () => {
+  const owner = { idx: 0, i: 0, id: 'plank' }
+  const restart = () => {
+    const kept = localStorage.getItem(WORK_KEY)
+    useUI.setState({ work: null })
+    localStorage.setItem(WORK_KEY, kept)
+    armRestAlert.mockClear(); disarmRestAlert.mockClear()
+    expect(restoreWork()).toBe(true)
+  }
+  beforeEach(() => {
+    localStorage.removeItem(WORK_KEY)
+    useStore.setState({ S: { ...useStore.getState().S, active: { id: 'a', entries: [{ id: 'plank', sets: [{ sec: 45 }] }] } } })
+  })
+  afterEach(() => { useUI.getState().stopWork(); localStorage.removeItem(WORK_KEY) })
+  it('Cancel takes the alert back', () => {
+    useUI.getState().startWork(45, 'Plank', () => {}, owner)
+    restart()
+    useUI.getState().stopWork()
+    expect(disarmRestAlert).toHaveBeenCalled()
+  })
+  it('a paused one books its end when it is resumed', () => {
+    useUI.getState().startWork(45, 'Plank', () => {}, owner)
+    useUI.getState().pauseWork()
+    restart()
+    expect(armRestAlert).not.toHaveBeenCalled()
+    useUI.getState().resumeWork()
+    expect(armRestAlert).toHaveBeenCalledTimes(1)
+  })
+  it('so does one taken over from Stop auto', () => {
+    useUI.getState().startWork(45, 'Plank', () => {}, owner)
+    useUI.setState({ work: { ...useUI.getState().work, auto: true, booked: undefined } })
+    useUI.getState().pauseWork()
+    useUI.getState().stopAuto()
+    restart()
     useUI.getState().resumeWork()
     expect(armRestAlert).toHaveBeenCalledTimes(1)
   })

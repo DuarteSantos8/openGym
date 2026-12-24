@@ -327,6 +327,13 @@ describe('next time on the day it is planned for', () => {
     // no day planned: as of today
     expect(finishCompare({ ...st, week: {} }, w)[0].next).toMatchObject({ w: 62.5, kind: 'up' })
   })
+  it('after the last session of a deload week, the normal week is back', () => {
+    vi.useFakeTimers({ now: new Date('2026-11-29T18:00:00') })
+    const light = { ...w, id: 'w2', d: '2026-11-29', deload: true, start: Date.parse('2026-11-29T10:00:00'), end: Date.parse('2026-11-29T11:00:00'), entries: [{ id: '0025', rid: 'A', target: { ...cfg, sets: 2 }, sets: [set(60, 5), set(60, 5)] }] }
+    const { next } = finishCompare({ ...st, workouts: [w, light] }, light)[0]
+    expect(next.kind).not.toBe('deload')
+    expect(next.sets).toBe(3)
+  })
   it('a set added is the step up, not lighter (#2099)', () => {
     const pull = { id: '0652', sets: 2, reps: 8, repsMax: 9, weight: 0, mode: 'reps', bodyweight: true }
     const mk = (id, d, n) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), entries: [{ id: '0652', rid: 'A', target: { ...pull, reps: n }, planned: { sets: 2, reps: 8 }, sets: [set(0, n), set(0, n)] }] })

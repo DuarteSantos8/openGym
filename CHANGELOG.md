@@ -80,6 +80,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - On a slow connection the app switches to your language sooner.
 
 **Fixed**
+- A hold that comes back after the phone closed the app keeps its alert: Cancel takes it back, and a paused one still rings after Resume (thanks @SanzarRehman in #2270).
 - A workout note from the watch no longer gets lost while that workout is open for editing on the phone.
 - The exercise history estimates your 1RM with the formula you chose, like the exercise page.
 - Editing a saved workout no longer takes away a record badge when dumbbell weights were logged both ways.
