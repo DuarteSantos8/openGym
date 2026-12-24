@@ -47,7 +47,7 @@ import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
 import { canAddStretchBlock } from '../lib/stretch-routines.ts'
 import { watchPageHeld } from '../lib/page-held.ts'
-import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, addStretchBlockSheet, finishWorkoutSheet, finishWorkoutNow, swapActiveWorkoutToBackup, setNoteSheet } from '../sheets.jsx'
+import { startFlow, starterPlanSheet, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, addStretchBlockSheet, finishWorkoutSheet, finishWorkoutNow, swapActiveWorkoutToBackup, setNoteSheet } from '../sheets.jsx'
 import { afterScrollRestore, scrollRestorePending } from '../components/Modals.jsx'
 import { effortColor } from '../lib/effort.ts'
 import Elapsed from '../components/Elapsed.jsx'
@@ -137,7 +137,7 @@ function StartChooser() {
   const idSet = new Set(todayIds)
   const others = S.routines.filter(r => !idSet.has(r.id))
   return <div className="narrow">
-    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</div></div></div>
+    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayRoutines.length ? t('today is {0}', todayName) : !S.routines.length ? t('No plan yet') : t('rest day, but no one’s stopping you')}</div></div></div>
     {todayRoutines.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
       <h2 className="accent">{t("Today's plan")}{todayOvr ? ' · ' + t('rescheduled') : ''}</h2>
       <div className="row between" style={{ marginBottom: 12 }}>
@@ -147,9 +147,14 @@ function StartChooser() {
       <Button variant="primary" icon="play" onClick={() => startOrPreview(todayIds, { gymAsked })}>{t('Start {0}', todayName)}</Button>
     </div>}
     {S.routines.length > 0 && <OtherRoutines routines={others} all={S.routines} gymAsked={gymAsked} />}
-    <div style={{ height: 14 }} />
-    <Button icon="shuffle" onClick={() => startFlow([], { gymAsked })}>{t('Freestyle workout (pick as you go)')}</Button>
-    {!S.routines.length && <><div style={{ height: 10 }} /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
+    {S.routines.length > 0 ? <><div style={{ height: 14 }} />
+      <Button icon="shuffle" onClick={() => startFlow([], { gymAsked })}>{t('Freestyle workout (pick as you go)')}</Button></>
+      // Nothing to start yet: the plans open right here, and once one is in, today's stands above.
+      : <div className="start-empty">
+        <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Pick a starter plan')}</Button>
+        <Button icon="shuffle" onClick={() => startFlow([], { gymAsked })}>{t('Just start, pick as you go')}</Button>
+        <Button icon="plus" onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
+      </div>}
   </div>
 }
 

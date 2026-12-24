@@ -97,6 +97,8 @@ export default function Home() {
   // Nothing planned and nothing lifted, but a match or a run logged (#1942): not a rest day. The
   // row names it, done, and opens the day sheet as the rest day did, to add or change one.
   const sportToday = !S.active && !doneToday && !routine ? dayActivities(S, todayISO(), t, km => distText(S, km)) : null
+  // Without a routine there is no day to rest from.
+  const noPlan = !S.routines.length
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
@@ -151,6 +153,8 @@ export default function Home() {
     if (S.active) nav('/workout')
     else if (doneToday) workoutDetailSheet(doneToday, againOpts())
     else if (todayRoutines.length) startOrPreview(effectiveRoutineIds(S, todayISO()))
+    // Nothing to put on the day yet: the plans, not a day sheet with an empty list (1.4.9).
+    else if (noPlan && !sportToday) starterPlanSheet()
     else dayOverrideSheet(todayISO())
   }
   // A chip on the coach week's progress row starts that one routine, in any order. A session
@@ -233,7 +237,7 @@ export default function Home() {
           <span className="lrow-i" style={{ background: S.active ? 'var(--orange)' : doneToday ? 'var(--surface-3)' : routine ? 'var(--acc)' : sportToday ? 'var(--blue)' : 'var(--surface-3)',
             // the rest day's moon on the grey square: white on #e3e3e8 vanished in the light theme
             ...(!S.active && !doneToday && !routine && !sportToday ? { color: 'var(--label-2)' } : {}) }}>
-            <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : sportToday ? sportToday.icon : 'moon'}
+            <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : sportToday ? sportToday.icon : noPlan ? 'clipboard' : 'moon'}
               style={doneToday && !S.active ? { color: 'var(--acc-ink)' } : undefined} />
           </span>
           <div style={{ minWidth: 0 }}>
@@ -242,7 +246,7 @@ export default function Home() {
             <div className="lbl2">{t('Today')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
             <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
               : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
-              : routine ? todayName : sportToday ? t('{0} (done)', sportToday.line) : t('Rest day')}</div>
+              : routine ? todayName : sportToday ? t('{0} (done)', sportToday.line) : noPlan ? t('No plan yet') : t('Rest day')}</div>
             {/* On a line of its own: behind a long name the title's clamp cut it off (QA 1.4.8). */}
             {!S.active && routine && !doneToday && todayEdited && <div className="ss day-edited">{t('edited for today')}</div>}
             {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', weekdayInText(next.weekday), next.routine.name)}</div>}
@@ -287,7 +291,7 @@ export default function Home() {
     {!S.routines.length && !S.active && (
       <div className="card">
         <CardHead icon="calendar" title={t('Welcome!')} sub={t('Set up your weekly routine to get going, or grab a ready-made starter plan.')} />
-        <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
+        <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Pick a starter plan')}</Button>
         <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
       </div>
     )}
@@ -351,7 +355,7 @@ export default function Home() {
       </> : <>
         <div className="muted small">{S.weighIn === false
           ? t('No weigh-ins yet. Log your weight to start the curve.')
-          : t("No weigh-ins yet. Log your weight to start the curve (we also ask before every workout).")}</div>
+          : t("No weigh-ins yet. Log your weight to start the curve. The first workout of the day asks too.")}</div>
         <Button size="sm" variant="ghost" icon="target" className="bw-goal" style={{ marginTop: 6, ...(S.targetW ? { color: 'var(--gold-ink)' } : {}) }} onClick={goalSheet}>{S.targetW ? fmtNum(S.targetW) : t('Goal')}</Button>
       </>}
     </div> },

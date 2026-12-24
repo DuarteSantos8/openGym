@@ -31,7 +31,7 @@ afterEach(() => {
   host.remove()
 })
 
-const starterButton = () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Load starter plan')
+const starterButton = () => [...host.querySelectorAll('button')].find(b => b.textContent === 'Pick a starter plan')
 
 describe.each([['Home', Home], ['Plan', Plan]])('%s empty state', (_name, View) => {
   it('opens the starter plan chooser instead of loading one plan blind', () => {

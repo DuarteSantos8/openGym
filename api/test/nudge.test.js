@@ -147,3 +147,12 @@ test('pinned queue days evaluate as of each checked date, matching the phone', (
   assert.equal(nudgeFor(q, '2026-11-05'), 'push');
   assert.equal(nudgeFor(q, '2026-11-06'), null, 'three pinned misses in the lookback trigger back-off');
 });
+
+test('back-off: the days before a starter plan was loaded are no missed ones (weekFrom)', () => {
+  // A plan for every weekday, loaded on Friday 09-11 with nothing logged yet.
+  const week = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, ['push']]));
+  const weekFrom = Object.fromEntries(Object.keys(week).map(d => [d, '2026-09-11']));
+  assert.equal(nudgeFor(S({ week }), '2026-09-11'), null);
+  assert.equal(nudgeFor(S({ week, weekFrom }), '2026-09-11'), 'push');
+  assert.equal(nudgeFor(S({ week, weekFrom }), '2026-09-10'), null);
+});

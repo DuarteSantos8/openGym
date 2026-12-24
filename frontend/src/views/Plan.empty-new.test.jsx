@@ -41,7 +41,7 @@ describe('Plan with no routines', () => {
     act(() => root.render(<Plan />))
     const empty = host.querySelector('.plan-empty')
     const labels = [...empty.querySelectorAll('button')].map(b => b.textContent.trim())
-    expect(labels).toEqual(['Load starter plan', 'New routine'])
+    expect(labels).toEqual(['Pick a starter plan', 'New routine'])
     act(() => [...empty.querySelectorAll('button')][1].click())
     expect(mocks.S.routines.length).toBe(1)
     expect(mocks.S.routines[0].ex).toEqual([])

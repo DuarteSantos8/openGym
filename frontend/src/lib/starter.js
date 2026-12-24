@@ -119,6 +119,25 @@ export const buildStarterPlan = (id, equipment, machines) => {
   }
 }
 
+// The answers to "What do you have?" in the plan chooser, for someone without an equipment profile.
+// `gym` has everything, so it says nothing about a plan; a name for each lives in the chooser.
+export const KITS = { gym: null, dumbbells: ['dumbbell'], bands: ['band', 'resistance band'], none: [] }
+
+/**
+ * The plans for what someone has: `fits`, the ones that need nothing else, those that use the kit
+ * before plain bodyweight ones, and `rest`. Without an equipment list everything fits, in the
+ * catalogue's order.
+ */
+export const plansFor = (equipment, machines) => {
+  const all = starterPlanOptions()
+  if (!equipment) return { fits: all, rest: [] }
+  const exOf = id => PLANS[id].routines.flatMap(([, , , list]) => list.map(([ex]) => EXIDX[ex])).filter(Boolean)
+  const ok = o => exOf(o.id).every(ex => eqAvailable(equipment, ex, machines))
+  const plain = o => exOf(o.id).every(ex => ex.eq === 'body weight')
+  const fits = all.filter(ok)
+  return { fits: [...fits.filter(o => !plain(o)), ...fits.filter(plain)], rest: all.filter(o => !fits.includes(o)) }
+}
+
 // Starter programmes (#159): a starter plan's routines run as a block, as data. Generic shapes
 // written for this app, not any published programme: the weeks are the numbers, the names and
 // descriptions live in t() calls in views/Programmes.jsx for the same reason as the plans'. A

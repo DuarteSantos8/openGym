@@ -95,3 +95,17 @@ describe('workouts left this week (#753)', () => {
     expect(weekTargetOf({})).toBe(null)
   })
 })
+
+// 1.4.9: a starter plan picked on a Wednesday has no missed Monday (lib/week-from.ts).
+describe('a plan that starts mid-week', () => {
+  const week = { 1: ['A'], 3: ['B'], 5: ['C'] }
+  const weekFrom = { 1: TODAY, 3: TODAY, 5: TODAY }
+  test('counts only the days from its start on', () => {
+    expect(workoutsLeft(base({ week, weekFrom }), TODAY)).toEqual({ left: 2, of: 2, done: 0 })
+    expect(workoutsLeft(base({ week }), TODAY)).toEqual({ left: 3, of: 3, done: 0 })
+  })
+  test('the next week is a whole one, and a weekday without a note counts as ever', () => {
+    expect(workoutsLeft(base({ week, weekFrom }), '2026-11-02').of).toBe(3)
+    expect(workoutsLeft(base({ week, weekFrom: { 1: TODAY } }), TODAY).of).toBe(2)
+  })
+})

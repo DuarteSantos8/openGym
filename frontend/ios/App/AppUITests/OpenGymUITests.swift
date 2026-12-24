@@ -33,20 +33,21 @@ final class OpenGymUITests: XCTestCase {
     }
 
     private func loadStarterPlanIfNeeded() {
-        guard app.buttons["Load starter plan"].waitForExistence(timeout: 5) else { return }
+        guard app.buttons["Pick a starter plan"].waitForExistence(timeout: 5) else { return }
         // Both Plan views offer the same chooser, without Home's seasonal cards.
         tap(app.buttons["Plan"], "Plan tab")
         XCTAssertTrue(app.buttons["Plan options"].waitForExistence(timeout: 15), "Plan did not show up")
-        tap(app.buttons["Load starter plan"], "Load starter plan")
+        tap(app.buttons["Pick a starter plan"], "Pick a starter plan")
         tap(button(startingWith: "Full Body"), "the Full Body plan")
+        tap(app.buttons["Use this plan"], "Use this plan")
         tap(app.buttons["Home"], "Home tab")
     }
 
     /**
      * Full Body A from the start picker (components/StartSheets.jsx, #930) that Home's "Choose a
      * different workout" opens: a row for each routine, today's on top, each a button whose label
-     * starts with the routine's name ("Full Body A, 3 exercises"). On a day the plan schedules it
-     * (a Monday) it is the row under Today, on any other day the one under Other routines.
+     * starts with the routine's name ("Full Body A, 3 exercises"). The plan
+     * begins today with it, so it is the row under Today; after 21:00 it is under Other routines.
      */
     private func startFullBodyA() {
         let row = button(startingWith: "Full Body A")

@@ -15,7 +15,7 @@
  * events (they have no time); finished workouts are timed events in UTC.
  *
  * Pure, so the tests can feed it documents. docs/CALENDAR.md is the reference. */
-import { dayPick, effectiveRoutineId, loopIds, pinState, queueLiveOn } from '../queue.js';
+import { dayPick, effectiveRoutineId, loopIds, pinState, queueLiveOn, weekIdsOn } from '../queue.js';
 import { libraryName } from '../coach/core/library.js';
 import { routineEmoji } from '../push-messages.js';
 import { workoutTime } from './events.js';
@@ -100,15 +100,13 @@ export function dayRoutines(S, iso, today) {
   // pin on a session done since counts as no pin (pinState), so it must not fall through to it.
   const pinned = known.has(ov) && pinState(S, ov, today, iso) !== 'done';
   if (iso !== today && !pinned && queueLiveOn(S, iso)) {
-    const wd = new Date(iso + 'T12:00:00').getDay();
     const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
-    return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
+    return weekIdsOn(S, iso).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
   }
   const first = effectiveRoutineId(S, iso, today);
   if (!first) return [];
   // A plain weekday can combine routines; an override or a queue session is one.
-  const wd = new Date(iso + 'T12:00:00').getDay();
-  const week = [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !loop.has(id));
+  const week = weekIdsOn(S, iso).filter(id => known.has(id) && !loop.has(id));
   if (!ov && week.includes(first) && !queueLiveOn(S, iso)) return week;
   return [first];
 }
