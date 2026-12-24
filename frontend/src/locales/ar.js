@@ -1142,9 +1142,12 @@ export default {
   'Pairing code': 'رمز الإقران',
   'Connecting…': 'جارٍ الاتصال…',
   'Connect': 'اتصال',
-  'How do you want to use openGym?': 'كيف تريد استخدام openGym؟',
-  'Use on this device': 'الاستخدام على هذا الجهاز',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'الوضع المحلي يحفظ كل شيء على هذا الهاتف. أما الاتصال فيزامن بياناتك مع خادم openGym الخاص بك. يمكنك التبديل لاحقًا من الإعدادات.',
+  "Then {0}": "ثم {0}",
+  "Plan your workouts, log every set, watch it add up.": "خطّط لتمارينك، وسجّل كل مجموعة، وشاهد النتيجة تكبر.",
+  "Get started": "لنبدأ",
+  "No account needed. Your training stays on this phone.": "لا حاجة إلى حساب. تمرينك يبقى على هذا الهاتف.",
+  "I have an openGym server": "لديّ خادم openGym",
+  "Choose how much app you want": "اختر كم من التطبيق تريد",
   '{0} (done)': '{0} (مكتمل)',
   'Workout done': 'اكتمل التمرين',
   'reps': 'تكرارات',
@@ -2662,7 +2665,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'إعدادات الاتصال',
   'Enter both the Client ID and the Client Secret': 'أدخل معرّف العميل (Client ID) وسرّ العميل (Client Secret) معًا',
   'Exercise drawings': 'رسومات التمارين',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'فقط إذا كان خادمك خلف Cloudflare Access: رمز الخدمة الذي يرسله هذا الهاتف مع كل طلب. يُحفظ في التخزين الآمن للهاتف.',

@@ -1273,9 +1273,12 @@ export default {
   'reps': 'ism.',
   'Workout done': 'Edzés kész',
   '{0} (done)': '{0} (kész)',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'A helyi mód mindent ezen a telefonon tart. A csatlakozás helyette a saját openGym szervereddel szinkronizál. Később a Beállításokban válthatsz.',
-  'Use on this device': 'Használat ezen az eszközön',
-  'How do you want to use openGym?': 'Hogyan szeretnéd használni az openGym-et?',
+  "Then {0}": "Utána {0}",
+  "Plan your workouts, log every set, watch it add up.": "Tervezd meg az edzéseid, írd fel minden sorozatot, és nézd, ahogy összeadódik.",
+  "Get started": "Kezdjük",
+  "No account needed. Your training stays on this phone.": "Nem kell fiók. Az edzéseid ezen a telefonon maradnak.",
+  "I have an openGym server": "Van openGym szerverem",
+  "Choose how much app you want": "Válaszd ki, mennyi appot szeretnél",
   'Connect': 'Csatlakozás',
   'Connecting…': 'Csatlakozás…',
   'Pairing code': 'Párosítási kód',
@@ -2610,7 +2613,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Kapcsolati beállítások',
   'Enter both the Client ID and the Client Secret': 'Add meg a Client ID-t és a Client Secretet is',
   'Exercise drawings': 'Gyakorlatrajzok',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Csak ha a szervered Cloudflare Access mögött van: az a szolgáltatási token, amelyet ez a telefon minden kéréssel elküld. A telefon biztonságos tárhelyén marad.',

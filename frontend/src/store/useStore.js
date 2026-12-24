@@ -361,6 +361,9 @@ export function freshState() {
   // The streak's freeze rule is asked once on Home (components/StreakRule.jsx). Only the ask is
   // set here, not a rule: a profile without S.streakRule counts as it always did (lib/streak-rule.js).
   s.streakRuleAsk = true
+  // Home's cards come one reason at a time (lib/calm-home.ts). DEF has no mark: a profile from before
+  // keeps every card it had.
+  s.calmHome = true
   // The first workout asks once how it should look, one exercise per page or the whole list
   // (components/LayoutPick.jsx). DEF has no mark: a profile from before never gets asked.
   s.layoutAsk = true

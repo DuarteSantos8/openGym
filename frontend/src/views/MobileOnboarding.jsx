@@ -1,7 +1,7 @@
-// Mobile build only, first launch: the choice useStore.boot() couldn't make on its own — keep
-// everything on this device, or connect to a self-hosted openGym server instead. See
-// lib/remote.js for the pairing flow this hands off to.
-import { useState, useRef, useEffect } from 'react'
+// Mobile build only, first launch: what the app is in one line and one way in (1.4.9), which keeps
+// everything on this device. Someone with a self-hosted openGym server has the quiet link under it.
+// See lib/remote.js for the pairing flow that hands off to.
+import { useState, useRef, useEffect, useId } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { openLostAccess } from '../components/LostAccess.jsx'
@@ -138,6 +138,7 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
     finally { setBusy(false) }
   }
   const provider = useServerProvider(url)
+  const ids = useId()
   const viaProvider = async () => {
     setBusy(true)
     setError('')
@@ -152,7 +153,8 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
         ? t('Open Settings → Account → “Pair the mobile app” on your openGym site in a browser and enter the new code shown there. What this phone kept is merged into your account.')
         : t('Open Settings → Account → “Pair the mobile app” on the openGym site you’re already signed into, then enter its address and the code shown there.')}
     </div>
-    <input ref={ref} className="input" placeholder={t('Server address (e.g. gym.example.com)')} value={url}
+    <label className="connect-label" htmlFor={ids + 'url'}>{t('Server address')}</label>
+    <input ref={ref} id={ids + 'url'} className="input" placeholder="gym.example.com" value={url}
       onFocus={onFocus} onChange={e => setUrl(e.target.value)} autoCapitalize="none" autoCorrect="off" inputMode="url" />
     {plainHttp(url) && <div className="dim small" role="note" style={{ marginTop: 8, lineHeight: 1.45 }}>
       {t('Plain http:// isn’t encrypted. Fine on your home network, but use https:// if your server is reachable from the internet.')}
@@ -165,7 +167,8 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
       <div className="dim small" style={{ margin: '12px 0 2px', textAlign: 'center' }}>{t('or use a pairing code')}</div>
     </>}
     <div style={{ height: 10 }} />
-    <input ref={codeRef} className="input" placeholder={t('Pairing code')} maxLength={8} value={code}
+    <label className="connect-label" htmlFor={ids + 'code'}>{t('Pairing code')}</label>
+    <input ref={codeRef} id={ids + 'code'} className="input" maxLength={8} value={code} autoComplete="off" spellCheck={false}
       onFocus={onFocus} onChange={e => setCode(e.target.value.toUpperCase())} style={{ letterSpacing: '.14em', fontWeight: 600, textAlign: 'center' }} />
     {error && <div className="small" role="alert" style={{ color: 'var(--red)', marginTop: 10, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{error}</div>}
     <div style={{ height: 12 }} />
@@ -197,15 +200,12 @@ export default function MobileOnboarding() {
           {t('Back it up now and then in Settings, Data & backup. A file on your phone is the only copy there is.')}
         </div>
       </> : <>
-      <div className="muted" style={{ marginBottom: 34 }}>{t('How do you want to use openGym?')}</div>
-      <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Use on this device')}</Button>
-      <div style={{ height: 10 }} />
-      <Button icon="cloud" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('Connect to my server')}</Button>
-      <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
-        {t('Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.')}
-      </div>
-      <div style={{ height: 18 }} />
-      <Button icon="gear" onClick={() => openCfAccess()}>{t('Connection settings')}</Button>
+      <div className="muted" style={{ marginBottom: 34 }}>{t('Plan your workouts, log every set, watch it add up.')}</div>
+      <Button variant="primary" onClick={() => chooseLocalMode()}>{t('Get started')}</Button>
+      <div className="dim small" style={{ marginTop: 12, lineHeight: 1.5 }}>{t('No account needed. Your training stays on this phone.')}</div>
+      <div style={{ height: 26 }} />
+      {/* The Cloudflare Access token has its button in that sheet. */}
+      <Button variant="ghost" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('I have an openGym server')}</Button>
       </>}
     </div>
   )

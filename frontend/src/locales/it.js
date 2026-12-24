@@ -1429,9 +1429,12 @@ export default {
   'Pairing code': 'Codice di abbinamento',
   'Connecting…': 'Connessione…',
   'Connect': 'Connetti',
-  'How do you want to use openGym?': 'Come vuoi usare openGym?',
-  'Use on this device': 'Usa su questo dispositivo',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Locale mantiene tutto su questo telefono. Connettersi sincronizza invece con il tuo server openGym. Potrai cambiarlo più tardi nelle Impostazioni.',
+  "Then {0}": "Poi {0}",
+  "Plan your workouts, log every set, watch it add up.": "Pianifica gli allenamenti, registra ogni serie e guarda quanto si accumula.",
+  "Get started": "Inizia",
+  "No account needed. Your training stays on this phone.": "Non serve un account. I tuoi allenamenti restano su questo telefono.",
+  "I have an openGym server": "Ho un server openGym",
+  "Choose how much app you want": "Scegli quanta app vuoi",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (fatto)',
@@ -2611,7 +2614,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Impostazioni di connessione',
   'Enter both the Client ID and the Client Secret': 'Inserisci sia il Client ID sia il Client Secret',
   'Exercise drawings': 'Disegni degli esercizi',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Solo se il tuo server è dietro Cloudflare Access: il token di servizio che questo telefono invia a ogni richiesta. Resta nell’archivio sicuro del telefono.',

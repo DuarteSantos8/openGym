@@ -1535,8 +1535,9 @@ export const PT_BR_OVERRIDES = {
   'Could not connect': 'Não foi possível conectar',
   'Connecting…': 'Conectando…',
   'Connect': 'Conectar',
-  'How do you want to use openGym?': 'Como você quer usar o openGym?',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Local mantém tudo neste celular. Conectar sincroniza com o seu próprio servidor openGym. Dá para mudar depois em Configurações.',
+  "Plan your workouts, log every set, watch it add up.": "Planeje os treinos, registre cada série e veja tudo somar.",
+  "No account needed. Your training stays on this phone.": "Não precisa de conta. Seu treino fica neste celular.",
+  "Choose how much app you want": "Escolha quanto app você quer",
   'Every set becomes a drop-set: after the main set, {0} drop(s) with no rest, each about {1}% lighter.': 'Cada série vira um drop set: depois da série principal, {0} drop(s) sem descanso, cada um cerca de {1}% mais leve.',
   'One rest-pause set: {0} reps to start, then {1} more split into short bursts, {2}s rest before each, roughly halving each time.': 'Uma única série rest-pause: {0} repetições para começar, depois mais {1} divididas em mini-séries curtas, com {2}s de descanso antes de cada uma, caindo cerca de metade a cada vez.',
 
@@ -2420,7 +2421,6 @@ export const PT_BR_OVERRIDES = {
   'The first set goes up when every set reaches its reps, and the rest follow it.': 'A primeira série sobe quando todas as séries atingem suas repetições, e as demais acompanham.',
 
   // v1.4.0 additions
-  'Connection settings': 'Configurações de conexão',
   'Enter both the Client ID and the Client Secret': 'Informe o Client ID e o Client Secret',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Só se o seu servidor estiver atrás do Cloudflare Access: o token de serviço que este celular envia a cada requisição. Fica guardado no armazenamento seguro do celular.',
   'Where an exercise is drawn on both figures. Your workouts stay exactly as they are.': 'Qual figura mostra o exercício quando ele está desenhado nas duas. Seus treinos ficam exatamente como estão.',

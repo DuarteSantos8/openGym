@@ -392,7 +392,7 @@ function Shell() {
   const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps
 
   const authed = user || isGuest
-  // The first setup is through (sign-in or "Use on this device", and the phone's permission
+  // The first setup is through (sign-in or "Get started", and the phone's permission
   // steps): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
   // tour?" once after one was closed halfway (lib/tour.js). In the first idle moment after the
   // screen settles (lib/tour-offer.js): never over a sheet, a dialog or a workout, never right

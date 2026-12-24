@@ -3745,6 +3745,17 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   transition:background var(--fast);width:100%;text-align: start;cursor:pointer;
 }
 .today-row:active{background:var(--surface-3)}
+/* A loop or a coach week: today's workout opens the card, what follows is one row to tap
+   (components/QueueRow.jsx). */
+.card>.today-row:first-child{margin-top:0}
+.queue-more{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:4px;padding:6px 14px;border-radius:var(--r);text-align:start}
+.queue-more:active{background:var(--surface-2)}
+.queue-more .icn{flex:none;color:var(--label-2)}
+.queue-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.queue-t{font-size:var(--fs-subhead);line-height:1.3;color:var(--label);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.queue-n{font-size:var(--fs-footnote);line-height:1.3;color:var(--label-2);overflow-wrap:anywhere}
+.queue .chips{margin-top:6px}
+.queue+.prog-chip{margin:8px 0 0}
 .today-row .today-done-tag{color:var(--label);background:color-mix(in srgb,var(--acc) 16%,transparent)}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.today-row .today-done-tag{background:var(--acc-soft)}}
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
@@ -4142,6 +4153,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .intg-facts .lrow-t{font-weight:600;font-size:var(--fs-subhead)}
 /* The add form: a label you can see over each field, the problem right under the URL. */
 .intg-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.connect-label{display:block;margin-bottom:6px;font-size:var(--fs-footnote);font-weight:500;color:var(--label-2);padding-inline:4px}
 .intg-label{font-size:var(--fs-footnote);font-weight:500;color:var(--label-2);padding-inline:4px}
 .intg-problem{color:var(--red-ink);font-size:var(--fs-footnote);line-height:var(--lh-small);padding-inline:4px}
 .intg-field .field[aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--red-ink)}

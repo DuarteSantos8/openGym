@@ -1066,9 +1066,12 @@ export default {
   'Pairing code': 'Codi de vinculació',
   'Connecting…': 'S\'està connectant…',
   'Connect': 'Connecta',
-  'How do you want to use openGym?': 'Com vols fer servir openGym?',
-  'Use on this device': 'Fes-lo servir en aquest dispositiu',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'El mode local ho desa tot en aquest telèfon. Connectar-s\'hi sincronitza les dades amb el teu propi servidor d\'openGym. Més endavant ho podràs canviar a Configuració.',
+  "Then {0}": "Després, {0}",
+  "Plan your workouts, log every set, watch it add up.": "Planifica els entrenaments, apunta cada sèrie i mira com suma.",
+  "Get started": "Comença",
+  "No account needed. Your training stays on this phone.": "No cal cap compte. El teu entrenament es queda en aquest telèfon.",
+  "I have an openGym server": "Tinc un servidor d'openGym",
+  "Choose how much app you want": "Tria quines funcions vols",
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (fet)',
   'Workout done': 'Entrenament fet',
@@ -2111,7 +2114,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Configuració de la connexió',
   'Enter both the Client ID and the Client Secret': 'Introdueix tant el Client ID com el Client Secret',
   'Exercise drawings': 'Dibuixos d\'exercicis',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Només si el servidor està darrere de Cloudflare Access: és el testimoni de servei que aquest telèfon envia en cada petició. Es desa a l\'emmagatzematge segur d\'aquest telèfon.',

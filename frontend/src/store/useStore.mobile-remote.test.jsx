@@ -616,7 +616,7 @@ describe('the first-start permission steps (views/PermissionSteps.jsx)', () => {
     return useStore
   }
 
-  it('are due once "Use on this device" is picked', async () => {
+  it('are due once "Get started" is picked', async () => {
     const useStore = await firstLaunch()
     await useStore.getState().chooseLocalMode()
     expect(useStore.getState().needsMobileOnboarding).toBe(false)

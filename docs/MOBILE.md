@@ -39,8 +39,8 @@ through the OS share sheet instead of a browser download.
 
 ### Connecting the app to your own server
 
-On first launch the app asks how you want to use it. Alongside the fully local mode above,
-you can instead **connect it to a self-hosted openGym server**: your data then lives there,
+On first launch **Get started** opens the fully local mode above. With **I have an openGym server**
+you instead **connect it to a self-hosted openGym server**: your data then lives there,
 synced the same way the browser PWA does, instead of only on the phone. This is a mode of the
 same app, not a different build or download.
 
@@ -95,8 +95,8 @@ If your server sits behind [Cloudflare Access](https://developers.cloudflare.com
    app runs on its own origin, so every request is preceded by a CORS preflight, and a
    preflight never carries the token. Without the bypass, Access refuses it and nothing
    gets through. The openGym API answers the preflight itself and allows both headers.
-4. In the app, before connecting: first-launch screen → **Connection settings** (or the
-   **Cloudflare Access** button in the Connect sheet), enter your server's address and the two
+4. In the app, before connecting: the **Cloudflare Access** button in the Connect sheet
+   (first-launch screen → **I have an openGym server**), enter your server's address and the two
    values, then pair as usual. They can be changed later under Settings → **Server & sync** →
    **Cloudflare Access**.
 

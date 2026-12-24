@@ -1425,9 +1425,12 @@ export default {
   'Pairing code': '配对码',
   'Connecting…': '连接中…',
   'Connect': '连接',
-  'How do you want to use openGym?': '你想如何使用 openGym？',
-  'Use on this device': '在此设备上使用',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': '本地模式会把所有内容保留在这部手机上。连接则会改为与你自己的 openGym 服务器同步。之后可以在设置中更改。',
+  "Then {0}": "然后 {0}",
+  "Plan your workouts, log every set, watch it add up.": "安排训练，记录每一组，看着它一点点累积。",
+  "Get started": "开始使用",
+  "No account needed. Your training stays on this phone.": "无需账号。你的训练记录留在这部手机上。",
+  "I have an openGym server": "我有 openGym 服务器",
+  "Choose how much app you want": "选择你想要多少功能",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0}（已完成）',
@@ -2607,7 +2610,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': '连接设置',
   'Enter both the Client ID and the Client Secret': '请同时填写 Client ID 和 Client Secret',
   'Exercise drawings': '动作图示',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': '仅当你的服务器位于 Cloudflare Access 之后才需要：这部手机会在每个请求中附带的服务令牌。保存在这部手机的安全存储中。',

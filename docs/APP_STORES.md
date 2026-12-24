@@ -205,7 +205,7 @@ on the phone (Settings → Reset, or uninstall).
      bundle id, certificate and profile can also be created through the API instead of the portal.
    - Keep all of it next to the Android keystore (`/root/.config/opengym/`, never in a repo).
 4. App Privacy: "Data Not Collected". Age rating: 4+. Category: Health & Fitness.
-5. Review notes: no sign-in needed ("Use on this device"). The Coach is optional and needs the
+5. Review notes: no sign-in needed ("Get started"). The Coach is optional and needs the
    user's own AI provider key; give the reviewer a key with a small spending limit, or say so.
 6. What review sent back on v1.4.2, so it doesn't happen twice: no "free" in the subtitle (price
    words belong to the price field), and no "Not now" on a screen in front of a system permission
