@@ -311,7 +311,7 @@ export const SEARCH = [
   { page: 'themes', title: 'Shake for a snow globe', icon: 'snowflake', tint: 'var(--blue)', kw: 'christmas shake snow globe snowglobe snowfall motion sensor wobble phone seasonal december', when: () => available('christmas') && hasMotion() },
   { page: 'themes', title: 'Advent calendar', icon: 'tree', tint: 'var(--green)', kw: 'advent calendar doors open tree christmas countdown december present surprise', when: () => adventOpenable() },
   { page: 'look', title: 'Motion', icon: 'sparkles', tint: 'var(--teal)', kw: 'reduce motion animation animations accessibility calm still vestibular', opts: ['Like the phone', 'Less'] },
-  { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
+  { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'font size text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
   { page: 'look', title: 'Show connection status', icon: 'cloud', tint: 'var(--blue)', kw: 'sync offline banner bar connection', when: c => !c.demo },
   // Data & backup
   { page: 'data', title: 'Export backup (JSON)', icon: 'share', tint: 'var(--blue)', kw: 'export backup json download save' },
@@ -473,8 +473,8 @@ export function closeSettings(query, ctx, tr = t) {
   const best = (list, max) => list.sort((a, b) => b.score - a.score || a.r.hit.rank - b.r.hit.rank).slice(0, max).map(x => x.r.hit)
   const oneTypo = all.filter(x => x.one.length && x.one.every(Boolean)).map(x => ({ r: x.r, score: sum(x.one) }))
   if (oneTypo.length) return best(oneTypo, 40)
-  // Short words ("of", "the", "my") say nothing about a row on their own.
-  const telling = words.map((_, i) => i).filter(i => words[i].length > 3 || UNSPACED.test(words[i]))
+  // Words like "of" and "the" say nothing about a row on their own.
+  const telling = words.map((_, i) => i).filter(i => (words[i].length > 2 && !SAYS_NOTHING.has(words[i])) || UNSPACED.test(words[i]))
   if (!telling.length) return []
   const partly = all.map(x => {
     const got = telling.map(i => x.one[i] || (words[i].length >= 7 ? x.typo(words[i], 2) / 2 : 0))
@@ -484,6 +484,7 @@ export function closeSettings(query, ctx, tr = t) {
   return best(partly.filter(x => x.found === most), 8)
 }
 
+const SAYS_NOTHING = new Set(['the', 'and', 'for', 'und', 'der', 'die', 'das', 'les', 'des', 'los', 'las', 'del', 'que', 'con', 'com', 'per', 'och'])
 const queryWords = query => fold(query).trim().split(/\s+/).filter(Boolean)
 const has = (r, forms) => forms.some(w => r.own.includes(w) || atWordStart(r.en, w))
 
