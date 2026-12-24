@@ -269,7 +269,8 @@ function Shell() {
   // 52.25 would read 52.3.
   applyProfileSteps(S)
   const ownStep = profileStep(S)
-  useEffect(() => { setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec) }, [S.wdec, ownStep])
+  // Set here too, not after the drawing: History and Stats keep what they drew, with the old places.
+  setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec)
   useEffect(() => { document.documentElement.lang = lang }, [langV, lang])
   // Forward navigation starts at the top; going back lands where you left off.
   // The position is recorded from scroll events rather than read at route
