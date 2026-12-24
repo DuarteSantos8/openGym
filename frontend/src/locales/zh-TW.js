@@ -1409,7 +1409,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': '改為將本裝置同步至你自建託管的 openGym 伺服器。',
   'Pair the mobile app': '配對手機 App',
   'Connect the openGym app on your phone to this account.': '將手機上的 openGym App 連結至此帳號。',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': '在 openGym App 中選擇「連線至我的伺服器」，接著輸入此位址與下方代碼。代碼將在 5 分鐘後失效。',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': '在 openGym App 中選擇「我有 openGym 伺服器」或「連線至我的伺服器」，接著輸入此位址與下方代碼。代碼將在 5 分鐘後失效。',
   'Enter your server address and the code': '輸入伺服器位址與代碼',
   'Connected': '連線成功',
   'Could not connect': '無法建立連線',
@@ -1417,9 +1417,12 @@ export default {
   'Pairing code': '配對代碼',
   'Connecting…': '正在連線…',
   'Connect': '連線',
-  'How do you want to use openGym?': '你想如何使用 openGym？',
-  'Use on this device': '在此裝置上獨立使用',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': '本機模式會把所有紀錄存在這支手機上。連線則改為與你自己的 openGym 伺服器同步。日後可在設定中切換。',
+  "Then {0}": "然後 {0}",
+  "Plan your workouts, log every set, watch it add up.": "安排訓練，記錄每一組，看著它一點一滴累積。",
+  "Get started": "開始使用",
+  "No account needed. Your training stays on this phone.": "不需要帳號。你的訓練紀錄會留在這支手機上。",
+  "I have an openGym server": "我有 openGym 伺服器",
+  "Choose how much app you want": "選擇你想要多少功能",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0}（已完成）',
@@ -2600,7 +2603,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': '連線設定',
   'Enter both the Client ID and the Client Secret': '請同時填寫 Client ID 與 Client Secret',
   'Exercise drawings': '動作圖示',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': '僅當你的伺服器位於 Cloudflare Access 之後才需要：這支手機會在每個請求中附帶的服務權杖。儲存在這支手機的安全儲存空間中。',

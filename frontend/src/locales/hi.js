@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'इसके बजाय इस डिवाइस को अपने खुद के सेल्फ़-होस्टेड openGym से सिंक करें।',
   'Pair the mobile app': 'मोबाइल ऐप पेयर करें',
   'Connect the openGym app on your phone to this account.': 'अपने फ़ोन पर openGym ऐप को इस अकाउंट से जोड़ें।',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym ऐप में "मेरे सर्वर से कनेक्ट करें" चुनें, फिर यह पता और नीचे दिया कोड डालें। यह 5 मिनट में समाप्त हो जाता है।',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym ऐप में "मेरे पास openGym सर्वर है" या "मेरे सर्वर से कनेक्ट करें" चुनें, फिर यह पता और नीचे दिया कोड डालें। यह 5 मिनट में समाप्त हो जाता है।',
   'Enter your server address and the code': 'अपने सर्वर का पता और कोड डालें',
   'Connected': 'कनेक्ट हो गया',
   'Could not connect': 'कनेक्ट नहीं हो सका',
@@ -1425,9 +1425,12 @@ export default {
   'Pairing code': 'पेयरिंग कोड',
   'Connecting…': 'कनेक्ट हो रहा है…',
   'Connect': 'कनेक्ट करें',
-  'How do you want to use openGym?': 'आप openGym का उपयोग कैसे करना चाहते हैं?',
-  'Use on this device': 'इस डिवाइस पर उपयोग करें',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'लोकल सब कुछ इसी फ़ोन पर रखता है। कनेक्ट करने पर आपके अपने openGym सर्वर से सिंक होता है। इसे बाद में सेटिंग्स में बदल सकते हैं।',
+  "Then {0}": "फिर {0}",
+  "Plan your workouts, log every set, watch it add up.": "वर्कआउट प्लान करें, हर सेट दर्ज करें और इसे जुड़ते देखें।",
+  "Get started": "शुरू करें",
+  "No account needed. Your training stays on this phone.": "खाते की ज़रूरत नहीं। आपकी ट्रेनिंग इसी फ़ोन पर रहती है।",
+  "I have an openGym server": "मेरे पास openGym सर्वर है",
+  "Choose how much app you want": "चुनें कि आपको कितना ऐप चाहिए",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (पूरा)',
@@ -2607,7 +2610,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'कनेक्शन सेटिंग्स',
   'Enter both the Client ID and the Client Secret': 'Client ID और Client Secret दोनों दर्ज करें',
   'Exercise drawings': 'एक्सरसाइज़ ड्रॉइंग',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'सिर्फ़ तब जब आपका सर्वर Cloudflare Access के पीछे हो: वह सर्विस टोकन जो यह फ़ोन हर रिक्वेस्ट के साथ भेजता है। यह फ़ोन की सुरक्षित स्टोरेज में रखा जाता है।',

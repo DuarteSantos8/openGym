@@ -1,4 +1,4 @@
-// The phone app's first-start permission steps: right after "Use on this device" or a finished
+// The phone app's first-start permission steps: right after "Get started" or a finished
 // pairing, one short screen per thing the OS has to be asked about, each with one Continue that
 // leads to the OS dialog (views/PermissionSteps.jsx renders them). The OS dialog alone says
 // nothing about why; asked cold, mid-rest, people tap "Don't allow" and the rest timer never reaches the lock screen.

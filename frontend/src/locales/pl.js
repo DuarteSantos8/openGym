@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Zsynchronizuj to urządzenie z własnym, samodzielnie hostowanym openGym.',
   'Pair the mobile app': 'Sparuj aplikację mobilną',
   'Connect the openGym app on your phone to this account.': 'Połącz aplikację openGym na telefonie z tym kontem.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'W aplikacji openGym wybierz „Połącz z moim serwerem”, a potem wpisz ten adres i poniższy kod. Wygasa po 5 minutach.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'W aplikacji openGym wybierz „Mam serwer openGym” lub „Połącz z moim serwerem”, a potem wpisz ten adres i poniższy kod. Wygasa po 5 minutach.',
   'Enter your server address and the code': 'Wpisz adres swojego serwera i kod',
   'Connected': 'Połączono',
   'Could not connect': 'Nie udało się połączyć',
@@ -1425,9 +1425,12 @@ export default {
   'Pairing code': 'Kod parowania',
   'Connecting…': 'Łączenie…',
   'Connect': 'Połącz',
-  'How do you want to use openGym?': 'Jak chcesz korzystać z openGym?',
-  'Use on this device': 'Użyj na tym urządzeniu',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Tryb lokalny trzyma wszystko na tym telefonie. Połączenie synchronizuje zamiast tego z twoim własnym serwerem openGym. Możesz to później zmienić w Ustawieniach.',
+  "Then {0}": "Potem {0}",
+  "Plan your workouts, log every set, watch it add up.": "Planuj treningi, zapisuj każdą serię i patrz, jak się sumuje.",
+  "Get started": "Zaczynamy",
+  "No account needed. Your training stays on this phone.": "Konto nie jest potrzebne. Twój trening zostaje na tym telefonie.",
+  "I have an openGym server": "Mam serwer openGym",
+  "Choose how much app you want": "Wybierz, ile aplikacji chcesz",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (zrobione)',
@@ -2607,7 +2610,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Ustawienia połączenia',
   'Enter both the Client ID and the Client Secret': 'Podaj zarówno Client ID, jak i Client Secret',
   'Exercise drawings': 'Rysunki ćwiczeń',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Tylko jeśli serwer jest za Cloudflare Access: token usługi, który ten telefon wysyła z każdym żądaniem. Jest przechowywany w bezpiecznej pamięci telefonu.',

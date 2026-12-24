@@ -332,13 +332,14 @@ export const useTour = () => useSyncExternalStore(subscribe, tourState, tourStat
 export const useTourRunning = () => useSyncExternalStore(subscribe, tourRunning, tourRunning)
 
 // Android back (lib/back.js) asks here first: the open tour takes the press. A running one goes
-// back one stop, as its own Back does (Tour.jsx says how); a question closes. A tutorial closed
+// back one stop, as its own Back does (Tour.jsx says how); a question closes, its module page
+// first goes back to the question. A tutorial closed
 // that way leaves the tour's own record alone.
 let onBack = null
 export function setTourBack(fn) { onBack = fn }
 export function tourBack() {
   if (!state) return false
-  if (state.kind === 'run' && onBack) { onBack(); return true }
+  if (onBack) { onBack(); return true }
   if (state.kind === 'run' && !state.flow) markTourDone()
   closeTour()
   return true

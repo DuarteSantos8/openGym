@@ -1436,7 +1436,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Synka den här enheten med din egen självhostade openGym i stället.',
   'Pair the mobile app': 'Parkoppla mobilappen',
   'Connect the openGym app on your phone to this account.': 'Anslut openGym-appen på din telefon till det här kontot.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Välj ”Anslut till min server” i openGym-appen och ange sedan den här adressen och koden nedan. Den går ut om 5 minuter.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Välj ”Jag har en openGym-server” eller ”Anslut till min server” i openGym-appen och ange sedan den här adressen och koden nedan. Den går ut om 5 minuter.',
   'Enter your server address and the code': 'Ange serverns adress och koden',
   'Connected': 'Ansluten',
   'Could not connect': 'Kunde inte ansluta',
@@ -1444,9 +1444,12 @@ export default {
   'Pairing code': 'Parkopplingskod',
   'Connecting…': 'Ansluter…',
   'Connect': 'Anslut',
-  'How do you want to use openGym?': 'Hur vill du använda openGym?',
-  'Use on this device': 'Använd på den här enheten',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Lokalt läge sparar allt på den här telefonen. Anslutning synkar med din egen openGym-server i stället. Du kan byta senare i Inställningar.',
+  "Then {0}": "Sedan {0}",
+  "Plan your workouts, log every set, watch it add up.": "Planera dina pass, logga varje set och se hur det växer.",
+  "Get started": "Kom igång",
+  "No account needed. Your training stays on this phone.": "Inget konto behövs. Din träning stannar på den här telefonen.",
+  "I have an openGym server": "Jag har en openGym-server",
+  "Choose how much app you want": "Välj hur mycket app du vill ha",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (klar)',
@@ -2628,7 +2631,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Anslutningsinställningar',
   'Enter both the Client ID and the Client Secret': 'Ange både Client ID och Client Secret',
   'Exercise drawings': 'Övningsritningar',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Bara om din server ligger bakom Cloudflare Access: tjänstetoken som telefonen skickar med varje förfrågan dit. Sparas i telefonens säkra lagring.',

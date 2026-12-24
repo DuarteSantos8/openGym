@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Sincroniza este dispositivo com o teu próprio openGym self-hosted.',
   'Pair the mobile app': 'Emparelhar a app móvel',
   'Connect the openGym app on your phone to this account.': 'Liga a app openGym no teu telemóvel a esta conta.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Na app openGym, escolhe «Ligar ao meu servidor», depois introduz este endereço e o código abaixo. Expira em 5 minutos.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Na app openGym, escolhe «Tenho um servidor openGym» ou «Ligar ao meu servidor», depois introduz este endereço e o código abaixo. Expira em 5 minutos.',
   'Enter your server address and the code': 'Introduz o endereço do teu servidor e o código',
   'Connected': 'Ligado',
   'Could not connect': 'Não foi possível ligar',
@@ -1425,9 +1425,12 @@ export default {
   'Pairing code': 'Código de emparelhamento',
   'Connecting…': 'A ligar…',
   'Connect': 'Ligar',
-  'How do you want to use openGym?': 'Como queres usar o openGym?',
-  'Use on this device': 'Usar neste dispositivo',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Local guarda tudo neste telemóvel. Ligar sincroniza antes com o teu próprio servidor openGym. Podes mudar mais tarde nas Definições.',
+  "Then {0}": "Depois {0}",
+  "Plan your workouts, log every set, watch it add up.": "Planeia os treinos, regista cada série e vê tudo a somar.",
+  "Get started": "Começar",
+  "No account needed. Your training stays on this phone.": "Não precisas de conta. O teu treino fica neste telemóvel.",
+  "I have an openGym server": "Tenho um servidor openGym",
+  "Choose how much app you want": "Escolhe quanta app queres",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (concluído)',
@@ -2607,7 +2610,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Definições de ligação',
   'Enter both the Client ID and the Client Secret': 'Introduz o Client ID e o Client Secret',
   'Exercise drawings': 'Desenhos dos exercícios',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Só se o teu servidor estiver atrás do Cloudflare Access: o token de serviço que este telemóvel envia em cada pedido. Fica guardado no armazenamento seguro do telemóvel.',

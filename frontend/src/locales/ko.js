@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': '대신 이 기기를 직접 호스팅하는 openGym 서버와 동기화합니다.',
   'Pair the mobile app': '모바일 앱 페어링',
   'Connect the openGym app on your phone to this account.': '휴대폰의 openGym 앱을 이 계정에 연결하세요.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym 앱에서 "내 서버에 연결"을 선택한 다음, 이 주소와 아래 코드를 입력하세요. 5분 후 만료됩니다.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym 앱에서 "openGym 서버가 있어요" 또는 "내 서버에 연결"을 선택한 다음, 이 주소와 아래 코드를 입력하세요. 5분 후 만료됩니다.',
   'Enter your server address and the code': '서버 주소와 코드를 입력하세요',
   'Connected': '연결됨',
   'Could not connect': '연결하지 못했습니다',
@@ -1425,9 +1425,12 @@ export default {
   'Pairing code': '페어링 코드',
   'Connecting…': '연결 중…',
   'Connect': '연결',
-  'How do you want to use openGym?': 'openGym을 어떻게 사용하시겠어요?',
-  'Use on this device': '이 기기에서 사용',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': '로컬 모드는 모든 것을 이 휴대폰에 보관합니다. 연결하면 대신 자신의 openGym 서버와 동기화됩니다. 나중에 설정에서 바꿀 수 있어요.',
+  "Then {0}": "그다음 {0}",
+  "Plan your workouts, log every set, watch it add up.": "운동을 계획하고, 세트마다 기록하고, 쌓이는 걸 지켜보세요.",
+  "Get started": "시작하기",
+  "No account needed. Your training stays on this phone.": "계정은 필요 없어요. 운동 기록은 이 휴대폰에 남아요.",
+  "I have an openGym server": "openGym 서버가 있어요",
+  "Choose how much app you want": "앱을 얼마나 쓸지 고르기",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0}(완료)',
@@ -2607,7 +2610,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': '연결 설정',
   'Enter both the Client ID and the Client Secret': 'Client ID와 Client Secret을 둘 다 입력하세요',
   'Exercise drawings': '운동 그림',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': '서버가 Cloudflare Access 뒤에 있을 때만 사용합니다: 이 휴대폰이 모든 요청과 함께 보내는 서비스 토큰입니다. 휴대폰의 보안 저장소에 보관됩니다.',

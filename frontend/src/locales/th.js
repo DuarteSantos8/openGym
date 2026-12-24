@@ -1287,7 +1287,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'ซิงก์อุปกรณ์นี้กับ openGym ที่คุณโฮสต์เองแทน',
   'Pair the mobile app': 'จับคู่แอปมือถือ',
   'Connect the openGym app on your phone to this account.': 'เชื่อมต่อแอป openGym บนโทรศัพท์ของคุณกับบัญชีนี้',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'ในแอป openGym เลือก “เชื่อมต่อกับเซิร์ฟเวอร์ของฉัน” แล้วป้อนที่อยู่นี้พร้อมรหัสด้านล่าง รหัสจะหมดอายุใน 5 นาที',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'ในแอป openGym เลือก “ฉันมีเซิร์ฟเวอร์ openGym” หรือ “เชื่อมต่อกับเซิร์ฟเวอร์ของฉัน” แล้วป้อนที่อยู่นี้พร้อมรหัสด้านล่าง รหัสจะหมดอายุใน 5 นาที',
   'Enter your server address and the code': 'ป้อนที่อยู่เซิร์ฟเวอร์และรหัส',
   'Connected': 'เชื่อมต่อแล้ว',
   'Could not connect': 'เชื่อมต่อไม่สำเร็จ',
@@ -1295,9 +1295,12 @@ export default {
   'Pairing code': 'รหัสจับคู่',
   'Connecting…': 'กำลังเชื่อมต่อ…',
   'Connect': 'เชื่อมต่อ',
-  'How do you want to use openGym?': 'คุณต้องการใช้งาน openGym แบบไหน?',
-  'Use on this device': 'ใช้งานบนอุปกรณ์นี้',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'แบบเก็บในเครื่องจะเก็บทุกอย่างไว้ในโทรศัพท์นี้ ส่วนการเชื่อมต่อจะซิงก์กับเซิร์ฟเวอร์ openGym ของคุณเองแทน เปลี่ยนภายหลังได้ในการตั้งค่า',
+  "Then {0}": "จากนั้น {0}",
+  "Plan your workouts, log every set, watch it add up.": "วางแผนการฝึก บันทึกทุกเซต แล้วดูผลสะสมขึ้นเรื่อย ๆ",
+  "Get started": "เริ่มเลย",
+  "No account needed. Your training stays on this phone.": "ไม่ต้องมีบัญชี การฝึกของคุณอยู่ในโทรศัพท์เครื่องนี้",
+  "I have an openGym server": "ฉันมีเซิร์ฟเวอร์ openGym",
+  "Choose how much app you want": "เลือกว่าอยากได้แอปแค่ไหน",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (เสร็จแล้ว)',
@@ -2618,7 +2621,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'การตั้งค่าการเชื่อมต่อ',
   'Enter both the Client ID and the Client Secret': 'กรอกทั้ง Client ID และ Client Secret',
   'Exercise drawings': 'ภาพท่าออกกำลังกาย',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'ใช้เฉพาะเมื่อเซิร์ฟเวอร์ของคุณอยู่หลัง Cloudflare Access: โทเค็นบริการที่โทรศัพท์เครื่องนี้ส่งไปพร้อมทุกคำขอ เก็บไว้ในที่เก็บข้อมูลที่ปลอดภัยของโทรศัพท์',

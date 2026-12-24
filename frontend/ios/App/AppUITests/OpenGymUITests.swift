@@ -56,7 +56,7 @@ final class OpenGymUITests: XCTestCase {
     }
 
     /**
-     * "Use on this device", until home shows. On a slow simulator the first tap can land while the
+     * "Get started", until home shows. On a slow simulator the first tap can land while the
      * page is still starting and go nowhere. The first-start steps come right after the choice
      * (views/PermissionSteps.jsx): notifications (allowed here, and so is the system's question)
      * and, on an iPhone with Apple Health, the Health step (Continue, then Don't Allow in the iOS
@@ -75,15 +75,19 @@ final class OpenGymUITests: XCTestCase {
         if skip.exists && skip.isHittable { skip.tap() }
     }
 
+    /// Home's gear, the one button it always has: a new profile's Home has no cards yet
+    /// (lib/calm-home.ts). Its label can go on ("Settings, Connection problem").
+    private var gear: XCUIElement { button(startingWith: "Settings") }
+
     private func homeShows(_ timeout: TimeInterval) -> Bool {
-        if app.buttons["Log"].firstMatch.waitForExistence(timeout: timeout) { return true }
+        if gear.waitForExistence(timeout: timeout) { return true }
         skipTour()
-        return app.buttons["Log"].firstMatch.waitForExistence(timeout: 5)
+        return gear.waitForExistence(timeout: 5)
     }
 
     private func chooseLocal() {
         if homeShows(45) { return }   // chosen in an earlier test
-        let local = app.buttons["Use on this device"]
+        let local = app.buttons["Get started"]
         XCTAssertTrue(local.waitForExistence(timeout: 60), "the onboarding choice did not show up")
         for _ in 0..<5 {
             if systemAlertUp() { allowSystemAlert(within: 20) }
@@ -227,11 +231,11 @@ final class OpenGymUITests: XCTestCase {
         app.launch()
         let finish = app.buttons["Finish"]
         let resume = app.buttons["Resume"]
-        let home = app.buttons["Log"].firstMatch
-        let local = app.buttons["Use on this device"]
+        let home = gear
+        let local = app.buttons["Get started"]
         // One query for any of the four, waited on, rather than four polled every second: on a busy
         // simulator each poll is a whole snapshot of the app, and they ran past XCTest's limit (CI 10-13).
-        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@", ["Finish", "Resume", "Log", "Use on this device"])).firstMatch
+        let anyScreen = app.buttons.matching(NSPredicate(format: "label IN %@", ["Finish", "Resume", "Settings", "Get started"])).firstMatch
         XCTAssertTrue(anyScreen.waitForExistence(timeout: 120), "the app never showed a screen")
         if local.exists { chooseLocal() }
         if !finish.exists && resume.exists { resume.tap() }
@@ -290,6 +294,8 @@ final class OpenGymUITests: XCTestCase {
     func test1WeighInSheetStaysAboveTheKeyboard() {
         app.launch()
         chooseLocal()
+        // Home shows the weight card from the first weigh-in or workout on; Stats always has it.
+        tap(app.buttons["Stats"], "Stats tab")
         tap(app.buttons["Log"].firstMatch, "Log (body weight)")
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 15), "no weight field")
@@ -298,7 +304,7 @@ final class OpenGymUITests: XCTestCase {
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard")
         shot("5-keyboard")
-        // The sheet's Save is the last one: a new profile's streak rule card on home has its own.
+        // The sheet's Save is the last one, whatever else on the page has its own.
         let saves = app.buttons.matching(NSPredicate(format: "label == %@", "Save"))
         XCTAssertTrue(saves.firstMatch.waitForExistence(timeout: 5), "no Save button")
         let save = saves.element(boundBy: saves.count - 1)

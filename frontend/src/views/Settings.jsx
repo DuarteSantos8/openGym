@@ -1213,7 +1213,10 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           value={activeSeasonTitle(S)} accessory="chevron" onClick={() => open('themes')} />
       </Section>}
       <Section title={t('On Home')}>
-        {/* The gym check-in's own switch moved to Settings → Modules (1.4.4, lib/modules.js). */}
+        {/* The gym check-in's own switch moved to Settings → Modules (1.4.4, lib/modules.js). A new
+            profile's Home has its card once a code is saved, and this is the way there (lib/calm-home.ts). */}
+        {on('checkin') && <Row icon="qr" iconTint="var(--blue)" title={t('Check in')}
+          subtitle={t('Shows your gym membership code, ready for the scanner.')} accessory="chevron" onClick={() => nav('/checkin')} />}
         {/* NFC stickers (components/Nfc.jsx): only where the phone or the browser can write one. */}
         {nfcOK && on('checkin') && <Row icon="nfc" iconTint="var(--blue)" title={t('Set up an NFC sticker')}
           subtitle={t('Tap it at the gym to start your workout or show your code.')} accessory="chevron" onClick={nfcStickerSheet} />}

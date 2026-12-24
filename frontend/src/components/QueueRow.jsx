@@ -1,8 +1,11 @@
+import { useId, useState } from 'react'
 import { queueView, queueRemaining } from '../lib/queue.ts'
 import { effectiveRoutineIds } from '../lib/history.ts'
 import { fmtDate, isoOf, capFirst } from '../lib/format.ts'
 import { workoutsOn } from '../lib/backfill.js'
-import { t } from '../lib/i18n.js'
+import { t, getLang } from '../lib/i18n.js'
+import { baseLang } from '../lib/i18n-core.ts'
+import { isoRun } from '../lib/bidi.js'
 import { sequenceOf, isSimpleSequence } from '../lib/rotation.js'
 import Icon from './Icon.jsx'
 
@@ -24,15 +27,26 @@ function nextPlannedDay(S, today) {
   return null
 }
 
-// Home's progress row for a coach week (S.queue) — it stands in for the seven weekday dots
-// while a planner-written queue runs the week, because its sessions have no weekday: they are done in
-// order, on whatever days you train. One chip per session in slot order; the next undone one
-// is lit, and any undone chip starts its own routine, in whatever order the day calls for. A
-// done chip is inert: that session is logged. A session pinned to another day (the day sheet,
-// S.dayPlan) is not lit and wears its day instead of a state word — it still starts on a tap.
+// Names in order, with a separator in every language: Intl.ListFormat's 'unit' list runs them together
+// in Chinese and says "and" in German, as if they were one day. Right to left each name is a run of
+// its own, or Latin names read in the wrong order.
+const SEPARATOR = { zh: '、', 'zh-TW': '、', ja: '、', ar: '، ', fa: '، ' }
+const inOrder = names => names.map(n => isoRun(n)).join(SEPARATOR[baseLang(getLang())] || ', ')
+
+// What comes after today's workout in a loop or a coach week (S.queue): it stands in for the seven
+// weekday dots, because these sessions have no weekday, they are done in order, on whatever days
+// you train. Under today's row (#1975, asked for by @andrew-manger): "Then Pull, Legs" and how far
+// the round is, or, when today holds none of its sessions, when it goes on. A tap opens the list.
+// The list: one chip per session in slot order; the next undone one is lit, and any undone chip
+// starts its own routine, in whatever order the day calls for. A done chip is inert: that session
+// is logged. A session pinned to another day (the day sheet, S.dayPlan) is not lit and wears its
+// day instead of a state word; it still starts on a tap.
 // Reads through queueView so the words here and the today row (effectiveRoutineIds →
-// queueNext) can never disagree about which is next.
-export default function QueueRow({ S, today, onStart, managed }) {
+// queueNext) can never disagree about which is next. `shown`: the routines the today row has on it,
+// today's or the running workout's.
+export default function QueueRow({ S, today, onStart, managed, shown = [] }) {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
   const v = queueView(S, today)
   if (!v) return null
   const word = { done: t('Done'), next: t('Up next'), later: t('Later') }
@@ -54,25 +68,40 @@ export default function QueueRow({ S, today, onStart, managed }) {
     : shownToday ? t('Next: {0}, today', next.name)
     : next ? t('Next: {0}', next.name)
     : t('Next: {0}', pinned.name + ' · ' + fmtDate(pinned.on, true))
+  // The rest in the order it is likely to happen: what floats first, then what has a day of its own.
+  const undone = v.items.filter(i => i.state !== 'done')
+  const after = [...undone.filter(i => i.state !== 'pinned'), ...undone.filter(i => i.state === 'pinned').sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0))].filter(i => !shown.includes(i.id))
+  const going = !v.complete && !v.waiting && (!!S.active || undone.some(i => shown.includes(i.id)))
+  // Your own loop is called 'Rotation' in the language on screen: its saved name is only ever
+  // the word itself, which older saves kept in the language the loop was made in.
+  const label = managed ? t('Rotation') : v.label
+  const line = !going ? status : after.length
+    ? t('Then {0}', inOrder(after.map(i => i.on ? i.name + ' (' + fmtDate(i.on, true) + ')' : i.name)))
+    : label
+  const of = v.items.length, done = of - v.remaining.length
+  // Your own loop speaks in rounds, as Plan does; a coach's week keeps its plain count.
+  const count = managed ? t('{0} of {1} done this round.', done, of) : `${done} / ${of}`
   return <div className="queue">
-    <div className="row between" style={{ marginBottom: 8 }}>
-      {/* Your own loop is called 'Rotation' in the language on screen: its saved name is only ever
-          the word itself, which older saves kept in the language the loop was made in. */}
-      <div className="small muted" style={{ fontWeight: 500 }}>{managed ? t('Rotation') : v.label}</div>
-      {/* Your own loop speaks in rounds, as Plan does; a coach's week keeps its plain count. */}
-      <div className="small muted">{managed ? t('{0} of {1} done this round.', v.items.length - v.remaining.length, v.items.length) : `${v.items.length - v.remaining.length} / ${v.items.length}`}</div>
-    </div>
+    <button type="button" className="queue-more" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(o => !o)}>
+      <span className="queue-m">
+        <span className={'queue-t' + (going ? '' : ' queue-status')}>{line}</span>
+        <span className="queue-n">{!managed && line !== label && label ? label + ' · ' + count : count}</span>
+      </span>
+      <Icon name={open ? 'chevronUp' : 'chevronDown'} />
+    </button>
     {/* The state word keeps its sentence case ("Up next", as on Plan; QA 10-06), and routine
         names read as typed: .chip no longer capitalizes (QA 1.4.7). A pinned chip's date starts
         with a capital, so it reads "Seg., 12 out." and not "seg." in Portuguese. */}
     {/* three chips do not fit one phone row and .chips hides its scrollbar — wrap instead */}
-    <div className="chips" style={{ flexWrap: 'wrap' }}>
-      {v.items.map((i, n) => <button key={n} className={'chip' + (i.state === 'next' ? ' on' : '')}
-        disabled={i.state === 'done'} onClick={() => onStart(i.id)}
-        style={{ display: 'inline-flex', alignItems: 'center', gap: 5, opacity: i.state === 'done' ? 0.55 : undefined }}>
-        {i.state === 'done' && <Icon name="check" />}{i.name}<span className={'dim' + (i.state === 'pinned' ? '' : ' qstate')}>{i.state === 'pinned' ? capFirst(fmtDate(i.on, true)) : word[i.state]}</span>
-      </button>)}
+    <div id={listId} hidden={!open}>
+      {open && <div className="chips" style={{ flexWrap: 'wrap' }}>
+        {v.items.map((i, n) => <button key={n} className={'chip' + (i.state === 'next' ? ' on' : '')}
+          disabled={i.state === 'done'} onClick={() => onStart(i.id)}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, opacity: i.state === 'done' ? 0.55 : undefined }}>
+          {i.state === 'done' && <Icon name="check" />}{i.name}<span className={'dim' + (i.state === 'pinned' ? '' : ' qstate')}>{i.state === 'pinned' ? capFirst(fmtDate(i.on, true)) : word[i.state]}</span>
+        </button>)}
+      </div>}
+      {open && going && <div className="small muted queue-status" style={{ marginTop: 8 }}>{status}</div>}
     </div>
-    <div className="small muted queue-status" style={{ marginTop: 8 }}>{status}</div>
   </div>
 }

@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': "Bu cihazı bunun yerine kendi self-hosted openGym'inle senkronize et.",
   'Pair the mobile app': 'Mobil uygulamayı eşleştir',
   'Connect the openGym app on your phone to this account.': 'Telefonundaki openGym uygulamasını bu hesaba bağla.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym uygulamasında “Sunucuma bağlan”ı seç, ardından bu adresi ve aşağıdaki kodu gir. 5 dakika içinde sona erer.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym uygulamasında “openGym sunucum var” ya da “Sunucuma bağlan”ı seç, ardından bu adresi ve aşağıdaki kodu gir. 5 dakika içinde sona erer.',
   'Enter your server address and the code': 'Sunucu adresini ve kodu gir',
   'Connected': 'Bağlandı',
   'Could not connect': 'Bağlanılamadı',
@@ -1425,9 +1425,12 @@ export default {
   'Pairing code': 'Eşleştirme kodu',
   'Connecting…': 'Bağlanıyor…',
   'Connect': 'Bağlan',
-  'How do you want to use openGym?': "openGym'i nasıl kullanmak istersin?",
-  'Use on this device': 'Bu cihazda kullan',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Yerel, her şeyi bu telefonda tutar. Bağlanmak ise kendi openGym sunucunla eşitler. Bunu sonra Ayarlar’dan değiştirebilirsin.',
+  "Then {0}": "Sonra {0}",
+  "Plan your workouts, log every set, watch it add up.": "Antrenmanlarını planla, her seti kaydet, nasıl biriktiğini izle.",
+  "Get started": "Başla",
+  "No account needed. Your training stays on this phone.": "Hesap gerekmez. Antrenmanların bu telefonda kalır.",
+  "I have an openGym server": "openGym sunucum var",
+  "Choose how much app you want": "Ne kadar uygulama istediğini seç",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (tamamlandı)',
@@ -2607,7 +2610,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Bağlantı ayarları',
   'Enter both the Client ID and the Client Secret': 'Hem Client ID’yi hem Client Secret’ı gir',
   'Exercise drawings': 'Egzersiz çizimleri',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Yalnızca sunucun Cloudflare Access arkasındaysa: bu telefonun her isteğe eklediği servis jetonu. Telefonun güvenli depolamasında tutulur.',

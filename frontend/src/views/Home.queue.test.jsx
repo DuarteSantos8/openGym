@@ -51,7 +51,14 @@ afterEach(() => {
 const setS = (over = {}) => useStore.setState(s => ({
   S: { ...s.S, routines, week: {}, dayPlan: {}, workouts: [], active: null, queue: queue(), rotation: null, scheduleMode: null, ...over }, user: null,
 }))
-const mount = () => act(() => root.render(<Home />))
+// The list is a tap away under today's workout (1.4.9, #1975): open it, as most of these read it.
+const more = () => host.querySelector('.queue-more')
+const mount = ({ open = true } = {}) => {
+  act(() => root.render(<Home />))
+  if (open && more()?.getAttribute('aria-expanded') === 'false') act(() => more().click())
+}
+const line = () => host.querySelector('.queue .queue-t').textContent
+const count = () => host.querySelector('.queue .queue-n').textContent
 const chips = () => [...host.querySelectorAll('.queue .chip')]
 const chipTexts = () => chips().map(c => c.textContent)
 const status = () => host.querySelector('.queue .queue-status')?.textContent
@@ -66,7 +73,7 @@ describe('Home — coach week progress row', () => {
     mount()
     expect(host.querySelector('.week')).toBeNull()
     expect(host.querySelectorAll('.wday').length).toBe(0)
-    expect(host.querySelector('.queue .row .small').textContent).toBe('US W1')
+    expect(count()).toBe('US W1 · 0 / 3')
     expect(chipTexts()).toEqual(['US W1 D1Up next', 'US W1 D2Later', 'US W1 D3Later'])
     expect(chips()[0].className).toBe('chip on')
     expect(status()).toBe('Next: US W1 D1, today')
@@ -88,7 +95,7 @@ describe('Home — coach week progress row', () => {
     expect(chipTexts()).toEqual(['US W1 D1Done', 'US W1 D2Up next', 'US W1 D3Later'])
     expect(chips()[0].disabled).toBe(true)
     expect(chips()[1].className).toBe('chip on')
-    expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 / 3')
+    expect(count()).toBe('US W1 · 1 / 3')
     expect(status()).toBe('Next: US W1 D2, today')
     expect(todayTitle()).toBe('US W1 D2')
   })
@@ -145,7 +152,7 @@ describe('Home — coach week progress row', () => {
     mount()
     expect(status()).toBe('Week complete, ask the coach')
     expect(chips().every(c => c.disabled)).toBe(true)
-    expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('3 / 3')
+    expect(count()).toBe('US W1 · 3 / 3')
     expect(todayTitle()).toBe('Core')
   })
 
@@ -158,7 +165,7 @@ describe('Home — coach week progress row', () => {
     mount()
     expect(status()).toBe('Round complete')
     // your own loop counts in rounds, like Plan; a coach week keeps the bare count (above)
-    expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('3 of 3 done this round.')
+    expect(count()).toBe('3 of 3 done this round.')
   })
 
   it('a managed pass waiting on its startsOn says so without naming a coach week', () => {
@@ -209,7 +216,7 @@ describe('Home — coach week progress row', () => {
     setS({ week: { [new Date().getDay()]: ['own'] }, workouts: [logged('d1'), core] })
     mount()
     expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
-    expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 / 3')
+    expect(count()).toBe('US W1 · 1 / 3')
   })
 
   it('a managed pass counts your own day beside it exactly as an external one does — ownership plays no part in the tally', () => {
@@ -222,7 +229,7 @@ describe('Home — coach week progress row', () => {
     })
     mount()
     expect(card()).toMatch(/^2 \/ 4 this week · 2 workouts total$/)
-    expect(host.querySelectorAll('.queue .row .small')[1].textContent).toBe('1 of 3 done this round.')
+    expect(count()).toBe('1 of 3 done this round.')
   })
 
   it('without a queue the weekday dots are back', () => {
@@ -230,6 +237,55 @@ describe('Home — coach week progress row', () => {
     mount()
     expect(host.querySelector('.queue')).toBeNull()
     expect(host.querySelectorAll('.wday').length).toBe(7)
+  })
+})
+
+describe('Home: today first, then one line (#1975)', () => {
+  const loop = { queue: queue({ rotationId: 'r1' }), rotation: { id: 'r1', sequence: ['d1', 'd2', 'd3'] } }
+
+  it('today is on top, what follows is one line, and the list is closed until a tap', () => {
+    setS(loop)
+    mount({ open: false })
+    const today = host.querySelector('.today-row')
+    expect(today.compareDocumentPosition(host.querySelector('.queue')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(line()).toBe('Then US W1 D2, US W1 D3')
+    expect(count()).toBe('0 of 3 done this round.')
+    expect(chips()).toHaveLength(0)
+    act(() => more().click())
+    expect(more().getAttribute('aria-expanded')).toBe('true')
+    expect(chips()).toHaveLength(3)
+    act(() => more().click())
+    expect(chips()).toHaveLength(0)
+  })
+
+  it('separates the names in Chinese too, and keeps their order right to left', async () => {
+    setS(loop)
+    for (const [lang, want] of [['zh', '然后 US W1 D2、US W1 D3'],
+      ['ar', 'ثم \u2066US W1 D2\u2069، \u2066US W1 D3\u2069']]) {
+      await act(async () => { await setLang(lang) })
+      act(() => root.render(<Home key={lang} />))
+      expect(line(), lang).toBe(want)
+    }
+    await act(async () => { await setLang('en') })
+  }, 30000)
+
+  it('leaves out the running workout, whatever is up next', () => {
+    setS({ ...loop, active: { id: 'a', name: 'US W1 D2', start: Date.now(), cur: 0, entries: [], routineIds: ['d2'] } })
+    mount({ open: false })
+    expect(line()).toBe('Then US W1 D1, US W1 D3')
+  })
+
+  it('a session with a day of its own comes last, with its day', () => {
+    const on = daysFromToday(2)
+    setS({ ...loop, dayPlan: { [on]: 'd2' } })
+    mount({ open: false })
+    expect(line()).toBe('Then US W1 D3, US W1 D2 (' + fmtDate(on, true) + ')')
+  })
+
+  it('with none of its sessions today it says when it goes on', () => {
+    setS({ ...loop, dayPlan: { [todayISO()]: 'rest' } })
+    mount({ open: false })
+    expect(line()).toMatch(/^Next: US W1 D1/)
   })
 })
 
@@ -385,16 +441,17 @@ describe('Home: your own loop', () => {
     const rot = { id: 'rot', sequence: ['d1', 'd2'], label: 'Rotation' }
     try {
       await setLang('ar')
-      setS({ rotation: rot, scheduleMode: 'rotation', queue: queue({ ids: ['d1', 'd2'], label: 'Rotation', rotationId: 'rot' }) })
+      setS({ rotation: rot, scheduleMode: 'rotation', queue: queue({ ids: ['d1', 'd2'], label: 'Rotation', rotationId: 'rot' }), workouts: [logged('d1')] })
       mount()
-      expect(host.querySelector('.queue .row .small').textContent).toBe('التناوب')
-      setS({ rotation: { ...rot, label: '' }, scheduleMode: 'rotation', queue: queue({ ids: ['d1', 'd2'], label: '', rotationId: 'rot' }) })
+      expect(line()).toBe('التناوب')
+      setS({ rotation: { ...rot, label: '' }, scheduleMode: 'rotation', queue: queue({ ids: ['d1', 'd2'], label: '', rotationId: 'rot' }), workouts: [logged('d1')] })
       mount()
-      expect(host.querySelector('.queue .row .small').textContent).toBe('التناوب')
+      expect(line()).toBe('التناوب')
     } finally { await act(() => setLang('en')) }
     // A coach's week keeps the name its planner gave it.
-    setS()
+    setS({ rotation: null, workouts: [logged('d1'), logged('d2')] })
     mount()
-    expect(host.querySelector('.queue .row .small').textContent).toBe('US W1')
+    expect(line()).toBe('US W1')
+    expect(count()).toBe('2 / 3')
   })
 })

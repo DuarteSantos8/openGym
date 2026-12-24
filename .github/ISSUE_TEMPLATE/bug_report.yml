@@ -40,7 +40,7 @@ body:
         - Apple Watch app
         - Android app (APK from GitHub or opengym.ch)
         - Android app (Google Play)
-        - Phone app on its own, no server ("Use on this device")
+        - Phone app on its own, no server
         - Phone app connected to my server
         - Web app in the browser, self-hosted (docker compose)
         - Web app on someone else's instance

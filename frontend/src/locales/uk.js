@@ -1226,7 +1226,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Синхронізувати цей пристрій із твоїм власним self-hosted openGym.',
   'Pair the mobile app': 'Спарувати мобільний застосунок',
   'Connect the openGym app on your phone to this account.': 'Підключи застосунок openGym на телефоні до цього акаунта.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'У застосунку openGym вибери «Підключитися до мого сервера», потім введи цю адресу і код нижче. Він дійсний 5 хвилин.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'У застосунку openGym вибери «У мене є сервер openGym» або «Підключитися до мого сервера», потім введи цю адресу і код нижче. Він дійсний 5 хвилин.',
   'Enter your server address and the code': 'Введи адресу свого сервера і код',
   'Connected': 'Підключено',
   'Could not connect': 'Не вдалося підключитися',
@@ -1234,9 +1234,12 @@ export default {
   'Pairing code': 'Код спарування',
   'Connecting…': 'Підключення…',
   'Connect': 'Підключити',
-  'How do you want to use openGym?': 'Як ти хочеш використовувати openGym?',
-  'Use on this device': 'Використовувати на цьому пристрої',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Локальний режим зберігає все на цьому телефоні. Підключення натомість синхронізує дані з твоїм власним сервером openGym. Змінити можна пізніше в Налаштуваннях.',
+  "Then {0}": "Потім {0}",
+  "Plan your workouts, log every set, watch it add up.": "Плануй тренування, записуй кожен підхід і дивись, як усе додається.",
+  "Get started": "Почати",
+  "No account needed. Your training stays on this phone.": "Акаунт не потрібен. Твої тренування лишаються на цьому телефоні.",
+  "I have an openGym server": "У мене є сервер openGym",
+  "Choose how much app you want": "Обрати, скільки застосунку тобі треба",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (зроблено)',
@@ -2604,7 +2607,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Налаштування підключення',
   'Enter both the Client ID and the Client Secret': 'Введи і Client ID, і Client Secret',
   'Exercise drawings': 'Малюнки вправ',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Лише якщо твій сервер за Cloudflare Access: сервісний токен, який цей телефон надсилає з кожним запитом. Зберігається в захищеному сховищі телефона.',

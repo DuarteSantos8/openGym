@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Synchronise plutôt cet appareil avec ton propre openGym self-hosted.',
   'Pair the mobile app': "Associer l'application mobile",
   'Connect the openGym app on your phone to this account.': "Associe l'application openGym de ton téléphone à ce compte.",
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': "Dans l'application openGym, choisis « Se connecter à mon serveur », puis saisis cette adresse et le code ci-dessous. Il expire dans 5 minutes.",
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': "Dans l'application openGym, choisis « J’ai un serveur openGym » ou « Se connecter à mon serveur », puis saisis cette adresse et le code ci-dessous. Il expire dans 5 minutes.",
   'Enter your server address and the code': "Saisis l'adresse de ton serveur et le code",
   'Connected': 'Connecté',
   'Could not connect': 'Connexion impossible',
@@ -1425,9 +1425,12 @@ export default {
   'Pairing code': "Code d'association",
   'Connecting…': 'Connexion…',
   'Connect': 'Connecter',
-  'How do you want to use openGym?': 'Comment veux-tu utiliser openGym ?',
-  'Use on this device': 'Utiliser sur cet appareil',
-  'Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.': 'Local garde tout sur ce téléphone. Se connecter synchronise plutôt avec ton propre serveur openGym. Tu pourras changer cela plus tard dans Réglages.',
+  "Then {0}": "Puis {0}",
+  "Plan your workouts, log every set, watch it add up.": "Planifie tes séances, note chaque série et regarde le total grimper.",
+  "Get started": "Commencer",
+  "No account needed. Your training stays on this phone.": "Pas besoin de compte. Ton entraînement reste sur ce téléphone.",
+  "I have an openGym server": "J’ai un serveur openGym",
+  "Choose how much app you want": "Choisir combien d’appli tu veux",
 
   // --- workout notes and planned warm-ups ---
   '{0} (done)': '{0} (terminé)',
@@ -2607,7 +2610,6 @@ export default {
 
   // v1.4.0 additions
   'Cloudflare Access': 'Cloudflare Access',
-  'Connection settings': 'Réglages de connexion',
   'Enter both the Client ID and the Client Secret': 'Saisis à la fois l’ID client et le secret client',
   'Exercise drawings': 'Dessins des exercices',
   'Only if your server is behind Cloudflare Access: the service token this phone sends with every request to it. Kept in this phone’s secure storage.': 'Uniquement si ton serveur est derrière Cloudflare Access : le jeton de service que ce téléphone envoie avec chaque requête. Il reste dans le stockage sécurisé du téléphone.',
