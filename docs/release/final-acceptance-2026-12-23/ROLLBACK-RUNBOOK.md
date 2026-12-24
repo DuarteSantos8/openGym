@@ -16,6 +16,12 @@ This page only records what was re-read today and what was rehearsed. It adds no
 | `export-account` | version 4, verify_jwt off | yes |
 | Database | 4 migrations applied, newest `20261123031720`; the 4 billing migrations are pending as documented | yes |
 
+## After the 2026-12-24 release
+
+The table above is now the way back. Live since 2026-12-24: web version `1ba4eaf4-e2bd-4bf8-b01c-6192aab48aec`
+(entry `assets/index-LLbaYz2D.js`), API deploy `dep-dcm7cht9el5s7386470g`, MCP deploy `dep-dcm7dgl9el5s73868200` (0.5.1),
+`delete-account` v6, `export-account` v5, 8 migrations. Record: [PRODUCTION-RELEASE-2026-12-24.md](PRODUCTION-RELEASE-2026-12-24.md).
+
 ## What was rehearsed
 
 | Step | Evidence | Result |

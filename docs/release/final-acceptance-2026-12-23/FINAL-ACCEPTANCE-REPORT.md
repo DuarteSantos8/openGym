@@ -1,6 +1,9 @@
 # IronVane final acceptance report, 2026-12-23
 
-**Verdict: NO-GO for production. State: TECHNICALLY PREPARED.** Every gate an agent can clear from this workstation
+**Update 2026-12-24: the owner approved the release in writing and `ef3174f92` was deployed to production in the documented order;
+post-release checks pass. Record: [PRODUCTION-RELEASE-2026-12-24.md](PRODUCTION-RELEASE-2026-12-24.md). G16 to G20 and G22 remain open.**
+
+**Verdict on 2026-12-23: NO-GO for production. State: TECHNICALLY PREPARED.** Every gate an agent can clear from this workstation
 is cleared or has a fixed, regression-tested change on this branch. Seven gates stay blocked on owner-only work
 (staging access and deploy, phones, both hosted restores, legal sign-off, written go). Nothing hosted was written to.
 

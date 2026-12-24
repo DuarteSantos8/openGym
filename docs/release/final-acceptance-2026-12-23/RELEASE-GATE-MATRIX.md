@@ -19,22 +19,25 @@ A gate is PASS only on evidence named in [VERIFICATION-EVIDENCE.json](VERIFICATI
 | G11 Offline reliability and synchronization | PASS (emulated) | e2e `offline-reopen`, `boot-no-server`, cloud sync specs; staging public check "opens again with the network off" passed | Phone rows 3 and 4 |
 | G12 Camera, movement tracking and media | PASS (emulated) | e2e `repbuddy`, `kinelab`, `pictures`, `mannequin-demo` with fake camera; WebKit skips camera by design | Phone rows 7, 8, 9 |
 | G13 Dependency and security review | PASS, with owner follow-ups | `npm audit` 0 vulnerabilities ×4; [SECURITY-PRIVACY-REPORT.md](SECURITY-PRIVACY-REPORT.md): S1, S2 fixed; S4 to S6 owner zone settings | A4, A5 in the owner packet |
-| G14 Build integrity and artifact provenance | PASS (local) | `vite build` ok, bundle syntax guard for Safari 15.5 ok, bundle budget ok; deploy workflow builds production from the SHA with real `VITE_SUPABASE_*` and the placeholder guard | Production build not yet made (G26) |
+| G14 Build integrity and artifact provenance | PASS (local and production, 2026-12-24) | `vite build` ok, bundle syntax guard for Safari 15.5 ok, bundle budget ok; deploy workflow builds production from the SHA with real `VITE_SUPABASE_*` and the placeholder guard | [PRODUCTION-RELEASE-2026-12-24.md](PRODUCTION-RELEASE-2026-12-24.md): CI digest `5b27d6f3…` = local, live bundle = local |
 | G15 Performance and resource usage | NOT RUN | Bundle budget passes (first load 105.7 kB script gzip); no Lighthouse or field measurement this pass | Lighthouse on the staging candidate (last recorded: `PERFORMANCE_REPORT.md`, 2026-12-20) |
 | G16 Exact-candidate isolated staging | BLOCKED | [STAGING-VERIFICATION.md](STAGING-VERIFICATION.md): staging runs an older build; Railway project not readable; 9/11 public checks | Owner A3 |
 | G17 Hosted synthetic account journeys | BLOCKED | needs two staging users and the candidate on staging | Owner A3 |
 | G18 Physical-device acceptance | BLOCKED | [DEVICE-ACCEPTANCE.md](DEVICE-ACCEPTANCE.md) | Owner A6 |
 | G19 Current hosted account-backup restore | BLOCKED | [BACKUP-RESTORE-VERIFICATION.md](BACKUP-RESTORE-VERIFICATION.md); synthetic and real-row rehearsals passed | Owner A7 (paid copy) |
 | G20 Current hosted training-backup restore | BLOCKED | same; `server-ops-drill` 3 passed | Owner A7 |
-| G21 Tested rollback and recovery | PASS (staging) / NOT RUN (production) | [ROLLBACK-RUNBOOK.md](ROLLBACK-RUNBOOK.md): web rehearse+rollback run 51244959730; Render rollback not rehearsed | Production rollback path |
+| G21 Tested rollback and recovery | PASS (staging) / NOT RUN (production; way back recorded 2026-12-24) | [ROLLBACK-RUNBOOK.md](ROLLBACK-RUNBOOK.md): web rehearse+rollback run 51244959730; Render rollback not rehearsed | Production rollback path |
 | G22 Legal and operator approval | BLOCKED | 13 `[LAWYER:` + 3 `[CONFIRM:` marks; pages hidden in production | Owner A2 |
 | G23 Third-party and media rights | PASS (documented), with draft marks | licence checks in CI (`tests-ok` on fc17342); exercise guides marked drafts; media hashes check ok | Content review listed as post-launch in OWNER_DECISIONS |
 | G24 Operational monitoring and support | NOT RUN | `/api/health`, `/mcp/health` answer; no uptime monitor or error tracker configured for the hosted edition by design (no telemetry) | Owner decides whether an external uptime check is wanted |
 | G25 Required CI and independent review | PASS (ca063cd and b5bb382, every job) | Full CI on fc17342 (run 51255984521) all jobs; eb87000 differs only in docs; this branch's PR will run CI. Independent review of this branch's diff by a separate reviewer agent: one finding (a fourth credential-minting route, `POST /api/inbox/address`, with the same missing recheck), confirmed against source, fixed test-first; no other defects | CI green on this branch; owner review of the PR  First CI run on the PR (baf4aba): every job green except e2e shard 4, one cloud-iphone-webkit test timed out in its sign-in step; the rerun on ca063cd was green in every job; the hang reproduced locally in 2 of 15 repeats and is fixed in the acceptance script (D5); the commit carrying that fix ran CI on PR #357 with every suite skipped by the path filter (no entry for scripts/acceptance/**, added since); the run after that is the one that tests it. |
-| G26 Written production-release authorization | BLOCKED | none exists | Owner A8 |
+| G26 Written production-release authorization | PASS (2026-12-24) | owner's written approval in chat for `ef3174f92`; release done, see [PRODUCTION-RELEASE-2026-12-24.md](PRODUCTION-RELEASE-2026-12-24.md) | |
 
 ## Final state
 
-**NO-GO for production. TECHNICALLY PREPARED.** Every gate an agent can clear from this workstation is PASS or has a
-fixed, tested change on this branch. The blocked gates (G16 to G20, G22, G26) are owner-only and listed with exact steps in
-[OWNER-ACTION-PACKET.md](OWNER-ACTION-PACKET.md).
+**2026-12-23: NO-GO for production. TECHNICALLY PREPARED.** Every gate an agent can clear from this workstation was PASS or had a
+fixed, tested change on this branch. The blocked gates (G16 to G20, G22, G26) were owner-only.
+
+**2026-12-24: PRODUCTION RELEASE DEPLOYED on the owner's written approval; post-release checks PASS.** `ef3174f92` is live on
+web, API, MCP, functions and database ([PRODUCTION-RELEASE-2026-12-24.md](PRODUCTION-RELEASE-2026-12-24.md)). G16 to G20 and G22
+stay open: no staging proof, no phone run, no hosted restore, no legal sign-off. Exact steps in [OWNER-ACTION-PACKET.md](OWNER-ACTION-PACKET.md).
