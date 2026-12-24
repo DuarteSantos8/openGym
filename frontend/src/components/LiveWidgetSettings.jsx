@@ -15,6 +15,7 @@ import { glanceOf, glanceView, shortOf, isDefaultGlance, normalizeGlance, KINDS,
 import { sampleLive, sampleIds, sampleLabel, sampleBase } from '../lib/live-samples.js'
 import { optionNotes, jumpFor, kindButtonNotes, kindRecordNote, rowPlatform, KIND_SAMPLE } from '../lib/live-notes.js'
 import { EFFORT, effortOf } from '../lib/history.ts'
+import { useStuck } from '../lib/use-stuck.js'
 
 // Settings > Workout > Live widget. Three parts, top to bottom: a status card that says whether
 // the widget works on this phone (and a switch to turn it off here), the real Lock Screen, Dynamic
@@ -143,15 +144,7 @@ export function surfacesFor (os, status, card) {
 function StickyPreview ({ children }) {
   const mark = useRef(null)
   const box = useRef(null)
-  const [stuck, setStuck] = useState(false)
-  useEffect(() => {
-    const el = mark.current
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined
-    const top = parseFloat(getComputedStyle(box.current).top) || 0
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < top + 1), { rootMargin: `-${Math.ceil(top) + 1}px 0px 0px 0px`, threshold: 0 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+  const stuck = useStuck(mark, box)
   useEffect(() => {
     const el = box.current
     if (!el || typeof ResizeObserver === 'undefined') return undefined

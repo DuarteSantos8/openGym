@@ -1,5 +1,5 @@
 import { laddersSheet } from '../components/Ladders.jsx'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
@@ -19,6 +19,7 @@ import GymHiddenLine from '../components/GymHiddenLine.jsx'
 import { Button } from '../components/ui.jsx'
 import { ExerciseFilterRow, CreateExerciseRow, newExerciseName } from '../components/ExerciseFilters.jsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
+import { toStickyStart, useStuck } from '../lib/use-stuck.js'
 import { isFav, sortForBrowsing, sortYoursFirst, usageOf } from '../lib/favourites.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
 import { libraryOn } from '../lib/shared-api.js'
@@ -39,6 +40,17 @@ export default function Library() {
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   const [shown, setShown] = useState(40)
   const moreRef = useAutoMore(() => setShown(s => s + 40))
+  // The pinned search: another word or filter from far down the list shows its results from the top.
+  const mark = useRef(null)
+  const bar = useRef(null)
+  const stuck = useStuck(mark, bar)
+  const asked = [q, bp, cat, eq, showAll].join('|')
+  const askedBefore = useRef(asked)
+  useEffect(() => {
+    if (askedBefore.current === asked) return
+    askedBefore.current = asked
+    toStickyStart(mark, bar)
+  }, [asked])
   const profile = useMemo(() => activeProfile(S), [S])
   // Your own exercises, counted the way the list below shows them (allExercises puts every
   // custom entry in front of the catalogue; deleting one removes it from customEx outright).
@@ -120,22 +132,27 @@ export default function Library() {
         ? tn('{1} animated exercises + 1 of your own', '{1} animated exercises + {0} of your own', ownCount, EXDB.length)
         : t('{0} exercises with animations', EXDB.length)}</div>
     </div>
-    <div className="search-row" style={{ marginBottom: 10 }}><div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-      <input className="input" placeholder={t('Search…')} value={q} onFocus={warm} onChange={e => { setQ(e.target.value); setShown(40) }} />
-      {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
-      {q && <button className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
-      <ExerciseViewToggle /></div>
-    {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
+    {/* The search and the filters stay in reach however far down the list is (#2272); the title and
+        its buttons scroll away, so a small phone keeps its room. */}
+    <div ref={mark} className="stick-mark" aria-hidden="true" />
+    <div ref={bar} className={'lib-stick' + (stuck ? ' stuck' : '')}>
+      <div className="search-row"><div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+        <input className="input" placeholder={t('Search…')} value={q} onFocus={warm} onChange={e => { setQ(e.target.value); setShown(40) }} />
+        {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
+        {q && <button className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
+        <ExerciseViewToggle /></div>
+      {/* Changing body part keeps the equipment filter (issue #71): the eqOn fallback above drops it
+          only for the current view if the new body part has nothing under it, without forgetting it. */}
+      <ExerciseFilterRow cat={cat} eq={eq} catOn={catOn} eqOn={eqOn} optionsFor={filtersFor} bp={bp}
+        onFilters={(c, e) => { setCat(c); setEq(e); setShown(40) }} onPart={b => { setBp(b); setShown(40) }} />
+    </div>
+    {profile && <div className="small dim row" style={{ margin: '0 2px 10px', gap: 6, alignItems: 'center' }}>
       <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
       {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
       <button className="chip nocap" style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }} onClick={() => setShowAll(v => !v)}>
         {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
       </button>
     </div>}
-    {/* Changing body part keeps the equipment filter (issue #71): the eqOn fallback above drops it
-        only for the current view if the new body part has nothing under it, without forgetting it. */}
-    <ExerciseFilterRow cat={cat} eq={eq} catOn={catOn} eqOn={eqOn} optionsFor={filtersFor} bp={bp}
-      onFilters={(c, e) => { setCat(c); setEq(e); setShown(40) }} onPart={b => { setBp(b); setShown(40) }} />
     <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
       {f.slice(0, shown).map(row)}
       {f.length === 0 && !similar.length && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}

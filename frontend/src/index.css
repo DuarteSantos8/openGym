@@ -1139,6 +1139,20 @@ h4.sec{
 /* The Library's one filter row (P7): a chosen chip is a neutral fill, --label on --surface-3, so
    the accent is not spent on chrome three times before the first exercise. */
 .lib-filters{margin-bottom:10px}
+/* Exercises: search and filters pinned under the status bar, on the ground of .gl-sticky. With the
+   iPhone's keyboard up, the visible part of the page starts lower (--vv-top, viewport-guard.js). */
+.lib-stick{position:sticky;top:calc(var(--sat) + var(--conn) + var(--vv-top,0px));z-index:15;
+  margin:0 calc(-1 * var(--pad)) 10px;padding:6px var(--pad);
+  background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px)}
+.lib-stick.stuck{box-shadow:0 1px 0 var(--sep)}
+.lib-stick>.search-row{margin-bottom:8px}
+.lib-stick>.lib-filters{margin-bottom:0}
+/* No room to give away: a phone held sideways, or very large text. */
+@media (max-height:480px){.lib-stick{position:static}}
+@media (max-height:760px){.text-big .lib-stick{position:static}}
+/* The tab bar floated in the middle of the list above the iPhone's keyboard (#2272). */
+:root[data-kb] #tabbar,:root[data-kb] #totop{visibility:hidden}
 .lib-filters .chip.on{background:var(--surface-3);color:var(--label)}
 .lib-filters .chip.ichip .icn{font-size:var(--fs-caption);--icon-stroke:2.2}
 .lib-filters .chip.on .icn{color:var(--label-2)}
@@ -5248,7 +5262,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* The preview stays in view while the switches scroll under it (StickyPreview): pinned under the
    status bar on the page's own frosted ground, edge to edge. Pinned, it drops the wallpaper's clock
    and tightens; on a short phone it is compact from the start, so it never eats the screen. */
-.gl-sticky-mark{height:1px;margin-bottom:-1px}
+.gl-sticky-mark,.stick-mark{height:1px;margin-bottom:-1px}
 .gl-sticky{position:sticky;top:calc(var(--sat) + var(--conn));z-index:15;display:flex;flex-direction:column;gap:10px;
   margin:0 calc(-1 * var(--pad)) 12px;padding:6px var(--pad) 10px;
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);

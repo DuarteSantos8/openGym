@@ -319,4 +319,32 @@ final class OpenGymUITests: XCTestCase {
         let keyboardTop = app.keyboards.firstMatch.frame.minY
         XCTAssertLessThanOrEqual(save.frame.maxY, keyboardTop + 1, "Save sits under the keyboard")
     }
+
+    /// #2272: far down the Exercises list, the search stays on the screen, and with the keyboard up
+    /// the tab bar is not floating over the results.
+    func test1ExerciseSearchStaysPinned() {
+        app.launch()
+        chooseLocal()
+        tap(app.buttons["Exercises"], "Exercises tab")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15), "no search field")
+        app.swipeUp()
+        app.swipeUp()
+        sleep(1)
+        shot("6-exercises-scrolled")
+        XCTAssertTrue(field.isHittable, "the search scrolled away")
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "no keyboard")
+        field.typeText("squat")
+        sleep(1)
+        shot("7-exercises-typing")
+        XCTAssertTrue(field.isHittable, "the search is gone while typing")
+        XCTAssertFalse(app.buttons["Plan"].exists && app.buttons["Plan"].isHittable, "the tab bar floats above the keyboard")
+        // Drag the list a little with the keyboard up: iOS moves the visible part of the page.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+        sleep(1)
+        shot("8-exercises-typing-dragged")
+        XCTAssertTrue(field.isHittable, "the search left the screen when the list moved")
+    }
 }

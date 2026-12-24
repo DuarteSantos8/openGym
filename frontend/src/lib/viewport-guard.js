@@ -74,6 +74,19 @@ export function realignPinned(win = window) {
   return true
 }
 
+/** While the keyboard is up, `data-kb` on <html> puts the tab bar away and --vv-top says where the
+ *  visible part of the page begins: iOS moves that part, and what is pinned stays behind (#2272). */
+export function markKeyboard(win = window) {
+  const vv = win.visualViewport
+  const root = win.document.documentElement
+  if (!vv || !root?.style) return
+  const up = keyboardOpen(win) && (vv.scale || 1) <= 1.01 && isText(win.document.activeElement)
+  root.toggleAttribute('data-kb', up)
+  const top = up ? Math.max(0, Math.round(vv.offsetTop || 0)) : 0
+  if (top) root.style.setProperty('--vv-top', top + 'px')
+  else root.style.removeProperty('--vv-top')
+}
+
 export function installViewportGuard(win = window) {
   const vv = win.visualViewport
   if (!vv) return () => {}
@@ -100,21 +113,26 @@ export function installViewportGuard(win = window) {
     const open = keyboardOpen(win)
     if (wasOpen && !open) settle()
     wasOpen = open
+    markKeyboard(win)
   }
   const onScroll = () => {
+    if (wasOpen) markKeyboard(win)
     if (!wasOpen && armed && realign(win)) armed = false
   }
-  const onFocusOut = e => { if (isText(e.target)) settle() }
+  const onFocusOut = e => { if (isText(e.target)) settle(); later(() => markKeyboard(win), 0) }
+  const onFocusIn = () => markKeyboard(win)
 
   vv.addEventListener('resize', onResize)
   vv.addEventListener('scroll', onScroll)
   win.document.addEventListener('focusout', onFocusOut)
+  win.document.addEventListener('focusin', onFocusIn)
   return () => {
     armed = false
     disarmTm = null
     vv.removeEventListener('resize', onResize)
     vv.removeEventListener('scroll', onScroll)
     win.document.removeEventListener('focusout', onFocusOut)
+    win.document.removeEventListener('focusin', onFocusIn)
     timers.forEach(t => win.clearTimeout(t))
   }
 }
