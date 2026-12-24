@@ -249,6 +249,19 @@ describe('a routine the Coach removed goes back into the rotation (r149)', () =>
     expect(runsOn(S)).toBe(true)
   })
 
+  it('a loop with the same stretch twice stays on the one that runs', () => {
+    const S = loop(['legs', 'rest', 'push', 'rest', 'push', 'rest'])
+    expect(runsOn(S)).toBe(true)
+    expect(runsOn(S)).toBe(true)
+    S.workouts = []
+    expect(S.rotation.at).toBe(4)
+    const was = clone(S)
+    drop(S)
+    revertLast(S)
+    expect(S.rotation).toEqual(was.rotation)
+    expect(S.queue).toEqual(was.queue)
+  })
+
   it('another loop, a planner’s queue or a fixed week since are left alone', () => {
     const S = loop(['push', 'legs', 'pull'])
     drop(S)
@@ -303,6 +316,15 @@ it('a date with several routines gets the removed one back, unless it was planne
     expect(S.dayPlan).toEqual({ '2099-01-01': 'legs', '2099-01-02': 'push' })
     expect(S.dayPlanIds).toEqual({ '2099-01-01': ['legs', 'pull'] })
   }
+})
+
+it('a date you made a rest day since stays one, also when all of its routines come back', () => {
+  const S = base({ dayPlan: { '2099-01-01': 'legs' }, dayPlanIds: { '2099-01-01': ['legs', 'pull'] } })
+  accept(S, ['legs', 'pull'].map(routineId => ({ type: 'remove-routine', target: { routineId }, after: null })))
+  S.dayPlan['2099-01-01'] = 'rest'
+  revertLast(S)
+  expect(S.dayPlan).toEqual({ '2099-01-01': 'rest' })
+  expect(S.dayPlanIds).toBeUndefined()
 })
 
 describe('dates you gave to a routine that goes with the undo', () => {

@@ -616,7 +616,7 @@ const CHANGE_APPLY = {
     // So are its places in the loop, which the next save of the loop leaves out (rotation.js
     // putBackInLoop), and the dates that keep another routine beside it.
     const id = c.target.routineId, snap = lastSnapshot(s), seq = s.rotation?.sequence
-    if (snap && !snap.loopRestore && Array.isArray(seq) && seq.includes(id)) snap.loopRestore = { id: s.rotation.id, sequence: [...seq] }
+    if (snap && !snap.loopRestore && Array.isArray(seq) && seq.includes(id)) snap.loopRestore = { id: s.rotation.id, sequence: [...seq], ...(s.queue ? { since: s.queue.since } : {}) }
     const lists = Object.fromEntries(Object.keys(s.dayPlan || {}).map(iso => [iso, dayPickList(s, iso)]).filter(([, l]) => l?.includes(id)))
     if (snap && Object.keys(lists).length) snap.dayPlanIdsRestore = { ...lists, ...(snap.dayPlanIdsRestore || {}) }
     recordDayPlanDrops(s, deleteRoutine(s, id))

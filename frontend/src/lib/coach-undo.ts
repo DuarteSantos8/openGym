@@ -35,8 +35,8 @@ export interface PlanSnapshot {
   dayPlanRestore?: Record<ISODate, string>
   dayPlanIdsRestore?: Record<ISODate, string[]>
   rotationRestore?: { rotation: unknown; queue: unknown }
-  /** The loop a removed routine was in (1.4.9 on): which one, and its order then. */
-  loopRestore?: { id: string; sequence: string[] }
+  /** The loop a removed routine was in (1.4.9 on): which one, its order then, and the running pass. */
+  loopRestore?: { id: string; sequence: string[]; since?: number }
   programmeRestore?: { id: string; prev: unknown }
   [key: string]: unknown
 }
@@ -209,7 +209,7 @@ export function undoChange(s: State, snap: PlanSnapshot): UndoPlan {
   }
   // A date that kept another routine gets the whole pick back, unless it was planned again since.
   for (const [iso, list] of Object.entries(snap.dayPlanIdsRestore || {})) {
-    if (list.every(has) && sameDay(dayPick(s, iso), list.filter(id => !returned.includes(id)))) setDayPick(s, iso, list)
+    if (plan[iso] !== 'rest' && list.every(has) && sameDay(dayPick(s, iso), list.filter(id => !returned.includes(id)))) setDayPick(s, iso, list)
   }
   if (w.rotation) {
     // The pass goes back with the loop only while the Coach's still runs: after a switch to the

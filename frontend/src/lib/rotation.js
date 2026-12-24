@@ -337,9 +337,9 @@ function placeBack(cur, ids, old) {
  * Undo of a Coach change that removed routines (lib/coach-undo.ts), once `ids` are back in S.routines:
  * they get their place in the loop again, and in the running pass this app manages. A pass begun
  * without them no longer matches its loop, and one like that is never refilled (refillAfter).
- * `was`: the loop as it was before, `{ id, sequence }`; without it (a snapshot from an older app) only
+ * `was`: the loop as it was before, `{ id, sequence, since }` (`since`: that of the pass that ran); without it (a snapshot from an older app) only
  * a loop that still names them can take them back. Another loop, and a planner's queue, stay as they are.
- * @param {any} s @param {string[]} ids @param {{ id: string, sequence: string[] } | null} [was]
+ * @param {any} s @param {string[]} ids @param {{ id: string, sequence: string[], since?: number } | null} [was]
  */
 export function putBackInLoop(s, ids, was = null) {
   const r = s.rotation
@@ -353,6 +353,8 @@ export function putBackInLoop(s, ids, was = null) {
   const q = s.queue
   // No pass, or the pass from before, which still names them: `at` is that of the whole loop.
   if (!q || !Array.isArray(q.ids) || q.rotationId !== r.id || q.ids.some(id => ids.includes(id))) return
+  // The same where it never named them (another stretch of the loop): nothing moved, so `at` still holds.
+  if (!missing.length && was?.id === r.id && was.since != null && was.since === q.since) return
   const run = q.ids.filter(id => s.routines.some(x => x.id === id))
   if (!run.length) return
   const full = sequenceOf(s), wasSimple = isSimpleSequence(before)
