@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Ein Datum, mehrere Routinen. Beine am Morgen, Laufen am Abend, beides im Plan.",
   "The new All sets share picture puts every set of your workout on one long image.": "Das neue Teilbild Alle Sätze packt jeden Satz deines Trainings in ein langes Bild.",
   "Forgot to log a workout? Tap any past day and add it there.": "Training vergessen einzutragen? Tipp auf einen vergangenen Tag und trag es dort nach.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tipp die Scheiben auf deiner Stange an und openGym rechnet das Gewicht zusammen. Kopfrechnen hat heute frei.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Die Startvorschau sagt dir, wie lange ein Training bei dir meistens dauert. So weißt du, ob es vor dem Abendessen noch passt.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Dein schwerster Satz und dein bestes geschätztes 1RM zu jeder Übung, in einer Liste. Zu finden unter Statistik, Übungen.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Die Übungssuche spricht jetzt Gym: Abkürzungen, Slang und Mehrzahl, auch auf Deutsch.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Die Einstellungen sind frisch aufgeräumt. Du findest etwas nicht? Die Suche ganz oben weiß, wo es steckt.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Vier neue Stile für die ganze App, und Übungsanimationen gibt es jetzt auch in Dunkel. Deine Augen um 6 Uhr früh sagen danke.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Die Schulter zickt? Pass nur das Training von heute an. Deine Routine erfährt nichts davon.",

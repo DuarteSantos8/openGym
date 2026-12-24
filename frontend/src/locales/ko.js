@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "하루에 루틴 여러 개. 아침엔 하체, 저녁엔 러닝, 둘 다 계획에 넣을 수 있어요.",
   "The new All sets share picture puts every set of your workout on one long image.": "새 공유 이미지 '모든 세트'는 운동의 모든 세트를 긴 이미지 한 장에 담아요.",
   "Forgot to log a workout? Tap any past day and add it there.": "운동 기록을 깜빡했나요? 지난 날짜를 탭해서 거기에 추가하세요.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "바에 끼운 플레이트를 탭하면 openGym이 무게를 더해 줘요. 암산은 오늘 쉬어도 돼요.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "시작 미리보기가 이 운동이 평소 얼마나 걸리는지 알려 줘요. 저녁 먹기 전에 끝날지 바로 알 수 있어요.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "모든 리프트의 최고 무게와 최고 추정 1RM을 한 목록에 모았어요. 통계의 리프트에 있어요.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "운동 검색이 이제 헬스장 용어를 알아들어요. 줄임말도 은어도, 물론 한국어로도요.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "설정을 말끔히 정리했어요. 안 보이는 게 있나요? 어디로 갔는지 맨 위 검색창은 알고 있어요.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "앱 전체를 바꾸는 새 스타일 네 가지, 그리고 어둡게 볼 수 있는 운동 애니메이션. 아침 6시의 눈이 고마워해요.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "어깨가 말썽인가요? 오늘 운동만 수정하세요. 루틴은 전혀 모를 거예요.",

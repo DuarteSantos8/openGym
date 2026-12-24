@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Một ngày, nhiều lịch tập. Sáng tập chân, tối chạy bộ, cả hai đều trong kế hoạch.",
   "The new All sets share picture puts every set of your workout on one long image.": "Ảnh chia sẻ mới Tất cả các hiệp đặt mọi hiệp của buổi tập vào một ảnh dài.",
   "Forgot to log a workout? Tap any past day and add it there.": "Quên ghi một buổi tập? Chạm vào bất kỳ ngày nào đã qua và thêm vào đó.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Chạm vào các bánh tạ trên thanh đòn, openGym sẽ tính tổng mức tạ cho bạn. Hôm nay khỏi cần tính nhẩm.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Phần xem trước khi bắt đầu cho biết buổi tập thường mất bao lâu. Biết ngay có kịp bữa tối không.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Mức tạ nặng nhất và 1RM ước tính cao nhất của mọi bài nâng, gọn trong một danh sách. Xem ở Thống kê, Bài nâng.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Ô tìm bài tập giờ hiểu tiếng phòng gym: viết tắt hay tiếng lóng đều được, tiếng Việt cũng vậy.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Cài đặt đã được dọn dẹp gọn gàng. Không tìm thấy gì đó? Ô tìm kiếm trên cùng biết nó chuyển đi đâu.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Bốn phong cách mới cho cả ứng dụng, và ảnh động bài tập có thể chuyển sang tối. Đôi mắt lúc 6 giờ sáng xin cảm ơn.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Vai đang khó chịu? Chỉ sửa buổi tập hôm nay thôi. Lịch tập sẽ không hay biết gì.",

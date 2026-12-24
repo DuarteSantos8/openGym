@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "এক তারিখে কয়েকটি রুটিন। সকালে পা, সন্ধ্যায় দৌড়, দুটোই প্ল্যানে।",
   "The new All sets share picture puts every set of your workout on one long image.": "নতুন \"সব সেট\" শেয়ার ছবি আপনার ওয়ার্কআউটের প্রতিটি সেট একটি লম্বা ছবিতে রাখে।",
   "Forgot to log a workout? Tap any past day and add it there.": "ওয়ার্কআউট লিখতে ভুলে গেছেন? আগের যেকোনো দিনে ট্যাপ করে সেখানেই যোগ করুন।",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "বারে লাগানো প্লেটগুলোতে ট্যাপ করুন, ওজন যোগ করবে openGym। মনে মনে হিসাবের আজ ছুটি।",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "শুরুর প্রিভিউ বলে দেয় ওয়ার্কআউটে আপনার সাধারণত কত সময় লাগে। রাতের খাবারের আগে শেষ হবে কি না, আগেই জানবেন।",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "প্রতিটি লিফটের সবচেয়ে ভারী সেট আর সেরা আনুমানিক 1RM, এক তালিকায়। দেখুন: স্ট্যাটস → লিফট।",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "ব্যায়ামের সার্চ এখন জিমের ভাষা বোঝে: সংক্ষেপ, স্ল্যাং আর বহুবচন, বাংলাতেও।",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "সেটিংস এখন বেশ গোছানো। কিছু খুঁজে পাচ্ছেন না? উপরের সার্চ জানে সেটা কোথায় গেছে।",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "পুরো অ্যাপের জন্য চারটি নতুন স্টাইল, আর ব্যায়ামের অ্যানিমেশনও এখন ডার্ক হতে পারে। ভোর ছ'টার চোখ দুটো ধন্যবাদ জানাচ্ছে।",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "কাঁধ ঝামেলা করছে? শুধু আজকের ওয়ার্কআউটটা বদলান। রুটিন টেরও পাবে না।",

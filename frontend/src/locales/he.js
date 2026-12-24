@@ -23,6 +23,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "תאריך אחד, כמה שגרות. רגליים בבוקר, ריצה בערב, שתיהן בתוכנית.",
   "The new All sets share picture puts every set of your workout on one long image.": "תמונת השיתוף החדשה \"כל הסטים\" שמה כל סט מהאימון בתמונה ארוכה אחת.",
   "Forgot to log a workout? Tap any past day and add it there.": "שכחתם לרשום אימון? מקישים על כל יום שעבר ומוסיפים אותו שם.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "מקישים על הצלחות שעל המוט ו-openGym מחברת את המשקל. החישוב בראש יכול לקחת יום חופש.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "התצוגה המקדימה לפני ההתחלה מראה כמה זמן האימון לוקח לכם בדרך כלל. ככה יודעים אם מספיקים לפני ארוחת הערב.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "הסט הכי כבד וה-1RM המשוער הכי טוב בכל הרמה, ברשימה אחת. זה בסטטיסטיקה ← הרמות.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "חיפוש התרגילים מדבר עכשיו בשפה של חדר הכושר: קיצורים, סלנג וצורות רבים, גם בעברית.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "ההגדרות עברו סידור רציני. לא מוצאים משהו? החיפוש למעלה יודע לאן הוא עבר.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "ארבעה סגנונות חדשים לכל האפליקציה, ואנימציות תרגילים שיכולות להיות כהות. העיניים שלכם בשש בבוקר אומרות תודה.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "הכתף עושה בעיות? עורכים רק את האימון של היום. השגרה לא תדע מזה כלום.",

@@ -6103,6 +6103,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una data, diverses rutines. Cames al matí, córrer al vespre, totes dues al pla.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nova imatge Totes les sèries posa cada sèrie de l'entrenament en una sola imatge llarga.",
   "Forgot to log a workout? Tap any past day and add it there.": "T'has oblidat de registrar un entrenament? Toca qualsevol dia passat i afegeix-lo allà.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Toca els discos que portes a la barra i openGym suma el pes. El càlcul mental es pot agafar festa.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "La vista prèvia abans de començar et diu quant sols trigar a fer l'entrenament. Així saps si hi cap abans de sopar.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "La teva sèrie més pesada i el millor 1RM estimat de cada exercici, en una sola llista. És a Estadístiques, Exercicis.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "El cercador d'exercicis ja parla com al gimnàs: abreviatures, argot i plurals, també en la teva llengua.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "La Configuració ha quedat ben endreçada. No trobes alguna cosa? El cercador de dalt sap on ha anat a parar.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quatre estils nous per a tota l'app, i animacions d'exercicis que poden ser fosques. Els teus ulls a les 6 del matí t'ho agrairan.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "L'espatlla es queixa? Edita només l'entrenament d'avui. La rutina ni se n'assabenta.",

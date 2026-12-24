@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "یک تاریخ، چند روتین. صبح پا، شب دویدن، هر دو در برنامه.",
   "The new All sets share picture puts every set of your workout on one long image.": "تصویر اشتراک‌گذاری جدید «همه ست‌ها» همهٔ ست‌های تمرینت را در یک تصویر بلند می‌گذارد.",
   "Forgot to log a workout? Tap any past day and add it there.": "یادت رفت تمرینی را ثبت کنی؟ روی هر روز گذشته بزن و همان‌جا اضافه‌اش کن.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "روی صفحه‌های هالترت بزن تا openGym وزن را جمع بزند. حساب ذهنی امروز در مرخصی است.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "پیش‌نمایش شروع می‌گوید تمرینت معمولاً چقدر طول می‌کشد. پس می‌دانی تا قبل از شام تمام می‌شود یا نه.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "سنگین‌ترین ست و بهترین 1RM تخمینی هر حرکت، همه در یک فهرست. در آمار ← حرکات.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "جستجوی تمرین حالا زبان باشگاه را بلد است: مخفف‌ها، اصطلاحات و شکل جمع، به فارسی هم.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "تنظیمات حسابی مرتب شد. چیزی را پیدا نمی‌کنی؟ جستجوی بالای صفحه می‌داند کجا رفته.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "چهار سبک تازه برای کل برنامه، و انیمیشن تمرین‌ها که می‌توانند تیره شوند. چشم‌هایت ساعت ۶ صبح تشکر می‌کنند.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "شانه‌ات اذیت می‌کند؟ فقط تمرین امروز را ویرایش کن. روتینت خبردار نمی‌شود.",

@@ -26,6 +26,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una data, più routine. Gambe al mattino, corsa la sera, tutte e due nel piano.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nuova immagine Tutte le serie mette ogni serie del tuo allenamento in un’unica immagine lunga.",
   "Forgot to log a workout? Tap any past day and add it there.": "Ti sei scordato di registrare un allenamento? Tocca un giorno passato qualsiasi e aggiungilo lì.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tocca i dischi che hai sul bilanciere e openGym somma il peso. I calcoli a mente possono prendersi un giorno libero.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "L’anteprima dell’allenamento ti dice quanto ci metti di solito. Così sai se ci sta prima di cena.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "La tua serie più pesante e il miglior 1RM stimato per ogni esercizio, in un’unica lista. La trovi in Statistiche, Esercizi.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "La ricerca degli esercizi ora parla come in palestra: abbreviazioni, gergo e plurali, anche nella tua lingua.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Le Impostazioni sono state riordinate per bene. Non trovi qualcosa? La ricerca in alto sa dov’è finito.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quattro nuovi stili per tutta l’app, e animazioni degli esercizi che possono diventare scure. I tuoi occhi alle 6 del mattino ringraziano.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "La spalla fa i capricci? Modifica solo l’allenamento di oggi. La tua routine non ne saprà nulla.",

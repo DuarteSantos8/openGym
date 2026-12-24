@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una fecha, varias rutinas. Pierna por la mañana, carrera por la noche, las dos en el plan.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nueva imagen Todas las series pone cada serie de tu entreno en una sola imagen larga.",
   "Forgot to log a workout? Tap any past day and add it there.": "¿Se te olvidó registrar un entreno? Toca cualquier día pasado y añádelo ahí.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Toca los discos que llevas en la barra y openGym suma el peso. El cálculo mental puede tomarse el día libre.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "La vista previa antes de empezar te dice cuánto sueles tardar en ese entreno. Así sabes si te da tiempo antes de cenar.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Tu serie más pesada y tu mejor 1RM estimado de cada ejercicio, en una sola lista. Está en Progreso, Levantamientos.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "El buscador de ejercicios ya habla como en el gimnasio: abreviaturas, jerga y plurales, también en tu idioma.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Los Ajustes han quedado bien ordenados. ¿No encuentras algo? El buscador de arriba sabe dónde ha ido a parar.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Cuatro estilos nuevos para toda la app, y animaciones de ejercicios que pueden ser oscuras. Tus ojos a las 6 de la mañana lo agradecen.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "¿El hombro se queja? Edita solo el entreno de hoy. Tu rutina ni se entera.",
