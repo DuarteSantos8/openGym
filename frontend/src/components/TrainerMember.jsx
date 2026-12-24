@@ -111,9 +111,9 @@ function WorkoutCard({ w, d, comments, onComment, onEdit }) {
       {w.entries.map((e, i) => { const b = bestSet(e); return <div key={i} className="tr-line">
         <span className="tr-line-t">{exName(e.id, d.customEx)}{w.prs?.includes(String(e.id)) && <Icon name="trophy" className="tr-pr" />}</span>
         <span className="tr-line-v">{b ? isoRun(`${fmtNum(b.w)} × ${b.r}`) : '–'} <span className="muted">{setCount(e.sets.filter(s => s.done && s.phase !== 'warmup' && !s.warmup).length)}</span></span>
-        {e.note && <span className="tr-note">{e.note}</span>}
+        {e.note && <span className="tr-note" dir="auto">{e.note}</span>}
       </div> })}
-      {w.note && <p className="tr-note">{w.note}</p>}
+      {w.note && <p className="tr-note" dir="auto">{w.note}</p>}
     </div>}
     {mine.map(c => <div key={c.id} className="tr-comment"><Icon name="chat" /><span>{c.text}</span><span className="tr-tile-s">{c.seen ? t('Seen') : t('Sent')}</span></div>)}
     {w._by && <div className="tr-by">{t('Logged by {0}', w._by.name)}</div>}
