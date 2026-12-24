@@ -11,7 +11,22 @@ import { statsS } from './stats-exclude.js'
 /** How many days back from today count: today and the six before it. */
 export const ANNIVERSARY_DAYS = 7
 
-const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
+/**
+ * The best work set of exercise `exId` in workout `w`, 0 when none carries weight. A merged or
+ * repeated exercise can have several entries in one workout: every occurrence is compared, in
+ * the exercise's own load order (least help for assisted lifts).
+ */
+export function prLoad(w, exId) {
+  let top = 0
+  for (const entry of w.entries || []) {
+    if (entry?.id !== exId) continue
+    const load = bestWeightForEntry(entry)
+    if (load > 0) top = top > 0 ? betterWeight(exId, top, load) : load
+  }
+  return top
+}
+
+const isLeap =y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0
 
 /**
  * The moments whose day, in an earlier year, is today or one of the `days` - 1 days before it,
@@ -44,14 +59,7 @@ export function anniversaries(workouts, { now = Date.now(), days = ANNIVERSARY_D
       if (years < 1) continue
       if (w === first) found.push({ kind: 'first', years, ago, d: w.d, id: w.id })
       for (const exId of new Set(Array.isArray(w.prs) ? w.prs : [])) {
-        // A merged or repeated exercise can have several entries in one workout. Compare
-        // every occurrence, using the exercise's own load order (least help for assisted lifts).
-        let top = 0
-        for (const entry of w.entries || []) {
-          if (entry?.id !== exId) continue
-          const load = bestWeightForEntry(entry)
-          if (load > 0) top = top > 0 ? betterWeight(exId, top, load) : load
-        }
+        const top = prLoad(w, exId)
         if (top > 0) found.push({ kind: 'pr', years, ago, d: w.d, id: w.id, exId, w: top })
       }
     }

@@ -93,6 +93,13 @@ export function beep(enabled, freq, dur, when) {
   try { tone(freq || 880, dur || 0.18, when || 0) } catch (e) { /* */ }
 }
 
+// Iron on iron: a thud and a few short rings that share no harmony. A bigger `size` is lower and longer.
+export function clank(size = 1) {
+  try {
+    for (const [freq, peak, dur] of [[62, 0.3, 0.22], [213, 0.08, 0.3], [487, 0.05, 0.24], [911, 0.03, 0.16]]) tone(freq / Math.sqrt(size), dur * size, 0, { peak })
+  } catch (e) { /* */ }
+}
+
 // A run of beeps queued at once ([freq, dur, when] each, `when` in seconds from now), all through
 // one gain node, so the whole run can be called off: the tempo guide (components/Tempo.jsx)
 // queues a set's every phase inside the Start tap, where it plays on the audio clock even with

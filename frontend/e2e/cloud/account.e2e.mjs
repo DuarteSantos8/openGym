@@ -26,7 +26,7 @@ const answerFirstScreen = async page => {
 // the first screen's answer stays on this device (src/lib/age-policy.js), so the app asks once
 // more, for the account. It may ask a moment after Home shows (once boot has pulled), hence the wait.
 const inApp = async (page, timeout = 20_000) => {
-  const hi = page.getByRole('heading', { name: 'Hi Sam' })
+  const hi = page.getByText(/^Hi Sam\b/)
   const asked = page.getByRole('heading', { name: 'How old are you?' })
   await expect(hi.or(asked)).toBeVisible({ timeout })
   await asked.waitFor({ timeout: 3000 }).catch(() => {})
@@ -331,7 +331,7 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
     return { ids: saved.map(w => w.id).sort(), photo: saved.find(w => w.id === tenth.id)?.media?.[0]?.hash, uploaded }
   }, { timeout: 15_000 }).toEqual({ ids, photo: hash, uploaded: hash })
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+  await expect(page.getByText(/^Hi Sam\b/)).toBeVisible()
   await expect.poll(() => savedIds(page)).toEqual(ids)
 
   await seeHistory(page)
@@ -562,7 +562,7 @@ test('a tab left open does not undo a sign-in made in another tab, and lets go w
   await inApp(other)
 
   // Tab A takes the server profile over by itself. It must not then sign it out.
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/^Hi Sam\b/)).toBeVisible({ timeout: 20_000 })
   await page.waitForTimeout(2000)
   expect(await onServer(other)).toBe('Sam')
   expect(await onServer(page)).toBe('Sam')
@@ -574,7 +574,7 @@ test('a tab left open does not undo a sign-in made in another tab, and lets go w
   await other.locator('[data-signout]').evaluate(el => el.click())
   await expect(mode(other)).toHaveAttribute('data-mode', 'signin')
   await expect.poll(() => onServer(other), { timeout: 15_000 }).toBeNull()
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toHaveCount(0, { timeout: 20_000 })
+  await expect(page.getByText(/^Hi Sam\b/)).toHaveCount(0, { timeout: 20_000 })
   await other.close()
 })
 

@@ -1,4 +1,6 @@
 import TrainingHeader from '../kinetic/TrainingHeader.jsx'
+import WeekStrip from '../kinetic/WeekStrip.jsx'
+import { lookOf } from '../lib/look.js'
 import TrainerNotice from '../components/TrainerNotice.jsx'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -198,6 +200,7 @@ export default function Home() {
       </div>
     )}
     <TrainerNotice />
+    {lookOf(S) === 'blocks' && <WeekStrip S={S} />}
     <TrainingHeader name={user?.name} date={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
       title={heroTitle} routines={todayRoutines} active={S.active} body={S.body} history={S.workouts.length > 0} done={doneThisWeek} planned={plannedPerWeek} trouble={trouble} />
     <div className="card iv-home-training">

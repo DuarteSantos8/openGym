@@ -493,7 +493,6 @@ export const PT_BR_OVERRIDES = {
   // --- openGym Offline, network log, reminder sounds, motion and text size (gm-android-146) ---
   "For reading mid-set without your glasses.": "Para ler no meio da série sem óculos.",
   "Larger": "Maior ainda",
-  "Less: no sliding, bouncing or snow. Things just appear.": "Menos: nada desliza, pula ou neva. As coisas simplesmente aparecem.",
   "Like the phone": "Igual ao celular",
   "Motion": "Movimento",
   "Text size": "Tamanho do texto",
@@ -4535,5 +4534,12 @@ export const PT_BR_OVERRIDES = {
   "I live in the United States": "Moro nos Estados Unidos",
   "Accounts are only available in the United States for now. You can use the app on this device without one.": "Por enquanto, as contas só estão disponíveis nos Estados Unidos. Você pode usar o app neste dispositivo sem conta.",
   "By creating an account you agree to the Terms of service. The Privacy policy explains how we use your data.": "Ao criar uma conta, você aceita os Termos de serviço. A Política de privacidade explica como usamos seus dados.",
+  "Lower it to finish": "Abaixe para terminar",
+  "Reduced": "Reduzido",
+  "Reduced: nothing lifts, slides or bounces. Off: things just appear.": "Reduzido: nada sobe, desliza ou pula. Desligado: as coisas simplesmente aparecem.",
+  "Iron sounds": "Sons de ferro",
+  "A plate clank when you lift, log and finish.": "Um som de anilhas ao levantar, registrar e terminar.",
+  "Your rack": "Seu rack",
+  "One plate for every workout. More weight makes a bigger plate, and each notch is a record.": "Uma anilha para cada treino. Mais peso faz uma anilha maior, e cada entalhe é um recorde.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

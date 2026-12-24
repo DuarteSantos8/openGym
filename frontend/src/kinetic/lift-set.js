@@ -16,7 +16,7 @@ const place = (el, y) => { el.style.transform = y ? 'translateY(' + y + 'px)' : 
 // Push the iron up to log the set. `onLift` is what the button calls, so the two cannot differ;
 // without it, or with less motion, the iron is only drawn. `setKey` names the set in hand: a push
 // never carries over to another one. `done` counts logged sets, so a tap on the button moves the iron too.
-export function useLift({ onLift, setKey, done, travel, getSetIdentity }) {
+export function useLift({ onLift, setKey, done, travel, getSetIdentity, onRise }) {
   const iron = useRef(null)
   const held = useRef(null)
   const moving = useRef(null)
@@ -33,6 +33,7 @@ export function useLift({ onLift, setKey, done, travel, getSetIdentity }) {
     const h = held.current
     if (!h) return
     held.current = null
+    onRise?.(0)
     // Release may race a browser cancellation; the held state is already cleared.
     try { if (h.el.hasPointerCapture?.(h.id)) h.el.releasePointerCapture(h.id) } catch { /* capture already gone */ }
     run(-RISE * h.x, [0], release)
@@ -51,6 +52,8 @@ export function useLift({ onLift, setKey, done, travel, getSetIdentity }) {
 
   if (!onLift) return { iron }
   return { iron, handlers: {
+    // A mouse press would select text, and the next press would drag that selection instead of the iron.
+    onMouseDown(e) { e.preventDefault() },
     onPointerDown(e) {
       if (held.current || e.button !== 0 || e.isPrimary === false || lowMotion()) return
       const identity = getSetIdentity?.()
@@ -74,6 +77,7 @@ export function useLift({ onLift, setKey, done, travel, getSetIdentity }) {
       h.last = e.clientY
       h.at = e.timeStamp
       place(iron.current, -RISE * h.x)
+      onRise?.(h.x)
     },
     onPointerUp(e) {
       const h = held.current

@@ -97,4 +97,16 @@ describe('a sheet as a dialog', () => {
     expect(ev.defaultPrevented).toBe(true)
     expect(dialogs()[0].contains(document.activeElement)).toBe(true)
   })
+
+  it('leaves Tab alone while a modal dialog above the sheets holds the focus', async () => {
+    await set([weighIn])
+    const over = document.body.appendChild(document.createElement('dialog'))
+    over.setAttribute('open', '')
+    over.innerHTML = '<button>Skip</button>'
+    over.firstChild.focus()
+    const ev = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    await act(async () => { window.dispatchEvent(ev) })
+    expect(ev.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(over.firstChild)
+  })
 })

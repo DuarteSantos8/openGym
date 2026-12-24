@@ -6,17 +6,18 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr, isAssisted } from '../lib/exercises.js'
+import { isStatsExcluded } from '../lib/stats-exclude.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, modeOf } from '../lib/history.js'
 import { mUnitOf, toLen, fromLen } from '../lib/distance.js'
-import { bestWeightFor, lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
+import { bestWeightFor, bestWeightForEntry, lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
 import { effortColor, rirOf } from '../lib/effort.js'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
-  isFailureSet, isSideSet, isWarmupRow, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt,
+  isFailureSet, isSideSet, isWarmupRow, isRecoveryBlockEntry, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt,
   setDropAt, setSideClusterAt, setSideDropAt, setSideField,
 } from '../lib/workout-model.js'
 import { weightIncrement, stepWeight } from '../lib/progression.js'
@@ -148,7 +149,8 @@ function FocusIron({ S, entry, set, entryIdx, setKey, onLift, getSetIdentity }) 
   const kind = load ? own : own === 'none' ? bellOf(exOr(entry.id).eq) : null
   if (!kind) return null
   return <HeatBar entryIdx={entryIdx} kind={kind} plates={load?.plates} max={inv[0]?.w} setKey={setKey} onLift={onLift} getSetIdentity={getSetIdentity}
-    done={entry.sets.filter(x => x.done).length} w={set.w} best={isAssisted(cfg) ? 0 : bestWeightFor(S, entry.id, entryDbLoad(entry))} />
+    done={entry.sets.filter(x => x.done).length} w={set.w} best={isAssisted(cfg) || isStatsExcluded(S, entry.id) || isRecoveryBlockEntry(entry) ? 0 : bestWeightFor(S, entry.id, entryDbLoad(entry))}
+    logged={bestWeightForEntry(entry)} unit={S.unit} />
 }
 
 export default function FocusView({

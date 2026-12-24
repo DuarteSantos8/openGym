@@ -45,6 +45,7 @@ import Modals from './components/Modals.jsx'
 import Toast from './components/Toast.jsx'
 import SyncBanner from './components/SyncBanner.jsx'
 import RestTimer from './components/RestTimer.jsx'
+import RitualHost from './kinetic/RitualHost.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
 import { SeasonalLayer } from './components/Seasonal.jsx'
 import { WrappedLayer } from './components/WrappedEntry.jsx'
@@ -208,7 +209,7 @@ function Shell() {
   useEffect(() => { applyPrefs(S.theme, accent) }, [S.theme, accent])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.jsx, index.css .glyph).
   useEffect(() => { document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym' }, [S.icons])
-  // Settings → Look: Bold (the default) or Refined (lib/look.js, index.css [data-look]).
+  // Settings → Look: Glass (the default), Bold or Refined (lib/look.js, index.css [data-look]).
   useEffect(() => { document.documentElement.dataset.look = lookOf(S) }, [S.look])
   // Settings → Icons → your own streak flame and freeze: the tints around them come from their
   // colour (lib/streak-icons.js tintCss), one <style> per page, emptied on Reset to default.
@@ -539,6 +540,7 @@ function Shell() {
       {/* A circuit's clock, the whole screen (lib/circuit.js): opened from its card in the workout. */}
       <CircuitPlayer />
       <Modals />
+      <RitualHost />
       <Toast />
       <TimerFlash />
       {tour && authed && !ageGate && <Suspense fallback={null}><Tour /></Suspense>}

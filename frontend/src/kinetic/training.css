@@ -246,3 +246,5 @@ body.iv-kinetic.no-tabbar.resting #toast .toast-act { margin-inline-start:auto; 
   82% { transform:translateY(-1px) }
   100% { transform:none }
 }
+/* Below the record banner while both are up. */
+.iv-kinetic .iv-set-saved:has(+.training-record){margin-top:72px}

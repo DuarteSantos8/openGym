@@ -1,0 +1,19 @@
+/* Start and Finish as something you lift (Ritual.jsx). A modal dialog, so the page behind it is inert. */
+.iv-ritual{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;
+  background:var(--bg);color:var(--label);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.iv-ritual:active{cursor:grabbing}
+.iv-ritual::backdrop{background:var(--bg)}
+.iv-ritual canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s}
+.iv-ritual[data-ready] canvas{opacity:1}
+.iv-ritual[data-at="start"] canvas,.iv-ritual[data-at="finish"] canvas{-webkit-mask-image:linear-gradient(#000 70%,#0000 86%);mask-image:linear-gradient(#000 70%,#0000 86%)}
+.iv-ritual-word{position:absolute;inset:0 0 18%;display:grid;align-content:center;justify-items:center;
+  font:700 min(calc(118vw / var(--longest)),calc(58vh / var(--lines)),15rem)/.92 var(--font-display);letter-spacing:-.03em;white-space:nowrap}
+.iv-ritual-word i{display:inline-block;font-style:normal}
+.iv-ritual-word[data-drawn]{opacity:0}
+.iv-ritual-x{position:absolute;inset-block-start:calc(12px + env(safe-area-inset-top));inset-inline-end:16px;min-width:44px;min-height:44px}
+.iv-ritual-foot{position:absolute;inset-inline:20px;bottom:calc(24px + env(safe-area-inset-bottom));display:grid;gap:14px;justify-items:center}
+.iv-ritual-foot p{margin:0;display:flex;align-items:center;gap:8px;font-weight:650;color:var(--label)}
+.iv-ritual-foot .btn{width:min(100%,24rem);min-height:52px}
+@media (max-height:480px){
+  .iv-ritual-foot{inset-inline:auto 20px;width:14rem}
+}

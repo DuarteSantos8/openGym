@@ -292,6 +292,9 @@ export default function Modals() {
       if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) }
       // Tab stays inside the sheet on top (lib/focus-trap.js).
       if (e.key === 'Tab') {
+        // A native modal dialog above the sheets (the lift ritual) keeps its own Tab order.
+        const over = document.activeElement?.closest?.('dialog[open]')
+        if (over && !over.closest('#modal-root')) return
         const boxes = document.querySelectorAll('#modal-root [role="dialog"]')
         const to = trapTab(boxes[boxes.length - 1], document.activeElement, e.shiftKey)
         if (to) { e.preventDefault(); try { to.focus() } catch (err) { /* */ } }

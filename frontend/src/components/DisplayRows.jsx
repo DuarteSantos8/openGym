@@ -4,7 +4,8 @@ import { t } from '../lib/i18n.js'
 import { readDisplay, applyDisplay, followsSystemText, systemTextScale } from '../lib/display-prefs.js'
 import { useUI } from '../store/useUI.js'
 import Icon from './Icon.jsx'
-import { Button, Row, Segmented } from './ui.jsx'
+import { Button, Row, Segmented, Switch } from './ui.jsx'
+import { clank } from '../kinetic/clank.js'
 
 export const TEXT_ORDER = ['smallest', 'small', 'default', 'large', 'larger', 'largest']
 
@@ -65,10 +66,13 @@ export default function DisplayRows() {
   const cur = textSizeOptions().find(o => o.value === d.text)
   const openText = () => useUI.getState().openSheet(close => <TextSizeSheet value={d.text} onChange={v => set({ text: v })} close={close} />)
   return <>
-    <Row icon="sparkles" iconTint="var(--teal)" title={t('Motion')} subtitle={t('Less: no sliding, bouncing or snow. Things just appear.')}>
+    <Row icon="sparkles" iconTint="var(--teal)" title={t('Motion')} subtitle={t('Reduced: nothing lifts, slides or bounces. Off: things just appear.')}>
       <Segmented className="seg-inline"
-        options={[{ value: 'system', label: t('Like the phone') }, { value: 'less', label: t('Less') }]}
+        options={[{ value: 'system', label: t('Like the phone') }, { value: 'calm', label: t('Reduced') }, { value: 'less', label: t('Off') }]}
         value={d.motion} onChange={v => set({ motion: v })} />
+    </Row>
+    <Row icon="plate" iconTint="var(--orange)" title={t('Iron sounds')} subtitle={t('A plate clank when you lift, log and finish.')}>
+      <Switch checked={d.iron} onChange={iron => { set({ iron }); clank() }} />
     </Row>
     <Row icon="note" iconTint="var(--blue)" title={t('Text size')} value={cur?.label} accessory="chevron" onClick={openText} />
   </>

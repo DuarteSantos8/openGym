@@ -51,6 +51,8 @@ const box = (page, sel) => page.evaluate(sel => {
 const browser = await chromium.launch({ executablePath: chrome, args: ['--no-sandbox'] })
 for (const [size, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 860 }]]) {
   const ctx = await browser.newContext({ viewport, locale: 'en-US', deviceScaleFactor: 1, isMobile: size === 'phone', hasTouch: size === 'phone' })
+  // The lift ritual covers the workout it starts; 'off' as in playwright.config.mjs.
+  await ctx.addInitScript(() => { try { localStorage.setItem('gym_ritual', 'off') } catch { /* no storage */ } })
   const page = await ctx.newPage()
   page.on('pageerror', e => fail(`${size}: page error: ${e.message}`))
   page.on('console', m => { if (m.type() === 'error' && !/navigator\.vibrate/.test(m.text())) fail(`${size}: console error: ${m.text()}`) })

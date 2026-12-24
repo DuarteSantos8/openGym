@@ -60,3 +60,4 @@ frontend/pdf-samples/
 frontend/public/mediapipe/
 frontend/e2e-results/
 frontend/e2e-report/
+.enola/

@@ -32,6 +32,14 @@ export function ensureWebStorage(g = globalThis) {
 
 ensureWebStorage()
 
+// Browsers mark `finished` as handled when an animation is cancelled. happy-dom does not, so every
+// stopped animation failed the run as an unhandled AbortError with all tests passing.
+if (typeof Animation !== 'undefined' && !Animation.prototype.cancelHandled) {
+  const cancel = Animation.prototype.cancel
+  Animation.prototype.cancelHandled = true
+  Animation.prototype.cancel = function () { this.finished?.catch(() => {}); return cancel.call(this) }
+}
+
 // A unit test never opens a connection. happy-dom's fetch is a real one: a relative address
 // becomes http://localhost:3000/..., a socket is opened, refused, and the refusal is logged some
 // time later. Code under test survives that (it catches), but the log does not always arrive

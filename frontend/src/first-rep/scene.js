@@ -1,7 +1,8 @@
 import {
   CanvasTexture, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial,
-  PerspectiveCamera, PlaneGeometry, PointLight, Scene, SRGBColorSpace, WebGLRenderer
+  PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, Scene, SRGBColorSpace, WebGLRenderer
 } from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { gsap } from 'gsap'
 import './stage.css'
 import { buildWeight } from './model.js'
@@ -85,8 +86,10 @@ export function createScene(canvas, { fail, rest }) {
   if (!context) throw new Error('No WebGL2')
   const world = new Scene()
   const renderer = new WebGLRenderer({ canvas, context })
+  renderer.localClippingEnabled = true
+  renderer.transmissionResolutionScale = 0.6
   const camera = new PerspectiveCamera(36, 1, 0.1, 80)
-  let raf = 0, previous = 0, inView = true, disposed = false
+  let raf = 0, previous = 0, inView = true, disposed = false, compiled = false
   let resize, visibility, timeline
   const lost = () => fail()
   const stop = () => {
@@ -103,6 +106,7 @@ export function createScene(canvas, { fail, rest }) {
     document.removeEventListener('visibilitychange', wake)
     canvas.removeEventListener('webglcontextlost', lost)
     disposeWorld(world)
+    studio?.dispose()
     renderer.dispose()
     if (!context.isContextLost()) renderer.forceContextLoss()
   }
@@ -123,7 +127,7 @@ export function createScene(canvas, { fail, rest }) {
     return timeline
   }
 
-  let weight, shadow, key, gripLight, edge
+  let weight, shadow, key, gripLight, edge, studio
   let target = 0, position = { x: 0, v: 0 }, returning = false
   let width = 0, height = 0, slow = 0, ratio = 0
   let limit = navigator.hardwareConcurrency <= 4 ? 1.25 : 2
@@ -138,7 +142,7 @@ export function createScene(canvas, { fail, rest }) {
   }
   function draw(now) {
     raf = 0
-    if (!active() || !width || !height) return
+    if (!active() || !width || !height || !compiled) return
     try {
       const dt = previous ? Math.min((now - previous) / 1000, 0.08) : 1 / 60
       previous = now
@@ -170,6 +174,7 @@ export function createScene(canvas, { fail, rest }) {
       } else camera.updateProjectionMatrix()
       weight.position.x = 0.08
       weight.position.y = amount * Math.min(span * 0.23, span * (liftConfig.distance + 12) / height)
+      weight.userData.fill(0.16 + 0.84 * Math.min(1, position.x) * entry)
       weight.rotation.y = -0.86 - frame * 0.085 + 0.055 * (1 - entry) - amount * liftConfig.rotation
       weight.rotation.x = hold * 0.07 + amount * 0.08
       weight.rotation.z = amount * 0.075
@@ -186,7 +191,12 @@ export function createScene(canvas, { fail, rest }) {
 
   try {
     world.background = sweep()
-    weight = buildWeight()
+    const room = new RoomEnvironment()
+    const maker = new PMREMGenerator(renderer)
+    studio = maker.fromScene(room, 0.05, 0.1, 100, { size: 64 }) // blurred reflections: 64 looks the same as the default 256 and costs a quarter
+    maker.dispose()
+    room.dispose()
+    weight = buildWeight(studio.texture)
     world.add(weight)
     shadow = contacts(world)
     world.add(new HemisphereLight(0xe4eeee, 0x61645d, 1.1))
@@ -209,6 +219,8 @@ export function createScene(canvas, { fail, rest }) {
     visibility = new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; wake() })
     visibility.observe(canvas)
     fit()
+    // The glass shaders are slow to build: let the browser build them off the main thread, then draw.
+    renderer.compileAsync(world, camera).then(() => { compiled = true; request() }, lost)
     sequence().to(pose, { entry: 1, duration: 0.96, ease: 'power2.out' })
   } catch (error) {
     dispose()

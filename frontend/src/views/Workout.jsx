@@ -72,7 +72,7 @@ import { isStatsExcluded } from '../lib/stats-exclude.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
 import { bestSetFor, bestSetIn } from '../lib/exercise-history.js'
-import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited, blockOf } from '../lib/workout-model.js'
+import { isWarmupRow, isRecoveryBlockEntry, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited, blockOf } from '../lib/workout-model.js'
 import { blockRuns, BLOCK_NAME, BLOCK_ICON } from '../lib/routine-blocks.js'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry } from '../lib/active-workout-order.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
@@ -1116,7 +1116,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {tempoNow && <TempoTag tempo={tempoNow} onClick={openTempoGuide} />}
       {(ex.tg || ex.bp) && <span className="tag">{t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp)}</span>}
       {ex.eq && <span className="tag">{t(ex.eq)}</span>}
-      {best > 0 && <span className="tag nocap">{t('Best:')} {fmtWeight(best, S.unit)}</span>}
+      {best > 0 && <span className={'tag nocap' + (roomy && heatKind && isOn(S, 'plates') && !isAssisted(cfg) ? ' iv-best-tag' : '')}>{t('Best:')} {fmtWeight(best, S.unit)}</span>}
       {splitTag && <span className="tag nocap"><Icon name="mapPin" />{splitTag}</span>}
     </div>
     {/* Three notes can apply to one exercise and they are not interchangeable, so each keeps its
@@ -1179,7 +1179,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <Icon name="chevronRight" className="howto-c" />
     </button>}
     {roomy && heatKind && isOn(S, 'plates') && <HeatBar entryIdx={entryIdx} kind={heatKind} plates={heatLoad?.plates} max={inventoryFor(S)[0]?.w}
-      setKey={`${S.active.id}:${entryIdx}:${entry.id}:${currentSet}`} done={entry.sets.filter(x => x.done).length} w={nextSet?.w} best={isAssisted(cfg) ? 0 : best}
+      setKey={`${S.active.id}:${entryIdx}:${entry.id}:${currentSet}`} done={entry.sets.filter(x => x.done).length} w={nextSet?.w} best={isAssisted(cfg) || isStatsExcluded(S, entry.id) || isRecoveryBlockEntry(entry) ? 0 : best}
+      logged={bestWeightForEntry(entry)} unit={S.unit}
       getSetIdentity={() => {
         const active = useStore.getState().S.active
         const liveEntry = active?.entries[entryIdx]

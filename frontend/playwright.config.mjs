@@ -78,6 +78,10 @@ export default defineConfig({
   outputDir: 'e2e-results',
   use: {
     baseURL: reuse || 'http://localhost:' + webPort,
+    // Start and Finish open as something you lift (src/kinetic/ritual.js). Off here, so each test goes
+    // straight to the screen it is about; ritual.e2e.mjs turns it back on.
+    storageState: { cookies: [], origins: [reuse || 'http://localhost:' + webPort, CLOUD_URL, CLOUD_WEBKIT_URL].filter(Boolean)
+      .map(url => ({ origin: new URL(url).origin, localStorage: [{ name: 'gym_ritual', value: 'off' }] })) },
     trace: textOnly ? 'off' : 'retain-on-failure',
     screenshot: 'off',
     video: 'off',

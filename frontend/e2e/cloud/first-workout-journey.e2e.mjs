@@ -19,7 +19,7 @@ const answerFirstScreen = async page => {
 // the first screen's answer stays on this device (src/lib/age-policy.js), so the app asks once
 // more, for the account. It may ask a moment after Home shows (once boot has pulled), hence the wait.
 const inApp = async (page, timeout = 20_000) => {
-  const hi = page.getByRole('heading', { name: 'Hi Sam' })
+  const hi = page.getByText(/^Hi Sam\b/)
   const asked = page.getByRole('heading', { name: 'How old are you?' })
   await expect(hi.or(asked)).toBeVisible({ timeout })
   await asked.waitFor({ timeout: 3000 }).catch(() => {})
@@ -33,7 +33,7 @@ const signIn = async (page, returning = false) => {
   await expect(page.locator('.iv-acct')).toHaveAttribute('data-mode', 'account')
   await page.click('[data-continue]')
   // On the second device a temporary age prompt disappears as the saved profile arrives.
-  if (returning) await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  if (returning) await expect(page.getByText(/^Hi Sam\b/)).toBeVisible({ timeout: 20_000 })
   else await inApp(page)
 }
 

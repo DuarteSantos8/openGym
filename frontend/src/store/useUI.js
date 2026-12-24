@@ -281,6 +281,7 @@ function sessionStore() {
 
 export const useUI = create((set, get) => ({
   sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
+  ritual: null,        // Start or Finish as something you lift (kinetic/ritual.js), over the page it leads to
   toastMsg: '',
   starterToast: null,
   toastAction: null,   // { label, run, id } while the toast offers an action (Undo)

@@ -85,6 +85,12 @@ export default function TabBar({ onStart, onPick }) {
   // With the connection banner switched off, a sync problem shows as a dot on Today (the /home
   // route), the tab Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
+  // Glass look: the hexagon behind the page rolls one face per tab (kinetic/glass.css).
+  const root = navigationParent(loc.pathname, loc.state) || loc.pathname.split('/')[1]
+  useLayoutEffect(() => {
+    const face = ['home', 'plan', 'library', 'stats', 'settings'].indexOf(root)
+    if (face >= 0) document.documentElement.style.setProperty('--iv-roll', face * 60 + 'deg')
+  }, [root])
   if (!shown) return null
   const cur = loc.pathname.split('/')[1] || 'home'
   // A screen without a tab of its own lights the tab it is opened from (Muscles from both).

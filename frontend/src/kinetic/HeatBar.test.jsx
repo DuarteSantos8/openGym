@@ -3,6 +3,7 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useUI } from '../store/useUI.js'
+import { useStore } from '../store/useStore.js'
 import HeatBar, { heatOf } from './HeatBar.jsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -41,7 +42,15 @@ describe('HeatBar', () => {
     mount({ kind: 'single' })
     expect(host.querySelectorAll('.cold .iv-sleeve')).toHaveLength(1)
   })
+  it('in Glass the rest is a level that sinks while its picture stays put', () => {
+    const [glowAt, fillAt] = [() => host.querySelector('.iv-heat-glow').style.transform, () => host.querySelector('.iv-heat-glow>div').style.transform]
+    mount()
+    expect(glowAt()).toBe('translateY(100%)')
+    act(() => useUI.setState({ timer: rest({ left: 90 }) }))
+    expect([glowAt(), fillAt()]).toEqual(['translateY(25%)', 'translateY(-25%)'])
+  })
   it('follows the rest: hot on a logged set, longer with added time, cold on skip', () => {
+    act(() => useStore.setState(s => ({ S: { ...s.S, look: 'bold' } })))
     mount()
     expect(glow()).toBe(0)
     act(() => useUI.setState({ timer: rest({ left: 30 }) }))

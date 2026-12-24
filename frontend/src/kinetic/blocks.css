@@ -1,0 +1,98 @@
+/* Blocks (lib/look.js): a black page carrying flat colour blocks, one fact per block in big
+   slanted capitals. Nothing see-through, no glow, no shadow. Lime stays with the accent; coral,
+   blue and yellow are a rotation for tiles and are never the only thing that says what a tile is.
+   Text on a colour block is always --blk-ink. */
+:root[data-look="blocks"]{
+  --r-sm:10px;--r:16px;--r-lg:20px;--r-xl:24px;--r-card:20px;
+  /* Latin only: other scripts fall through to the system face, glyph by glyph. */
+  --font-display:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;
+  --blk-coral:#fc6f4c;--blk-blue:#67c6fd;--blk-yellow:#fdd44e;--blk-ink:#060807;
+}
+@media (prefers-contrast:no-preference){
+  :root[data-look="blocks"]:not([data-theme="light"]):has(body.iv-kinetic){background:#060807}
+  :root[data-look="blocks"]:not([data-theme="light"]) body.iv-kinetic{
+    --bg:#060807;--bg-el:#0d0f0e;--surface:#131514;--surface-2:#1b1c1c;--surface-3:#383838;--surface-raised:#1b1c1c;
+    --label:#fdfefe;--label-2:#c4c8c5;--label-dim:#c4c8c5;--label-3:#b3b8b4;--sep:#383838;--sep-op:#2a2c2b;
+  }
+}
+:root[data-look="blocks"] .iv-kinetic #app .card{border:0;box-shadow:none}
+:root[data-look="blocks"] .iv-kinetic .hdr h1{
+  font:italic 700 clamp(2.2rem,9vw,4.2rem)/1 var(--font-display);letter-spacing:-.03em;
+  text-transform:uppercase;overflow-wrap:anywhere;
+}
+:root[data-look="blocks"] #timer .t,
+:root[data-look="blocks"] .card .big,
+:root[data-look="blocks"] .stat-v{font-family:var(--font-display);font-style:italic;font-weight:700;font-variant-numeric:tabular-nums}
+:root[data-look="blocks"] .iv-kinetic .btn.primary{border-radius:999px;font:italic 700 1rem/1.2 var(--font-display)}
+
+/* Home. The week: push coral, pull lime, legs blue, rest yellow, a full body day white. A day to
+   come is outlined in its colour, a trained day is filled, today stands taller. */
+.iv-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;list-style:none;margin:0 0 12px;padding:0}
+.iv-week li{
+  --c:var(--label);--ink:var(--bg);position:relative;display:grid;justify-items:center;align-content:start;gap:2px;
+  min-block-size:4.5rem;padding:8px 2px;border:2px solid var(--c);border-radius:var(--r);color:var(--label);
+}
+.iv-week li[aria-current]{min-block-size:5.5rem}
+.iv-week li[data-kind=push]{--c:var(--blk-coral);--ink:var(--blk-ink)}
+.iv-week li[data-kind=pull]{--c:var(--acc);--ink:var(--on-acc)}
+.iv-week li[data-kind=legs]{--c:var(--blk-blue);--ink:var(--blk-ink)}
+.iv-week li[data-kind=rest]{--c:var(--blk-yellow);--ink:var(--blk-ink)}
+.iv-week li:is([data-done],[aria-current]){background:var(--c);color:var(--ink)}
+.iv-week b{font:italic 700 1.05rem/1.1 var(--font-display);text-transform:uppercase}
+.iv-week small{max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.75rem;font-weight:600}
+.iv-week svg{inline-size:1.1rem;block-size:1.1rem}
+
+/* Today's workout is the one accent block. Whatever is filled with the accent is written in --on-acc,
+   since a custom accent can be dark; the fixed coral, blue and yellow keep the black ink. */
+:root[data-look="blocks"] .iv-kinetic #app .iv-home>.iv-home-training{padding:16px;border-radius:var(--r-card);background:var(--acc);color:var(--on-acc);--label:var(--on-acc);--label-2:var(--on-acc);--label-dim:var(--on-acc);--label-3:var(--on-acc);--acc-ink:var(--on-acc);--sep:rgb(6 8 7/.3)}
+:root[data-look="blocks"] .iv-home-training .ttl{font:italic 700 clamp(1.4rem,6vw,2rem)/1.05 var(--font-display);text-transform:uppercase}
+:root[data-look="blocks"] .iv-kinetic #app .iv-home-training .today-row :is(.tag.acc,[data-active-session]){background:var(--on-acc);color:var(--acc)!important;font:italic 700 1rem/1 var(--font-display);text-transform:uppercase;padding:12px 22px}
+:root[data-look="blocks"] .iv-home-training .btn{background:rgb(6 8 7/.12);color:var(--on-acc);border-color:transparent}
+
+/* The four doors under it, and the four on Explore, take the four colours in turn; each keeps its words. */
+:root[data-look="blocks"] .iv-kinetic #app :is(.iv-home-stations,.iv-browse) .iv-tile{background:var(--c);border:0;color:var(--ink,var(--blk-ink));--label:var(--ink,var(--blk-ink));--label-2:var(--ink,var(--blk-ink));--label-dim:var(--ink,var(--blk-ink));--label-3:var(--ink,var(--blk-ink))}
+:root[data-look="blocks"] :is(.iv-home-stations,.iv-browse) .iv-tile:nth-child(4n+1){--c:var(--blk-coral)}
+:root[data-look="blocks"] :is(.iv-home-stations,.iv-browse) .iv-tile:nth-child(4n+2){--c:var(--blk-blue)}
+:root[data-look="blocks"] :is(.iv-home-stations,.iv-browse) .iv-tile:nth-child(4n+3){--c:var(--blk-yellow)}
+:root[data-look="blocks"] :is(.iv-home-stations,.iv-browse) .iv-tile:nth-child(4n){--c:var(--acc);--ink:var(--on-acc)}
+:root[data-look="blocks"] :is(.iv-home-stations,.iv-browse) .iv-tile strong{font:italic 700 1.25rem/1.1 var(--font-display);text-transform:uppercase}
+:root[data-look="blocks"] .iv-kinetic #app .iv-home-stations{margin-block-start:12px}
+:root[data-look="blocks"] .iv-kinetic #app :is(.iv-home-stations,.iv-browse) .iv-tile svg{color:var(--ink,var(--blk-ink))}
+
+/* A workout in progress. Upright numbers in the fields: a slanted one is cut off at the edge of
+   its box. A set that is done turns into a lime block, and the rest timer is the blue one. */
+:root[data-look="blocks"] .stp .num{font-family:var(--font-display);font-weight:700;font-variant-numeric:tabular-nums}
+:root[data-look="blocks"] .iv-kinetic .setcard .setrow.done{background:var(--acc);border-radius:var(--r);color:var(--on-acc);--label:var(--on-acc);--label-2:var(--on-acc);--label-dim:var(--on-acc);--label-3:var(--on-acc)}
+:root[data-look="blocks"] .iv-kinetic .setcard .setrow.done :is(.stp,.n,.effcell,.chk){background:rgb(6 8 7/.12);border-color:transparent;color:var(--on-acc)}
+:root[data-look="blocks"] .iv-kinetic .setcard .setrow.done .stp .num{color:var(--on-acc)}
+:root[data-look="blocks"] .iv-kinetic .wchip.done::before{background-color:var(--acc)}
+:root[data-look="blocks"] .iv-kinetic .wchip.done{color:var(--on-acc)}
+:root[data-look="blocks"] #timer.rest{background:var(--blk-blue);border-color:transparent;color:var(--blk-ink);--label:var(--blk-ink);--label-2:var(--blk-ink);--label-dim:var(--blk-ink);--label-3:var(--blk-ink);--acc:var(--blk-ink);--acc-ink:var(--blk-ink);--surface-3:rgb(6 8 7/.2)}
+:root[data-look="blocks"] #timer.rest .t{font:italic 700 2.25rem/1 var(--font-display)}
+:root[data-look="blocks"] #timer.rest .btn{background:rgb(6 8 7/.12);color:var(--blk-ink);border-color:transparent}
+
+/* Progress. This month's three facts are three blocks, one number each; the week bars and the
+   names under the record plates take the same slanted capitals as the rest of the look. */
+:root[data-look="blocks"] .iv-kinetic .iv-stats-month .iv-stats-month-grid{gap:8px}
+:root[data-look="blocks"] .iv-kinetic .iv-stats-month-grid .tile{
+  padding:14px;border:0;border-radius:var(--r-card);background:var(--c);color:var(--blk-ink);
+  --label:var(--blk-ink);--label-2:var(--blk-ink);--acc-ink:var(--blk-ink);
+}
+:root[data-look="blocks"] .iv-stats-month-grid .tile:nth-child(3n+1){--c:var(--blk-coral)}
+:root[data-look="blocks"] .iv-stats-month-grid .tile:nth-child(3n+2){--c:var(--blk-blue)}
+:root[data-look="blocks"] .iv-stats-month-grid .tile:nth-child(3n){--c:var(--blk-yellow)}
+:root[data-look="blocks"] .iv-kinetic .iv-stats-month-grid .tile .v{font:italic 700 clamp(1.75rem,7vw,2.75rem)/1 var(--font-display)}
+:root[data-look="blocks"] .iv-kinetic .iv-stats-month-grid .tile .l{font-weight:600}
+:root[data-look="blocks"] .iv-stats-weeks strong{font:italic 700 1rem/1.2 var(--font-display)}
+:root[data-look="blocks"] .iv-plates .records b{font:italic 700 .9rem/1.15 var(--font-display);text-transform:uppercase}
+/* A 375 px phone gives each block about 100 px: tight sides and a small label keep "Consistency" on one line. */
+:root[data-look="blocks"] .iv-kinetic .iv-stats-month-grid .tile{padding-inline:10px}
+:root[data-look="blocks"] .iv-kinetic .iv-stats-month-grid .tile .l{font-size:.8rem;overflow-wrap:normal}
+:root[data-look="blocks"] .iv-kinetic .iv-consistency .v{white-space:nowrap}
+:root[data-look="blocks"] .iv-kinetic .iv-consistency svg{width:1.25rem;height:1.25rem}
+
+/* Explore. Search is a pill, Select is a lime pill, and a lift's best weight is a yellow chip. */
+:root[data-look="blocks"] .iv-kinetic .iv-library .search .input{border-radius:999px}
+:root[data-look="blocks"] .iv-kinetic .iv-library .iv-lib-actions .iv-lib-select{border-radius:999px;background:var(--acc);color:var(--on-acc);font:italic 700 .95rem/1 var(--font-display);padding-inline:16px}
+:root[data-look="blocks"] .iv-kinetic .iv-library .iv-lib-select[aria-pressed="true"]{background:var(--on-acc);color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+:root[data-look="blocks"] .iv-kinetic .iv-library .iv-lib-row .tag.acc{background:var(--blk-yellow);color:var(--blk-ink);font-weight:700}

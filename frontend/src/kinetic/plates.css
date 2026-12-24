@@ -1,0 +1,28 @@
+.iv-plate{display:block;width:100%;height:auto;overflow:visible}
+.iv-plate .rim{fill:var(--iv-cold);stroke:var(--iv-cold-hi);stroke-width:3}
+.iv-plate .web{fill:none;stroke:var(--iv-cold-hi);stroke-width:1.5;opacity:.7}
+.iv-plate .hub{fill:var(--iv-cold-hi)}
+.iv-plate path{fill:var(--acc)}
+.iv-plate .light{display:none}
+:root[data-look="glass"] .iv-plate .light{display:block;opacity:.3}
+.iv-plate text{fill:var(--label);font:700 17px var(--font-display);text-anchor:middle}
+.iv-plate text+text{font-size:8px;fill:var(--label-2)}
+:root[data-look="glass"] .iv-plate .rim{fill:var(--iv-glass)}
+.iv-plates{margin-block:28px}
+.iv-plates h2{font:700 1.35rem/1.2 var(--font-display);margin:0 0 4px}
+.iv-plates>p{margin:0;color:var(--label-2);font-size:.95rem;max-width:60ch}
+.iv-plates h3{font-size:.95rem;font-weight:650;margin:18px 0 8px;color:var(--label-2)}
+.iv-plates ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(max(6.5rem,13%),1fr));gap:14px 0}
+.iv-plates button{display:block;width:100%;padding:0 6px 4px;border:0;background:none;color:var(--label);font:inherit;text-align:center;cursor:pointer}
+.iv-plates .peg{display:grid;place-items:center;aspect-ratio:1;margin-inline:-6px;background:linear-gradient(var(--iv-cold-hi),var(--iv-cold)) 0 50%/100% 7px no-repeat}
+.iv-plates .iv-plate{width:calc(var(--size)*92%)}
+.iv-plates b{display:block;font-size:.9rem;font-weight:650;overflow-wrap:anywhere}
+.iv-plates small{display:block;font-size:.85rem;color:var(--label-2)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  :root:not(.reduce-motion) .iv-plates .iv-plate{transition:transform .3s cubic-bezier(.16,1,.3,1)}
+  :root:not(.reduce-motion) .iv-plates button:hover .iv-plate{transform:rotate(-8deg)}
+  /* A record plate turns once on its peg, like a plate spun by hand, and comes to rest upright. */
+  :root:not(.reduce-motion) .iv-plates .records .iv-plate{transition-duration:.9s}
+  :root:not(.reduce-motion) .iv-plates .records button:hover .iv-plate{transform:rotate(360deg)}
+}
+.iv-plate-won{width:9.5rem;margin:0 auto}

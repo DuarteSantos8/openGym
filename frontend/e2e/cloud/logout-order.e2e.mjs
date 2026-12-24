@@ -6,7 +6,7 @@ import { pretendProject } from './pretend-project.mjs'
 // the first screen's answer stays on this device (src/lib/age-policy.js), so the app asks once
 // more, for the account. It may ask a moment after Home shows (once boot has pulled), hence the wait.
 const inApp = async (page, timeout = 20_000) => {
-  const hi = page.getByRole('heading', { name: 'Hi Sam' })
+  const hi = page.getByText(/^Hi Sam\b/)
   const asked = page.getByRole('heading', { name: 'How old are you?' })
   await expect(hi.or(asked)).toBeVisible({ timeout })
   await asked.waitFor({ timeout: 3000 }).catch(() => {})
@@ -70,7 +70,7 @@ test('a delayed boot logout preserves a second tab’s new provider sign-in', as
     expect((await oldReply).status()).toBe(200)
     await expect.poll(() => me(second)).toBe(200)
     await second.reload()
-    await expect(second.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+    await expect(second.getByText(/^Hi Sam\b/)).toBeVisible()
     await signOut(second)
     expect(await me(second)).toBe(401)
   } finally {

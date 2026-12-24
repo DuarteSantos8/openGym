@@ -39,7 +39,7 @@ body.iv-kinetic{
 .iv-kinetic .hdr h1,.iv-kinetic .whdr-name,.iv-kinetic .focus-card-header h2{font-family:var(--iv-display);font-weight:700}
 :root[data-look="bold"] .iv-kinetic .hdr h1{font-weight:700;font-size:clamp(2.125rem,5vw,4rem);line-height:.96;letter-spacing:-.05em}
 :root[data-look="bold"] .iv-kinetic .whdr-name{letter-spacing:-.03em}
-:root[data-look="refined"] .iv-kinetic :is(.whdr-name,.focus-card-header h2){text-transform:none;letter-spacing:-.02em}
+:root:is([data-look="refined"],[data-look="glass"]) .iv-kinetic :is(.whdr-name,.focus-card-header h2){text-transform:none;letter-spacing:-.02em}
 :root[data-look="bold"] .iv-kinetic .exhd>div:first-of-type{font-family:var(--iv-display);text-transform:uppercase;line-height:1!important;letter-spacing:-.045em!important}
 .iv-kinetic .ironvane-lockup-name{font:700 1em/1 var(--iv-display);text-transform:none;letter-spacing:-.036em}
 
@@ -80,7 +80,7 @@ body.iv-kinetic{
   font-size:clamp(2.5rem,min(calc((100vw - 32px)/(var(--iv-fit,5)*.66)),14vh),9rem);line-height:.86;letter-spacing:-.06em;
   margin:4px 0 0 -.04em;overflow-wrap:anywhere
 }
-:root[data-look="refined"] .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.25rem,calc((100vw - 32px)/(var(--iv-fit,5)*.9)),6rem);line-height:.96;letter-spacing:-.045em}
+:root:is([data-look="refined"],[data-look="glass"]) .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.25rem,calc((100vw - 32px)/(var(--iv-fit,5)*.9)),6rem);line-height:.96;letter-spacing:-.045em}
 .iv-kinetic #app .iv-home>.iv-hero .iv-week-link{color:var(--label);border:0;margin-top:8px}
 .iv-kinetic .iv-hero .iv-week-link b{color:var(--acc-ink)}
 .iv-kinetic #app .iv-home>.iv-hero>.iconbtn{inset-block-start:12px;inset-inline-end:0;background:var(--surface-2);color:var(--label)}
@@ -107,14 +107,14 @@ body.iv-kinetic{
 @media (min-width:640px){
   .iv-kinetic #app .narrow.iv-home>.iv-hero.has-map{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;min-height:0}
   :root .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(3rem,calc(46vw/(var(--iv-fit,5)*.66)),9rem)}
-  :root[data-look="refined"] .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.75rem,calc(46vw/(var(--iv-fit,5)*.9)),6rem)}
+  :root:is([data-look="refined"],[data-look="glass"]) .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.75rem,calc(46vw/(var(--iv-fit,5)*.9)),6rem)}
   .iv-hero-map .bodymap{height:min(24rem,46vh)}
   .iv-kinetic #app .iv-home.iv-titled .today-row :is(.tag.acc,[data-active-session]){max-width:24rem}
 }
 @media (min-width:1240px){
   /* The side bar takes 224px and the second column the rest, so the name fits what is left. */
   :root .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(3rem,calc(23vw/(var(--iv-fit,5)*.66)),8rem)}
-  :root[data-look="refined"] .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.75rem,calc(23vw/(var(--iv-fit,5)*.9)),5.5rem)}
+  :root:is([data-look="refined"],[data-look="glass"]) .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.75rem,calc(23vw/(var(--iv-fit,5)*.9)),5.5rem)}
   .iv-kinetic #app .narrow.iv-home>.iv-home-training{margin:0}
   .iv-kinetic #app .iv-home-stations{align-self:start;align-content:start;margin-top:60px}
   .iv-kinetic #app .iv-home-stations .iv-tile{min-height:112px}
@@ -145,7 +145,8 @@ body.iv-kinetic{
 .iv-kinetic .setcard [data-training-next] .setrow .set-field .stp :is(.num,.val){
   font-family:var(--iv-display);font-weight:700;letter-spacing:-.05em
 }
-.iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp .num{font-size:clamp(2.5rem,12vw,3.25rem);min-height:58px;height:58px}
+/* 8.5vw, not more: "92.5" has to fit its box on a 375 px phone with the RIR column shown. */
+.iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp .num{font-size:clamp(1.9rem,8.5vw,3.25rem);min-height:58px;height:58px}
 .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp>button:not(.val){height:58px}
 .iv-kinetic .training-input .num:enabled:not(:focus){background-image:none}
 .iv-kinetic .setcard [data-training-next] .setrow:not(.done) .stp{box-shadow:none;background:var(--surface)}
@@ -166,7 +167,7 @@ body.iv-kinetic{
 @media (max-height:740px){
   .iv-heat,.iv-hero-map,.iv-kinetic .howto-s{display:none}
   .iv-kinetic .setcard.roomy{margin-top:4px!important}
-  .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp .num{font-size:2.25rem;min-height:48px;height:48px}
+  .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp .num{font-size:min(2.25rem,8.5vw);min-height:48px;height:48px}
   .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp>button:not(.val){height:48px}
   .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp{min-height:48px}
   :root[data-look] .iv-kinetic .setcard .setrow .iv-set-action{min-height:52px}
@@ -197,3 +198,18 @@ body.iv-kinetic{
 @keyframes iv-kindle{from{opacity:0}}
 @keyframes iv-rack{from{transform:translateX(var(--from,46px));opacity:0}}
 @media (forced-colors:active){.iv-heat,.iv-hero-map{display:none}}
+
+/* The steel plate above the bar: your best, restamped by a record. */
+.iv-best{position:absolute;inset-block-start:-4px;inset-inline-end:0;z-index:1;pointer-events:none;padding:2px 8px;border-radius:5px;
+  background:linear-gradient(#e3e7ec,#b4bbc5);color:#15181d;font:600 .8rem/1.35 var(--font-display);box-shadow:inset 0 0 0 1px #fff6}
+/* The plate says it on screen; the tag stays for screen readers, and comes back where the bar is hidden. */
+@media (min-height:741px){.iv-best-tag{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.iv-best b{font-weight:700;font-variant-numeric:tabular-nums}
+.iv-best[data-new]{background:var(--acc);color:var(--on-acc,#000)}
+.iv-heat .iv-sleeve{transform-origin:0 50%}
+.iv-heat .iv-sleeve.left{transform-origin:100% 50%}
+
+/* Motion: Reduced. Nothing travels; colour and opacity may still fade. */
+.calm-motion :is(*,::before,::after){animation-duration:1ms!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important;
+  transition-property:opacity,color,background-color,border-color,fill,stroke!important}
+.calm-motion .iv-lift-handle,.calm-motion .iv-heat[data-lift]::after{display:none!important}

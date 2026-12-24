@@ -1,9 +1,9 @@
 import {
-  BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute, Group,
-  Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace
+  BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group,
+  Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Plane, RepeatWrapping, SRGBColorSpace
 } from 'three'
 
-// All maps are local. Seed the mould flecks so a re-mounted weight looks identical.
+// All maps are local.
 function paint(size, draw, repeat = 1) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
@@ -16,19 +16,7 @@ function paint(size, draw, repeat = 1) {
   return map
 }
 
-function rubber(ctx, n) {
-  let seed = 129
-  const image = ctx.createImageData(n, n)
-  for (let i = 0; i < image.data.length; i += 4) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    const v = (seed % 38) + 31 + (seed % 51 === 0 ? 39 : 0)
-    image.data.set([v, v + 1, v + 1, 255], i)
-  }
-  ctx.putImageData(image, 0, 0)
-}
-
 function endStamp(ctx, n) {
-  rubber(ctx, n)
   ctx.translate(n / 2, n / 2)
   ctx.scale(n / 512, n / 512)
   ctx.textAlign = 'center'
@@ -43,11 +31,11 @@ function endStamp(ctx, n) {
     ctx.fillStyle = ink
     ctx.fillText(text, 0, y)
   }
-  const hot = '#ff6b2c'
+  const lime = '#c7ff38'
   stamp('20', 47, 169, '#e2e6df')
-  stamp('K G', 110, 43, hot)
+  stamp('K G', 110, 43, lime)
   stamp('I R O N V A N E', -91, 29, '#cdd0cd')
-  ctx.fillStyle = hot
+  ctx.fillStyle = lime
   ctx.fillRect(-28, 140, 9, 30)
   ctx.beginPath()
   ctx.moveTo(-15, 140)
@@ -122,15 +110,22 @@ function headGeometry() {
   return g
 }
 
-export function buildWeight() {
+// Cast in clear glass and filled with light. `weight.userData.fill(share)` sets how full the heads
+// are, from the lowest point to the highest, wherever the weight hangs.
+export function buildWeight(envMap) {
   const weight = new Group()
-  const grain = paint(256, rubber, 2)
   const stamp = paint(512, endStamp)
   const steel = new MeshStandardMaterial({ color: 0xd4d6d6, metalness: 0.87, roughness: 0.23 })
   const band = new MeshStandardMaterial({ color: 0x272a29, metalness: 0.6, roughness: 0.28 })
-  const tread = new MeshStandardMaterial({ map: grain, roughness: 0.76, bumpMap: grain, bumpScale: 0.005 })
-  const mark = new MeshStandardMaterial({ map: stamp, roughness: 0.74, bumpMap: stamp, bumpScale: 0.005 })
-  const stripe = new MeshStandardMaterial({ color: 0xff5a17, roughness: 0.58 })
+  const glass = new MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transmission: 1, thickness: 0.55, ior: 1.42,
+    attenuationColor: 0x9fe01e, attenuationDistance: 2.6, specularIntensity: 0.7, envMap, envMapIntensity: 0.9 })
+  const surface = new Plane()
+  surface.normal.set(0, -1, 0)
+  const light = new MeshStandardMaterial({ color: 0xb5ef31, emissive: 0x7fc010, emissiveIntensity: 0.9, roughness: 0.35,
+    side: DoubleSide, clippingPlanes: [surface] })
+  const mark = new MeshBasicMaterial({ map: stamp, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
+  const none = new MeshBasicMaterial({ visible: false })
+  const stripe = new MeshStandardMaterial({ color: 0xb5ef31, roughness: 0.58 })
   const cross = paint(256, knurl)
   cross.repeat.set(1.4, 2.25)
   const grip = new MeshStandardMaterial({ map: cross, metalness: 0.69, roughness: 0.37, bumpMap: cross, bumpScale: 0.014 })
@@ -147,11 +142,15 @@ export function buildWeight() {
     [0.202, 0.064, 1.016, steel], [0.27, 0.074, 1.08, band], [0.294, 0.076, 1.136, steel]]
   const pair = collars.map(([r, length]) => new CylinderGeometry(r, r, length, 48))
   for (const side of [-1, 1]) {
-    const end = new Mesh(head, [tread, stripe, band, mark])
+    const end = new Mesh(head, [glass, stripe, glass, glass])
+    const core = new Mesh(head, light)
+    core.scale.setScalar(0.92)
+    end.add(core, new Mesh(head, [none, none, none, mark]))
     end.position.z = side * 1.71
     if (side < 0) end.rotation.y = Math.PI
     weight.add(end)
     collars.forEach(([, , z, material], i) => cylinder(pair[i], material, side * z))
   }
+  weight.userData.fill = share => { surface.constant = weight.position.y - 1 + 2 * share }
   return weight
 }

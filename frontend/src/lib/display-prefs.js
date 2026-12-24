@@ -50,7 +50,7 @@ export function textScaleFor(text, win = globalThis) {
 export function followsSystemText(win = globalThis) {
   return typeof win?.OpenGymText?.scale === 'function' || Number(win?.__ogTextScale) > 0
 }
-const MOTIONS = ['system', 'less']
+const MOTIONS = ['system', 'calm', 'less'] // calm: nothing travels, but fades stay; less: everything is instant
 const QUERY = /prefers-reduced-motion\s*:\s*reduce/
 
 export function readDisplay() {
@@ -59,6 +59,7 @@ export function readDisplay() {
   return {
     motion: MOTIONS.includes(v?.motion) ? v.motion : 'system',
     text: Object.hasOwn(TEXT_SIZES, v?.text) ? v.text : 'default',
+    iron: v?.iron === true, // plate clanks, off until asked for
   }
 }
 
@@ -78,11 +79,12 @@ function patchMatchMedia(win) {
 
 /** Applies a display choice to the page (and remembers it when `save`). */
 export function applyDisplay(d = readDisplay(), { save = false, win = globalThis } = {}) {
-  less = d.motion === 'less'
+  less = d.motion !== 'system'
   patchMatchMedia(win)
   const root = win?.document?.documentElement
   if (root) {
-    root.classList.toggle('reduce-motion', less)
+    root.classList.toggle('reduce-motion', d.motion === 'less')
+    root.classList.toggle('calm-motion', d.motion === 'calm')
     const k = textScaleFor(d.text, win)
     if (k === 1) root.style.removeProperty('font-size'); else root.style.fontSize = Math.round(k * 100) + '%'
     // For the few things that size themselves in px from JS (canvas charts): the same factor.
@@ -91,7 +93,7 @@ export function applyDisplay(d = readDisplay(), { save = false, win = globalThis
     root.classList.toggle('text-big', k > 1.1)
   }
   listenForSystem(win)
-  if (save) { try { localStorage.setItem(KEY, JSON.stringify({ motion: d.motion, text: d.text })) } catch { /* private mode */ } }
+  if (save) { try { localStorage.setItem(KEY, JSON.stringify({ motion: d.motion, text: d.text, iron: d.iron })) } catch { /* private mode */ } }
   return d
 }
 

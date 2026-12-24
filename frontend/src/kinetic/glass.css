@@ -1,0 +1,87 @@
+/* Glass look: clear panels over one saturated shape, the hexagonal head of the sign-in dumbbell.
+   Everything tinted is mixed from the accent, so a profile keeps its own colour. The plain
+   values further down serve browsers without color-mix() (Safari before 16.2). Blur stays on the bars
+   that float and the few cards on Home: a long page of blurred cards costs a phone its scrolling. */
+/* Latin only: other scripts fall through to the system face, glyph by glyph. */
+:root[data-look="glass"]{--font-display:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif}
+:root[data-look="glass"] body.iv-kinetic{
+  --r-sm:8px;--r:14px;--r-lg:18px;--r-xl:22px;--r-card:22px;
+  --iv-glass:rgb(20 27 17/.62);--iv-float:rgb(10 14 9/.8);--iv-rim:rgb(240 255 220/.26);--iv-rim-lo:rgb(240 255 220/.09);
+  --iv-hot:var(--acc);
+  --acc-ink:color-mix(in srgb,var(--acc) 86%,#fff); /* accent words on the accent's own tint, 4.5:1 for the orange too */
+  --iv-hex:color-mix(in srgb,var(--acc) 22%,var(--bg));--iv-hex-2:color-mix(in srgb,var(--acc) 6%,var(--bg));
+  --iv-hex-line:color-mix(in srgb,var(--acc) 46%,var(--bg));--iv-hot-hi:color-mix(in srgb,var(--acc) 45%,#fff);
+  isolation:isolate; /* keeps the hexagon above the page colour and below the page */
+}
+@media (prefers-contrast:no-preference){
+  :root[data-look="glass"]:not([data-theme="light"]):has(body.iv-kinetic){background:#070a08}
+  :root[data-look="glass"]:not([data-theme="light"]) body.iv-kinetic{
+    --bg:#070a08;--bg-el:#0d120c;--surface:#141a13;--surface-2:#222a20;--surface-3:#323c2e;--surface-raised:#283125;
+    --label:#f2f7ec;--label-2:#b9c5ae;--label-dim:#b9c5ae;--label-3:#adbba0;--sep:#3f4b39;--sep-op:#313b2c;
+    --iv-cold:#38432f;--iv-cold-hi:#7d8f6d;
+  }
+  :root[data-look="glass"][data-theme="light"]:has(body.iv-kinetic){background:#e3ebda}
+  :root[data-look="glass"][data-theme="light"] body.iv-kinetic{
+    --bg:#e3ebda;--bg-el:#edf3e6;--surface:#f6faf2;--surface-2:#d3dec6;--surface-3:#c2cfb4;--surface-raised:#fff;
+    --label:#10170b;--label-2:#36412e;--label-dim:#36412e;--label-3:#4a5740;--sep:#a9b89a;--sep-op:#c0ccb3;
+    --iv-cold:#a8b79a;--iv-cold-hi:#66755a;
+  }
+}
+:root[data-look="glass"][data-theme="light"] body.iv-kinetic{
+  --iv-glass:rgb(250 255 244/.66);--iv-float:rgb(250 255 244/.84);--iv-rim:rgb(255 255 255/.95);--iv-rim-lo:rgb(80 110 40/.24);
+  --iv-hot:var(--acc-ink);--iv-hot-hi:var(--acc);
+  --iv-hex:color-mix(in srgb,var(--acc) 26%,var(--bg));--iv-hex-2:color-mix(in srgb,var(--acc) 8%,var(--bg));--iv-hex-line:color-mix(in srgb,var(--acc) 34%,var(--bg));
+  --acc-ink:color-mix(in srgb,var(--acc) 52%,#000); /* accent words also sit on the tinted shape */
+}
+@supports not (color:color-mix(in srgb,red,red)){
+  :root[data-look="glass"] body.iv-kinetic{--iv-hex:#253a0a;--iv-hex-2:#0d1408;--iv-hex-line:#4c7416;--iv-hot-hi:#eaffb8;--acc-ink:var(--acc)}
+  :root[data-look="glass"][data-theme="light"] body.iv-kinetic{--iv-hex:#d3e3b4;--iv-hex-2:#dce8c9;--iv-hex-line:#b9cf8c;--iv-hot-hi:var(--acc);--acc-ink:#3d5500}
+}
+
+/* The shape. TabBar turns --iv-roll by one face per tab. Seasonal art shows through it. */
+:root[data-look="glass"] body.iv-kinetic::before{
+  content:"";position:fixed;z-index:-1;pointer-events:none;width:max(34rem,74vmax);aspect-ratio:1;
+  top:-14vmax;inset-inline-end:-26vmax;opacity:.45;
+  clip-path:polygon(25% 6.7%,75% 6.7%,100% 50%,75% 93.3%,25% 93.3%,0 50%);
+  background:
+    radial-gradient(circle,var(--bg) 0 9%,var(--iv-hex-line) 9.3% 10%,transparent 10.3% 27%,var(--iv-hex-line) 27.3% 27.7%,transparent 28%),
+    linear-gradient(135deg,var(--iv-hex),var(--iv-hex-2));
+  transform:rotate(var(--iv-roll,0deg))
+}
+:root[data-look="glass"] body.iv-kinetic:has(.iv-home)::before{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-look="glass"]:not(.reduce-motion) body.iv-kinetic::before{transition:transform .7s cubic-bezier(.32,.72,0,1),opacity .5s}
+}
+
+/* Panels. Cards inside a sheet stay solid: glass never sits on glass. */
+:root[data-look="glass"] .iv-kinetic #app .card{background:var(--iv-glass);border:1px solid var(--iv-rim-lo);border-top-color:var(--iv-rim)}
+:root[data-look="glass"] .iv-kinetic #app .card .card{background:none}
+:root[data-look="glass"] .iv-kinetic #app .iv-home>.iv-home-training{background:none;border:0}
+:root[data-look="glass"] .iv-kinetic :is(#app,#modal-root) .iv-stations .iv-tile{border-radius:var(--r)}
+:root[data-look="glass"] .iv-kinetic #app .iv-stations .iv-tile:not([aria-pressed=true]){background:var(--iv-glass);border-color:var(--iv-rim-lo);border-top-color:var(--iv-rim)}
+:root[data-look="glass"] .iv-kinetic #app .iv-home .card:not(.iv-home-training){-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+:root[data-look="glass"] .iv-kinetic :is(nav#tabbar,#timer){background:var(--iv-float);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+:root[data-look="glass"] .iv-kinetic .btn.primary:not(:disabled){box-shadow:inset 0 1px 0 rgb(255 255 255/.6)}
+
+/* Tint on the tinted shape leaves darker accents hard to read as text. */
+:root[data-look="glass"] .iv-kinetic #app .iv-recent .btn{color:var(--label)}
+
+/* Iron: a glass shell, and light that fills it to the level HeatBar sets. */
+:root[data-look="glass"] .iv-heat-glow{overflow:hidden;filter:none;inset-block:0}
+:root[data-look="glass"] .iv-heat .hot{--b:var(--iv-hot);--c:var(--iv-hot-hi)}
+:root[data-look="glass"] .iv-bell.hot{fill:var(--iv-hot)}
+:root[data-look="glass"] .iv-heat .iv-bar.cold .iv-sleeve i{background:var(--iv-glass);box-shadow:inset 0 0 0 1.5px var(--iv-cold-hi)}
+:root[data-look="glass"] .iv-bell.cold{fill:var(--iv-glass);stroke:var(--iv-cold-hi);stroke-width:1.5}
+
+/* Reader asked for less of it, or the browser has no blur: solid panels. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root[data-look="glass"] body.iv-kinetic{--iv-glass:var(--surface)!important;--iv-float:var(--surface)!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  :root[data-look="glass"] body.iv-kinetic{--iv-glass:var(--surface)!important;--iv-float:var(--surface)!important}
+  :root[data-look="glass"] .iv-kinetic :is(#app .card,nav#tabbar,#timer){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+@media (prefers-contrast:more),(forced-colors:active){
+  :root[data-look="glass"] body.iv-kinetic{--iv-glass:var(--surface)!important;--iv-float:var(--surface)!important}
+  :root[data-look="glass"] body.iv-kinetic::before{display:none}
+}

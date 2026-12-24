@@ -24,6 +24,8 @@ import { cue } from './lib/feedback.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
 import { nameIn } from './lib/a11y-name.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
+import { startRitual, finishRitual } from './kinetic/ritual.js'
+import SessionPlate from './kinetic/SessionPlate.jsx'
 import { buildStarterPlan, starterPlanDays, starterPlanOptions, AWAY_PLANS } from './lib/starter.js'
 import OwnExerciseMedia from './components/OwnExerciseMedia.jsx'
 import Media, { Thumb } from './components/Media.jsx'
@@ -4354,6 +4356,7 @@ export function beginWorkout(routineIds, bw, { lead = null, lighter = null, vari
   }
   useUI.getState().stopRest()
   navToWorkout()
+  startRitual(S())
   // Today's rows from a coach or planner that did not fit this routine (#972): said, not applied.
   const refused = refusalsFor(st, routines, todayISO(), { modeOf, isPerSide })
   if (refused.length) toast(t('Today’s planned rows for {0} didn’t fit, so the routine’s own are up: {1}', refused[0].routine, refused[0].errors[0]))
@@ -4378,6 +4381,7 @@ export function repeatWorkout(w, close) {
     })
     useUI.getState().stopRest()
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
+    startRitual(S())
     if (skipped) toast(tn('{0} exercise no longer exists and was left out.', '{0} exercises no longer exist and were left out.', skipped))
   }
   if (st.weighIn === false) { go(null); return }
@@ -5712,6 +5716,12 @@ function reachedGoals(before, w) {
   return reached
 }
 
+function SessionPlateWon({ w, st }) {
+  const { total, unit } = plateTotal(w, st)
+  return <div className="iv-plate-won"><SessionPlate records={w.prs?.length || 0}>
+    <text x="50" y="52" textLength={total.length > 6 ? 58 : undefined} lengthAdjust="spacingAndGlyphs">{total}</text><text x="50" y="65">{unit}</text>
+  </SessionPlate></div>
+}
 function FinishSummary({ w, prs: lifts, e1prs: estimates = [], goals = [], additions = [], close }) {
   // Repeated exercise blocks can each exceed the same baseline. Show each lift
   // once and only its best estimate if no weight record superseded that line.
@@ -5723,7 +5733,7 @@ function FinishSummary({ w, prs: lifts, e1prs: estimates = [], goals = [], addit
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
-    <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)', position: 'relative' }}><Icon name="trophy" /><SeasonDeco spot="finish" workout /></div>
+    <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)', position: 'relative' }}><SessionPlateWon w={w} st={st} /><SeasonDeco spot="finish" workout /></div>
     <h3 style={{ margin: '8px 0' }}>{t('Workout complete!')}</h3>
     <AutoEndedNote w={w} />
     <div className="tiles fin" style={{ textAlign: 'start' }}>
@@ -5876,6 +5886,13 @@ function finishLockedWorkout() {
   cue('session-done', st)
   const goals = past ? [] : reachedGoals(st, shown)
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} goals={goals} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
+  if (!past) finishRitual(st, A.entries, { id: shown.id, name: shown.name || t('Freestyle'), date: fmtDate(shown.d), records: shown.prs?.length || 0, ...plateTotal(shown, st) })
+}
+
+// What a session's plate is stamped with: the weight moved, or the sets when nothing was loaded.
+const plateTotal = (w, st) => {
+  const vol = sessionVolume(w, st)
+  return vol > 0 ? { total: fmtNum(vol), unit: st.unit } : { total: fmtNum(setsDone(w)), unit: t('Sets') }
 }
 
 // "Ended by itself" on the summary and in History. Nothing ends a workout that way any more
