@@ -57,6 +57,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 **Search**
 - On Exercises, the search and the filters stay at the top while you scroll, and the tab bar is out of the way while you type (#2272 by @cubetes, first version in #2273).
+- Exercise cards: the plus sits in the corner of the picture, and the smallest phones show two cards side by side (#2272).
 - Exercise search understands gym words in your language, like KH Bankdrücken, supino reto or rowing barre, and plurals too.
 - Routine search knows short forms like rdl and db.
 - The History filter also finds workouts by name and by your notes.

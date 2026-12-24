@@ -1071,8 +1071,12 @@ h4.sec{
    picker's "+" carries an inline padding/margin that widens its hit area in a row; on a card it
    sits on the picture, so those give way here. */
 .ex-grid .item>.tag{position:absolute;top:14px;inset-inline-start:14px}
-.ex-grid .item:not(.ex-new)>.chev{position:absolute;top:14px;inset-inline-end:14px;width:32px;height:32px;margin:0 !important;padding:7px !important;border-radius:50%;background:var(--surface)}
+.ex-grid .item:not(.ex-new)>.chev,.ex-grid .item>.lib-add{position:absolute;top:14px;inset-inline-end:14px;width:32px;height:32px;margin:0 !important;padding:7px !important;border-radius:50%;background:var(--surface)}
 .ex-grid .item>.btn{width:100%}
+/* A line of words between the cards takes the whole row. */
+.ex-grid>.empty,.ex-grid>.gym-hidden-line{grid-column:1/-1}
+/* Two cards side by side on the narrowest phones too; one filled the screen (#2272). */
+@media (max-width:359px){:root:not(.text-big) #app .list.ex-grid,:root:not(.text-big) #modal-root .list.ex-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 /* "Create your own exercise" stays a row across the top of the grid */
 .ex-grid .item.ex-new{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:10px 12px}
 .ex-grid .item.ex-new .thumb{width:50px;height:50px;border-radius:9px}
@@ -2946,7 +2950,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .iconbtn.mk-not{color:var(--label-3);padding:8px;margin:-8px 0}
 .iconbtn.mk-not:active{color:var(--label)}
 /* In the card view it sits on the picture, under the quick action (or in its place in the Library). */
-.ex-grid .item>.mk-not{position:absolute;top:54px;inset-inline-end:14px;width:32px;height:32px;margin:0;padding:7px;border-radius:50%;background:var(--surface);color:var(--label-2)}
+.ex-grid .item>.mk-not{position:absolute;top:58px;inset-inline-end:14px;width:32px;height:32px;margin:0;padding:7px;border-radius:50%;background:var(--surface);color:var(--label-2)}
 @media (prefers-reduced-motion:reduce){.mk-card,.mk-ic{transition:none}.mk-card:active{transform:none}}
 
 /* --- big weight readout --- */

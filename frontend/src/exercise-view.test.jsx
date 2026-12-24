@@ -117,3 +117,10 @@ describe('exercise list or cards', () => {
     expect(rule[2]).toContain('display:grid')
   })
 })
+
+it('a card has its + in the picture\'s corner, "Not at my gym" clear below it, and the smallest phones get two cards (#2272)', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+  expect(css).toMatch(/\.ex-grid \.item>\.lib-add\{position:absolute;top:14px;inset-inline-end:14px;width:32px/)
+  expect(css).toMatch(/\.ex-grid \.item>\.mk-not\{position:absolute;top:58px/)
+  expect(css).toMatch(/@media \(max-width:359px\)\{[^}]*\.list\.ex-grid\{grid-template-columns:repeat\(auto-fill,minmax\(130px,1fr\)\)/)
+})
