@@ -25,4 +25,7 @@ describe('left and right on a set row', () => {
   it('the word leaves the row as it is: placed out of the flow, toward the row’s start', () => {
     for (const sel of ['.sidetag.long>span{', '.tag.sidepill.long>.short{']) expect(css.split(sel)[1]).toMatch(/^position:absolute;inset-inline-end:0;/)
   })
+  it('large text does not push the word over the card’s edge', () => {
+    for (const sel of ['.sidetag.long>span{', '.tag.sidepill.long>.short{']) expect(css.split(sel)[1].split('}')[0]).toMatch(/font-size:min\([^;]+13px\)/)
+  })
 })

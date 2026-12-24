@@ -74,6 +74,14 @@ describe('RoutineEdit: the routine note (#1742)', () => {
     open()   // the same tap closes it
     expect(line().textContent).toBe('Slow')
   })
+  it('a note that came from another device while the row was closed is in the field when it opens again', () => {
+    mount({ note: 'Old' })
+    open()
+    open()
+    act(() => useStore.setState(s => ({ S: { ...s.S, routines: [{ ...s.S.routines[0], note: 'New, from the phone' }] } })))
+    act(() => line().click())
+    expect(box().value).toBe('New, from the phone')
+  })
 })
 
 describe('RoutineEdit: content first', () => {
@@ -89,6 +97,9 @@ describe('RoutineEdit: content first', () => {
     mount()
     const name = host.querySelector('[data-tour="routine-name"]')
     expect(name.closest('.hdr')).toBeNull()
+    // The box is around the text, not its padding: that is where a third line showed a slice.
+    expect(name.closest('label.input')).toBeTruthy()
+    expect(name.classList.contains('input')).toBe(false)
     type(name, 'Upper body\nand conditioning ')
     expect(name.value).toBe('Upper body and conditioning ')
     expect(name.parentElement.dataset.v).toBe('Upper body and conditioning ')

@@ -394,11 +394,11 @@ export function undoRemoveRoutineExercise({ routineId, i, before, after, base, d
 // height, so it needs no measuring. A name has no line breaks: Enter is done, a pasted one a space.
 function RoutineName({ name, onName }) {
   const [v, setV] = useState(name)
-  return <div className="rname" data-v={v}>
-    <textarea className="input" rows={1} data-tour="routine-name" aria-label={t('Routine name')} value={v} dir={v ? 'auto' : undefined} enterKeyHint="done"
+  return <label className="rname input" data-v={v}>
+    <textarea rows={1} data-tour="routine-name" aria-label={t('Routine name')} value={v} dir={v ? 'auto' : undefined} enterKeyHint="done"
       onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur() } }}
       onChange={e => { const next = e.target.value.replace(/\s*[\r\n]+\s*/g, ' '); setV(next); onName(next.trim()) }} />
-  </div>
+  </label>
 }
 
 export default function RoutineEdit() {
@@ -802,10 +802,12 @@ export default function RoutineEdit() {
       </div>
       {/* A note for the whole routine (#1742, lib/routine-note.ts): shown at the top of its workouts. */}
       <h4 className="sec">{t('Routine note')}</h4>
-      <textarea ref={noteRef} className="input routine-note" data-routine-note rows={2} maxLength={ROUTINE_NOTE_MAX} aria-label={t('Routine note')}
+      {/* Drawn while the row is open only: every letter is saved as it is typed, and a note that came
+          from another device meanwhile has to be in the field the next time it opens. */}
+      {setup && <textarea ref={noteRef} className="input routine-note" data-routine-note rows={2} maxLength={ROUTINE_NOTE_MAX} aria-label={t('Routine note')}
         placeholder={t('How to run this routine. Shown at the top of the workout.')} defaultValue={routineNoteOf(r)}
         onFocus={() => setHeldLine(h => (h?.id === id ? h : { id, on: !!note }))}
-        onChange={e => update(s => { setRoutineNote(s.routines.find(x => x.id === id), e.target.value) })} />
+        onChange={e => update(s => { setRoutineNote(s.routines.find(x => x.id === id), e.target.value) })} />}
     </OptionsFold>
     {coverage()}
     {/* The routine's own actions (P4): one grouped list instead of three stacked buttons, and

@@ -984,7 +984,7 @@ h4.sec{
 @media (max-width:480px){
   .setrow.timed:has(>.sidepill.long)>.n{align-self:flex-start}
   .tag.sidepill.long{position:relative;background:none;overflow:visible;pointer-events:none}
-  .tag.sidepill.long>.short{position:absolute;inset-inline-end:0;bottom:-9px;padding:0 4px;border-radius:7px;background:var(--acc-soft);line-height:15px;white-space:nowrap}
+  .tag.sidepill.long>.short{position:absolute;inset-inline-end:0;bottom:-9px;padding:0 4px;border-radius:7px;background:var(--acc-soft);font-size:min(var(--fs-caption2), 13px);line-height:15px;white-space:nowrap}
 }
 @media (max-width:400px){
   .setrow.timed:has(>.sidepill){gap:4px}
@@ -2137,9 +2137,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 /* A word instead of a letter (Arabic, Persian: lib/side-words.ts). The badge keeps its place in
    the row, so nothing beside it moves, and its word reaches back toward the row's start: the set
-   number stands between the two sides, so above and below it there is room. Same height as ever. */
+   number stands between the two sides, so above and below it there is room. Same height as ever.
+   Large text stops at 13px here, where the longest word still ends inside the card. */
 .sidetag.long,.setrow-side .setrow.side.done .sidetag.long{position:relative;background:none;pointer-events:none}
-.sidetag.long>span{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);padding:0 4px;border-radius:7px;background:var(--surface-2);line-height:18px;white-space:nowrap}
+.sidetag.long>span{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);padding:0 4px;border-radius:7px;background:var(--surface-2);font-size:min(1em, 13px);line-height:18px;white-space:nowrap}
 .setrow.side.done .sidetag.long>span{background:var(--acc)}
 /* A one-sided row with an effort column is the tightest line in the app: set number, L/R badge,
    two steppers, effort, tick. On a narrow phone the reps stepper's two buttons took all of its
@@ -3439,10 +3440,12 @@ button.wk-rnote{cursor:pointer}
 .wk-rnote-b.open{display:block;overflow:visible}
 .routine-note{display:block;width:100%;box-sizing:border-box;margin:0;resize:vertical;line-height:1.4}
 /* The routine's name (views/RoutineEdit.jsx RoutineName): one line, two for a long one. ::after holds
-   the same text and so the height; past two lines the field scrolls. */
-.rname{display:grid;margin:-6px 0 14px;font-weight:600;font-size:var(--fs-title3);line-height:1.3;letter-spacing:-.021em}
-.rname>textarea.input,.rname::after{grid-area:1/1;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-height:calc(2.6em + 24px);margin:0;padding:12px 14px;font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
-.rname>textarea.input{height:100%;resize:none;overflow-y:auto;line-height:inherit;scrollbar-width:none}
+   the same text and so the height; past two lines the text scrolls. The box is the label's and the
+   text has no padding of its own above and below, or a slice of the third line would show there. */
+.rname.input{display:grid;margin:-6px 0 14px;padding:12px 0;cursor:text;font-weight:600;font-size:var(--fs-title3);line-height:1.3;letter-spacing:-.021em}
+.rname:focus-within{box-shadow:inset 0 0 0 2px var(--acc)}
+.rname>textarea,.rname::after{grid-area:1/1;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-height:2.6em;margin:0;padding:0 14px;border:0;font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.rname>textarea{height:100%;resize:none;overflow-y:auto;color:inherit;background:none;outline:none;scrollbar-width:none}
 .rname::after{content:attr(data-v) '\200B';visibility:hidden;overflow:hidden;pointer-events:none}
 /* The routine's note in one line under its name; a tap opens the field (Routine settings). */
 .rnote-line{position:relative;display:flex;align-items:center;gap:7px;width:100%;min-height:32px;margin:-8px 0 10px;padding:4px 4px;border:0;border-radius:8px;background:none;color:var(--label-2);font:inherit;font-size:var(--fs-subhead);text-align:start;cursor:pointer}
