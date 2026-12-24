@@ -2,6 +2,9 @@
 // somebody timed count, and only this routine's.
 import { describe, expect, it } from 'vitest'
 import { clockedMinutes, lastClocked, plannedMinutes, usualMinutes, usualSlot } from './session-length.ts'
+import { backfillEnd, markAllSetsDone } from './backfill.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { stampWorkout } from './sync-merge.ts'
 import { pauseWorkout, resumeWorkout } from './workout-pause.js'
 
 const MIN = 60000
@@ -48,6 +51,18 @@ describe('clockedMinutes leaves out', () => {
   })
   it('one written down afterwards', () => {
     expect(clockedMinutes(W(1, 60, { ticks: [at(2, '09:00'), at(2, '09:01')] }))).toBeNull()
+    // written down ten minutes after it was over
+    expect(clockedMinutes(W(1, 60, { ticks: [at(1, '18:10'), at(1, '18:11')] }))).toBeNull()
+  })
+  it('one written down without a tick: Mark all sets done, or typed as text', () => {
+    const base = { d: '2026-11-01', start: at(1, '18:00'), routineIds: ['push'], name: 'Push', cur: 0, backfill: { durationMin: 60, replaceId: null } }
+    const A = { ...base, id: 'k3', entries: markAllSetsDone([{ id: '0025', target: { id: '0025' }, sets: [{ w: 60, r: 8, done: false }] }]) }
+    const filed = stampWorkout(buildCompletedWorkout(A, { end: backfillEnd(A), prs: [], snapshotFor: () => null }))
+    expect(filed.end - filed.start).toBe(60 * MIN)
+    expect(clockedMinutes(filed)).toBeNull()
+    expect(clockedMinutes({ ...W(1, 60, { ticks: null }), id: 'mw1abc' })).toBeNull()
+    // an import with a length stays one, also after an edit
+    expect(clockedMinutes({ ...W(1, 47, { ticks: null }), id: 'iw1abc', _ts: 5 })).toBe(47)
   })
   it('the time paused', () => {
     const start = at(1, '17:00'), A = { start, entries: [] }

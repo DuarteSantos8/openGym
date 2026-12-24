@@ -5,10 +5,10 @@
 // pauses out (lib/workout-pause.js moves the start on). Left out are:
 //   - a workout that ended by itself, or runs past LONGEST_MIN: forgotten, not trained;
 //   - one without a length: an import from an app that keeps no clock;
-//   - one written down afterwards: its sets were ticked after it was over, and its length is a guess
-//     (it was the preset hour more often than not).
+//   - one written down afterwards: its length is a guess (it was the preset hour more often than
+//     not). Its sets were ticked after it was over, or carry no time at all ("Mark all sets done",
+//     typed as text, logged by an assistant), which a workout trained in the app always has.
 import { workoutAt } from './history.ts'
-import { FORGOTTEN_GAP_MS } from './finish-workout.ts'
 import { ownExerciseRest } from './supersetFlow.js'
 import { isSideSet, isWarmupRow, modeForEntry } from './workout-model.ts'
 import { estimateMinutes } from './session-builder.js'
@@ -23,13 +23,21 @@ const MIN = 60000
 type Log = Pick<State, 'workouts'> | null | undefined
 type Ticked = SetRow & { at?: number }
 
+// Without a tick time: an import has its own length ('iw', lib/import-csv.js); a typed or assistant
+// one has the id of lib/log-workout.ts, and one logged in the app the stamp of when it was filed
+// (`_ts`). A workout of an old build, which stamped neither, was trained live and counts.
+function writtenDown(w: Workout & { _ts?: number }): boolean {
+  const id = String(w.id ?? '')
+  return id.startsWith('mw') || (!id.startsWith('iw') && Number(w._ts) > 0)
+}
+
 /** The minutes a finished workout was timed at, or null when its length says nothing. */
 export function clockedMinutes(w: Workout | null | undefined): number | null {
   const start = Number(w?.start), end = Number(w?.end)
   if (!w || !(start > 0) || !(end - start >= MIN) || end - start > LONGEST_MIN * MIN || w.autoEnded) return null
   const ticks = (w.entries || []).flatMap(e => (e?.sets || []) as Ticked[]).filter(s => s?.done && Number(s.at) > 0).map(s => Number(s.at))
   // A pause moves the start past the sets before it, so only a tick after the end tells.
-  if (ticks.length && ticks.every(at => at > end + FORGOTTEN_GAP_MS)) return null
+  if (ticks.length ? ticks.every(at => at > end) : writtenDown(w)) return null
   return (end - start) / MIN
 }
 
