@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { CATALOGUE, EXIDX, matchExercise, normalizeStr, searchExercises } from './exercises.ts'
 import { LOCAL_WORDS, endingsOf, readLocalWords } from './search-words.ts'
 import { WANTED as ENGLISH } from './search-rank.queries.js'
+import { registerExerciseAliases } from './exercise-aliases.js'
 import { _setLangState, exerciseNamesSearched } from './i18n-core.ts'
 
 const names = import.meta.glob('../exercise-names/*.js', { import: 'default' })
@@ -120,6 +121,22 @@ it('an exercise of your own with the name comes first, and one word at a time al
   expect(searchExercises([own, ...CATALOGUE], 'seitheben').slice(0, 2).map(e => e.id)).toEqual(['c1', SIDE])
   expect(matchExercise(EXIDX[DBBENCH], 'kh bankdrücken')).toBe(true)
   expect(matchExercise(EXIDX[BENCH], 'kh bankdrücken')).toBe(false)
+})
+
+it('a name you gave an exercise yourself stays in front of what the words stand for', async () => {
+  await use('de')
+  const own = { id: 'c1', n: 'KH Rudern im Stehen', bp: 'back', eq: 'dumbbell', custom: true }
+  for (const q of ['kh rud', 'kh rudern']) expect(searchExercises([...CATALOGUE, own], q)[0].id, q).toBe('c1')
+  try {
+    registerExerciseAliases({ '0095': ['KH Rudern'], '0178': ['Seitheben'] })
+    for (const [q, id] of [['kh rudern', '0095'], ['kh rud', '0095'], ['seitheben', '0178']]) expect(top(q, 1).map(e => e.id), q).toEqual([id])
+    expect(top('seitheben').map(e => e.id)).toContain(SIDE)
+  } finally { registerExerciseAliases({}) }
+})
+
+it('a name typed with its brackets is that exercise', async () => {
+  await use('hu')
+  expect(top(exerciseNamesSearched(EXIDX['2347'])[0], 1).map(e => e.id)).toEqual(['2347'])
 })
 
 it('knows the word before it is typed out, and only in its own language', async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { _setLangState } from './i18n-core.ts'
 vi.mock('./exercise-aliases.js', async orig => ({ ...await orig(), exerciseAliases: e => (e?.id === '0043' ? ['Kniebeuge'] : []) }))
 import { searchRoutines } from './routine-search.ts'
 
@@ -27,6 +28,11 @@ describe('searchRoutines (#2108)', () => {
     expect(find('bb rdl')).toEqual(['d'])
     expect(find('hex bar')).toEqual(['h'])
     expect(find('ohp')).toEqual([])
+  })
+  it('knows the other number of a word in the language of the app', () => {
+    _setLangState('de', {}, null, { '0652': 'Klimmzug' })
+    try { expect(searchRoutines([R('u', 'Oben', ['0652']), R('b', 'Beine', ['0043'])], 'klimmzüge').map(r => r.id)).toEqual(['u']) }
+    finally { _setLangState('en', {}, null, null) }
   })
   it('gives all of them for an empty search', () => {
     expect(ids('  ')).toEqual(['p', 'l', 'o', 'x'])

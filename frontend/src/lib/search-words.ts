@@ -8,7 +8,7 @@
 // enough to put the barbell deadlift first. `^` marks a word that only counts as the whole search:
 // "terra" alone is the deadlift, inside a longer search it is the floor.
 //
-// Nobody who speaks them natively has checked these lists except the German one.
+// Nobody who speaks these languages natively has checked the lists yet.
 const WORDS: Record<string, string> = {
   de: `
     kh = dumbbell

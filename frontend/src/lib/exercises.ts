@@ -662,10 +662,10 @@ const hits = (entry: CorpusEntry, tok: string) => (WORD_ONLY.has(tok)
   ? formsOf(tok).some(form => atWordStart(entry.named, form))
   : formsOf(tok).some(form => literalHit(entry, form)) || numbersOf(tok).some(form => entry.nameWords.includes(form)))
 
-/** Whether `text` (normalised) has a word of a search, or the short form it stands for ("rdl", "db"). */
+/** Whether `text` (normalised) has a word of a search, its other number, or the short form it stands for ("rdl", "db"). */
 export const textHasWord = (text: string, tok: string): boolean => (WORD_ONLY.has(tok)
   ? formsOf(tok).some(form => atWordStart(text, form))
-  : formsOf(tok).some(form => text.includes(form)))
+  : formsOf(tok).some(form => text.includes(form)) || numbersOf(tok).some(form => wordsOf(text).includes(form)))
 
 // Every token has to appear in the corpus; a token listed in `fuzzy` may instead be one edit
 // away from a name word.
@@ -704,6 +704,12 @@ export function warmSearch(list: unknown, { chunk = 300 }: { chunk?: number } = 
   idle(step)
 }
 
+// Whether a name you gave an exercise (your own one's, or another name for one) has every word typed.
+function namedByYou(e: Exercise, typed: string[]): boolean {
+  const names = [...(isBuiltinEx(e) ? [] : exerciseNamesSearched(e)), ...exerciseAliases(e)]
+  return names.some(n => { const name = normalizeStr(n); return typed.every(tok => atWordStart(name, tok)) })
+}
+
 // Search a list, exact hits first: a token that appears literally in at least one exercise is
 // taken at its word for the whole list, and only a token with no exact hit anywhere ("bnech",
 // "dumbell", "wirst") is allowed the typo tolerance. Otherwise a correctly spelled query such
@@ -726,20 +732,26 @@ export function searchExercises<E extends Exercise>(list: E[], query: string | n
     }
   }
   // What the words stand for, behind `before`: those are called just what was typed, or have it in
-  // their name. Three words that stand for two ("presse à cuisses") count as three.
-  const keepLocal = (tokens: string[], fuzzy: Set<string>, before: Ranked<E>[]) => {
-    const first = new Set(before.map(r => r.e))
+  // their name. Three words that stand for two ("presse à cuisses") count as three. `yours` have it
+  // in a name you gave them ("KH Rudern im Stehen"): between the two, in the order they were.
+  const keepLocal = (tokens: string[], fuzzy: Set<string>, before: Ranked<E>[], yours: Ranked<E>[] = []) => {
+    const first = new Set([...before, ...yours].map(r => r.e))
     const ranked = rank(tokens, fuzzy).filter(r => !first.has(r.e))
     if (!ranked.length) return
     const low = before.reduce((min, r) => Math.min(min, r.score), Infinity), high = ranked.reduce((max, r) => Math.max(max, r.score), -Infinity)
     const add = Math.min(100 * Math.max(0, variants[0]!.length - tokens.length), low - high - 1)
     keep(add ? ranked.map(r => ({ ...r, score: r.score + add })) : ranked)
+    yours.sort((a, b) => b.score - a.score || a.len - b.len || a.i - b.i)
+      .forEach((r, k) => { if (r.score <= high + add) best.set(r.e, { ...r, score: high + add + 1 - (k + 1) / (yours.length + 1) }) })
   }
   variants.forEach((tokens, n) => {
     // A name the search knows by another word is not a typo, so what was typed is taken literally.
     const guess = n === variants.length - 1
     const fuzzy = new Set(guess ? tokens.filter(tok => !list.some(e => hits(corpusOf(e), tok))) : [])
-    if (n === local) return keepLocal(tokens, fuzzy, [...best.values()].filter(r => r.exact))
+    if (n === local) {
+      const found = [...best.values()]
+      return keepLocal(tokens, fuzzy, found.filter(r => r.exact), found.filter(r => !r.exact && namedByYou(r.e, variants[0]!)))
+    }
     keep(rank(tokens, fuzzy))
     if (!guess || (!fuzzy.size && best.size > 9)) return
     // Hardly anything has that word: it may be one still being typed, which is likelier than a typo.
@@ -911,6 +923,7 @@ function scoreMatches<E extends Exercise>(found: { e: E; i: number }[], tokens: 
   const typedForms = [...new Set([tokens, tokens.map(tok => formsOf(tok).find(f => f !== tok && !f.includes(' ')) || tok), singular(singularOf), singular(tok => tok.replace(/es$/, '')),
     ...[0, 1, 2, 3].map(n => tokens.map(tok => numbersOf(tok)[n] || tok))]
     .map(list => list.join(' ').replace(/[-‐-―]/g, ' ')))]
+  const whole = tokens.join(' ')
   const typedKeys = [...new Set(typedForms.map(titleKey))]
   // A search that is only muscle or body-part words ranks by what the exercise trains and how
   // common it is, not by which names happen to contain the word: otherwise "chest" opens on
@@ -921,7 +934,7 @@ function scoreMatches<E extends Exercise>(found: { e: E; i: number }[], tokens: 
   return found.map(({ e, i }) => {
     const entry = corpusOf(e), titles = titlesOf(e, entry)
     const named = titles.some(({ text, bracket }) => !bracket && typedKeys.includes(text))
-    const exact = named && !fuzzy.size, own = named && !isBuiltinEx(e)
+    const exact = !fuzzy.size && (named || (whole.includes('(') && exerciseNamesSearched(e).some(n => tokensOf(normalizeStr(n)).join(' ') === whole))), own = named && !isBuiltinEx(e)
     const meant = own ? OWN_NAME : meantScore(e, typedForms)
     if (bodyMode) {
       const bw = bodyWordsOf(e)
@@ -934,10 +947,10 @@ function scoreMatches<E extends Exercise>(found: { e: E; i: number }[], tokens: 
     // The name exactly as typed wins outright ("burpee" before "dumbbell burpee"), and every
     // word the name has beyond the query costs a little, more than the equipment preference. A gym
     // staple makes up for one such word, in every language.
-    const whole = Math.max(wholeNameScore(titles, typedKeys, fuzzy.size > 0), meant)
+    const wholeName = Math.max(wholeNameScore(titles, typedKeys, fuzzy.size > 0), meant)
     const extra = Math.max(0, entry.words - tokens.length) * 3
     const staple = STAPLES.has(e.id) ? 4 : 0
-    return { e, i, score: tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, ctx), 0) + priorOf(e) + staple + whole - extra, len: entry.words, exact }
+    return { e, i, score: tokens.reduce((sum, tok) => sum + tokenScore(entry, tok, ctx), 0) + priorOf(e) + staple + wholeName - extra, len: entry.words, exact }
   })
 }
 
