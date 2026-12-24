@@ -241,6 +241,13 @@
    "result": "Every job success: changes, frontend, ui-layout, images, mcp, worker, api, e2e (1) (2) (3) (4), report, tests-ok; 17 checks passing, 0 failing. The api/ tree is identical to the previous head, so the API job failure on 191e01b was a flake (test unknown: log not readable without a GitHub sign-in). The two-account staging test passed on Linux WebKit in both runs with the fixed script.",
    "exit_code": 0,
    "log": "(public check-runs API)"
+  },
+  {
+   "name": "Public staging check against the hosted staging site, 2026-12-24 (read-only, no secrets)",
+   "command": "node scripts/acceptance/staging-check.mjs public --commit ef3174f9240036233c3b560c8fae573fec391da3",
+   "result": "9 passed, 2 failed. Passed: API up and writable, hosted sign-in only, MCP discovery, sign-in to the staging project, signed-out refused, security headers, guest entry, offline reopen, no foreign address. Failed: MCP runs 0.4.0 (candidate 0.5.1) and the web build is not the candidate (its admin chunk 404s). Both say staging still serves an older deploy; the candidate has not been deployed there (owner action A3). Not a defect in the candidate.",
+   "exit_code": 1,
+   "log": "(this entry)"
   }
  ],
  "ci": [
