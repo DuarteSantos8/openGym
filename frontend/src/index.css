@@ -1398,9 +1398,11 @@ body.chips-dragging *{cursor:inherit}
    without painting it; the left side stays shorter so a neighbouring button keeps its edge
    (set rows have an 8px gap, so they take the full 7px) */
 .chk::before,.ck::before{content:'';position:absolute;inset:-7px -7px -7px -4px}
-.setrow .chk{width:var(--ck);height:var(--ck)}
+/* 36px where the row has the room. Beside an effort or timer cell on a narrow phone, or at the largest
+   text, the numbers have no width left to give: the tick then gives up to 6px before the row runs out */
+.setrow .chk{width:var(--ck);height:auto;aspect-ratio:1;min-width:30px;flex:0 1 auto}
 .setrow .chk .icn{font-size:max(var(--fs-callout), 18px)}
-.setrow .chk::before{inset:calc((var(--ck) - 44px) / 2)}
+.setrow .chk::before{content:'';position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 .chk.on{background:var(--acc);box-shadow:none;color:var(--on-acc)}
 .chk:active,.ck:active{transform:scale(var(--press-scale-sm))}
 .ck svg{
@@ -1912,7 +1914,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   font-size:var(--fs-caption);color:var(--label-2);font-weight:500;letter-spacing:0;
 }
 .sethead,.setrow,.setrow-side{--ck:36px;--nd:28px}   /* the tick and the number dot, and the header's gaps for them */
-.sethead .n-sp{width:var(--nd);flex:none}
+.sethead .n-sp{width:var(--nd);min-width:24px;flex:0 1 auto}
 .sethead .w-sp{flex:1 1 var(--num);text-align:center}
 .sethead .r-sp{flex:1 1 var(--num);text-align:center}
 /* Cardio's second heading switches Speed and Distance (#887): it reads as the heading it is,
@@ -1922,7 +1924,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .sethead .hd-swap svg{font-size:.85em;opacity:.7}
 .sethead .hd-swap:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .sethead .eff-sp{text-align:center}
-.sethead .ck-sp{width:var(--ck);flex:none}
+.sethead .ck-sp{width:var(--ck);min-width:30px;flex:0 1 auto}
 .sethead.timed .ck-sp:not(:last-child){width:30px}   /* over the play button */
 .setrow{display:flex;align-items:center;gap:8px;padding:6px 0;position:relative}
 .setrow+.setrow::before{
@@ -1933,8 +1935,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setsep{height:1px;background:var(--sep);margin:9px 0}
 /* the per-side wrapper carries its own .n (the set number in front of the L/R rows) */
 .setrow .n,.setrow-side>.n{
-  width:var(--nd);height:var(--nd);border-radius:50%;background:var(--surface-2);color:var(--label-2);
-  display:flex;align-items:center;justify-content:center;font-size:var(--fs-footnote);font-weight:500;flex:none;
+  width:var(--nd);aspect-ratio:1;min-width:24px;border-radius:50%;background:var(--surface-2);color:var(--label-2);
+  display:flex;align-items:center;justify-content:center;font-size:var(--fs-footnote);font-weight:500;flex:0 1 auto;
   position:relative;padding:0;border:0;font-family:inherit;cursor:pointer;
   transition:background var(--fast),color var(--fast);
 }
@@ -2133,7 +2135,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    of their cells (QA C5). `.per-side` (set by Workout.jsx) widens the number slot by the badge
    and takes the badge's gap as its own, so header and rows share one column track; with an
    effort column it also mirrors the side rows' own shares (reps 1.4, effort .6). */
-.sethead.per-side .n-sp{width:calc(var(--nd) + 32px)}
+.sethead.per-side .n-sp{width:calc(var(--nd) + 32px);flex:none}
 .sethead.per-side.eff3{gap:4px}
 .sethead.per-side.eff3 .r-sp{flex:1.4}
 .sethead.per-side.eff3 .eff-sp{flex:.6 1 0}
@@ -2141,6 +2143,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   /* the same squeeze on a plain row, where the list view's own inset costs the last pixels */
   .setrow.eff3 .stp.w button,.setrow.eff3 .stp.r button{width:21px}
   .setrow.eff3 .stp.r,.sethead.eff3 .r-sp{flex:1.25}
+  .setrow-side,.sethead.per-side{--nd:24px}   /* the badge beside the dot leaves it no more */
   .setrow-side{gap:5px}
   /* and on every L/R row, with or without an effort column — the default profile (no effort,
      buttons on) lost the per-side reps number the same way at 320 and 368 px (QA C2, C3) */
@@ -2154,7 +2157,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .setrow-side .side-rows .setrow.side .stp.w button,.setrow-side .side-rows .setrow.side .stp.r button{width:18px}
   /* the number dot + gap 5 + badge 20; the row's 4 px gap is the header's too */
   .sethead.per-side{gap:4px}
-  .sethead.per-side .n-sp{width:calc(var(--nd) + 25px)}
+  .sethead.per-side .n-sp{width:49px;flex:none}
 }
 /* The effort column steps down twice on the way to a narrow screen, not once. Its −/+ are gone
    below 360 px (see the 359 px query), and from 366 px an L/R row carries them at full size in a
@@ -2288,7 +2291,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .plateline .short{color:var(--orange)}
 .plateline .moves{margin-inline-start:auto;color:var(--label-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* The number is the set's menu (drop / burst / remove); a 24px circle needs a finger-sized hit area. */
-.setrow .n::before{content:'';position:absolute;inset:calc((var(--nd) - 44px) / 2)}
+.setrow .n::before{content:'';position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 /* A set taken to failure: a small "F" on the number's corner, in the colour the effort scale
    gives "nothing left" (effort.js EFFORT_BANDS). */
 .setrow .n .failmark,.setrow-side>.n .failmark{position:absolute;top:-5px;inset-inline-end:-6px;min-width:13px;height:13px;padding:0 2px;border-radius:7px;background:var(--purple);color:#fff;font-size:.5625rem;font-weight:700;line-height:13px;text-align:center;pointer-events:none}
@@ -2383,11 +2386,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .swap-chip{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 11px;font-size:var(--fs-footnote);color:var(--acc-ink)}
 .swap-chip::before{content:"";position:absolute;inset:-8px -4px}
 .swap-chip:disabled{opacity:.4}
+.focus-card .swap-chip{background:var(--surface-2)}
 /* Cards and Focus: the exercise is done, so the way on is filled and says where it goes. A long name
-   wraps; Prev keeps only its arrow beside it. */
+   takes two lines, no more (a screen reader has all of it); Prev keeps only its arrow beside it. */
 .wk-prev{width:52px;flex:none;padding-inline:0}
 .wk-next{flex:1;min-width:0;padding-inline:14px}
-.wk-next>span{min-width:0;overflow-wrap:anywhere;text-wrap:balance;line-height:1.25}
+.wk-next>span{min-width:0;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .progline.warn{color:var(--gold-ink)}
 .progline svg{flex:none;margin-top:2px}
 /* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
