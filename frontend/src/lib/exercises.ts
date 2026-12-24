@@ -739,10 +739,7 @@ export function searchExercises<E extends Exercise>(list: E[], query: string | n
     // A name the search knows by another word is not a typo, so what was typed is taken literally.
     const guess = n === variants.length - 1
     const fuzzy = new Set(guess ? tokens.filter(tok => !list.some(e => hits(corpusOf(e), tok))) : [])
-    if (n === local) {
-      const named = [...best.values()].filter(r => r.exact), plain = named.filter(r => r.exact === 2)
-      return keepLocal(tokens, fuzzy, plain.length ? plain : named)
-    }
+    if (n === local) return keepLocal(tokens, fuzzy, [...best.values()].filter(r => r.exact))
     keep(rank(tokens, fuzzy))
     if (!guess || (!fuzzy.size && best.size > 9)) return
     // Hardly anything has that word: it may be one still being typed, which is likelier than a typo.
@@ -901,8 +898,8 @@ function wholeNameScore(titles: NonNullable<CorpusEntry['titles']>, typed: strin
   return best
 }
 
-/** `exact`: called just what was typed, nothing guessed: 2, or 1 with something more in brackets. */
-interface Ranked<E> { e: E; i: number; score: number; len: number; exact: 0 | 1 | 2 }
+/** `exact`: called just what was typed, nothing guessed. */
+interface Ranked<E> { e: E; i: number; score: number; len: number; exact: boolean }
 
 // How well each match fits. searchExercises sorts by it, shorter names first among equals (the
 // plain "barbell squat" before its six variations), and the list's own order after that: custom
@@ -923,9 +920,8 @@ function scoreMatches<E extends Exercise>(found: { e: E; i: number }[], tokens: 
   const wantsStretch = tokens.some(tok => /^(stretch|mobil|yoga|dehn|étir|estir|allung)/.test(tok))
   return found.map(({ e, i }) => {
     const entry = corpusOf(e), titles = titlesOf(e, entry)
-    const same = fuzzy.size ? [] : titles.filter(({ text }) => typedKeys.includes(text))
-    const exact = same.some(({ bracket }) => !bracket) ? 2 : same.length ? 1 : 0
-    const own = !isBuiltinEx(e) && titles.some(({ text, bracket }) => !bracket && typedKeys.includes(text))
+    const named = titles.some(({ text, bracket }) => !bracket && typedKeys.includes(text))
+    const exact = named && !fuzzy.size, own = named && !isBuiltinEx(e)
     const meant = own ? OWN_NAME : meantScore(e, typedForms)
     if (bodyMode) {
       const bw = bodyWordsOf(e)
