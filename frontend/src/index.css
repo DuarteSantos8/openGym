@@ -1150,9 +1150,9 @@ h4.sec{
   background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(10px);backdrop-filter:saturate(180%) blur(10px)}
 .lib-stick.stuck{box-shadow:0 1px 0 var(--sep)}
-.lib-stick.stuck::before{content:none;position:absolute;inset-inline:0;bottom:100%;height:calc(var(--sat) + var(--conn));background:var(--bg)}
-/* Moved down with the page, the rows would show above it, behind the clock. */
-:root[data-kb] .lib-stick.stuck::before{content:''}
+/* Moved down with the page, the rows would show above it, behind the clock: covered for as far as
+   iOS has moved it (.stuck does not know of that movement). */
+:root[data-kb] .lib-stick::before{content:'';position:absolute;inset-inline:0;bottom:100%;height:min(var(--vv-top,0px),calc(var(--sat) + var(--conn)));background:var(--bg)}
 .lib-stick>.search-row{margin-bottom:8px}
 .lib-stick>.lib-filters{margin-bottom:0}
 /* No room to give away: a phone held sideways, or very large text. */
