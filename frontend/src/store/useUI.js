@@ -93,6 +93,10 @@ const bookAutoChain = (start, at, owner) => {
   armRestAlert(at, { title: chain.title, totalSec: Math.max(1, Math.round((at - Date.now()) / 1000)), countdown: false, cues: chain.cues, ...alertPrefs(S) })
 }
 
+// The end of a hold on its own, no chain after it: one alert.
+const bookHoldEnd = (at, { label, total }) =>
+  armRestAlert(at, { title: autoWords.done(label || t('Hold')), totalSec: total, countdown: false, ...alertPrefs(useStore.getState().S) })
+
 const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window
 
 // Set the moment the tab goes hidden, never cleared here — timerTick/workTick read and
@@ -567,7 +571,7 @@ export const useUI = create((set, get) => ({
     set({ work: { left: total, total, endsAt, label, overtime: useStore.getState().S.timedSetOvertime === true, ...(owner ? { owner } : {}), ...(auto ? { auto: true } : {}), ...(booked ? { booked: true } : {}) } })
     if (auto && owner) bookAutoChain('hold', endsAt, { ...owner, label, plan: total })
     else if (booked) {
-      armRestAlert(endsAt, { title: autoWords.done(label || t('Hold')), totalSec: total, countdown: false, ...alertPrefs(useStore.getState().S) })
+      bookHoldEnd(endsAt, { label, total })
     }
     runWork(set, get)
     // Started late (the phone was locked through the count-in): caught up now, not in a second.
@@ -638,7 +642,7 @@ export const useUI = create((set, get) => ({
     const endsAt = resumedEnd(wk)
     set({ work: { ...rest, endsAt } })
     if (wk.auto && wk.owner) bookAutoChain('hold', endsAt, { ...wk.owner, label: wk.label, plan: wk.total })
-    else if (wk.booked && MOBILE) armRestAlert(endsAt, { title: autoWords.done(wk.label || t('Hold')), totalSec: wk.total, countdown: false, ...alertPrefs(useStore.getState().S) })
+    else if (wk.booked && MOBILE) bookHoldEnd(endsAt, wk)
     runWork(set, get)
   },
 
@@ -742,8 +746,13 @@ export const useUI = create((set, get) => ({
     const s = get()
     if (s.countIn) { stopCountInTicking(); set({ countIn: null }); if (MOBILE) disarmRestAlert() }
     if (s.work?.auto) {
-      set({ work: { ...s.work, auto: false } })
+      // From here it is a hold like one started by hand, so it books its own end in place of the
+      // chain's: now while it runs, or from resumeWork when it is paused.
+      const wk = s.work
+      const booked = MOBILE && !useStore.getState().tourSandbox
+      set({ work: { ...wk, auto: false, ...(booked ? { booked: true } : {}) } })
       if (MOBILE) disarmRestAlert()
+      if (booked && !wk.paused && wk.endsAt > Date.now()) bookHoldEnd(wk.endsAt, wk)
     }
     const tm = get().timer
     if (tm?.autoNext) { const { autoNext, ...rest } = tm; set({ timer: rest }) }
@@ -865,7 +874,8 @@ restoreRest()
 // the bar and the seconds with it. Kept beside the rest, with the set it belongs to (`owner`);
 // at boot it carries on while its end is ahead, and one that ended meanwhile is written to its set
 // as held to the end. The workout screen binds its own handler again (bindWork), and until it
-// does the time still lands on the set (ownerDone). Only the start, total and owner are kept:
+// does the time still lands on the set (ownerDone). `booked` is kept too: the phone's alert for
+// the end outlives the reload, and Cancel has to take it back. No seconds of a running hold:
 // the tick reads `endsAt`, so what it shows after the reload is what the clock says.
 export const WORK_KEY = 'gym_work'
 const saveWork = wk => {
@@ -873,7 +883,7 @@ const saveWork = wk => {
   if (!ls) return
   try {
     if (!wk?.owner) ls.removeItem(WORK_KEY)
-    else ls.setItem(WORK_KEY, JSON.stringify({ endsAt: wk.endsAt, total: wk.total, label: wk.label || '', overtime: !!wk.overtime, alerted: !!wk.alerted, owner: wk.owner, ...(wk.paused ? { paused: true, left: wk.left } : {}), ...(wk.auto ? { auto: true } : {}) }))
+    else ls.setItem(WORK_KEY, JSON.stringify({ endsAt: wk.endsAt, total: wk.total, label: wk.label || '', overtime: !!wk.overtime, alerted: !!wk.alerted, owner: wk.owner, ...(wk.paused ? { paused: true, left: wk.left } : {}), ...(wk.auto ? { auto: true } : {}), ...(wk.booked ? { booked: true } : {}) }))
   } catch { /* the hold just does not outlive a reload */ }
 }
 export function restoreWork(now = Date.now()) {
@@ -884,7 +894,7 @@ export function restoreWork(now = Date.now()) {
   const total = Math.round(Number(saved.total))
   const drop = () => { try { ls.removeItem(WORK_KEY) } catch { /* nothing to drop */ } return false }
   if (!(total > 0) || !(saved.endsAt > 0) || !ownerSet(saved.owner)) return drop()
-  const wk = { left: total, total, endsAt: saved.endsAt, label: saved.label || '', overtime: !!saved.overtime, ...(saved.alerted ? { alerted: true } : {}), ...(saved.auto ? { auto: true } : {}), owner: saved.owner }
+  const wk = { left: total, total, endsAt: saved.endsAt, label: saved.label || '', overtime: !!saved.overtime, ...(saved.alerted ? { alerted: true } : {}), ...(saved.auto ? { auto: true } : {}), ...(saved.booked ? { booked: true } : {}), owner: saved.owner }
   // A hold paused before the reload stays paused at the seconds it held.
   if (saved.paused && saved.left > 0) {
     useUI.setState({ work: { ...wk, left: Math.round(saved.left), paused: true } })
