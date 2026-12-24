@@ -34,7 +34,7 @@ function render() {
   act(() => root.render(<Library />))
   return host
 }
-const names = host => [...host.querySelectorAll('.item .tt')].map(el => el.textContent).slice(1)   // drop "Create your own"
+const names = host => [...host.querySelectorAll('.item:not(.ex-new) .tt')].map(el => el.textContent)
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
 beforeEach(() => {
@@ -110,7 +110,7 @@ describe('Library exercise-name casing per language', () => {
       _setLangState(lang, {}, null, pack)
       // Starred so they render on the first page: a partial pack may not cover the first rows.
       mocks.S.favEx = Object.keys(pack).slice(0, 3)
-      const rows = [...render().querySelectorAll('.item .tt')].slice(1)   // drop "Create your own"
+      const rows = [...render().querySelectorAll('.item:not(.ex-new) .tt')]
       expect(rows.length).toBeGreaterThan(0)
       // ru and uk get a capital first letter in the text itself (#1247), so compare without case
       const lower = Object.values(pack).map(n => n.toLocaleLowerCase(lang))

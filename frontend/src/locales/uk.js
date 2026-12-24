@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "Повернути як у тренуванні",
   "Back to the routine as saved.": "Знову як у збереженому тренуванні.",
   "“{0}” is out, just for this day.": "«{0}» прибрано, лише на цей день.",
-  "“{0}” added, just for this day.": "«{0}» додано, лише на цей день.",
   "Remove for this day": "Прибрати на цей день",
   "Add for this day": "Додати на цей день",
   "{0} edited day": "{0} змінений день",
@@ -772,6 +771,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Створити свою вправу',
+  "Create “{0}”": "Створити «{0}»",
+  "Done · {0} added": "Готово · додано: {0}",
+  "In “{0}”": "У «{0}»",
+  "Last: {0}": "Востаннє: {0}",
   'Edit custom exercise': 'Змінити свою вправу',
   "Make a custom copy": "Створити власну копію",
   "New copy": "Нова копія",
@@ -3494,7 +3497,7 @@ export default {
   "Here’s the pretend one. Tap it.": "Ось воно, понарошку. Торкніться.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "Запускає план на сьогодні або дає вибрати інше. Торкніться для проби.",
   "Its own page": "Своя сторінка",
-  "It’s the first row of the list. Tap it.": "Це перший рядок списку. Торкніться.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "Торкніться + вгорі. Якщо шукати вправу, якої немає, з’явиться та сама пропозиція.",
   "Log a past workout with its own date and time. It counts like any other.": "Запишіть минуле тренування з його датою й часом. Воно рахується як будь-яке інше.",
   "Measurements and photos": "Заміри й фото",
   "Moving in?": "Переїжджаєте?",

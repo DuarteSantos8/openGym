@@ -22,11 +22,20 @@ function renderTop() {
   return host
 }
 
-// The two chip strips render in order: body parts first, then equipment. Grab a chip by its
-// visible label out of the whole picker.
+// A chip by its visible label. Equipment lives in the Filters sheet since 1.4.9; what is chosen there
+// shows as a chip in the picker's own row, and a tap on that clears it.
 const chipByText = (host, text) =>
   [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.trim() === text)
-const isOn = el => el.className.split(/\s+/).includes('on')
+function openFilters(host) {
+  act(() => host.querySelector('.lib-fbtn').click())
+  return renderTop()
+}
+const pickFilter = (host, text) => {
+  const sheet = openFilters(host)
+  expect(chipByText(sheet, text), text + ' is offered').toBeTruthy()
+  act(() => chipByText(sheet, text).click())
+}
+const isOn = el => !!el && el.className.split(/\s+/).includes('on')
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -48,9 +57,7 @@ describe('exercise picker equipment filter', () => {
 
     // lower arms → dumbbell
     act(() => chipByText(host, 'Lower arms').click())
-    const eqChip = chipByText(host, 'Dumbbell')
-    expect(eqChip, 'dumbbell chip should be offered under lower arms').toBeTruthy()
-    act(() => eqChip.click())
+    pickFilter(host, 'Dumbbell')
     expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
 
     // switch to upper arms — dumbbell is still valid there, so it must remain selected
@@ -59,7 +66,7 @@ describe('exercise picker equipment filter', () => {
     const eqAfter = chipByText(host, 'Dumbbell')
     expect(eqAfter, 'dumbbell chip should still be present under upper arms').toBeTruthy()
     expect(isOn(eqAfter)).toBe(true)
-    expect(isOn(chipByText(host, 'Any equipment'))).toBe(false)
+    expect(host.querySelector('.lib-fn').textContent).toBe('1')
   })
 
   // Discord "Pick more than one equipment and type": cables or dumbbells, both at once.
@@ -68,22 +75,22 @@ describe('exercise picker equipment filter', () => {
     const host = renderTop()
     act(() => chipByText(host, 'Upper arms').click())
     const count = () => Number(host.querySelector('.search-count').textContent.replace(/\D/g, ''))
-    act(() => chipByText(host, 'Dumbbell').click())
+    pickFilter(host, 'Dumbbell')
     const dumbbells = count()
-    act(() => chipByText(host, 'Cable').click())
+    pickFilter(host, 'Cable')
     expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
     expect(isOn(chipByText(host, 'Cable'))).toBe(true)
     const both = count()
     act(() => chipByText(host, 'Dumbbell').click())
     const cables = count()
-    act(() => chipByText(host, 'Dumbbell').click())
+    pickFilter(host, 'Dumbbell')
     // any of the two: the dumbbell exercises and the cable ones together
     expect(both).toBe(dumbbells + cables)
     expect(cables).toBeGreaterThan(0)
     act(() => chipByText(host, 'Cable').click())
     expect(isOn(chipByText(host, 'Cable'))).toBe(false)
     expect(isOn(chipByText(host, 'Dumbbell'))).toBe(true)
-    act(() => chipByText(host, 'Any equipment').click())
+    pickFilter(host, 'Any equipment')
     expect(isOn(chipByText(host, 'Dumbbell'))).toBe(false)
   })
 })

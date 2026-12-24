@@ -126,7 +126,11 @@ describe('RoutineEdit day mode', () => {
     act(() => host.querySelector('.routine-ex-h button').click())
     act(() => sheets.exercisePicker.mock.calls[0][0](EXIDX[DB_BENCH], true))
     expect(dayEx().map(e => e.id)).toEqual([BENCH, ROW, DB_BENCH])
-    expect(useUI.getState().toastMsg).toMatch(/added, just for this day\.$/)
+    // no toast over the picker's list: its Done button counts, from the day's own copy
+    expect(useUI.getState().toastMsg).toBe('')
+    const opts = sheets.exercisePicker.mock.calls[0][1]
+    expect(opts.title).toBe('Add for this day')
+    expect(opts.into.ids(st())).toEqual([BENCH, ROW, DB_BENCH])
     act(() => resetBtn().click())
     expect(dayEx()).toBeUndefined()
     expect(resetBtn()).toBeUndefined()

@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
-// Issue #521: the workout's "Add exercise" picker showed the Muscle and Equipment chip rows but not
-// the Type row the Exercise browser has (strength, calisthenics, stretching...). Same row, same
-// fallback: a type the muscle group narrows away is ignored for that view, not forgotten.
+// Issue #521: the workout's "Add exercise" picker filters by type like the Exercise browser. Since
+// 1.4.9 it has the browser's one chip row and its Filters sheet, with the same fallback: a type the muscle group narrows away is ignored for that view, not forgotten.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -25,6 +24,14 @@ function renderTop() {
 
 const chipByText = (host, text) =>
   [...host.querySelectorAll('.chips .chip')].find(b => b.textContent.trim() === text)
+// The Filters sheet, over the picker as in the app: tap one of its chips, then Done.
+function pickFilter(host, text) {
+  act(() => host.querySelector('.lib-fbtn').click())
+  const sheet = renderTop()
+  expect(chipByText(sheet, text), text).toBeTruthy()
+  act(() => chipByText(sheet, text).click())
+  act(() => [...sheet.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
+}
 const isOn = el => el.className.split(/\s+/).includes('on')
 // Every row's add button carries the exercise's name, so it tells which exercises are listed.
 const listed = host => [...host.querySelectorAll('.list .item button[aria-label]:not(.wd-thumb)')]
@@ -42,21 +49,22 @@ afterEach(() => {
 })
 
 describe('exercise picker type filter', () => {
-  it('shows the Type row between the muscle groups and the equipment, like the Library', () => {
+  it('has one chip row, Filters first, and type and equipment in its sheet', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
-    const strips = [...host.querySelectorAll('.chips')]
-    expect(strips).toHaveLength(3)
-    expect(strips[1].querySelector('.chip').textContent.trim()).toBe('Any type')
-    expect(isOn(chipByText(host, 'Any type'))).toBe(true)
-    expect(chipByText(host, 'Stretching')).toBeTruthy()
-    expect(strips[2].querySelector('.chip').textContent.trim()).toBe('Any equipment')
+    expect(host.querySelectorAll('.chips')).toHaveLength(1)
+    expect(host.querySelector('.chips .chip').textContent.trim()).toBe('Filters')
+    act(() => host.querySelector('.lib-fbtn').click())
+    const sheet = renderTop()
+    expect(isOn(chipByText(sheet, 'Any type'))).toBe(true)
+    expect(isOn(chipByText(sheet, 'Any equipment'))).toBe(true)
+    expect(chipByText(sheet, 'Stretching')).toBeTruthy()
   })
 
   it('narrows the list to the picked type', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
-    act(() => chipByText(host, 'Stretching').click())
+    pickFilter(host, 'Stretching')
     expect(isOn(chipByText(host, 'Stretching'))).toBe(true)
     const names = listed(host)
     expect(names.length).toBeGreaterThan(0)
@@ -67,7 +75,7 @@ describe('exercise picker type filter', () => {
   it('keeps the type across a muscle group that has none of it, and picks it back up', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
-    act(() => chipByText(host, 'Yoga').click())
+    pickFilter(host, 'Yoga')
     // Lower arms have no yoga: the row drops the choice for this view instead of listing nothing.
     act(() => chipByText(host, 'Lower arms').click())
     expect(chipByText(host, 'Yoga')).toBeFalsy()

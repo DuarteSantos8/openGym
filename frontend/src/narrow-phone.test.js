@@ -56,3 +56,10 @@ it('the words of a control in a row stop growing before they touch ("Abgeschloss
   expect(css).toMatch(/\.seg-inline\.mus-mode button\{[^}]*font-size:min\(var\(--fs-footnote\),3\.4vw\)/)
   expect(css).toMatch(/\.text-big \.seg-inline\.seg-full button\{font-size:min\(var\(--fs-caption\),3\.6vw\)\}/)
 })
+it('the picker’s Done gives its place to the results while the keyboard is up', () => {
+  expect(css).toContain('@media (pointer:coarse){.sheet:has(.picker-search input:focus) .picker-foot{position:static}}')
+})
+it('one long word as an exercise’s name breaks instead of pushing the star off the sheet', () => {
+  expect(rule('.sheet h3:has(+.fav-btn)')).toContain('overflow-wrap:anywhere')
+  expect(rule('#toast')).toContain('overflow-wrap:break-word')
+})

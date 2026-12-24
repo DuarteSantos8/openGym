@@ -537,10 +537,13 @@ export default function RoutineEdit() {
   const addExercise = () => exercisePicker((ex, quick) => {
     if (quick) {
       edit(x => x.push({ id: ex.id, ...pickedExerciseConfig(ex.id, undefined, useStore.getState().S) }))
-      toast(day ? t('“{0}” added, just for this day.', exerciseNameText(ex)) : t('“{0}” added to {1}', exerciseNameText(ex), r.name))
     } else {
       exConfigSheet(ex, null, cfg => edit(x => { x.push({ id: ex.id, ...cfg }) }), null, r, null, null, day ? t('Add for this day') : undefined, { backups: true, elsewhere: true })
     }
+  }, {
+    // The picker stays open for the next one and counts them on its Done button; no toast over its list.
+    ...(day ? { title: t('Add for this day') } : {}),
+    into: { ids: s => ((day ? dayEditBase(s, day, id) : s.routines.find(x => x.id === id)?.ex) || []).map(e => e.id), name: r.name || t('Routine') },
   })
 
   const units = supersetUnits(r.ex)

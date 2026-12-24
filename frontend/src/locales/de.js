@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "Zurück zur Routine",
   "Back to the routine as saved.": "Zurück zur Routine, wie sie gespeichert ist.",
   "“{0}” is out, just for this day.": "„{0}“ fliegt raus, nur für diesen Tag.",
-  "“{0}” added, just for this day.": "„{0}“ dazu, nur für diesen Tag.",
   "Remove for this day": "Für diesen Tag entfernen",
   "Add for this day": "Für diesen Tag hinzufügen",
   "{0} edited day": "{0} angepasster Tag",
@@ -955,6 +954,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Eigene Übung erstellen',
+  "Create “{0}”": "„{0}“ erstellen",
+  "Done · {0} added": "Fertig · {0} hinzugefügt",
+  "In “{0}”": "In „{0}“",
+  "Last: {0}": "Zuletzt: {0}",
   'Edit custom exercise': 'Eigene Übung bearbeiten',
   "Make a custom copy": "Eigene Kopie erstellen",
   "New copy": "Neue Kopie",
@@ -3517,7 +3520,7 @@ export default {
   "Here’s the pretend one. Tap it.": "Hier ist das Probetraining. Tipp drauf.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "Startet den Plan von heute oder lässt dich etwas anderes wählen. Tipp drauf für eine Proberunde.",
   "Its own page": "Eine eigene Seite",
-  "It’s the first row of the list. Tap it.": "Das ist die erste Zeile der Liste. Tipp drauf.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "Tipp oben auf das +. Suchst du eine, die es nicht gibt, wird es dir auch angeboten.",
   "Log a past workout with its own date and time. It counts like any other.": "Trag ein vergangenes Training mit eigenem Datum und eigener Uhrzeit ein. Zählt wie jedes andere.",
   "Measurements and photos": "Maße und Fotos",
   "Moving in?": "Du ziehst um?",

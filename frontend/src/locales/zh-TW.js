@@ -8,7 +8,6 @@ export default {
   "Reset to routine": "恢復為課表",
   "Back to the routine as saved.": "已恢復為儲存的課表。",
   "“{0}” is out, just for this day.": "「{0}」已移出，只限這一天。",
-  "“{0}” added, just for this day.": "「{0}」已加入，只限這一天。",
   "Remove for this day": "只在這一天移除",
   "Add for this day": "只在這一天加入",
   "{0} edited day": "{0} 個已修改的日子",
@@ -931,6 +930,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': '自訂訓練動作',
+  "Create “{0}”": "建立「{0}」",
+  "Done · {0} added": "完成 · 已加入 {0} 個",
+  "In “{0}”": "在「{0}」中",
+  "Last: {0}": "上次：{0}",
   'Edit custom exercise': '編輯自訂動作',
   "Make a custom copy": "複製為自訂動作",
   "New copy": "新副本",
@@ -3490,7 +3493,7 @@ export default {
   "Here’s the pretend one. Tap it.": "這就是那個假的訓練。點它。",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "它會開始今天的計畫，也能讓你選別的。點一下來場練習。",
   "Its own page": "它的專屬頁面",
-  "It’s the first row of the list. Tap it.": "就是清單的第一行。點它。",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "點頂端的 +。搜尋不到的動作，也可以直接在那裡建立。",
   "Log a past workout with its own date and time. It counts like any other.": "補記一次過去的訓練，帶上自己的日期和時間。它跟其他訓練一樣算數。",
   "Measurements and photos": "身體測量與照片",
   "Moving in?": "搬家過來？",

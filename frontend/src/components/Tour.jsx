@@ -62,7 +62,7 @@ const COPY = {
 
   'c-intro': () => [t('Your own exercise'), t('Missing one? Make it. Nothing is created until you tap Create exercise.')],
   'c-go': () => [t('The exercise library'), t('Custom exercises live with the rest. Tap Exercises.')],
-  'c-new': () => [t('Create your own exercise'), t('It’s the first row of the list. Tap it.')],
+  'c-new': () => [t('Create your own exercise'), t('Tap the + at the top. Search for one that isn’t there and you get the same offer.')],
   'c-name': () => [t('Name it'), t('Call it what you call it. Other names you add help the search find it.')],
   'c-bp': () => [t('Body part'), t('Pick one. Muscle groups are optional, but they feed the body map and muscle balance.')],
   'c-eq': () => [t('Equipment'), t('So the equipment filter and your gym profiles know about it.')],

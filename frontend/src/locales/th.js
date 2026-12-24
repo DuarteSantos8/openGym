@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "กลับไปใช้รูทีน",
   "Back to the routine as saved.": "กลับไปใช้รูทีนตามที่บันทึกไว้แล้ว",
   "“{0}” is out, just for this day.": "“{0}” ออก เฉพาะวันนี้",
-  "“{0}” added, just for this day.": "เพิ่ม “{0}” แล้ว เฉพาะวันนี้",
   "Remove for this day": "เอาออกเฉพาะวันนั้น",
   "Add for this day": "เพิ่มเฉพาะวันนั้น",
   "{0} edited day": "{0} วันที่แก้ไว้",
@@ -939,6 +938,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'สร้างท่าออกกำลังกายของตัวเอง',
+  "Create “{0}”": "สร้าง “{0}”",
+  "Done · {0} added": "เสร็จแล้ว · เพิ่ม {0} ท่า",
+  "In “{0}”": "อยู่ใน “{0}”",
+  "Last: {0}": "ครั้งล่าสุด: {0}",
   'Edit custom exercise': 'แก้ไขท่าที่สร้างเอง',
   "Make a custom copy": "สร้างสำเนาของคุณเอง",
   "New copy": "สำเนาใหม่",
@@ -3508,7 +3511,7 @@ export default {
   "Here’s the pretend one. Tap it.": "นี่คืออันจำลอง แตะเลย",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "มันเริ่มแผนของวันนี้ หรือให้คุณเลือกอย่างอื่น แตะเพื่อลองซ้อมดู",
   "Its own page": "หน้าของมันเอง",
-  "It’s the first row of the list. Tap it.": "อยู่แถวแรกของรายการ แตะเลย",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "แตะ + ด้านบน ถ้าค้นหาท่าที่ไม่มี ก็สร้างจากตรงนั้นได้เหมือนกัน",
   "Log a past workout with its own date and time. It counts like any other.": "บันทึกการออกกำลังกายย้อนหลังพร้อมวันที่และเวลาของมันเอง นับเหมือนครั้งอื่นทุกอย่าง",
   "Measurements and photos": "การวัดสัดส่วนและรูป",
   "Moving in?": "ย้ายบ้านมา?",

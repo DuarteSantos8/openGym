@@ -61,7 +61,7 @@ describe('the routine editor\'s exercise sheet', () => {
     act(() => [...sheet.querySelectorAll('button')].find(b => b.textContent === 'Add a backup').click())
     const picker = render(useUI.getState().sheets.at(-1))
     const name = exerciseNameFor(EXIDX['0289'])
-    act(() => [...picker.querySelectorAll('.chip')].find(c => c.textContent === 'All').click())
+    act(() => picker.querySelector('.lib-filters .chip.on[aria-pressed="true"]').click())   // off "Same muscle", back to everything
     const input = picker.querySelector('input.input')
     act(() => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, name)

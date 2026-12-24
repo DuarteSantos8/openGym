@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "रूटीन पर लौटें",
   "Back to the routine as saved.": "सेव किए रूटीन पर वापस।",
   "“{0}” is out, just for this day.": "\"{0}\" बाहर, सिर्फ़ इस दिन के लिए।",
-  "“{0}” added, just for this day.": "\"{0}\" जोड़ा गया, सिर्फ़ इस दिन के लिए।",
   "Remove for this day": "इस दिन के लिए हटाएं",
   "Add for this day": "इस दिन के लिए जोड़ें",
   "{0} edited day": "{0} बदला गया दिन",
@@ -936,6 +935,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'अपनी एक्सरसाइज़ बनाएं',
+  "Create “{0}”": "“{0}” बनाएं",
+  "Done · {0} added": { one: "हो गया · {0} जोड़ा गया", other: "हो गया · {0} जोड़े गए" },
+  "In “{0}”": "“{0}” में",
+  "Last: {0}": "पिछली बार: {0}",
   'Edit custom exercise': 'कस्टम एक्सरसाइज़ संपादित करें',
   "Make a custom copy": "अपनी कॉपी बनाएं",
   "New copy": "नई कॉपी",
@@ -3497,7 +3500,7 @@ export default {
   "Here’s the pretend one. Tap it.": "यह रहा नकली वाला। टैप कीजिए।",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "यह आज की योजना शुरू करता है, या कुछ और चुनने देता है। अभ्यास के लिए टैप कीजिए।",
   "Its own page": "इसका अपना पेज",
-  "It’s the first row of the list. Tap it.": "यह सूची की पहली पंक्ति है। टैप कीजिए।",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "ऊपर + पर टैप कीजिए। जो सूची में नहीं है उसे खोजने पर भी यही विकल्प मिलता है।",
   "Log a past workout with its own date and time. It counts like any other.": "पिछला वर्कआउट उसकी अपनी तारीख़ और समय के साथ दर्ज कीजिए। यह बाकी सबकी तरह ही गिना जाता है।",
   "Measurements and photos": "माप और फ़ोटो",
   "Moving in?": "यहाँ शिफ़्ट हो रहे हैं?",
