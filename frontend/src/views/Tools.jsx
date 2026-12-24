@@ -72,9 +72,13 @@ export default function Tools() {
 }
 
 function LiftChips({ lifts, value, onPick, onOther }) {
+  // Two lifts can share one translated name (band squat and resistance band squat): those keep the
+  // English one in brackets, or nobody could tell the chips apart.
+  const names = lifts.map(l => exerciseShortName(exOr(l.id)))
+  const nameOf = i => (names.filter(n => n === names[i]).length > 1 ? exerciseNameFor(exOr(lifts[i].id)) : names[i])
   return <div className="chips tools-chips">
-    {lifts.map(l => <button key={l.id} type="button" className={'chip nocap' + (value === l.id ? ' on' : '')} aria-pressed={value === l.id} onClick={() => onPick(l.id)}>
-      <span className={exerciseNameClass(exOr(l.id))}>{exerciseShortName(exOr(l.id))}</span></button>)}
+    {lifts.map((l, i) => <button key={l.id} type="button" className={'chip nocap' + (value === l.id ? ' on' : '')} aria-pressed={value === l.id} onClick={() => onPick(l.id)}>
+      <span className={exerciseNameClass(exOr(l.id))}>{nameOf(i)}</span></button>)}
     <button type="button" className="chip add" onClick={onOther}><Icon name="magnifier" />{t('Other')}</button>
   </div>
 }
