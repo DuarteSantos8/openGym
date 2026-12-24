@@ -49,6 +49,12 @@ describe('workout names and notes', () => {
     expect(namesAndNotes(list, 'push', 1).names).toHaveLength(1)
     expect(namesAndNotes(list, '  ')).toEqual({ names: [], notes: 0 })
   })
+  it('finds the note of a single set too', () => {
+    const one = [row({ id: 's', d: '2026-12-05', entries: [{ id: '0025', sets: [null, { w: 60, r: 8, note: 'Grip slipped' }] }] } as unknown as Workout)]
+    expect(namesAndNotes(one, 'grip').notes).toBe(1)
+    expect(filterHistoryRows(one, { note: 'grip' })).toHaveLength(1)
+    expect(filterHistoryRows(one, { note: 'knee' })).toHaveLength(0)
+  })
   it('narrows to a name or to a note, together with dates', () => {
     expect(ids({ name: 'Push Day' })).toEqual(['p1', 'p2'])
     expect(ids({ note: 'knee' })).toEqual(['l', 'e', '2026-12-02', '2026-12-01'])

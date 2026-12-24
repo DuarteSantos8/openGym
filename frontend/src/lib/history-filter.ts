@@ -4,6 +4,7 @@
 import { exOr, matchExercise, normalizeStr } from './exercises.ts'
 import { dateLocale, exerciseNameFor } from './i18n-core.ts'
 import { workoutDay } from './history.ts'
+import { setNoteOf } from './set-notes.js'
 import type { ISODate, Workout } from '../types/model.ts'
 
 export interface HistoryFilter {
@@ -25,10 +26,10 @@ const hasWords = (text: string, query: string): boolean => {
   const words = nameKey(query).split(/\s+/).filter(Boolean)
   return !!words.length && words.every(w => text.includes(w))
 }
-// What was written on a row: on the workout and its exercises, or on the day, the sauna or the run.
+// What was written on a row: on the workout, its exercises and their sets, or on the day, the sauna or the run.
 function notesOf(r: HistoryRow): string {
   const own = [r.w, r.note, r.rec, r.act].flatMap(x => (x && typeof x === 'object' ? [(x as { note?: unknown }).note, (x as { text?: unknown }).text] : []))
-  const entries = (Array.isArray(r.w?.entries) ? r.w.entries : []).map(e => e?.note)
+  const entries = (Array.isArray(r.w?.entries) ? r.w.entries : []).flatMap(e => [e?.note, ...(Array.isArray(e?.sets) ? e.sets.map(setNoteOf) : [])])
   return [...own, ...entries].filter(x => typeof x === 'string').map(x => normalizeStr(x as string)).join('\n')
 }
 
