@@ -162,7 +162,7 @@ const EDIT = [
 const BACKUP = [
   { id: 'b-intro', route: null, anchor: null },
   { id: 'b-up', route: null, anchor: 'sp-back', go: '/settings', skip: c => !/^\/settings\/./.test(c.path || '') },
-  { id: 'b-go-home', route: null, anchor: 'tab-home', go: '/home', skip: inSettings },
+  { id: 'b-go-home', route: null, anchor: 'tab-home', go: '/home', skip: c => inSettings(c) || c.path === '/home' },
   { id: 'b-go-settings', route: null, anchor: 'settings-gear', go: '/settings' },
   { id: 'b-data', route: '/settings', anchor: 'settings-data', go: '/settings/data' },
   { id: 'b-export', route: '/settings/data', anchor: 'data-export' },

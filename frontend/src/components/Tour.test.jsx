@@ -329,6 +329,16 @@ describe('back (the browser’s and Android’s)', () => {
     expect(where).toBe('/home')
     expect(useStore.getState().tourSandbox).toBeFalsy()
   })
+  it('Android’s back goes past a way to a screen that is on already, not forward again', async () => {
+    await run('b-go-settings', 'backup', '/home')
+    expect(step()).toBe('b-go-settings')
+    await act(async () => { tourBack() })
+    await settle(500)
+    expect(step()).toBe('b-intro')
+    await act(async () => { tourBack() })
+    await settle()
+    expect(tourState()).toBe(null)
+  })
   it('Android’s back closes a sheet of the stop first', async () => {
     await run('p-new', 'plan', '/plan')
     await click(anchor('plan-new'))
