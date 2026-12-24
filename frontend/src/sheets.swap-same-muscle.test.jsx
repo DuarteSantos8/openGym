@@ -27,6 +27,8 @@ const chips = host => [...host.querySelectorAll('.chips .chip')]
 const chipByText = (host, text) => chips(host).find(b => b.textContent.trim() === text)
 const sameChip = host => chips(host).find(b => b.textContent.trim().startsWith('Same muscle'))
 const isOn = el => el.className.split(/\s+/).includes('on')
+// The scope that is on in the chip row (a body part, Same muscle, ...); none means the whole list.
+const partOn = host => host.querySelector('.lib-filters .chip[aria-pressed="true"]')
 const rows = host => [...host.querySelectorAll('.list .item:not(.ex-new)')].map(r => r.querySelector('.ss').textContent)
 
 // A cable triceps exercise: the catalogue has plenty of other triceps work, on cables and off.
@@ -60,7 +62,7 @@ describe('sameMuscleFirst', () => {
 })
 
 describe('swap picker opens on the same muscle', () => {
-  it('mid-workout: Swap exercise starts on the target muscle, same equipment first, All goes back', () => {
+  it('mid-workout: Swap exercise starts on the target muscle, same equipment first, a second tap shows all', () => {
     expect(CABLE_TRI).toBeTruthy()
     const S = structuredClone(DEF)
     S.active = {
@@ -74,7 +76,6 @@ describe('swap picker opens on the same muscle', () => {
     const chip = sameChip(host)
     expect(chip.textContent).toContain('Triceps')
     expect(isOn(chip)).toBe(true)
-    expect(isOn(chipByText(host, 'All'))).toBe(false)
 
     const listed = rows(host)
     expect(listed.length).toBeGreaterThan(1)
@@ -86,8 +87,8 @@ describe('swap picker opens on the same muscle', () => {
     // The exercise being swapped away is not offered as its own replacement.
     expect([...host.querySelectorAll('.list .item .tt')].map(x => x.textContent)).not.toContain(CABLE_TRI.n)
 
-    act(() => chipByText(host, 'All').click())
-    expect(isOn(chipByText(host, 'All'))).toBe(true)
+    act(() => sameChip(host).click())   // a second tap: everything
+    expect(partOn(host)).toBeNull()
     expect(rows(host).some(s => !s.startsWith('Triceps'))).toBe(true)
     // …and back again.
     act(() => sameChip(host).click())
@@ -107,7 +108,7 @@ describe('swap picker opens on the same muscle', () => {
     exercisePicker(vi.fn())
     const host = renderTop()
     expect(sameChip(host)).toBeUndefined()
-    expect(isOn(chipByText(host, 'All'))).toBe(true)
+    expect(partOn(host)).toBeNull()
   })
 
   it('opens on All when nothing else trains that muscle, so a swap never starts on an empty list', () => {
@@ -118,7 +119,7 @@ describe('swap picker opens on the same muscle', () => {
     useStore.setState({ S, user: null })
     exercisePicker(vi.fn(), { like: 'cOnly' })
     const host = renderTop()
-    expect(isOn(chipByText(host, 'All'))).toBe(true)
+    expect(partOn(host)).toBeNull()
     expect(sameChip(host)).toBeUndefined()
     expect(host.textContent).toContain('No suitable suggestions with these filters.')
   })

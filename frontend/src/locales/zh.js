@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "恢复为计划",
   "Back to the routine as saved.": "已恢复为保存的计划。",
   "“{0}” is out, just for this day.": "“{0}”已移出，仅限这一天。",
-  "“{0}” added, just for this day.": "“{0}”已加入，仅限这一天。",
   "Remove for this day": "仅在这一天移除",
   "Add for this day": "仅在这一天添加",
   "{0} edited day": "{0} 个已修改的日子",
@@ -936,6 +935,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': '创建自己的动作',
+  "Create “{0}”": "创建“{0}”",
+  "Done · {0} added": "完成 · 已添加 {0} 个",
+  "In “{0}”": "在“{0}”中",
+  "Last: {0}": "上次：{0}",
   'Edit custom exercise': '编辑自定义动作',
   "Make a custom copy": "复制为自定义动作",
   "New copy": "新副本",
@@ -3498,7 +3501,7 @@ export default {
   "Here’s the pretend one. Tap it.": "这就是那个假的训练。点它。",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "它会开始今天的计划，也可以让你选别的。点一下来个练习。",
   "Its own page": "它的专属页面",
-  "It’s the first row of the list. Tap it.": "就是列表的第一行。点它。",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "点顶部的 +。搜索不到的动作，也可以直接在那里创建。",
   "Log a past workout with its own date and time. It counts like any other.": "补记一次过去的训练，带上自己的日期和时间。它和其他训练一样算数。",
   "Measurements and photos": "身体测量和照片",
   "Moving in?": "搬家过来？",

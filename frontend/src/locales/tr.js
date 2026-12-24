@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "Rutine dön",
   "Back to the routine as saved.": "Kayıtlı rutine geri dönüldü.",
   "“{0}” is out, just for this day.": "“{0}” çıktı, sadece bu gün için.",
-  "“{0}” added, just for this day.": "“{0}” eklendi, sadece bu gün için.",
   "Remove for this day": "Bu gün için çıkar",
   "Add for this day": "Bu gün için ekle",
   "{0} edited day": "{0} düzenlenmiş gün",
@@ -936,6 +935,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Kendi egzersizini oluştur',
+  "Create “{0}”": "“{0}” oluştur",
+  "Done · {0} added": "Bitti · {0} eklendi",
+  "In “{0}”": "“{0}” içinde",
+  "Last: {0}": "Son: {0}",
   'Edit custom exercise': 'Özel egzersizi düzenle',
   "Make a custom copy": "Kendi kopyanı oluştur",
   "New copy": "Yeni kopya",
@@ -3498,7 +3501,7 @@ export default {
   "Here’s the pretend one. Tap it.": "İşte deneme olanı. Dokun.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "Bugünün planını başlatır ya da başka bir şey seçmeni sağlar. Bir deneme için dokun.",
   "Its own page": "Kendi sayfası",
-  "It’s the first row of the list. Tap it.": "Listenin ilk satırı. Dokun.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "Üstteki + işaretine dokun. Listede olmayan birini ararsan aynı seçenek orada da çıkar.",
   "Log a past workout with its own date and time. It counts like any other.": "Geçmiş bir antrenmanı kendi tarihi ve saatiyle kaydet. Diğerleri gibi sayılır.",
   "Measurements and photos": "Ölçüler ve fotoğraflar",
   "Moving in?": "Taşınıyor musun?",

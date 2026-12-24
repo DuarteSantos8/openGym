@@ -38,7 +38,7 @@ function renderTop() {
   const sheet = useUI.getState().sheets.at(-1)
   return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
-const rows = host => host.querySelectorAll('.list > .item').length - 1   // drop "Create your own"
+const rows = host => host.querySelectorAll('.list > .item:not(.ex-new)').length
 const showMore = host => [...host.querySelectorAll('button')].find(b => b.textContent === 'Show more')
 
 beforeEach(() => {
@@ -78,7 +78,7 @@ describe('lists load their next page as you scroll', () => {
     const chips = [...host.querySelectorAll('.chip[aria-pressed]')].filter(c => c.querySelector('.dim'))
     const biggest = chips.reduce((a, b) => (+b.querySelector('.dim').textContent > +a.querySelector('.dim').textContent ? b : a))
     act(() => biggest.click())
-    const before = host.querySelectorAll('.list > .item').length
+    const before = host.querySelectorAll('.list > .item:not(.ex-new)').length
     expect(before).toBe(40)
     comeIntoView()
     expect(host.querySelectorAll('.list > .item').length).toBeGreaterThan(before)

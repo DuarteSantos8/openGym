@@ -94,3 +94,22 @@ export function usageOf(S) {
   for (const w of S?.workouts || []) for (const e of w.entries || []) u[e.id] = (u[e.id] || 0) + 1
   return u
 }
+
+/** The day each exercise was last done, from the logged workouts: id -> ISO day. */
+export function lastDoneDays(S) {
+  const last = new Map()
+  for (const w of S?.workouts || []) {
+    if (!w?.d) continue
+    for (const e of w.entries || []) {
+      if (e && !(last.get(e.id) >= w.d) && (e.sets || []).some(s => s?.done)) last.set(e.id, w.d)
+    }
+  }
+  return last
+}
+
+/** The first routine each exercise is in: id -> the routine's name. */
+export function plannedIn(S) {
+  const m = new Map()
+  for (const r of S?.routines || []) for (const e of r.ex || []) if (!m.has(e.id)) m.set(e.id, r.name || '')
+  return m
+}

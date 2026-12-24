@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "Torna a la rutina",
   "Back to the routine as saved.": "Tornem a la rutina tal com estava desada.",
   "“{0}” is out, just for this day.": "«{0}» fora, només per a aquest dia.",
-  "“{0}” added, just for this day.": "«{0}» afegit, només per a aquest dia.",
   "Remove for this day": "Treu per a aquest dia",
   "Add for this day": "Afegeix per a aquest dia",
   "{0} edited day": "{0} dia editat",
@@ -600,6 +599,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Crea el teu propi exercici',
+  "Create “{0}”": "Crea «{0}»",
+  "Done · {0} added": "Fet · {0} afegits",
+  "In “{0}”": "A «{0}»",
+  "Last: {0}": "Última vegada: {0}",
   'Edit custom exercise': 'Edita l\'exercici personalitzat',
   "Make a custom copy": "Fes-ne una còpia pròpia",
   "New copy": "Còpia nova",
@@ -2989,7 +2992,7 @@ export default {
   "Here’s the pretend one. Tap it.": "Aquí tens la sessió de prova. Toca-la.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "Inicia el pla d'avui o et permet triar-ne un altre. Toca-ho per fer una prova.",
   "Its own page": "La seva pròpia pàgina",
-  "It’s the first row of the list. Tap it.": "És la primera fila de la llista. Toca-la.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "Toca el + de dalt. Si en busques un que no hi és, també t’ho ofereix.",
   "Log a past workout with its own date and time. It counts like any other.": "Registra un entrenament anterior amb la seva data i hora. Compta com qualsevol altre.",
   "Measurements and photos": "Mesures i fotos",
   "Moving in?": "Comencem?",

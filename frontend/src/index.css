@@ -459,6 +459,8 @@ button.conn:active{filter:brightness(1.12)}
 .hdr.lib-hdr{flex-wrap:wrap;align-items:center;row-gap:0}
 .hdr.lib-hdr>.sub.lib-count{flex:1 0 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:360px){.hdr.lib-hdr>.sub.lib-count{white-space:normal;overflow:visible;text-overflow:clip}}
+/* Create your own, at the end of the title's line; the labelled buttons wrap under it on a phone. */
+.hdr.lib-hdr>.lib-new{margin-inline-start:auto}
 /* With the Community button (LIBRARY=on) three buttons share the row: at 360 px "By muscle" broke
    in two and Ladders ran off the screen (full QA 146). Each keeps one line, and the row wraps. */
 .hdr.lib-hdr .lib-hdr-btns{flex-wrap:wrap;row-gap:6px;min-width:0}
@@ -2663,6 +2665,15 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   background:var(--bg-el);
 }
 :root[data-theme="light"] .picker-search{background:var(--bg)}
+/* Under a list row's muscle and equipment: when you last did it, or the routine it is in; with a
+   tick for the routine being built. */
+.pick-here{color:var(--acc-ink)}
+.pick-here .icn{display:inline-block;vertical-align:-1px;margin-inline-end:4px}
+.ex-grid .item .item-open{justify-content:flex-start}
+/* "Done · 2 added" while building a routine (.mk-foot): over the rows' own buttons, and the browser's
+   scroll to a focused row stops above it. */
+.picker-foot{z-index:2}
+.sheet:has(.picker-foot){scroll-padding-bottom:calc(60px + 3rem + var(--sab))}
 /* The swap picker's way to the Coach (#1003): full width above the lists, the accent on its icon. */
 .picker-coach{width:100%;margin:0 0 10px}
 .picker-coach .icn{color:var(--acc-ink)}

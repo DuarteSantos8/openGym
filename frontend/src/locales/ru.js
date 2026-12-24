@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "Вернуть как в тренировке",
   "Back to the routine as saved.": "Снова как в сохранённой тренировке.",
   "“{0}” is out, just for this day.": "«{0}» убрано, только на этот день.",
-  "“{0}” added, just for this day.": "«{0}» добавлено, только на этот день.",
   "Remove for this day": "Убрать на этот день",
   "Add for this day": "Добавить на этот день",
   "{0} edited day": "{0} изменённый день",
@@ -926,6 +925,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Создать своё упражнение',
+  "Create “{0}”": "Создать «{0}»",
+  "Done · {0} added": "Готово · добавлено: {0}",
+  "In “{0}”": "В «{0}»",
+  "Last: {0}": "Последний раз: {0}",
   'Edit custom exercise': 'Изменить своё упражнение',
   "Make a custom copy": "Сделать свою копию",
   "New copy": "Новая копия",
@@ -3502,7 +3505,7 @@ export default {
   "Here’s the pretend one. Tap it.": "Вот она, понарошку. Нажмите.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "Запускает план на сегодня или даёт выбрать другое. Нажмите для пробы.",
   "Its own page": "Своя страница",
-  "It’s the first row of the list. Tap it.": "Это первая строка списка. Нажмите.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "Нажмите + вверху. Если искать то, чего нет в списке, появится то же предложение.",
   "Log a past workout with its own date and time. It counts like any other.": "Запишите прошлую тренировку с её датой и временем. Она считается как любая другая.",
   "Measurements and photos": "Замеры и фото",
   "Moving in?": "Переезжаете?",

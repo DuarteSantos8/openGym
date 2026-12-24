@@ -67,10 +67,17 @@ describe('exercise list or cards', () => {
     expect(isCards(render(<Library />))).toBe(false)
   })
 
-  it('keeps "Create your own exercise" a full-width row above the cards', () => {
+  it('keeps "Create your own exercise" a full-width row at the end of the cards', () => {
     setView('cards')
-    const first = render(<Library />).querySelector('.list.ex-grid > .item')
-    expect(first.classList.contains('ex-new')).toBe(true)
+    const host = render(<Library />)
+    const input = host.querySelector('.search input')
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'zercher squat')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const own = host.querySelector('.list.ex-grid > .item.ex-new')
+    expect(own.previousElementSibling.classList.contains('item')).toBe(true)
+    expect(host.querySelector('.list.ex-grid > .item')).not.toBe(own)
   })
 
   it('picker: follows the same setting and switches it beside its own search, by muscle too', async () => {

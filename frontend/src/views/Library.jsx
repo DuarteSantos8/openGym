@@ -1,10 +1,9 @@
 import { laddersSheet } from '../components/Ladders.jsx'
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
-import { EXDB, BODYPARTS, allExercises, byCategories, byEquipment, togglePick, warmSearch, similarExercises } from '../lib/exercises.ts'
+import { EXDB, allExercises, byCategories, byEquipment, warmSearch, similarExercises } from '../lib/exercises.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { NotHereButton } from '../components/MachinePicker.jsx'
@@ -18,7 +17,7 @@ import Icon from '../components/Icon.jsx'
 import ExerciseViewToggle from '../components/ExerciseViewToggle.jsx'
 import GymHiddenLine from '../components/GymHiddenLine.jsx'
 import { Button } from '../components/ui.jsx'
-import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
+import { ExerciseFilterRow, CreateExerciseRow } from '../components/ExerciseFilters.jsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
 import { isFav, sortForBrowsing, sortYoursFirst, usageOf } from '../lib/favourites.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -39,7 +38,6 @@ export default function Library() {
   const [cat, setCat] = useState([])
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
   const [shown, setShown] = useState(40)
-  const bpStrip = useRef(null)
   const moreRef = useAutoMore(() => setShown(s => s + 40))
   const profile = useMemo(() => activeProfile(S), [S])
   // Your own exercises, counted the way the list below shows them (allExercises puts every
@@ -71,18 +69,15 @@ export default function Library() {
     [searching, narrowedList, usage, S, langV]) // eslint-disable-line react-hooks/exhaustive-deps
   // One pass over the workouts, not one for each row on screen.
   const best = useMemo(() => bestWeights(S), [S])
-  useRevealActiveChip(bpStrip, bp)
   // Type and equipment live in the Filters sheet (P7). It works out its own options from the same
   // search and body part, so a choice it offers is never a dead end either.
-  const sheetOn = catOn.length + eqOn.length
   const filtersFor = (c, e) => {
     const by = byCategories(inPart, c)
     const pool = (profile && !showAll) ? by.list.filter(x => exAvailable(S, x)) : by.list
     const ex = byEquipment(pool, e)
     return { catOpts: by.opts, catOn: by.on, eqOpts: ex.opts, eqOn: ex.on }
   }
-  const openFilters = () => useUI.getState().openSheet(close => <LibraryFilters close={close} cat={cat} eq={eq} filtersFor={filtersFor}
-    onChange={(c, e) => { setCat(c); setEq(e); setShown(40) }} />)
+  const create = () => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())
   // A live count at the end of the search field while a search or filter narrows the list
   // (idea and first version: GitLab !31) — how many are left, before scrolling to find out.
   const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length)
@@ -113,6 +108,8 @@ export default function Library() {
   return <>
     {/* in season, a string of lights or a few bats along the header (components/Seasonal.jsx) */}
     <div className="hdr lib-hdr"><SeasonDeco spot="header-bats" /><div><h1>{t('Exercises')}</h1></div>
+      {/* The list never ends for whoever only looks, so making your own has a place up here too. */}
+      <button type="button" className="iconbtn lib-new" data-tour="lib-new" aria-haspopup="dialog" aria-label={t('Create your own exercise')} title={t('Create your own exercise')} onClick={create}><Icon name="plus" /></button>
       <div className="row lib-hdr-btns" style={{ gap: 6 }}>
         {community && <Button size="sm" variant="tinted" icon="globe" onClick={() => nav('/community')}>{t('Community')}</Button>}
         <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
@@ -135,63 +132,18 @@ export default function Library() {
         {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
       </button>
     </div>}
-    {/* One row of filters (redesign 1.4.5, P7), where there were three: Filters opens the sheet with
-        the kind of exercise and the equipment, any choice made there sits beside it as a chip you
-        can clear, then the body parts. Nothing is filled while nothing is chosen, and a chosen chip
-        is a neutral fill, not the accent. Tapping the chosen body part again shows them all (the
-        old "All" chip). Changing body part keeps the equipment filter (issue #71): the eqOn
-        fallback above drops it only for the current view if the new body part has nothing under
-        it, without forgetting the choice. */}
-    <div className="chips lib-filters" ref={bpStrip}>
-      <button type="button" className={'chip nocap ichip lib-fbtn' + (sheetOn ? ' on' : '')} aria-haspopup="dialog" onClick={openFilters}>
-        <Icon name="slider" />{t('Filters')}{sheetOn ? <span className="lib-fn">{sheetOn}</span> : null}
-      </button>
-      {catOn.map(x => <button key={'c' + x} type="button" className="chip on ichip" aria-label={t('Clear') + ': ' + t(x)} onClick={() => { setCat(c => c.filter(y => y !== x)); setShown(40) }}>{capFirst(t(x))}<Icon name="xmark" /></button>)}
-      {eqOn.map(x => <button key={'e' + x} type="button" className="chip on ichip" aria-label={t('Clear') + ': ' + t(x)} onClick={() => { setEq(e => e.filter(y => y !== x)); setShown(40) }}>{capFirst(t(x))}<Icon name="xmark" /></button>)}
-      {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on ichip' : '')} aria-pressed={bp === b}
-        onClick={() => { setBp(bp === b ? '' : b); setShown(40) }}>{capFirst(t(b))}{bp === b && <Icon name="xmark" />}</button>)}
-    </div>
+    {/* Changing body part keeps the equipment filter (issue #71): the eqOn fallback above drops it
+        only for the current view if the new body part has nothing under it, without forgetting it. */}
+    <ExerciseFilterRow cat={cat} eq={eq} catOn={catOn} eqOn={eqOn} optionsFor={filtersFor} bp={bp}
+      onFilters={(c, e) => { setCat(c); setEq(e); setShown(40) }} onPart={b => { setBp(b); setShown(40) }} />
     <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
-      <div className="item ex-new" data-tour="lib-new" {...tappable(() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim()))}>
-        <div className="thumb thumb-x"><Icon name="plusCircle" /></div>
-        <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, and a photo or video if you like')}</div></div><Icon name="plus" className="chev" />
-      </div>
       {f.slice(0, shown).map(row)}
       {f.length === 0 && !similar.length && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
       {f.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={() => setShowAll(true)} />}
+      {f.length <= shown && <CreateExerciseRow name={q.trim()} onCreate={create} />}
       {similar.length > 0 && <h4 className="sec similar-label">{f.length ? t('Similar exercises') : t('No exact match. These come close:')}</h4>}
       {similar.map(row)}
     </div>
     {f.length > shown && <><div style={{ height: 10 }} /><Button ref={moreRef} onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button></>}
   </>
-}
-
-
-// The Library's Filters sheet (P7): the kind of exercise and the equipment, as wrapping chips. Every
-// tap filters the list behind it at once; Done only closes.
-function LibraryFilters({ close, cat, eq, filtersFor, onChange }) {
-  const [c, setC] = useState(cat)
-  const [e, setE] = useState(eq)
-  const { catOpts, catOn, eqOpts, eqOn } = filtersFor(c, e)
-  const set = (nc, ne) => { setC(nc); setE(ne); onChange(nc, ne) }
-  return <div className="lib-fsheet">
-    <h3>{t('Filters')}</h3>
-    {catOpts.length > 1 && <>
-      <h4 className="sec">{t('Exercise type')}</h4>
-      <div className="chips wrap">
-        <button type="button" className={'chip nocap' + (!catOn.length ? ' on' : '')} aria-pressed={!catOn.length} onClick={() => set([], e)}>{t('Any type')}</button>
-        {catOpts.map(x => <button type="button" key={x} className={'chip' + (catOn.includes(x) ? ' on' : '')} aria-pressed={catOn.includes(x)} onClick={() => set(togglePick(c, x), e)}>{capFirst(t(x))}</button>)}
-      </div>
-    </>}
-    {eqOpts.length > 1 && <>
-      <h4 className="sec">{t('Equipment')}</h4>
-      <div className="chips wrap">
-        <button type="button" className={'chip nocap' + (!eqOn.length ? ' on' : '')} aria-pressed={!eqOn.length} onClick={() => set(c, [])}>{t('Any equipment')}</button>
-        {eqOpts.map(x => <button type="button" key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => set(c, togglePick(e, x))}>{capFirst(t(x))}</button>)}
-      </div>
-    </>}
-    <div style={{ height: 16 }} />
-    <Button variant="primary" onClick={close}>{t('Done')}</Button>
-    {(catOn.length > 0 || eqOn.length > 0) && <Button variant="ghost" className="dim" style={{ marginTop: 6 }} onClick={() => set([], [])}>{t('Clear filters')}</Button>}
-  </div>
 }

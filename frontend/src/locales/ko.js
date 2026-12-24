@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "루틴으로 되돌리기",
   "Back to the routine as saved.": "저장된 루틴으로 돌아왔어요.",
   "“{0}” is out, just for this day.": "\"{0}\" 빠짐, 이날만이에요.",
-  "“{0}” added, just for this day.": "\"{0}\" 추가됨, 이날만이에요.",
   "Remove for this day": "이날만 제거",
   "Add for this day": "이날만 추가",
   "{0} edited day": "수정한 날 {0}일",
@@ -936,6 +935,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': '나만의 운동 만들기',
+  "Create “{0}”": "“{0}” 만들기",
+  "Done · {0} added": "완료 · {0}개 추가됨",
+  "In “{0}”": "“{0}”에 있음",
+  "Last: {0}": "마지막: {0}",
   'Edit custom exercise': '커스텀 운동 편집',
   "Make a custom copy": "내 사본 만들기",
   "New copy": "새 사본",
@@ -3498,7 +3501,7 @@ export default {
   "Here’s the pretend one. Tap it.": "이게 가짜 운동이에요. 눌러 보세요.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "오늘 계획을 시작하거나 다른 걸 고르게 해 줘요. 연습 삼아 눌러 보세요.",
   "Its own page": "전용 페이지",
-  "It’s the first row of the list. Tap it.": "목록의 첫 줄이에요. 눌러 보세요.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "위쪽의 +를 누르세요. 없는 운동을 검색해도 바로 만들 수 있어요.",
   "Log a past workout with its own date and time. It counts like any other.": "날짜와 시간을 정해서 지난 운동을 기록하세요. 다른 운동이랑 똑같이 쳐줘요.",
   "Measurements and photos": "신체 치수와 사진",
   "Moving in?": "이사 오셨나요?",

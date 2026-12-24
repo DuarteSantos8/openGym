@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "Tillbaka till rutinen",
   "Back to the routine as saved.": "Tillbaka till rutinen som den är sparad.",
   "“{0}” is out, just for this day.": "”{0}” åker ut, bara den här dagen.",
-  "“{0}” added, just for this day.": "”{0}” tillagd, bara den här dagen.",
   "Remove for this day": "Ta bort för den här dagen",
   "Add for this day": "Lägg till för den här dagen",
   "{0} edited day": "{0} ändrad dag",
@@ -956,6 +955,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Skapa en egen övning',
+  "Create “{0}”": "Skapa ”{0}”",
+  "Done · {0} added": "Klar · {0} tillagda",
+  "In “{0}”": "I ”{0}”",
+  "Last: {0}": "Senast: {0}",
   'Edit custom exercise': 'Redigera egen övning',
   "Make a custom copy": "Gör en egen kopia",
   "New copy": "Ny kopia",
@@ -3545,7 +3548,7 @@ export default {
   "Here’s the pretend one. Tap it.": "Här är låtsaspasset. Tryck på det.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "Den startar dagens plan, eller låter dig välja något annat. Tryck för en provtur.",
   "Its own page": "En egen sida",
-  "It’s the first row of the list. Tap it.": "Det är första raden i listan. Tryck på den.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "Tryck på + högst upp. Söker du efter en som inte finns får du samma förslag.",
   "Log a past workout with its own date and time. It counts like any other.": "Logga ett tidigare pass med eget datum och egen tid. Det räknas som vilket annat som helst.",
   "Measurements and photos": "Mått och foton",
   "Moving in?": "Flyttar du in?",

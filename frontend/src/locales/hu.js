@@ -9,7 +9,6 @@ export default {
   "Reset to routine": "Vissza a rutinhoz",
   "Back to the routine as saved.": "Vissza a rutinhoz, ahogy el van mentve.",
   "“{0}” is out, just for this day.": "„{0}” kimarad, csak erre a napra.",
-  "“{0}” added, just for this day.": "„{0}” hozzáadva, csak erre a napra.",
   "Remove for this day": "Eltávolítás erre a napra",
   "Add for this day": "Hozzáadás erre a napra",
   "{0} edited day": "{0} szerkesztett nap",
@@ -939,6 +938,10 @@ export default {
 
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Saját gyakorlat létrehozása',
+  "Create “{0}”": "„{0}” létrehozása",
+  "Done · {0} added": "Kész · {0} hozzáadva",
+  "In “{0}”": "Ebben: „{0}”",
+  "Last: {0}": "Legutóbb: {0}",
   'Edit custom exercise': 'Egyéni gyakorlat szerkesztése',
   "Make a custom copy": "Saját másolat készítése",
   "New copy": "Új másolat",
@@ -3501,7 +3504,7 @@ export default {
   "Here’s the pretend one. Tap it.": "Itt a próbaedzés. Koppints rá.",
   "It starts today’s plan, or lets you pick something else. Tap it for a practice run.": "Elindítja a mai tervet, vagy választhatsz mást. Koppints rá egy próbakörért.",
   "Its own page": "Saját oldal",
-  "It’s the first row of the list. Tap it.": "Ez a lista első sora. Koppints rá.",
+  "Tap the + at the top. Search for one that isn’t there and you get the same offer.": "Koppints fent a + jelre. Ha olyat keresel, ami nincs, ott is felajánlja.",
   "Log a past workout with its own date and time. It counts like any other.": "Rögzíts egy korábbi edzést saját dátummal és idővel. Ugyanúgy számít, mint bármelyik másik.",
   "Measurements and photos": "Méretek és fotók",
   "Moving in?": "Költözöl?",
