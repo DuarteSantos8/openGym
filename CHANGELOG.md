@@ -56,6 +56,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - In Arabic and Persian the weigh-in number and the keypad on Apple Watch and Wear OS are no longer mirrored.
 
 **Search**
+- On Exercises, the search and the filters stay at the top while you scroll, and the tab bar is out of the way while you type (#2272 by @cubetes, first version in #2273).
 - Exercise search understands gym words in your language, like KH Bankdrücken, supino reto or rowing barre, and plurals too.
 - Routine search knows short forms like rdl and db.
 - The History filter also finds workouts by name and by your notes.
