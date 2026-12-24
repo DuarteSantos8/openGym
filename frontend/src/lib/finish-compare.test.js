@@ -206,8 +206,6 @@ describe('next time under a training-max rule', () => {
   })
 })
 
-// #2098: the routine's next day is already planned in a deload week, and the summary promised a
-// step up because it built "next time" on the day of the finish.
 describe('next time is built for the day the routine is planned next (#2098)', () => {
   afterEach(() => { vi.useRealTimers() })
   const cycle = { weekStart: 1, deloadCycle: { every: 4, from: '2026-11-02' } }

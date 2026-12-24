@@ -2,7 +2,6 @@
 // previous session of the same exercise, and what the next session will open at. "Next" has no
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
 // after this workout was saved, so the summary cannot promise a number the next session won't.
-// It is built for the day the routine is planned next, so a deload week starting tomorrow shows (#2098).
 import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf, burstRepsOf, effectiveRoutineIds } from './history.ts'
@@ -51,7 +50,6 @@ export function trendOf(today, last) {
   return dr ? Math.sign(dr) : 0
 }
 
-/** The next day after `today` that plans the routine, within a week, or undefined. */
 function nextDayOf(st, rid, today) {
   for (let i = 1; i <= 7; i++) {
     const d = new Date(today + 'T12:00:00')
