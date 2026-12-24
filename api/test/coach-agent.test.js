@@ -152,6 +152,47 @@ test('ask: when the summary call fails, the plain digest stands in and the answe
   assert.match(compressed.content, /Lifter: \d+:/);
 });
 
+test('ask: a hung summary is aborted at its own timeout, not only when the job deadline hits', async (t) => {
+  const S = state();
+  S.coach = { ...S.coach, chat: Array.from({ length: 60 }, (_, i) => ({
+    role: i % 2 ? 'coach' : 'user', kind: 'text', text: `${i}:` + 'x'.repeat(900)
+  })) };
+  // A fake adapter that ignores timeoutMs and only settles when its signal aborts — the summary
+  // timer (budgetMs / 4 = 15 s for this run) has to be what ends the call, not the job deadline.
+  let summarySignal = null;
+  let started;
+  const summaryStarted = new Promise(r => { started = r; });
+  const adapter = {
+    spawns: false, supportsTools: true, calls: [],
+    async invoke(opts) {
+      adapter.calls.push(opts);
+      if (adapter.calls.length === 1) {
+        summarySignal = opts.signal;
+        return new Promise(resolve => {
+          opts.signal.addEventListener('abort', () => resolve({ code: 1, text: '', stderr: 'aborted', timedOut: true }), { once: true });
+          started();
+        });
+      }
+      return { code: 0, text: ANSWER, stderr: '' };
+    }
+  };
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => t.mock.timers.reset());
+  const pending = run(adapter, S);
+  await summaryStarted;
+  t.mock.timers.tick(14999);
+  assert.equal(summarySignal.aborted, false, 'the summary is still running just before its timeout');
+  t.mock.timers.tick(1);
+  assert.equal(summarySignal.aborted, true, 'the summary call is aborted at its own timeout');
+  const out = await pending;
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(adapter.calls.length, 2, 'an aborted summary does not fail the answer');
+  const main = adapter.calls[1];
+  assert.notEqual(summarySignal, main.signal, 'the answer runs on the shared job signal, not the summary one');
+  assert.ok(main.messages.some(m => m.role === 'user' && m.content.includes('Earlier in this conversation (compressed)')),
+    'the digest fallback carries the context into the answer');
+});
+
 test('ask: the total tool output is capped — once spent, the model is asked to answer', async () => {
   const S = state();
   // 40 sessions so each 30-row list_workouts result is about 5 KB.
