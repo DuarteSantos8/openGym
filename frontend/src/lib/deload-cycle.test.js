@@ -95,6 +95,31 @@ describe('the automatic trigger', () => {
     expect(dailyFormScores({}, '2026-10-22', '2026-11-04')).toEqual([])
   })
 
+  it('does not read a set past the 1RM rep cap as a drop (#2064)', () => {
+    const day = (d, id, w, reps) => ({ id: d + id, d, entries: [{ id, sets: reps.map(r => ({ w, r, done: true })) }] })
+    const two = (then, now) => ({
+      weekStart: 1,
+      workouts: [
+        day('2026-11-24', 'a', 60, then), day('2026-11-24', 'b', 75, then),
+        day('2026-12-08', 'a', 60, now), day('2026-12-08', 'b', 75, now),
+      ],
+    })
+    // One more rep at the same weight, from 12 to 13: not a decline.
+    const better = two([12, 10], [13, 10])
+    expect(performanceTrend(better, '2026-12-15')).toMatchObject({ trend: 'flat', down: 0, compared: 2 })
+    expect(deloadSuggestion(better, '2026-12-15')).toBe(null)
+    expect(performanceTrend(two([12, 10], [12, 10]), '2026-12-15')).toMatchObject({ trend: 'flat', down: 0, compared: 2 })
+    // The fortnight before had the longer set: what is left to compare is not evidence of a drop.
+    expect(performanceTrend(two([13, 10], [12, 10]), '2026-12-15')).toMatchObject({ trend: null, down: 0, compared: 0 })
+    // A real drop still counts, with or without a long set beside it.
+    expect(performanceTrend(two([12, 10], [8, 8]), '2026-12-15')).toMatchObject({ trend: 'falling', down: 2 })
+    expect(performanceTrend(two([13, 10], [8, 8]), '2026-12-15')).toMatchObject({ trend: 'falling', down: 2 })
+    // A light back-off set past the cap leaves the heavy set's reading alone.
+    const backoff = (d, id, w) => ({ id: d + id, d, entries: [{ id, sets: [{ w, r: 5, done: true }, { w: 20, r: 20, done: true }] }] })
+    const heavy = { weekStart: 1, workouts: [backoff('2026-11-24', 'a', 100), backoff('2026-11-24', 'b', 80), backoff('2026-12-08', 'a', 95), backoff('2026-12-08', 'b', 75)] }
+    expect(performanceTrend(heavy, '2026-12-15')).toMatchObject({ trend: 'falling', down: 2, compared: 2 })
+  })
+
   it('stays quiet with a deload coming or just done', () => {
     const S = falling()
     addDeload(S, '2026-11-09')

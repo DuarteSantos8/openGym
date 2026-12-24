@@ -28,7 +28,7 @@
 // With form data: a low fortnight plus numbers that did not climb suggests a deload. Without it,
 // falling numbers alone do. Never more often than once in MIN_GAP weeks, and only as a question.
 import { weekKey, weekStartOf, todayISO } from './format.ts'
-import { estimate1RM, oneRmRepsOf } from './onerm.ts'
+import { estimate1RM, oneRmRepsOf, REP_CAP } from './onerm.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
 
@@ -174,24 +174,27 @@ export const deloadSets = sets => Math.max(1, Math.round((Math.max(1, Number(set
 /* ---------- the automatic trigger ---------- */
 
 const e1rmOf = (entry) => {
-  if (isAssisted(entry?.id) || entry?.target?.assisted === true) return 0
-  let best = 0
+  let best = 0, floor = 0
+  if (isAssisted(entry?.id) || entry?.target?.assisted === true) return { best, floor }
   for (const s of entry?.sets || []) {
     if (!s || isWarmupRow(s)) continue
     const rows = isSideSet(s) ? [s.sides.L, s.sides.R] : [s]
     for (const r of rows) {
       if (!r || r.done !== true || !(r.w > 0) || !(r.r > 0)) continue
-      const est = estimate1RM(r.w, oneRmRepsOf(r)) || 0
-      if (est > best) best = est
+      const reps = oneRmRepsOf(r)
+      if (reps > REP_CAP) floor = Math.max(floor, estimate1RM(r.w, REP_CAP) || 0)
+      else best = Math.max(best, estimate1RM(r.w, reps) || 0)
     }
   }
-  return best
+  return { best, floor }
 }
 
 /**
  * Performance over the last two weeks against the two before: { trend: 'falling' | 'flat' |
  * 'rising' | null, down, up, compared }. null when fewer than MIN_COMPARE exercises were logged in
- * both windows (nothing to say yet).
+ * both windows (nothing to say yet). A set past the 1RM rep cap has no estimate, only a floor (the
+ * same weight at the cap): where that floor is the best a window has, the exercise counts only if
+ * the answer holds whatever the set was really worth, and is left out otherwise.
  */
 export const MIN_COMPARE = 2
 export function performanceTrend (S, today = todayISO()) {
@@ -205,15 +208,18 @@ export function performanceTrend (S, today = todayISO()) {
     for (const e of w.entries || []) {
       if (!e?.id || e.noProg === true) continue
       const v = e1rmOf(e)
-      if (v > (into.get(e.id) || 0)) into.set(e.id, v)
+      if (!v.best && !v.floor) continue
+      const cur = into.get(e.id)
+      into.set(e.id, cur ? { best: Math.max(cur.best, v.best), floor: Math.max(cur.floor, v.floor) } : v)
     }
   }
   let down = 0, up = 0, compared = 0
   for (const [id, now] of recent) {
     const then = before.get(id)
     if (!then) continue
+    const d = (Math.max(now.best, now.floor) - Math.max(then.best, then.floor)) / Math.max(then.best, then.floor)
+    if (d <= -0.02 ? now.floor >= now.best : then.floor >= then.best) continue
     compared++
-    const d = (now - then) / then
     if (d <= -0.02) down++
     else if (d >= 0.02) up++
   }
