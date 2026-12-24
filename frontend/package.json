@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run && npm run check:native-localizations",
     "test:watch": "vitest",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && node scripts/check-names.mjs",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",
     "pdf:check": "node scripts/pdf/render-samples.mjs --out pdf-samples --langs en,de,ar --paper A4,Letter --check",
     "check:native-localizations": "node scripts/check-native-localizations.mjs"
