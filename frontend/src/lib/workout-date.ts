@@ -12,7 +12,11 @@ import { bestWeightForEntry, entryExcluded } from './history.ts'
 import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { deviceZone } from './finish-workout.ts'
+import { entryAs, entryDbLoad } from './dumbbells.ts'
 import type { ISODate, Millis, Workout } from '../types/model.ts'
+import type { DbLoad } from '../types/library.ts'
+
+const MEANINGS: DbLoad[] = ['as', 'each', 'total']
 
 /** What tells two copies of a workout apart: its id, or a legacy record's day and start. */
 type WorkoutKeyed = { id?: string | null; d?: ISODate; start?: Millis } | null | undefined
@@ -61,11 +65,15 @@ export function retimeWorkout(w: Workout, iso: ISODate, time?: string): Workout 
 // earned the first time one date was nudged. Revoking a claim the order has falsified is a
 // correction; handing out new ones is an invention.
 //
+// A dumbbell weight is compared in the meaning its own session logged it in, as the finish does
+// (lib/dumbbells.ts): 22 in each hand beats last week's 40 for both together, and stays the record
+// when one of the two is corrected later.
+//
 // Only `exerciseIds` are reconsidered — every other badge in history is left exactly as it was.
 export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<string> | null | undefined, moved: object | null = null): Workout[] {
   const ids = new Set(exerciseIds || [])
   if (!ids.size) return workouts
-  const best = new Map()
+  const best = new Map<string, Partial<Record<DbLoad, number>>>()   // the bar to beat, per meaning
   return workouts.map(w => {
     const had = w.prs || []
     const kept = []
@@ -74,12 +82,18 @@ export function rebuildPrHistory(workouts: Workout[], exerciseIds: Iterable<stri
       if (!ids.has(e.id)) continue
       trains = true
       const top = bestWeightForEntry(e)
+      const as = entryDbLoad(e)
       // Leads everything dated before it. The running best grows whether or not a badge is
       // written, so a session that cannot gain one still raises the bar for the next. "Leads"
       // is the finish sheet's own test (beatsWeight): on an assistance machine the record is the
       // least help, so there a lighter load leads (issue #232).
-      const leads = beatsWeight(e.id, top, best.get(e.id) || 0)
-      if (leads) best.set(e.id, top)
+      const bar = best.get(e.id) || {}
+      const leads = beatsWeight(e.id, top, bar[as] || 0)
+      for (const to of MEANINGS) {
+        const w = as === to ? top : bestWeightForEntry(entryAs(e, to))
+        if (beatsWeight(e.id, w, bar[to] || 0)) bar[to] = w
+      }
+      best.set(e.id, bar)
       // Kept out of progression (#2138): it raises the bar like any lift, and wears no badge.
       if (leads && (w === moved || had.includes(e.id)) && !entryExcluded(w, e)) kept.push(e.id)
     }
