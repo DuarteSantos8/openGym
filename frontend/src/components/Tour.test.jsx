@@ -144,6 +144,10 @@ describe('the first-run question', () => {
     await key('Escape')
     expect(card().textContent).toContain('Want a 1-minute tour?')
     await click(btn('Choose how much app you want'))
+    // so does Android's back; a second one closes
+    await act(async () => { expect(tourBack()).toBe(true) })
+    expect(card().textContent).toContain('Want a 1-minute tour?')
+    await click(btn('Choose how much app you want'))
     await click(btn('Done'))
     await click(btn('Skip'))
     expect(tourState()).toBe(null)

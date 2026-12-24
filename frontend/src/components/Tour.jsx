@@ -288,6 +288,8 @@ function Question({ kind, at }) {
   const [size, setSize] = useState(false)
   useEffect(() => { if (resume) markResumeAsked(); else markOffered() }, [resume])
   useEffect(() => { cardRef.current?.focus() }, [size])
+  // Android back on the module page leads to the question, as Escape and Done do.
+  useEffect(() => { if (!size) return; setTourBack(() => setSize(false)); return () => setTourBack(null) }, [size])
   const no = () => { if (resume) markTourDone(); closeTour() }
   const yes = () => openTour({ kind: 'run', at: resume ? at : null })
   useCardKeys(cardRef, () => (size ? setSize(false) : no()))
