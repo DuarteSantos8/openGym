@@ -1,4 +1,4 @@
-import { Suspense, use } from 'react'
+import { Suspense, use, useState } from 'react'
 import { reloadIfUpdated } from '../lib/build-check.js'
 
 /**
@@ -19,18 +19,21 @@ export function lazyView(load, prefetch) {
   let pending = null
   const fetchIt = () => (pending ||= load().then(m => { View = m.default; return m }, e => { pending = null; throw e }))
   if (prefetch) prefetch.push(fetchIt)
-  let opening = null
-  const openIt = () => (opening ||= fetchIt().catch(async e => {
+  const openIt = () => fetchIt().catch(async e => {
     if (await reloadIfUpdated()) return new Promise(() => {})   // the page is on its way out
-    opening = null
     throw e
-  }))
-  function Loaded(props) {
-    if (!View) use(openIt())
+  })
+  // `hold` keeps the promise of this opening: React renders again when it fails, and a new attempt
+  // on every render would never get to the error, only ask the server without end behind an empty
+  // screen (1.4.8 did). Opened again later, it tries again.
+  function Loaded({ hold, props }) {
+    // Read again once it is in as well: React wants the same `use` when it takes the render up again.
+    if (hold.opening || !View) use(hold.opening ||= openIt())
     return <View {...props} />
   }
   function LazyView(props) {
-    return <Suspense fallback={null}><Loaded {...props} /></Suspense>
+    const [hold] = useState(() => ({ opening: null }))
+    return <Suspense fallback={null}><Loaded hold={hold} props={props} /></Suspense>
   }
   LazyView.load = fetchIt
   return LazyView
