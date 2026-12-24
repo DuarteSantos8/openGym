@@ -2321,6 +2321,7 @@ function ActiveWorkout() {
     // rest is as far along as it would have been. With no rest after it, the next hold counts in.
     const late = endedAt && Date.now() - endedAt > 1000 ? endedAt : null
     if (late) mutEntry(idx, en => { if (en.sets[i]?.done) en.sets[i].at = late })
+    noteTickAt(late)   // kept on the workout too: a tick taken back leaves no row to read it from
     const rest = useUI.getState().timer
     if (rest && rest !== restBefore && !rest.ready && !rest.paused) { if (late) useUI.getState().backdateRest?.(late); return }
     useUI.getState().autoAfterHold?.(late || Date.now())

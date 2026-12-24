@@ -97,6 +97,17 @@ describe('the end of a hold', () => {
     expect(A.entries[0].sets[0].sec).toBe(3)
     expect(firstTickAt(A)).toBe(tapped)
   })
+
+  it('ran out while the phone was locked: its end stays the first tick, also once unticked (PR #2117 review)', () => {
+    renderWorkout([plank()])
+    startHold()
+    const ended = useUI.getState().work.endsAt
+    act(() => { vi.setSystemTime(ended + 5 * 60_000); vi.advanceTimersByTime(1_000) })
+    expect(doneOf()).toEqual([true, false])
+    expect(firstTickAt(useStore.getState().S.active)).toBe(ended)
+    act(() => { useStore.getState().update(s => { s.active.entries[0].sets[0].done = false }) })
+    expect(firstTickAt(useStore.getState().S.active)).toBe(ended)
+  })
 })
 
 // Owner's call: a timed per-side set pauses ten seconds to switch sides between its left and
