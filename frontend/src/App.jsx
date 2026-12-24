@@ -8,6 +8,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals, isoOf } from './lib/format.ts'
+import { useToday } from './lib/use-today.js'
 import { withWatchForm } from './lib/daily-form.js'
 import { accentValue, applyAccent } from './lib/accent.js'
 import { applyDarkMedia, applyStyle, barColor, fillsOf, modeFor, styleOf } from './lib/themes/index.ts'
@@ -163,6 +164,7 @@ function Shell() {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const ready = useStore(s => s.ready)
+  useToday()   // and the day: the page on screen says what is on today
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
