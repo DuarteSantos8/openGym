@@ -473,7 +473,7 @@ export function closeSettings(query, ctx, tr = t) {
   const best = (list, max) => list.sort((a, b) => b.score - a.score || a.r.hit.rank - b.r.hit.rank).slice(0, max).map(x => x.r.hit)
   const oneTypo = all.filter(x => x.one.length && x.one.every(Boolean)).map(x => ({ r: x.r, score: sum(x.one) }))
   if (oneTypo.length) return best(oneTypo, 40)
-  // Words like "of" and "the" say nothing about a row on their own.
+  // Words like "of" and "the", or "turn off", say nothing about a row on their own.
   const telling = words.map((_, i) => i).filter(i => (words[i].length > 2 && !SAYS_NOTHING.has(words[i])) || UNSPACED.test(words[i]))
   if (!telling.length) return []
   const partly = all.map(x => {
@@ -484,7 +484,7 @@ export function closeSettings(query, ctx, tr = t) {
   return best(partly.filter(x => x.found === most), 8)
 }
 
-const SAYS_NOTHING = new Set(['the', 'and', 'for', 'und', 'der', 'die', 'das', 'les', 'des', 'los', 'las', 'del', 'que', 'con', 'com', 'per', 'och'])
+const SAYS_NOTHING = new Set(['the', 'and', 'for', 'how', 'turn', 'off', 'change', 'set', 'und', 'der', 'die', 'das', 'les', 'des', 'los', 'las', 'del', 'que', 'con', 'com', 'per', 'och'])
 const queryWords = query => fold(query).trim().split(/\s+/).filter(Boolean)
 const has = (r, forms) => forms.some(w => r.own.includes(w) || atWordStart(r.en, w))
 

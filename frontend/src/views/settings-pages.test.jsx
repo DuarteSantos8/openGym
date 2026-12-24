@@ -665,6 +665,9 @@ describe('searchSettings', () => {
     expect(close('vibrte')[0]).toBe('Vibrate')
     expect(close('langauge')[0]).toMatch(/language/i)
     expect(close('theme zzzzz')).toContain('Theme')
+    // what is asked for counts, not the words around it
+    expect(close('turn off sound')).toContain('Play a sound')
+    expect(close('how do i change the language')).toContain('Language')
     // four letters are too few to guess, and nonsense is close to nothing
     for (const q of ['tmer', 'qwertzuiop', '']) expect(close(q), q).toEqual([])
     // a row this device has not got is not close either
