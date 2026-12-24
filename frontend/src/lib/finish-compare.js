@@ -142,12 +142,14 @@ export function finishCompare(st, w) {
           const offPlan = !(planned > 0) || Math.abs(planned - nw) > 1e-9
           const repsAt = today.filter(s => nw != null && Math.abs(s.w - nw) < 1e-9).reduce((m, s) => Math.max(m, s.r), 0)
           const tmDeload = tmTop && built.plan?.policy === 'wendler' && built.target?.wk === 3
+          const setAdded = built.plan?.kind === 'up' && Number(built.plan.sets) > (Number(entry.target?.sets) || today.length)
           const kind = built.plan?.kind === 'deload' || tmDeload ? 'deload'
             : tmTop && built.plan?.kind === 'up' ? 'up'
             : bandUp ? 'up'
               : nw != null && nw > top(today) + 1e-9 ? 'up'
                 : nw != null && nw < top(today) - 1e-9 ? 'down'
                   : nw == null && nr != null && nr > topR ? 'up'
+                    : nw == null && setAdded ? 'up'
                     : nw == null && nr != null && nr < topR ? 'down'
                       // The same weight for more reps, where the rule itself moved up (accumulation
                       // climbing its rep range, double progression a rep at a time): that is the

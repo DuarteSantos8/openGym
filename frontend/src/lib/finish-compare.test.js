@@ -71,6 +71,25 @@ describe('next time for lifts with no weight', () => {
   })
 })
 
+describe('next time when bodyweight work adds a set', () => {
+  const cfg = { id: '0652', sets: 2, reps: 8, repsMax: 9, weight: 0, mode: 'reps' }
+  const r = { id: 'r1', name: 'A', prog: 'linear', ex: [cfg] }
+  const at = (id, d, target, sets) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), planned: true,
+    entries: [{ id: '0652', rid: 'r1', target: { ...cfg, ...target }, sets }] })
+  it('the top of the range in every set: one set more at the bottom is a step up, not lighter', () => {
+    const first = at('w1', '2026-10-01', {}, [set(0, 8), set(0, 8)])
+    const now = at('w2', '2026-10-03', { reps: 9 }, [set(0, 9), set(0, 9)])
+    const [row] = finishCompare({ unit: 'kg', routines: [r], workouts: [first, now], exWeights: {} }, now)
+    expect(row.next).toMatchObject({ w: null, r: 8, sets: 3, kind: 'up' })
+  })
+  it('fewer reps with no set added is still lighter', () => {
+    const now = at('w1', '2026-10-03', { reps: 12, repsMax: 0 }, [set(0, 12), set(0, 12)])
+    const off = { ...r, prog: 'off', ex: [{ ...cfg, reps: 8, repsMax: 0 }] }
+    const [row] = finishCompare({ unit: 'kg', routines: [off], workouts: [now], exWeights: {} }, now)
+    expect(row.next).toMatchObject({ r: 8, kind: 'down' })
+  })
+})
+
 // P2 (1.4.5 UX round): a plank appeared nowhere in the summary. Holds are rows like lifts.
 describe('timed holds on the finish summary', () => {
   const hold = (sec, extra = {}) => ({ sec, w: 0, done: true, ...extra })
