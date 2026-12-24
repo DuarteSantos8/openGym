@@ -53,14 +53,12 @@ describe('the month as stories', () => {
 
 describe('Stats: the Daily form card', () => {
   const Card = () => <DailyFormCard S={useStore(s => s.S)} />
-  it('asks once whether to switch the check-in on, and remembers the answer', () => {
+  it('is not there to offer the check-in: Settings has its switch (1.4.9)', () => {
     seed({ workouts: ['2026-10-02', '2026-10-09', '2026-10-16'].map(d => W(d)) })
     render(<Card />)
-    expect(host.textContent).toContain('Check in before workouts?')
-    act(() => button('Not for me').click())
-    expect(S().dailyForm).toBe(false)
-    render(<Card key="2" />)
     expect(host.querySelector('[data-daily-form]')).toBeNull()
+    act(() => useStore.getState().update(s => { s.dailyForm = true }))
+    expect(host.querySelector('[data-daily-form]')).not.toBeNull()
   })
   it('shows a pattern with both counts once there is enough data, and how sure it is', () => {
     const days = []

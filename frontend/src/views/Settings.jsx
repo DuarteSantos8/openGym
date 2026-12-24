@@ -787,7 +787,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             subtitle={t('Asks once a day, when your first workout starts. Off never asks.')}>
             <Switch checked={S.weighIn !== false} onChange={v => update(s => { s.weighIn = v })} />
           </Row>}
-          {/* The daily-form check-in (v1.4.5, lib/daily-form.js): asked once on its own, then this. */}
+          {/* The daily-form check-in (v1.4.5, lib/daily-form.js): this is the only place that offers it. */}
           {on('health') && <Row icon="moon" iconTint="var(--indigo)" title={t('Daily check-in')}
             subtitle={t('Sleep, energy, soreness and stress in four taps before you train. On a rough day it offers to go lighter.')}>
             <Switch aria-label={t('Daily check-in')} checked={S.dailyForm === true} onChange={v => update(s => { s.dailyForm = v })} />

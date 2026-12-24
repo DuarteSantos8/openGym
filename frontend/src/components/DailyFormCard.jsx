@@ -2,7 +2,8 @@
 // (lib/vitals.js: last night's sleep, resting heart rate, HRV, today's steps, each next to your own
 // usual), and what your check-ins and sleep say about how the workouts went (lib/form-insights.js).
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
-// how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
+// how sure it is. Shown with the Health module on, once there is a check-in or a vital to show. The
+// check-in itself is switched on in Settings → Workout → Fine-tuning; this card no longer offers it.
 import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.ts'
@@ -10,9 +11,7 @@ import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { loadHealth, onHealthChange, healthCaps } from '../lib/health-sync.js'
 import { vitalsReadable } from '../lib/health-caps.ts'
 import { vitalsSummary } from '../lib/vitals.js'
-import { formDays, formScore, offerCheckin } from '../lib/daily-form.js'
-import { useStore } from '../store/useStore.js'
-import { Button } from './ui.jsx'
+import { formDays, formScore } from '../lib/daily-form.js'
 import { formInsights, insightProgress, workoutPerformance } from '../lib/form-insights.js'
 import { displayScale } from '../lib/effort.ts'
 import { ltrRun } from '../lib/bidi.js'
@@ -82,24 +81,12 @@ export default function DailyFormCard({ S }) {
   const days = formDays(S)
   const vs = vitals ? vitalsSummary(vitals, today) : null
   const anyVital = vs && Object.values(vs).some(Boolean)
-  const offer = offerCheckin(S)
   // The comparison reads every workout (about 120 ms over 2,000 of them), so only for the card that
-  // shows it: not for the one-time offer, not when the card is not there at all.
+  // shows it, not when it is not there at all.
   const needPerf = days.length > 0 || !!anyVital || S.dailyForm === true
   const perf = useMemo(() => (needPerf ? cachedPerformance(S) : []), [needPerf, S.workouts, S.unit, S.oneRmFormula, S.volumeWarmups, S.volumeBodyweight, S.bodyweight]) // eslint-disable-line react-hooks/exhaustive-deps
   const insights = useMemo(() => (needPerf ? formInsights(S, { vitals, perf }) : []), [needPerf, perf, S.dayForm, vitals]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!days.length && !anyVital && S.dailyForm !== true && !offer) return null
-  // Asked once, here and never on Start: switched on, the check-in opens before the next workout.
-  const setOn = v => useStore.getState().update(s => { s.dailyForm = v })
-  if (offer && !days.length && !anyVital) return <div className="card dform-card" data-daily-form="offer">
-    <CardHead icon="moon" tint="var(--indigo)" eyebrow={t('Daily form')} title={t('Check in before workouts?')}
-      sub={t('Four taps on sleep, energy, soreness and stress. On a rough day openGym offers to go lighter, and after a few weeks you see what your good days have in common.')} />
-    <div className="card-head-indent row" style={{ gap: 8, marginTop: 10 }}>
-      <Button size="sm" variant="tinted" icon="check" onClick={() => setOn(true)}>{t('Turn it on')}</Button>
-      <Button size="sm" variant="ghost" onClick={() => setOn(false)}>{t('Not for me')}</Button>
-    </div>
-  </div>
-
+  if (!days.length && !anyVital && S.dailyForm !== true) return null
   const recent = days.filter(d => d.d > isoBack(today, 14))
   const todays = days.find(d => d.d === today)
   const score = todays ? formScore(todays) : null
