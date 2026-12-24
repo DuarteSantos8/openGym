@@ -344,7 +344,9 @@ export default function FocusView({
 
   // The weight of a set ticked without one: a done set's fields are locked here, so it is typed on
   // the number sheet, which writes to that set wherever it sits by then.
-  const addWeight = () => openSetWheel({ idx: entryIdx, i: noWeight.i, title: t('Load ({0})', S.unit), value: 0, decimal: true,
+  // Per side it says which one: with the left filled in, the line then asks for the right.
+  const noWeightSet = noWeight && (n => noWeight.side ? t('Set {0} ({1})', n, noWeight.side === 'L' ? t('Left') : t('Right')) : t('Set {0}', n))(sets.slice(0, noWeight.i + 1).filter(s => !isWarmupRow(s)).length)
+  const addWeight = () => openSetWheel({ idx: entryIdx, i: noWeight.i, title: nameIn(noWeightSet, t('Load ({0})', S.unit)), value: 0, decimal: true,
     step: (v, dir) => stepLoad(v, loadStep, dir),
     write: (at, v) => (noWeight.side && onSideWeight ? onSideWeight(at, noWeight.side, v) : onField(at, 'w', v)) })
 
@@ -457,7 +459,7 @@ export default function FocusView({
       </Prescription>
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}
 
-      {noWeight && <NoWeightLine onOpen={addWeight} say={nameIn(t('Set {0}', sets.slice(0, noWeight.i + 1).filter(s => !isWarmupRow(s)).length), t('No weight yet. Tap to add it.'))} />}
+      {noWeight && <NoWeightLine onOpen={addWeight} say={nameIn(noWeightSet, t('No weight yet. Tap to add it.'))} />}
 
       {set ? <>
         <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>

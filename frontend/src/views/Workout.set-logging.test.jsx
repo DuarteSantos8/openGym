@@ -176,6 +176,18 @@ describe('the number wheel (#1722)', () => {
     expect([sets()[0].sides.L.w, sets()[0].sides.R.w]).toEqual([20, 22.5])
     expect(host.querySelector('.no-w')).toBeNull()
   })
+  it('in Focus the same line names the side, and asks for the other one next', () => {
+    const one = () => ({ w: 0, r: 8, done: true })
+    touch(true); mount([{ id: BENCH, target: { sets: 1, reps: 16, mode: 'reps', weight: 0, side: true }, sets: [{ w: 0, r: 16, done: true, sides: { L: one(), R: one() } }] }], { workoutView: 'focus' })
+    expect(host.querySelector('.no-w').textContent).toBe('Set 1 (Left): No weight yet. Tap to add it.')
+    click(host.querySelector('.no-w'))
+    const el = openSheet()
+    expect(el.textContent).toContain('Set 1 (Left): Load (kg)')
+    type(el.querySelector('.nw-read input'), '15')
+    done(el)
+    expect([sets()[0].sides.L.w, sets()[0].sides.R.w]).toEqual([15, 0])
+    expect(host.querySelector('.no-w').textContent).toBe('Set 1 (Right): No weight yet. Tap to add it.')
+  })
   it('works in Focus too', () => {
     touch(true); mount([entry([set(80)])], { numberWheel: true, workoutView: 'focus' })
     const taps = host.querySelectorAll('.num-tap')
