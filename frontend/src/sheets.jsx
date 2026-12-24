@@ -20,7 +20,7 @@ import { askGymFirst } from './components/AskGym.jsx'
 import SaveFoot from './components/SaveFoot.jsx'
 import { withDayApart } from './lib/day-sessions.js'
 import RoutineGroups, { RoutineName } from './components/RoutineGroups.jsx'
-import { isoRun, ltrRun, keepRun } from './lib/bidi.js'
+import { isoRun, ltrRun, keepRun, flowArrow } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, dayHead, weekOrder, weekStartOf, weekKey, weekDayOffset, monthLong, weekdayInText, setCount, ACCENTS, fmtAgo, fmtDaysAgo, capFirst } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, dayOverridden, workoutDay, workoutVolume, bandCountOf, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, restPauseWhole, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres, entryExcluded, trainedApart } from './lib/history.ts'
@@ -90,7 +90,7 @@ import { setTagOf, setTagName } from './lib/set-tags.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
-import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, bellsIn, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
+import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, bellsIn, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned, setEntryDbLoad } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
 import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, secRange, dupReps } from './lib/progression.ts'
@@ -776,6 +776,52 @@ function DbLoadPicker({ ex, cfg, value, onChange }) {
     </div>
   </>
 }
+
+// A saved workout logged with the wrong meaning (20 meant for each hand, counted once), corrected
+// in its editor without entering the exercise again. The numbers stay as typed; the volume and the
+// records follow on Save (lib/session-edit.js), and closing without saving keeps the original.
+export const weightMeansLabel = mode => (mode === 'each' ? t('Each') : mode === 'total' ? t('Both') : t('As entered'))
+function WeightMeansSheet({ idx, close }) {
+  const entry = useStore(s => s.S.active?.entries?.[idx])
+  const unit = useStore(s => s.S.unit)
+  const was = entryDbLoad(entry)
+  const [mode, setMode] = useState(was)
+  if (!entry) return null
+  const ex = exOr(entry.id)
+  const volume = m => {
+    const e = { ...entry }
+    setEntryDbLoad(e, m)
+    return workoutVolume({ entries: [e] })
+  }
+  const before = volume(was), after = volume(mode)
+  const done = () => {
+    close()
+    if (mode === was) return
+    const activeId = S().active?.id
+    let back = null
+    update(s => { const e = s.active?.entries?.[idx]; if (e?.id === entry.id) back = setEntryDbLoad(e, mode) }, true)
+    if (!back) return
+    ui().toast(t('Weight means') + ': ' + weightMeansLabel(mode), { action: t('Undo'), onAction: () => {
+      const A = S().active
+      // Found by its place, or by its id once the exercise moved; gone with the editor.
+      const at = !A || A.id !== activeId ? -1 : A.entries[idx]?.id === entry.id ? idx : A.entries.findIndex(e => e.id === entry.id)
+      if (at < 0) { toast(t('Too late, that one’s gone')); return }
+      update(s => { back(s.active.entries[at]) }, true)
+    } })
+  }
+  return <>
+    <h3>{t('Weight means')}</h3>
+    <div className={`muted small ${exerciseNameClass(ex)}`} style={{ marginBottom: 12 }}>{exerciseNameFor(ex)}</div>
+    <DbLoadPicker ex={ex} cfg={entry.target} value={mode} onChange={setMode} />
+    <div className="row between" style={{ marginBottom: 6 }}><span>{t('Volume')}</span>
+      <b className="num">{before === after ? fmtVol(after, unit) : <>{fmtVol(before, unit)} {flowArrow()} {fmtVol(after, unit)}</>}</b></div>
+    <div className="small dim" style={{ marginBottom: 14 }}>{t('The numbers you typed stay. Only this workout changes.')}</div>
+    <Button variant="primary" onClick={done}>{t('Done')}</Button>
+    <div style={{ height: 8 }} />
+    <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
+  </>
+}
+export const weightMeansSheet = idx => ui().openSheet(close => <WeightMeansSheet idx={idx} close={close} />)
 
 // Several weights in one go (#926): typed one per line, or pasted from a list or a sheet, comma
 // or space separated (lib/dumbbells.js parseWeightList). Folded away behind one button until

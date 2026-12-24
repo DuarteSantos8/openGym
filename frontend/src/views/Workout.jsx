@@ -13,7 +13,7 @@ import { sideHoldAfter, autoHoldsFor, forecastHolds, nextAutoHold } from '../lib
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues, plannedLongReps } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
-import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
+import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, rowWeight, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, plannedSetsOf, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume, exLine } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, exerciseShortText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst, setCount } from '../lib/format.ts'
@@ -47,7 +47,7 @@ import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
 import { canAddStretchBlock } from '../lib/stretch-routines.ts'
 import { watchPageHeld } from '../lib/page-held.ts'
-import { startFlow, starterPlanSheet, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, addStretchBlockSheet, finishWorkoutSheet, finishWorkoutNow, swapActiveWorkoutToBackup, setNoteSheet } from '../sheets.jsx'
+import { startFlow, starterPlanSheet, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, addStretchBlockSheet, weightMeansSheet, weightMeansLabel, finishWorkoutSheet, finishWorkoutNow, swapActiveWorkoutToBackup, setNoteSheet } from '../sheets.jsx'
 import { afterScrollRestore, scrollRestorePending } from '../components/Modals.jsx'
 import { effortColor } from '../lib/effort.ts'
 import Elapsed from '../components/Elapsed.jsx'
@@ -57,6 +57,7 @@ import LiveCard from '../components/LiveCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField, TapNumber } from '../components/ui.jsx'
 import { wheelOn, openSetWheel } from '../components/NumberWheel.jsx'
+import { canEnterPlates, openPlateEntry, plateSides } from '../components/PlateEntry.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { needsFirstWeight, tickedWithoutWeight } from '../lib/first-weight.ts'
@@ -88,7 +89,7 @@ import FocusView from './FocusView.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
-import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
+import { entryDbLoad, isBellEx, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
@@ -391,7 +392,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {recs?.[i]?.length > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
     {hint && hintAt === i && <RecordHintLine hint={hint} assisted={recBase.assisted} />}
   </>
-  const bestKept = (H.exWeights[entry.id] || {}).w || 0
+  // The kept weight does not say what it meant, so where the history was read in another meaning
+  // it is left out: 30 for both together is no best of a session that logs 20 in each hand.
+  const bestKept = meaning !== 'as' && bestHist !== bestWeightFor(H, entry.id) ? 0 : (H.exWeights[entry.id] || {}).w || 0
   const best = cardio ? 0
     : bestHist > 0 && bestKept > 0 ? betterWeight(entry.id, bestHist, bestKept) : Math.max(bestHist, bestKept)
   // What the progression policy decided for this session, and why (issue #17). Computed when
@@ -590,17 +593,29 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const inv = inventoryFor(S)
     const out = []
     entry.sets.forEach((s, i) => {
-      let w = s.w
-      if (perSide && isSideSet(s)) {
-        const L = s.sides.L?.w || 0, R = s.sides.R?.w || 0
-        if (L && R && L !== R) return
-        w = L || R
-      }
+      const w = perSide && isSideSet(s) ? rowWeight(s) : s.w
+      if (w == null) return
       out.push({ key: String(i), load: rowLoad(loadKind, w, base, inv) })
       dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: rowLoad(loadKind, d.w, base, inv) }))
     })
     return out
   })()
+  // A tap on the line enters the weight by plates (components/PlateEntry.jsx): the total goes where
+  // the typed one does, for a per-side row to the sides still to do.
+  const enterPlates = (i, di) => {
+    const row = liveRow(i)
+    if (!row) return
+    const drop = di == null ? null : dropsOf(row)[di]
+    openPlateEntry({ S, idx: entryIdx, i, cfg, row: drop || row,
+      title: drop ? subSay(row, i, t('Drop {0}', di + 1), col1.hd) : inSet(row, i, col1.hd),
+      write: (at, v) => {
+        if (drop) return setDropField(at, di, 'w', v)
+        const now = liveRow(at)
+        if (perSide && isSideSet(now)) plateSides(now).forEach(side => setSide(at, side, 'w', v))
+        else onField(at, 'w', v)
+      },
+      onSetup: () => barWeightSheet(entry.id, cfg) })
+  }
   // Only a bar is named as one: a plate-loaded machine set to per side with its own weight is
   // not a "Bar 50 lb".
   const loadSummary = loadKind === 'none' ? t('Off')
@@ -610,7 +625,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // The line under a set row (or a drop sub-row): shown on the first loaded row and whenever the
   // stack changes from the loaded row before it, so a run of equal weights shows its plates once.
   // What to strip and what to add rides along, except in the compact view.
-  const loadLine = key => {
+  const loadLine = (key, i, di) => {
     if (!isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
     const at = loadSeq.findIndex(x => x.key === key)
     const L = at >= 0 ? loadSeq[at].load : null
@@ -624,11 +639,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const text = plateText(L, { unit: S.unit, base, first: !prev, bar: usesBar(ex) })
     const d = prev && !dense ? plateDelta(prev.plates, L.plates) : null
     const moves = d ? [...d.strip.map(w => isoRun('−' + fmtPlate(w))), ...d.add.map(w => isoRun('+' + fmtPlate(w)))] : []
-    return <div className="plateline">
+    return <button type="button" className="plateline" aria-haspopup="dialog" title={t('Enter by plates')} onClick={() => enterPlates(i, di)}>
       <Icon name="plate" />
       <span>{text}{L.missing > 0 && <> · <span className="short">{t('{0} short', isoRun(fmtPlate(L.missing) + ' ' + S.unit))}</span></>}</span>
       {moves.length > 0 && <span className="moves">{moves.join(' ')}</span>}
-    </div>
+      <Icon name="chevronRight" />
+    </button>
   }
   // Everything about this exercise that is not a set you are logging right now lives behind one
   // button. What used to be a row of buttons in the header, a chip under the bar, a strip of
@@ -661,6 +677,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         onSwap && { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: busy },
         // The slot's planned backups (#649), one tap each: the machine is taken, the plan says what next.
         ...(onSwapBackup ? backupItems(entry, backups, onSwapBackup, busy) : []),
+        // A saved workout being corrected: what its dumbbell weight meant (sheets.jsx weightMeansSheet).
+        editing && mode === 'reps' && !bw && isBellEx(ex) && { icon: 'dumbbell', label: t('Weight means'), sub: weightMeansLabel(meaning), onClick: () => weightMeansSheet(entryIdx) },
         { icon: 'sunrise', label: t('Add warm-up set'), onClick: onAddWarmup },
         // Today's warm-ups as the routine's own from now on (#525, lib/warmup-ramp.js).
         onKeepWarmups && { icon: 'sunrise', label: t('Keep these warm-ups'), sub: t('Saved in the routine, scaled to your work weight'), onClick: onKeepWarmups },
@@ -804,6 +822,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           tagHere && tagItem,
         ] },
         { more: [{ items: [
+          // The plate line's sheet, for a set without one: no weight yet, or the same as the set above.
+          plateLoading && canEnterPlates(S, cfg, s) && { icon: 'plate', label: t('Enter by plates'), onClick: () => enterPlates(i) },
           // A warm-up logged as a work set (or the other way round) changes phase here. Reps sets
           // only, the kind a warm-up is added as; one work set always stays. A per-side set keeps
           // its two sides either way (#575), so it goes back and forth like any other.
@@ -1163,7 +1183,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             </button>
           </div>}
           {noWeight?.i === i && <NoWeightLine side={noWeight.side} say={inSet(s, i, t('No weight yet. Tap to add it.'), noWeight.side)} />}
-          {loadLine(String(i))}
+          {loadLine(String(i), i)}
           {/* The bands this set is done with (lib/bands.js, Reddit): "15 × Red + Yellow". */}
           {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}
           {!pairTail && bandsHere && <BandChips value={setBandsOf(s)} label={t('Bands for set {0}', setNumOf(s, i))}
@@ -1191,7 +1211,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
                 {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x)), i, (at, v) => setDropField(at, di, 'r', v))}
                 <button className="iconbtn" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'))} onClick={() => removeDrop(i, di)}><Icon name="xmark" /></button>
               </div>
-            )).flatMap((el, di) => [el, <Fragment key={'dl' + di}>{loadLine(i + ':d' + di)}</Fragment>])}
+            )).flatMap((el, di) => [el, <Fragment key={'dl' + di}>{loadLine(i + ':d' + di, i, di)}</Fragment>])}
             {firstPart(s, i, s)}
             {clustersOf(s).map((c, ci) => (
               <div className={'subrow' + (s.done ? ' done' : '')} key={'c' + ci}>

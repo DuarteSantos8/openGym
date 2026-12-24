@@ -14,7 +14,7 @@ import { usesBar, barTypeWeight } from './bar.ts'
 import { isBw } from './history.ts'
 import { weightIncrement } from './progression.ts'
 import { ownedWeightsFor, ownedFloor } from './dumbbells.ts'
-import type { Millis, State, WeightUnit } from '../types/model.ts'
+import type { Millis, SetRow, State, WeightUnit } from '../types/model.ts'
 import type { DropGrid, ExerciseCfg } from '../types/training.ts'
 import type { ExOrId, LoadKind, PlateInventory, PlateStack, RowLoad } from '../types/library.ts'
 
@@ -257,6 +257,32 @@ export function baseWeightFor(S: PlateState, exOrId: ExOrId): number {
 }
 
 /**
+ * How many of each size go on one side of a bar, or on the one stack. The inventory counts pairs:
+ * a bar takes one plate of a pair per side; a single stack can take both, so one pair of 20s is
+ * two 20s on a sled, not one.
+ */
+export const plateStock = (kind: string | null | undefined, inv: PlateInventory | null | undefined): PlateInventory =>
+  (inv || []).map(p => (kind === 'single' ? { ...p, n: p.n * 2 } : p))
+
+/**
+ * The total to log for plates tapped on (components/PlateEntry.jsx), rowLoad the other way round:
+ * the base weight plus the plates, counted twice on a bar. Three places, like a base weight shown
+ * in an exercise's own unit (lib/ex-unit.js), so an empty bar is exactly the bar.
+ */
+export const plateTotal = (kind: string | null | undefined, base: unknown, plates: number[]): number =>
+  Math.round((Math.max(0, num(base)) + (kind === 'pairs' ? 2 : 1) * plates.reduce((sum, w) => sum + w, 0)) * 1000) / 1000
+
+/**
+ * The one weight a set row puts on the bar: its own, or for a per-side row the weight its sides
+ * share (or the only one that has a number yet). Null when the sides differ: no single load.
+ */
+export function rowWeight(row: SetRow | null | undefined): number | null {
+  if (!row?.sides) return num(row?.w)
+  const L = num(row.sides.L?.w), R = num(row.sides.R?.w)
+  return L && R && L !== R ? null : L || R
+}
+
+/**
  * The load line for one set row: null when there is nothing to load (kind none, no weight);
  * { barOnly: true } when the weight is at or below the base; otherwise the stack for the
  * per-side (pairs) or total (single) load plus what is missing from the inventory.
@@ -271,10 +297,7 @@ export function rowLoad(kind: string | null | undefined, weight: unknown, base: 
   // log counts the plates without the bar (Discord, 2026-11-04). `bar` names it for the line.
   if (w <= b) return { kind, barOnly: true, ...(w < b ? { underBar: true, bar: b } : {}), perSide: 0, plates: [], missing: 0 }
   const perSide = Math.round(((w - b) / (kind === 'pairs' ? 2 : 1)) * 100) / 100
-  // The inventory counts pairs. A bar takes one plate of a pair per side; a single stack can
-  // take both, so one pair of 20s is two 20s on a sled, not one.
-  const stock = kind === 'single' ? (inv || []).map(p => ({ ...p, n: p.n * 2 })) : inv
-  const { plates, missing } = plateStack(perSide, stock)
+  const { plates, missing } = plateStack(perSide, plateStock(kind, inv))
   return { kind, barOnly: false, perSide, plates, missing }
 }
 
