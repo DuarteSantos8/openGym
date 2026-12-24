@@ -30,6 +30,7 @@ describe('the cards of a new profile', () => {
     expect(due({ ...freshState(), targetW: 75 })).toEqual(['bodyweight'])
     expect(due({ ...freshState(), measurements: [{ d: '2026-12-01', waist: 80 }] })).toEqual(['measurements'])
     expect(due({ ...freshState(), gymCards: [{ id: 'c' }] })).toEqual(['checkin'])
+    for (const k of ['activityStreak', 'recoveryStreak', 'homeMuscleSets']) expect(due({ ...freshState(), [k]: true }), k).toEqual(['streak'])
   })
   it('the check-in comes with its module switched on by hand, not with the Everything preset', () => {
     const S = freshState()

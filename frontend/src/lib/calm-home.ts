@@ -7,7 +7,7 @@
 // else is worked out from what the profile holds. No module is switched off for anyone.
 //
 //  - Before the first finished workout: the week, the plan card and the seasonal card. Of the cards
-//    below them only one already in use (a weigh-in, a measurement).
+//    below them only one already in use (a weigh-in, a measurement, a streak switched on for sport).
 //  - The gym check-in with its locker line: once a code is saved, or its module was switched on by
 //    hand. Settings → Look & Home → Check in leads there before that.
 //  - The streak question: after STREAK_ASK_FROM workouts, when there is a streak to be strict about.
@@ -34,6 +34,8 @@ export function homeCardDue(S: Profile, id: string): boolean {
   if (S?.calmHome !== true) return true
   if (id === 'checkin') return count(S.gymCards) > 0 || checkinByHand(S)
   if (!beforeFirstWorkout(S)) return true
+  // Switched on in Settings: sport or recovery counts for the streak, or its weekly sets line.
+  if (id === 'streak') return S.activityStreak === true || S.recoveryStreak === true || S.homeMuscleSets === true
   if (id === 'bodyweight') return count(S.bodyweight) > 0 || !!S.targetW
   return id === 'measurements' && count(S.measurements) > 0
 }
