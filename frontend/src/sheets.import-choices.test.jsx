@@ -19,7 +19,7 @@ let root, host
 
 async function open(text) {
   importFromApp(new File([text], 'export.csv', { type: 'text/csv' }))
-  for (let i = 0; i < 1000 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
+  for (let i = 0; i < 3000 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)

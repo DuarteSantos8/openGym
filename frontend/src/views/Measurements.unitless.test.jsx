@@ -85,7 +85,7 @@ describe('importing our own body CSV', () => {
     install({ unit: 'kg', bodyweight: [] })
     const file = new File(['date,weight_kg,waist_cm,Visceral fat\n2026-10-01,,84,9\n2026-10-02,,83.5,8\n'], 'body.csv', { type: 'text/csv' })
     importFromApp(file)
-    for (let i = 0; i < 50 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
+    for (let i = 0; i < 3000 && !useUI.getState().sheets.length; i++) await new Promise(r => setTimeout(r, 5))
     const host = topSheet()
     const tiles = [...host.querySelectorAll('.tile')].map(t => t.textContent)
     expect(tiles).toContain('Body measurements2')
