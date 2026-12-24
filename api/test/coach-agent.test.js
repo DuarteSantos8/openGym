@@ -126,6 +126,7 @@ test('ask: an over-budget conversation gets a model-written summary before the l
   const sum = adapter.calls[0];
   assert.equal(sum.tools, null, 'the summary call offers no tools');
   assert.equal(sum.schema.required.includes('summary'), true);
+  assert.notEqual(sum.signal, adapter.calls[1].signal, 'the summary call has its own bounded abort signal');
   assert.match(sum.messages[0].content, /## Conversation to compress/);
   assert.match(sum.messages[0].content, /Lifter: \d+:/);
   // The main call carries the model's summary in place of the old turns.
@@ -349,6 +350,35 @@ test('ask: health enabled then switched off mid-job also stops the loop', async 
   assert.equal(out.ok, false);
   assert.equal(out.errorClass, 'consent');
   assert.equal(adapter.calls.length, 1);
+});
+
+test('ask: a category enabled during the job and then switched off still stops the loop', async () => {
+  const S = state();
+  S.coach = { ...S.coach, share: { records: false, measurements: false, health: false } };
+  const enabled = { ...S, coach: { ...S.coach, share: { records: true, measurements: false, health: false } } };
+  let reads = 0;
+  const stateAt = () => (++reads <= 3 ? enabled : S);
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'estimate_1rm', args: { exercise_id: '0001' } }] }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { stateAt });
+  assert.equal(out.ok, false);
+  assert.equal(out.errorClass, 'consent');
+  assert.equal(adapter.calls.length, 1, 'the retained strength result is not sent after the switch goes off');
+});
+
+test('ask: a tool-call turn that cannot fit is not appended to the transcript', async () => {
+  const S = state();
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'get_week_plan', args: { huge: 'x'.repeat(100000) } }] }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  adapter.id = 'openai';
+  const out = await run(adapter, S, { model: 'qwen3:8b', invokeOpts: { env: {}, maxTokens: 20000 } });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const second = adapter.calls[1];
+  assert.equal(second.tools, null);
+  assert.ok(!second.messages.some(m => m.role === 'assistant' && m.toolCalls), 'the oversized calls never entered the transcript');
+  assert.ok(second.messages.some(m => m.role === 'user' && m.content === TOOL_BUDGET_TEXT));
 });
 
 test('ask: every provider call shares one deadline signal, and caller cancellation reaches it', async () => {

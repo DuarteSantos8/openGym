@@ -46,10 +46,7 @@ const TOOL_NOTICE = 'The tool-output budget for this answer is used up; answer f
 const TOOL_NOTICE_JSON = JSON.stringify({ truncated: true, note: TOOL_NOTICE });
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 
-const categoriesRevoked = (before, afterState) => {
-  const a = before, b = shareOf(afterState);
-  return Object.keys(a).some(k => a[k] === true && b[k] !== true);
-};
+const categoriesRevoked = (allowed, latest) => Object.keys(allowed).some(k => allowed[k] === true && latest[k] !== true);
 
 /**
  * The oldest stretch of a long conversation, compressed by the model itself (prompts/summary.md):
@@ -151,7 +148,9 @@ export async function runAgent(opts) {
     const budgetTokens = conversationBudgetTokens({ contextTokens, maxOutputTokens: invokeOpts.maxTokens, fixedTokens });
 
     let currentState = state;
-    const initialShare = shareOf(state);
+    // A category that is turned on during the job and then off again is a revocation too: keep
+    // everything that has been enabled while this answer was running, not only the first snapshot.
+    const allowedShare = { ...shareOf(state) };
     const checkAllowed = async () => {
       if (typeof opts.stateAt !== 'function') return null;
       let latest = null;
@@ -162,7 +161,9 @@ export async function runAgent(opts) {
       if (!latest.coach?.consent?.agreedAt) {
         return { ok: false, errorClass: 'consent', detail: 'consent was withdrawn while the Coach was answering' };
       }
-      if (categoriesRevoked(initialShare, latest)) {
+      const latestShare = shareOf(latest);
+      for (const k of Object.keys(allowedShare)) if (latestShare[k] === true) allowedShare[k] = true;
+      if (categoriesRevoked(allowedShare, latestShare)) {
         return { ok: false, errorClass: 'consent', detail: 'a data-sharing category was switched off while the Coach was answering' };
       }
       currentState = latest;
@@ -179,9 +180,23 @@ export async function runAgent(opts) {
     const summaryBudget = plan.summaryBudget ?? CONVERSATION_SUMMARY_TOKENS;
     const beforeSummary = await checkAllowed();
     if (beforeSummary) return beforeSummary;
-    const summary = plan.older.length && summaryBudget > 0
-      ? await summarizeOlder({ adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout, invokeOpts: loopInvokeOpts, maxTokens: summaryBudget })
-      : null;
+    let summary = null;
+    if (plan.older.length && summaryBudget > 0) {
+      const summaryCtl = new AbortController();
+      const onDeadline = () => summaryCtl.abort();
+      if (deadlineCtl.signal.aborted) summaryCtl.abort();
+      else deadlineCtl.signal.addEventListener('abort', onDeadline, { once: true });
+      const summaryTimer = setTimeout(() => summaryCtl.abort(), summaryTimeout);
+      try {
+        summary = await summarizeOlder({
+          adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout,
+          invokeOpts: { ...loopInvokeOpts, signal: summaryCtl.signal }, maxTokens: summaryBudget
+        });
+      } finally {
+        clearTimeout(summaryTimer);
+        deadlineCtl.signal.removeEventListener('abort', onDeadline);
+      }
+    }
     const turn = buildAgentPrompt({ kind, payload, history, summary, plan });
     let messages = turn.messages;
 
@@ -234,12 +249,17 @@ export async function runAgent(opts) {
 
       const calls = (Array.isArray(r.toolCalls) ? r.toolCalls : []).filter(c => c && c.name).slice(0, MAX_CALLS_PER_STEP);
       if (calls.length && canTool) {
+        const roomBefore = roomNow();
+        const callsTokens = estimateTokens(JSON.stringify(calls));
+        if (callsTokens + MESSAGE_OVERHEAD_TOKENS > roomBefore) {
+          exhausted = true;
+          messages = [...messages, { role: 'user', content: TOOL_BUDGET_TEXT }];
+          continue;
+        }
         steps++;
         // The assistant turn and its tool-call arguments ride in the next request too. Cap the
         // text so a verbose turn cannot consume the room tool results need (or overflow a small
         // window before the first result is even admitted); the calls themselves stay intact.
-        const roomBefore = roomNow();
-        const callsTokens = estimateTokens(JSON.stringify(calls));
         const allowedText = Math.max(0, roomBefore - callsTokens - MESSAGE_OVERHEAD_TOKENS);
         const assistantText = r.text || '';
         const keptText = estimateTokens(assistantText) > allowedText ? clipToTokens(assistantText, allowedText) : assistantText;
