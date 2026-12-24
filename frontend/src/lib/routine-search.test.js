@@ -18,6 +18,16 @@ describe('searchRoutines (#2108)', () => {
     expect(ids('squat beine')).toEqual(['l'])
     expect(ids('squat push')).toEqual([])
   })
+  it('knows the short forms of the exercise search, after the routines that have the words as typed', () => {
+    const more = [R('d', 'Hinge', ['0085']), R('n', 'Day two', ['0289']), R('named', 'DB only'), R('h', 'Pull', ['0811'])]
+    const find = q => searchRoutines(more, q).map(r => r.id)
+    expect(find('rdl')).toEqual(['d'])
+    expect(find('db')).toEqual(['named', 'n'])
+    expect(find('db bench')).toEqual(['n'])
+    expect(find('bb rdl')).toEqual(['d'])
+    expect(find('hex bar')).toEqual(['h'])
+    expect(find('ohp')).toEqual([])
+  })
   it('gives all of them for an empty search', () => {
     expect(ids('  ')).toEqual(['p', 'l', 'o', 'x'])
     expect(searchRoutines(null, 'a')).toEqual([])
