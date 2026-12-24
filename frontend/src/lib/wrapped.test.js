@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   yearStats, wrappedYears, workoutsOfYear, seasonYear, homeCardYear, notificationPlan, withYear, wrappedOf,
-  comparisonFor, personalityOf, longestStreak, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR,
+  comparisonFor, personalityOf, longestStreak, yearWeeks, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR,
 } from './wrapped.js'
 import { LB_KG } from './units.js'
 
@@ -304,5 +304,21 @@ describe('the year and a mobility or cool-down block (N19)', () => {
     const st = yearStats(S([main, cool]), 2026)
     expect(st.sets).toBe(2)
     expect(st.topExercise).toMatchObject({ id: BENCH, sets: 2 })
+  })
+})
+
+describe('yearWeeks', () => {
+  const on = (d, prs) => ({ d, entries: [], ...(prs ? { prs } : {}) })
+  it('lists every week that touches the year, with its workouts and records', () => {
+    const weeks = yearWeeks([on('2026-01-01'), on('2026-01-06', ['a', 'a', 'b']), on('2026-01-07'), on('2026-12-31')], 2026, 1)
+    expect(weeks).toHaveLength(53)
+    expect(weeks[0]).toEqual({ k: '2025-12-29', n: 1, prs: 0 })
+    expect(weeks[1]).toEqual({ k: '2026-01-05', n: 2, prs: 2 })
+    expect(weeks.at(-1)).toEqual({ k: '2026-12-28', n: 1, prs: 0 })
+    expect(weeks.reduce((n, w) => n + w.n, 0)).toBe(4)
+  })
+  it('follows a week that starts on Sunday, in a leap year that needs 54', () => {
+    expect(yearWeeks([on('2028-01-01')], 2028, 0)[0]).toEqual({ k: '2027-12-26', n: 1, prs: 0 })
+    expect(yearWeeks([], 2028, 0)).toHaveLength(54)
   })
 })

@@ -102,6 +102,37 @@ describe('the stories', () => {
     expect(host.querySelector('.wrapped.covered')).toBeTruthy()
   })
 
+  it('draws the year as a plate, and keeps the number in it as text', () => {
+    seed()
+    act(() => openWrapped(2026))
+    render(<Wrapped />)
+    const lit = () => host.querySelectorAll('.wr-plate g.on').length
+    // Five workouts in five weeks, three of them with a record; the longest run is two weeks.
+    expect(host.querySelectorAll('.wr-plate g')).toHaveLength(53)
+    expect(lit()).toBe(5)
+    expect(host.querySelectorAll('.wr-plate .notch')).toHaveLength(3)
+    expect(host.querySelector('.wr-plate .wr-big').textContent).toContain('2026')
+    while (!host.querySelector('.wr-streak')) act(() => button('Next card').click())
+    expect(lit()).toBe(2)
+    expect(host.querySelectorAll('.wr-plate .notch')).toHaveLength(0)
+    while (!host.querySelector('.wr-records')) act(() => button('Next card').click())
+    expect(lit()).toBe(3)
+  })
+
+  it('is a Tab stop only when a card is taller than the screen', () => {
+    const tall = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function () { return this.classList.contains('wr-streak') ? 900 : 0 })
+    try {
+      seed()
+      act(() => openWrapped(2026))
+      render(<Wrapped />)
+      expect(host.querySelector('.wr-card').hasAttribute('tabindex')).toBe(false)
+      while (!host.querySelector('.wr-streak')) act(() => button('Next card').click())
+      expect(host.querySelector('.wr-card').getAttribute('tabindex')).toBe('0')
+      act(() => button('Next card').click())
+      expect(host.querySelector('.wr-card').hasAttribute('tabindex')).toBe(false)
+    } finally { tall.mockRestore() }
+  })
+
   it('leaves body weight out when asked, for good', () => {
     seed()
     act(() => openWrapped(2026))

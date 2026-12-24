@@ -7,7 +7,7 @@
 // side for the one before, arrow keys on a keyboard, Escape or × to close. Every card is also a
 // labelled group a screen reader lands on, with real Previous and Next buttons; with Reduce
 // Motion on, the numbers stand still and the cards do not slide.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { useWrappedUI } from '../lib/wrapped-ui.js'
@@ -20,7 +20,8 @@ import { todayISO } from '../lib/format.js'
 import { cardPalette } from '../lib/card-draw.js'
 import { makeCanvas, toPng, currentAccent, isRtl } from '../lib/share-image.js'
 import { viewAspect, CARD_FONT } from '../lib/workout-card.js'
-import { reducedMotion } from '../lib/seasonal.js'
+import { tickAt } from '../lib/year-plate.js'
+import { lowMotion } from '../kinetic/motion.js'
 import { t, useLang, dateLocale } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import BodyMap from './BodyMap.jsx'
@@ -64,30 +65,73 @@ function useCountUp(target, key, still) {
   return v
 }
 
+// The year as a plate (lib/year-plate.js), with the card's big number on its face.
+function YearPlate({ ticks, children }) {
+  return <div className="wr-plate" style={{ '--d': 1 }}>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle className="rim" cx="50" cy="50" r="48" />
+      <circle className="web" cx="50" cy="50" r="31" />
+      {ticks.map((tick, i) => {
+        const { line: [a, b], notch } = tickAt(i, ticks.length)
+        return <g key={i} className={tick.on ? 'on' : undefined} style={{ '--w': i }}>
+          <path d={`M${a}L${b}`} />
+          {tick.notch && <path className="notch" d={`M${notch.join('L')}Z`} />}
+        </g>
+      })}
+    </svg>
+    {children}
+  </div>
+}
+
+// Bars under a card's words. `stack` centres them on a rod: plates on a bar, seen from the side.
+function Bars({ values, labels, peak, stack }) {
+  const max = Math.max(1, ...values)
+  return <div className={'wr-bars' + (stack ? ' stack' : '')} style={{ '--d': 4 }} aria-hidden="true">
+    {values.map((n, i) => <div key={i} className={'wr-bar' + (i === peak ? ' peak' : '')}>
+      <b><i style={{ height: (stack ? n / max * 100 : Math.max(6, n / max * 100)) + '%', '--b': i }} /></b>
+      <span>{labels?.[i]}</span>
+    </div>)}
+  </div>
+}
+
+// A card taller than the screen scrolls, and a keyboard can only scroll what it can reach: such a
+// card is a Tab stop, one that fits is not. Read again once the entrance has played, since a part
+// still sliding up counts as overflow.
+function useScrolls() {
+  const ref = useRef(null)
+  const [scrolls, setScrolls] = useState(false)
+  const read = useCallback(() => { const el = ref.current; if (el) setScrolls(el.scrollHeight > el.clientHeight + 1) }, [])
+  useEffect(() => {
+    read()
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(read) : null
+    if (ro) [ref.current, ...ref.current.children].forEach(el => ro.observe(el))
+    return () => ro?.disconnect()
+  }, [read])
+  return { ref, onAnimationEnd: read, tabIndex: scrolls ? 0 : undefined }
+}
+
 function Card({ card, index, total, still, st, body, onHideBody }) {
+  const scroller = useScrolls()
   const count = useCountUp(card.num, card.id, still)
   const nfmt = n => { try { return new Intl.NumberFormat(dateLocale()).format(n) } catch (e) { return String(n) } }
-  return <div className={'wr-card wr-' + card.id} role="group" aria-roledescription={t('Card')} aria-label={t('{0} of {1}', index + 1, total)}>
+  const big = <div className="wr-big" style={{ '--d': 1 }}>
+    <span className="wr-num" aria-hidden={count != null ? 'true' : undefined}>{count != null ? nfmt(count) : card.big}</span>
+    {count != null && <span className="vh">{card.big}</span>}
+    {card.unit && <span className="wr-unit"> {card.unit}</span>}
+  </div>
+  const title = card.title && <div className={card.bigKind === 'none' ? 'wr-title wr-title-lg' : 'wr-title'} style={{ '--d': 2 }}>{card.title}</div>
+  return <div className={'wr-card wr-' + card.id} {...scroller} role="group" aria-roledescription={t('Card')} aria-label={t('{0} of {1}', index + 1, total)}>
     <div className="wr-kicker" style={{ '--d': 0 }}>{card.kicker}</div>
-    <div className="wr-body">
-      {card.bigKind === 'number' && card.big && <div className="wr-big" style={{ '--d': 1 }}>
-        <span className="wr-num" aria-hidden={count != null ? 'true' : undefined}>{count != null ? nfmt(count) : card.big}</span>
-        {count != null && <span className="vh">{card.big}</span>}
-        {card.unit && <span className="wr-unit"> {card.unit}</span>}
-      </div>}
+    <div className={'wr-main' + (card.plate && card.big ? ' plated' : '')}>
+      {card.bigKind === 'number' && card.big && (card.plate ? <YearPlate ticks={card.plate.ticks}>{big}</YearPlate> : big)}
       {card.bigKind === 'text' && card.big && <div className="wr-bigtext" style={{ '--d': 1 }}>{card.big}</div>}
-      {card.title && <div className={card.bigKind === 'none' ? 'wr-title wr-title-lg' : 'wr-title'} style={{ '--d': 2 }}>{card.title}</div>}
+      {card.plate?.mark
+        ? <div className="wr-head" style={{ '--d': 2 }}>{title}<YearPlate ticks={card.plate.ticks}><div className="wr-big" aria-hidden="true">{card.plate.mark}</div></YearPlate></div>
+        : title}
       {(card.lines || []).map((line, i) => <div key={i} className="wr-line" style={{ '--d': 3 + i }}>{line}</div>)}
       {card.map && <div className="wr-map" style={{ '--d': 4 }} aria-hidden="true"><BodyMap load={st.load} body={body} /></div>}
-      {card.bars && <div className="wr-bars" style={{ '--d': 4 }} aria-hidden="true">
-        {card.bars.map((n, i) => {
-          const max = Math.max(1, ...card.bars)
-          return <div key={i} className={'wr-bar' + (i === card.barPeak ? ' peak' : '')}>
-            <i style={{ height: Math.max(6, (n / max) * 100) + '%', '--b': i }} />
-            <span>{(card.barLabels?.[i] || '').slice(0, 1)}</span>
-          </div>
-        })}
-      </div>}
+      {card.stack && <Bars values={card.stack} labels={card.barLabels} peak={card.barPeak} stack />}
+      {card.bars && <Bars values={card.bars} labels={card.barLabels} peak={card.barPeak} />}
       {card.tiles && <div className="wr-tiles" style={{ '--d': 3 }}>
         {[...card.tiles.filter(x => !x.wide), ...card.tiles.filter(x => x.wide)].map((tile, i) => <div key={i} className={'wr-tile' + (tile.wide ? ' wide' : '')} style={{ '--t': i }}>
           <div className="l">{tile.label}</div><div className="v">{tile.value}</div>
@@ -119,7 +163,7 @@ export default function Wrapped() {
   const label = month ? monthLabel(month) : String(year)
   const [i, setI] = useState(0)
   const [dir, setDir] = useState(1)
-  const still = useMemo(() => reducedMotion(), [])
+  const still = useMemo(() => lowMotion(), [])
   // A sheet on top (Share) pauses the drifting glow: on phones it kept the GPU busy and the
   // picture took seconds to draw (#1103).
   const covered = useUI(s => s.sheets.length > 0)
@@ -193,7 +237,7 @@ export default function Wrapped() {
   }
   const hideBody = () => update(s => { s.wrappedBody = false })
   const last = idx === cards.length - 1
-  return <div className={'wrapped' + (still ? ' still' : '') + (covered ? ' covered' : '')} ref={root} role="dialog" aria-modal="true" aria-label={t('Your {0} in openGym', label)}>
+  return <div className={'wrapped' + (still ? ' still' : '') + (covered ? ' covered' : '')} ref={root} style={{ '--wr-i': idx }} data-tone={idx % 4} role="dialog" aria-modal="true" aria-label={t('Your {0} in openGym', label)}>
     <div className="wr-glow" aria-hidden="true"><i /><i /><i /></div>
     <div className="wr-top">
       <div className="wr-progress" aria-hidden="true">

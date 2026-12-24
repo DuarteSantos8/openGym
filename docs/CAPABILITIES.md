@@ -152,7 +152,7 @@ build.
 | Workouts by time of day (R2) | `lib/time-of-day.js`, `views/Stats.jsx` | Built (date-only imports are left out) |
 | Strength levels and relative strength; IPF GL, Wilks 2020, Foster age factors (N13); calculators | `lib/strength-level.js`, `lib/relative-strength.js`, `lib/calculators.js`, `components/StrengthLevel.jsx`, `views/Tools.jsx` | Built (thresholds rounded from strengthlevel.com, D8; masters factors questioned, D12) |
 | Structural Balance ratios (Poliquin, Thibaudeau, ATG) | `lib/structuralBalance.js`, `views/StructuralBalance.jsx` | Built |
-| Wrapped (the year), month story, challenges, streaks with rest-day freezes, year heatmap | `lib/wrapped.js`, `components/Wrapped.jsx`, `api/wrapped.js`, `lib/month-story.js`, `lib/challenges.js`, `lib/streak.js`, `components/Heatmap.jsx` | Built |
+| Wrapped (the year), month story, challenges, streaks with rest-day freezes, year heatmap | `lib/wrapped.js`, `lib/year-plate.js`, `components/Wrapped.jsx`, `api/wrapped.js`, `lib/month-story.js`, `lib/challenges.js`, `lib/streak.js`, `components/Heatmap.jsx` | Built |
 | Consistency grades A to F over 4 to 52 weeks (N12) | `lib/consistency-grade.js`, `components/ConsistencyCard.jsx` | Built |
 | Anniversaries of the first workout and old records (N6) | `lib/anniversaries.js`, `components/Anniversary.jsx` | Built |
 | A report to print or save | `lib/report.js`, `lib/report-print.js`, `components/ReportSheet.jsx` | Built |
