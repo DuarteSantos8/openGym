@@ -31,21 +31,69 @@ const type = (el, value) => act(() => {
 })
 const routine = () => useStore.getState().S.routines[0]
 
+const setup = () => host.querySelector('[data-optfold] button')
+const open = () => act(() => setup().click())
+const line = () => host.querySelector('[data-routine-note-line]')
+const box = () => host.querySelector('textarea[data-routine-note]')
+const after = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
 describe('RoutineEdit: the routine note (#1742)', () => {
-  it('sits under the name, named for a screen reader, and saves as you type', () => {
+  it('sits in Routine settings, named for a screen reader, and saves as you type', () => {
     mount()
-    const box = host.querySelector('textarea[data-routine-note]')
-    expect(box.getAttribute('aria-label')).toBe('Routine note')
-    expect(box.maxLength).toBe(ROUTINE_NOTE_MAX)
-    expect(box.compareDocumentPosition(host.querySelector('[data-tour="routine-name"]')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
-    type(box, 'Strict rests.\nDrop the last set if short.  ')
+    expect(line()).toBeNull()
+    expect(box()).toBeNull()
+    open()
+    expect(box().getAttribute('aria-label')).toBe('Routine note')
+    expect(box().maxLength).toBe(ROUTINE_NOTE_MAX)
+    type(box(), 'Strict rests.\nDrop the last set if short.  ')
     expect(routine().note).toBe('Strict rests.\nDrop the last set if short.')
   })
   it('opens on the saved note, and emptying it removes the field', () => {
     mount({ note: 'Strict rests' })
-    const box = host.querySelector('textarea[data-routine-note]')
-    expect(box.value).toBe('Strict rests')
-    type(box, '   ')
+    open()
+    expect(box().value).toBe('Strict rests')
+    type(box(), '   ')
     expect('note' in routine()).toBe(false)
+  })
+  it('shows a saved note as one line under the name, and a tap on it leads to the field', () => {
+    mount({ note: 'Strict rests' })
+    expect(line().textContent).toBe('Strict rests')
+    expect(line().getAttribute('aria-label')).toBe('Routine note: Strict rests')
+    expect(after(host.querySelector('[data-tour="routine-name"]'), line())).toBe(true)
+    expect(after(line(), host.querySelector('.routine-ex-h'))).toBe(true)
+    act(() => line().click())
+    expect(setup().getAttribute('aria-expanded')).toBe('true')
+    expect(document.activeElement).toBe(box())
+  })
+  it('the line does not come or go while the note is typed, only once the row is closed', () => {
+    mount()
+    open()
+    act(() => box().focus())
+    type(box(), 'Slow')
+    expect(line()).toBeNull()
+    open()   // the same tap closes it
+    expect(line().textContent).toBe('Slow')
+  })
+})
+
+describe('RoutineEdit: content first', () => {
+  it('goes name, exercises, one closed settings row that says what is set', () => {
+    mount({ folder: 'Block 1', excludeFromProgression: true, prog: 'off' })
+    expect(after(host.querySelector('[data-tour="routine-name"]'), host.querySelector('[data-tour="routine-add"]'))).toBe(true)
+    expect(after(host.querySelector('[data-routine-row]'), setup())).toBe(true)
+    expect(setup().getAttribute('aria-expanded')).toBe('false')
+    expect(setup().querySelector('.lrow-t').textContent).toBe('Routine settings')
+    expect(setup().querySelector('.lrow-s').textContent).toBe('No automatic progression · Block 1 · Regular · Deload routine')
+  })
+  it('the name is a line of its own: no line breaks, never empty', () => {
+    mount()
+    const name = host.querySelector('[data-tour="routine-name"]')
+    expect(name.closest('.hdr')).toBeNull()
+    type(name, 'Upper body\nand conditioning ')
+    expect(name.value).toBe('Upper body and conditioning ')
+    expect(name.parentElement.dataset.v).toBe('Upper body and conditioning ')
+    expect(routine().name).toBe('Upper body and conditioning')
+    type(name, '')
+    expect(routine().name).toBe('Routine')
   })
 })

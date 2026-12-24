@@ -37,6 +37,7 @@ import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
 import { FormVideosSection } from './components/SetVideo.jsx'
+import OptionsFold from './components/OptionsFold.jsx'
 import { workoutSetVideos } from './lib/set-videos.js'
 import { mediaOf, normalizeMediaRef, cleanUrl, workoutMediaOf } from './lib/media-refs.js'
 import { syncMedia } from './lib/media-sync.js'
@@ -1175,6 +1176,21 @@ function FavButton({ id }) {
   </button>
 }
 
+// The first steps, the rest a tap away: enough to remember how a lift goes without a page of text.
+const HOW_STEPS = 3
+function HowTo({ ex }) {
+  const [all, setAll] = useState(false)
+  const steps = instrFor(ex)
+  if (!steps.length) return null
+  return <>
+    <h4 className="sec">{t('How to')}{getLang() !== 'en' && !instrTranslated(ex) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4>
+    {/* dir on the list, not its lines: English steps in an Arabic app number down the left. */}
+    <ol className="steps-list" dir="auto">{(all ? steps : steps.slice(0, HOW_STEPS)).map((s, i) => <li key={i}>{s}</li>)}</ol>
+    {steps.length > HOW_STEPS && <Button size="sm" variant="ghost" className="how-more" trailingIcon={all ? 'chevronUp' : 'chevronDown'} aria-expanded={all}
+      onClick={() => setAll(v => !v)}>{all ? t('Show less') : t('Show all')}</Button>}
+  </>
+}
+
 function ExerciseDetail({ ex, stay, close }) {
   useLang() // the description and steps arrive in their own chunk the first time a sheet asks
   // The best and last time in the exercise's own weight unit (#657).
@@ -1186,6 +1202,10 @@ function ExerciseDetail({ ex, stay, close }) {
   // planned to move.
   const canMerge = !ex.missing && (isCustomEx(ex) || (() => { const p = mergePreview(st, ex.id, null); return p.workouts + p.routines + p.days > 0 })())
   const [showOther, setShowOther] = useState(false)
+  const [setup, setSetup] = useState(false)
+  const weighed = modeOf({ id: ex.id }) === 'reps'
+  // What the closed row holds for this exercise, in the words of the headings inside it.
+  const setupParts = [...(weighed ? [t('Weight unit'), t('Plate loading')] : []), t('Other names'), isCustomEx(ex) ? t('Duplicate') : t('Your photo or video')]
   return <>
     <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
       <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
@@ -1206,40 +1226,24 @@ function ExerciseDetail({ ex, stay, close }) {
         return <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>
       })}
     </div>
-    <ExerciseAliasesEditor key={ex.id} ex={ex} />
-    {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
-        or beside it, private to your account (components/OwnExerciseMedia.jsx). */}
-    <OwnExerciseMedia ex={ex} />
-    {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
-    {/* One line of text that wraps as a sentence: as a flex row, the last session became a
-        separate column beside "Best: 105 kg" once it wrapped (design review 1.4.5). */}
-    {best > 0 && <div className="small ex-best"><Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />{t('Best:')} <b className="accent" style={{ whiteSpace: 'nowrap' }}>{fmtWeight(best, st.unit)}</b>{last ? <span className="muted">{` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target, speedUnitOf(st))).join(', ')}`}</span> : ''}</div>}
+    {/* What people open this page for comes first: last time and best, how it is done, the way into
+        the plan, then the numbers worked out from the log. Everything that is set once per exercise
+        waits in one closed row below (Set up this exercise). */}
+    {(last || best > 0) && <div className="ex-last">
+      <div className="ex-last-t">
+        {last && <div><span className="muted">{`${t('Last time')} · ${fmtDate(last.d)}`}</span>
+          <div className="ex-last-s">{last.sets.map(s => setLabel(ex.id, s, last.target, speedUnitOf(st))).join(', ')}</div></div>}
+        {best > 0 && <div className="ex-best"><Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />{t('Best:')} <b className="accent" style={{ whiteSpace: 'nowrap' }}>{fmtWeight(best, st.unit)}</b></div>}
+      </div>
+      {last && <Button size="sm" variant="tinted" icon="history" onClick={() => exerciseHistorySheet(ex.id)}>{t('History')}</Button>}
+    </div>}
+    {descFor(ex) && <div className="exnote" dir="auto">{descFor(ex)}</div>}
+    <HowTo key={'how-' + ex.id} ex={ex} />
+    {/* A YouTube search for the exercise, opened after the tap and only then (lib/youtube.js). A
+        video link of the exercise's own stays first, in the media above. */}
+    {youtubeSearchUrl(ex) && <Button variant="ghost" icon="play" style={{ marginTop: 6 }} onClick={() => openExternal(youtubeSearchUrl(ex))}>{t('Watch on YouTube')}</Button>}
     <Button variant="primary" icon="plus" style={{ margin: '10px 0 4px' }} onClick={() => addToRoutineSheet(ex, { stay })}>{t('Add to my plan')}</Button>
-    {last && <Button icon="history" style={{ marginTop: 4 }} onClick={() => exerciseHistorySheet(ex.id)}>{t('History')}</Button>}
     <FormVideosSection exId={ex.id} />
-    {/* A sticker on the machine that jumps to this exercise in a workout (components/Nfc.jsx). */}
-    {nfcOK && !ex.missing && <Button icon="nfc" style={{ marginTop: 4 }} onClick={() => nfcExerciseSheet(ex)}>{t('Write NFC sticker for this exercise')}</Button>}
-    {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
-    {isCustomEx(ex) && <Button icon="pencil" style={{ marginTop: 8 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>}
-    {/* The same exercise on another machine or at another gym, with a history of its own
-        (lib/exercise-copy.ts): it opens in the edit form, ready for its own name. */}
-    {!ex.missing && <Button icon="copy" style={{ marginTop: isCustomEx(ex) ? 4 : 8 }} onClick={() => { close(); duplicateExercise(ex) }}>
-      {isCustomEx(ex) ? t('Duplicate') : t('Make a custom copy')}</Button>}
-    {modeOf({ id: ex.id }) === 'reps' && <>
-      <div data-tour="ex-unit"><h4 className="sec">{t('Weight unit')}</h4>
-      <ExUnitRow ex={ex} /></div>
-      <GymSplitRow ex={ex} />
-      <h4 className="sec">{t('Plate loading')}</h4>
-      <BarWeightEditor ex={ex} extra={t('You still log the total weight. This only feeds the plate line under each set.')} />
-      {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
-    </>}
-    {/* The exercise's own default meaning of its weight (S.dbLoad), stamped like the loading
-        above. A routine can still pick its own on the exercise's settings. */}
-    {isBellEx(ex) && <>
-      <h4 className="sec">{t('Weight means')}</h4>
-      <DbLoadPicker ex={ex} value={dbLoadFor(st, ex.id)}
-        onChange={v => update(s => { s.dbLoad = withDbLoad(s.dbLoad, ex.id, v) })} />
-    </>}
     {/* Beginner to Elite for the main lifts, from the best estimated 1RM against body weight
         (lib/strength-level.js). Hidden without a weigh-in. */}
     <StrengthLevelBlock exId={ex.id} />
@@ -1248,26 +1252,50 @@ function ExerciseDetail({ ex, stay, close }) {
         stronger (issue #232). Only an exercise that starts out as weight × reps has one: a plank, a
         carry or cardio has no reps to estimate from. */}
     {modeOf(defaultConfig(ex.id)) === 'reps' && !isAssisted(ex) && <OneRM ex={ex} />}
-    {instrFor(ex).length > 0 &&<><h4 className="sec">{t('How to')}{getLang() !== 'en' && !instrTranslated(ex) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
-    {/* A YouTube search for the exercise, opened after the tap and only then (lib/youtube.js). A
-        video link of the exercise's own stays first, in the media above. */}
-    {youtubeSearchUrl(ex) && <Button variant="ghost" icon="play" style={{ marginTop: 6 }} onClick={() => openExternal(youtubeSearchUrl(ex))}>{t('Watch on YouTube')}</Button>}
     {/* The community library: where a copy came from, and tips from people on this server. */}
     <CommunityBits ex={ex} />
+    {/* Edit is an ordinary button; Delete waits at the very end, apart (P6). */}
+    {isCustomEx(ex) && <Button icon="pencil" style={{ marginTop: 18 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>}
+    <OptionsFold title={t('Set up this exercise')} summary={setupParts.join(' · ')} open={setup} onToggle={() => setSetup(o => !o)} tour={weighed ? 'ex-unit' : undefined}>
+      <ExerciseAliasesEditor key={ex.id} ex={ex} />
+      {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
+          or beside it, private to your account (components/OwnExerciseMedia.jsx). */}
+      <OwnExerciseMedia ex={ex} />
+      {weighed && <>
+        <h4 className="sec">{t('Weight unit')}</h4>
+        <ExUnitRow ex={ex} />
+        <GymSplitRow ex={ex} />
+        <h4 className="sec">{t('Plate loading')}</h4>
+        <BarWeightEditor ex={ex} extra={t('You still log the total weight. This only feeds the plate line under each set.')} />
+        {canHaveStack(ex) && <><h4 className="sec">{t('Weight stack')}</h4><StackEditor ex={ex} /></>}
+      </>}
+      {/* The exercise's own default meaning of its weight (S.dbLoad), stamped like the loading
+          above. A routine can still pick its own on the exercise's settings. */}
+      {isBellEx(ex) && <>
+        <h4 className="sec">{t('Weight means')}</h4>
+        <DbLoadPicker ex={ex} value={dbLoadFor(st, ex.id)}
+          onChange={v => update(s => { s.dbLoad = withDbLoad(s.dbLoad, ex.id, v) })} />
+      </>}
+      {/* A sticker on the machine that jumps to this exercise in a workout (components/Nfc.jsx). */}
+      {nfcOK && !ex.missing && <Button icon="nfc" style={{ marginTop: 14 }} onClick={() => nfcExerciseSheet(ex)}>{t('Write NFC sticker for this exercise')}</Button>}
+      {/* The same exercise on another machine or at another gym, with a history of its own
+          (lib/exercise-copy.ts): it opens in the edit form, ready for its own name. */}
+      {!ex.missing && <Button icon="copy" style={{ marginTop: 14 }} onClick={() => { close(); duplicateExercise(ex) }}>
+        {isCustomEx(ex) ? t('Duplicate') : t('Make a custom copy')}</Button>}
+      {/* Merge into… (#656, lib/exercise-merge.js) moves its history and plans onto another and then
+          deletes or hides it: the last of the setup, and it asks first. */}
+      {canMerge && <div className="sect-b ex-merge">
+        <button type="button" className="lrow tap" onClick={() => mergeExerciseFlow(ex, close)}>
+          <Icon name="merge" className="ex-del-i ex-merge-i" /><span className="lrow-m"><span className="lrow-t">{t('Merge into…')}</span></span>
+        </button>
+      </div>}
+    </OptionsFold>
     {/* The catalogue is community-edited (catalogue/README.md): a wrong muscle, a clumsy step or a
         missing translation is one tap from an issue that already names the exercise. */}
     {!isCustomEx(ex) && !ex.missing && <a className="small dim exfix-link" target="_blank" rel="noopener"
       href={'https://github.com/DuarteSantos8/openGym/issues/new?template=exercise.yml&exercise=' + encodeURIComponent(ex.id + ', ' + ex.n)}>
       <Icon name="pencil" /> {t('Suggest a fix for this exercise')}</a>}
-    {/* The end of the sheet: what makes this exercise go away. Merge into… (#656,
-        lib/exercise-merge.js) moves its history and plans onto another and then deletes or hides
-        it, so it sits here with Delete, above it, rather than between History and the settings
-        (1.4.5 features pass). Delete stays the last row, red and on its own (P6). Both ask. */}
-    {canMerge && <div className="sect-b ex-del">
-      <button type="button" className="lrow tap" onClick={() => mergeExerciseFlow(ex, close)}>
-        <Icon name="merge" className="ex-del-i ex-merge-i" /><span className="lrow-m"><span className="lrow-t">{t('Merge into…')}</span></span>
-      </button>
-    </div>}
+    {/* The end of the sheet: Delete, red and on its own (P6). It asks. */}
     {isCustomEx(ex) && <div className="sect-b ex-del">
       <button type="button" className="lrow tap danger" onClick={() => deleteCustomEx(ex, close)}>
         <Icon name="trash" className="ex-del-i" /><span className="lrow-m"><span className="lrow-t">{t('Delete exercise')}</span></span>

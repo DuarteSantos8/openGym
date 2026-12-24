@@ -907,6 +907,7 @@ h4.sec{
 .ex-del+.ex-del{margin-top:16px}
 .ex-del-i{flex:none;font-size:var(--fs-title3)}
 .ex-merge-i{color:var(--acc-ink)}
+.ex-merge{margin-top:14px}
 .lrow:disabled:active{background:none}
 /* One column at every width (#277), whatever page it is on. The desktop layout puts the #app
    lists outside a .narrow page in two columns, and before the .narrow rule below won on
@@ -978,7 +979,6 @@ h4.sec{
   .tag.sidepill>.short{display:block}
   .tag.sidepill>.full{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
-@media (max-width:400px){
 /* The same in a word (Arabic, Persian): on a hold's row the number and the word stand one above the
    other in the space the two had side by side. */
 @media (max-width:480px){
@@ -986,6 +986,7 @@ h4.sec{
   .tag.sidepill.long{position:relative;background:none;overflow:visible;pointer-events:none}
   .tag.sidepill.long>.short{position:absolute;inset-inline-end:0;bottom:-9px;padding:0 4px;border-radius:7px;background:var(--acc-soft);line-height:15px;white-space:nowrap}
 }
+@media (max-width:400px){
   .setrow.timed:has(>.sidepill){gap:4px}
   .setrow.timed>.sidepill{width:20px}
 }
@@ -1114,10 +1115,10 @@ body.chips-dragging *{cursor:inherit}
 :root[data-theme="light"] .search .input::placeholder,:root[data-theme="light"] .searchf .field::placeholder{color:rgba(60,60,67,.8)}
 .field:focus,.input:focus{box-shadow:inset 0 0 0 2px var(--acc)}
 .field.area,textarea.input{min-height:92px;resize:vertical;line-height:1.42}
-.measure-date{display:block;margin-bottom:14px}
 /* What someone writes reads in its own direction: an English note in an Arabic app, and the other
    way round. An empty field keeps the app's. */
 textarea{unicode-bidi:plaintext}
+.measure-date{display:block;margin-bottom:14px}
 .measure-date>span,.measure-field>span:first-child{display:block;color:var(--label-2);font-size:var(--fs-footnote);margin:0 2px 6px}
 .measure-date .field{background:var(--surface-2)}
 /* The weigh-in sheet's date and time side by side (#859); the list's rows open a weigh-in to edit. */
@@ -2134,16 +2135,16 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   width:24px;height:24px;border-radius:8px;background:var(--surface-2);color:var(--label-3);
   display:flex;align-items:center;justify-content:center;font-size:var(--fs-caption2);font-weight:600;flex:none;
 }
-/* A one-sided row with an effort column is the tightest line in the app: set number, L/R badge,
-   two steppers, effort, tick. On a narrow phone the reps stepper's two buttons took all of its
-   width and the number between them was gone (issue #235, 368 px). The number outranks the
-   buttons here: slimmer buttons, tighter gaps, and reps gets the same share as the weight. */
 /* A word instead of a letter (Arabic, Persian: lib/side-words.ts). The badge keeps its place in
    the row, so nothing beside it moves, and its word reaches back toward the row's start: the set
    number stands between the two sides, so above and below it there is room. Same height as ever. */
 .sidetag.long,.setrow-side .setrow.side.done .sidetag.long{position:relative;background:none;pointer-events:none}
 .sidetag.long>span{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);padding:0 4px;border-radius:7px;background:var(--surface-2);line-height:18px;white-space:nowrap}
 .setrow.side.done .sidetag.long>span{background:var(--acc)}
+/* A one-sided row with an effort column is the tightest line in the app: set number, L/R badge,
+   two steppers, effort, tick. On a narrow phone the reps stepper's two buttons took all of its
+   width and the number between them was gone (issue #235, 368 px). The number outranks the
+   buttons here: slimmer buttons, tighter gaps, and reps gets the same share as the weight. */
 .setrow-side .setrow.side.eff3{gap:4px}
 .setrow-side .setrow.side.eff3 .stp.r{flex:1.4}
 .setrow-side .setrow.side.eff3 .effcell,.setrow-side .setrow.side.eff3 .effcell-stp{flex:.6 1 0}
@@ -3307,7 +3308,20 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .ex-hist-d{flex:none;white-space:nowrap}
 .ex-hist-s{min-width:0;text-align:end;text-wrap:pretty}
 
-.ex-best{margin-bottom:6px;line-height:1.4}
+/* The exercise page's first lines: last time and best, History beside them. */
+.ex-last{display:flex;align-items:flex-start;gap:12px;margin:2px 0 12px;padding:12px 14px;border-radius:var(--r-card);background:var(--panel);font-size:var(--fs-subhead);line-height:1.4}
+.ex-last-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ex-last-s{overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+.ex-last>.btn{flex:none;width:auto}
+.how-more{width:auto;margin:6px 0 0}
+/* One closed row for a page's settings (components/OptionsFold.jsx). */
+.optfold{margin-top:22px}
+.optfold-b{padding-top:14px}
+.optfold-b[hidden]{display:none}
+.optfold-c{transition:transform var(--fast) var(--ease)}
+.optfold.open .optfold-c{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.optfold-c{transition:none}}
+.ex-best{line-height:1.4}
 .ex-best>.icn{display:inline-block;vertical-align:-2px;margin-inline-end:5px}
 
 /* --- PR badge --- */
@@ -3423,7 +3437,19 @@ button.wk-rnote{cursor:pointer}
 .wk-rnote-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wk-rnote-b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
 .wk-rnote-b.open{display:block;overflow:visible}
-.routine-note{display:block;width:100%;box-sizing:border-box;margin:0 0 16px;resize:vertical;line-height:1.4}
+.routine-note{display:block;width:100%;box-sizing:border-box;margin:0;resize:vertical;line-height:1.4}
+/* The routine's name (views/RoutineEdit.jsx RoutineName): one line, two for a long one. ::after holds
+   the same text and so the height; past two lines the field scrolls. */
+.rname{display:grid;margin:-6px 0 14px;font-weight:600;font-size:var(--fs-title3);line-height:1.3;letter-spacing:-.021em}
+.rname>textarea.input,.rname::after{grid-area:1/1;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-height:calc(2.6em + 24px);margin:0;padding:12px 14px;font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.rname>textarea.input{height:100%;resize:none;overflow-y:auto;line-height:inherit;scrollbar-width:none}
+.rname::after{content:attr(data-v) ' ';visibility:hidden;overflow:hidden;border:1px solid transparent;pointer-events:none}
+/* The routine's note in one line under its name; a tap opens the field (Routine settings). */
+.rnote-line{position:relative;display:flex;align-items:center;gap:7px;width:100%;min-height:32px;margin:-8px 0 10px;padding:4px 4px;border:0;border-radius:8px;background:none;color:var(--label-2);font:inherit;font-size:var(--fs-subhead);text-align:start;cursor:pointer}
+.rnote-line::before{content:'';position:absolute;inset:-6px 0}
+.rnote-line>.icn{flex:none}
+.rnote-line>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rnote-line:active{background:var(--press-fill)}
 /* Edit for this day (views/RoutineEdit.jsx day mode, lib/day-edit.ts): what the screen changes,
    and once edited, the marker in the accent's ink with Reset under it. No coloured bar. */
 .day-edit-note{margin-bottom:16px}

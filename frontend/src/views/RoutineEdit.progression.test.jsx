@@ -32,10 +32,11 @@ function renderRoutine(routine) {
       <Routes><Route path="/routine/:id" element={<RoutineEdit />} /></Routes>
     </MemoryRouter>
   ))
+  act(() => container.querySelector('[data-optfold] button').click())
 }
 
 const rowTitled = title => [...container.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
-const note = () => container.querySelector('.sect-b + .small.dim').textContent
+const note = () => container.querySelector('.optfold-b .sect-b + .small.dim').textContent
 
 beforeEach(() => { localStorage.clear() })
 afterEach(() => {
