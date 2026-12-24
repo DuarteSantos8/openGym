@@ -5425,7 +5425,7 @@ export default {
   "Any day": "Qualsiasi giorno",
   "Any exercise": "Qualsiasi esercizio",
   "Notes with “{0}”": "Note con “{0}”",
-  "Exercise, workout or note…": "Esercizio, allenamento o nota…",
+  "Exercise, workout or note…": "Esercizio, allenamento, nota…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Arriva come notifica del browser se le notifiche sono attive (Impostazioni → Notifiche) e hai effettuato l’accesso a un server. Registralo e quel promemoria riparte.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Una settimana con solo sauna o bagno nel ghiaccio tiene viva la serie.",
   "Back up first": "Prima fai un backup",

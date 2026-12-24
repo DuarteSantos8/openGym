@@ -5418,7 +5418,7 @@ export default {
   "Any day": "Bármelyik nap",
   "Any exercise": "Bármelyik gyakorlat",
   "Notes with “{0}”": "Jegyzetek ezzel: „{0}”",
-  "Exercise, workout or note…": "Gyakorlat, edzés vagy jegyzet…",
+  "Exercise, workout or note…": "Gyakorlat, edzés, jegyzet…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Böngészőértesítésként jön, ha be vannak kapcsolva az értesítések (Beállítások → Értesítések), és be vagy jelentkezve egy szerverre. Rögzítsd, és az emlékeztető újraindul.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Egy hét csak szaunával vagy jeges fürdővel is életben tartja a sorozatot.",
   "Back up first": "Előbb mentés",

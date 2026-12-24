@@ -5411,7 +5411,7 @@ export default {
   "Any day": "Bet kuri diena",
   "Any exercise": "Bet kuris pratimas",
   "Notes with “{0}”": "Pastabos su „{0}“",
-  "Exercise, workout or note…": "Pratimas, treniruotė ar pastaba…",
+  "Exercise, workout or note…": "Pratimas, treniruotė, pastaba…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Ateina kaip naršyklės pranešimas, kai pranešimai įjungti (Nustatymai → Pranešimai) ir esi prisijungęs prie serverio. Įrašyk, ir priminimas prasidės iš naujo.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Savaitė vien su pirtimi ar ledo vonia išlaiko seriją.",
   "Back up first": "Pirma atsarginė kopija",

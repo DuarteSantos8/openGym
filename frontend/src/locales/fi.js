@@ -5352,7 +5352,7 @@ export default {
   "Any day": "Mikä tahansa päivä",
   "Any exercise": "Mikä tahansa liike",
   "Notes with “{0}”": "Muistiinpanot, joissa “{0}”",
-  "Exercise, workout or note…": "Liike, treeni tai muistiinpano…",
+  "Exercise, workout or note…": "Liike, treeni, muistiinpano…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Saapuu selainilmoituksena, kun ilmoitukset ovat päällä (Asetukset → Ilmoitukset) ja olet kirjautunut palvelimelle. Kirjaa suoritus, niin muistutus nollautuu.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Viikko, jolla on vain sauna tai jääkylpy, pitää putken käynnissä.",
   "Back up first": "Varmuuskopioi ensin",

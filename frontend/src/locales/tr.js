@@ -5415,7 +5415,7 @@ export default {
   "Any day": "Herhangi bir gün",
   "Any exercise": "Herhangi bir egzersiz",
   "Notes with “{0}”": "İçinde “{0}” geçen notlar",
-  "Exercise, workout or note…": "Egzersiz, antrenman veya not…",
+  "Exercise, workout or note…": "Egzersiz, antrenman, not…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Bildirimler açıksa (Ayarlar → Bildirimler) ve bir sunucuda oturum açtıysan tarayıcı bildirimi olarak gelir. Kaydet, hatırlatıcı baştan başlasın.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Sadece sauna ya da buz banyosu olan bir hafta da seriyi sürdürür.",
   "Back up first": "Önce yedekle",

@@ -4666,7 +4666,7 @@ export default {
   "Any day": "Qualsevol dia",
   "Any exercise": "Qualsevol exercici",
   "Notes with “{0}”": "Notes amb “{0}”",
-  "Exercise, workout or note…": "Exercici, entrenament o nota…",
+  "Exercise, workout or note…": "Exercici, entrenament, nota…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Arriba com a notificació del navegador quan les notificacions són actives (Configuració → Notificacions) i has iniciat sessió en un servidor. En registrar-ho, el recordatori es reinicia.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Una setmana només amb sauna o bany de gel manté activa la ratxa.",
   "Back up first": "Fes primer una còpia",

@@ -5412,7 +5412,7 @@ export default {
   "Any day": "Будь-який день",
   "Any exercise": "Будь-яка вправа",
   "Notes with “{0}”": "Нотатки з «{0}»",
-  "Exercise, workout or note…": "Вправа, тренування або нотатка…",
+  "Exercise, workout or note…": "Вправа, тренування, нотатка…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Приходить сповіщенням браузера, якщо сповіщення увімкнені (Налаштування → Сповіщення) і ви увійшли на сервер. Запишіть замір, і нагадування почнеться знову.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Тиждень лише із сауною чи крижаною ванною зберігає серію.",
   "Back up first": "Спершу резервна копія",
