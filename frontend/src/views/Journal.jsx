@@ -31,7 +31,7 @@ const ui = () => useUI.getState()
 const store = () => useStore.getState()
 const exName = id => exerciseNameFor(exOr(id))
 const monthLabel = ym => new Date(ym + '-15T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
-const noteIcon = n => n.kind === 'recovery' ? RECOVERY_ICON[n.recKind] || 'sparkles' : n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
+const noteIcon = n => n.kind === 'recovery' ? RECOVERY_ICON[n.recKind] || 'recovery' : n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]
 // The note's heading: its exercise, its workout, its quick pick or its kind.
 function noteHead(n) {
   if (n.exId) return exName(n.exId)

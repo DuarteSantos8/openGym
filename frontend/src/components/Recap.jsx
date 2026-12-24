@@ -66,7 +66,7 @@ function RecapSheet({ period, close }) {
     {r.top && <div className="small muted recap-most"><Icon name="figureStrength" /><span>{topOf(r)}</span></div>}
     {/* The month as stories (v1.4.5, lib/month-story.js), on the year's engine. */}
     {r.kind === 'month' && isOn(S, 'motivation') && <>
-      <Button variant="primary" icon="sparkles" onClick={() => { close(); openMonthStory(r.from.slice(0, 7)) }}>{t('Play your month')}</Button>
+      <Button variant="primary" icon="play" onClick={() => { close(); openMonthStory(r.from.slice(0, 7)) }}>{t('Play your month')}</Button>
       <div style={{ height: 8 }} />
     </>}
     <Button variant={r.kind === 'month' ? 'plain' : 'primary'} icon="share" onClick={shareImage}>{t('Share as image')}</Button>

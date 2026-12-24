@@ -30,7 +30,7 @@ export const NOTE_KIND_LABEL = {
 }
 export const NOTE_KIND_ICON = {
   workout: 'note', exercise: 'dumbbell', set: 'list', standing: 'info', tip: 'lightbulb',
-  gym: 'mapPin', body: 'ruler', day: 'calendar', recovery: 'sparkles',
+  gym: 'mapPin', body: 'ruler', day: 'calendar', recovery: 'recovery',
 }
 // Kinds that are about one exercise, and so can be pinned at a gym for it.
 export const EXERCISE_KINDS = new Set(['exercise', 'set', 'standing', 'tip', 'gym'])
