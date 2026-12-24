@@ -1004,6 +1004,8 @@ h4.sec{
    the accent "chosen" tag at the row's end, which means "already in a routine or the log" */
 .fav-star{color:var(--gold-ink);font-size:var(--fs-caption);display:inline-block;margin-inline-end:5px;vertical-align:-1px}
 .fav-btn{margin-top:-4px;flex:none}
+/* One long word as a name breaks, or it pushed the star off the sheet. */
+.sheet h3:has(+.fav-btn){min-width:0;overflow-wrap:anywhere}
 /* One long word (a German custom name) wraps instead of pushing the star off the screen. */
 .exdetail-name{min-width:0;overflow-wrap:anywhere}
 .fav-btn.on{color:var(--gold-ink)}
@@ -2674,6 +2676,9 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
    scroll to a focused row stops above it. */
 .picker-foot{z-index:2}
 .sheet:has(.picker-foot){scroll-padding-bottom:calc(60px + 3rem + var(--sab))}
+/* While you type, the keyboard leaves a small phone the search and little else: Done then waits at
+   the end of the list instead of taking the results' place. */
+@media (pointer:coarse){.sheet:has(.picker-search input:focus) .picker-foot{position:static}}
 /* A search that found nothing: "Create ..." below it stays clear of that Done on a small phone. */
 .sheet:has(.picker-foot) .empty{padding-block:12px}
 /* The swap picker's way to the Coach (#1003): full width above the lists, the accent on its icon. */
@@ -3348,6 +3353,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 
 /* --- toast --- */
 #toast{
+  overflow-wrap:break-word;
   position:fixed;left:50%;transform:translateX(-50%) translateY(6px);
   bottom:calc(96px + var(--sab));z-index:200;
   background:var(--surface-2);background:color-mix(in srgb,var(--surface-2) 88%,transparent);

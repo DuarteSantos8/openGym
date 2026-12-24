@@ -86,12 +86,13 @@ export function revealChip(strip, chip, pad = 16) {
   const s = strip.getBoundingClientRect(), c = chip.getBoundingClientRect()
   const width = strip.clientWidth || s.width || 0
   if (!width) return false
-  const left = c.left - s.left + (strip.scrollLeft || 0)   // chip's offset inside the strip's content
-  const right = left + c.width
-  let next = strip.scrollLeft || 0
-  if (left - pad < next) next = Math.max(0, left - pad)
-  else if (right + pad > next + width) next = right + pad - width
-  if (next === (strip.scrollLeft || 0)) return false
+  // Measured from the strip's edges, so it holds from right to left too: there scrollLeft runs from
+  // 0 down to minus the width, and a tap on a chip further along threw the strip back to its start.
+  const at = strip.scrollLeft || 0
+  const before = c.left - pad - s.left, after = c.left + c.width + pad - (s.left + width)
+  let next = before < 0 ? at + before : after > 0 ? at + after : at
+  next = typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? Math.min(0, next) : Math.max(0, next)
+  if (next === at) return false
   strip.scrollLeft = next
   return true
 }

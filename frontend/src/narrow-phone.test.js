@@ -47,3 +47,11 @@ it('the filled Next has three lines at a smaller size, so a long name keeps the 
   expect(rule('.wk-next')).toContain('font-size:var(--fs-subhead)')
   expect(rule('.wk-next>span')).toContain('-webkit-line-clamp:3')
 })
+
+it('the picker’s Done gives its place to the results while the keyboard is up', () => {
+  expect(css).toContain('@media (pointer:coarse){.sheet:has(.picker-search input:focus) .picker-foot{position:static}}')
+})
+it('one long word as an exercise’s name breaks instead of pushing the star off the sheet', () => {
+  expect(rule('.sheet h3:has(+.fav-btn)')).toContain('overflow-wrap:anywhere')
+  expect(rule('#toast')).toContain('overflow-wrap:break-word')
+})
