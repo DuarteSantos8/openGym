@@ -93,7 +93,8 @@ describe('lists load their next page as you scroll', () => {
     for (let i = 0; i < 10 && showMore(host); i++) comeIntoView()
     expect(rows(host)).toBe(count(bp))
     expect(showMore(host)).toBeUndefined()
-    expect(observers.every(o => o.els.size === 0)).toBe(true)
+    // the pinned search keeps its own watch on its mark
+    expect(observers.flatMap(o => [...o.els]).filter(el => !el.classList.contains('stick-mark'))).toEqual([])
   })
 
   it('without IntersectionObserver the button still loads more, and nothing breaks', () => {

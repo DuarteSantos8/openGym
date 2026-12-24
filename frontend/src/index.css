@@ -5288,7 +5288,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Keyboard focus and a search hit never land under the pinned block (its height, set by StickyPreview). */
 .gl-settings .lrow,.gl-settings .seg{scroll-margin-top:calc(var(--gl-stuck,280px) + 8px)}
 @media (prefers-reduced-motion:no-preference){.gl-sticky .gl-stage{transition:padding-top var(--fast,160ms) var(--ease,ease-out)}}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gl-sticky{background:var(--bg)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gl-sticky,.lib-stick{background:var(--bg)}}
 /* The status card: the master switch, what is in the way (label-coloured words beside the orange
    sign, never orange words alone), and "Try it" as a row like Voice's. */
 .gl-status{margin-top:4px}
@@ -5465,14 +5465,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    Same opaque fills, on every translucent surface. */
 @media (prefers-reduced-transparency: reduce){
   .lay-row.held{box-shadow:0 0 0 1px var(--separator)}
-  #tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
+  #tabbar,#timer,#toast,.conn-bar,.whdr.stick,.stats-index,.tr-bulk,.gl-sticky,.lib-stick,body::before{-webkit-backdrop-filter:none;backdrop-filter:none}
   .pp-pill{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.78)}
   .tr-bulk{background:var(--bg-el)}
   #tabbar{background:var(--bg-el)}
   :root[data-theme="light"] #tabbar{background:#f9f9fb}
   #timer{background:var(--surface-raised)}
   #toast{background:var(--surface-2)}
-  .conn-bar,.whdr.stick,.stats-index,.gl-sticky,body::before{background:var(--bg)}
+  .conn-bar,.whdr.stick,.stats-index,.gl-sticky,.lib-stick,body::before{background:var(--bg)}
   /* The badges over an animation and the dim behind a sheet: no frost, and the badge gets a
      darker pill so its white text no longer depends on what the picture shows behind it. */
   .exmedia .gifhint,.exmedia .giftoggle,.mback{-webkit-backdrop-filter:none;backdrop-filter:none}
