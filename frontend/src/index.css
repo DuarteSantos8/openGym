@@ -2674,6 +2674,8 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
    scroll to a focused row stops above it. */
 .picker-foot{z-index:2}
 .sheet:has(.picker-foot){scroll-padding-bottom:calc(60px + 3rem + var(--sab))}
+/* A search that found nothing: "Create ..." below it stays clear of that Done on a small phone. */
+.sheet:has(.picker-foot) .empty{padding-block:12px}
 /* The swap picker's way to the Coach (#1003): full width above the lists, the accent on its icon. */
 .picker-coach{width:100%;margin:0 0 10px}
 .picker-coach .icn{color:var(--acc-ink)}
