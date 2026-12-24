@@ -78,7 +78,8 @@ const text = () => host.querySelector('.conn-t')?.textContent || null
 const button = () => host.querySelector('button.conn')
 const label = () => host.querySelector('.conn-a')?.textContent || null
 const conn = () => document.documentElement.style.getPropertyValue('--conn')
-const openedConnect = () => { const s = mocks.sheets.at(-1); const r = document.createElement('div'); document.body.appendChild(r); const rr = createRoot(r); act(() => rr.render(s.render(() => {}))); const el = r.querySelector('.connect'); act(() => rr.unmount()); r.remove(); return el }
+// The sheet is its own chunk (ServerSync.jsx): the first one opened comes a moment later.
+const openedConnect = async () => { const s = mocks.sheets.at(-1); const r = document.createElement('div'); document.body.appendChild(r); const rr = createRoot(r); await act(async () => rr.render(s.render(() => {}))); await vi.waitFor(async () => { await act(async () => {}); expect(r.querySelector('.connect')).toBeTruthy() }); const el = r.querySelector('.connect'); act(() => rr.unmount()); r.remove(); return el }
 
 describe('connected and in step', () => {
   it('shows nothing, and leaves the page its full height', () => {
@@ -218,25 +219,25 @@ describe('not connected — it says so, and what to do', () => {
     expect(v.action).toBe('retry')
   })
 
-  it('phone refused by its server: "Pair again" opens the connect sheet with the address it had', () => {
+  it('phone refused by its server: "Pair again" opens the connect sheet with the address it had', async () => {
     mocks.MOBILE = true
     mocks.sync = sync('auth', { auth: true, pending: true, lastError: { status: 401, code: 'auth' } })
     render()
     expect(text()).toBe('Your server no longer accepts this phone. Your changes are kept here.')
     expect(label()).toBe('Pair again')
     act(() => button().click())
-    const sheet = openedConnect()
+    const sheet = await openedConnect()
     expect(sheet.dataset.url).toBe(BASE)
     expect(sheet.dataset.again).toBe('true')
   })
 
-  it('a phone an earlier version unpaired has no address left: pairing asks for it', () => {
+  it('a phone an earlier version unpaired has no address left: pairing asks for it', async () => {
     mocks.MOBILE = true
     mocks.sync = sync('auth', { auth: true, pending: true, server: null, lastError: { status: 0, code: 'not-paired' } })
     render()
     expect(text()).toBe('This phone is no longer paired with your server. Your changes are kept here.')
     act(() => button().click())
-    expect(openedConnect().dataset.url).toBe('')
+    expect((await openedConnect()).dataset.url).toBe('')
   })
 
   it('browser refused mid-session: "Sign in" is the passkey, right there', async () => {

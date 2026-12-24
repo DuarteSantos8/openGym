@@ -16,9 +16,16 @@ import { offlineBuild } from '../lib/build-caps.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { DEMO } from '../lib/demo.js'
 import { askAddDeviceData, menuSheet, confirmSheet } from '../sheets.jsx'
-import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
+import { SheetErrorBoundary } from './ErrorBoundary.jsx'
+import { lazyView } from './LazyView.jsx'
 import { passwordOn, openPasswordSignIn } from './PasswordAuth.jsx'
 import { Section, Row, Button } from './ui.jsx'
+
+// The phone apps' connect sheets, from the first-start screens' chunk: a browser signs in instead.
+const LazyConnect = lazyView(() => import('../views/MobileOnboarding.jsx').then(m => ({ default: m.ConnectSheet })))
+const LazyCfAccess = lazyView(() => import('../views/MobileOnboarding.jsx').then(m => ({ default: m.CfAccessSheet })))
+const ConnectSheet = props => <SheetErrorBoundary close={props.close}><LazyConnect {...props} /></SheetErrorBoundary>
+const CfAccessSheet = props => <SheetErrorBoundary close={props.close}><LazyCfAccess {...props} /></SheetErrorBoundary>
 
 const ui = () => useUI.getState()
 const toast = m => ui().toast(m)

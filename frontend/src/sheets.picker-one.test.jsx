@@ -248,7 +248,8 @@ describe('the other ways in', () => {
 
   it('a typed workout takes one exercise for its line', async () => {
     typedWorkoutSheet()
-    const sheet = renderTop()
+    let sheet; await act(async () => { sheet = renderTop() })
+    await vi.waitFor(async () => { await act(async () => {}); expect(sheet.querySelector('textarea')).toBeTruthy() })   // its own chunk
     const area = sheet.querySelector('textarea')
     act(() => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(area, 'qwzx press 60x8'); area.dispatchEvent(new Event('input', { bubbles: true })) })
     await vi.waitFor(() => expect(sheet.querySelector('[data-typed-row] .lrow')).not.toBeNull())

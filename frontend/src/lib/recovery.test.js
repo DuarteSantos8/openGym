@@ -900,3 +900,38 @@ describe('anchorsByWorkout and resolveSetRir', () => {
       .toBeCloseTo(expectedMixed, 8)
   })
 })
+
+// Home, the session builder and Stats share the slow part of the answer (effSetsOf). Shared or
+// worked out anew, the numbers are the same; anything they depend on starts it over.
+describe('one shared result', () => {
+  const rows = [{ w: 60, r: 8, done: true, rir: 1 }, { w: 60, r: 7, done: true }]
+  const log = () => Array.from({ length: 40 }, (_, i) => ({ id: 'w' + i, start: NOW - (40 - i) * 2 * DAY, entries: [{ id: i % 3 ? SINGLE.id : 'mine', sets: rows.map(s => ({ ...s, w: s.w + i })) }] }))
+  // A copy of every workout is never the shared one, so this is always worked out anew.
+  const anew = (ws, now, opts) => fatigueOf(ws.map(w => ({ ...w })), now, opts)
+  const mine = bp => registerCustom([{ id: 'mine', n: 'Mine', custom: true, bp }])
+
+  it('gives every caller the numbers it would get alone, at its own time', () => {
+    mine('chest')
+    const ws = log(), opts = { unit: 'kg', bodyweightKg: 80 }
+    for (const now of [NOW, NOW + HOUR, NOW - 9 * DAY, NOW + 3 * DAY]) {
+      const shared = fatigueOf(ws, now, opts)
+      expect(shared).toEqual(anew(ws, now, opts))
+      expect(fatigueOf([...ws].reverse(), now, { ...opts })).toEqual(anew([...ws].reverse(), now, opts))
+    }
+    registerCustom([])
+  })
+  it('starts over for an edited workout, an edited exercise of your own, another unit or body weight', () => {
+    mine('chest')
+    const ws = log(), opts = { unit: 'kg', bodyweightKg: 80 }
+    const first = fatigueOf(ws, NOW, opts)
+    const edited = ws.map((w, i) => (i === 39 ? { ...w, entries: [{ ...w.entries[0], sets: [{ w: 1, r: 1, done: true, rir: 9 }] }] } : w))
+    expect(fatigueOf(edited, NOW, opts)).toEqual(anew(edited, NOW, opts))
+    expect(fatigueOf(edited, NOW, opts)).not.toEqual(first)
+    expect(fatigueOf(ws, NOW, opts)).toEqual(first)
+    mine('back')
+    expect(fatigueOf(ws, NOW, opts)).toEqual(anew(ws, NOW, opts))
+    expect(fatigueOf(ws, NOW, opts)).not.toEqual(first)
+    for (const o of [{ unit: 'lb', bodyweightKg: 80 }, { unit: 'kg', bodyweightKg: 95 }, {}]) expect(fatigueOf(ws, NOW, o)).toEqual(anew(ws, NOW, o))
+    registerCustom([])
+  })
+})

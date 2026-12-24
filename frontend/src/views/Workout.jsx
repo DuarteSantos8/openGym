@@ -68,9 +68,7 @@ import { routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownW
 import { ownRowsLine } from '../lib/warmup-ramp.js'
 import { weightFollowers } from '../lib/weight-followers.ts'
 import { useCoachGate } from '../lib/use-coach-gate.js'
-// Opened in the same tick as the menu closes, like every other sheet from that menu: a sheet that
-// opened a moment later (after a dynamic import) took the menu's history entry with it on close.
-import { workoutCoachSheet } from '../components/WorkoutCoachSheet.jsx'
+import { workoutCoachSheet, loadCoachSheet } from '../components/WorkoutCoachEntry.jsx'
 import { entryContext, splitLabel } from '../lib/gym-split.js'
 import { hasConsent } from '../lib/coach.js'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from '../lib/session-noprog.js'
@@ -1384,6 +1382,8 @@ function ActiveWorkout() {
   const update = useStore(s => s.update)
   // Whether "Ask the Coach" is on the exercise menu (lib/use-coach-gate.js).
   const coachGate = useCoachGate()
+  const coachReady = coachGate.ok && hasConsent(S)
+  useEffect(() => { if (coachReady) loadCoachSheet() }, [coachReady])
   // Only what this screen shows of the two timers: the whole UI store here re-rendered every card
   // of the workout once a second while a rest or a hold counted down (`left` changes each tick).
   const liveRest = useUI(s => s.startRest)

@@ -1,6 +1,6 @@
 // The Week view's done/planned figure (`.mrow .v.cmp`, #573) shares its class name with the
-// Coach's comparison rows (coach.css `.cmp`: a rule line on top and 8px padding), and coach.css is
-// loaded on every page. Checked in Chrome: every Week row's figure had a hairline over it and sat
+// Coach's comparison rows (coach.css `.cmp`: a rule line on top and 8px padding), and coach.css
+// stays on the page once a Coach screen was opened (1.4.9; before, every page loaded it). Checked in Chrome: every Week row's figure had a hairline over it and sat
 // 8px off the bar's line. The Stats rule now resets both.
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'

@@ -248,6 +248,12 @@ export function Layer({ hidden, fresh, workout }) {
     onReturn.add(fall)
     return () => { onReturn.delete(fall) }
   }, [fresh])
+  // Back from the workout screen the snow is over, as it was when it fell there.
+  const wasHidden = useRef(hidden)
+  useEffect(() => {
+    if (wasHidden.current && !hidden) setSnow(0)
+    wasHidden.current = hidden
+  }, [hidden])
   useEffect(() => {
     if (hidden) return
     let tm = null
@@ -299,7 +305,7 @@ export function Layer({ hidden, fresh, workout }) {
   }, [show, shakeOn])
   return <>
     {spark && <SetSparkle key={spark.n} at={spark} />}
-    {snow > 0 && show && !reducedMotion() && <Snow key={snow} few={hidden} onGone={() => setSnow(0)} />}
+    {snow > 0 && show && !reducedMotion() && <Snow key={snow + (hidden ? 's' : 'f')} still={hidden} onGone={() => setSnow(0)} />}
     {globe > 0 && show && shakeOn && <SnowGlobe key={globe} first={firstShake} stirRef={stirRef} onGone={() => setGlobe(0)} />}
     {flight > 0 && !hidden && <div key={flight} className={'xm-flight' + (leaving ? ' xm-leave' : '')} aria-hidden="true"
       onAnimationEnd={e => { if (e.target === e.currentTarget) setFlight(0) }}
@@ -344,20 +350,24 @@ const SetSparkle = ({ at }) => (
   </div>
 )
 
-/* A few flakes, each falling a few times at its own pace, then gone: about a minute in all. The
+/* A few flakes, each falling a few times at its own pace, then gone: about a minute in all. In a
+   workout they hang where they are (`still`), so nothing moves behind the sets. The
    places and speeds come from a small fixed table, so the snow looks the same on every start. */
 const FLAKES = [
   [6, 7, 13, 0, 18], [17, 5, 16, 4.5, -14], [29, 9, 12, 1.5, 22], [41, 6, 15, 7, -10], [52, 8, 14, 2.5, 16],
   [63, 5, 17, 5.5, -20], [74, 10, 13, 0.8, 12], [85, 6, 16, 3.4, -16], [94, 7, 14, 6.2, 10], [35, 4, 18, 9, 14],
   [70, 4, 19, 10.5, -12], [12, 5, 17, 11.5, 20],
 ]
-function Snow({ few, onGone }) {
-  const flakes = few ? FLAKES.filter((_, i) => i % 2 === 0) : FLAKES
+// Where the six of a workout hang (left and top, in %): along the two edges, beside the cards. One
+// that stays put behind a number would only look like dirt.
+const STILL = [[1.2, 24], [97, 33], [1, 47], [96.8, 58], [1.4, 72], [97.4, 81]]
+function Snow({ still, onGone }) {
+  const flakes = still ? FLAKES.filter((_, i) => i % 2 === 0) : FLAKES
   const left = useRef(flakes.length)
-  return <div className="xm-snowfall" aria-hidden="true">
+  return <div className={'xm-snowfall' + (still ? ' xm-still' : '')} aria-hidden="true">
     {flakes.map(([x, size, dur, delay, drift], i) => (
       <span key={i} className={'xm-flake' + (i % 3 === 0 ? ' xm-star' : '')}
-        style={{ left: x + '%', '--s': size + 'px', '--d': dur + 's', '--delay': delay + 's', '--drift': drift + 'px' }}
+        style={{ left: x + '%', '--s': size + 'px', '--d': dur + 's', '--delay': delay + 's', '--drift': drift + 'px', ...(still ? { left: STILL[i][0] + '%', top: STILL[i][1] + '%' } : null) }}
         onAnimationEnd={e => { if (e.target === e.currentTarget && --left.current === 0) onGone() }}>
         {i % 3 === 0 ? <Flake /> : null}
       </span>
@@ -543,7 +553,7 @@ const HangingBauble = ({ len = 20, gold = false, className = '' }) => (
 )
 
 /* The rest bar: a gold star riding the end of its progress (RestTimer sets --rest-p, 0 to 1),
-   and, with motion, two flakes drifting along its top edge, under the clock and the buttons. */
+   and, with motion, two flakes resting on its top edge, under the clock and the buttons. */
 function RestFlakes() {
   return <>
     <span className="xm-reststar" aria-hidden="true"><span className="xm-reststar-i"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m6 .6 1.5 3.2 3.4.4-2.5 2.4.6 3.4L6 8.4 3 10l.6-3.4L1.1 4.2l3.4-.4Z" /></svg></span></span>

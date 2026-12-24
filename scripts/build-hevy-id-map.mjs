@@ -62,7 +62,7 @@ const BY_TITLE = {
   'seated shoulder press (machine)': '1454',
   'single leg standing calf raise (machine)': '0605',
 
-  // Shared with import-csv ALIAS_EX / cardio pins.
+  // Shared with exercise-match ALIAS_EX / cardio pins.
   'ab wheel': '0857',
   'elliptical trainer': '2141',
   'treadmill': '3666',

@@ -183,7 +183,8 @@ export const useCircuit = create((set, get) => ({
     clearInterval(timer)
     timer = setInterval(() => {
       const run = get().run
-      if (!run || run.ended) { clearInterval(timer); timer = null; return }
+      // Paused: nothing to count. resume() starts it again.
+      if (!run || run.ended || run.paused != null) { clearInterval(timer); timer = null; return }
       get().tick()
     }, TICK_MS)
   },
@@ -194,6 +195,7 @@ export const useCircuit = create((set, get) => ({
     const run = get().run
     if (!run || run.paused != null || run.ended) return
     const next = pauseRun(run, Date.now())
+    clearInterval(timer); timer = null
     set({ run: next }); save(next)
     if (MOBILE) disarmRestAlert()
   },
@@ -267,7 +269,7 @@ export function restoreCircuit() {
   useCircuit.setState({ run })
   // It ended while the page was gone (the reps of the last station were never asked): keep what was done.
   if (run.ended) { useCircuit.getState().finish(0); return true }
-  useCircuit.getState().loop()
+  if (run.paused == null) useCircuit.getState().loop()
   useCircuit.getState().tick()
   return true
 }

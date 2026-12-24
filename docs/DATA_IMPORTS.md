@@ -242,7 +242,7 @@ The CSV parser is `frontend/src/lib/import-csv.js`. The apps whose export isn't 
 CSV (Liftosaur, Liftoff, StrongLifts, Fitbod, JEFIT) are read in `frontend/src/lib/import-apps.js`,
 which turns each file into the same rows and hands them to the CSV parser; each reader names the
 public source its format was taken from. Exercise names are matched through the curated alias
-table in `import-csv.js` (`ALIAS_EX`, plus `NO_MATCH` for names that must stay custom), then by
+table in `exercise-match.js` (`ALIAS_EX`, plus `NO_MATCH` for names that must stay custom), then by
 words. The Hevy API import and a detected Hevy CSV
 resolve exercises through the same generated lookup, `frontend/src/lib/hevy-id-map.js` (template id
 for the API, English title for the CSV). To regenerate it, set `HEVY_API_KEY` in the environment or

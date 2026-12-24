@@ -54,6 +54,7 @@ import { installChipDrag } from './lib/hchips.js'
 import { syncPushSubscription } from './lib/push.js'
 import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.js'
+import { showsDashboard } from './lib/trainer-api.js'
 import { useTour } from './lib/tour.js'
 import { useTourOffer } from './lib/tour-offer.js'
 import { exitWorkoutEdit, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
@@ -74,58 +75,63 @@ import { useAnimPacksBoot, useAnimOffer } from './components/Animations.jsx'
 import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
-import MobileOnboarding from './views/MobileOnboarding.jsx'
-import PermissionSteps from './views/PermissionSteps.jsx'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
 import Workout from './views/Workout.jsx'
-import { lazyView as lazyViewOf } from './components/LazyView.jsx'
+import { lazyView } from './components/LazyView.jsx'
+import { prefetchScreens, whenIdle } from './lib/screen-prefetch.js'
 
-// Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
-// balance check) are their own chunks rather than part of the code every start parses: ~200 KB
-// of the main bundle. They are fetched once the app is idle after the start (the service worker
-// and the phone build hold them locally anyway), so by the time one is opened it renders at once,
-// in the same frame, as before; only a tap within the first moments can see one empty frame.
+// Every screen past Home, Plan and the workout is its own chunk rather than part of the code every
+// start parses. Stats and Exercises, the other two tabs, are fetched once the app is idle after the
+// start; the others when they are opened, or ahead where nothing else keeps them on this device
+// (lib/screen-prefetch.js). Admin and Trainer only ever for the people who have them (Shell).
 // (components/LazyView.jsx: the same element tree before and after, so nothing remounts.)
-const views = []
-const lazyView = load => lazyViewOf(load, views)
-const Admin = lazyView(() => import('./views/Admin.jsx'))
-const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
+const tabs = [], rest = [], coachScreens = [], communityScreens = []
+const Stats = lazyView(() => import('./views/Stats.jsx'), tabs)
+const Library = lazyView(() => import('./views/Library.jsx'), tabs)
+const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })), rest)
+const History = lazyView(() => import('./views/History.jsx'), rest)
+const RoutineEdit = lazyView(() => import('./views/RoutineEdit.jsx'), rest)
+const Programmes = lazyView(() => import('./views/Programmes.jsx'), rest)
+const ProgrammeEdit = lazyView(() => import('./views/Programmes.jsx').then(m => ({ default: m.ProgrammeEdit })), rest)
+const Muscles = lazyView(() => import('./views/Muscles.jsx'), rest)
+const CheckIn = lazyView(() => import('./views/CheckIn.jsx'), rest)
+const Measurements = lazyView(() => import('./views/Measurements.jsx'), rest)
+const ProgressPhotos = lazyView(() => import('./views/ProgressPhotos.jsx'), rest)
+const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'), rest)
+const Tools = lazyView(() => import('./views/Tools.jsx'), rest)
+const Journal = lazyView(() => import('./views/Journal.jsx'), rest)
+const Assistants = lazyView(() => import('./views/Assistants.jsx'), coachScreens)
+const CoachChat = lazyView(() => import('./views/CoachChat.jsx'), coachScreens)
+const CoachIntake = lazyView(() => import('./views/CoachIntake.jsx'), coachScreens)
+const CoachSetup = lazyView(() => import('./views/CoachSetup.jsx'), coachScreens)
+// The community library of the server (views/Community.jsx): only with LIBRARY=on and the module on.
+const Community = lazyView(() => import('./views/Community.jsx'), communityScreens)
+// Opened from an assistant's link, so there is a network.
 const Connect = lazyView(() => import('./views/Connect.jsx'))
-const Measurements = lazyView(() => import('./views/Measurements.jsx'))
-const CoachIntake = lazyView(() => import('./views/CoachIntake.jsx'))
-const CoachSetup = lazyView(() => import('./views/CoachSetup.jsx'))
-const Assistants = lazyView(() => import('./views/Assistants.jsx'))
-const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'))
-const Tools = lazyView(() => import('./views/Tools.jsx'))
-const Journal = lazyView(() => import('./views/Journal.jsx'))
-const ProgressPhotos = lazyView(() => import('./views/ProgressPhotos.jsx'))
+const Admin = lazyView(() => import('./views/Admin.jsx'))
 // The trainer dashboard (docs/TRAINERS.md): only for sessions that train someone or lead a gym.
 const Trainer = lazyView(() => import('./views/Trainer.jsx'))
-// The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
-// only needs Home, and these are fetched right behind it the same way.
-const CheckIn = lazyView(() => import('./views/CheckIn.jsx'))
-const RoutineEdit = lazyView(() => import('./views/RoutineEdit.jsx'))
-const Programmes = lazyView(() => import('./views/Programmes.jsx'))
-const ProgrammeEdit = lazyView(() => import('./views/Programmes.jsx').then(m => ({ default: m.ProgrammeEdit })))
-const Stats = lazyView(() => import('./views/Stats.jsx'))
-const History = lazyView(() => import('./views/History.jsx'))
-const Library = lazyView(() => import('./views/Library.jsx'))
-const Muscles = lazyView(() => import('./views/Muscles.jsx'))
-// The community library of the server (views/Community.jsx): only with LIBRARY=on and the module on.
-const Community = lazyView(() => import('./views/Community.jsx'))
-const SettingsRoute = lazyView(() => import('./views/Settings.jsx').then(m => ({ default: m.SettingsRoute })))
+// The phone apps' first start (never in a browser). The boot screen stays until it is in.
+const MobileOnboarding = lazyView(() => import('./views/MobileOnboarding.jsx'))
+const PermissionSteps = lazyView(() => import('./views/PermissionSteps.jsx'))
+const loadFirstStart = () => Promise.all([MobileOnboarding.load(), PermissionSteps.load()]).catch(() => {})
 // The app tour's overlay (components/Tour.jsx): fetched when it opens, never before.
 const loadTour = () => import('./components/Tour.jsx')
 const Tour = lazy(loadTour)
-let viewsPrefetched = false
+let prefetched = false
 const prefetchViews = () => {
-  if (viewsPrefetched) return
-  viewsPrefetched = true
-  const run = () => { for (const f of views) f().catch(() => {}) }
-  if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(run, { timeout: 4000 })
-  else setTimeout(run, 1500)
+  if (prefetched) return
+  prefetched = true
+  prefetchScreens({
+    tabs,
+    rest: () => {
+      const S = useStore.getState().S
+      return [...rest, ...(isOn(S, 'coach') ? coachScreens : []), ...(isOn(S, 'community') ? communityScreens : [])]
+    },
+    kept: () => MOBILE || !!globalThis.navigator?.serviceWorker?.controller,
+  })
 }
 
 // last known scrollY per route, so back-navigation can put the page where it was
@@ -407,7 +413,16 @@ function Shell() {
   useRoutineLinks(setupDone)
   useTourOffer(setupDone, loadTour)
   // The boot screen in index.html covers the start; it goes once there is something to show.
-  useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
+  useEffect(() => {
+    if (!ready && !authed) return
+    if (needsMobileOnboarding) loadFirstStart().then(() => hideBoot())
+    else hideBoot()
+  }, [ready, authed, needsMobileOnboarding])
+  // Fetched ahead only for an admin and for someone who trains people: these two are not among the
+  // files the service worker keeps for everyone (scripts/sw-stamp.mjs).
+  const trains = !!user && showsDashboard(config)
+  useEffect(() => { if (user?.admin) whenIdle(Admin.load) }, [user?.admin])
+  useEffect(() => { if (trains) whenIdle(Trainer.load) }, [trains])
   if (!ready && !authed) return (
     <div id="app">
       <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}>

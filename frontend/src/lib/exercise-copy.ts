@@ -12,7 +12,7 @@
 import type { Exercise } from '../types/library.ts'
 import { allExercises, isCustomEx, smOf } from './exercises.ts'
 import { MUSCLE_MODEL } from './muscles.ts'
-import { CUSTOM_NAME_MAX, newCustomExercise } from './log-workout.ts'
+import { CUSTOM_NAME_MAX, newCustomExercise } from './custom-exercise.ts'
 import type { CustomExercise, LogProfile } from './log-workout.ts'
 
 // What a copy of your own exercise does not take: who it is (id, the sync's stamps) and its own
@@ -51,7 +51,7 @@ export function exerciseCopy(S: LogProfile, ex: Exercise, shownName: string): Cu
   const taken = new Set(all.map(e => String(e.n || '').trim().toLowerCase()))
   const n = copyName(capital(String(shownName || ex.n || '').trim()), taken)
   const ids = new Set(all.map(e => e.id))
-  // The id the app's other ways of making an exercise give a name (lib/log-workout.ts), unless
+  // The id the app's other ways of making an exercise give a name (lib/custom-exercise.ts), unless
   // that one is taken or the body part is one it does not know; then a fresh one, as the form makes.
   const made = newCustomExercise(n, ex.bp ?? null)
   const id = made.custom && !ids.has(made.custom.id) ? made.custom.id : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)

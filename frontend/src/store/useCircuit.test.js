@@ -56,6 +56,30 @@ describe('the circuit player\'s clock', () => {
     expect(w.circuits[0].mode).toBe('emom')
   })
 
+  it('paused, no timer is left running; resumed, the clock goes on where it was', () => {
+    const cfg = { mode: 'emom', every: 60, count: 2 }
+    seed(cfg, [entry('a', 'g', cfg, rows(1)), entry('b', 'g', cfg, rows(1))])
+    const before = vi.getTimerCount()
+    useCircuit.getState().openAt(0)
+    useCircuit.getState().start()
+    vi.advanceTimersByTime(PREP_SEC * 1000 + 20_000)
+    expect(vi.getTimerCount()).toBeGreaterThan(before)
+    useCircuit.getState().pause()
+    const idle = vi.getTimerCount()
+    // a reload while paused starts none either
+    const run = useCircuit.getState().run
+    restoreCircuit()
+    expect(vi.getTimerCount()).toBe(idle)
+    expect(useCircuit.getState().run.i).toBe(run.i)
+    vi.advanceTimersByTime(300_000)
+    expect(useCircuit.getState().run.i).toBe(run.i)
+    useCircuit.getState().resume()
+    expect(vi.getTimerCount()).toBe(idle + 1)
+    vi.advanceTimersByTime(41_000)
+    expect(useCircuit.getState().run.i).toBeGreaterThan(run.i)
+    expect(useStore.getState().S.active.entries[0].sets[0].done).toBe(true)
+  })
+
   it('asks for the reps of the station the AMRAP cap caught, then saves them', () => {
     const cfg = { mode: 'amrap', cap: 60 }
     seed(cfg, [entry('a', 'g', cfg, rows(1, { r: 5 }), { reps: 5 }), entry('b', 'g', cfg, rows(1, { r: 5 }), { reps: 5 })])
