@@ -2596,7 +2596,7 @@ export default {
   'Up on last time': 'Mehr als letztes Mal',
   'Down on last time': 'Weniger als letztes Mal',
   'Same as last time': 'Gleich wie letztes Mal',
-  'First time': 'Zum ersten Mal',
+  'First time': 'Erstes Mal',
   'step up': 'eine Stufe rauf',
   'same again': 'nochmal dasselbe',
   'lighter': 'etwas leichter',
