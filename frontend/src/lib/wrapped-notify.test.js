@@ -10,6 +10,7 @@ const cap = vi.hoisted(() => ({
   granted: 'granted',
   scheduled: [],
   cancelled: [],
+  pending: [],
   order: [],
   failSchedule: false,
   failCancel: false,
@@ -30,6 +31,7 @@ vi.mock('@capacitor/local-notifications', () => ({
       if (cap.gate) await cap.gate
       if (cap.failSchedule) throw new Error('no')
       cap.scheduled.push(...notifications)
+      cap.pending.push(...notifications.map(n => n.id))
       cap.order.push('schedule')
     },
     cancel: async ({ notifications }) => {
@@ -38,7 +40,10 @@ vi.mock('@capacitor/local-notifications', () => ({
       cap.cancelled.push(...notifications)
       cap.order.push('cancel')
       if (cap.failCancel) throw new Error('no')
+      const ids = new Set(notifications.map(n => n.id))
+      cap.pending = cap.pending.filter(id => !ids.has(id))
     },
+    getPending: async () => ({ notifications: cap.pending.map(id => ({ id })) }),
   },
 }))
 
@@ -62,6 +67,7 @@ beforeEach(() => {
   cap.granted = 'granted'
   cap.scheduled = []
   cap.cancelled = []
+  cap.pending = []
   cap.order = []
   cap.failSchedule = false
   cap.failCancel = false
@@ -99,7 +105,7 @@ describe('syncWrappedNotification', () => {
     expect(cap.cancelled).toHaveLength(1)
   })
 
-  it('does not write the year into a profile that signed in while the plan was landing', async () => {
+  it('takes back an alarm that landed after another account signed in', async () => {
     let release
     let entered
     const reached = new Promise(resolve => { entered = resolve })
@@ -116,8 +122,67 @@ describe('syncWrappedNotification', () => {
     expect(await first).toBe('none')
     expect(store.S.wrapped.phone).toBeUndefined()
     expect(updates()).toBe(0)
-    // The system kept the plan it was handed; the next sync plans for the second account.
+    // The system kept the plan it was handed, so this phone takes it back for the account that is
+    // gone. Nothing about it is written into the second account's profile.
     expect(cap.scheduled).toHaveLength(1)
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(cap.pending).toEqual([])
+  })
+
+  it('retries an abandoned alarm on the next sync when its cancel is refused', async () => {
+    let release
+    let entered
+    const reached = new Promise(resolve => { entered = resolve })
+    cap.gate = new Promise(resolve => { release = resolve })
+    cap.enter = entered
+    cap.failCancel = true
+    const { store, update, updates } = makeStore(state())
+    store.user = { id: 'first' }
+    const first = syncWrappedNotification(update, nov)
+    await reached
+    store.user = { id: 'second' }
+    store.S = state({ workouts: [], wrapped: {} })
+    release()
+    expect(await first).toBe('none')
+    expect(cap.scheduled).toHaveLength(1)
+    expect(cap.cancelled).toHaveLength(1)
+    expect(store.S.wrapped.phone).toBeUndefined()
+    expect(updates()).toBe(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    // The second account has no eligible workouts and no marker, so its plan is none. The alarm
+    // the first account left is still on the phone; the next sync finds it through the system.
+    cap.gate = null
+    cap.enter = null
+    cap.failCancel = false
+    expect(await syncWrappedNotification(update, nov)).toBe('cancel')
+    expect(cap.cancelled).toHaveLength(2)
+    expect(cap.pending).toEqual([])
+    expect(store.S.wrapped.phone).toBeUndefined()
+    expect(updates()).toBe(0)
+  })
+
+  it('takes back an alarm the system kept when the process stopped before the year was saved', async () => {
+    const { store } = makeStore(state())
+    let writes = 0
+    const stopped = fn => {
+      writes += 1
+      // The system accepted the schedule, then the process stopped before the marker was saved.
+      if (writes === 1) throw new Error('stopped')
+      fn(store.S)
+    }
+    expect(await syncWrappedNotification(stopped, nov)).toBe('none')
+    expect(cap.scheduled).toHaveLength(1)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrapped.phone).toBeUndefined()
+    expect(writes).toBe(1)
+    // The last qualifying workout goes before the next open. No marker says this phone has an
+    // alarm, so only the system knows it is still there.
+    store.S = state({ workouts: [], wrapped: {} })
+    expect(await syncWrappedNotification(stopped, nov)).toBe('cancel')
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(cap.pending).toEqual([])
+    expect(store.S.wrapped.phone).toBeUndefined()
+    expect(writes).toBe(1)
   })
 
   it('does not clear the year of a profile that signed in while the cancel was landing', async () => {
@@ -176,6 +241,18 @@ describe('syncWrappedNotification', () => {
     expect(cap.scheduled).toHaveLength(0)
     expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
     expect(store.S.wrapped.phone).toBeUndefined()
+    expect(updates()).toBe(0)
+  })
+
+  it('keeps a synced year when this phone cannot plan it, because another phone may hold the alarm', async () => {
+    // The marker came from another phone. This phone's schedule fails and its cleanup succeeds,
+    // but that says nothing about the alarm the other phone still has.
+    cap.failSchedule = true
+    const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
+    expect(await syncWrappedNotification(update, nov)).toBe('none')
+    expect(cap.scheduled).toHaveLength(0)
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(store.S.wrapped.phone).toBe(2026)
     expect(updates()).toBe(0)
   })
 

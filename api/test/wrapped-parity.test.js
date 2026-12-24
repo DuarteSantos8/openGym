@@ -28,6 +28,7 @@ registerCustom(CUSTOM);
 const done = (over = {}) => ({ w: 60, r: 5, done: true, ...over });
 const entry = (id, sets = [done()], target = { mode: 'reps' }) => ({ id, target, sets });
 const workout = (...entries) => ({ d: '2026-03-04', start: 1, end: 2, entries });
+const workoutOn = (over, ...entries) => ({ ...workout(...entries), ...over });
 
 const CASES = [
   ['built-in strength with a completed rep set', workout(entry('0043')), true],
@@ -55,6 +56,7 @@ const CASES = [
   ['ambiguous custom modes are not classified as cardio', workout(entry('custom-mystery', [done(), { sec: 20, done: true }], {})), true],
   ['custom without a category with only the cardio row done', workout(entry('custom-mystery', [{ min: 10, done: true }, done({ w: 40, r: 8, done: false })], {})), false],
   ['custom without a category with the rep row done and cardio left open', workout(entry('custom-mystery', [{ min: 10, done: false }, done()], {})), true],
+  ['custom without a category counts a truthy tick on its cardio row', workout(entry('custom-mystery', [{ min: 10, done: true }, { r: 8, done: 1 }], {})), true],
   ['incomplete strength work only', workout(entry('0043', [done({ done: false })])), false],
   ['a completed warm-up strength set', workout(entry('0043', [done({ w: 40, r: 8, phase: 'warmup' })])), false],
   ['a completed warm-up with the work set left open', workout(entry('0043', [done({ phase: 'warmup' }), done({ done: false })])), false],
@@ -62,6 +64,7 @@ const CASES = [
   ['a strength warm-up with the work set on a cardio entry', workout(entry('0043', [done({ w: 40, r: 8, phase: 'warmup' })]), entry('3531')), false],
   ['a strength warm-up with a custom cardio work set', workout(entry('custom-strength', [done({ phase: 'warmup' })]), entry('custom-cardio')), false],
   ['a completed side set on a strength exercise', workout(entry('0043', [{ sides: { L: { done: true }, R: { done: false } } }])), true],
+  ['a side set counts a truthy limb tick', workout(entry('0043', [{ sides: { L: { done: 1 }, R: { done: false } } }])), true],
   ['a row tick with both sides open', workout(entry('0043', [{ done: true, sides: { L: { done: false }, R: { done: false } } }])), false],
   ['null entries do not hide valid strength work', workout(null, 'nope', { id: '0043', sets: null }, entry('0043')), true],
   ['null and malformed entries alone', workout(null, { id: '0043', sets: null }, { id: 'custom-strength' }), false],
@@ -74,10 +77,11 @@ const CASES = [
   // cardio entry look mixed, and a mixed entry counts as strength.
   ['a stray row does not make a custom cardio entry mixed', workout(entry('custom-mystery', [{ min: 10, done: true }, null], {})), false],
   ['a stray row beside real reps is still mixed', workout(entry('custom-mystery', [{ min: 10, done: true }, done()], {})), true],
-  // Date parity: workoutDay validates d and falls back to start. API wrappedSummary must match.
-  ['workout with malformed d falls back to start', workout({ ...entry('0043'), d: 'not-a-date', start: '2026-02-15T10:00:00.000Z' }), true],
-  ['workout with missing d uses start', workout({ ...entry('0043'), start: '2026-02-15T10:00:00.000Z' }), true],
-  ['workout with future d is rejected by isoOf check', workout({ ...entry('0043'), d: '2099-02-30', start: '2026-02-15T10:00:00.000Z' }), true],
+  // Date fields belong on the workout, not its entry. workoutDay validates d and falls back to
+  // start; YEAR_CASES below asserts the year that produces.
+  ['workout with malformed d still classifies as strength', workoutOn({ d: 'not-a-date', start: Date.parse('2026-02-15T10:00:00Z') }, entry('0043')), true],
+  ['workout with missing d still classifies as strength', workoutOn({ d: undefined, start: Date.parse('2026-02-15T10:00:00Z') }, entry('0043')), true],
+  ['workout with an invalid-calendar d still classifies as strength', workoutOn({ d: '2099-02-30', start: Date.parse('2026-02-15T10:00:00Z') }, entry('0043')), true],
 ];
 
 test('the API and the app agree on what counts as a Wrapped workout', () => {
@@ -96,6 +100,7 @@ const lift = (over = {}) => ({ id: 'w', d: '2026-03-04', start: Date.parse('2026
 const YEAR_CASES = [
   ['the day it was logged', lift(), 2026],
   ['a day that is not a real date, read from the start', lift({ d: '2026-02-30' }), 2026],
+  ['an invalid day in another year falls back to the start, not to d', lift({ d: '2025-02-30', start: Date.parse('2027-01-01T02:00:00Z'), tz: 'UTC' }), 2027],
   ['a missing day read in the zone it was finished in', lift({ d: undefined, start: Date.parse('2027-01-01T02:00:00Z'), tz: 'UTC' }), 2027],
   ['a missing day read in Fortaleza, where it is still December', lift({ d: undefined, start: Date.parse('2027-01-01T02:00:00Z'), tz: 'America/Fortaleza' }), 2026],
   ['a missing day and no zone, read by the clock of whoever reads it', lift({ d: undefined, start: Date.parse('2026-06-15T12:00:00Z') }), 2026],

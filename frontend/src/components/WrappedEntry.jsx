@@ -59,10 +59,14 @@ export function WrappedLayer({ ready }) {
     syncWrappedNotification(update).catch(() => {})
   }, [ready, wants, hasCurrent]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onWrappedNotificationOpen(y => {
-    const state = useStore.getState().S
+    const store = useStore.getState()
+    const state = store.S
     if (!isOn(state, 'motivation')) return
     if (y != null) {
       if (hasWrappedYear(state, y)) openWrapped(y)
+      // Same wait as a ?wrapped= link: an adoption still landing may bring the tapped year, and
+      // the effect below opens it once the copy has it or gives it up when the adoption settles.
+      else if (store.sync?.held || store.sync?.adopting) pending.current = { year: y, uid: store.user?.id ?? null }
       return
     }
     const fallback = homeCardYear(state, wrappedNow()) ?? wrappedYears(state)[0]

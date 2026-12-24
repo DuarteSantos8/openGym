@@ -126,13 +126,14 @@ function isWarmupRow(set) {
   if (source.phase != null && source.phase !== '') return normalizedPhase(source.phase) === 'warmup';
   return source.warmup === true;
 }
-// Side sets complete per limb; everything else completes with its own tick.
+// Side sets complete per limb; everything else completes with its own tick. Truthy flags, not
+// strict booleans, because doneUnits and isSideSet on the frontend read them that way.
 const hasCompletedWork = set => {
   const row = objectOf(set);
   if (row.sides && typeof row.sides === 'object' && row.sides.L && row.sides.R) {
-    return row.sides.L.done === true || row.sides.R.done === true;
+    return !!(row.sides.L.done || row.sides.R.done);
   }
-  return row.done === true;
+  return !!row.done;
 };
 // Profile exercises shadow a catalogue id; the frontend's registerCustom does the same.
 function customById(list) {

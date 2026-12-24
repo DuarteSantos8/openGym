@@ -87,6 +87,41 @@ describe('Wrapped entry points', () => {
     })
     expect(useWrappedUI.getState().year).toBe(2026)
   })
+  it('keeps a tapped notification year a pending adoption may still bring', async () => {
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true } })
+    await mount()
+    await act(async () => { notify.open(2026) })
+    expect(useWrappedUI.getState().year).toBeNull()
+    // The adoption lands and the restored copy has the year: the tap opens it now.
+    await act(async () => {
+      seed([strength])
+      useStore.setState({ sync: { ...useStore.getState().sync, held: false } })
+    })
+    expect(useWrappedUI.getState().year).toBe(2026)
+  })
+  it('gives up a tapped notification year once the adoption settles without it', async () => {
+    seed([walk])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true, adopting: true } })
+    await mount()
+    await act(async () => { notify.open(2026) })
+    expect(useWrappedUI.getState().year).toBeNull()
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, held: false, adopting: false } }) })
+    // Later history never revives a tap the restored copy already refused.
+    await act(async () => { seed([walk, strength]) })
+    expect(useWrappedUI.getState().year).toBeNull()
+  })
+  it('drops a tapped notification year when another account takes over', async () => {
+    seed([walk], { id: 'first' })
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true } })
+    await mount()
+    await act(async () => { notify.open(2026) })
+    // The second account already has a 2026 of its own; the tap belongs to the first one.
+    await act(async () => { seed([strength], { id: 'second' }) })
+    expect(useWrappedUI.getState().year).toBeNull()
+    await act(async () => { useStore.setState({ sync: { ...useStore.getState().sync, held: false } }) })
+    expect(useWrappedUI.getState().year).toBeNull()
+  })
   it('does not turn a yearless notification into a Wrapped over a cardio-only year', async () => {
     seed([walk])
     await mount()
