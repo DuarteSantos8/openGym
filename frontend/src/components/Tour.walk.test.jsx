@@ -215,3 +215,27 @@ describe('what the last cards say is what happened', () => {
     expect(location.hash).toBe('#/home')
   }, 60000)
 })
+
+// What the browser's back does to a stop that speaks about a sheet: the sheet goes, the address stays.
+describe('a sheet closed under its stop takes the card along', () => {
+  const closeSheets = async () => { const at = step(); await act(async () => { useUI.getState().closeAll() }); await until(() => step() !== at && cardShown(), 1500) }
+  it('the weigh-ins', async () => {
+    await start('edit', { state: LIVED })
+    await goTo('e-weighins')
+    await act(async () => { main().click() })
+    await until(() => step() === 'e-weighin' && cardShown())
+    expect(step()).toBe('e-weighin')
+    await closeSheets()
+    expect(step()).toBe('e-weighins')
+  }, 60000)
+  it('the page of the exercise just made', async () => {
+    await start('custom')
+    await goTo('c-name')
+    await typeName('My weird machine')
+    for (const a of ['cx-bp', 'cx-eq']) await act(async () => { document.querySelector(`[data-tour="${a}"] .chip`).click() })
+    await goTo('c-unit')
+    await closeSheets()
+    expect(step()).toBe('c-done')
+    expect(useStore.getState().S.customEx).toHaveLength(1)
+  }, 60000)
+})
