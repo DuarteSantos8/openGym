@@ -32,14 +32,18 @@ describe('setsWorkCount', () => {
   afterEach(() => _setLangState('en', {}, null, null))
 
   it('has a singular', () => {
-    expect(setsWorkCount(1, 1)).toBe('1 set · 1 work')
     expect(setsWorkCount(1, 0)).toBe('1 set · 0 work')
     expect(setsWorkCount(4, 3)).toBe('4 sets · 3 work')
   })
 
+  it('leaves the work sets out when there was no warm-up', () => {
+    expect(setsWorkCount(1, 1)).toBe('1 set')
+    expect(setsWorkCount(9, 9)).toBe('9 sets')
+  })
+
   it('and the packs carry it', () => {
     _setLangState('uk', uk, null, null)
-    expect(setsWorkCount(1, 1)).toBe(uk['{0} set · {1} work'].replace('{0}', '1').replace('{1}', '1'))
+    expect(setsWorkCount(1, 0)).toBe(uk['{0} set · {1} work'].replace('{0}', '1').replace('{1}', '0'))
     expect(uk['{0} set · {1} work']).not.toBe(uk['{0} sets · {1} work'])
   })
 })

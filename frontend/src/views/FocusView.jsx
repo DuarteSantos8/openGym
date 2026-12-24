@@ -4,7 +4,7 @@ import { tempoOf, guideReps } from '../lib/tempo.js'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.ts'
+import { EXIDX, exOr } from '../lib/exercises.ts'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/format.ts'
@@ -13,6 +13,8 @@ import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { dayPlanOf } from '../lib/day-entry.ts'
+import { needsFirstWeight, tickedWithoutWeight } from '../lib/first-weight.ts'
+import { FirstWeightLine, NoWeightLine, SwapChip, backupItems } from '../components/FirstWeight.jsx'
 import { warmupRestSecFor } from '../lib/supersetFlow.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
@@ -171,7 +173,7 @@ function PlateBadge({ S, entry, set }) {
 
 export default function FocusView({
   entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onSideWeight, onStartTimed,
-  onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
+  onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onSwapBackup, onRemoveExercise,
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
@@ -186,6 +188,10 @@ export default function FocusView({
   const last = lastEntryFor(sessionHistory(S), entry.id, entry.rid, editing ? entryContext(S.active, entry) : null)
   const pinnedNote = pinnedNoteFor(S, entry.id)
   const guidance = progressionGuidance(entry.plan)
+  // As on the card (Workout.jsx): never done and no weight planned.
+  const firstWeight = !editing && !entry.sessionTarget && needsFirstWeight(sessionHistory(S), entry)
+  const noWeight = firstWeight ? tickedWithoutWeight(entry.sets) : null
+  const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
   // Exercise operations use indexes, so their local-only epoch discards stale pointers instead
   // of letting a moved, removed, or newly inserted entry inherit one.
   const [pointerState, setPointerState] = useState(() => ({ epoch: pointerEpoch, pointers: new Map() }))
@@ -336,6 +342,14 @@ export default function FocusView({
     sides.forEach((side, index) => onToggleSide(setIdx, side, index === sides.length - 1 ? onProgress : undefined))
   }
 
+  // The weight of a set ticked without one: a done set's fields are locked here, so it is typed on
+  // the number sheet, which writes to that set wherever it sits by then.
+  // Per side it says which one: with the left filled in, the line then asks for the right.
+  const noWeightSet = noWeight && (n => noWeight.side ? t('Set {0} ({1})', n, noWeight.side === 'L' ? t('Left') : t('Right')) : t('Set {0}', n))(sets.slice(0, noWeight.i + 1).filter(s => !isWarmupRow(s)).length)
+  const addWeight = () => openSetWheel({ idx: entryIdx, i: noWeight.i, title: nameIn(noWeightSet, t('Load ({0})', S.unit)), value: 0, decimal: true,
+    step: (v, dir) => stepLoad(v, loadStep, dir),
+    write: (at, v) => (noWeight.side && onSideWeight ? onSideWeight(at, noWeight.side, v) : onField(at, 'w', v)) })
+
   const openEffort = () => effortPickerSheet(effort, effortValue, value => onField(setIdx, effortField, value))
 
   // One more set, or a warm-up in front, like the Cards layout's buttons (Discord: "how do I add an
@@ -354,6 +368,7 @@ export default function FocusView({
         { icon: 'sunrise', label: t('Add warm-up set'), onClick: addRow(onAddWarmup) },
         { icon: 'note', label: entry.note ? t('Edit note') : t('Add note'), onClick: () => exerciseNoteSheet(entryIdx) },
         { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: busy },
+        ...(onSwapBackup ? backupItems(entry, backups, onSwapBackup, busy) : []),
         { icon: 'history', label: t('History'), onClick: () => exerciseHistorySheet(entry.id) },
       ] },
       { more: [
@@ -429,12 +444,13 @@ export default function FocusView({
           {mode === 'reps' && <RepHoldTag hold={repHoldOf(entry.target, set)} onClick={() => repHoldGuideSheet({ hold: repHoldOf(entry.target, set), reps: guideReps(set, entry.target), name: exerciseNameText(ex) })} />}
           {(ex.tg || ex.bp) && <span className="tag">{capFirst(t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp))}</span>}
           {ex.eq && <span className="tag">{capFirst(t(ex.eq))}</span>}
+          {onSwapBackup && !editing && <SwapChip entry={entry} backups={backups} busy={busy} onSwap={onSwapBackup} />}
         </div>
         {entry.target?.note && <div className="focus-note">{entry.target.note}</div>}
         {pinnedNote && <div className="focus-note pinned"><Icon name="flag" />{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</div>}
         {entry.note && <div className="focus-note">{entry.note}</div>}
         {last && <div className="focus-last">{t('Last time')} · {fmtDate(last.d)}</div>}
-        {guidance && <button className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
+        {firstWeight && !S.active.backfill ? <FirstWeightLine S={S} id={entry.id} /> : guidance && <button className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
       </div>
       <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec} warmupRest={S.warmupRestSec}>
         <PlanBadge entry={entry} mode={mode} unit={S.unit} />
@@ -442,6 +458,8 @@ export default function FocusView({
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
       </Prescription>
       {locked && <p className="focus-lock-note" role="status">{t('Complete set {0} to edit this one.', firstOpenSet + 1)}</p>}
+
+      {noWeight && <NoWeightLine onOpen={addWeight} say={nameIn(noWeightSet, t('No weight yet. Tap to add it.'))} />}
 
       {set ? <>
         <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>

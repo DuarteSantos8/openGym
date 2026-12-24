@@ -42,3 +42,8 @@ it('the Arabic record badge says the number once', async () => {
   expect(tn('{0} PR', '{0} PRs', 1)).toBe('1 رقم قياسي')
   for (const n of [2, 4, 17]) expect(tn('{0} PR', '{0} PRs', n).match(new RegExp(String(n), 'g'))).toHaveLength(1)
 })
+
+it('the filled Next has three lines at a smaller size, so a long name keeps the word that tells it apart', () => {
+  expect(rule('.wk-next')).toContain('font-size:var(--fs-subhead)')
+  expect(rule('.wk-next>span')).toContain('-webkit-line-clamp:3')
+})

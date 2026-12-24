@@ -84,3 +84,9 @@ export function signFace({ rows, checking }) {
   // changes still waiting are not synced yet: the cloud stays unlit until they land
   return server ? face(server, server.state === 'wait' ? 'delayed' : 'live') : { device: 'phone', state: 'none', kind: null, row: null }
 }
+
+// Whether the top bar has a device to show at all: a watch or a sensor somebody set up. The sync
+// server is no device (it has its own banner), a paired watch that never had openGym is not set up,
+// and while the first look is out only a watch that was here before (`seen`) is worth a symbol.
+export const hasDevice = ({ rows, checking }, seen) =>
+  rows.some(r => r.kind !== 'server' && (seen || r.reason !== 'notInstalled')) || !!(checking && seen)
