@@ -2405,12 +2405,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 #timer.working .acts{flex:none}
 /* Docked on the workout screen: edge to edge, flush with the bottom, the home indicator's inset
    inside it. */
-body.no-tabbar #timer{
+body.no-tabbar #timer,body.kb-open #timer{
   inset-inline-start:0;inset-inline-end:0;bottom:0;
   border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
   box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
 }
-body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
+body.no-tabbar #timer.working,body.kb-open #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
 @media (max-width:399px){
   #timer .acts{gap:4px}
   #timer .acts .adj{padding-inline:6px;gap:1px}
@@ -2418,7 +2418,7 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   #timer .acts .skip{padding-inline:10px}
 }
 @media (max-width:359px){
-  body.no-tabbar #timer,#timer{padding-inline:10px}
+  body.no-tabbar #timer,body.kb-open #timer,#timer{padding-inline:10px}
   #timer .t{font-size:1.5625rem}
   #timer .acts .skip{min-width:0}
 }
@@ -2435,7 +2435,7 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 #timer .autorow.next .btn{flex:none}
 /* The count-in: a big number in the accent, which pops on each second (still under reduced motion). */
 #timer.countin{box-shadow:inset 0 0 0 var(--hair) var(--acc),0 12px 34px -8px rgba(0,0,0,.55)}
-body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
+body.no-tabbar #timer.countin,body.kb-open #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
 #timer.countin .tclock{flex:1 1 0;min-width:0}
 #timer.countin .t{font-size:2.5rem;color:var(--acc-ink);animation:countpop .35s var(--ease)}
 #timer.countin .lbl{display:block}
@@ -3178,7 +3178,7 @@ body.no-tabbar.resting #toast,body.kb-open.resting #toast{bottom:calc(100px + va
 #totop .icn{font-size:1.3125rem;--icon-stroke:2.1}
 body.resting #totop{bottom:calc(172px + var(--sab))}
 body.kb-open #totop{bottom:20px}
-body.kb-open.resting #totop{bottom:108px}
+body.kb-open.resting #totop{bottom:calc(100px + var(--sab))}
 /* While it shows, the page ends a button's height further up, so the last row's controls scroll
    out from under it rather than sitting beneath it. */
 body.totop-on #app{padding-bottom:calc(144px + var(--sab))}
@@ -3593,7 +3593,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   #totop,body.resting #totop{inset-inline-end:max(16px,calc(50vw - 540px + var(--pad)));bottom:calc(20px + var(--sab))}
   body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
-  body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
+  body.no-tabbar #timer,body.kb-open #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
   .exmedia img,.exmedia video{height:380px}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }

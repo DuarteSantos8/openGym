@@ -263,5 +263,7 @@ describe('Library sticky chrome and card layout', () => {
     expect(cssSource).toMatch(/\.list\.ex-grid,#app \.list\.ex-grid,#modal-root \.list\.ex-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(min\(138px,100%\),1fr\)\)/)
     expect(cssSource).toMatch(/\.ex-grid \.item:not\(\.ex-new\)\{display:grid;grid-template-rows:auto 1fr;align-items:start\}/)
     expect(cssSource).toMatch(/#app \.list>:is\(\.ex-new,\.empty,\.similar-label,\.lib-gym-hidden\),\.ex-grid>:is\(\.ex-new,\.empty,\.similar-label,\.lib-gym-hidden\)\{grid-column:1\/-1\}/)
+    expect(cssSource).toContain('body.no-tabbar #timer,body.kb-open #timer{')
+    expect(cssSource).toContain('body.kb-open.resting #totop{bottom:calc(100px + var(--sab))}')
   })
 })
