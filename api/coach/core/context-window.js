@@ -149,13 +149,13 @@ export function conversationBudgetTokens({ contextTokens, maxOutputTokens = 0, f
 const TOOL_WRAPPER_TOKENS = 600;
 
 /**
- * How many ASCII characters of tool output still fit the window after the fixed parts and the
- * conversation already in the messages (the agent loop calls this once, before its first
- * provider call). ASCII estimates at 0.3 tokens a character, so tokens / 0.3 = tokens * 10 / 3.
- * Zero when nothing is left: the first tool result is then returned truncated.
+ * How many tokens of tool output still fit the window after the fixed parts, the conversation
+ * and the messages already appended (the agent loop calls this before every result). Measured
+ * in estimated tokens, never converted to a character count: a CJK result costs 1.2 tokens per
+ * character, so a character-only allowance would admit far more than the window holds. Zero
+ * when nothing is left: the result is then returned truncated.
  */
-export function toolOutputCharBudget({ contextTokens, maxOutputTokens = 0, usedTokens = 0, maxChars = 20000 } = {}) {
+export function toolOutputTokenBudget({ contextTokens, maxOutputTokens = 0, usedTokens = 0 } = {}) {
   const room = availableInputTokens({ contextTokens, maxOutputTokens }) - Math.max(0, usedTokens) - TOOL_WRAPPER_TOKENS;
-  if (!(room > 0)) return 0;
-  return Math.min(maxChars, Math.floor(room * 10 / 3));
+  return Math.max(0, room);
 }

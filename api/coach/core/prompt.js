@@ -2,7 +2,7 @@
  * file is generated from it (scripts/build-coach-assets.mjs) so the same text is importable by
  * the server under bare node and by the phone under Vite, with neither reading a file. */
 import { PROMPTS } from './prompts.js';
-import { chatHistory, currentTexts, digestConversation, renderConversation, splitConversation, CONVERSATION_BUDGET_TOKENS } from './conversation.js';
+import { chatHistory, currentTexts, digestConversation, renderConversation, splitConversation, conversationSummaryBudget, CONVERSATION_BUDGET_TOKENS } from './conversation.js';
 
 export const taskOf = (kind, payload) =>
   kind === 'review' ? 'review' : kind === 'debrief' ? 'debrief' : kind === 'ask' ? 'ask' : kind === 'adapt' ? 'adapt' : payload && payload.refine ? 'refine' : 'create';
@@ -72,7 +72,7 @@ export function planAgentPrompt({ kind, payload, history, budgetTokens = CONVERS
   const task = taskOf(kind, payload);
   const system = agentSystemPrompt(task);
   const split = splitConversation(chatHistory(history, currentTexts(payload)), budgetTokens);
-  return { task, system, ...split };
+  return { task, system, ...split, summaryBudget: conversationSummaryBudget(split.kept, budgetTokens) };
 }
 
 /**
@@ -84,9 +84,9 @@ export function planAgentPrompt({ kind, payload, history, budgetTokens = CONVERS
  * single-shot pipeline appends to its prompt.
  */
 export function buildAgentPrompt({ kind, payload, history, repair, summary = null, plan = null }) {
-  const { task, system, older, kept } = plan || planAgentPrompt({ kind, payload, history });
+  const { task, system, older, kept, summaryBudget } = plan || planAgentPrompt({ kind, payload, history });
   // The model-written summary (core/agent.js) when there is one; the plain digest otherwise.
-  const compressed = summary || (older.length ? digestConversation(older) : '');
+  const compressed = summary || (older.length ? digestConversation(older, summaryBudget) : '');
   const out = [];
   if (compressed) out.push({ role: 'user', content: '## Earlier in this conversation (compressed)\n\n' + compressed });
   for (const m of kept) out.push({ role: m.role, content: m.content });

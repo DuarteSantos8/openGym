@@ -113,6 +113,19 @@ test('loadCachedCatalog: reads the disk copy at boot and returns null on a missi
   setModelCatalog(null);
 });
 
+test('loadCachedCatalog: COACH_MODELS_URL=off ignores a cached catalog instead of keeping it in service', () => {
+  fs.writeFileSync(cacheFile(), JSON.stringify({ fetchedAt: 4242, providers: compactCatalog(RAW) }));
+  const prev = process.env.COACH_MODELS_URL;
+  try {
+    process.env.COACH_MODELS_URL = 'off';
+    assert.equal(loadCachedCatalog(), null);
+    assert.equal(catalogModelLimit('openrouter', 'anthropic/claude-opus-5'), null);
+  } finally {
+    if (prev === undefined) delete process.env.COACH_MODELS_URL; else process.env.COACH_MODELS_URL = prev;
+  }
+  setModelCatalog(null);
+});
+
 test('the admin card fetches the catalog when the provider changes, and only then', async () => {
   const server = http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');

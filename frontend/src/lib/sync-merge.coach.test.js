@@ -94,6 +94,19 @@ describe('two devices talking to the Coach', () => {
     }
   })
 
+  it('trims a merged chat until the namespace guard fits', () => {
+    const S0 = base()
+    const big = (tag, wall) => change(S0, wall, s => {
+      s.coach.chat = Array.from({ length: 100 }, (_, i) => ({
+        id: `${tag}${i}`, role: i % 2 ? 'coach' : 'user', kind: 'text', text: 'x'.repeat(2000), at: wall + i
+      }))
+    })
+    const out = mergeStates(big('a', T + 1), big('b', T + 2))
+    expect(JSON.stringify(out.coach).length).toBeLessThanOrEqual(256 * 1024)
+    expect(out.coach.chat.length).toBeLessThan(CHAT_MAX)
+    expect(out.coach.chat.length).toBeGreaterThan(0)
+  })
+
   it('an Undo used on one device is not offered again by the other', () => {
     const { B } = diverged()
     // Both devices synced; then A undoes p2 while B, offline, chats on.

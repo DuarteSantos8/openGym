@@ -10,7 +10,7 @@
  * from the lifter's own profile, never an instruction, like every other field in the payload.
  */
 import { LIBRARY, LIB_BY_ID } from './library.js';
-import { muscleLoad, measurementsOf, recordsOf, rotationOf } from './context.js';
+import { muscleLoad, measurementsOf, rotationOf, MAX_RECORDS } from './context.js';
 import { cleanWorkout, weighIns, programmesOut, cleanPlan, MAX_WEEKS, MAX_SESSIONS } from './payload.js';
 import { shareOf } from './categories.js';
 
@@ -47,6 +47,103 @@ const windowWorkouts = (S, now) => {
   )).slice(-WINDOW_SESSIONS);
 };
 
+const routineIdsOf = w => (Array.isArray(w?.routineIds) ? w.routineIds : (w?.routineId ? [w.routineId] : []));
+const namesRoutine = (w, name) => {
+  if (!name) return false;
+  const n = String(w.name || '');
+  return n === name || n.startsWith(name + ' + ') || n.endsWith(' + ' + name) || n.includes(' + ' + name + ' + ');
+};
+const queueOf = S => {
+  const q = S?.queue;
+  if (!q || typeof q !== 'object' || !Array.isArray(q.ids)) return null;
+  if (q.strict === true && !(Number(q.since) > 0)) return null;
+  const routines = list(S.routines);
+  const ids = q.ids.filter((id, i) => q.ids.indexOf(id) === i && routines.some(r => r && r.id === id));
+  if (!ids.length) return null;
+  const since = Number(q.since) > 0 ? Number(q.since) : 0;
+  const startsOn = typeof q.startsOn === 'string' ? q.startsOn : (since > 0 ? isoDay(since) : null);
+  if (!startsOn) return null;
+  return { ...q, ids, since, startsOn };
+};
+const queueCountsFor = (S, q, w, id, today) => {
+  if (!routineIdsOf(w).includes(id)) return false;
+  if (q.since > 0 && (Number(w.start) || 0) >= q.since) return true;
+  if (q.strict === true) return false;
+  const d = typeof w.d === 'string' ? w.d.slice(0, 10) : '';
+  if (!(d >= q.startsOn && d <= today)) return false;
+  return namesRoutine(w, list(S.routines).find(r => r && r.id === id)?.name);
+};
+const queueDone = (S, q, today) => q.ids.filter(id => list(S.workouts).some(w => queueCountsFor(S, q, w, id, today)));
+const queueRemaining = (S, q, today) => q.ids.filter(id => !queueDone(S, q, today).includes(id));
+const dayPickListOf = (S, iso) => {
+  const ov = isMap(S.dayPlan) ? S.dayPlan[iso] : null;
+  if (typeof ov !== 'string' || !ov || ov === 'rest') return null;
+  const raw = isMap(S.dayPlanIds) ? S.dayPlanIds[iso] : null;
+  if (!Array.isArray(raw) || raw[0] !== ov) return null;
+  const ids = [...new Set(raw.filter(x => typeof x === 'string' && x && x !== 'rest'))];
+  return ids.length > 1 ? ids : null;
+};
+const dayPickOf = (S, iso) => dayPickListOf(S, iso) || (
+  isMap(S.dayPlan) && typeof S.dayPlan[iso] === 'string' && S.dayPlan[iso] && S.dayPlan[iso] !== 'rest'
+    ? [S.dayPlan[iso]] : []
+);
+const activePins = (S, remaining, today) => Object.keys(isMap(S.dayPlan) ? S.dayPlan : {})
+  .filter(iso => iso >= today)
+  .flatMap(iso => dayPickOf(S, iso).filter(id => remaining.includes(id)).map(id => ({ iso, id })));
+const queueNext = (S, q, iso, today) => {
+  if (!q) return null;
+  const on = today > q.startsOn ? today : q.startsOn;
+  if (iso !== on) return null;
+  const remaining = queueRemaining(S, q, today);
+  const pins = activePins(S, remaining, today);
+  return pins.find(p => p.iso === on)?.id || remaining.find(id => !pins.some(p => p.id === id)) || null;
+};
+const queueLiveOn = (S, q, iso, today) => !!q && iso === (today > q.startsOn ? today : q.startsOn) && queueRemaining(S, q, today).length > 0;
+const weekStartOf = S => (S.weekStart === 0 || S.weekStart === 6 ? S.weekStart : 1);
+const startOfWeekIso = (iso, ws) => {
+  const d = new Date(iso + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - ws + 7) % 7));
+  return isoDay(d.getTime());
+};
+const pinState = (S, q, id, today, iso) => {
+  if (!q || !id || !q.ids.includes(id)) return null;
+  if (!queueDone(S, q, today).includes(id)) return 'open';
+  if (!iso || iso < today) return 'done';
+  const from = startOfWeekIso(iso, weekStartOf(S));
+  return list(S.workouts).some(w => {
+    const d = typeof w.d === 'string' ? w.d.slice(0, 10) : '';
+    return d >= from && d <= iso && routineIdsOf(w).includes(id);
+  }) ? 'done' : 'open';
+};
+const loopIds = S => {
+  const r = S?.rotation;
+  if (!r || typeof r !== 'object' || !r.id || !Array.isArray(r.sequence)) return new Set();
+  const q = queueOf(S);
+  const inCharge = q ? q.rotationId === r.id : S.scheduleMode === 'rotation';
+  return new Set(inCharge ? r.sequence.filter(id => typeof id === 'string' && id !== 'rest') : []);
+};
+/** The app's effectiveRoutineIds (frontend history/day-plan.ts): override, combined pick, queue,
+ *  rotation, then the weekday's own routines. `today` pins the floating queue and pin rules. */
+function effectiveRoutineIds(S, iso, today) {
+  const ov = isMap(S.dayPlan) && typeof S.dayPlan[iso] === 'string' ? S.dayPlan[iso] : null;
+  if (ov === 'rest') return [];
+  const names = new Set(list(S.routines).filter(r => r && r.id).map(r => r.id));
+  const q = queueOf(S);
+  const listPick = dayPickListOf(S, iso);
+  if (listPick) {
+    const left = listPick.filter(id => names.has(id) && pinState(S, q, id, today, iso) !== 'done');
+    if (left.length) return left;
+  }
+  const pin = pinState(S, q, ov, today, iso);
+  if (!pin && ov && names.has(ov)) return [ov];
+  const wd = weekdayOf(iso);
+  const loop = loopIds(S);
+  const weekday = [].concat(S.week?.[wd] || []).filter(id => names.has(id) && !loop.has(id));
+  const qn = pin === 'open' ? ov : queueNext(S, q, iso, today);
+  const own = qn || queueLiveOn(S, q, iso, today) ? weekday.filter(id => !q.ids.includes(id)) : weekday;
+  return qn ? [qn, ...own] : own;
+}
+
 const isWarm = s => {
   const ph = typeof s?.phase === 'string' ? s.phase.trim().toLowerCase() : '';
   if (ph) return ph === 'warmup' || ph === 'warm-up' || ph === 'warm_up';
@@ -76,9 +173,24 @@ const dropsOf = s => (s && s.type === 'dropset' && Array.isArray(s.drops) ? s.dr
 const extraVolumeOf = s => dropsOf(s).reduce((n, d) => n + (Number(d?.w) || 0) * (Number(d?.r) || 0), 0);
 const sideVolumeOf = s => (s && s.done === true ? (Number(s.w) || 0) * (Number(s.r) || 0) + extraVolumeOf(s) : 0);
 const completedVolumeOf = s => (isSideSet(s) ? sideVolumeOf(s.sides.L) + sideVolumeOf(s.sides.R) : sideVolumeOf(s));
-const volumeOf = w => (w.entries || []).reduce((v, en) => v + (en.sets || []).reduce((n, s) => (
-  isWarm(s) ? n : n + completedVolumeOf(s)
-), 0), 0);
+const dbLoadOf = v => (isMap(v) ? v.mode : v);
+const isOneArm = (ex, target) => {
+  const bp = ex?.bp;
+  const n = String(ex?.n || '');
+  return (target?.side === true && bp !== 'upper legs' && bp !== 'lower legs')
+    || /\b(one|single)[- ]?(arm|hand|handed)\b/i.test(n) || /\bgoblet\b/i.test(n);
+};
+// The app's volumeFactor (frontend lib/dumbbells.ts): a dumbbell entry logged 'each' counts two
+// bells unless the exercise is one-arm/goblet. Custom names/bp ride in the same map.
+const volumeFactor = (en, custom) => {
+  if (dbLoadOf(en?.target?.dbLoad) !== 'each') return 1;
+  const ex = LIB_BY_ID.get(en.id) || custom.get(en.id);
+  return isOneArm(ex, en.target) ? 1 : 2;
+};
+const volumeOf = (w, custom = new Map()) => (w.entries || []).reduce((v, en) => {
+  const f = volumeFactor(en, custom);
+  return v + (en.sets || []).reduce((n, s) => (isWarm(s) ? n : n + completedVolumeOf(s) * f), 0);
+}, 0);
 const durationMinutes = w => {
   if (!w || !w.end || !w.start) return null;
   const ms = Number(w.end) - Number(w.start);
@@ -128,12 +240,88 @@ const isAssistedEntry = (id, en, custom) => {
   const own = custom.get(id);
   return own ? assistedShape(own) : false;
 };
-const isAssistedId = (id, custom) => {
-  const lib = LIB_BY_ID.get(id);
-  if (lib) return assistedShape(lib);
-  const own = custom.get(id);
-  return own ? assistedShape(own) : false;
+// The full-workout tool keeps the parts cleanWorkout drops (per-side rows, drops, rest-pause
+// bursts) so the model can read a set the way the lifter logged it. Bounded like the payload.
+const FULL_SET_NUMS = ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe'];
+const numVal = v => (typeof v === 'number' && Number.isFinite(v) ? v
+  : (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined));
+const fullSide = x => {
+  const o = { done: x?.done === true };
+  for (const k of FULL_SET_NUMS) { const n = numVal(x?.[k]); if (n !== undefined) o[k] = n; }
+  return o;
 };
+const fullSet = s => {
+  const o = { done: s?.done === true };
+  if (isWarm(s)) o.warmup = true;
+  else if (s?.failure === true) o.failure = true;
+  for (const k of FULL_SET_NUMS) { const n = numVal(s?.[k]); if (n !== undefined) o[k] = n; }
+  if (typeof s?.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, 140);
+  if (isSideSet(s)) {
+    const sides = {};
+    for (const side of ['L', 'R']) if (isMap(s.sides[side])) sides[side] = fullSide(s.sides[side]);
+    if (Object.keys(sides).length) o.sides = sides;
+  }
+  if (s?.type === 'dropset' && Array.isArray(s.drops)) {
+    const drops = s.drops.slice(0, 8).map(d => ({ ...(numVal(d?.w) !== undefined ? { w: numVal(d.w) } : {}), ...(numVal(d?.r) !== undefined ? { r: numVal(d.r) } : {}) }));
+    if (drops.length) { o.type = 'dropset'; o.drops = drops; }
+  } else if (s?.type === 'restpause') {
+    o.type = 'restpause';
+    if (s.cluster === true) o.cluster = true;
+    if (Array.isArray(s.clusters)) {
+      const clusters = s.clusters.slice(0, 12).map(c => (numVal(c?.r) !== undefined ? { r: numVal(c.r) } : null)).filter(Boolean);
+      if (clusters.length) o.clusters = clusters;
+    }
+  }
+  return o;
+};
+function fullEntries(w, clean) {
+  const entries = list(w.entries).filter(en => en && typeof en === 'object');
+  return entries.map((en, i) => ({
+    ...(clean.entries?.[i] || { id: typeof en.id === 'string' ? en.id.slice(0, 64) : null }),
+    sets: list(en.sets).filter(s => s && typeof s === 'object').slice(0, 30).map(fullSet)
+  }));
+}
+
+/* The table half of estimate_1rm: one qualifying effort set per entry, using the same
+ * per-side / rest-pause / assisted rules as the single-exercise branch (not recordsOf, which
+ * reads raw reps and would answer differently for the same lift). */
+function toolRecords(S, window, now, custom) {
+  const recentFrom = isoDay(now - 28 * DAY);
+  const by = new Map();
+  for (const w of window) {
+    const d = typeof w?.d === 'string' ? w.d.slice(0, 10) : '';
+    if (!d) continue;
+    for (const en of list(w.entries)) {
+      if (!en || typeof en.id !== 'string' || isAssistedEntry(en.id, en, custom)) continue;
+      let top = 0;
+      for (const s of list(en.sets)) {
+        if (isWarm(s) || !hasCompletedWork(s)) continue;
+        const rows = isSideSet(s) ? [s.sides.L, s.sides.R].filter(x => x.done === true) : [s];
+        for (const row of rows) {
+          const reps = oneRmRepsOf(row);
+          const est = e1rm(Number(row.w) || 0, reps);
+          if (est > top) top = est;
+        }
+      }
+      if (!(top > 0)) continue;
+      const r = by.get(en.id) || { best: 0, bestOn: null, recent: 0, before: 0, n: 0 };
+      if (top > r.best) { r.best = top; r.bestOn = d; }
+      if (d >= recentFrom) r.recent = Math.max(r.recent, top);
+      else r.before = Math.max(r.before, top);
+      r.n++;
+      by.set(en.id, r);
+    }
+  }
+  return [...by.entries()]
+    .sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0]))
+    .slice(0, MAX_RECORDS)
+    .map(([id, r]) => ({
+      id, name: nameOf(id, custom), best: r1(r.best), bestOn: r.bestOn,
+      ...(r.recent ? { recent: r1(r.recent) } : {}),
+      ...(r.before ? { before: r1(r.before) } : {}),
+      ...(r.recent && r.before ? { trendPct: Math.round((r.recent / r.before - 1) * 1000) / 10 } : {})
+    }));
+}
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const weekdayOf = iso => new Date(iso + 'T12:00:00Z').getUTCDay();
@@ -152,26 +340,7 @@ function weeksOf(S) {
 function weekPlan(S, now) {
   const today = isoDay(now);
   const { week, names } = weeksOf(S);
-  const overrideOn = iso => (isMap(S.dayPlan) && typeof S.dayPlan[iso] === 'string' ? S.dayPlan[iso] : null);
-  // Combine routines: S.dayPlanIds[iso] holds the whole pick when it has two or more, and counts
-  // only while its first id still matches S.dayPlan[iso] (frontend lib/day-pick.ts). An older
-  // client that rewrites dayPlan alone leaves a stale list that must be ignored.
-  const dayPick = iso => {
-    const ov = overrideOn(iso);
-    if (!ov || ov === 'rest') return [];
-    const raw = isMap(S.dayPlanIds) ? S.dayPlanIds[iso] : undefined;
-    if (Array.isArray(raw) && raw[0] === ov) {
-      const ids = [...new Set(raw.filter(x => typeof x === 'string' && x && x !== 'rest'))];
-      if (ids.length > 1) return ids;
-    }
-    return [ov];
-  };
-  const idsFor = iso => {
-    const ov = overrideOn(iso);
-    if (ov === 'rest') return [];
-    const picked = dayPick(iso).filter(id => names.has(id));
-    return picked.length ? picked : (week[weekdayOf(iso)] || []);
-  };
+  const idsFor = iso => effectiveRoutineIds(S, iso, today).filter(id => names.has(id));
   const days = Array.from({ length: 7 }, (_, i) => {
     const iso = isoDay(now + i * DAY);
     const wd = weekdayOf(iso);
@@ -231,6 +400,7 @@ export const TOOL_DEFS = [
       const hi = isDay(a.to) && a.to < today ? a.to : today;
       const lo = isDay(a.from) && a.from > windowStart ? a.from : windowStart;
       const lim = int(a.limit, 1, MAX_WORKOUTS) || 10;
+      const custom = customOf(S);
       const all = windowWorkouts(S, now).slice().sort((x, y) => String(y.d).localeCompare(String(x.d)));
       const matching = all.filter(w => w.d.slice(0, 10) >= lo && w.d.slice(0, 10) <= hi);
       return {
@@ -247,7 +417,7 @@ export const TOOL_DEFS = [
           exercise_count: (w.entries || []).length,
           sets_done: setsDone(w),
           sets_planned: setsPlanned(w),
-          volume: Math.round(volumeOf(w)),
+          volume: Math.round(volumeOf(w, custom)),
           duration_minutes: durationMinutes(w),
           prs: list(w.prs).length
         }))
@@ -266,28 +436,29 @@ export const TOOL_DEFS = [
     },
     run: (S, a, now) => {
       const all = windowWorkouts(S, now);
+      const custom = customOf(S);
       let w = null;
       const wanted = str(a.workout_id, 64);
       if (wanted) w = all.find(x => x.id === wanted) || null;
       else if (isDay(a.date)) {
         const same = all.filter(x => String(x.d).slice(0, 10) === a.date);
-        if (same.length > 1) return { ambiguous: true, date: a.date, message: `${same.length} workouts were logged on ${a.date}; pass workout_id`, workouts: same.map(x => ({ id: x.id || null, routine_name: nm(x.name), sets_done: setsDone(x), volume: Math.round(volumeOf(x)) })) };
+        if (same.length > 1) return { ambiguous: true, date: a.date, message: `${same.length} workouts were logged on ${a.date}; pass workout_id`, workouts: same.map(x => ({ id: x.id || null, routine_name: nm(x.name), sets_done: setsDone(x), volume: Math.round(volumeOf(x, custom)) })) };
         w = same[0] || null;
       }
       if (!w) return { error: 'no workout found for that id or date' };
-      const clean = cleanWorkout(w, customOf(S));
+      const clean = cleanWorkout(w, custom);
       return {
         id: w.id || null,
         date: clean.d,
         routine_name: clean.name,
         unit: S.unit || 'kg',
-        volume: Math.round(volumeOf(w)),
+        volume: Math.round(volumeOf(w, custom)),
         sets_done: setsDone(w),
         sets_planned: setsPlanned(w),
         duration_minutes: durationMinutes(w),
         prs: list(w.prs).length,
         ...(clean.note ? { note: clean.note } : {}),
-        entries: clean.entries
+        entries: fullEntries(w, clean, custom)
       };
     }
   },
@@ -345,7 +516,7 @@ export const TOOL_DEFS = [
       const custom = customOf(S);
       return {
         formula: 'epley', unit: S.unit || 'kg',
-        records: recordsOf({ ...S, workouts: window }, now).filter(r => !isAssistedId(r.id, custom))
+        records: toolRecords(S, window, now, custom)
       };
     }
   },
@@ -353,7 +524,7 @@ export const TOOL_DEFS = [
     name: 'muscle_balance',
     description: 'Weekly training volume per target muscle: work sets in the last 7 days, 4-week weekly average, last 72 hours, and days since it was trained. Use for "what am I neglecting?" or recovery questions.',
     parameters: { type: 'object', properties: {} },
-    run: (S, _a, now) => ({ muscles: muscleLoad(S, now) })
+    run: (S, _a, now) => ({ muscles: muscleLoad({ ...S, workouts: windowWorkouts(S, now) }, now) })
   },
   {
     name: 'list_routines',
@@ -418,11 +589,17 @@ export const TOOL_DEFS = [
   },
   {
     name: 'get_measurements',
-    description: 'Body measurements per field (waist, chest, arm, body fat, custom fields): the latest value and the one about eight weeks earlier. Not blood pressure.',
+    description: 'Body measurements per field (waist, chest, arm, body fat, custom fields): the latest value and the one about eight weeks earlier, inside the last 12 weeks. Not blood pressure.',
     parameters: { type: 'object', properties: {} },
-    run: (S, _a, now) => (shareOf(S).measurements
-      ? { measurements: measurementsOf(S, now) }
-      : { measurements: [], note: 'the lifter has switched off sharing body measurements with the Coach' })
+    run: (S, _a, now) => {
+      if (!shareOf(S).measurements) return { measurements: [], note: 'the lifter has switched off sharing body measurements with the Coach' };
+      const from = windowFrom(now), today = isoDay(now);
+      const bounded = {
+        ...S,
+        measurements: list(S.measurements).filter(m => m && typeof m.d === 'string' && m.d.slice(0, 10) >= from && m.d.slice(0, 10) <= today)
+      };
+      return { measurements: measurementsOf(bounded, now) };
+    }
   },
   {
     name: 'search_exercises',

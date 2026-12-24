@@ -415,6 +415,10 @@ async function execute(job) {
       // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
       // history for its messages (core/agent.js). The other kinds ignore both.
       state: S,
+      // A tool round may happen minutes after the job started: re-read the profile before each
+      // round so a "What the Coach sees" switch turned off while the Coach is thinking is
+      // honoured by the next read (and never lets a tool read past it).
+      stateAt: job.kind === 'ask' || job.kind === 'adapt' ? () => readState(job.uid) : null,
       history: job.kind === 'ask' || job.kind === 'adapt' ? (S.coach?.chat || []) : null,
       // The HTTP adapters take the fetch and the abort signal they are given; the runtime
       // adapters ignore both.

@@ -98,6 +98,23 @@ test('splitConversation / fitConversation with a zero budget: no digest and no n
   assert.deepEqual(splitConversation(big, -5), { older: [], kept: [] });
 });
 
+test('splitConversation clips an oversized newest turn and leaves the summary only what is left', () => {
+  const big = [
+    { role: 'user', content: 'old: ' + 'a'.repeat(2000) },
+    { role: 'assistant', content: 'new: ' + 'b'.repeat(4000) }
+  ];
+  const budget = 100;
+  const { older, kept } = splitConversation(big, budget);
+  assert.ok(older.length > 0);
+  assert.equal(kept.length, 1, 'the newest turn is clipped rather than overflowing the window');
+  assert.ok(estimateTokens(kept[0].content) <= budget);
+  assert.ok(kept[0].content.startsWith('new:'));
+  const summaryLeft = budget - estimateTokens(kept[0].content);
+  const fitted = fitConversation(big, budget);
+  assert.ok(estimateTokens(fitted.summary || '') <= summaryLeft);
+  assert.ok(estimateTokens(fitted.summary || '') + fitted.messages.reduce((n, m) => n + estimateTokens(m.content), 0) <= budget);
+});
+
 test('renderConversation: the one-shot prompt gets the whole conversation, with the digest when needed', () => {
   const chat = [{ role: 'user', kind: 'text', text: 'first' }, { role: 'coach', kind: 'text', text: 'second' }];
   const text = renderConversation(chat, []);

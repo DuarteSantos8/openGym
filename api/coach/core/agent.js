@@ -28,7 +28,7 @@ import { classifyFailure, redact } from './failure.js';
 import { runTool, toolDefinitions } from './tools.js';
 import { judgeAnswer } from './judge.js';
 import { summaryInput, CONVERSATION_SUMMARY_TOKENS, clipToTokens } from './conversation.js';
-import { estimateTokens, resolveContextTokens, conversationBudgetTokens, toolOutputCharBudget } from './context-window.js';
+import { estimateTokens, resolveContextTokens, conversationBudgetTokens, toolOutputTokenBudget } from './context-window.js';
 
 export const MAX_TOOL_STEPS = 5;
 // A single turn may fan out to this many tools; the rest of that turn's calls are dropped
@@ -38,6 +38,10 @@ export const MAX_CALLS_PER_STEP = 6;
 // otherwise add hundreds of KB to the context. Once it is spent the model is asked to answer.
 export const MAX_TOOL_CHARS_TOTAL = 20000;
 export const TOOL_BUDGET_TEXT = 'The tool budget for this answer is used up. Answer now with the JSON object the task asks for, from what you already have, and nothing else.';
+const TOOL_NOTICE = 'The tool-output budget for this answer is used up; answer from what you already have.';
+const TOOL_NOTICE_JSON = JSON.stringify({ truncated: true, note: TOOL_NOTICE });
+// Conservative per-message framing (role, call id, name, JSON delimiters) charged to the window.
+const MESSAGE_OVERHEAD_TOKENS = 8;
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 
 /**
@@ -46,7 +50,7 @@ const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
  * null when the call failed — the caller then falls back to the plain digest, so an auxiliary
  * compression step never fails the answer the lifter asked for.
  */
-export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, invokeOpts = {} }) {
+export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, invokeOpts = {}, maxTokens = CONVERSATION_SUMMARY_TOKENS }) {
   let r;
   try {
     r = await adapter.invoke({
@@ -58,7 +62,27 @@ export async function summarizeOlder({ adapter, cfg, model, older, timeoutMs, in
   if (!r || r.timedOut || r.spawnError || r.code !== 0) return null;
   const parsed = extractJSON(r.text);
   const summary = parsed.value && typeof parsed.value.summary === 'string' ? parsed.value.summary.trim() : '';
-  return summary ? clipToTokens(summary, CONVERSATION_SUMMARY_TOKENS) : null;
+  return summary && maxTokens > 0 ? clipToTokens(summary, maxTokens) : null;
+}
+
+/** Fit one serialized tool result into the token/character room left, truncating a preview if
+ *  the result is too large. Returns '' only when even a minimal result cannot fit. */
+function fitToolResult(json, roomTokens, roomChars) {
+  if (!(roomTokens > 0) || !(roomChars > 0)) return '';
+  if (json.length <= roomChars && estimateTokens(json) <= roomTokens) return json;
+  const build = n => JSON.stringify({ truncated: true, note: TOOL_NOTICE, preview: json.slice(0, n) });
+  let lo = 0, hi = Math.min(json.length, roomChars), best = '';
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const cand = build(mid);
+    if (cand.length <= roomChars && estimateTokens(cand) <= roomTokens) { best = cand; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  if (best) return best;
+  for (const minimal of [TOOL_NOTICE_JSON, '{"truncated":true}', 'null']) {
+    if (minimal.length <= roomChars && estimateTokens(minimal) <= roomTokens) return minimal;
+  }
+  return '';
 }
 
 function transportFailure(r, timeoutMs) {
@@ -90,101 +114,146 @@ export async function runAgent(opts) {
   const budgetMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
   const deadline = Date.now() + budgetMs;
   const remaining = () => Math.max(1000, deadline - Date.now());
+  // The job timeout is a shared deadline, not a per-request timeout: the HTTP adapter restarts
+  // its own timer on retries, so a signal that aborts at the deadline is what actually bounds
+  // summary + tool rounds + repair together. Caller cancellation (forget) is combined into it.
+  const deadlineCtl = new AbortController();
+  const outerSignal = invokeOpts.signal;
+  const onOuter = () => deadlineCtl.abort();
+  if (outerSignal) {
+    if (outerSignal.aborted) deadlineCtl.abort();
+    else outerSignal.addEventListener('abort', onOuter, { once: true });
+  }
+  const deadlineTimer = setTimeout(() => deadlineCtl.abort(), budgetMs);
+  const loopInvokeOpts = { ...invokeOpts, signal: deadlineCtl.signal };
+  const cleanup = () => {
+    clearTimeout(deadlineTimer);
+    if (outerSignal) outerSignal.removeEventListener('abort', onOuter);
+  };
 
-  // How much conversation fits: the model's context window (provider-reported when a model
-  // listing carried it, else a static table, else a conservative default) minus the output
-  // reservation and the rules, tool definitions and payload that ride with every turn.
-  const tools = toolDefinitions();
-  const task = taskOf(kind, payload);
-  const system = agentSystemPrompt(task);
-  const fixedTokens = estimateTokens(system) + estimateTokens(JSON.stringify(tools)) + estimateTokens(JSON.stringify(payload));
-  const contextTokens = resolveContextTokens({ id: adapter.id || (cfg && cfg.provider), cfg, model });
-  const budgetTokens = conversationBudgetTokens({ contextTokens, maxOutputTokens: invokeOpts.maxTokens, fixedTokens });
+  try {
+    // How much conversation fits: the model's context window (provider-reported when a model
+    // listing carried it, else a static table, else a conservative default) minus the output
+    // reservation and the rules, tool definitions and payload that ride with every turn.
+    const tools = toolDefinitions();
+    const task = taskOf(kind, payload);
+    const system = agentSystemPrompt(task);
+    const fixedTokens = estimateTokens(system) + estimateTokens(JSON.stringify(tools)) + estimateTokens(JSON.stringify(payload));
+    const contextTokens = resolveContextTokens({ id: adapter.id || (cfg && cfg.provider), cfg, model });
+    const budgetTokens = conversationBudgetTokens({ contextTokens, maxOutputTokens: invokeOpts.maxTokens, fixedTokens });
 
-  // Over the conversation budget, the oldest stretch is summarized by the model first (one
-  // extra call, same adapter/timeout). Under budget, or when that call fails, nothing extra runs.
-  const plan = planAgentPrompt({ kind, payload, history, budgetTokens });
-  // The summary call may use at most a quarter of the job budget, so a hung compression never
-  // leaves the answer loop with nothing to run in.
-  const summaryTimeout = Math.min(remaining(), Math.max(5000, Math.floor(budgetMs / 4)));
-  const summary = plan.older.length
-    ? await summarizeOlder({ adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout, invokeOpts })
-    : null;
-  const turn = buildAgentPrompt({ kind, payload, history, summary, plan });
-  let messages = turn.messages;
+    // Over the conversation budget, the oldest stretch is summarized by the model first (one
+    // extra call, same adapter/timeout). Under budget, or when that call fails, nothing extra runs.
+    const plan = planAgentPrompt({ kind, payload, history, budgetTokens });
+    // The summary call may use at most a quarter of the job budget, so a hung compression never
+    // leaves the answer loop with nothing to run in. Its output is capped to what the retained
+    // turns leave inside the same budget.
+    const summaryTimeout = Math.min(remaining(), Math.max(5000, Math.floor(budgetMs / 4)));
+    const summaryBudget = plan.summaryBudget ?? CONVERSATION_SUMMARY_TOKENS;
+    const summary = plan.older.length && summaryBudget > 0
+      ? await summarizeOlder({ adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout, invokeOpts: loopInvokeOpts, maxTokens: summaryBudget })
+      : null;
+    const turn = buildAgentPrompt({ kind, payload, history, summary, plan });
+    let messages = turn.messages;
 
-  // Tool results are appended to the messages as the loop runs. Cap their total at whatever is
-  // still free in the window after the system prompt, tools, payload and conversation, so five
-  // rounds cannot push a small-window model past its context. MAX_TOOL_CHARS_TOTAL stays the
-  // ceiling for large windows.
-  const usedTokens = estimateTokens(system) + estimateTokens(JSON.stringify(tools))
-    + messages.reduce((n, m) => n + estimateTokens(m.content || ''), 0);
-  const toolCharBudget = toolOutputCharBudget({ contextTokens, maxOutputTokens: invokeOpts.maxTokens, usedTokens, maxChars: MAX_TOOL_CHARS_TOTAL });
+    const systemTokens = estimateTokens(system);
+    const toolsTokens = estimateTokens(JSON.stringify(tools));
+    const messageTokens = m => estimateTokens(m.content || '')
+      + (Array.isArray(m.toolCalls) && m.toolCalls.length ? estimateTokens(JSON.stringify(m.toolCalls)) : 0)
+      + MESSAGE_OVERHEAD_TOKENS;
+    const usedNow = () => systemTokens + toolsTokens + messages.reduce((n, m) => n + messageTokens(m), 0);
+    const roomNow = () => toolOutputTokenBudget({
+      contextTokens, maxOutputTokens: invokeOpts.maxTokens, usedTokens: usedNow()
+    });
+    let currentState = state;
+    const refreshState = async () => {
+      if (typeof opts.stateAt !== 'function') return;
+      try {
+        const latest = await opts.stateAt();
+        if (latest && typeof latest === 'object') currentState = latest;
+      } catch { /* keep the snapshot the job started with */ }
+    };
 
-  const call = (msgs, offeredTools, left) => adapter.invoke({
-    cfg, system, messages: msgs, tools: offeredTools, schema: SCHEMAS[turn.task] || null,
-    model: model || null, timeoutMs: left, ...invokeOpts
-  });
+    const call = (msgs, offeredTools, left) => adapter.invoke({
+      cfg, system, messages: msgs, tools: offeredTools, schema: SCHEMAS[turn.task] || null,
+      model: model || null, timeoutMs: left, ...loopInvokeOpts
+    });
 
-  let steps = 0;
-  let toolChars = 0;
-  let exhausted = false;
-  let nudged = false;
-  let sources = null;
-  for (;;) {
-    const canTool = steps < MAX_TOOL_STEPS && !exhausted;
-    const left = remaining();
-    const r = await call(messages, canTool ? tools : null, left);
-    const fail = transportFailure(r, left);
-    if (fail) return fail;
-    sources = Array.isArray(r.sources) && r.sources.length ? r.sources : null;
+    let steps = 0;
+    let toolChars = 0;
+    let exhausted = false;
+    let nudged = false;
+    let sources = null;
+    for (;;) {
+      const canTool = steps < MAX_TOOL_STEPS && !exhausted;
+      const left = remaining();
+      const r = await call(messages, canTool ? tools : null, left);
+      const fail = transportFailure(r, left);
+      if (fail) return fail;
+      sources = Array.isArray(r.sources) && r.sources.length ? r.sources : null;
 
-    const calls = (Array.isArray(r.toolCalls) ? r.toolCalls : []).filter(c => c && c.name).slice(0, MAX_CALLS_PER_STEP);
-    if (calls.length && canTool) {
-      steps++;
-      messages = [...messages, { role: 'assistant', content: r.text || '', toolCalls: calls }];
-      for (const c of calls) {
-        if (exhausted) {
-          // The budget ran out earlier in this same turn: the remaining calls are not run.
-          messages = [...messages, { role: 'tool', callId: c.id, name: c.name, content: JSON.stringify({ note: 'The tool-output budget for this answer is used up.' }) }];
-          continue;
+      const calls = (Array.isArray(r.toolCalls) ? r.toolCalls : []).filter(c => c && c.name).slice(0, MAX_CALLS_PER_STEP);
+      if (calls.length && canTool) {
+        steps++;
+        // The assistant turn and its tool-call arguments ride in the next request too. Cap the
+        // text so a verbose turn cannot consume the room tool results need (or overflow a small
+        // window before the first result is even admitted); the calls themselves stay intact.
+        const roomBefore = roomNow();
+        const callsTokens = estimateTokens(JSON.stringify(calls));
+        const allowedText = Math.max(0, roomBefore - callsTokens - MESSAGE_OVERHEAD_TOKENS);
+        const assistantText = r.text || '';
+        const keptText = estimateTokens(assistantText) > allowedText ? clipToTokens(assistantText, allowedText) : assistantText;
+        messages = [...messages, { role: 'assistant', content: keptText, toolCalls: calls }];
+        await refreshState();
+        for (let i = 0; i < calls.length; i++) {
+          const c = calls[i];
+          const remainingAfter = calls.length - i - 1;
+          // Recompute after the assistant turn and after every prior result: the assistant's
+          // text/tool-call JSON and the results already appended all consume the same window.
+          const noticeCost = estimateTokens(TOOL_NOTICE_JSON) + MESSAGE_OVERHEAD_TOKENS;
+          const noticeChars = TOOL_NOTICE_JSON.length;
+          const roomTokens = roomNow() - remainingAfter * noticeCost - MESSAGE_OVERHEAD_TOKENS;
+          const roomChars = MAX_TOOL_CHARS_TOTAL - toolChars - remainingAfter * noticeChars;
+          let content;
+          if (exhausted || roomTokens <= 0 || roomChars <= 0) {
+            exhausted = true;
+            content = fitToolResult(TOOL_NOTICE_JSON, roomTokens, roomChars);
+            if (!content && roomChars >= TOOL_NOTICE_JSON.length) content = TOOL_NOTICE_JSON;
+          } else {
+            const out = runTool(c.name, c.args, currentState);
+            const json = JSON.stringify(out);
+            const fitted = fitToolResult(json, roomTokens, roomChars);
+            if (fitted === json) content = json;
+            else { exhausted = true; content = fitted; }
+          }
+          messages = [...messages, { role: 'tool', callId: c.id, name: c.name, content }];
+          toolChars += content.length;
         }
-        const out = runTool(c.name, c.args, state);
-        const json = JSON.stringify(out);
-        const room = toolCharBudget - toolChars;
-        let content;
-        if (json.length > room) {
-          exhausted = true;
-          content = JSON.stringify(room > 0
-            ? { truncated: true, note: 'The tool-output budget for this answer is used up; answer from what you already have.', preview: json.slice(0, room) }
-            : { truncated: true, note: 'The tool-output budget for this answer is used up; answer from what you already have.' });
-        } else {
-          toolChars += json.length;
-          content = json;
-        }
-        messages = [...messages, { role: 'tool', callId: c.id, name: c.name, content }];
+        if (steps >= MAX_TOOL_STEPS || exhausted) messages = [...messages, { role: 'user', content: TOOL_BUDGET_TEXT }];
+        continue;
       }
-      if (steps >= MAX_TOOL_STEPS || exhausted) messages = [...messages, { role: 'user', content: TOOL_BUDGET_TEXT }];
-      continue;
-    }
-    // A provider that still asks for a tool with none offered: say so once, then judge the
-    // answer it gives rather than spending the repair round on a protocol mismatch.
-    if (calls.length && !canTool && !nudged) {
-      nudged = true;
-      messages = [...messages, { role: 'user', content: TOOL_BUDGET_TEXT }];
-      continue;
-    }
+      // A provider that still asks for a tool with none offered: say so once, then judge the
+      // answer it gives rather than spending the repair round on a protocol mismatch.
+      if (calls.length && !canTool && !nudged) {
+        nudged = true;
+        messages = [...messages, { role: 'user', content: TOOL_BUDGET_TEXT }];
+        continue;
+      }
 
-    // The final answer: no tool calls, or the tool budget is spent. The same validator as the
-    // one-shot path, then the same single repair round (with no tools, so it has to answer).
-    const judged = judgeAnswer(kind, payload, r.text, sources);
-    if (judged.ok) return judged;
-    const leftForRepair = remaining();
-    const repaired = await call([...messages, { role: 'user', content: repairText({ previous: r.text, errors: judged.errors }) }], null, leftForRepair);
-    const rf = transportFailure(repaired, leftForRepair);
-    if (rf) return rf;
-    const final = judgeAnswer(kind, payload, repaired.text, sources);
-    if (!final.ok) return { ...final, repairable: false };
-    return final;
+      // The final answer: no tool calls, or the tool budget is spent. The same validator as the
+      // one-shot path, then the same single repair round (with no tools, so it has to answer).
+      await refreshState();
+      const judged = judgeAnswer(kind, payload, r.text, sources, currentState);
+      if (judged.ok) return judged;
+      const leftForRepair = remaining();
+      const repaired = await call([...messages, { role: 'user', content: repairText({ previous: r.text, errors: judged.errors }) }], null, leftForRepair);
+      const rf = transportFailure(repaired, leftForRepair);
+      if (rf) return rf;
+      const final = judgeAnswer(kind, payload, repaired.text, sources, currentState);
+      if (!final.ok) return { ...final, repairable: false };
+      return final;
+    }
+  } finally {
+    cleanup();
   }
 }

@@ -64,6 +64,9 @@ export function compactCatalog(raw) {
 
 /** Read the on-disk copy (if any) into context-window's in-memory catalog. */
 export function loadCachedCatalog() {
+  // `COACH_MODELS_URL=off` is the operator's switch for the whole catalog, not just refreshes:
+  // an old disk copy must not keep taking precedence over the built-in limits after it is set.
+  if (!modelsUrl()) { setModelCatalog({}); return null; }
   try {
     const raw = JSON.parse(fs.readFileSync(cacheFile(), 'utf8'));
     if (!raw || typeof raw !== 'object' || !raw.providers || typeof raw.providers !== 'object') return null;

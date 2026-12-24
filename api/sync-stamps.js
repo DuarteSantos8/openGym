@@ -439,11 +439,17 @@ export function mergeCoach(win, other) {
       !byProposal.some(e => x?.proposalId === e.proposalId && (Number(x?.at) || 0) <= (Number(e.at) || 0)));
   }
   for (const [f, max] of Object.entries(COACH_CAPS)) if (Array.isArray(out[f]) && out[f].length > max) out[f] = out[f].slice(-max);
-  let guard = 0;
-  while (JSON.stringify(out).length > COACH_NAMESPACE_MAX && guard++ < 60) {
+  // With a 200-line chat cap, a merge of two 100-line histories can be well over the namespace
+  // budget. Keep trimming oldest-first until it fits (or nothing removable is left), not just
+  // for a fixed number of rounds; the last-resort pass lets the remaining small lists go too.
+  for (;;) {
+    if (JSON.stringify(out).length <= COACH_NAMESPACE_MAX) break;
     if (list(out.chat).length > 8) out.chat.shift();
     else if (list(out.snapshots).length > 1) out.snapshots.shift();
     else if (list(out.log).length > 1) out.log.shift();
+    else if (list(out.chat).length > 0) out.chat.shift();
+    else if (list(out.snapshots).length > 0) out.snapshots.shift();
+    else if (list(out.log).length > 0) out.log.shift();
     else break;
   }
   return out;

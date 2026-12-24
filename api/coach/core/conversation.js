@@ -95,36 +95,57 @@ export function splitConversation(messages, budgetTokens = CONVERSATION_BUDGET_T
   const total = list.reduce((n, m) => n + estimateTokens(m.content || ''), 0);
   if (total <= budgetTokens) return { older: [], kept: list.slice() };
 
-  // The summary shares the budget with what stays verbatim: keep the newest turns within
-  // (budget - the summary's ceiling) so the whole conversation stays inside `budgetTokens`.
-  const keepBudget = Math.max(0, budgetTokens - CONVERSATION_SUMMARY_TOKENS);
+  // The summary shares the budget with what stays verbatim. Reserve at most half the budget for
+  // it (and never more than its own ceiling), so a small window still leaves room for the newest
+  // turn rather than letting that turn push the whole message list past the window.
+  const summaryAllowance = list.length > 1 ? Math.min(CONVERSATION_SUMMARY_TOKENS, Math.floor(budgetTokens / 2)) : 0;
+  const keepBudget = Math.max(0, budgetTokens - summaryAllowance);
   let used = 0;
   let keepFrom = list.length;
+  const kept = [];
   for (let i = list.length - 1; i >= 0; i--) {
     const c = estimateTokens(list[i].content || '');
-    // Always keep at least the newest turn, whatever its size.
-    if (used + c > keepBudget && keepFrom < list.length) break;
+    if (used + c > keepBudget) {
+      // A turn larger than the remaining budget is clipped; when even the newest turn does not
+      // fit, this is the only turn retained, and the caller still gets a bounded transcript.
+      if (!kept.length && keepBudget > 0) {
+        const clipped = clipToTokens(list[i].content || '', keepBudget);
+        if (clipped) kept.unshift({ ...list[i], content: clipped });
+        keepFrom = i;
+      }
+      break;
+    }
     used += c;
     keepFrom = i;
+    kept.unshift(list[i]);
     if (used >= keepBudget) break;
   }
-  return { older: list.slice(0, keepFrom), kept: list.slice(keepFrom) };
+  return { older: list.slice(0, keepFrom), kept };
+}
+
+/** Tokens left for the summary after the retained turns, capped at the summary's own ceiling. */
+export function conversationSummaryBudget(kept, budgetTokens = CONVERSATION_BUDGET_TOKENS) {
+  const budget = Number.isFinite(budgetTokens) && budgetTokens > 0 ? budgetTokens : 0;
+  const used = (Array.isArray(kept) ? kept : []).reduce((n, m) => n + estimateTokens(m.content || ''), 0);
+  return Math.max(0, Math.min(CONVERSATION_SUMMARY_TOKENS, budget - used));
 }
 
 /**
  * The plain fallback for an `older` stretch: one clipped line per turn, newest of the old
  * first, whole lines only so the digest ends where a turn ends rather than mid-sentence.
  */
-export function digestConversation(older) {
+export function digestConversation(older, maxTokens = CONVERSATION_SUMMARY_TOKENS) {
   const list = Array.isArray(older) ? older : [];
+  const cap = Number.isFinite(maxTokens) && maxTokens > 0 ? maxTokens : 0;
+  if (!(cap > 0)) return '';
   const lines = list.map(m => `${m.role === 'user' ? 'Lifter' : 'Coach'}: ${oneLine(m.content).slice(0, 160)}`);
   let digest = '';
   for (let i = lines.length - 1; i >= 0; i--) {
     const next = digest ? lines[i] + '\n' + digest : lines[i];
-    if (estimateTokens(next) > CONVERSATION_SUMMARY_TOKENS) break;
+    if (estimateTokens(next) > cap) break;
     digest = next;
   }
-  return digest || (lines.length ? clipToTokens(lines[lines.length - 1], CONVERSATION_SUMMARY_TOKENS) : '');
+  return digest || (lines.length ? clipToTokens(lines[lines.length - 1], cap) : '');
 }
 
 /** The text one summary call gets: the older turns, the most recent SUMMARY_INPUT_TOKENS of them. */
@@ -151,7 +172,7 @@ export function summaryInput(older) {
  */
 export function fitConversation(messages, budgetTokens = CONVERSATION_BUDGET_TOKENS) {
   const { older, kept } = splitConversation(messages, budgetTokens);
-  const summary = older.length ? digestConversation(older) : '';
+  const summary = older.length ? digestConversation(older, conversationSummaryBudget(kept, budgetTokens)) : '';
   return { summary: summary || null, messages: kept };
 }
 

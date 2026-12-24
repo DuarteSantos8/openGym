@@ -434,7 +434,8 @@ order, with no six-line cut. The budget is in estimated tokens and comes from th
 context window where it is known — Gemini's `inputTokenLimit` and OpenRouter's `context_length`
 from the model list, Anthropic's `max_input_tokens` when its list carries it, then the
 models.dev catalog (fetched when the admin switches the Coach's provider in the admin card,
-into `./data/models-dev.json`; `COACH_MODELS_URL=off` switches it off), then a static table by
+into `./data/models-dev.json`; `COACH_MODELS_URL=off` disables the catalog and ignores any
+cached copy), then a static table by
 model family, and a conservative 32k default — minus
 the configured output ceiling, the rules, the tool definitions and the payload; capped at 10k
 tokens for the conversation (`api/coach/core/context-window.js`, `api/coach/models-catalog.js`).

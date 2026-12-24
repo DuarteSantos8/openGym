@@ -306,12 +306,17 @@ export function mergeCoach(win: unknown, other: unknown): unknown {
       !byProposal.some(e => x?.proposalId === e.proposalId && (Number(x?.at) || 0) <= (Number(e.at) || 0)))
   }
   for (const [f, max] of Object.entries(COACH_CAPS)) if (Array.isArray(out[f]) && out[f].length > max) out[f] = out[f].slice(-max)
-  // The namespace's own size guard (lib/coach.js trim), the same oldest-first order.
-  let guard = 0
-  while (JSON.stringify(out).length > COACH_NAMESPACE_MAX && guard++ < 60) {
+  // The namespace's own size guard (lib/coach.js trim), the same oldest-first order. Trim until
+  // it fits or nothing removable remains: a merge of two 100-line chats can need more than the
+  // old fixed 60 rounds.
+  for (;;) {
+    if (JSON.stringify(out).length <= COACH_NAMESPACE_MAX) break
     if (list(out.chat).length > 8) out.chat!.shift()
     else if (list(out.snapshots).length > 1) out.snapshots!.shift()
     else if (list(out.log).length > 1) out.log!.shift()
+    else if (list(out.chat).length > 0) out.chat!.shift()
+    else if (list(out.snapshots).length > 0) out.snapshots!.shift()
+    else if (list(out.log).length > 0) out.log!.shift()
     else break
   }
   return out

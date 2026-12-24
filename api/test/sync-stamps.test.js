@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
-import { highestStamp, stampPut } from '../sync-stamps.js';
+import { highestStamp, stampPut, mergeCoach } from '../sync-stamps.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const NOW = 1_800_000_000_000;
@@ -431,6 +431,20 @@ test('an unstamped push keeps the Coach lines another device added, and an Undo 
   assert.deepEqual(next.coach.chat.map(m => m.id), ['c1', 'c2', 'a1']);
   assert.deepEqual(next.coach.log.map(e => e.id), ['l1', 'r1']);
   assert.deepEqual(next.coach.snapshots.map(x => x.proposalId), ['p1']);   // p2 was undone
+});
+
+test('a merged Coach chat trims until it fits the 256 KB namespace guard', () => {
+  const side = tag => ({
+    cadence: 'off',
+    chat: Array.from({ length: 100 }, (_, i) => ({
+      id: `${tag}${i}`, at: NOW + i, role: i % 2 ? 'coach' : 'user', kind: 'text', text: 'x'.repeat(2000)
+    })),
+    log: [], snapshots: []
+  });
+  const out = mergeCoach(side('a'), side('b'));
+  assert.ok(JSON.stringify(out).length <= 256 * 1024);
+  assert.ok(out.chat.length < 200, 'some of the 200 merged lines had to go');
+  assert.ok(out.chat.length > 0);
 });
 
 test('bandEx is stamped per exercise and stale unstamped values revert per key', () => {

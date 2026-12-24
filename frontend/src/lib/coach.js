@@ -378,11 +378,16 @@ const decisionOf = (c, status) => ({ id: c.id, type: c.type, target: c.target ||
  */
 function trim(s) {
   const c = coachOf(s)
-  let guard = 0
-  while (JSON.stringify(c).length > NAMESPACE_MAX && guard++ < 60) {
+  // Trim oldest-first until the namespace fits or nothing removable is left; with a 200-line
+  // chat cap this can take more than the old fixed 60 rounds.
+  for (;;) {
+    if (JSON.stringify(c).length <= NAMESPACE_MAX) break
     if ((c.chat || []).length > 8) c.chat.shift()
     else if ((c.snapshots || []).length > 1) c.snapshots.shift()
     else if ((c.log || []).length > 1) c.log.shift()
+    else if ((c.chat || []).length > 0) c.chat.shift()
+    else if ((c.snapshots || []).length > 0) c.snapshots.shift()
+    else if ((c.log || []).length > 0) c.log.shift()
     else break
   }
 }

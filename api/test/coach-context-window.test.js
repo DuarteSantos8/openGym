@@ -8,7 +8,7 @@ import { tempData } from './helpers.mjs';
 tempData();
 const {
   estimateTokens, staticContextTokens, resolveContextTokens, conversationBudgetTokens,
-  availableInputTokens, toolOutputCharBudget,
+  availableInputTokens, toolOutputTokenBudget,
   DEFAULT_CONTEXT_TOKENS, MAX_CONVERSATION_TOKENS, SAFETY_RATIO, setModelCatalog, catalogModelLimit
 } = await import('../coach/core/context-window.js');
 const { MAX_OUTPUT_TOKENS } = await import('../coach/core/adapters/http.js');
@@ -73,19 +73,19 @@ test('resolveContextTokens: static table, then what a model listing reported, th
   assert.equal(resolveContextTokens({ id: 'anthropic', cfg: {}, model: 'claude-plain' }), 200000);
 });
 
-test('availableInputTokens / toolOutputCharBudget: the free room, capped, and zero when nothing fits', () => {
+test('availableInputTokens / toolOutputTokenBudget: the free room and zero when nothing fits', () => {
   assert.equal(availableInputTokens({ contextTokens: 32000, maxOutputTokens: 4000 }), 32000 - 4000 - Math.ceil(32000 * SAFETY_RATIO));
   // An unset output ceiling reserves the adapter default.
   assert.equal(availableInputTokens({ contextTokens: 100000 }), 100000 - MAX_OUTPUT_TOKENS - 5000);
   // A window smaller than the output reservation leaves nothing.
   assert.equal(availableInputTokens({ contextTokens: 2000, maxOutputTokens: 3000 }), 0);
 
-  // A large window is still capped at maxChars.
-  assert.equal(toolOutputCharBudget({ contextTokens: 200000, maxOutputTokens: 4000, usedTokens: 1000, maxChars: 20000 }), 20000);
-  // A small window gets only what is left (in tokens) minus the tool-wrapper allowance, at ~0.3 tokens/char.
-  const room = availableInputTokens({ contextTokens: 8000, maxOutputTokens: 1000 }) - 3000 - 600;
-  assert.equal(toolOutputCharBudget({ contextTokens: 8000, maxOutputTokens: 1000, usedTokens: 3000, maxChars: 20000 }), Math.floor(room * 10 / 3));
-  assert.equal(toolOutputCharBudget({ contextTokens: 2000, maxOutputTokens: 2000, usedTokens: 100 }), 0);
+  // The tool allowance is what remains after the fixed parts and the tool-wrapper reserve.
+  assert.equal(toolOutputTokenBudget({ contextTokens: 200000, maxOutputTokens: 4000, usedTokens: 1000 }),
+    availableInputTokens({ contextTokens: 200000, maxOutputTokens: 4000 }) - 1000 - 600);
+  assert.equal(toolOutputTokenBudget({ contextTokens: 8000, maxOutputTokens: 1000, usedTokens: 3000 }),
+    availableInputTokens({ contextTokens: 8000, maxOutputTokens: 1000 }) - 3000 - 600);
+  assert.equal(toolOutputTokenBudget({ contextTokens: 2000, maxOutputTokens: 2000, usedTokens: 100 }), 0);
 });
 
 test('the models.dev catalog answers before the static table, and a provider model list answers before the catalog', () => {

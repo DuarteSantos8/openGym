@@ -7,8 +7,9 @@ import { tempData, sampleState, D } from './helpers.mjs';
 tempData();
 const payloadLib = await import('../coach/core/payload.js');
 const { runPipeline, usesAgentLoop } = await import('../coach/core/pipeline.js');
-const { MAX_TOOL_STEPS, MAX_CALLS_PER_STEP, TOOL_BUDGET_TEXT } = await import('../coach/core/agent.js');
+const { MAX_TOOL_STEPS, MAX_CALLS_PER_STEP, MAX_TOOL_CHARS_TOTAL, TOOL_BUDGET_TEXT } = await import('../coach/core/agent.js');
 const { TOOL_DEFS } = await import('../coach/core/tools.js');
+const { estimateTokens, availableInputTokens } = await import('../coach/core/context-window.js');
 
 const NOW = Date.now();
 const H = 'h'.repeat(16);
@@ -165,6 +166,8 @@ test('ask: the total tool output is capped — once spent, the model is asked to
   assert.equal(second.tools, null);
   assert.ok(second.messages.some(m => m.role === 'user' && m.content === TOOL_BUDGET_TEXT));
   assert.ok(second.messages.some(m => m.role === 'tool' && m.content.includes('tool-output budget')));
+  const toolChars = second.messages.filter(m => m.role === 'tool').reduce((n, m) => n + m.content.length, 0);
+  assert.ok(toolChars <= MAX_TOOL_CHARS_TOTAL, `the serialized tool contents sum to ${toolChars}`);
 });
 
 test('ask: a provider failure mid-loop stops the loop and is classified as usual', async () => {
@@ -272,4 +275,101 @@ test('adapt: the mid-workout ask runs the same loop and is judged by validateAda
   assert.equal(out.nochange, true);
   const tool = adapter.calls[1].messages.find(m => m.role === 'tool');
   assert.equal(JSON.parse(tool.content).id, 'r1');
+});
+
+test('ask: a verbose assistant turn is capped and the next tool result is still admitted', async () => {
+  const S = state();
+  S.workouts = Array.from({ length: 40 }, (_, i) => ({ id: 'w' + i, d: D('2026-07-20'), name: 'Session ' + i, entries: [] }));
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: 'x'.repeat(30000), stderr: '', toolCalls: [{ id: 'tu_1', name: 'list_workouts', args: { limit: 30 } }] }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { invokeOpts: { env: {}, maxTokens: 20000 } });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const second = adapter.calls[1];
+  const assistant = second.messages.find(m => m.role === 'assistant' && m.toolCalls);
+  assert.ok(assistant.content.length < 30000, 'the assistant text was clipped to the remaining window');
+  const tool = second.messages.find(m => m.role === 'tool');
+  assert.ok(tool.content.length < 5000, 'the tool result is bounded by the room left');
+  assert.match(tool.content, /tool-output budget/);
+});
+
+test('ask: a tool round re-reads the profile and honours a switch turned off mid-job', async () => {
+  const S = state();
+  const revoked = { ...S, coach: { ...S.coach, share: { records: false, measurements: false } } };
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'estimate_1rm', args: { exercise_id: '0001' } }] }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { stateAt: () => revoked });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const tool = adapter.calls[1].messages.find(m => m.role === 'tool');
+  const result = JSON.parse(tool.content);
+  assert.equal(result.best, null);
+  assert.match(result.note, /switched off/);
+});
+
+test('ask: every provider call shares one deadline signal, and caller cancellation reaches it', async () => {
+  const S = state();
+  const ctl = new AbortController();
+  const signals = [];
+  const adapter = {
+    spawns: false, supportsTools: true,
+    async invoke(opts) {
+      signals.push(opts.signal);
+      if (signals.length === 1) {
+        ctl.abort();
+        return { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'get_week_plan', args: {} }] };
+      }
+      return { code: -1, text: '', stderr: 'timed out', timedOut: true };
+    }
+  };
+  const out = await run(adapter, S, { invokeOpts: { env: {}, signal: ctl.signal } });
+  assert.equal(out.ok, false);
+  assert.equal(out.errorClass, 'timeout');
+  assert.equal(signals.length, 2);
+  assert.equal(signals[0], signals[1], 'summary, answer and repair share the deadline signal');
+  assert.equal(signals[1].aborted, true, 'the external abort reached the shared signal');
+});
+
+test('ask: CJK tool output is trimmed by the token budget, not only a character cap', async () => {
+  const S = state();
+  S.workouts = Array.from({ length: 30 }, (_, i) => ({
+    id: 'w' + i, d: D('2026-07-20'), name: '训练'.repeat(40), entries: []
+  }));
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'list_workouts', args: { limit: 30 } }] }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  adapter.id = 'openai';
+  const out = await run(adapter, S, { model: 'qwen3:8b', invokeOpts: { env: {}, maxTokens: 20000 } });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const second = adapter.calls[1];
+  const tool = second.messages.find(m => m.role === 'tool');
+  assert.match(tool.content, /tool-output budget/);
+  const available = availableInputTokens({ contextTokens: 32768, maxOutputTokens: 20000 });
+  const used = estimateTokens(second.system) + estimateTokens(JSON.stringify(second.tools || []))
+    + second.messages.reduce((n, m) => n + estimateTokens(m.content || '')
+      + (m.toolCalls ? estimateTokens(JSON.stringify(m.toolCalls)) : 0) + 8, 0);
+  assert.ok(used <= available, `input ${used} tokens fits ${available}`);
+});
+
+test('adapt: a tool-discovered custom exercise beyond swapSlice’s ten can still be proposed', async () => {
+  const S = state();
+  S.customEx = Array.from({ length: 11 }, (_, i) => ({ id: 'cx' + (i + 1), n: 'Custom ' + (i + 1), bp: 'chest', tg: 'pectorals' }));
+  const today = {
+    name: 'Full body A', minutes: 10,
+    entries: [{ id: '0001', target: { sets: 2, reps: 10, weight: 20 }, sets: [{ w: 20, r: 10, done: false }] }]
+  };
+  const payload = payloadLib.build(S, { handle: H, kind: 'adapt', now: NOW, today, focus: { entry: 0, reason: 'busy' } });
+  assert.ok(!payload.library.some(e => e.id === 'cx11'), 'the adapt slice carries only ten custom exercises');
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'search_exercises', args: { query: 'Custom 11' } }] }
+    : { code: 0, text: JSON.stringify({
+      coach_contract: 1, summary: 'Swap it.',
+      changes: [{ type: 'swap', entry: 0, to: 'cx11', why: 'Fits the chest.' }]
+    }), stderr: '' }));
+  const out = await runPipeline({
+    adapter, cfg: {}, kind: 'adapt', payload, model: 'm', timeoutMs: 60000,
+    state: S, history: S.coach.chat, invokeOpts: { env: {} }
+  });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(out.result.changes[0].to, 'cx11');
 });

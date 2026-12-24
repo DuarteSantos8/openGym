@@ -241,3 +241,106 @@ test('get_week_plan honours a combined day (dayPlanIds) and ignores a stale list
   const stale = { ...combined, dayPlan: { [today]: 'r1' } };
   assert.deepEqual(runTool('get_week_plan', {}, stale, NOW).today_routine_ids, ['r1']);
 });
+
+test('get_week_plan follows an active queue and a pinned queue session', () => {
+  const today = new Date(NOW).toISOString().slice(0, 10);
+  const routines = [...S.routines, { id: 'r2', name: 'Upper', ex: [{ id: '0001', sets: 3, reps: 8, mode: 'reps' }] }];
+  const S2 = {
+    ...S, routines, week: {}, dayPlan: {},
+    queue: { ids: ['r1', 'r2'], since: NOW - 1000, startsOn: today }
+  };
+  assert.deepEqual(runTool('get_week_plan', {}, S2, NOW).today_routine_ids, ['r1']);
+  const pinned = { ...S2, dayPlan: { [today]: 'r2' } };
+  assert.deepEqual(runTool('get_week_plan', {}, pinned, NOW).today_routine_ids, ['r2']);
+  const done = {
+    ...S2,
+    workouts: [...S.workouts, {
+      id: 'w-r1', d: today, name: 'Full body A', start: NOW + 10, end: NOW + 1000, routineIds: ['r1'], entries: []
+    }]
+  };
+  assert.deepEqual(runTool('get_week_plan', {}, done, NOW).today_routine_ids, ['r2']);
+});
+
+test('dumbbell volume counts both bells for a non-one-arm "each" entry, and one for one-arm', () => {
+  const S2 = {
+    ...S,
+    workouts: [
+      { id: 'w-db-each', d: D('2026-07-20'), name: 'DB each', start: 0, end: 60000, prs: [], entries: [{
+        id: '0289', target: { sets: 1, reps: 10, dbLoad: 'each' }, sets: [{ w: 20, r: 10, done: true }]
+      }] },
+      { id: 'w-db-one', d: D('2026-07-20'), name: 'DB one-arm', start: 0, end: 60000, prs: [], entries: [{
+        id: '0289', target: { sets: 1, reps: 10, dbLoad: 'each', side: true }, sets: [{ w: 20, r: 10, done: true }]
+      }] },
+      { id: 'w-db-total', d: D('2026-07-20'), name: 'DB total', start: 0, end: 60000, prs: [], entries: [{
+        id: '0289', target: { sets: 1, reps: 10, dbLoad: 'total' }, sets: [{ w: 20, r: 10, done: true }]
+      }] }
+    ]
+  };
+  const byId = Object.fromEntries(runTool('list_workouts', {}, S2, NOW).workouts.map(w => [w.id, w.volume]));
+  assert.equal(byId['w-db-each'], 400);
+  assert.equal(byId['w-db-one'], 200);
+  assert.equal(byId['w-db-total'], 200);
+});
+
+test('get_measurements keeps only values inside the 12-week window', () => {
+  const old = new Date(NOW - 100 * 86400000).toISOString().slice(0, 10);
+  const S2 = {
+    ...S,
+    measurements: [
+      { d: old, v: { waist: 100 } },
+      { d: D('2026-07-20'), v: { waist: 80 } }
+    ]
+  };
+  const out = runTool('get_measurements', {}, S2, NOW);
+  assert.equal(out.measurements.length, 1);
+  assert.equal(out.measurements[0].last, 80);
+  const onlyOld = runTool('get_measurements', {}, { ...S, measurements: [{ d: old, v: { waist: 100 } }] }, NOW);
+  assert.deepEqual(onlyOld.measurements, []);
+});
+
+test('get_workout keeps per-side rows, drops and rest-pause clusters', () => {
+  const S2 = {
+    ...S,
+    workouts: [{ id: 'w-struct', d: D('2026-07-20'), name: 'Structured', start: 0, end: 60000, prs: [], entries: [{
+      id: '0001', target: { sets: 3, reps: 10 }, sets: [
+        { w: 10, r: 10, done: true, sides: { L: { w: 10, r: 10, done: true }, R: { w: 10, r: 8, done: false } } },
+        { w: 30, r: 9, done: true, type: 'restpause', clusters: [{ r: 2 }, { r: 2 }] },
+        { w: 20, r: 10, done: true, type: 'dropset', drops: [{ w: 10, r: 10 }] }
+      ]
+    }] }]
+  };
+  const sets = runTool('get_workout', { workout_id: 'w-struct' }, S2, NOW).entries[0].sets;
+  assert.deepEqual(sets[0].sides, { L: { done: true, w: 10, r: 10 }, R: { done: false, w: 10, r: 8 } });
+  assert.equal(sets[1].type, 'restpause');
+  assert.deepEqual(sets[1].clusters, [{ r: 2 }, { r: 2 }]);
+  assert.equal(sets[2].type, 'dropset');
+  assert.deepEqual(sets[2].drops, [{ w: 10, r: 10 }]);
+});
+
+test('estimate_1rm table uses the same rest-pause and assisted rules as the detail branch', () => {
+  const S2 = {
+    ...S,
+    customEx: [{ id: 'cx-assisted', n: 'Assisted pull-up', eq: 'leverage machine', bp: 'back', tg: 'lats' }],
+    workouts: [{ id: 'w-rp', d: D('2026-07-20'), name: 'Rest-pause', start: 0, end: 60000, prs: [], entries: [
+      { id: '0001', sets: [{ w: 30, r: 9, done: true, type: 'restpause', clusters: [{ r: 2 }, { r: 2 }] }] },
+      { id: 'cx-assisted', sets: [{ w: 40, r: 10, done: true }] }
+    ] }]
+  };
+  const one = runTool('estimate_1rm', { exercise_id: '0001' }, S2, NOW);
+  const table = runTool('estimate_1rm', {}, S2, NOW);
+  const row = table.records.find(r => r.id === '0001');
+  assert.equal(one.best.est, 35);
+  assert.equal(row.best, one.best.est);
+  assert.ok(!table.records.some(r => r.id === 'cx-assisted'));
+});
+
+test('muscle_balance counts only sessions inside the 60-session consent window', () => {
+  const workouts = Array.from({ length: 61 }, (_, i) => ({
+    id: 'w-m' + i, d: D('2026-07-20'), name: 'Muscle ' + i, start: 0, end: 60000, prs: [],
+    entries: [{ id: '0001', sets: [{ w: 10, r: 10, done: true }] }]
+  }));
+  const out = runTool('muscle_balance', {}, { ...S, workouts }, NOW);
+  const abs = out.muscles.find(m => m.muscle === 'abs');
+  assert.ok(abs);
+  assert.equal(abs.sets7d, 60);
+});

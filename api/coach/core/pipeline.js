@@ -24,7 +24,7 @@ export { judgeAnswer };
  * @returns {{ ok:true, nochange?:boolean, reading?:string, result?:object }
  *        | { ok:false, errorClass:string, detail?:string, repairable?:boolean, errors?:string[], raw?:string }}
  */
-export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {}, history = null }, repair) {
+export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutMs, invokeOpts = {}, history = null, state = null }, repair) {
   // HTTP providers get the rules/payload split (prefix caching, schema-constrained decoding);
   // the runtime-backed CLIs still get one flat prompt — they have no message roles to split over.
   // ask/adapt carry the conversation as text ahead of the payload when they take this one-shot
@@ -63,7 +63,7 @@ export async function attemptOnce({ adapter, cfg, kind, payload, model, timeoutM
   // Its errors join the parse failures above on the same one repair round: a model that named
   // an exercise that does not exist is told which one, and usually gets it right the second
   // time. A model that cannot be told is a failed job, not a retry loop.
-  const judged = judgeAnswer(kind, payload, r.text, r.sources);
+  const judged = judgeAnswer(kind, payload, r.text, r.sources, state);
   if (!judged.ok) return { ...judged, repairable: !repair, raw: r.text };
   return judged;
 }
