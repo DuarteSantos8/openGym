@@ -23,8 +23,9 @@ export function wrappedNotification(year, at) {
   }
 }
 
-const hasWrappedAlarm = pending => Array.isArray(pending?.notifications)
-  && pending.notifications.some(n => n?.id === NOTIFY_ID)
+const wrappedAlarm = pending => Array.isArray(pending?.notifications)
+  ? pending.notifications.find(n => n?.id === NOTIFY_ID) ?? null
+  : null
 
 // One plan at a time. Two syncs can overlap (the effect that calls this re-runs while an older
 // call is still waiting on the system), and the native step is not synchronous. Queued, each call
@@ -37,10 +38,12 @@ let syncQueue = Promise.resolve()
  * the marker really changes: a denied permission, a date out of the window or a year already
  * planned writes nothing. The native operation runs first and the marker follows it: a process
  * that dies between a cancel and its marker leaves a marker the next sync clears, and an alarm
- * accepted before a process died is still pending, so a later sync with no schedule plan asks the
- * system about it and takes it back. Returns what was done ('schedule' | 'cancel' | 'none'), with
- * 'none' when the system refused the plan. The marker changes only after the system confirmed the
- * native step it records, so a refused call leaves it for the next sync to retry. If another
+ * accepted before a process died is still pending, so a later sync asks the system about it: it
+ * takes the alarm back when nothing asks for one, and a refused schedule leaves an alarm the
+ * system still holds in place, recording its year when the process had stopped before the marker.
+ * Returns what was done ('schedule' | 'cancel' | 'none'), with 'none' when the system refused the
+ * plan. The marker changes only after the system confirmed the native step it records or still
+ * holds an alarm for it, so a refused call leaves it for the next sync to retry. If another
  * account signs in while the native step is awaited, the marker is not written into that
  * account's profile, and an alarm just scheduled is taken back on this phone.
  */
@@ -75,16 +78,31 @@ async function syncOnce(update, now) {
       // still holds one: a schedule whose process died before its marker, or an abandoned alarm
       // whose cancel was refused, is only visible there. The profile is left untouched.
       const pending = await LocalNotifications.getPending()
-      if (!hasWrappedAlarm(pending)) return 'none'
+      if (!wrappedAlarm(pending)) return 'none'
       await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
       return 'cancel'
     }
     try {
       await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(plan.year, plan.at)]) })
     } catch (e) {
-      // The system refused the plan: take back whatever it may have kept. The marker is left
-      // alone because it can describe another phone's alarm; the next sync retries the plan.
-      await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
+      // The system refused the plan. Ask what it still holds before cleaning up: an alarm from an
+      // earlier sync is still valid, and taking it back would leave neither a local alarm nor the
+      // server push (the shared marker can still describe it). Keep that alarm for the next retry
+      // and only cancel when nothing is pending. The marker is never cleared here: it may describe
+      // another phone's alarm.
+      const alarm = wrappedAlarm(await LocalNotifications.getPending())
+      if (!alarm) {
+        await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
+        return 'none'
+      }
+      if (!sameAccount()) return 'none'
+      // The system still holds an alarm for the plan, either one it accepted before failing or an
+      // earlier one. Record the year if the process died before the marker and this alarm is for
+      // it; an alarm for another year is left as it is.
+      const alarmYear = alarm.extra?.wrapped
+      if ((alarmYear == null || alarmYear === plan.year) && wrappedOf(useStore.getState().S).phone !== plan.year) {
+        await update(s => { if (wrappedOf(s).phone !== plan.year) s.wrapped = { ...wrappedOf(s), phone: plan.year } })
+      }
       return 'none'
     }
     // The system took it. The account that asked for it must still be the one this store holds.

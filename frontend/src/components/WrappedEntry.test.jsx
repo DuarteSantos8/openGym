@@ -5,7 +5,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
-import { useWrappedUI } from '../lib/wrapped-ui.js'
+import { useWrappedUI, openWrapped } from '../lib/wrapped-ui.js'
 import { NOW_KEY } from '../lib/wrapped.js'
 import { WrappedLayer } from './WrappedEntry.jsx'
 
@@ -52,8 +52,9 @@ beforeEach(() => {
   loc.search = ''
   loc.navigate.mockClear()
   notify.open = null
-  notify.sync.mockClear()
-  useWrappedUI.setState({ year: null, month: null })
+  notify.sync.mockReset()
+  notify.sync.mockResolvedValue('none')
+  useWrappedUI.setState({ year: null, month: null, opens: 0 })
   // No adoption in flight unless a test says so (store/useStore.js, sync.held/adopting).
   useStore.setState({ sync: { ...useStore.getState().sync, held: false, adopting: false } })
   host = document.createElement('div')
@@ -99,6 +100,22 @@ describe('Wrapped entry points', () => {
       useStore.setState({ sync: { ...useStore.getState().sync, held: false } })
     })
     expect(useWrappedUI.getState().year).toBe(2026)
+  })
+  it('does not replace a story opened after a tapped year was deferred', async () => {
+    const oldLift = { ...strength, id: 'old-lift', d: '2025-03-10' }
+    seed([walk, oldLift])
+    useStore.setState({ sync: { ...useStore.getState().sync, held: true } })
+    await mount()
+    await act(async () => { notify.open(2026) })
+    // Another entry point (Home card, Stats, a monthly story) opens a story while adoption lands.
+    await act(async () => { openWrapped(2025) })
+    expect(useWrappedUI.getState().year).toBe(2025)
+    await act(async () => {
+      seed([walk, oldLift, strength])
+      useStore.setState({ sync: { ...useStore.getState().sync, held: false } })
+    })
+    // The deferred tap does not replace the story the user opened after it.
+    expect(useWrappedUI.getState().year).toBe(2025)
   })
   it('gives up a tapped notification year once the adoption settles without it', async () => {
     seed([walk])
@@ -234,6 +251,23 @@ describe('Wrapped entry points', () => {
       useStore.setState({ S: { ...useStore.getState().S, modules: { motivation: true } } })
     })
     expect(useWrappedUI.getState().year).toBeNull()
+  })
+  it('syncs again for a profile created while the first plan is still with the system', async () => {
+    let release
+    let entered
+    const reached = new Promise(resolve => { entered = resolve })
+    notify.sync.mockImplementationOnce(async () => {
+      entered()
+      await new Promise(resolve => { release = resolve })
+      return 'none'
+    })
+    await mount()
+    await reached
+    expect(notify.sync).toHaveBeenCalledTimes(1)
+    // A guest profile is created (or a profile signs in) while the first plan is still pending.
+    await act(async () => { useStore.setState({ user: { id: 'new' } }) })
+    expect(notify.sync).toHaveBeenCalledTimes(2)
+    await act(async () => { release(); await Promise.resolve() })
   })
   it('stays mounted with the Motivation module off, so a plan made while it was on is taken back', async () => {
     // Nothing to show, but the sync still runs: with the module off notifyOn is false and the plan

@@ -43,7 +43,7 @@ vi.mock('@capacitor/local-notifications', () => ({
       const ids = new Set(notifications.map(n => n.id))
       cap.pending = cap.pending.filter(id => !ids.has(id))
     },
-    getPending: async () => ({ notifications: cap.pending.map(id => ({ id })) }),
+    getPending: async () => ({ notifications: cap.pending.map(id => ({ id, extra: { wrapped: 2026 } })) }),
   },
 }))
 
@@ -242,6 +242,29 @@ describe('syncWrappedNotification', () => {
     expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
     expect(store.S.wrapped.phone).toBeUndefined()
     expect(updates()).toBe(0)
+  })
+
+  it('keeps an alarm from an earlier sync when the new plan is refused, and keeps its year', async () => {
+    cap.failSchedule = true
+    cap.pending = [NOTIFY_ID]
+    const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
+    expect(await syncWrappedNotification(update, nov)).toBe('none')
+    expect(cap.scheduled).toHaveLength(0)
+    expect(cap.cancelled).toHaveLength(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+  })
+
+  it('records the year of an alarm that outlived the process when the new plan is refused', async () => {
+    cap.failSchedule = true
+    cap.pending = [NOTIFY_ID]
+    const { store, update, updates } = makeStore(state())
+    expect(await syncWrappedNotification(update, nov)).toBe('none')
+    expect(cap.cancelled).toHaveLength(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(1)
   })
 
   it('keeps a synced year when this phone cannot plan it, because another phone may hold the alarm', async () => {
