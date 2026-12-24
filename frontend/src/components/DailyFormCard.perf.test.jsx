@@ -32,13 +32,13 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
 describe('Daily form card: the history walk only where it is shown', () => {
-  it('the one-time offer does not walk the workouts', () => {
+  it('never switched on: no card, no walk', () => {
     const S = { ...clone(DEF), workouts: clone(workouts) }
     act(() => root.render(<DailyFormCard S={S} />))
-    expect(host.querySelector('[data-daily-form="offer"]')).toBeTruthy()
+    expect(host.innerHTML).toBe('')
     expect(perfSpy).not.toHaveBeenCalled()
   })
-  it('switched off ("Not for me") and nothing logged: no card, no walk', () => {
+  it('switched off and nothing logged: no card, no walk', () => {
     const S = { ...clone(DEF), workouts: clone(workouts), dailyForm: false }
     act(() => root.render(<DailyFormCard S={S} />))
     expect(host.innerHTML).toBe('')

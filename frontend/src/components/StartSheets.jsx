@@ -2,9 +2,9 @@ import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { startFlow, menuSheet, starterPlanSheet } from '../sheets.jsx'
+import { startFlow, menuSheet, starterPlanSheet, logPastWorkoutSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
-import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
+import { exCount, todayISO, DAYN, fmtDaysAgo, fmtDur } from '../lib/format.ts'
 import { setLabel, setsFromRows } from '../lib/history.ts'
 import { keepRun } from '../lib/bidi.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
@@ -14,6 +14,7 @@ import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
+import { plannedMinutes, usualMinutes } from '../lib/session-length.ts'
 import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
@@ -113,6 +114,9 @@ function StartPicker({ gymAsked, close }) {
         onClick={() => { close(); activitySheet({ day: today }) }} />
       <Row icon="recovery" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
         onClick={() => { close(); recoverySheet({ day: today }) }} />
+      {/* The one you never hit start for: only History and the day sheet led there (1.4.9). */}
+      <Row icon="history" title={t('Log a past workout')} subtitle={t('Forgot one?')} accessory="chevron"
+        onClick={() => { close(); logPastWorkoutSheet() }} />
     </div>
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
@@ -146,10 +150,19 @@ function supersetOf(entries, i) {
   return entries[i].target?.sgName || t('Superset')
 }
 
+// How long it takes: your own last sessions of it, or the plan's estimate until there are two.
+function lengthLine(st, built) {
+  const usual = usualMinutes(st, built.routineIds)
+  if (usual) return t('Usually {0}', fmtDur(usual * 60000))
+  const planned = plannedMinutes(built.entries, st.restSec)
+  return planned ? t('About {0}', fmtDur(planned * 60000)) : ''
+}
+
 function Preview({ ids, gymAsked, close }) {
   const st = useStore(s => s.S)
   const built = useMemo(() => buildCombinedEntries(st, ids, { day: todayISO() }), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
+  const length = lengthLine(st, built)
   const speedUnit = speedUnitOf(st)
   // A workout may have begun while the preview was open (the watch, another start): never replace it.
   const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startWith(built.routineIds, gymAsked) }
@@ -162,7 +175,7 @@ function Preview({ ids, gymAsked, close }) {
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
       <div style={{ minWidth: 0 }}>
         <h3 style={{ marginBottom: 2 }}>{name}</h3>
-        <div className="muted small">{exCount(built.entries.length)}{edited && <span className="day-edited"> · {editedLabel(today)}</span>}</div>
+        <div className="muted small">{exCount(built.entries.length)}{length && <span className="preview-time"> · {length}</span>}{edited && <span className="day-edited"> · {editedLabel(today)}</span>}</div>
       </div>
       <MiniBodyMap routines={built.routines} body={st.body} />
     </div>

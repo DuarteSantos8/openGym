@@ -11,7 +11,7 @@ import { todayISO } from '../lib/format.ts'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
-vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : opts?.gymAsked ? { ids, gymAsked: true } : ids), menuSheet: m => menus.push(m) }))
+vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : opts?.gymAsked ? { ids, gymAsked: true } : ids), menuSheet: m => menus.push(m), logPastWorkoutSheet: (...a) => logged.push(['past', ...a]) }))
 const logged = vi.hoisted(() => [])
 vi.mock('./ActivitySheet.jsx', () => ({ activitySheet: o => logged.push(['activity', o]) }))
 vi.mock('./RecoverySheet.jsx', () => ({ recoverySheet: o => logged.push(['recovery', o]) }))
@@ -52,7 +52,7 @@ describe('the start picker (#930)', () => {
     startPickerSheet(); renderTop()
     expect(rowTitles('.start-today')).toEqual(['Push'])
     const all = rowTitles('.menu-list')
-    expect(all).toEqual(['Push', 'Pull', 'Morning mobility', 'Freestyle workout (pick as you go)', 'Log an activity', 'Log recovery'])
+    expect(all).toEqual(['Push', 'Pull', 'Morning mobility', 'Freestyle workout (pick as you go)', 'Log an activity', 'Log recovery', 'Log a past workout'])
     click('Morning mobility')
     expect(started).toEqual([['mob']])
     expect(useUI.getState().sheets).toHaveLength(0)
@@ -60,13 +60,17 @@ describe('the start picker (#930)', () => {
   it('logs an activity or recovery for today (#1545), so a rotation reaches them from Home too', () => {
     act(() => useStore.getState().update(s => { s.scheduleMode = 'rotation' }))
     startPickerSheet(); renderTop()
-    expect(rowTitles('.start-log')).toEqual(['Log an activity', 'Log recovery'])
+    expect(rowTitles('.start-log')).toEqual(['Log an activity', 'Log recovery', 'Log a past workout'])
     click('Log an activity')
     expect(logged).toEqual([['activity', { day: todayISO() }]])
     expect(useUI.getState().sheets).toHaveLength(0)
     startPickerSheet(); renderTop()
     click('Log recovery')
     expect(logged.at(-1)).toEqual(['recovery', { day: todayISO() }])
+    expect(useUI.getState().sheets).toHaveLength(0)
+    startPickerSheet(); renderTop()
+    click('Log a past workout')
+    expect(logged.at(-1)).toEqual(['past'])
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(started).toEqual([])
   })
@@ -129,6 +133,17 @@ describe('the preview (#976)', () => {
     previewSheet(['hold']); renderTop()
     const line = host.querySelector('.preview-list li .lrow-s').textContent
     expect(line).toMatch(/^3 sets · 0:45 · per side/)
+  })
+  it('says how long it takes: the plan’s estimate, then your own last sessions (1.4.9)', () => {
+    const time = () => host.querySelector('.preview-time').textContent
+    previewSheet(['push']); renderTop()
+    expect(time()).toBe(' · About 5 min')
+    const w = (n, min) => ({ id: 'w' + n, d: '2026-11-0' + n, start: Date.parse(`2026-11-0${n}T17:00:00Z`), end: Date.parse(`2026-11-0${n}T17:00:00Z`) + min * 60000, routineIds: ['push'], entries: [] })
+    act(() => useStore.setState(st => ({ S: { ...st.S, workouts: [w(1, 50), w(2, 52), w(3, 70)] } })))
+    renderTop()
+    expect(time()).toBe(' · Usually 52 min')
+    previewSheet(['pull']); renderTop()
+    expect(time()).toMatch(/^ · About/)
   })
   it('marks the exercises of a superset', () => {
     act(() => useStore.getState().update(s => {

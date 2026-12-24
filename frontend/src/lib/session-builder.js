@@ -101,8 +101,8 @@ export function estimateMinutes (cfgs) {
   let sec = 0
   for (const c of cfgs) {
     const sets = Math.max(1, c.sets || 1)
-    const work = c.mode === 'time' ? (c.sec || 30) : Math.max(35, (c.reps || 10) * 4)
-    sec += sets * work + (sets - 1) * (c.restSec || 90) + 90
+    const work = c.mode === 'time' ? (c.sec || 30) : c.mode === 'cardio' ? (c.min || 20) * 60 : Math.max(35, (c.reps || 10) * 4)
+    sec += sets * work + (sets - 1) * (c.restSec ?? 90) + 90
   }
   return Math.round(sec / 60)
 }
