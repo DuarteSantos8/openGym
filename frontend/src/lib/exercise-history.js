@@ -1,6 +1,6 @@
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.ts'
 import { completedVolumeOf, isWarmupRow, isSideSet } from './workout-model.ts'
-import { bestSetOf } from './onerm.ts'
+import { bestSetOf, formulaOf } from './onerm.ts'
 import { beatsWeight, betterWeight, isAssisted } from './exercises.ts'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.ts'
 
@@ -66,11 +66,13 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
   }
 
   let best = 0, prId = null
+  // The profile's own formula, as on the exercise page and in Stats.
+  const formula = formulaOf(S)
   const sessions = [], points = [], e1rmPoints = []
   logged.forEach(({ w, en, mode: m, rows, warm }) => {
     const same = m === mode
     const value = same ? valueOf({ en, rows }) : null
-    const e1rm = m === 'reps' ? (bestSetOf(en)?.est ?? null) : null
+    const e1rm = m === 'reps' ? (bestSetOf(en, formula)?.est ?? null) : null
     const t = workoutAt(w)
     // "PR" goes on the session that first reached the all-time best, not on every session
     // that later matched it — one marker says where the record was set.
