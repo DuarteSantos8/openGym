@@ -1175,6 +1175,9 @@ textarea{unicode-bidi:plaintext}
 .measure-select{margin-bottom:10px;background:var(--surface-2)}
 .measure-preview{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:11px;padding-top:10px;border-top:1px solid var(--sep);font-size:var(--fs-caption);color:var(--label-2)}
 .measure-preview b{color:var(--label);font-weight:500}
+/* Large text: the time goes under the date before the date is cut. */
+.text-big .bw-when{flex-wrap:wrap}
+.text-big .bw-when>*{flex:1 1 auto;max-width:100%}
 /* Body measurements on Home (components/MeasurementsCard.jsx): two tiles a row, each a name, its
    last reading and a line of how it went. The tiles let a tap through to the card's own button. */
 .measure-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
@@ -1362,9 +1365,6 @@ textarea{unicode-bidi:plaintext}
    thumb (100%/n) still lines up; the sliding thumb is absolutely positioned with no grid
    placement, so its box is the track's padding box, as in the flex version. */
 .seg-inline{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
-.seg-inline button{padding:5px 12px;font-size:var(--fs-footnote);min-height:28px}
-.seg-inline button span{white-space:nowrap}
-/* A label too wide for its share of a phone's row takes a second line inside its own segment; on
 /* Large text: the control goes under the title as soon as the two do not fit side by side. A word
    wider than 150px ("Geschwindigkeitseinheit") ran out of its column and under the control. */
 .text-big .lrow:has(>.seg-inline)>.lrow-m{flex:1 1 calc(100% - 48px);min-width:0;max-width:100%;overflow-wrap:break-word}
@@ -1372,6 +1372,9 @@ textarea{unicode-bidi:plaintext}
    goes to the words, not to the padding, and they stop growing before they touch. */
 .text-big .seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
 @media (max-width:359px){.seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),13px);letter-spacing:-.02em}}
+.seg-inline button{padding:5px 12px;font-size:var(--fs-footnote);min-height:28px}
+.seg-inline button span{white-space:nowrap}
+/* A label too wide for its share of a phone's row takes a second line inside its own segment; on
    one line it ran under the chosen one ("In dark mode", "В тёмной теме" at 320 px). */
 @media (max-width:480px){
   .seg-inline button span{white-space:normal;text-align:center;text-wrap:balance}
@@ -4138,9 +4141,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .av-preset{aspect-ratio:1;border-radius:50%;border:0;background:var(--acc-soft);color:var(--acc-ink);font-size:1.875rem;
   display:grid;place-items:center;cursor:pointer;transition:transform var(--fast),box-shadow var(--fast)}
 .av-preset:active{transform:scale(var(--press-scale-sm))}
-.av-preset.on{box-shadow:0 0 0 2.5px var(--acc)}
-.av-preset:focus-visible{outline:2.5px solid var(--acc-ink);outline-offset:3px;border-radius:50%}
-/* The crop: the picture under a round window, the corners dimmed. touch-action none: every
 /* Little room or large text: the arrow alone, as on the iPhone. The words are still there for a
    screen reader; beside a long title they were cut to "Einstellu…". */
 .text-big .sp-back,.text-big .sp-nav .sp-title{min-width:0}
@@ -4150,6 +4150,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .sp-back{min-width:44px}
   .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+.av-preset.on{box-shadow:0 0 0 2.5px var(--acc)}
+.av-preset:focus-visible{outline:2.5px solid var(--acc-ink);outline-offset:3px;border-radius:50%}
+/* The crop: the picture under a round window, the corners dimmed. touch-action none: every
    finger here moves or zooms the picture, never the page or the sheet. */
 .av-crop-hint{text-align:center;margin:-4px 0 12px}
 .av-crop{position:relative;margin:0 auto 14px;border-radius:var(--r-lg);overflow:hidden;background:var(--surface-2);
