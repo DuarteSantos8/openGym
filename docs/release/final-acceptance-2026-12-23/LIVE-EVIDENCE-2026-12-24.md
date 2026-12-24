@@ -69,6 +69,13 @@ Against the targets in [PERFORMANCE_REPORT.md](../PERFORMANCE_REPORT.md) (score 
 both modes, and LCP misses with reduced motion.** With normal motion the blocking time comes from the opening 3D scene
 (`gsap` and `scene` chunks); with reduced motion the scene does not run and most of it goes away.
 
+**Why reduced motion is slow to show content.** With normal motion a first visit paints its heading from a small opening screen
+before the app is fetched. With reduced motion `wantsFirstRep` (`frontend/src/first-rep/entrance.js`) turns that screen off, so
+the first heading ("Your workouts.") is inside the app and waits for it: about 890 kB of scripts against about 280 kB. The
+largest are `daily-form` (325 kB), `sheets` (203 kB, 179 kB of it unused at that point) and `App` (167 kB). Two ways to fix it,
+neither tried: paint a still version of the opening screen first, or stop loading `sheets` and `daily-form` for the signed-out
+screen. Either is an app change, so it belongs to a later release.
+
 Limits: a cloud machine without a graphics card draws the scene in software, which makes the blocking time worse than on a
 phone, and traffic went through a proxy. These are lab figures. They are not from a real phone or real visitors.
 
@@ -76,6 +83,13 @@ phone, and traffic went through a proxy. These are lab figures. They are not fro
 
 `restore-check.mjs` on made-up data (5 users, 240 workouts, one upload), `a71f7318` as the rollback version and `c3378db4` as
 the live one: `PASS`, 240 workouts in all three stages, no problems. This is not a restore of a real backup (G19, G20).
+
+## Staging has no sign-in backend
+
+The staging site answers, but it sends sign-in to `bdcxmnjcohvufgzweuzt.supabase.co`, and that name no longer exists in DNS
+(NXDOMAIN at 23:11 UTC; production's resolves). The connected Supabase organization lists only the production project. So the
+staging project was deleted, or it is paused under another account. Nobody can sign in on staging until it is restored or
+replaced, which G16 and G17 need. Staging still runs the older build (MCP 0.4.0).
 
 ## What this does not show
 
