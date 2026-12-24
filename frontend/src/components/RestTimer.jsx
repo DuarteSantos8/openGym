@@ -97,7 +97,7 @@ export default function RestTimer() {
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
-  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
+  const { addRest, skipRest, pauseRest, resumeRest, resumeWork, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
   const on = countIn || work || timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
@@ -146,8 +146,9 @@ export default function RestTimer() {
   // frame of every rest (~45 layouts a second), a scaled bar is the compositor's alone.
 
   // A hold that runs itself trades Cancel for the chain's row: Restart and Stop auto cover it.
+  // One paused before Stop auto keeps Resume in its place there (#2106).
   if (work) return <>{say}
-    <div id="timer" className={'working' + (work.auto ? ' auto' : '') + (work.paused ? ' paused' : '')}>
+    <div id="timer" className={'working' + (work.auto || work.paused ? ' auto' : '') + (work.paused ? ' paused' : '')}>
       <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <div className="tclock">
         <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
@@ -158,6 +159,11 @@ export default function RestTimer() {
         <Button size="sm" variant="primary" icon="check" onClick={() => finishWorkEarly()}>{t('Done')}</Button>
       </div>
       {work.auto && <AutoRow paused={work.paused} />}
+      {!work.auto && work.paused && (
+        <div className="autorow">
+          <Button size="sm" icon="play" onClick={resumeWork}>{t('Resume')}</Button>
+        </div>
+      )}
     </div>
   </>
   // −15 and +15 sit together in number-line order; Skip is pushed to the far edge, away from the

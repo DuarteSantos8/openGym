@@ -84,6 +84,29 @@ describe('a hold that runs itself', () => {
   })
 })
 
+describe('Stop auto on a paused hold', () => {
+  afterEach(() => vi.useRealTimers())
+  it('leaves a Resume that runs the hold on from where it stopped', () => {
+    vi.useFakeTimers()
+    const { resumeWork, pauseAuto, stopAuto } = useUI.getState()
+    show({ work: { left: 30, total: 30, endsAt: Date.now() + 30_000, label: 'Plank', owner, auto: true }, resumeWork, pauseAuto, stopAuto })
+    act(() => vi.advanceTimersByTime(7000))
+    press('Pause')
+    press('Stop auto')
+    expect(buttons()).toEqual(['Cancel', 'Done', 'Resume'])
+    expect(host.querySelector('#timer .t').textContent).toBe('0:23')
+
+    act(() => vi.advanceTimersByTime(60_000))
+    expect(host.querySelector('#timer .t').textContent).toBe('0:23')
+    press('Resume')
+    act(() => vi.advanceTimersByTime(3000))
+    expect(host.querySelector('#timer .t').textContent).toBe('0:20')
+    expect(useUI.getState().work).toMatchObject({ auto: false })
+    expect(buttons()).toEqual(['Cancel', 'Done'])
+    act(() => useUI.getState().stopWork())
+  })
+})
+
 describe('the rest before a hold that starts by itself', () => {
   it('names the hold and offers Stop auto under the rest’s own buttons, Skip still skipping', () => {
     const s = show({ timer: { left: 40, total: 60, endsAt: Date.now() + 40_000, autoNext: 'Plank' } })
