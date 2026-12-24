@@ -77,6 +77,13 @@ phone, and traffic went through a proxy. These are lab figures. They are not fro
 `restore-check.mjs` on made-up data (5 users, 240 workouts, one upload), `a71f7318` as the rollback version and `c3378db4` as
 the live one: `PASS`, 240 workouts in all three stages, no problems. This is not a restore of a real backup (G19, G20).
 
+## Staging has no sign-in backend
+
+The staging site answers, but it sends sign-in to `bdcxmnjcohvufgzweuzt.supabase.co`, and that name no longer exists in DNS
+(NXDOMAIN at 23:11 UTC; production's resolves). The connected Supabase organization lists only the production project. So the
+staging project was deleted, or it is paused under another account. Nobody can sign in on staging until it is restored or
+replaced, which G16 and G17 need. Staging still runs the older build (MCP 0.4.0).
+
 ## What this does not show
 
 No staging run, no signed-in journey, no phone, no restored backup, no legal review. Those gates stay open.
