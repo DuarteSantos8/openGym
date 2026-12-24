@@ -2,11 +2,11 @@
 // Home's card in December and January, the row in Stats for any year with workouts (Stats.jsx, its
 // list of pages), the December
 // notification on the phones, and #/stats?wrapped=2026. The stories themselves load on first open.
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useWrappedUI, openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
-import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn } from '../lib/wrapped.js'
+import { homeCardYear, wrappedYears, wrappedNow, withYear, notifyOn, yearReady } from '../lib/wrapped.js'
 import { syncWrappedNotification, onWrappedNotificationOpen } from '../lib/wrapped-notify.js'
 import { t } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
@@ -41,10 +41,13 @@ export function WrappedLayer({ ready }) {
   const loc = useLocation()
   const nav = useNavigate()
   const wants = notifyOn(S)
+  // The workout that makes the year worth telling plans it too, not only the next start of the app.
+  const count = S.workouts?.length || 0
+  const enough = useMemo(() => yearReady(useStore.getState().S, wrappedNow().getFullYear()), [count]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ready) return
     syncWrappedNotification(useStore.getState().S, update).catch(() => {})
-  }, [ready, wants]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, wants, enough]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => onWrappedNotificationOpen(y => openWrapped(y || homeCardYear(useStore.getState().S, wrappedNow()) || wrappedYears(useStore.getState().S)[0])), [])
   useEffect(() => {
     if (!ready) return

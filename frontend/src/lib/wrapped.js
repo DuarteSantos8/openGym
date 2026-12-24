@@ -95,7 +95,7 @@ export const notifyOn = S => S?.wrappedNotify !== false && isOn(S, 'motivation')
 /** Workouts a year needs before Home or a notification brings it up: with fewer there is little to look
     back on. The row in Stats has no such floor. Mirrored in api/wrapped.js. */
 export const READY_MIN = 10
-const yearReady = (S, year) => workoutsOfYear(S, year).length >= READY_MIN
+export const yearReady = (S, year) => workoutsOfYear(S, year).length >= READY_MIN
 
 /** The year Home's card is about now, or null: in season, with READY_MIN workouts that year, not yet opened or dismissed. */
 export function homeCardYear(S, now = new Date()) {
@@ -117,7 +117,7 @@ export const NOTIFY_ID = 7120  // the local notification's fixed id: planning it
  *   { action: 'none' }                nothing to do
  * `granted` is whether notifications are allowed already: the app never asks for this one, it
  * is not worth a permission prompt. Below READY_MIN workouts nothing is planned yet; the app looks
- * again at every start, and planning it twice is harmless (same id). Once
+ * again at every start and once the year has them, and planning it twice is harmless (same id). Once
  * Dec 1 18:00 has passed there is nothing to plan: the Home card says it.
  */
 export function notificationPlan(S, now = new Date(), { granted = false } = {}) {
