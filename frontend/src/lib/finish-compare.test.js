@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { finishCompare, trendOf, holdTrendOf } from './finish-compare.js'
 
 const set = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
@@ -203,5 +203,44 @@ describe('next time under a training-max rule', () => {
     const seen = []
     for (let n = 1; n <= 8; n++) seen.push((await run('accumulation', n)).next.kind)
     expect(seen).not.toContain('down')
+  })
+})
+
+// #2098: the routine's next day is already planned in a deload week, and the summary promised a
+// step up because it built "next time" on the day of the finish.
+describe('next time is built for the day the routine is planned next (#2098)', () => {
+  afterEach(() => { vi.useRealTimers() })
+  const cycle = { weekStart: 1, deloadCycle: { every: 4, from: '2026-11-02' } }
+  const done = d => workout('w1', d, [set(60, 5), set(60, 5), set(60, 5)])
+  const at = d => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(d + 'T12:00:00')) }
+  it('a Sunday finish before a Monday in a deload week says deload, not step up', () => {
+    at('2026-11-22')
+    const now = done('2026-11-22')
+    const st = { unit: 'kg', ...cycle, routines: [routine], week: { 1: ['r1'] }, workouts: [now], exWeights: {} }
+    const [row] = finishCompare(st, now)
+    expect(row.next).toMatchObject({ w: 60, r: 5, sets: 2, kind: 'deload' })
+  })
+  it('a day picked for the routine counts like its weekday', () => {
+    at('2026-11-22')
+    const now = done('2026-11-22')
+    const st = { unit: 'kg', ...cycle, routines: [routine], week: {}, dayPlan: { '2026-11-24': 'r1' }, workouts: [now], exWeights: {} }
+    expect(finishCompare(st, now)[0].next).toMatchObject({ w: 60, sets: 2, kind: 'deload' })
+  })
+  it('the last session of a deload week looks at the normal week after it', () => {
+    at('2026-11-29')
+    const now = done('2026-11-29')
+    now.entries[0].sets = now.entries[0].sets.slice(0, 2)
+    now.entries[0].target = { ...routine.ex[0], sets: 2 }
+    now.deload = true
+    const st = { unit: 'kg', ...cycle, routines: [routine], week: { 1: ['r1'] }, workouts: [now], exWeights: {} }
+    const [row] = finishCompare(st, now)
+    expect(row.next.kind).not.toBe('deload')
+    expect(row.next.sets).toBe(3)
+  })
+  it('a routine on no day ahead is built for today, as before', () => {
+    at('2026-11-22')
+    const now = done('2026-11-22')
+    const st = { unit: 'kg', ...cycle, routines: [routine], week: {}, workouts: [now], exWeights: {} }
+    expect(finishCompare(st, now)[0].next).toMatchObject({ w: 62.5, r: 5, kind: 'up' })
   })
 })

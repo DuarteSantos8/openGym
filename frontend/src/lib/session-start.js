@@ -97,12 +97,13 @@ function carriedWarmups(st, cfg, routine, noProg) {
  * so an entry cannot come out differently depending on where it was made. `routine` is the one
  * the exercise is planned in: its own history comes first (#216) and its policy applies.
  * `noProg` builds the routine's own numbers with no prescription, as an excluded routine does.
+ * `on` builds it for that day and not the session's or today: its deload or programme week.
  */
 export function buildPlannedEntry(stored, cfg, routine, opts) {
   return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
 }
 
-function planEntry(stored, cfg, routine, { noProg = false } = {}) {
+function planEntry(stored, cfg, routine, { noProg = false, on } = {}) {
   // What a dumbbell weight means for this exercise today (lib/dumbbells.js): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
   // 20, not at 40 a hand. Only a switch between the two explicit meanings converts anything.
@@ -120,11 +121,11 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // A training-max rule (lib/training-max.ts) runs its own percentages: a programme's %1RM and a
   // deload week of your own leave it alone, as its fourth week is the deload already.
   const tmRule = isTmPolicy(plan.policy) && plan.tm > 0
-  const slot = noProg || tmRule ? null : programmeSlot(stored, routine?.id, cfg.id, stored?.active?.d || todayISO())
+  const iso = on || stored?.active?.d || todayISO()
+  const slot = noProg || tmRule ? null : programmeSlot(stored, routine?.id, cfg.id, iso)
   // A deload week of your own (lib/deload-cycle.js), with no programme running: fewer work sets,
   // the weight and reps where they were, and the session kept out of progression (the caller
   // reads `deload`). Only a lifting exercise of a routine; a timed hold or cardio trains as usual.
-  const iso = stored?.active?.d || todayISO()
   const cycle = !noProg && !slot && !tmRule && !!routine && modeOf(cfg) === 'reps' && !(Array.isArray(cfg.pyramid) && cfg.pyramid.length)
     && isDeloadDay(stored, iso, !!programmeStatus(stored, iso)?.current)
   if (cycle) {

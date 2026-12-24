@@ -2,10 +2,12 @@
 // previous session of the same exercise, and what the next session will open at. "Next" has no
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
 // after this workout was saved, so the summary cannot promise a number the next session won't.
+// It is built for the day the routine is planned next, so a deload week starting tomorrow shows (#2098).
 import { isWarmupRow, isFailureSet, dropsOf } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { workoutAt, modeOf, burstRepsOf } from './history.ts'
+import { workoutAt, modeOf, burstRepsOf, effectiveRoutineIds } from './history.ts'
 import { setBandsOf } from './bands.js'
+import { todayISO, isoOf } from './format.ts'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -49,6 +51,17 @@ export function trendOf(today, last) {
   return dr ? Math.sign(dr) : 0
 }
 
+/** The next day after `today` that plans the routine, within a week, or undefined. */
+function nextDayOf(st, rid, today) {
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(today + 'T12:00:00')
+    d.setDate(d.getDate() + i)
+    const iso = isoOf(d)
+    try { if (effectiveRoutineIds(st, iso, today).includes(rid)) return iso } catch { return undefined }
+  }
+  return undefined
+}
+
 /**
  * Rows for the summary of `w`, read from `st` (which already holds `w`). Cardio is left out (it
  * has its own block, finishCardio).
@@ -56,7 +69,7 @@ export function trendOf(today, last) {
  * side } where the routine's progression has one. An exercise that was done both ways in one
  * session (reps, then switched to time) carries both `today` and `holds` in its one row.
  */
-export function finishCompare(st, w) {
+export function finishCompare(st, w, day = todayISO()) {
   const workouts = (st?.workouts || []).filter(x => x && x !== w && x.id !== w?.id && workoutAt(x) < workoutAt(w))
   const rows = []
   const seen = new Set()
@@ -79,10 +92,11 @@ export function finishCompare(st, w) {
     const routine = entry.rid ? (st.routines || []).find(r => r.id === entry.rid) : null
     const cfg = routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg
       ? (routine.ex || []).find(c => c?.id === entry.id) : null
+    const on = cfg ? nextDayOf(st, routine.id, day) : undefined
     if (cfg && modeOf(cfg) === 'time') {
       // What Start will put in the first hold's row, and whether the plan moved it.
       try {
-        const built = buildPlannedEntry(st, cfg, routine)
+        const built = buildPlannedEntry(st, cfg, routine, { on })
         const first = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
         const sec = Math.round(Number(first?.sec ?? built.target?.sec)) || 0
         if (sec > 0 && holds.length) {
@@ -96,7 +110,7 @@ export function finishCompare(st, w) {
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     } else if (cfg && today.length) {
       try {
-        const built = buildPlannedEntry(st, cfg, routine)
+        const built = buildPlannedEntry(st, cfg, routine, { on })
         let nw = built.target?.weight, nr = built.target?.reps
         // No progression (switched off, or pyramid sets, which never progress): the target's
         // weight says nothing (a pyramid keeps it at 0, its weights are per set), so the next
@@ -142,7 +156,7 @@ export function finishCompare(st, w) {
           const offPlan = !(planned > 0) || Math.abs(planned - nw) > 1e-9
           const repsAt = today.filter(s => nw != null && Math.abs(s.w - nw) < 1e-9).reduce((m, s) => Math.max(m, s.r), 0)
           const tmDeload = tmTop && built.plan?.policy === 'wendler' && built.target?.wk === 3
-          const kind = built.plan?.kind === 'deload' || tmDeload ? 'deload'
+          const kind = built.plan?.kind === 'deload' || built.plan?.kind === 'deloadweek' || tmDeload ? 'deload'
             : tmTop && built.plan?.kind === 'up' ? 'up'
             : bandUp ? 'up'
               : nw != null && nw > top(today) + 1e-9 ? 'up'
