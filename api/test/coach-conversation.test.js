@@ -6,9 +6,10 @@ import { tempData, sampleState } from './helpers.mjs';
 tempData();
 const {
   chatHistory, fitConversation, splitConversation, digestConversation, summaryInput, renderConversation, currentTexts,
-  CONVERSATION_BUDGET_TOKENS, CONVERSATION_LINE_MAX_TOKENS, CONVERSATION_SUMMARY_TOKENS, SUMMARY_INPUT_TOKENS, clipToTokens
+  conversationSummaryBudget, CONVERSATION_BUDGET_TOKENS, CONVERSATION_LINE_MAX_TOKENS, CONVERSATION_SUMMARY_TOKENS,
+  CONVERSATION_SUMMARY_HEADING_TOKENS, SUMMARY_INPUT_TOKENS, clipToTokens
 } = await import('../coach/core/conversation.js');
-const { estimateTokens } = await import('../coach/core/context-window.js');
+const { estimateTokens, MESSAGE_OVERHEAD_TOKENS } = await import('../coach/core/context-window.js');
 const { buildPromptParts, buildAgentPrompt } = await import('../coach/core/prompt.js');
 const payloadLib = await import('../coach/core/payload.js');
 
@@ -113,6 +114,16 @@ test('splitConversation clips an oversized newest turn and leaves the summary on
   const fitted = fitConversation(big, budget);
   assert.ok(estimateTokens(fitted.summary || '') <= summaryLeft);
   assert.ok(estimateTokens(fitted.summary || '') + fitted.messages.reduce((n, m) => n + estimateTokens(m.content), 0) <= budget);
+});
+
+test('splitConversation charges message framing and the summary heading to the budget', () => {
+  const turns = Array.from({ length: 40 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'x' }));
+  const budget = 100;
+  const { older, kept } = splitConversation(turns, budget);
+  assert.ok(older.length > 0 && kept.length > 0);
+  const keptCost = kept.reduce((n, m) => n + estimateTokens(m.content) + MESSAGE_OVERHEAD_TOKENS, 0);
+  const summaryBudget = conversationSummaryBudget(kept, budget, { headingTokens: CONVERSATION_SUMMARY_HEADING_TOKENS });
+  assert.ok(keptCost + CONVERSATION_SUMMARY_HEADING_TOKENS + summaryBudget <= budget);
 });
 
 test('renderConversation: the one-shot prompt gets the whole conversation, with the digest when needed', () => {

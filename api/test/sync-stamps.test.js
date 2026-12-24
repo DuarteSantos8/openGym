@@ -447,6 +447,16 @@ test('a merged Coach chat trims until it fits the 256 KB namespace guard', () =>
   assert.ok(out.chat.length > 0);
 });
 
+test('mergeCoach keeps the newest Undo snapshot even when the namespace is over target', () => {
+  const big = { at: NOW, proposalId: 'p1', week: {}, routines: [{ id: 'r1', name: 'x'.repeat(300000), ex: [] }] };
+  const out = mergeCoach(
+    { cadence: 'off', chat: [{ id: 'a1', at: NOW }], log: [{ id: 'l1', at: NOW }], snapshots: [big] },
+    { cadence: 'off', chat: [], log: [], snapshots: [] }
+  );
+  assert.equal(out.snapshots.length, 1);
+  assert.equal(out.snapshots[0].proposalId, 'p1');
+});
+
 test('bandEx is stamped per exercise and stale unstamped values revert per key', () => {
   let cur = stored();
   cur.bandEx = { '0043': true };

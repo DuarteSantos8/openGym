@@ -448,8 +448,8 @@ export function mergeCoach(win, other) {
     else if (list(out.snapshots).length > 1) out.snapshots.shift();
     else if (list(out.log).length > 1) out.log.shift();
     else if (list(out.chat).length > 0) out.chat.shift();
-    else if (list(out.snapshots).length > 0) out.snapshots.shift();
-    else if (list(out.log).length > 0) out.log.shift();
+    // Keep the newest Undo snapshot and the newest log line: applying without a way back is
+    // worse than a namespace slightly over its local target.
     else break;
   }
   return out;

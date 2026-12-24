@@ -58,23 +58,44 @@ const queueOf = S => {
   if (!q || typeof q !== 'object' || !Array.isArray(q.ids)) return null;
   if (q.strict === true && !(Number(q.since) > 0)) return null;
   const routines = list(S.routines);
-  const ids = q.ids.filter((id, i) => q.ids.indexOf(id) === i && routines.some(r => r && r.id === id));
+  const have = new Set(routines.filter(r => r && r.id).map(r => r.id));
+  const seen = new Set();
+  const ids = [];
+  for (const id of q.ids) {
+    if (seen.has(id) || !have.has(id)) continue;
+    seen.add(id);
+    ids.push(id);
+  }
   if (!ids.length) return null;
   const since = Number(q.since) > 0 ? Number(q.since) : 0;
   const startsOn = typeof q.startsOn === 'string' ? q.startsOn : (since > 0 ? isoDay(since) : null);
   if (!startsOn) return null;
   return { ...q, ids, since, startsOn };
 };
-const queueCountsFor = (S, q, w, id, today) => {
-  if (!routineIdsOf(w).includes(id)) return false;
-  if (q.since > 0 && (Number(w.start) || 0) >= q.since) return true;
-  if (q.strict === true) return false;
-  const d = typeof w.d === 'string' ? w.d.slice(0, 10) : '';
-  if (!(d >= q.startsOn && d <= today)) return false;
-  return namesRoutine(w, list(S.routines).find(r => r && r.id === id)?.name);
+// One pass over the workouts (api/queue.js doneIds): a queue can hold thousands of ids and the
+// archive a thousand sessions, so neither queueDone nor queueRemaining may scan per id. The pass
+// stops as soon as every queue session is accounted for.
+const queueDoneSet = (S, q, today) => {
+  const want = new Set(q.ids);
+  const names = new Map(list(S.routines).filter(r => r && r.id).map(r => [r.id, r.name]));
+  const done = new Set();
+  for (const w of list(S.workouts)) {
+    if (done.size === want.size) break;
+    const byClock = q.since > 0 && (Number(w?.start) || 0) >= q.since;
+    const d = typeof w?.d === 'string' ? w.d.slice(0, 10) : '';
+    const byName = q.strict !== true && d >= q.startsOn && d <= today;
+    if (!byClock && !byName) continue;
+    for (const id of routineIdsOf(w)) {
+      if (!want.has(id) || done.has(id)) continue;
+      if (byClock || namesRoutine(w, names.get(id))) done.add(id);
+    }
+  }
+  return done;
 };
-const queueDone = (S, q, today) => q.ids.filter(id => list(S.workouts).some(w => queueCountsFor(S, q, w, id, today)));
-const queueRemaining = (S, q, today) => q.ids.filter(id => !queueDone(S, q, today).includes(id));
+const queueRemaining = (S, q, today) => {
+  const done = queueDoneSet(S, q, today);
+  return q.ids.filter(id => !done.has(id));
+};
 const dayPickListOf = (S, iso) => {
   const ov = isMap(S.dayPlan) ? S.dayPlan[iso] : null;
   if (typeof ov !== 'string' || !ov || ov === 'rest') return null;
@@ -107,7 +128,7 @@ const startOfWeekIso = (iso, ws) => {
 };
 const pinState = (S, q, id, today, iso) => {
   if (!q || !id || !q.ids.includes(id)) return null;
-  if (!queueDone(S, q, today).includes(id)) return 'open';
+  if (!queueDoneSet(S, q, today).has(id)) return 'open';
   if (!iso || iso < today) return 'done';
   const from = startOfWeekIso(iso, weekStartOf(S));
   return list(S.workouts).some(w => {

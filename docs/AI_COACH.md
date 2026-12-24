@@ -414,7 +414,11 @@ endpoint, or a request with web research on):
   `list_routines`, `get_routine`, `get_week_plan`, `get_programme`, `get_bodyweight`,
   `get_measurements`, `search_exercises`, `list_favourites`;
 - the tools read only inside the consent window: the same **12 weeks or 60 sessions** the
-  review payload is built from (and the last 28 days of weigh-ins);
+  review payload is built from (and the last 28 days of weigh-ins, with body measurements
+  bounded to the same 12 weeks);
+- the profile is re-read before every provider request and every tool call: switching a
+  category off under "What the Coach sees" stops the running loop before the next request, and
+  an unreadable profile stops it rather than using the stale snapshot;
 - the model decides which to call and how often, up to **five tool rounds** per answer (up to
   six calls each); at the cap (or when it gives its final answer) the answer is judged by the
   same `validateAsk` / `validateAdapt` as before, with the same single repair round;

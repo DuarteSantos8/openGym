@@ -18,7 +18,7 @@
  * Proposals, errors, applied/dismissed notices and the intake card are still left out — they
  * are audited in `coach.log` or the screens, not conversation.
  */
-import { estimateTokens } from './context-window.js';
+import { estimateTokens, MESSAGE_OVERHEAD_TOKENS } from './context-window.js';
 
 // Fallback token budget when the model's context window is unknown (roughly the 20k characters
 // this used to be, for English). agent.js computes the real one from the window.
@@ -29,6 +29,10 @@ export const CONVERSATION_LINE_MAX_TOKENS = 1200;
 export const CONVERSATION_SUMMARY_TOKENS = 800;
 // How much of the oldest stretch goes into one summary call.
 export const SUMMARY_INPUT_TOKENS = 8000;
+export const CONVERSATION_SUMMARY_HEADING = '## Earlier in this conversation (compressed)\n\n';
+const DIGEST_HEADING = 'Earlier in this conversation (compressed):\n';
+export const CONVERSATION_SUMMARY_HEADING_TOKENS = estimateTokens(CONVERSATION_SUMMARY_HEADING);
+const DIGEST_HEADING_TOKENS = estimateTokens(DIGEST_HEADING);
 
 const textOf = v => (typeof v === 'string' ? v.trim() : '');
 
@@ -87,12 +91,13 @@ const oneLine = s => String(s || '').replace(/\s+/g, ' ').trim();
  *
  * @returns {{ older: {role:'user'|'assistant', content:string}[], kept: {role:'user'|'assistant', content:string}[] }}
  */
-export function splitConversation(messages, budgetTokens = CONVERSATION_BUDGET_TOKENS) {
+export function splitConversation(messages, budgetTokens = CONVERSATION_BUDGET_TOKENS, messageOverhead = MESSAGE_OVERHEAD_TOKENS) {
   const list = Array.isArray(messages) ? messages : [];
   // No budget at all means no conversation: not a digest and not the newest turn either, or
   // a window already holding system + tools + payload would be pushed further over.
   if (!(budgetTokens > 0)) return { older: [], kept: [] };
-  const total = list.reduce((n, m) => n + estimateTokens(m.content || ''), 0);
+  const costOf = m => estimateTokens(m.content || '') + messageOverhead;
+  const total = list.reduce((n, m) => n + costOf(m), 0);
   if (total <= budgetTokens) return { older: [], kept: list.slice() };
 
   // The summary shares the budget with what stays verbatim. Reserve at most half the budget for
@@ -104,12 +109,12 @@ export function splitConversation(messages, budgetTokens = CONVERSATION_BUDGET_T
   let keepFrom = list.length;
   const kept = [];
   for (let i = list.length - 1; i >= 0; i--) {
-    const c = estimateTokens(list[i].content || '');
+    const c = costOf(list[i]);
     if (used + c > keepBudget) {
       // A turn larger than the remaining budget is clipped; when even the newest turn does not
       // fit, this is the only turn retained, and the caller still gets a bounded transcript.
-      if (!kept.length && keepBudget > 0) {
-        const clipped = clipToTokens(list[i].content || '', keepBudget);
+      if (!kept.length && keepBudget > messageOverhead) {
+        const clipped = clipToTokens(list[i].content || '', keepBudget - messageOverhead);
         if (clipped) kept.unshift({ ...list[i], content: clipped });
         keepFrom = i;
       }
@@ -124,9 +129,12 @@ export function splitConversation(messages, budgetTokens = CONVERSATION_BUDGET_T
 }
 
 /** Tokens left for the summary after the retained turns, capped at the summary's own ceiling. */
-export function conversationSummaryBudget(kept, budgetTokens = CONVERSATION_BUDGET_TOKENS) {
+export function conversationSummaryBudget(kept, budgetTokens = CONVERSATION_BUDGET_TOKENS, {
+  messageOverhead = MESSAGE_OVERHEAD_TOKENS, headingTokens = 0
+} = {}) {
   const budget = Number.isFinite(budgetTokens) && budgetTokens > 0 ? budgetTokens : 0;
-  const used = (Array.isArray(kept) ? kept : []).reduce((n, m) => n + estimateTokens(m.content || ''), 0);
+  const used = (Array.isArray(kept) ? kept : []).reduce((n, m) => n + estimateTokens(m.content || '') + messageOverhead, 0)
+    + Math.max(0, headingTokens);
   return Math.max(0, Math.min(CONVERSATION_SUMMARY_TOKENS, budget - used));
 }
 
@@ -172,7 +180,9 @@ export function summaryInput(older) {
  */
 export function fitConversation(messages, budgetTokens = CONVERSATION_BUDGET_TOKENS) {
   const { older, kept } = splitConversation(messages, budgetTokens);
-  const summary = older.length ? digestConversation(older, conversationSummaryBudget(kept, budgetTokens)) : '';
+  const summary = older.length
+    ? digestConversation(older, conversationSummaryBudget(kept, budgetTokens, { headingTokens: DIGEST_HEADING_TOKENS }))
+    : '';
   return { summary: summary || null, messages: kept };
 }
 
@@ -181,7 +191,7 @@ export function renderConversation(chat, current = []) {
   const { summary, messages } = fitConversation(chatHistory(chat, current));
   if (!summary && !messages.length) return '';
   let out = '';
-  if (summary) out += 'Earlier in this conversation (compressed):\n' + summary + '\n\n';
+  if (summary) out += DIGEST_HEADING + summary + '\n\n';
   for (const m of messages) out += `${m.role === 'user' ? 'Lifter' : 'Coach'}: ${m.content}\n\n`;
   return out;
 }

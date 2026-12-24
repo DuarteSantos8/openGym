@@ -386,8 +386,8 @@ function trim(s) {
     else if ((c.snapshots || []).length > 1) c.snapshots.shift()
     else if ((c.log || []).length > 1) c.log.shift()
     else if ((c.chat || []).length > 0) c.chat.shift()
-    else if ((c.snapshots || []).length > 0) c.snapshots.shift()
-    else if ((c.log || []).length > 0) c.log.shift()
+    // The newest Undo snapshot and the newest log line are the floor: dropping the last snapshot
+    // would apply a plan change with no way back (docs/AI_COACH.md's reversible promise).
     else break
   }
 }

@@ -9,7 +9,7 @@ const payloadLib = await import('../coach/core/payload.js');
 const { runPipeline, usesAgentLoop } = await import('../coach/core/pipeline.js');
 const { MAX_TOOL_STEPS, MAX_CALLS_PER_STEP, MAX_TOOL_CHARS_TOTAL, TOOL_BUDGET_TEXT } = await import('../coach/core/agent.js');
 const { TOOL_DEFS } = await import('../coach/core/tools.js');
-const { estimateTokens, availableInputTokens } = await import('../coach/core/context-window.js');
+const { estimateTokens, availableInputTokens, MESSAGE_OVERHEAD_TOKENS } = await import('../coach/core/context-window.js');
 
 const NOW = Date.now();
 const H = 'h'.repeat(16);
@@ -293,18 +293,30 @@ test('ask: a verbose assistant turn is capped and the next tool result is still 
   assert.match(tool.content, /tool-output budget/);
 });
 
-test('ask: a tool round re-reads the profile and honours a switch turned off mid-job', async () => {
+test('ask: a switch turned off mid-job stops before the next provider request', async () => {
   const S = state();
   const revoked = { ...S, coach: { ...S.coach, share: { records: false, measurements: false } } };
-  const adapter = fakeAdapter(n => (n === 1
-    ? { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'estimate_1rm', args: { exercise_id: '0001' } }] }
-    : { code: 0, text: ANSWER, stderr: '' }));
-  const out = await run(adapter, S, { stateAt: () => revoked });
-  assert.equal(out.ok, true, JSON.stringify(out));
-  const tool = adapter.calls[1].messages.find(m => m.role === 'tool');
-  const result = JSON.parse(tool.content);
-  assert.equal(result.best, null);
-  assert.match(result.note, /switched off/);
+  let live = S;
+  const adapter = fakeAdapter(n => {
+    if (n === 1) {
+      live = revoked;
+      return { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'estimate_1rm', args: { exercise_id: '0001' } }] };
+    }
+    return { code: 0, text: ANSWER, stderr: '' };
+  });
+  const out = await run(adapter, S, { stateAt: () => live });
+  assert.equal(out.ok, false);
+  assert.equal(out.errorClass, 'consent');
+  assert.equal(adapter.calls.length, 1, 'the revoked result is never sent back to the provider');
+});
+
+test('ask: an unreadable profile stops the loop instead of using the stale snapshot', async () => {
+  const S = state();
+  const adapter = fakeAdapter(() => ({ code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { stateAt: () => null });
+  assert.equal(out.ok, false);
+  assert.equal(out.errorClass, 'nostate');
+  assert.equal(adapter.calls.length, 0);
 });
 
 test('ask: every provider call shares one deadline signal, and caller cancellation reaches it', async () => {
@@ -372,4 +384,23 @@ test('adapt: a tool-discovered custom exercise beyond swapSlice’s ten can stil
   });
   assert.equal(out.ok, true, JSON.stringify(out));
   assert.equal(out.result.changes[0].to, 'cx11');
+});
+
+test('ask: the first provider request accounts for message framing and headings', async () => {
+  const S = state();
+  S.coach = { ...S.coach, chat: Array.from({ length: 1000 }, (_, i) => ({
+    role: i % 2 ? 'coach' : 'user', kind: 'text', text: 'x'
+  })) };
+  const adapter = fakeAdapter(n => (n === 1
+    ? { code: 0, text: JSON.stringify({ summary: 'short' }), stderr: '' }
+    : { code: 0, text: ANSWER, stderr: '' }));
+  adapter.id = 'openai';
+  const out = await run(adapter, S, { history: S.coach.chat, model: 'qwen3:8b', invokeOpts: { env: {}, maxTokens: 20000 } });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  const main = adapter.calls[1];
+  const used = estimateTokens(main.system) + estimateTokens(JSON.stringify(main.tools || []))
+    + main.messages.reduce((n, m) => n + estimateTokens(m.content || '')
+      + (m.toolCalls ? estimateTokens(JSON.stringify(m.toolCalls)) : 0) + MESSAGE_OVERHEAD_TOKENS, 0);
+  const available = availableInputTokens({ contextTokens: 32768, maxOutputTokens: 20000 });
+  assert.ok(used <= available - 600, `assembled ${used} tokens fits ${available - 600}`);
 });

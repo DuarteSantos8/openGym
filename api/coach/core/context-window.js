@@ -146,7 +146,9 @@ export function conversationBudgetTokens({ contextTokens, maxOutputTokens = 0, f
 }
 
 // Tool-call message wrapping (role, call id, name, JSON framing) for five rounds of six calls.
-const TOOL_WRAPPER_TOKENS = 600;
+export const TOOL_WRAPPER_TOKENS = 600;
+// Conservative per-message framing (role, delimiters) charged wherever a message is admitted.
+export const MESSAGE_OVERHEAD_TOKENS = 8;
 
 /**
  * How many tokens of tool output still fit the window after the fixed parts, the conversation

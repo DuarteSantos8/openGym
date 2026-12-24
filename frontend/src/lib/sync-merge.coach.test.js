@@ -107,6 +107,20 @@ describe('two devices talking to the Coach', () => {
     expect(out.coach.chat.length).toBeGreaterThan(0)
   })
 
+  it('keeps the newest Undo snapshot when trimming a very large namespace', () => {
+    const A = change(base(), T + 1, s => {
+      s.coach.snapshots = [{
+        at: T, proposalId: 'p1', week: {},
+        routines: [{ id: 'r1', name: 'x'.repeat(300000), ex: [] }]
+      }]
+      s.coach.chat = Array.from({ length: 20 }, (_, i) => ({ id: 'a' + i, role: 'user', kind: 'text', text: 'y'.repeat(2000), at: T + i }))
+    })
+    const B = change(base(), T + 2, s => { s.coach.chat = [{ id: 'b1', role: 'user', kind: 'text', text: 'z', at: T + 10 }] })
+    const out = mergeStates(A, B)
+    expect(out.coach.snapshots).toHaveLength(1)
+    expect(out.coach.snapshots[0].proposalId).toBe('p1')
+  })
+
   it('an Undo used on one device is not offered again by the other', () => {
     const { B } = diverged()
     // Both devices synced; then A undoes p2 while B, offline, chats on.

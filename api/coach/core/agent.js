@@ -20,7 +20,7 @@
  *   - providers without native tool calling (CLI runtimes, compatible endpoints, minimax) and
  *     web research never enter here: they keep the one-shot pipeline.
  */
-import { agentSystemPrompt, buildAgentPrompt, planAgentPrompt, repairText, taskOf } from './prompt.js';
+import { agentSystemPrompt, agentPayloadText, buildAgentPrompt, planAgentPrompt, repairText, taskOf } from './prompt.js';
 import { SCHEMAS, SUMMARY_SCHEMA } from './schemas.js';
 import { PROMPTS } from './prompts.js';
 import { extractJSON } from './parse.js';
@@ -28,7 +28,11 @@ import { classifyFailure, redact } from './failure.js';
 import { runTool, toolDefinitions } from './tools.js';
 import { judgeAnswer } from './judge.js';
 import { summaryInput, CONVERSATION_SUMMARY_TOKENS, clipToTokens } from './conversation.js';
-import { estimateTokens, resolveContextTokens, conversationBudgetTokens, toolOutputTokenBudget } from './context-window.js';
+import { shareOf } from './categories.js';
+import {
+  estimateTokens, resolveContextTokens, conversationBudgetTokens, toolOutputTokenBudget,
+  availableInputTokens, TOOL_WRAPPER_TOKENS, MESSAGE_OVERHEAD_TOKENS
+} from './context-window.js';
 
 export const MAX_TOOL_STEPS = 5;
 // A single turn may fan out to this many tools; the rest of that turn's calls are dropped
@@ -40,9 +44,12 @@ export const MAX_TOOL_CHARS_TOTAL = 20000;
 export const TOOL_BUDGET_TEXT = 'The tool budget for this answer is used up. Answer now with the JSON object the task asks for, from what you already have, and nothing else.';
 const TOOL_NOTICE = 'The tool-output budget for this answer is used up; answer from what you already have.';
 const TOOL_NOTICE_JSON = JSON.stringify({ truncated: true, note: TOOL_NOTICE });
-// Conservative per-message framing (role, call id, name, JSON delimiters) charged to the window.
-const MESSAGE_OVERHEAD_TOKENS = 8;
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
+
+const categoriesRevoked = (before, after) => {
+  const a = shareOf(before), b = shareOf(after);
+  return Object.keys(a).some(k => a[k] === true && b[k] !== true);
+};
 
 /**
  * The oldest stretch of a long conversation, compressed by the model itself (prompts/summary.md):
@@ -138,9 +145,29 @@ export async function runAgent(opts) {
     const tools = toolDefinitions();
     const task = taskOf(kind, payload);
     const system = agentSystemPrompt(task);
-    const fixedTokens = estimateTokens(system) + estimateTokens(JSON.stringify(tools)) + estimateTokens(JSON.stringify(payload));
+    const fixedTokens = estimateTokens(system) + estimateTokens(JSON.stringify(tools))
+      + estimateTokens(agentPayloadText(payload)) + MESSAGE_OVERHEAD_TOKENS + TOOL_WRAPPER_TOKENS;
     const contextTokens = resolveContextTokens({ id: adapter.id || (cfg && cfg.provider), cfg, model });
     const budgetTokens = conversationBudgetTokens({ contextTokens, maxOutputTokens: invokeOpts.maxTokens, fixedTokens });
+
+    let currentState = state;
+    const initialShare = shareOf(state);
+    const checkAllowed = async () => {
+      if (typeof opts.stateAt !== 'function') return null;
+      let latest = null;
+      try { latest = await opts.stateAt(); } catch { latest = null; }
+      if (!latest || typeof latest !== 'object') {
+        return { ok: false, errorClass: 'nostate', detail: 'the profile could not be re-read before a provider call' };
+      }
+      if (!latest.coach?.consent?.agreedAt) {
+        return { ok: false, errorClass: 'consent', detail: 'consent was withdrawn while the Coach was answering' };
+      }
+      if (categoriesRevoked(initialShare, latest)) {
+        return { ok: false, errorClass: 'consent', detail: 'a data-sharing category was switched off while the Coach was answering' };
+      }
+      currentState = latest;
+      return null;
+    };
 
     // Over the conversation budget, the oldest stretch is summarized by the model first (one
     // extra call, same adapter/timeout). Under budget, or when that call fails, nothing extra runs.
@@ -150,6 +177,8 @@ export async function runAgent(opts) {
     // turns leave inside the same budget.
     const summaryTimeout = Math.min(remaining(), Math.max(5000, Math.floor(budgetMs / 4)));
     const summaryBudget = plan.summaryBudget ?? CONVERSATION_SUMMARY_TOKENS;
+    const beforeSummary = await checkAllowed();
+    if (beforeSummary) return beforeSummary;
     const summary = plan.older.length && summaryBudget > 0
       ? await summarizeOlder({ adapter, cfg, model, older: plan.older, timeoutMs: summaryTimeout, invokeOpts: loopInvokeOpts, maxTokens: summaryBudget })
       : null;
@@ -161,18 +190,16 @@ export async function runAgent(opts) {
     const messageTokens = m => estimateTokens(m.content || '')
       + (Array.isArray(m.toolCalls) && m.toolCalls.length ? estimateTokens(JSON.stringify(m.toolCalls)) : 0)
       + MESSAGE_OVERHEAD_TOKENS;
+    // The first request has no tool results yet, but it still carries message framing, the
+    // summary/payload headings and the exact payload text. Drop the oldest history (summary
+    // first) until the complete assembled request fits the input room with the tool reserve.
+    const preflightLimit = Math.max(0, availableInputTokens({ contextTokens, maxOutputTokens: invokeOpts.maxTokens }) - TOOL_WRAPPER_TOKENS);
+    const assembledTokens = () => systemTokens + toolsTokens + messages.reduce((n, m) => n + messageTokens(m), 0);
+    while (messages.length > 1 && assembledTokens() > preflightLimit) messages = messages.slice(1);
     const usedNow = () => systemTokens + toolsTokens + messages.reduce((n, m) => n + messageTokens(m), 0);
     const roomNow = () => toolOutputTokenBudget({
       contextTokens, maxOutputTokens: invokeOpts.maxTokens, usedTokens: usedNow()
     });
-    let currentState = state;
-    const refreshState = async () => {
-      if (typeof opts.stateAt !== 'function') return;
-      try {
-        const latest = await opts.stateAt();
-        if (latest && typeof latest === 'object') currentState = latest;
-      } catch { /* keep the snapshot the job started with */ }
-    };
 
     const call = (msgs, offeredTools, left) => adapter.invoke({
       cfg, system, messages: msgs, tools: offeredTools, schema: SCHEMAS[turn.task] || null,
@@ -185,6 +212,8 @@ export async function runAgent(opts) {
     let nudged = false;
     let sources = null;
     for (;;) {
+      const gate = await checkAllowed();
+      if (gate) return gate;
       const canTool = steps < MAX_TOOL_STEPS && !exhausted;
       const left = remaining();
       const r = await call(messages, canTool ? tools : null, left);
@@ -204,9 +233,10 @@ export async function runAgent(opts) {
         const assistantText = r.text || '';
         const keptText = estimateTokens(assistantText) > allowedText ? clipToTokens(assistantText, allowedText) : assistantText;
         messages = [...messages, { role: 'assistant', content: keptText, toolCalls: calls }];
-        await refreshState();
         for (let i = 0; i < calls.length; i++) {
           const c = calls[i];
+          const toolGate = await checkAllowed();
+          if (toolGate) return toolGate;
           const remainingAfter = calls.length - i - 1;
           // Recompute after the assistant turn and after every prior result: the assistant's
           // text/tool-call JSON and the results already appended all consume the same window.
@@ -242,9 +272,10 @@ export async function runAgent(opts) {
 
       // The final answer: no tool calls, or the tool budget is spent. The same validator as the
       // one-shot path, then the same single repair round (with no tools, so it has to answer).
-      await refreshState();
       const judged = judgeAnswer(kind, payload, r.text, sources, currentState);
       if (judged.ok) return judged;
+      const repairGate = await checkAllowed();
+      if (repairGate) return repairGate;
       const leftForRepair = remaining();
       const repaired = await call([...messages, { role: 'user', content: repairText({ previous: r.text, errors: judged.errors }) }], null, leftForRepair);
       const rf = transportFailure(repaired, leftForRepair);

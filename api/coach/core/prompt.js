@@ -2,7 +2,10 @@
  * file is generated from it (scripts/build-coach-assets.mjs) so the same text is importable by
  * the server under bare node and by the phone under Vite, with neither reading a file. */
 import { PROMPTS } from './prompts.js';
-import { chatHistory, currentTexts, digestConversation, renderConversation, splitConversation, conversationSummaryBudget, CONVERSATION_BUDGET_TOKENS } from './conversation.js';
+import {
+  chatHistory, currentTexts, digestConversation, renderConversation, splitConversation, conversationSummaryBudget,
+  CONVERSATION_BUDGET_TOKENS, CONVERSATION_SUMMARY_HEADING, CONVERSATION_SUMMARY_HEADING_TOKENS
+} from './conversation.js';
 
 export const taskOf = (kind, payload) =>
   kind === 'review' ? 'review' : kind === 'debrief' ? 'debrief' : kind === 'ask' ? 'ask' : kind === 'adapt' ? 'adapt' : payload && payload.refine ? 'refine' : 'create';
@@ -72,8 +75,13 @@ export function planAgentPrompt({ kind, payload, history, budgetTokens = CONVERS
   const task = taskOf(kind, payload);
   const system = agentSystemPrompt(task);
   const split = splitConversation(chatHistory(history, currentTexts(payload)), budgetTokens);
-  return { task, system, ...split, summaryBudget: conversationSummaryBudget(split.kept, budgetTokens) };
+  return {
+    task, system, ...split,
+    summaryBudget: conversationSummaryBudget(split.kept, budgetTokens, { headingTokens: CONVERSATION_SUMMARY_HEADING_TOKENS })
+  };
 }
+
+export const agentPayloadText = payload => '## Payload\n\n```json\n' + JSON.stringify(payload) + '\n```\n';
 
 /**
  * The ask/adapt agent turn: static rules as the system prompt (with the tools section), the
@@ -88,9 +96,9 @@ export function buildAgentPrompt({ kind, payload, history, repair, summary = nul
   // The model-written summary (core/agent.js) when there is one; the plain digest otherwise.
   const compressed = summary || (older.length ? digestConversation(older, summaryBudget) : '');
   const out = [];
-  if (compressed) out.push({ role: 'user', content: '## Earlier in this conversation (compressed)\n\n' + compressed });
+  if (compressed) out.push({ role: 'user', content: CONVERSATION_SUMMARY_HEADING + compressed });
   for (const m of kept) out.push({ role: m.role, content: m.content });
-  out.push({ role: 'user', content: '## Payload\n\n```json\n' + JSON.stringify(payload) + '\n```\n' });
+  out.push({ role: 'user', content: agentPayloadText(payload) });
   if (repair) out.push({ role: 'user', content: repairText(repair) });
   return { system, messages: out, task };
 }

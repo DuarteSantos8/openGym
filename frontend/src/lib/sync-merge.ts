@@ -315,8 +315,7 @@ export function mergeCoach(win: unknown, other: unknown): unknown {
     else if (list(out.snapshots).length > 1) out.snapshots!.shift()
     else if (list(out.log).length > 1) out.log!.shift()
     else if (list(out.chat).length > 0) out.chat!.shift()
-    else if (list(out.snapshots).length > 0) out.snapshots!.shift()
-    else if (list(out.log).length > 0) out.log!.shift()
+    // Keep the newest Undo snapshot and the newest log line; see lib/coach.js trim.
     else break
   }
   return out
