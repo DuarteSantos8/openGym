@@ -38,11 +38,15 @@ function repsAt(id: string, set: SetRow, weight: number): number {
 }
 
 function recordOf(S: State, id: string, workouts: Workout[]): LiftRecord | null {
-  // Only the workouts that hold the lift, so a long log is walked once and not once per lift.
+  // Only the workouts that hold the lift, with its entries alone, so a long log is walked once and
+  // not once per lift.
   const V = exView({ ...S, workouts, routines: [], bodyweight: [], active: null } as State, id) as State
   const as = currentDbLoad(V, id)
   const weight = bestWeightFor(V, id, as)
-  const top = bestSetFor(V, id, 'reps', as) as { d: ISODate; set: SetRow } | null
+  const topOf = (ws?: Workout[]) => bestSetFor(ws ? { ...V, workouts: ws } : V, id, 'reps', as) as { d: ISODate; set: SetRow } | null
+  // Among the workouts that reached the best load, which is all it can be; that saves most of the walk.
+  const reached = weight > 0 ? (V.workouts || []).filter(w => (w.entries || []).some(e => e?.id === id && bestWeightForEntry(entryAs(e, as)) === weight)) : undefined
+  const top = topOf(reached) || topOf()
   const base = { id, unit: V.unit === 'lb' ? 'lb' : 'kg', weight, sessions: workouts.length }
   if (top && (!(weight > 0) || bestTickedLoad(id, top.set) === weight)) {
     const reps = repsAt(id, top.set, weight)
@@ -64,8 +68,9 @@ export function liftRecords(S: State): LiftRecord[] {
   const by = new Map<string, Workout[]>()
   for (const w of S?.workouts || []) {
     for (const id of new Set((w?.entries || []).map(e => e?.id).filter(Boolean))) {
+      const own = { ...w, entries: w.entries.filter(e => e?.id === id) }
       const list = by.get(id)
-      if (list) list.push(w); else by.set(id, [w])
+      if (list) list.push(own); else by.set(id, [own])
     }
   }
   const out: LiftRecord[] = []
