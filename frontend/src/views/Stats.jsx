@@ -204,7 +204,7 @@ const MUSCLE_ROWS = 5
 const SET_STATUS = { below: () => t('room for more'), in: () => t('in range'), above: () => t('above range') }
 
 /* Muscles (stats redesign): one card where there were three lists of sets per muscle ("Muscle
-   balance", "Sets per muscle this week", "Weekly muscle volume"). The map on top, then one bar per
+   balance", "Sets per muscle this week", weekly volume). The map on top, then one bar per
    main muscle against its target range (lib/muscle-targets.js): Completed counts the sets you did
    (a week, or the weekly average of a longer window), Planned the sets your plan programs in a
    week. This week's plan rides along on the Completed bars as a tick, so the old "11/11 · 100%"
@@ -622,7 +622,7 @@ export default function Stats() {
   const photoUser = useStore(s => s.user)
   const photoConfig = useStore(s => s.config)
   const [range, setRange] = useState(90)
-  // Plan's "Weekly muscle volume" row lands here (/stats?focus=weekly-volume): the Muscles card
+  // /stats?focus=weekly-volume (Plan had a row for it until 1.4.9) lands here: the Muscles card
   // opens on Planned and scrolls into view. The router is a HashRouter, so the query sits in the
   // hash; the scroll waits a frame for the page's own scroll-to-top on navigation to happen first.
   const [planFocus] = useState(() => /[?&]focus=weekly-volume\b/.test(typeof window === 'undefined' ? '' : window.location.hash || ''))

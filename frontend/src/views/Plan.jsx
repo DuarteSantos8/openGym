@@ -163,22 +163,21 @@ export default function Plan() {
      without it. */
   const showCoach = isOn(S, 'coach') && coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })
 
-  // Share, print, import and starter plans: one menu behind the header button, so the
-  // two views below are only about the plan itself.
+  // What comes in and what goes out: one menu behind the header button, so the two views below
+  // are only about the plan itself. Programmes and starter plans are a row under Routines.
   const openMenu = () => {
     const has = planHasRoutines(S)
     menuSheet({
       title: t('Plan'),
       subtitle: has ? null : t('Add an exercise to a routine first. An empty plan has nothing to share.'),
-      items: [
-        { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
-        { icon: 'note', label: t('Print / Save as PDF'), disabled: !has, onClick: printWholePlan },
+      sections: [{ title: t('Bring in'), items: [
         { icon: 'download', label: t('Import a plan file'), onClick: () => fileRef.current?.click() },
         { icon: 'qr', label: t('Scan a QR code'), sub: t('A routine from a friend’s phone, the website or the poster by the squat rack.'), onClick: () => import('../components/ScanCode.jsx').then(m => m.scanQrCode()) },
-        { icon: 'clipboard', label: t('Pick a starter plan'), onClick: starterPlanSheet },
         { icon: 'history', label: t('Routine from a past workout'), disabled: !routineSources(S.workouts, 1).length, onClick: () => routineFromWorkoutSheet(id => nav('/plan/r/' + id)) },
-        { icon: 'calendar', label: t('Programmes'), sub: t('Your routines as a block of weeks, with starter programmes to try.'), to: '/plan/programmes' },
-      ],
+      ] }, { title: t('Share'), items: [
+        { icon: 'share', label: t('Export plan file'), sub: t('A small file a friend can import into their own openGym. Routines only, none of your workouts or weigh-ins.'), disabled: !has, onClick: exportPlanFile },
+        { icon: 'note', label: t('Print / Save as PDF'), disabled: !has, onClick: printWholePlan },
+      ] }],
     })
   }
   const pickFile = ev => { const f = ev.target.files[0]; ev.target.value = ''; importPlanFile(f) }
@@ -193,7 +192,7 @@ export default function Plan() {
       <div><h1>{t('Plan')}</h1><div className="sub">{mode === 'rotation' ? t('Your routines in a loop') : t('Your weekly routine')}</div></div>
       <div className="hdr-actions">
         {showCoach && <Button size="sm" variant="tinted" icon="sparkles" onClick={() => nav('/coach')}>{t('Coach')}</Button>}
-        <button className="iconbtn" onClick={openMenu} aria-label={t('Plan options')} title={t('Plan options')}><Icon name="share" /></button>
+        <button className="iconbtn" onClick={openMenu} aria-haspopup="dialog" aria-label={t('Plan options')} title={t('Plan options')}><Icon name="more" /></button>
       </div>
     </div>
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
@@ -421,13 +420,6 @@ function Schedule({ S, update, nav, mode }) {
         <p className="sect-f">{t('These count on top of the loop. Tap a day to change or clear it.')}</p>
       </>}
     </div>}
-
-    {/* Weekly muscle volume is analysis: it moved to Stats, next to Muscle balance. Stats only
-        shows that card once there is a routine, so the link waits for one too. */}
-    {S.routines.length > 0 && <Section className="plan-link">
-      <Row icon="chart" iconTint="var(--indigo)" title={t('Weekly muscle volume')} subtitle={t('Now in Stats, next to Muscle balance')}
-        accessory="chevron" onClick={() => nav('/stats?focus=weekly-volume')} />
-    </Section>}
   </>
 }
 
@@ -604,5 +596,10 @@ function Routines({ S, update, nav }) {
         <Button variant="tinted" icon="clipboard" onClick={starterPlanSheet}>{t('Pick a starter plan')}</Button>
       </EmptyState>
     </>}
+    {/* Blocks of weeks and ready-made weeks, on one page (views/Programmes.jsx). Out of the way while editing. */}
+    {!edit && <Section className="plan-link">
+      <Row icon="calendar" iconTint="var(--indigo)" title={t('Programmes and starter plans')} subtitle={t('Your routines as a block of weeks, with starter programmes to try.')}
+        accessory="chevron" onClick={() => nav('/plan/programmes')} />
+    </Section>}
   </>
 }
