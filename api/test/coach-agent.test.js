@@ -319,6 +319,33 @@ test('ask: an unreadable profile stops the loop instead of using the stale snaps
   assert.equal(adapter.calls.length, 0);
 });
 
+test('ask: an unchanged sharing setting that is already off does not fail the live check', async () => {
+  const S = state();
+  S.coach = { ...S.coach, share: { records: false, measurements: false, health: false } };
+  const adapter = fakeAdapter(() => ({ code: 0, text: ANSWER, stderr: '' }));
+  const out = await run(adapter, S, { stateAt: () => S });
+  assert.equal(out.ok, true, JSON.stringify(out));
+  assert.equal(adapter.calls.length, 1);
+});
+
+test('ask: health enabled then switched off mid-job also stops the loop', async () => {
+  const S = state();
+  S.coach = { ...S.coach, share: { records: true, measurements: true, health: true } };
+  const revoked = { ...S, coach: { ...S.coach, share: { records: true, measurements: true, health: false } } };
+  let live = S;
+  const adapter = fakeAdapter(n => {
+    if (n === 1) {
+      live = revoked;
+      return { code: 0, text: '', stderr: '', toolCalls: [{ id: 'tu_1', name: 'get_week_plan', args: {} }] };
+    }
+    return { code: 0, text: ANSWER, stderr: '' };
+  });
+  const out = await run(adapter, S, { stateAt: () => live });
+  assert.equal(out.ok, false);
+  assert.equal(out.errorClass, 'consent');
+  assert.equal(adapter.calls.length, 1);
+});
+
 test('ask: every provider call shares one deadline signal, and caller cancellation reaches it', async () => {
   const S = state();
   const ctl = new AbortController();

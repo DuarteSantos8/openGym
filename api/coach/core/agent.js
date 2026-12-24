@@ -46,8 +46,8 @@ const TOOL_NOTICE = 'The tool-output budget for this answer is used up; answer f
 const TOOL_NOTICE_JSON = JSON.stringify({ truncated: true, note: TOOL_NOTICE });
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000;
 
-const categoriesRevoked = (before, after) => {
-  const a = shareOf(before), b = shareOf(after);
+const categoriesRevoked = (before, afterState) => {
+  const a = before, b = shareOf(afterState);
   return Object.keys(a).some(k => a[k] === true && b[k] !== true);
 };
 
