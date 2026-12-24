@@ -99,7 +99,7 @@ import { liveOff } from '../lib/live-activity.js'
 import ForgottenRows from '../components/ForgottenRows.jsx'
 import { ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.js'
-import { PAGES, ROOT_GROUPS, WATCH_PAGES, pageVisible, onRoot, searchSettings, pageTrail } from './settings-pages.js'
+import { PAGES, ROOT_GROUPS, WATCH_PAGES, pageVisible, onRoot, searchSettings, closeSettings, pageTrail } from './settings-pages.js'
 import { platformNow } from '../lib/platform-now.js'
 import { pathBefore } from '../lib/nav.js'
 import WatchSettingsPage from './WatchSettings.jsx'
@@ -1557,7 +1557,8 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
   const [key] = useState(() => (entryKey && entryKey !== 'default' && entryKey !== 'back-preview' ? entryKey : window.history.state?.key || null))
   const [q, setQ] = useState(() => (key && lastQuery.key === key ? lastQuery.q : ''))
   const set = v => { lastQuery = { q: v, key }; setQ(v) }
-  const hits = q.trim() ? searchSettings(q, ctx) : null
+  const found = q.trim() ? searchSettings(q, ctx) : null
+  const hits = found && !found.length ? closeSettings(q, ctx) : found
   // The account card: who this is, and the one line that matters about it.
   const acct = DEMO ? { title: t('Demo'), sub: t('Example data, only in this browser.') }
     : user ? {
@@ -1582,7 +1583,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
       <SearchField value={q} onChange={e => set(e.target.value)} onClear={() => set('')}
         placeholder={t('Search…')} aria-label={t('Search settings')} inputMode="search" enterKeyHint="search" autoComplete="off" />
     </div>
-    {hits ? (hits.length ? <Section title={tn('{0} result', '{0} results', hits.length)}>
+    {hits ? (hits.length ? <Section title={!found.length ? t('No exact match. These come close:') : tn('{0} result', '{0} results', hits.length)}>
       {hits.slice(0, 40).map(h => (
         <Row key={h.page + ':' + h.title} icon={h.icon} iconTint={h.tint} title={h.label} subtitle={h.trail} accessory="chevron" onClick={() => go(h)} />
       ))}

@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, pageTrail, fold } from './settings-pages.js'
+import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, closeSettings, pageTrail, fold } from './settings-pages.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -643,6 +643,32 @@ describe('searchSettings', () => {
     expect(searchSettings('coach', { ...guestWeb, mobile: true }, tr)[0].page).toBe('coach')
     expect(searchSettings('vibrate silent', { ...guestWeb, mobile: true, android: true }, tr).map(h => h.title)).toEqual(['Vibrate on silent too'])
     expect(searchSettings('   ', guestWeb, tr)).toEqual([])
+  })
+
+  it('takes either number, words run together, and the everyday words', () => {
+    const titles = (q, c = guestWeb) => searchSettings(q, c, tr).map(h => h.title)
+    const phone = { ...guestWeb, mobile: true, android: true }
+    expect(titles('notification', phone).length).toBeGreaterThan(3)
+    expect(titles('notifications', phone)).toEqual(expect.arrayContaining(titles('notification', phone)))
+    expect(titles('sounds', { ...guestWeb, sound: true })).toContain('Sound')
+    expect(titles('darkmode')).toEqual(titles('dark mode'))
+    expect(titles('resttimer')[0]).toBe('Rest timer')
+    expect(titles('mute')).toContain('Play a sound')
+    expect(titles('first day of week')).toEqual(['Week starts on'])
+    expect(titles('first day of the week')).toEqual(['Week starts on'])
+  })
+
+  it('offers what comes close only when nothing matches, a typo in a title first', () => {
+    const close = (q, c = guestWeb) => closeSettings(q, c, tr).map(h => h.title)
+    expect(searchSettings('timmer', guestWeb, tr)).toEqual([])
+    expect(close('timmer')[0]).toMatch(/timer/i)
+    expect(close('vibrte')[0]).toBe('Vibrate')
+    expect(close('langauge')[0]).toMatch(/language/i)
+    expect(close('theme zzzzz')).toContain('Theme')
+    // four letters are too few to guess, and nonsense is close to nothing
+    for (const q of ['tmer', 'qwertzuiop', '']) expect(close(q), q).toEqual([])
+    // a row this device has not got is not close either
+    expect(close('nudgee')).not.toContain('Nudge me when I skip a planned workout')
   })
 
   it('searches in the app language as well', () => {
