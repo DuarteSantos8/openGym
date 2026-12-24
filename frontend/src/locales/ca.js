@@ -600,7 +600,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Crea el teu propi exercici',
   "Create “{0}”": "Crea «{0}»",
-  "Done · {0} added": "Fet · {0} afegits",
+  "Done · {0} added": { one: "Fet · {0} afegit", other: "Fet · {0} afegits" },
   "In “{0}”": "A «{0}»",
   "Last: {0}": "Última vegada: {0}",
   'Edit custom exercise': 'Edita l\'exercici personalitzat',

@@ -936,7 +936,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'अपनी एक्सरसाइज़ बनाएं',
   "Create “{0}”": "“{0}” बनाएं",
-  "Done · {0} added": "हो गया · {0} जोड़े गए",
+  "Done · {0} added": { one: "हो गया · {0} जोड़ा गया", other: "हो गया · {0} जोड़े गए" },
   "In “{0}”": "“{0}” में",
   "Last: {0}": "पिछली बार: {0}",
   'Edit custom exercise': 'कस्टम एक्सरसाइज़ संपादित करें',

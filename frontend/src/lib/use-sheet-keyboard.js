@@ -96,12 +96,13 @@ export function revealChip(strip, chip, pad = 16) {
   return true
 }
 
-export function useRevealActiveChip(stripRef, active) {
+// `which`: the chip to reveal, for a strip that has more than one kind of filled chip.
+export function useRevealActiveChip(stripRef, active, which = '.chip.on') {
   useEffect(() => {
     const strip = stripRef.current
-    const chip = strip?.querySelector?.('.chip.on')
+    const chip = strip?.querySelector?.(which)
     if (chip) revealChip(strip, chip)
-  }, [stripRef, active])
+  }, [stripRef, active, which])
 }
 
 /* Props that make a clickable <div> behave like a button for keyboard and screen-reader

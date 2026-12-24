@@ -936,7 +936,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Créer ton propre exercice',
   "Create “{0}”": "Créer « {0} »",
-  "Done · {0} added": "Terminé · {0} ajoutés",
+  "Done · {0} added": { one: "Terminé · {0} ajouté", other: "Terminé · {0} ajoutés" },
   "In “{0}”": "Dans « {0} »",
   "Last: {0}": "Dernière fois : {0}",
   'Edit custom exercise': 'Modifier l’exercice personnalisé',

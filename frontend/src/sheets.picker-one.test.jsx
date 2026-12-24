@@ -14,6 +14,8 @@ import Tools from './views/Tools.jsx'
 import { MemoryRouter } from 'react-router-dom'
 import { lastDoneDays, plannedIn } from './lib/favourites.js'
 import { todayISO } from './lib/format.ts'
+import { _setLangState } from './lib/i18n-core.ts'
+import es from './locales/es.js'
 
 const mounted = []
 function renderTop() {
@@ -86,6 +88,18 @@ describe('building a routine', () => {
     expect(doneBtn(host).textContent).toBe('Done · 2 added')
   }, 20000)   // the muscle view is its own chunk
 
+  it('counts one and several in the words of the language', () => {
+    _setLangState('es', es)
+    try {
+      build()
+      const host = renderTop()
+      act(() => rows(host)[3].querySelector('.chev').click())
+      expect(doneBtn(host).textContent).toBe('Listo · 1 añadido')
+      act(() => rows(host)[4].querySelector('.chev').click())
+      expect(doneBtn(host).textContent).toBe('Listo · 2 añadidos')
+    } finally { _setLangState('en') }
+  })
+
   it('has no Done elsewhere: a swap or a single pick closes itself', () => {
     exercisePicker(vi.fn(), { like: '0025', title: 'Swap exercise' })
     const host = renderTop()
@@ -134,6 +148,53 @@ describe('your own exercise', () => {
     expect(host.textContent).not.toContain('No favourites yet')
     expect(host.textContent).toContain('No matches.')
     expect(own(host)).not.toBeNull()
+  })
+})
+
+describe('the chip row', () => {
+  const chip = (host, text) => [...host.querySelectorAll('.lib-filters .chip')].find(c => c.textContent.startsWith(text))
+
+  it('leads back to everything once the last favourite is gone', () => {
+    useStore.setState(s => ({ S: { ...s.S, favEx: ['0025'] } }))
+    exercisePicker(vi.fn())
+    const host = renderTop()
+    act(() => chip(host, 'Favourites').click())
+    expect(rows(host)).toHaveLength(1)
+    // unstarred on its details, over the open picker
+    act(() => useStore.getState().update(s => { s.favEx = [] }))
+    expect(host.textContent).toContain('No favourites yet')
+    act(() => chip(host, 'Favourites').click())
+    expect(rows(host).length).toBeGreaterThan(20)
+    expect(chip(host, 'Favourites')).toBeUndefined()
+  })
+
+  it('does not claim there are no favourites when your gym hides them', () => {
+    useStore.setState(s => ({ S: { ...s.S, favEx: ['0025'], equipFilterOn: true, activeEquipId: 'g', equipProfiles: [{ id: 'g', name: 'Home', eq: ['body weight'] }] } }))
+    exercisePicker(vi.fn())
+    const host = renderTop()
+    act(() => chip(host, 'Favourites').click())
+    expect(rows(host)).toHaveLength(0)
+    expect(host.textContent).not.toContain('No favourites yet')
+    expect(host.textContent).toContain('No matches.')
+  })
+
+  it('stays where it is on a body part while a filter is set', () => {
+    exercisePicker(vi.fn())
+    const host = renderTop()
+    act(() => chip(host, 'Filters').click())
+    const sheet = renderTop()
+    act(() => [...sheet.querySelectorAll('.chip')].find(c => c.textContent === 'Dumbbell').click())
+    // 100 px a chip in a strip of 300, scrolled to its end
+    const strip = host.querySelector('.lib-filters')
+    Object.defineProperty(strip, 'clientWidth', { value: 300 })
+    strip.getBoundingClientRect = () => ({ left: 0, width: 300 })
+    const chips = [...strip.children]
+    chips.forEach((c, i) => { c.getBoundingClientRect = () => ({ left: i * 100 - strip.scrollLeft, width: 100 }) })
+    const end = chips.length * 100 - 300
+    strip.scrollLeft = end
+    act(() => chips.at(-2).click())
+    expect(chips.at(-2).getAttribute('aria-pressed')).toBe('true')
+    expect(strip.scrollLeft).toBe(end)
   })
 })
 

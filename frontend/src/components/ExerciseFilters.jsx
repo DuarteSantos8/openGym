@@ -22,7 +22,9 @@ import { Button } from './ui.jsx'
  */
 export function ExerciseFilterRow({ cat, eq, catOn, eqOn, optionsFor, onFilters, bp, onPart, children }) {
   const strip = useRef(null)
-  useRevealActiveChip(strip, bp)
+  // The chosen one, not Filters or a chip you can clear: those are filled too, and first in the row,
+  // so with a filter set every tap on a body part threw the row back to its start.
+  useRevealActiveChip(strip, bp, '.chip[aria-pressed="true"]')
   const n = catOn.length + eqOn.length
   const open = () => useUI.getState().openSheet(close => <ExerciseFiltersSheet close={close} cat={cat} eq={eq} optionsFor={optionsFor} onChange={onFilters} />)
   const clear = (x, next) => <button key={x} type="button" className="chip on ichip" aria-label={t('Clear') + ': ' + t(x)} onClick={next}>{capFirst(t(x))}<Icon name="xmark" /></button>

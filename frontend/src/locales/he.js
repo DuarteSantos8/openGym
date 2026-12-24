@@ -822,7 +822,7 @@ export default {
   "wrists": "שורשי כף היד",
   "Create your own exercise": "יצירת תרגיל משלך",
   "Create “{0}”": "יצירת ״{0}״",
-  "Done · {0} added": "סיום · נוספו {0}",
+  "Done · {0} added": { one: "סיום · נוסף {0}", other: "סיום · נוספו {0}" },
   "In “{0}”": "בתוך ״{0}״",
   "Last: {0}": "פעם אחרונה: {0}",
   "Edit custom exercise": "עריכת תרגיל מותאם",

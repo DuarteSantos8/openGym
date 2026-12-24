@@ -28,7 +28,7 @@ import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPick
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.ts'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep, vibrate } from './lib/sound.js'
-import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
+import { t, tn, tnf, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
 import { nameIn, said } from './lib/a11y-name.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 export { starterPlanSheet } from './components/StarterPlans.jsx'
@@ -1851,9 +1851,10 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
   // Everything added is in the routine already: this only closes, and says how many came along. It is
   // there from the start: appearing with the first add, it came up under a thumb on its way to the
   // next "+" and closed the picker.
+  const addedText = added > 0 ? tnf('Done · {0} added', 'Done · {0} added', added, fmtNum(added)) : ''
   const foot = here && !touring && <>
-    <span className="vh" role="status">{added > 0 ? t('Done · {0} added', fmtNum(added)) : ''}</span>
-    <div className="mk-foot picker-foot"><Button variant={added > 0 ? 'primary' : 'plain'} onClick={close}>{added > 0 ? t('Done · {0} added', fmtNum(added)) : t('Done')}</Button></div>
+    <span className="vh" role="status">{addedText}</span>
+    <div className="mk-foot picker-foot"><Button variant={added > 0 ? 'primary' : 'plain'} onClick={close}>{addedText || t('Done')}</Button></div>
   </>
   if (byMuscle) return <>
     <div className="row between" style={{ marginBottom: 10 }}><h3>{title || t('Add exercise')}</h3>
@@ -1897,7 +1898,8 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
     <ExerciseFilterRow cat={cat} eq={eq} catOn={catOn} eqOn={eqOn} optionsFor={filtersFor} onFilters={setFilters}
       bp={bp} onPart={b => { setBp(b); setShown(50) }}>
       {likeTg && scopeChip(SAME, <Icon name="figureStrength" />, t('Same muscle: {0}', t(MUSCLE_NAME[likeTg] || likeTg)))}
-      {favCount > 0 && scopeChip('☆', <Icon name="starFill" className="fav-star" />, `${t('Favourites')} (${favCount})`)}
+      {/* Chosen it stays, also once its last favourite is gone: it is the way back to everything. */}
+      {(favCount > 0 || bp === '☆') && scopeChip('☆', <Icon name="starFill" className="fav-star" />, `${t('Favourites')} (${favCount})`)}
       {chosenCount > 0 && scopeChip('★', <Icon name="check" />, `${t('Chosen')} (${chosenCount})`)}
     </ExerciseFilterRow>
     {/* The Coach's pick, when one is set up (#1003): it knows the workout, the gym and the
@@ -1922,9 +1924,9 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
       : suggested.length || backupList.length ? t('All other exercises') : t('All exercises')}</h4>}
     <div className={'list' + (st.exerciseView === 'cards' ? ' ex-grid' : '')}>
       {remaining.slice(0, shown).map(pickRow)}
-      {f.length === 0 && !similar.length && (!special || q.trim()) && <div className="empty">{t('No matches. Try another search or equipment profile.')}</div>}
-      {f.length === 0 && !q.trim() && bp === '★' && <div className="empty">{t('Nothing picked yet. Add some exercises and they’ll show up here.')}</div>}
-      {f.length === 0 && !q.trim() && bp === '☆' && <div className="empty">{t('No favourites yet. Tap the star on an exercise to add one.')}</div>}
+      {f.length === 0 && !similar.length && (!special || q.trim() || (bp === '☆' ? favCount : chosenCount) > 0) && <div className="empty">{t('No matches. Try another search or equipment profile.')}</div>}
+      {f.length === 0 && !q.trim() && bp === '★' && !chosenCount && <div className="empty">{t('Nothing picked yet. Add some exercises and they’ll show up here.')}</div>}
+      {f.length === 0 && !q.trim() && bp === '☆' && !favCount && <div className="empty">{t('No favourites yet. Tap the star on an exercise to add one.')}</div>}
       {remaining.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={() => setShowAll(true)} />}
       {/* Your own exercise, at the end of the list or right where a search found nothing, under the
           name you typed. */}

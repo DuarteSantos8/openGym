@@ -956,7 +956,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Skapa en egen övning',
   "Create “{0}”": "Skapa ”{0}”",
-  "Done · {0} added": "Klar · {0} tillagda",
+  "Done · {0} added": { one: "Klar · {0} tillagd", other: "Klar · {0} tillagda" },
   "In “{0}”": "I ”{0}”",
   "Last: {0}": "Senast: {0}",
   'Edit custom exercise': 'Redigera egen övning',

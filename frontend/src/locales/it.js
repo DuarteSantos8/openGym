@@ -940,7 +940,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Crea il tuo esercizio',
   "Create “{0}”": "Crea «{0}»",
-  "Done · {0} added": "Fatto · {0} aggiunti",
+  "Done · {0} added": { one: "Fatto · {0} aggiunto", other: "Fatto · {0} aggiunti" },
   "In “{0}”": "In «{0}»",
   "Last: {0}": "Ultima volta: {0}",
   'Edit custom exercise': 'Modifica esercizio personalizzato',

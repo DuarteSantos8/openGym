@@ -1220,7 +1220,7 @@ export const PT_BR_OVERRIDES = {
   'Keeps your data safe and separate per person.': 'Mantém seus dados seguros e separados por pessoa.',
   'Create your own exercise': 'Crie seu próprio exercício',
   "Create “{0}”": "Criar “{0}”",
-  "Done · {0} added": "Concluído · {0} adicionados",
+  "Done · {0} added": { one: "Concluído · {0} adicionado", other: "Concluído · {0} adicionados" },
   "In “{0}”": "Em “{0}”",
   "Last: {0}": "Última vez: {0}",
   'Give it a name': 'Dê um nome',
