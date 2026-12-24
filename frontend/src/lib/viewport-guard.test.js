@@ -1,16 +1,25 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
-import { installViewportGuard, realign, realignPinned, viewportDisplacement, keyboardOpen } from './viewport-guard.js'
+import { installViewportGuard, realign, realignPinned, viewportDisplacement, keyboardOpen, syncViewportChrome } from './viewport-guard.js'
 
 function fakeWindow({ innerHeight = 800, vvHeight = 800, offsetTop = 0, pageTop = 0, scrollY = 0, active = null, bodyStyle = {}, scale = 1 } = {}) {
   const listeners = {}
   const on = (map, type, fn) => { (map[type] = map[type] || []).push(fn) }
+  const classes = new Set()
+  const vars = new Map()
   const vv = {
     height: vvHeight, offsetTop, pageTop, scale, listeners: {},
     addEventListener(t, fn) { on(this.listeners, t, fn) }, removeEventListener() {}
   }
   const doc = {
-    activeElement: active, listeners: {}, body: { style: bodyStyle },
+    activeElement: active, listeners: {},
+    body: {
+      style: bodyStyle,
+      classList: { toggle: (k, force) => (force ? classes.add(k) : classes.delete(k)), contains: k => classes.has(k), remove: k => classes.delete(k) },
+    },
+    documentElement: {
+      style: { setProperty: (k, v) => vars.set(k, v), removeProperty: k => vars.delete(k), getPropertyValue: k => vars.get(k) || '' },
+    },
     addEventListener(t, fn) { on(this.listeners, t, fn) }, removeEventListener() {}
   }
   const win = {
@@ -114,5 +123,26 @@ describe('viewport guard', () => {
     w.fire(w.visualViewport, 'scroll')
     expect(w.scrollTo).not.toHaveBeenCalled()
     expect(typeof installViewportGuard({ visualViewport: null, document: {} })).toBe('function')
+  })
+
+  it('tracks keyboard-open and visualViewport top offset on the document, ignoring pinch zoom', () => {
+    const w = fakeWindow({ vvHeight: 480, offsetTop: 58 })
+    const off = installViewportGuard(w)
+    expect(w.document.body.classList.contains('kb-open')).toBe(true)
+    expect(w.document.documentElement.style.getPropertyValue('--vv-top')).toBe('58px')
+
+    // Pinch-zoomed in: stand down so zoom isn't treated as a keyboard
+    w.visualViewport.scale = 1.8
+    syncViewportChrome(w)
+    expect(w.document.body.classList.contains('kb-open')).toBe(false)
+    expect(w.document.documentElement.style.getPropertyValue('--vv-top')).toBe('')
+
+    w.visualViewport.scale = 1
+    w.visualViewport.height = 800
+    w.visualViewport.offsetTop = 0
+    w.fire(w.visualViewport, 'resize')
+    expect(w.document.body.classList.contains('kb-open')).toBe(false)
+    expect(w.document.documentElement.style.getPropertyValue('--vv-top')).toBe('')
+    off()
   })
 })

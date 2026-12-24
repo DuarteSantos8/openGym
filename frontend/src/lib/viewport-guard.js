@@ -74,6 +74,22 @@ export function realignPinned(win = window) {
   return true
 }
 
+/** Keep body.kb-open and --vv-top aligned with the visual viewport while a mobile keyboard is up. */
+export function syncViewportChrome(win = window) {
+  const doc = win.document
+  if (!doc) return
+  const vv = win.visualViewport
+  const unzoomed = (vv?.scale || 1) <= 1.01
+  const kb = !!vv && keyboardOpen(win) && unzoomed
+  doc.body?.classList?.toggle('kb-open', kb)
+  const top = kb ? Math.max(0, Math.round(vv.offsetTop || 0)) : 0
+  const rootStyle = doc.documentElement?.style
+  if (rootStyle) {
+    if (top > 0) rootStyle.setProperty('--vv-top', `${top}px`)
+    else rootStyle.removeProperty('--vv-top')
+  }
+}
+
 export function installViewportGuard(win = window) {
   const vv = win.visualViewport
   if (!vv) return () => {}
@@ -82,21 +98,28 @@ export function installViewportGuard(win = window) {
   const later = (fn, ms) => { const t = win.setTimeout(() => { timers.delete(t); fn() }, ms); timers.add(t) }
   const settle = () => { realign(win); later(() => realign(win), SETTLE_MS) }
 
+  syncViewportChrome(win)
   const onResize = () => {
     const open = keyboardOpen(win)
+    syncViewportChrome(win)
     if (wasOpen && !open) settle()
     wasOpen = open
   }
-  const onScroll = () => { if (!wasOpen) realign(win) }
-  const onFocusOut = e => { if (isText(e.target)) settle() }
+  const onScroll = () => { syncViewportChrome(win); if (!wasOpen) realign(win) }
+  const onFocusIn = () => { syncViewportChrome(win) }
+  const onFocusOut = e => { syncViewportChrome(win); if (isText(e.target)) settle() }
 
   vv.addEventListener('resize', onResize)
   vv.addEventListener('scroll', onScroll)
+  win.document.addEventListener('focusin', onFocusIn)
   win.document.addEventListener('focusout', onFocusOut)
   return () => {
     vv.removeEventListener('resize', onResize)
     vv.removeEventListener('scroll', onScroll)
+    win.document.removeEventListener('focusin', onFocusIn)
     win.document.removeEventListener('focusout', onFocusOut)
+    win.document.body?.classList?.remove('kb-open')
+    win.document.documentElement?.style?.removeProperty('--vv-top')
     timers.forEach(t => win.clearTimeout(t))
   }
 }

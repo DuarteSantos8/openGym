@@ -248,3 +248,20 @@ describe('Library filters, several picks', () => {
     expect(clears()).toEqual(['Clear: cable'])
   })
 })
+
+describe('Library sticky chrome and card layout', () => {
+  it('pins the top bar, search bar and filters inside .lib-stick', () => {
+    const host = render()
+    const stick = host.querySelector('.lib-stick')
+    expect(stick).not.toBeNull()
+    expect(stick.querySelector('.hdr.lib-hdr')).not.toBeNull()
+    expect(stick.querySelector('.search-row .search input')).not.toBeNull()
+    expect(stick.querySelector('.chips.lib-filters')).not.toBeNull()
+    expect(cssSource).toMatch(/^\.lib-stick\{\s*position:sticky;top:var\(--vv-top,0px\);z-index:20;/m)
+    expect(cssSource).toMatch(/\.conn-bar\{\s*position:fixed;inset-inline-start:0;inset-inline-end:0;top:var\(--vv-top,0px\);z-index:45;/)
+    expect(cssSource).toMatch(/\.ex-grid \.item:not\(\.ex-new\)>\.chev,\.ex-grid \.item>\.lib-add\{[^}]*position:absolute;top:14px;inset-inline-end:14px/)
+    expect(cssSource).toMatch(/\.list\.ex-grid,#app \.list\.ex-grid,#modal-root \.list\.ex-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(min\(138px,100%\),1fr\)\)/)
+    expect(cssSource).toMatch(/\.ex-grid \.item:not\(\.ex-new\)\{display:grid;grid-template-rows:auto 1fr;align-items:start\}/)
+    expect(cssSource).toMatch(/#app \.list>:is\(\.ex-new,\.empty,\.similar-label,\.lib-gym-hidden\),\.ex-grid>:is\(\.ex-new,\.empty,\.similar-label,\.lib-gym-hidden\)\{grid-column:1\/-1\}/)
+  })
+})
