@@ -357,6 +357,25 @@ describe('machine codes at sign-in', () => {
     expect(S.customEx.map(c => c.id)).toEqual(['custom-press'])
   })
 
+  it('a code from before sign-in that a merge moved while held is still asked about, and not kept', async () => {
+    const mine = { id: 'custom-press', name: 'My press', muscles: [] }
+    signedIn({ ...clone(guest), customEx: [mine], machineCodes: { 'custom-press': ['t:OLD'] }, machineCodeAt: { 'custom-press': [['t:OLD', 800]] } }, { user: null })
+    useStore.getState().setUser({ id: 'user-1' }, { adopt: true })
+    api.mockRejectedValueOnce(netErr())
+    await expect(useStore.getState().adoptProfile(vi.fn())).rejects.toThrow()
+    const { mergeExercise } = await import('../lib/exercise-merge.js')
+    useStore.getState().update(s => { mergeExercise(s, 'custom-press', '0025') })
+    expect(useStore.getState().S.machineCodes).toEqual({ '0025': ['t:OLD'] })
+    sheetAsk.mockResolvedValueOnce(false)
+    api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
+    api.mockResolvedValueOnce({ state: clone(server), rev: 4 })
+    api.mockResolvedValue({ ok: true, rev: 5 })
+    await useStore.getState().syncNow()
+    // the plan day and t:OLD
+    expect(sheetAsk).toHaveBeenLastCalledWith(expect.objectContaining({ workouts: 1, setup: 2 }))
+    expect(useStore.getState().S.machineCodes['0025']).toBeUndefined()
+  })
+
   it('a code, or an unlink still owed, counts as data', async () => {
     expect(hasData({ ...clone(DEF), machineCodes: { bench: ['t:A'] } })).toBe(true)
     expect(hasData({ ...clone(DEF), machineCodeAt: { bench: [['t:A', -5]] } })).toBe(true)

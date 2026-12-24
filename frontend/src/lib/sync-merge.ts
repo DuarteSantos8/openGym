@@ -853,8 +853,19 @@ export function stampEdits<T extends SyncDoc | null | undefined>(prev: SyncDoc |
     // An exercise merged away (lib/exercise-merge.js) took its codes to its target: that is no
     // unlink, and stamped as one it would take the code off the target when the merge is met again.
     const merged: Bag = isMap(next.exMerged) ? next.exMerged : {}
-    const was = isMap(prev.machineCodes)
-      ? Object.fromEntries(Object.entries(prev.machineCodes).filter(([ex]) => !(merged[ex] as Bag | undefined)?.into)) : prev.machineCodes
+    const was: Bag = isMap(prev.machineCodes)
+      ? Object.fromEntries(Object.entries(prev.machineCodes).filter(([ex]) => !(merged[ex] as Bag | undefined)?.into)) : {}
+    // A merge, and its Undo, move a link with the stamp it has and stamp what they take back
+    // themselves: a code whose stamp the change already set is not stamped again at `now`.
+    const pa: Bag = isMap(prev.machineCodeAt) ? prev.machineCodeAt : {}, na: Bag = isMap(next.machineCodeAt) ? next.machineCodeAt : {}
+    const nm: Bag = isMap(next.machineCodes) ? next.machineCodes : {}
+    for (const ex of Object.keys(na)) {
+      if (na[ex] === pa[ex]) continue
+      const old = new Map(codePairs(pa[ex])), listed = new Set(codeList(nm[ex]))
+      const set = new Map(codePairs(na[ex]).filter(([c, v]) => old.get(c) !== v && (v > 0) === listed.has(c)))
+      if (!set.size) continue
+      was[ex] = [...codeList(was[ex]).filter(c => !set.has(c)), ...[...set].filter(([, v]) => v > 0).map(([c]) => c)]
+    }
     const at = stampCodes(was, next.machineCodes, next.machineCodeAt, now)
     if (at) next.machineCodeAt = at
   }

@@ -147,7 +147,9 @@ going back to such a build and forward again loses nothing.
 - Keys go through `canonicalExId` when read, like stickers.
 - **Merging exercises** (`lib/exercise-merge.js`): the merged-away exercise's codes join the
   target's list (a union, deduplicated: `MOVE_MAPS` keeps the target's own entry and would drop
-  them), and `machineCodes` joins `RESTORE` so the merge's Undo puts them back.
+  them). A link keeps its stamp when it moves. The record of an unlink stays under the source's
+  id: it is about the source, and never takes the code off the target. The merge's Undo gives back
+  only the links it moved, and leaves one made again on the target since.
 - **Deleting an own exercise** (`deleteCustomEx`) drops its key.
 - **API tokens** (`api/tokens.js` `KEY_CATEGORY`): `machineCodes: ['plans']`, so a token sees
   and changes the links only with the plans scope, next to routines.
@@ -172,8 +174,8 @@ A pure helper `lib/machine-codes.js` (with `machine-codes.test.js`):
 - `exercisesFor(S, code)` → every exercise whose list holds the code (canonical ids, known to the
   library), `[]` if none
 - `codesOf(S, exId)` → that exercise's codes
-- `link(S, exId, code, { only })` → adds the code to the exercise; with `only`, also takes it off
-  every other exercise
+- `link(S, exId, code, { insteadOf })` → adds the code to the exercise and takes it off the ones in
+  `insteadOf`: those the person was shown, not one a sync added while the question was open
 - `unlink(S, exId, code)` → takes one code off one exercise
 - `pickForScan(active, ids)` (in `lib/machine-scan.js`, with `scanInWorkout`) → which of a code's
   exercises a scan in a live workout means: the one not yet done in this workout when exactly one

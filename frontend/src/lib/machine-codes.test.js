@@ -52,10 +52,10 @@ describe('the map', () => {
     expect(codesOf(S, '0150')).toEqual(['t:A', 'uid:04'])
     expect(exercisesFor(S, 't:A')).toEqual(['0150', '0151'])
   })
-  it('only takes the code off every other exercise', () => {
-    const S = { machineCodes: { '0150': ['t:A'], '0151': ['t:A', 't:B'] } }
-    link(S, '0152', 't:A', { only: true })
-    expect(S.machineCodes).toEqual({ '0151': ['t:B'], '0152': ['t:A'] })
+  it('insteadOf takes the code off the exercises named, and no other', () => {
+    const S = { machineCodes: { '0150': ['t:A'], '0151': ['t:A', 't:B'], '0153': ['t:A'] } }
+    link(S, '0152', 't:A', { insteadOf: ['0150', '0151'] })
+    expect(S.machineCodes).toEqual({ '0151': ['t:B'], '0152': ['t:A'], '0153': ['t:A'] })
   })
   it('removing the last code drops the key', () => {
     const S = { machineCodes: { '0150': ['t:A'] } }
@@ -80,7 +80,7 @@ describe('the map', () => {
     expect(codesOf(S, TO)).toEqual(['t:A'])
     link(S, TO, 't:A')
     expect(S.machineCodes).toEqual({ [ALIAS]: ['t:A'] })
-    link(S, TO, 't:B', { only: true })
+    link(S, TO, 't:B', { insteadOf: [TO] })
     expect(codesOf(S, TO)).toEqual(['t:A', 't:B'])
     unlink(S, TO, 't:A')
     expect(codesOf(S, TO)).toEqual(['t:B'])

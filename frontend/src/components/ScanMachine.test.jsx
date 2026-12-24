@@ -218,6 +218,18 @@ describe('scan a machine, link mode', () => {
     expect(m.S.machineCodes['0151']).toEqual(['t:https://gym.example/m/leg-press'])
   })
 
+  it('Only leaves a link that arrived while the question was open', async () => {
+    linkMachineSheet({ id: '0151', name: 'Hack squat' })
+    await open()
+    m.scanned = { value: 'https://gym.example/m/leg-press' }
+    await click('Scan QR code')
+    await open()
+    m.S.machineCodes['0152'] = ['t:https://gym.example/m/leg-press']
+    await click('Only ')
+    expect(m.S.machineCodes['0150']).toBeUndefined()
+    expect(m.S.machineCodes['0152']).toEqual(['t:https://gym.example/m/leg-press'])
+  })
+
   it('a free code links straight away and offers another', async () => {
     linkMachineSheet({ id: '0151', name: 'Hack squat' })
     await open()

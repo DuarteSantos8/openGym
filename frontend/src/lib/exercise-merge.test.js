@@ -272,6 +272,82 @@ describe('a merge on one device, a workout on another', () => {
     expect(S.machineCodeAt['0150']).toEqual([['t:OTHER', 1500]])
   })
 
+  // A change on one device, stamped the way the store does.
+  const change = (S, now, fn) => { const prev = clone(S); fn(S); stampChange(prev, S, now); S._ts = now }
+  const both = (a, b, check) => { for (const m of [mergeStates(a, b), mergeStates(b, a)]) check(m) }
+  const shared = () => ({ ...state(), _ts: 2000, machineCodes: { [CUSTOM]: ['t:A'], [BENCH]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000]], [BENCH]: [['t:A', 900]] } })
+
+  test('an unlink from the source on a device that missed the merge leaves the target its own link', () => {
+    const phone = shared(), tablet = shared(), stale = shared()
+    change(phone, 5000, S => { mergeExercise(S, CUSTOM, BENCH, { now: 5000 }) })
+    change(tablet, 6000, S => { S.machineCodes = { [BENCH]: ['t:A'] } })
+    both(phone, tablet, merged => {
+      expect(merged.machineCodes).toEqual({ [BENCH]: ['t:A'] })
+      expect(mergeStates(merged, stale).machineCodes).toEqual({ [BENCH]: ['t:A'] })
+    })
+  })
+
+  test('a code unlinked from the source before the merge is not brought to the target by a stale copy', () => {
+    const base = { ...state(), _ts: 2000, machineCodeAt: { [CUSTOM]: [['t:A', -2000]] } }
+    const stale = { ...state(), _ts: 1000, machineCodes: { [CUSTOM]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000]] } }
+    change(base, 5000, S => { mergeExercise(S, CUSTOM, BENCH, { now: 5000 }) })
+    both(base, stale, merged => expect(merged.machineCodes || {}).toEqual({}))
+  })
+
+  test('a merge moves a link with the stamp it has, and Undo gives it back with it', () => {
+    const S = { ...state(), _ts: 2000, machineCodes: { [CUSTOM]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000]] } }
+    const was = clone(S)
+    let undo
+    change(S, 5000, s => { undo = mergeExercise(s, CUSTOM, BENCH, { now: 5000 }).undo })
+    expect(S.machineCodeAt).toEqual({ [BENCH]: [['t:A', 1000]] })
+    const synced = clone(S)
+    change(S, 6000, s => undoMerge(s, undo, { now: 6000 }))
+    expect(S.machineCodes).toEqual({ [CUSTOM]: ['t:A'] })
+    expect(S.machineCodeAt[CUSTOM]).toEqual([['t:A', 1000]])
+    // on a device that had the merge, and on one that never heard of it
+    both(S, synced, merged => expect(merged.machineCodes).toEqual({ [CUSTOM]: ['t:A'] }))
+    both(S, was, merged => expect(merged.machineCodes).toEqual({ [CUSTOM]: ['t:A'] }))
+  })
+
+  test('merged and undone over and over, the code goes along each time', () => {
+    const S = { ...state(), _ts: 2000, machineCodes: { [CUSTOM]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000]] } }
+    const first = clone(S)
+    for (let now = 5000; now < 11000; now += 2000) {
+      let undo
+      change(S, now, s => { undo = mergeExercise(s, CUSTOM, BENCH, { now }).undo })
+      both(S, first, merged => expect(merged.machineCodes).toEqual({ [BENCH]: ['t:A'] }))
+      change(S, now + 1000, s => undoMerge(s, undo, { now: now + 1000 }))
+      both(S, first, merged => expect(merged.machineCodes).toEqual({ [CUSTOM]: ['t:A'] }))
+    }
+  })
+
+  test('Undo leaves a link made on the target again since the merge', () => {
+    const S = { ...state(), _ts: 2000, machineCodes: { [CUSTOM]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000]] } }
+    let undo
+    change(S, 5000, s => { undo = mergeExercise(s, CUSTOM, BENCH, { now: 5000 }).undo })
+    const tablet = clone(S)
+    change(tablet, 6000, s => { s.machineCodes = {} })
+    change(tablet, 7000, s => { s.machineCodes = { [BENCH]: ['t:A'] } })
+    const phone = mergeStates(S, tablet)
+    change(phone, 8000, s => undoMerge(s, undo, { now: 8000 }))
+    both(phone, tablet, merged => expect(merged.machineCodes[BENCH]).toEqual(['t:A']))
+  })
+
+  test('after Undo an unlink from the source does not reach a link the target gets', () => {
+    const base = { ...state(), _ts: 8000, machineCodeAt: { [CUSTOM]: [['t:A', -8000]] } }
+    const phone = clone(base), offline = clone(base)
+    let undo
+    change(phone, 9000, s => { undo = mergeExercise(s, CUSTOM, BENCH, { now: 9000 }).undo })
+    const synced = clone(phone)
+    change(phone, 10000, s => undoMerge(s, undo, { now: 10000 }))
+    offline.machineCodes = { [BENCH]: ['t:A'] }
+    offline.machineCodeAt = { ...offline.machineCodeAt, [BENCH]: [['t:A', 7000]] }
+    for (const mine of [phone, mergeStates(phone, synced)]) both(mine, offline, merged => {
+      expect(merged.machineCodes).toEqual({ [BENCH]: ['t:A'] })
+      expect(merged.machineCodeAt[CUSTOM]).toEqual([['t:A', -8000]])
+    })
+  })
+
   test('applyExerciseMerges leaves a copy without merges alone', () => {
     const S = state()
     expect(applyExerciseMerges(S)).toBe(0)

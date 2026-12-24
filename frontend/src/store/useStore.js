@@ -4,6 +4,7 @@ import { api, setRemoteAuth } from '../lib/api.js'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
+import { mergedInto } from '../lib/exercise-merge.js'
 import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
@@ -1543,7 +1544,10 @@ export const useStore = create((set, get) => {
     const machineCodes = {}, machineCodeAt = {}
     for (const [ex, pairs] of Object.entries(S.machineCodeAt || {})) {
       if (!Array.isArray(pairs)) continue
-      const had = new Set((Object.hasOwn(was, ex) && Array.isArray(was[ex]) ? was[ex] : []).map(p => JSON.stringify(p)))
+      // A link an exercise merge moved here since keeps its stamp (lib/exercise-merge.js): it is
+      // still the one from before, under the exercise it came from.
+      const had = new Set(Object.keys(was).filter(k => k === ex || mergedInto(S, k) === ex)
+        .flatMap(k => (Array.isArray(was[k]) ? was[k] : [])).map(p => JSON.stringify(p)))
       const fresh = pairs.filter(p => Array.isArray(p) && !had.has(JSON.stringify(p)))
       if (!fresh.length) continue
       machineCodeAt[ex] = fresh

@@ -111,7 +111,7 @@ function Which({ ids, live, close, onExercise }) {
 function linkTo(ex, code) {
   const others = exercisesFor(store().S, code).filter(id => id !== ex.id)
   const finish = only => {
-    store().update(s => { link(s, ex.id, code, { only }) })
+    store().update(s => { link(s, ex.id, code, { insteadOf: only ? others : [] }) })
     ui().toast(t('Linked to {0}', exerciseNameText(ex)))
     ui().openSheet(close => <>
       <h3>{t('Linked to {0}', exerciseNameText(ex))}</h3>

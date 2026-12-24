@@ -89,13 +89,15 @@ export function unlink(S, exId, code) {
   for (const key of keysOf(m, exId)) drop(m, key, code)
 }
 
-export function link(S, exId, code, { only = false } = {}) {
+// `insteadOf`: the exercises (as exercisesFor names them) the code is taken off. Only those: a link
+// that arrived by sync after the person was asked is not theirs to have agreed to.
+export function link(S, exId, code, { insteadOf = [] } = {}) {
   // Whichever screen asks: a membership code never goes into the plans, which a trainer may read.
   if (!code || isGymCard(S, code)) return
   const m = map(S)
-  if (only) {
+  if (insteadOf.length) {
     const mine = new Set(keysOf(m, exId))
-    for (const key of Object.keys(m)) if (!mine.has(key)) drop(m, key, code)
+    for (const key of Object.keys(m)) if (!mine.has(key) && insteadOf.includes(canonicalExId(mergedInto(S, canonicalExId(key))))) drop(m, key, code)
   }
   if (!codesOf(S, exId).includes(code)) m[exId] = [...own(m, exId), code]
 }
