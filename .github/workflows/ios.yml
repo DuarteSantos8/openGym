@@ -239,7 +239,9 @@ jobs:
           if ! xcrun simctl list runtimes | grep -q watchOS; then xcodebuild -downloadPlatform watchOS || true; fi
           mkdir -p build/watch
           xcrun simctl list devices available | grep -i "apple watch" | tee build/watch/available.txt || true
-          for size in s40 s42 s46 u49; do
+          # prep <size>: starts that watch simulator with the app on it. Sets size, NAME, UDID and CLIP.
+          prep() {
+            size=$1
             UDID=$(xcrun simctl list devices available -j | SIZE=$size node -e '
               const d = JSON.parse(require("fs").readFileSync(0)).devices
               const all = Object.entries(d).filter(([k]) => k.includes("watchOS")).flatMap(([, v]) => v).filter(x => /Apple Watch/.test(x.name))
@@ -250,7 +252,7 @@ jobs:
                 : size === "s46" ? (by(/\(46mm\)/).filter(x => !/Ultra|SE/.test(x.name)).pop() || by(/\(45mm\)/).pop())
                 : by(/Ultra/).pop()
               process.stdout.write(pick ? pick.udid + " " + pick.name.replace(/[^A-Za-z0-9]+/g, "-") : "")')
-            test -n "$UDID" || { echo "::warning::no $size watch simulator"; continue; }
+            test -n "$UDID" || { echo "::warning::no $size watch simulator"; return 1; }
             NAME=${UDID#* }; UDID=${UDID%% *}
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b
@@ -261,18 +263,21 @@ jobs:
             DATA=$(xcrun simctl get_app_container "$UDID" ch.opengym.app.watchkitapp data 2>/dev/null || true)
             CLIP=""
             if [ -n "$DATA" ]; then mkdir -p "$DATA/tmp" && cp WatchCore/Tests/WatchCoreTests/Fixtures/synthetic-square.gif "$DATA/tmp/clip.gif" && CLIP="$DATA/tmp/clip.gif"; fi
-            # shot <file> <screen> [-OpenGymWatchAX | -OpenGymWatchAOD | ...]: one demo screen (SessionStore
-            # startDemo: every kind of set, text only), the clip on the first exercise. Sets PID.
-            shot() {
-              local file=$1 screen=$2; shift 2
-              xcrun simctl terminate "$UDID" ch.opengym.app.watchkitapp 2>/dev/null || true
-              local args=(-OpenGymWatchDemo -OpenGymWatchScreen "$screen" "$@")
-              if [ -n "$CLIP" ]; then args+=(-OpenGymWatchDemoClip "$CLIP"); fi
-              PID=$(xcrun simctl launch "$UDID" ch.opengym.app.watchkitapp "${args[@]}" | awk '{print $NF}')
-              sleep 6
-              xcrun simctl io "$UDID" screenshot --mask=black "build/watch/$size-$file.png" >/dev/null 2>&1 \
-                || xcrun simctl io "$UDID" screenshot "build/watch/$size-$file.png" >/dev/null
-            }
+          }
+          # shot <file> <screen> [-OpenGymWatchAX | -OpenGymWatchAOD | ...]: one demo screen (SessionStore
+          # startDemo: every kind of set, text only), the clip on the first exercise. Sets PID.
+          shot() {
+            local file=$1 screen=$2; shift 2
+            xcrun simctl terminate "$UDID" ch.opengym.app.watchkitapp 2>/dev/null || true
+            local args=(-OpenGymWatchDemo -OpenGymWatchScreen "$screen" "$@")
+            if [ -n "$CLIP" ]; then args+=(-OpenGymWatchDemoClip "$CLIP"); fi
+            PID=$(xcrun simctl launch "$UDID" ch.opengym.app.watchkitapp "${args[@]}" | awk '{print $NF}')
+            sleep 6
+            xcrun simctl io "$UDID" screenshot --mask=black "build/watch/$size-$file.png" >/dev/null 2>&1 \
+              || xcrun simctl io "$UDID" screenshot "build/watch/$size-$file.png" >/dev/null
+          }
+          pictures() {
+            prep "$1" || return 0
             if [ "$size" = s40 ] || [ "$size" = s42 ]; then
               SCREENS="idle idle-away empty set warmup edit-weight edit-reps keypad fix weighin rest effort hold bodyweight side superset offline waiting overview metrics metrics-pulse metrics-effort metrics-zones metrics-muscles music prompt left countdown go summary summary-back summary-end summary-steel ended"
               AX="set side edit-weight weighin rest effort hold overview metrics metrics-pulse metrics-effort metrics-muscles prompt summary summary-end"
@@ -315,25 +320,35 @@ jobs:
             for screen in $AX; do shot "ax-$screen" "$screen" -OpenGymWatchAX; done
             # The Metrics pages in Always On (wrist down).
             for screen in metrics metrics-pulse metrics-effort metrics-muscles; do shot "aod-$screen" "$screen" -OpenGymWatchAOD; done
-            # What each screen costs, on the 42 mm only: the app's CPU time over 20 s once it is up (the
-            # simulator's process, on the Mac). Always On (wrist down) should cost next to nothing.
-            if [ "$size" = s42 ]; then
-              cpu() { ps -o time= -p "$1" 2>/dev/null | awk -F'[:.]' '{ if (NF==3) print $1*60+$2+$3/100; else print 0 }'; }
-              # set-noclip: the same screen without the animation, to tell what the animation costs.
-              for spec in idle:idle idle-away:idle-away set:set set-noclip:set:noclip rest:rest hold:hold set-aod:set:-OpenGymWatchAOD set-aod-noclip:set:-OpenGymWatchAOD:noclip rest-aod:rest:-OpenGymWatchAOD; do
-                IFS=: read -r file screen flag noclip <<< "$spec"
-                if [ "$flag" = noclip ]; then flag=""; noclip=noclip; fi
-                KEEP=$CLIP; if [ -n "$noclip" ]; then CLIP=""; fi
-                if [ -n "$flag" ]; then shot "perf-$file" "$screen" "$flag"; else shot "perf-$file" "$screen"; fi
-                CLIP=$KEEP
-                a=$(cpu "$PID"); sleep 20; b=$(cpu "$PID")
-                echo "$size $file: $(node -e "console.log(((+process.argv[1]-+process.argv[2])/20*100).toFixed(1))" "$b" "$a")% CPU over 20 s" | tee -a build/watch/perf.txt
-                rm -f "build/watch/$size-perf-$file.png"
-              done
-            fi
             echo "$size: $NAME" >> build/watch/devices.txt
             xcrun simctl shutdown "$UDID" || true
-          done
+          }
+          # What each screen costs, on the 42 mm only: the app's CPU time over 20 s once it is up (the
+          # simulator's process, on the Mac). Always On (wrist down) should cost next to nothing.
+          costs() {
+            prep s42 || return 0
+            cpu() { ps -o time= -p "$1" 2>/dev/null | awk -F'[:.]' '{ if (NF==3) print $1*60+$2+$3/100; else print 0 }'; }
+            # set-noclip: the same screen without the animation, to tell what the animation costs.
+            for spec in idle:idle idle-away:idle-away set:set set-noclip:set:noclip rest:rest hold:hold set-aod:set:-OpenGymWatchAOD set-aod-noclip:set:-OpenGymWatchAOD:noclip rest-aod:rest:-OpenGymWatchAOD; do
+              IFS=: read -r file screen flag noclip <<< "$spec"
+              if [ "$flag" = noclip ]; then flag=""; noclip=noclip; fi
+              KEEP=$CLIP; if [ -n "$noclip" ]; then CLIP=""; fi
+              if [ -n "$flag" ]; then shot "perf-$file" "$screen" "$flag"; else shot "perf-$file" "$screen"; fi
+              CLIP=$KEEP
+              a=$(cpu "$PID"); sleep 20; b=$(cpu "$PID")
+              echo "$size $file: $(node -e "console.log(((+process.argv[1]-+process.argv[2])/20*100).toFixed(1))" "$b" "$a")% CPU over 20 s" | tee -a build/watch/perf.txt
+              rm -f "build/watch/$size-perf-$file.png"
+            done
+            xcrun simctl shutdown "$UDID" || true
+          }
+          # Two watches side by side: one after the other hit the 45 minutes, and the 49 mm never got a
+          # picture. The CPU samples come last and alone, so the other watch does not count into them.
+          (pictures s40; pictures u49) & A=$!
+          (pictures s42; pictures s46) & B=$!
+          wait "$A" || echo "::warning::the 40 mm and 49 mm watch pictures stopped early"
+          wait "$B" || echo "::warning::the 42 mm and 46 mm watch pictures stopped early"
+          costs
+          for size in s40 s42 s46 u49; do echo "$size: $(find build/watch -name "$size-*.png" | wc -l) pictures"; done | tee build/watch/counts.txt
           ls -la build/watch
       # Clean pictures for the App Store and promotion: Ultra and 46 mm, the clock at 10:09, demo data,
       # the synthetic clip or none (never exercise media).
