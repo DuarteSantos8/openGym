@@ -15,7 +15,7 @@ function build(t, files = {}) {
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const all = {
     'index.html': '<script type="module" crossorigin src="./assets/index-AAAAAAAA.js"></script>',
-    'assets/index-AAAAAAAA.js': `const e={u:"${url}",k:"${key}"}`, '_headers': '/*', ...files,
+    'assets/index-AAAAAAAA.js': `const e={u:"${url}",k:"${key}"}`, '_headers': '/*', 'robots.txt': 'User-agent: *\nDisallow: /api/\n', ...files,
   }
   for (const [name, body] of Object.entries(all)) {
     mkdirSync(dirname(join(dir, name)), { recursive: true })
@@ -43,7 +43,7 @@ test('a checkout from before the rename still finds production, and never offers
 
 test('a build has to carry exactly the expected project and key', t => {
   const good = inspectDist(build(t), { url, key })
-  assert.equal(good.files, 3)
+  assert.equal(good.files, 4)
   assert.match(good.digest, /^[0-9a-f]{64}$/)
   assert.equal(inspectDist(build(t), { url, key }).digest, good.digest)
   assert.notEqual(inspectDist(build(t, { 'a.txt': 'x' }), { url, key }).digest, good.digest)
@@ -99,6 +99,9 @@ test('verify reports a stale file, a stale page and a failing API, and ignores p
   assert.deepEqual(await differences('staging', dir, site({})), [])
   const injected = readFileSync(join(dir, 'index.html'), 'utf8') + '<script src="https://static.example/beacon.js"></script>'
   assert.deepEqual(await differences('staging', dir, site({ '/': new Response(injected) })), [])
+  const managed = '# BEGIN Cloudflare Managed content\nUser-agent: GPTBot\nDisallow: /\n# END Cloudflare Managed Content\n\n' + readFileSync(join(dir, 'robots.txt'), 'utf8')
+  assert.deepEqual(await differences('staging', dir, site({ '/robots.txt': new Response(managed) })), [])
+  assert.deepEqual(await differences('staging', dir, site({ '/robots.txt': new Response('User-agent: *\nAllow: /\n') })), ['robots.txt (200)'])
   assert.deepEqual(await differences('staging', dir, site({
     '/': new Response('<script src="./assets/index-BBBBBBBB.js"></script>'),
     '/assets/index-AAAAAAAA.js': new Response('old'),

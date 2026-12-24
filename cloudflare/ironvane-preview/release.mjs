@@ -149,7 +149,9 @@ async function liveEntry(target, fetchImpl = fetch) {
 
 /**
  * What differs between the public site and a build. Every file is compared byte for byte except
- * index.html, which the zone may add a script to: that one has to load the build's entry script.
+ * index.html, which the zone may add a script to: that one has to load the build's entry script;
+ * and robots.txt, which the zone's managed robots.txt prepends its own rules to: that one has to end
+ * with the build's rules.
  */
 export async function differences(target, dist, fetchImpl = fetch) {
   const { origin } = targetOf(target)
@@ -164,7 +166,10 @@ export async function differences(target, dist, fetchImpl = fetch) {
         const path = file === 'index.html' ? '' : file
         const res = await get(`${origin}/${path.split('/').map(encodeURIComponent).join('/')}`, {}, fetchImpl)
         const body = Buffer.from(await res.arrayBuffer())
-        const same = file === 'index.html' ? entryOf(body.toString('utf8')) === entry : sha(body) === sha(readFileSync(join(dist, file)))
+        const built = readFileSync(join(dist, file))
+        const same = file === 'index.html' ? entryOf(body.toString('utf8')) === entry
+          : file === 'robots.txt' ? body.length >= built.length && body.subarray(body.length - built.length).equals(built)
+          : sha(body) === sha(built)
         if (res.status !== 200 || !same) wrong.push(`${file} (${res.status})`)
       } catch (e) { wrong.push(`${file} (${e.name})`) }
     }
