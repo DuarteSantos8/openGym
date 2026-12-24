@@ -3443,7 +3443,7 @@ button.wk-rnote{cursor:pointer}
 .rname{display:grid;margin:-6px 0 14px;font-weight:600;font-size:var(--fs-title3);line-height:1.3;letter-spacing:-.021em}
 .rname>textarea.input,.rname::after{grid-area:1/1;box-sizing:border-box;width:100%;min-width:0;min-height:0;max-height:calc(2.6em + 24px);margin:0;padding:12px 14px;font:inherit;letter-spacing:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .rname>textarea.input{height:100%;resize:none;overflow-y:auto;line-height:inherit;scrollbar-width:none}
-.rname::after{content:attr(data-v) ' ';visibility:hidden;overflow:hidden;border:1px solid transparent;pointer-events:none}
+.rname::after{content:attr(data-v) '\200B';visibility:hidden;overflow:hidden;pointer-events:none}
 /* The routine's note in one line under its name; a tap opens the field (Routine settings). */
 .rnote-line{position:relative;display:flex;align-items:center;gap:7px;width:100%;min-height:32px;margin:-8px 0 10px;padding:4px 4px;border:0;border-radius:8px;background:none;color:var(--label-2);font:inherit;font-size:var(--fs-subhead);text-align:start;cursor:pointer}
 .rnote-line::before{content:'';position:absolute;inset:-6px 0}

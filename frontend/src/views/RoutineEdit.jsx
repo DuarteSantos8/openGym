@@ -734,6 +734,7 @@ export default function RoutineEdit() {
   const showNote = () => {
     flushSync(() => setSetupFor(id))
     noteRef.current?.focus({ preventScroll: true })
+    noteRef.current?.setSelectionRange(noteRef.current.value.length, noteRef.current.value.length)
     noteRef.current?.scrollIntoView?.({ block: 'center' })
   }
   const settingsSaid = [t(POLICY_NAME[r.prog || profileRule(S)] || POLICY_NAME.linear), folderOf(r) || t('No folder'), typeName(routineType),
