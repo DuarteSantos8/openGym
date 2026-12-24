@@ -237,6 +237,8 @@ jobs:
           APP=build/dd/Build/Products/Debug-watchsimulator/OpenGymWatch.app
           test -d "$APP" || { echo "::warning::no watch app was built"; exit 1; }
           if ! xcrun simctl list runtimes | grep -q watchOS; then xcodebuild -downloadPlatform watchOS || true; fi
+          # The phone and the watch of the steps before are still up: with them this took over an hour.
+          xcrun simctl shutdown all || true
           mkdir -p build/watch
           xcrun simctl list devices available | grep -i "apple watch" | tee build/watch/available.txt || true
           # prep <size>: starts that watch simulator with the app on it. Sets size, NAME, UDID and CLIP.
