@@ -135,6 +135,7 @@ const setWeight = s => Number(s?.w) || 0
 // A mobility or cool-down block (N19) is no training set, as a warm-up is none: not in the totals,
 // the top exercise, a record's load or what was new.
 const workSets = e => (Array.isArray(e?.sets) && !isRecoveryBlockEntry(e) ? e.sets : []).filter(s => !isWarmupRow(s) && doneUnits(s) > 0)
+const recordCount = w => new Set(Array.isArray(w.prs) ? w.prs.filter(id => typeof id === 'string') : []).size
 const entryName = e => (typeof e?.exercise?.n === 'string' ? e.exercise.n : typeof e?.ex?.n === 'string' ? e.ex.n : null)
 
 // The parts of the day (morning 5–11, midday 11–14, afternoon 14–17, evening 17–21, night 21–5)
@@ -194,7 +195,7 @@ export function yearStats(S, year) {
       if (h >= 4 && h < 9) early++
       if (h >= 20 || h < 4) late++
     }
-    prs += new Set(Array.isArray(w.prs) ? w.prs.filter(id => typeof id === 'string') : []).size
+    prs += recordCount(w)
     for (const e of Array.isArray(w.entries) ? w.entries : []) {
       if (!e || typeof e.id !== 'string') continue
       const done = workSets(e)
@@ -257,6 +258,9 @@ export function yearStats(S, year) {
     daypart: daypart ? { part: daypart, n: byPart[daypart] } : null,
     bestMonth: bestMonth == null ? null : { month: bestMonth, n: months[bestMonth].n, vol: months[bestMonth].vol },
     months: months.map(m => m.n),
+    monthVol: months.map(m => m.vol),
+    weekdays: weekOrder(wkStart).map(d => ({ day: d, n: byWeekday[d] })),
+    weeks: yearWeeks(ws, Number(year), wkStart),
     body: bodyChange(S, year),
     shares: { legs: share(LEGS), upper: share(UPPER), cardio: sets ? cardioSets / sets : 0, early: clocked ? early / clocked : 0, late: clocked ? late / clocked : 0, weekend: weekend / ws.length },
     first: workoutDay(ws[0]),
@@ -270,6 +274,23 @@ function weeksIn(year, ws) {
   const first = new Date(workoutDay(ws[0]) + 'T12:00:00')
   const lastDay = new Date(Math.min(new Date(Number(year), 11, 31, 12).getTime(), Math.max(Date.now(), new Date(workoutDay(ws.at(-1)) + 'T12:00:00').getTime())))
   return Math.max(1, Math.round((lastDay - first) / (7 * 86400000)) + 1)
+}
+
+/**
+ * Every week that touches `year`, in order: { k: its key, n: workouts, prs: records set }. 53 or 54 of
+ * them, since the first and last are usually shared with another year; only this year's workouts count.
+ */
+export function yearWeeks(ws, year, wkStart) {
+  const weeks = [], at = new Map()
+  const last = weekKey(year + '-12-31', wkStart)
+  for (let k = weekKey(year + '-01-01', wkStart); k <= last; k = plusWeek(k)) { const w = { k, n: 0, prs: 0 }; at.set(k, w); weeks.push(w) }
+  for (const w of ws) {
+    const week = at.get(weekKey(workoutDay(w), wkStart))
+    if (!week) continue
+    week.n++
+    week.prs += recordCount(w)
+  }
+  return weeks
 }
 
 /** The longest run of weeks in a row with a workout, inside the year: { weeks, from, to } (week keys). */

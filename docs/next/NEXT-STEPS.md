@@ -2,6 +2,23 @@
 
 ## 0. Release takeover, 2026-12-12
 
+### 2026-12-24 · Year in review, as one plate
+
+The year's stories (`components/Wrapped.jsx`, open from Home in December and January and from Progress) now
+follow the look. Glass rolls its hexagon one face for each card, with no blur; Blocks gives each card a flat
+colour; Bold and Refined keep the soft light. `lib/year-plate.js` draws the year as a plate: a tick for each
+week, lit when it was trained, and a notch for a week with a record. The intro, the longest run, the records
+and the summary use it, and the share pictures draw the same marks. The total hangs on a bar as one plate
+for each month, and the favourite day shows its week. The month story shares the styles. No route, stored
+field, API or interface text changed.
+
+Fixed on the way: the body weight card had lost its margins, since its class was also the name of the
+part that holds the words. On Safari before 16.2 the chart bars other than the highest painted nothing, since a
+plain colour written before a `color-mix()` with a `var()` in it is never used; there is an `@supports` rule now.
+
+Left: a real phone (Safari 15.5, a low-end Android) and a screen reader. The share pictures still carry the
+openGym logo and address, as every share card does; changing that is a brand decision for the owner.
+
 ### 2026-12-23 · Test-only Node-RED dependency mitigation
 
 The Node-RED E2E lockfile upgrades node-red-admin to 4.1.9 and axios to 1.21.1 without changing runtime packages. Local audit high-severity package findings fell from 19 to 17; moderate findings remain, including axios, and major transitive upgrades need separate compatibility review. All 22 signature/flow tests and 17 isolated E2E cases passed.

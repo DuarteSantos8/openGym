@@ -7,9 +7,10 @@
 // Every word is a translated string; every number is formatted for the language. The copy is
 // friendly on purpose: a light year is a good start, a body-weight change is just a change.
 import { personalityOf, comparisonFor } from './wrapped.js'
+import { yearPlate, paintPlate } from './year-plate.js'
 import { EXIDX } from './exercises.js'
 import { MUSCLE_NAME, levelsOf } from './muscles.js'
-import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG, MONTHS } from './format.js'
+import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG } from './format.js'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { t, tn, tnf, dateLocale } from './i18n-core.js'
 import { FORMATS, drawBrand, roundRect, mixColor } from './card-draw.js'
@@ -33,6 +34,12 @@ export function volumeParts(volume, unit) {
   if (volume >= 1000) { const tn_ = volume / 1000; return { value: nf(tn_, tn_ < 100 ? 1 : 0), unit: 't' } }
   return { value: nf(volume), unit: 'kg' }
 }
+// The names under the bars, as short as the language writes them ("M", or "10月" in Chinese).
+const narrow = (part, dates) => {
+  try { const f = new Intl.DateTimeFormat(dateLocale(), { [part]: 'narrow' }); return dates.map(d => f.format(d)) } catch (e) { return dates.map(() => '') }
+}
+const weekdayLetters = days => narrow('weekday', days.map(d => new Date(2026, 0, 4 + d, 12))) // 4 Jan 2026 is a Sunday
+const monthLetters = () => narrow('month', Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1, 12)))
 export const hoursOf = ms => { const h = ms / 3600000; return h < 10 ? Math.round(h * 10) / 10 : Math.round(h) }
 
 // The things a year of lifting compares to (lib/wrapped.js THINGS), one sentence each, with the
@@ -81,6 +88,7 @@ export const exName = (id, fallback) => (EXIDX[id] ? exerciseNameText(EXIDX[id])
  * The cards for one year, in order. `st` is yearStats(S, year), `S` the profile (for the units an
  * exercise is shown in). Each card: { id, kicker, big, bigKind ('number' | 'text'), unit, title,
  * lines, num (the big number, for counting up), map (muscle levels), bars (workouts a month),
+ * plate (lib/year-plate.js, the big number sits in it), stack (kilos a month, as plates on a bar),
  * tiles (the summary's) }. Cards with nothing to say are left out: no time card for a year of
  * imports without a clock, no records card without a record, no body card without two weigh-ins
  * (or with it switched off).
@@ -92,7 +100,7 @@ export function wrappedCards(st, S) {
   const personality = personalityOf(st)
   const [pName, pLine] = PERSONALITY[personality]()
 
-  cards.push({ id: 'intro', kicker: t('Your year in openGym'), big: String(y), bigKind: 'number', title: t('Grab a shake. This one is all about you.'), lines: [t('Tap to start')] })
+  cards.push({ id: 'intro', kicker: t('Your year in openGym'), big: String(y), bigKind: 'number', title: t('Grab a shake. This one is all about you.'), lines: [t('Tap to start')], plate: yearPlate(st.weeks) })
 
   const perWeek = st.perWeek
   cards.push({
@@ -113,7 +121,9 @@ export function wrappedCards(st, S) {
 
   if (st.volume > 0) {
     const v = volumeParts(st.volume, st.unit)
-    cards.push({ id: 'volume', kicker: t('Heavy lifting'), big: v.value, unit: v.unit, bigKind: 'number', title: t('Lifted in total'), lines: [comparisonLine(comparisonFor(st.volumeKg))].filter(Boolean) })
+    cards.push({ id: 'volume', kicker: t('Heavy lifting'), big: v.value, unit: v.unit, bigKind: 'number', title: t('Lifted in total'), lines: [comparisonLine(comparisonFor(st.volumeKg))].filter(Boolean),
+      // One month is no comparison: the bar is loaded once there are two.
+      ...(st.monthVol.filter(x => x > 0).length > 1 ? { stack: st.monthVol, barLabels: monthLetters(), barPeak: st.monthVol.indexOf(Math.max(...st.monthVol)) } : {}) })
   }
 
   if (st.streak.weeks > 0) {
@@ -127,6 +137,7 @@ export function wrappedCards(st, S) {
         ...(w > 1 && st.streak.from && toIso ? [t('From {0} to {1}.', fmtDate(st.streak.from, false), fmtDate(toIso, false))] : []),
         w >= 12 ? t('That is not a streak any more. That is a habit.') : t('Every long streak starts with one week.'),
       ],
+      plate: yearPlate(st.weeks, { lit: x => x.k >= st.streak.from && x.k <= st.streak.to, notches: false }),
     })
   }
 
@@ -148,20 +159,21 @@ export function wrappedCards(st, S) {
       lines.push(t('Biggest: {0}, {1}', exName(b.id), w))
       if (b.gain > 0) lines.push(t('That is {0} more than your best before {1}.', fmtNum(shownWeight(S, b.id, b.gain)) + ' ' + unit, String(y)))
     }
-    cards.push({ id: 'records', kicker: t('Records'), big: nf(st.prs), num: st.prs, bigKind: 'number', title: t('New personal records'), lines })
+    cards.push({ id: 'records', kicker: t('Records'), big: nf(st.prs), num: st.prs, bigKind: 'number', title: t('New personal records'), lines, plate: yearPlate(st.weeks, { lit: x => x.prs > 0 }) })
   }
 
   if (st.favDay) {
     cards.push({
       id: 'rhythm', kicker: t('Your rhythm'), big: t(DAYN[st.favDay.day]), bigKind: 'text', title: t('Your favourite day to train'),
       lines: st.daypart ? [DAYPART_LINE[st.daypart.part]()] : [],
+      bars: st.weekdays.map(x => x.n), barLabels: weekdayLetters(st.weekdays.map(x => x.day)), barPeak: st.weekdays.findIndex(x => x.day === st.favDay.day),
     })
   }
 
   if (st.bestMonth && st.workouts >= 3) {
     cards.push({
       id: 'month', kicker: t('Peak season'), big: t(MONTHS_LONG[st.bestMonth.month]), bigKind: 'text', title: t('Your best month'),
-      lines: [tnf('{0} workout', '{0} workouts', st.bestMonth.n, nf(st.bestMonth.n))], bars: st.months, barLabels: MONTHS.map(m => t(m)), barPeak: st.bestMonth.month,
+      lines: [tnf('{0} workout', '{0} workouts', st.bestMonth.n, nf(st.bestMonth.n))], bars: st.months, barLabels: monthLetters(), barPeak: st.bestMonth.month,
     })
   }
 
@@ -189,7 +201,7 @@ export function wrappedCards(st, S) {
     ...(st.topExercise ? [{ label: t('Signature move'), value: exName(st.topExercise.id, st.topExercise.name), wide: true }] : []),
     { label: t('Training personality'), value: pName, wide: true },
   ]
-  cards.push({ id: 'summary', kicker: t('Your {0} in openGym', String(y)), big: '', bigKind: 'none', title: t('That is a wrap. See you in {0}.', String(y + 1)), lines: [], tiles })
+  cards.push({ id: 'summary', kicker: t('Your {0} in openGym', String(y)), big: '', bigKind: 'none', title: t('That is a wrap. See you in {0}.', String(y + 1)), lines: [], tiles, plate: { ...yearPlate(st.weeks), mark: String(y) } })
   return cards
 }
 
@@ -233,11 +245,14 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
     const rows = tileRows(card.tiles, cols)
     extraH = rows.length * (square ? 112 : 170) + (rows.length - 1) * 18
   } else if (card.map && map) extraH = square ? 300 : 620
+  else if (card.stack) extraH = square ? 200 : 360
   else if (card.bars) extraH = square ? 200 : 340
 
   const words = []
   const add = (text, size, weight, color, gapAfter = 0) => words.push({ text, size, weight, color, gapAfter })
-  if (card.bigKind === 'number' && card.big) {
+  // The plate stands above the words with the big number in it; the summary's holds the year.
+  const inPlate = card.plate && !card.tiles
+  if (card.bigKind === 'number' && card.big && !inPlate) {
     const unitSize = Math.round((square ? 64 : 96))
     const unitW = card.unit ? measure(' ' + card.unit, 700, unitSize) : 0
     const size = fitSize(card.big, inner - unitW, measure, 800, square ? 210 : 300, 72)
@@ -258,7 +273,21 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
   }
   const lineH = w => Math.round(w.size * (w.big ? 1.0 : 1.22)) + w.gapAfter
   const wordsH = words.reduce((n, w) => n + lineH(w), 0)
-  const room = footY - footRoom - y - extraH - (extraH ? (square ? 24 : 56) : 0)
+  let room = footY - footRoom - y - extraH - (extraH ? (square ? 24 : 56) : 0)
+  if (card.plate) {
+    const gap = square ? 28 : 56
+    // As big as the words leave room for, and none at all where that would be a speck.
+    const size = Math.floor(Math.min(room - wordsH - gap, inPlate ? 760 : 380))
+    if (size >= 220) {
+      const top = y + (inPlate ? (room - wordsH - gap - size) * 0.4 : 0)
+      const mark = inPlate ? card.big : card.plate.mark
+      items.push({ kind: 'plate', x: (width - size) / 2, y: top, w: size, h: size, ticks: card.plate.ticks })
+      const ms = fitSize(mark, size * 0.6, measure, 800, Math.round(size * 0.27), 24)
+      items.push({ kind: 'text', text: mark, x: width / 2, y: top + size / 2 + ms * 0.36, size: ms, weight: 800, color: 'accText', anchor: 'center' })
+      y = top + size + gap
+      room = wordsH
+    }
+  }
   let wy = y + Math.max(0, (room - wordsH) * (extraH ? 0.5 : 0.42))
   for (const w of words) {
     items.push({ kind: 'text', text: w.text, x: start, y: wy + w.size * (w.big ? 0.86 : 0.92), size: w.size, weight: w.weight, color: w.color })
@@ -304,6 +333,20 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
     const left = (width - (viewW * 2 + viewGap)) / 2
     items.push({ kind: 'map', view: 'front', x: left, y, w: viewW, h: viewH })
     items.push({ kind: 'map', view: 'back', x: left + viewW + viewGap, y, w: viewW, h: viewH })
+  } else if (card.stack) {
+    // Plates on a bar seen from the side: one a month, as tall as the month was heavy.
+    const max = Math.max(1, ...card.stack)
+    const n = card.stack.length
+    const gap = square ? 10 : 14
+    const bw = (inner - gap * (n - 1)) / n
+    const h = extraH - 40
+    items.push({ kind: 'rod', x: PAD, y: y + h / 2 - 6, w: inner, h: 12 })
+    card.stack.forEach((v, i) => {
+      const x = PAD + (rtl ? n - 1 - i : i) * (bw + gap)
+      const bh = (v / max) * h
+      if (v > 0) items.push({ kind: 'barv', x, y: y + (h - bh) / 2, w: bw, h: bh, peak: i === card.barPeak })
+      items.push({ kind: 'text', text: card.barLabels[i], x: x + bw / 2, y: y + h + 34, size: square ? 22 : 26, weight: i === card.barPeak ? 700 : 500, color: i === card.barPeak ? 'accText' : 'label2', anchor: 'center' })
+    })
   } else if (card.bars) {
     const max = Math.max(1, ...card.bars)
     const n = card.bars.length
@@ -316,7 +359,7 @@ export function layoutWrappedCard(card, { measure, format = 'story', rtl = false
       const x = PAD + idx * (bw + gap)
       const bh = Math.max(8, (v / max) * h)
       items.push({ kind: 'barv', x, y: y + h - bh, w: bw, h: bh, peak: i === card.barPeak })
-      const label = (card.barLabels?.[i] || '').slice(0, 1)
+      const label = card.barLabels?.[i] || ''
       items.push({ kind: 'text', text: label, x: x + bw / 2, y: y + h + 34, size: square ? 22 : 26, weight: i === card.barPeak ? 700 : 500, color: i === card.barPeak ? 'accText' : 'label2', anchor: 'center' })
     })
   }
@@ -366,6 +409,12 @@ export function drawWrappedCard(ctx, layout, colors, map = null, family = CARD_F
       ctx.fill()
     } else if (item.kind === 'trophy') {
       drawIcon(ctx, TROPHY, { ...item, color: colors.accText || colors.acc })
+    } else if (item.kind === 'plate') {
+      paintPlate(ctx, item, { face: colors.tile, line: mixColor(colors.label2, colors.tile, 0.6), dim: mixColor(colors.label2, colors.tile, 0.35), lit: colors.accText || colors.acc })
+    } else if (item.kind === 'rod') {
+      ctx.fillStyle = colors.sep
+      roundRect(ctx, item.x, item.y, item.w, item.h, item.h / 2)
+      ctx.fill()
     } else if (item.kind === 'barv') {
       ctx.fillStyle = item.peak ? colors.acc : mixColor(colors.acc, colors.surface, 0.35)
       roundRect(ctx, item.x, item.y, item.w, item.h, Math.min(12, item.w / 2))

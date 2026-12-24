@@ -130,9 +130,28 @@ describe('layoutWrappedCard', () => {
         if (item.kind !== 'deco' && 'y' in item) expect(item.y + (item.h || 0), `${card.id} ${format} ${item.kind}`).toBeLessThanOrEqual(layout.height)
         // Nothing runs into the footer line.
         const sep = layout.items.find(i => i.kind === 'sep')
-        if (['tile', 'map', 'barv'].includes(item.kind)) expect(item.y + item.h, `${card.id} ${format} ${item.kind}`).toBeLessThanOrEqual(sep.y)
+        if (['tile', 'map', 'barv', 'plate', 'rod'].includes(item.kind)) expect(item.y + item.h, `${card.id} ${format} ${item.kind}`).toBeLessThanOrEqual(sep.y)
       }
     }
+  })
+  it('draws the plate and the loaded bar in the picture too', () => {
+    const items = (id, format) => layoutWrappedCard(cards.find(c => c.id === id), { measure, format, year: 2026 }).items
+    for (const format of ['story', 'square']) for (const id of ['intro', 'streak', 'records']) {
+      const plate = items(id, format).find(i => i.kind === 'plate')
+      expect(plate.ticks, id).toHaveLength(53)
+      // The big number once, in the middle of the plate.
+      const big = items(id, format).filter(i => i.text === cards.find(c => c.id === id).big)
+      expect(big.at(-1)).toMatchObject({ anchor: 'center', x: plate.x + plate.w / 2 })
+    }
+    expect(items('summary', 'story').some(i => i.kind === 'plate')).toBe(true)
+    // Ten months with weight in them, and the rod they hang on.
+    expect(items('volume', 'story').filter(i => i.kind === 'barv')).toHaveLength(10)
+    expect(items('volume', 'story').some(i => i.kind === 'rod')).toBe(true)
+    expect(items('rhythm', 'story').filter(i => i.kind === 'barv')).toHaveLength(7)
+  })
+  it('leaves the bar out when there is one month to show', () => {
+    const one = { ...S, workouts: S.workouts.slice(0, 3) }
+    expect(wrappedCards(yearStats(one, 2026), one).find(c => c.id === 'volume').stack).toBeUndefined()
   })
   it('puts the big number in, the year as a pill and the muscle map where there is one', () => {
     const vol = layoutWrappedCard(cards.find(c => c.id === 'volume'), { measure, year: 2026 })
