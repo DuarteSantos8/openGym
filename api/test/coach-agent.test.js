@@ -291,6 +291,11 @@ test('ask: a verbose assistant turn is capped and the next tool result is still 
   const tool = second.messages.find(m => m.role === 'tool');
   assert.ok(tool.content.length < 5000, 'the tool result is bounded by the room left');
   assert.match(tool.content, /tool-output budget/);
+  const available = availableInputTokens({ contextTokens: 32000, maxOutputTokens: 20000 });
+  const used = estimateTokens(second.system) + estimateTokens(JSON.stringify(second.tools || []))
+    + second.messages.reduce((n, m) => n + estimateTokens(m.content || '')
+      + (m.toolCalls ? estimateTokens(JSON.stringify(m.toolCalls)) : 0) + MESSAGE_OVERHEAD_TOKENS, 0);
+  assert.ok(used <= available - 600, `later round ${used} fits ${available - 600}`);
 });
 
 test('ask: a switch turned off mid-job stops before the next provider request', async () => {

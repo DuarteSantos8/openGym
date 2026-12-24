@@ -190,12 +190,21 @@ export async function runAgent(opts) {
     const messageTokens = m => estimateTokens(m.content || '')
       + (Array.isArray(m.toolCalls) && m.toolCalls.length ? estimateTokens(JSON.stringify(m.toolCalls)) : 0)
       + MESSAGE_OVERHEAD_TOKENS;
-    // The first request has no tool results yet, but it still carries message framing, the
-    // summary/payload headings and the exact payload text. Drop the oldest history (summary
-    // first) until the complete assembled request fits the input room with the tool reserve.
-    const preflightLimit = Math.max(0, availableInputTokens({ contextTokens, maxOutputTokens: invokeOpts.maxTokens }) - TOOL_WRAPPER_TOKENS);
-    const assembledTokens = () => systemTokens + toolsTokens + messages.reduce((n, m) => n + messageTokens(m), 0);
-    while (messages.length > 1 && assembledTokens() > preflightLimit) messages = messages.slice(1);
+    // Every provider call (first turn, each tool round and repair) has to fit the same assembled
+    // request budget. Only the leading conversation history is droppable; the payload and any
+    // tool turns already in progress stay. The loop records how many leading messages may go.
+    const requestLimit = Math.max(0, availableInputTokens({ contextTokens, maxOutputTokens: invokeOpts.maxTokens }) - TOOL_WRAPPER_TOKENS);
+    let historyPrefix = Math.max(0, messages.length - 1);
+    const requestTokens = (msgs, offeredTools) => systemTokens + (offeredTools ? toolsTokens : 0)
+      + msgs.reduce((n, m) => n + messageTokens(m), 0);
+    const fitRequest = (msgs, offeredTools) => {
+      let out = msgs;
+      while (historyPrefix > 0 && requestTokens(out, offeredTools) > requestLimit) {
+        out = out.slice(1);
+        historyPrefix--;
+      }
+      return out;
+    };
     const usedNow = () => systemTokens + toolsTokens + messages.reduce((n, m) => n + messageTokens(m), 0);
     const roomNow = () => toolOutputTokenBudget({
       contextTokens, maxOutputTokens: invokeOpts.maxTokens, usedTokens: usedNow()
@@ -215,8 +224,10 @@ export async function runAgent(opts) {
       const gate = await checkAllowed();
       if (gate) return gate;
       const canTool = steps < MAX_TOOL_STEPS && !exhausted;
+      const offeredTools = canTool ? tools : null;
+      messages = fitRequest(messages, offeredTools);
       const left = remaining();
-      const r = await call(messages, canTool ? tools : null, left);
+      const r = await call(messages, offeredTools, left);
       const fail = transportFailure(r, left);
       if (fail) return fail;
       sources = Array.isArray(r.sources) && r.sources.length ? r.sources : null;
@@ -277,7 +288,11 @@ export async function runAgent(opts) {
       const repairGate = await checkAllowed();
       if (repairGate) return repairGate;
       const leftForRepair = remaining();
-      const repaired = await call([...messages, { role: 'user', content: repairText({ previous: r.text, errors: judged.errors }) }], null, leftForRepair);
+      const repairMessages = fitRequest(
+        [...messages, { role: 'user', content: repairText({ previous: r.text, errors: judged.errors }) }],
+        null
+      );
+      const repaired = await call(repairMessages, null, leftForRepair);
       const rf = transportFailure(repaired, leftForRepair);
       if (rf) return rf;
       const final = judgeAnswer(kind, payload, repaired.text, sources, currentState);
