@@ -174,7 +174,7 @@ function rerampOpen(s, e, i) {
 }
 
 // The later sets a weight change carries on to (lib/weight-followers.ts); none with the setting off
-// (Settings → Workout → Later sets follow a weight).
+// (Settings → Workout → Set rows → Later sets follow a weight).
 const laterFollow = (s, e, idx, i, v, how) => (s.weightFollows === false ? [] : weightFollowers([s.active?.id, idx, e.id].join('|'), e.sets, i, v, how))
 
 // One side's weight on a per-side row, the later sets that follow it included: the list's cells and
@@ -557,7 +557,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // workout → Workout controls). The lean default keeps the sets and one "more" button; each
   // switch brings one of the old always-visible button rows back.
   const wc = workoutControls(S)
-  // Weight and reps on the number wheel (Settings → Workout → Number wheel): a tap on the number
+  // Weight and reps on the number wheel (Settings → Workout → Set rows → Number wheel): a tap on the number
   // opens it instead of the keyboard. `step` is what that cell's − and + do, `write` where it goes.
   const wheel = wheelOn(S)
   const wheeled = col => wheel && (col.f === 'w' || col.f === 'r')

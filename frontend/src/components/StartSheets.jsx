@@ -64,7 +64,7 @@ function askLeftovers(left, ids, gymAsked) {
 
 /* ---------- the start picker (#930) ---------- */
 // Which workout to start, straight from the Start button (a long press, or every tap with
-// Settings → Workout → Start button → "Lets you pick"), and from Home's "Choose a different
+// Settings → Workout → Fine-tuning → Start button → "Lets you pick"), and from Home's "Choose a different
 // workout": today's plan on top, every other routine below it (scheduled on another day or on
 // none), and a freestyle session last. One tap starts it, or opens its preview. Under it, a run
 // or a sauna for today (#1545): the day sheet's two rows, here too because a rotation shows no
@@ -111,7 +111,7 @@ function StartPicker({ gymAsked, close }) {
     <div className="list menu-list start-log" style={{ marginBottom: 14 }}>
       <Row icon="figureRun" iconTint="var(--blue)" title={t('Log an activity')} subtitle={t('A run, a ride, a match')} accessory="chevron"
         onClick={() => { close(); activitySheet({ day: today }) }} />
-      <Row icon="sparkles" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
+      <Row icon="recovery" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
         onClick={() => { close(); recoverySheet({ day: today }) }} />
     </div>
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>

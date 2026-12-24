@@ -39,7 +39,7 @@ const num = v => Number(v) || 0
 const sign = n => (n > EPS ? 1 : n < -EPS ? -1 : 0)
 const doneOf = s => (isSideSet(s) ? s.sides.L.done === true && s.sides.R.done === true : s?.done === true)
 
-/** Whether the arrows are shown (Settings → Workout → Compare sets with last time). On unless switched off. */
+/** Whether the arrows are shown (Settings → Workout → Set rows → Compare sets with last time). On unless switched off. */
 export const setTrendOn = S => S?.setTrend !== false
 
 /**

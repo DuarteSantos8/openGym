@@ -1,4 +1,4 @@
-// Settings → Workout → Your warm-up ramp (#1423): the rows you warm up with, set once. Saved as
+// Settings → Workout → Set rows → Your warm-up ramp (#1423): the rows you warm up with, set once. Saved as
 // S.warmupRamp; lib/warmup-ramp.js uses it wherever Auto would build the block, and an exercise's
 // "My own" starts from it. No ramp saved is the built-in one.
 import { useState } from 'react'

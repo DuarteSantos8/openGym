@@ -30,7 +30,7 @@ const EPS = 1e-9
 const num = v => Number(v) || 0
 const sidesOf = s => (isSideSet(s) ? [s.sides.L, s.sides.R] : [s])
 
-/** Whether the trophies are on (Settings → Workout → Record trophies). On unless switched off. */
+/** Whether the trophies are on (Settings → Workout → Set rows → Record trophies). On unless switched off. */
 export const liveRecordsOn = S => S?.liveRecords !== false
 /** Whether a record also sounds (when the app's sounds are on). On unless switched off. */
 export const recordSoundOn = S => S?.recordSound !== false

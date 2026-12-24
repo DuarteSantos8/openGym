@@ -9,7 +9,7 @@ import Icon from './Icon.jsx'
 import { Button, Row, Segmented } from './ui.jsx'
 
 /* How forgiving the week streak is (lib/streak-rule.js): no freezes, one, or two. Picked on a
-   new profile's Home (StreakRuleWelcome) and in Settings → Look & Home (StreakRuleRow). It takes
+   new profile's Home (StreakRuleWelcome) and in Settings → Look & Home → Streak (StreakRuleRow). It takes
    effect from the moment it is saved and never rewrites the weeks already counted, and both
    places say so before you save. Discord, 11-04: "48 week streak" through two missed weeks. */
 
@@ -53,7 +53,7 @@ export function StreakRuleSheet ({ close }) {
 export const streakRuleSheet = () => useUI.getState().openSheet(close => <StreakRuleSheet close={close} />)
 
 /**
- * Settings → Look & Home: how many missed weeks a year a sick, travel or injured day note keeps
+ * Settings → Look & Home → Streak: how many missed weeks a year a sick, travel or injured day note keeps
  * the streak through (api/coach/core/streak.js). Off leaves those weeks to the freezes.
  */
 export function StreakExcuseRow () {

@@ -33,6 +33,9 @@ import { confirmBackupImport } from '../components/backup-restore.js'
 import { WebDavRow } from '../components/WebDavBackup.jsx'
 import { StreakIconRows } from '../components/StreakIconPicker.jsx'
 import { StreakRuleRow, StreakExcuseRow } from '../components/StreakRule.jsx'
+import { currentRule } from '../lib/streak-rule.js'
+import { ruleLabel } from '../lib/streak-explain.js'
+import { EffortHelpButton } from '../components/EffortHelp.jsx'
 import { PinnedBadges } from '../components/Streak.jsx'
 import { DeloadRows } from '../components/DeloadCard.jsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.jsx'
@@ -134,7 +137,7 @@ import DisplayRows from '../components/DisplayRows.jsx'
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
    (/settings/<page>), and a search over every row. Rare things live one level further down
-   (Workout → Fine-tuning). The rows and their rules are the ones the single long page had; only
+   (Workout → Rest, Set rows, Fine-tuning; Look & Home → Streak). The rows and their rules are the ones the single long page had; only
    where they sit changed. settings-pages.js says which page holds what, and is what the search
    reads. `page` is the open page (null for the root), `find` a row a search hit asked for, which
    is scrolled to and flashed. */
@@ -618,40 +621,93 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     'live-custom': () => <LiveWidgetCustomise />,
     'gym-find': () => <GymFindPage />,
     'gym-edit': () => <GymEditPage />,
+    // What people change most is on the page itself; the rest is one tap further, by what it is
+    // about: Rest, Set rows and Fine-tuning (1.4.9).
     workout: () => <>
-      {/* Warm-ups that build themselves from the work weight (#156, lib/warmup-ramp.js). Off by
-          default, so nothing changes until someone asks; an exercise can still pick Auto, its own
-          rows or none in its settings, and one with its own number of ramp sets keeps them. */}
-      {on('plates') && <Section title={t('Warm-ups')} footer={t('Built from your work weight and rounded to this gym’s plates and dumbbells. An exercise can pick its own in its settings.')}>
-        <SelectRow icon="sunrise" iconTint="var(--orange)" title={t('Automatic warm-ups')}
+      <Section>
+        {/* One exercise at a time (cards with Prev/Next), the whole session stacked as a
+            scrollable list, or that list stripped to just names and set rows (compact). Legacy or
+            unknown values read as cards. The workout's ⋯ menu can override it for one session. */}
+        <Row icon="layout" iconTint="var(--blue)" title={t('Layout')}>
+          <Segmented className="seg-inline"
+            options={[{ value: 'cards', label: t('Cards') }, { value: 'list', label: t('List') }, { value: 'compact', label: t('Compact') }, { value: 'focus', label: t('Focus') }]}
+            value={layout} onChange={v => update(s => { s.workoutView = v })} />
+        </Row>
+        {restRow}
+        {/* #1017: what a timed exercise already does (#532), for every exercise: once the rest
+            after its last set runs out, the next exercise comes up without a tap. On unless
+            switched off (#1149): lifters expect the app to move on by itself. Or with the last set
+            already, to set up during the rest (#1360). */}
+        <NextExerciseRow S={S} update={update} />
+        {/* Two names for the same judgement, so the column asks in the scale you already think in.
+            The (i) sits before the control: you read it on the way to the choice, not after it. */}
+        {on('effort') && <Row icon="gauge" iconTint="var(--purple)" title={t('Effort per set')}>
+          <EffortHelpButton />
+          <Segmented className="seg-inline"
+            options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
+            value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
+        </Row>}
+        {/* Warm-ups that build themselves from the work weight (#156, lib/warmup-ramp.js). Off by
+            default, so nothing changes until someone asks; an exercise can still pick Auto, its own
+            rows or none in its settings, and one with its own number of ramp sets keeps them. */}
+        {on('plates') && <SelectRow icon="sunrise" iconTint="var(--orange)" title={t('Automatic warm-ups')}
+          subtitle={t('Built from your work weight and rounded to this gym’s plates and dumbbells. An exercise can pick its own in its settings.')}
           value={warmupAutoOf(S)} onChange={v => update(s => { s.warmupAuto = v })}
           options={[
             { value: 'off', label: t('Off'), subtitle: t('Only the warm-ups you plan yourself.') },
             { value: 'compounds', label: t('Compound lifts'), subtitle: t('Squats, presses, rows and friends get a ramp. Curls and raises start cold.') },
             { value: 'all', label: t('Every loaded lift'), subtitle: t('Heavy lifts get more rungs, light ones one or none.') },
-          ]} />
-      </Section>}
-      <Section title={t('Rest')} footer={t('Each exercise can have its own rest too. Set it in the exercise settings of a routine.')}>
-        {restRow}
-        {warmupRestRow}
-        {nextRestRow}
-        {restPauseRow}
-        {/* #2063: a rest that ran out counts on (#1979), or just says Ready. */}
-        <Row icon="stopwatch" iconTint="var(--orange)" title={t('Count on after the rest')}
-          subtitle={t('Shows how long it has been over, until your next set.')}>
-          <Switch aria-label={t('Count on after the rest')} checked={S.restCountOn !== false}
-            onChange={v => update(s => { if (v) delete s.restCountOn; else s.restCountOn = false })} />
+          ]} />}
+        {/* #976: a planned session opens on what it holds, with Start at its foot. */}
+        <Row icon="list" iconTint="var(--blue)" title={t('Preview before starting')}
+          subtitle={t('See the exercises and weights first, then tap Start.')}>
+          <Switch aria-label={t('Preview before starting')} checked={S.previewStart === true}
+            onChange={v => update(s => { if (v) s.previewStart = true; else delete s.previewStart })} />
+        </Row>
+        {(wakeOK || !MOBILE) && (
+          <Row icon="phoneScreen" iconTint="var(--yellow)" title={t('Keep screen awake')}
+            subtitle={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : t('Not supported in this browser.')}>
+            <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK}
+              onChange={v => update(s => { s.keepAwake = v })} />
+          </Row>
+        )}
+        {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides
+            workout media entirely (library, detail sheet and picker thumbs are unaffected).
+            Legacy/unknown values read as 'full'. */}
+        <Row icon="image" iconTint="var(--teal)" title={t('Exercise animations')}>
+          <Segmented className="seg-inline"
+            options={[{ value: 'full', label: t('Full') }, { value: 'mini', label: t('Small') }, { value: 'off', label: t('Hidden') }]}
+            value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
+            onChange={v => update(s => { s.gifSize = v })} />
         </Row>
       </Section>
-      <Section title={t('Logging')}>
-        {/* Two names for the same judgement, so the column asks in the scale you already think in.
-            The (i) sits before the control: you read it on the way to the choice, not after it. */}
-        {on('effort') && <Row icon="gauge" iconTint="var(--purple)" title={t('Effort per set')}>
-          <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
-          <Segmented className="seg-inline"
-            options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
-            value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
-        </Row>}
+      <Section>
+        {/* Each sub-page's line names what is on it, in the words of its own rows. */}
+        <Row icon="timer" iconTint="var(--orange)" title={t('Rest')} subtitle={[t('Warm-ups'), t('Next exercise'), t('Rest-pause')].join(' · ')} accessory="chevron" onClick={() => open('rest')} />
+        <Row icon="list" iconTint="var(--blue)" title={t('Set rows')} subtitle={[t('Last time'), t('Records'), t('Number wheel')].join(' · ')} accessory="chevron" onClick={() => open('sets')} />
+        <Row icon="wrench" iconTint="var(--grey)" title={t('Fine-tuning')} subtitle={[t('Start button'), t('Default progression'), t('Buttons')].join(' · ')} accessory="chevron" onClick={() => open('advanced')} />
+        {/* The running workout away from the app: Lock Screen, Dynamic Island, notification (components/LiveWidgetSettings.jsx). */}
+        <Row icon="layout" iconTint="var(--green)" title={t('Live widget')} subtitle={MOBILE && platformNow() === 'android' ? t('Notification') : t('Lock Screen, Dynamic Island, notification')}
+          value={MOBILE && liveOff() ? t('Off') : undefined} accessory="chevron" onClick={() => open('live')} />
+      </Section>
+    </>,
+
+    // Workout → Rest: every rest but the main timer, which stays on Workout itself.
+    rest: () => <Section footer={t('Each exercise can have its own rest too. Set it in the exercise settings of a routine.')}>
+      {warmupRestRow}
+      {nextRestRow}
+      {restPauseRow}
+      {/* #2063: a rest that ran out counts on (#1979), or just says Ready. */}
+      <Row icon="stopwatch" iconTint="var(--orange)" title={t('Count on after the rest')}
+        subtitle={t('Shows how long it has been over, until your next set.')}>
+        <Switch aria-label={t('Count on after the rest')} checked={S.restCountOn !== false}
+          onChange={v => update(s => { if (v) delete s.restCountOn; else s.restCountOn = false })} />
+      </Row>
+    </Section>,
+
+    // Workout → Set rows: what a set shows, how its numbers change, and what a new exercise gets.
+    sets: () => <>
+      <Section>
         {/* Off: warm-up rows lose their effort cell, in every layout and Focus (#1374). */}
         {effortOf(S) !== 'none' && <Row icon="sunrise" iconTint="var(--orange)" title={t('Rate warm-ups too')}
           subtitle={t('Off keeps RIR or RPE for the sets that count.')}>
@@ -671,6 +727,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           subtitle={t('A small ↑, = or ↓ on each set you finish, in the workout and in History.')}>
           <Switch aria-label={t('Compare sets with last time')} checked={S.setTrend !== false} onChange={v => update(s => { s.setTrend = v })} />
         </Row>
+      </Section>
+      <Section title={t('Records')}>
         {/* Records on the set (lib/set-records.js): the trophy the moment a set beats a record, the
             same mark in History, and the quiet line before a set. All on unless switched off. */}
         <Row icon="trophy" iconTint="var(--yellow)" title={t('Record trophies')}
@@ -685,33 +743,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           subtitle={t('Under the next set: its share of your best e1RM and the reps a record needs.')}>
           <Switch aria-label={t('How close to a record')} checked={S.recordHints !== false} onChange={v => update(s => { s.recordHints = v })} />
         </Row>
-        {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (lib/history.js newExDefaultsOf). */}
-        <Row icon="plus" iconTint="var(--green)" title={t('New exercises start with')} value={newExLine(S)} accessory="chevron"
-          onClick={() => useUI.getState().openSheet(close => <NewExDefaultsSheet close={close} />)} />
-        {/* #1423: one warm-up ramp of your own instead of the built-in one (lib/warmup-ramp.js rampOf). */}
-        {on('plates') && <Row icon="sunrise" iconTint="var(--orange)" title={t('Your warm-up ramp')} value={rampLine(S)} accessory="chevron"
-          onClick={() => useUI.getState().openSheet(close => <WarmupRampSheet close={close} />)} />}
-        {/* One exercise at a time (cards with Prev/Next), the whole session stacked as a
-            scrollable list, or that list stripped to just names and set rows (compact). Legacy or
-            unknown values read as cards. The workout's ⋯ menu can override it for one session. */}
-        <Row icon="layout" iconTint="var(--blue)" title={t('Layout')}>
-          <Segmented className="seg-inline"
-            options={[{ value: 'cards', label: t('Cards') }, { value: 'list', label: t('List') }, { value: 'compact', label: t('Compact') }, { value: 'focus', label: t('Focus') }]}
-            value={layout} onChange={v => update(s => { s.workoutView = v })} />
-        </Row>
-        {/* The saved side of the Layout menu's "Collapse completed exercises" (#241): on here, every
-            session starts with it, and the menu still flips it for one session. Setting it here
-            also drops a running session's own choice, so the switch does what it says right away. */}
-        <Row icon="minimize" iconTint="var(--teal)" title={t('Collapse completed exercises')}
-          subtitle={t('In List and Compact, a finished exercise folds into one line.')}>
-          <Switch aria-label={t('Collapse completed exercises')} checked={!!S.collapseCompleted}
-            onChange={v => update(s => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
-        </Row>
-        <Row icon="compact" iconTint="var(--teal)" title={t('Collapse all but the current one')}
-          subtitle={t('In List and Compact, what’s still to come folds too. A tap opens it.')}>
-          <Switch aria-label={t('Collapse all but the current one')} checked={!!S.collapseOthers}
-            onChange={v => update(s => { s.collapseOthers = v; if (s.active) delete s.active.collapseOthers })} />
-        </Row>
+      </Section>
+      <Section>
         {/* How a set's numbers are changed: the wheel (#1722) and what a new weight takes along (#2156). */}
         <Row icon="slider" iconTint="var(--blue)" title={t('Number wheel')}
           subtitle={t('On a touch screen, tap a weight or reps to spin it. You can still type in there.')}>
@@ -723,89 +756,14 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Later sets follow a weight')} checked={S.weightFollows !== false}
             onChange={v => update(s => { s.weightFollows = v })} />
         </Row>
-        {/* Its counterpart for Cards and Focus (#523): Prev, Next and the swipe jump over an
-            exercise whose every set is done. */}
-        <Row icon="skipForward" iconTint="var(--teal)" title={t('Skip completed exercises')}
-          subtitle={t('In Cards and Focus, Prev and Next hop over a finished exercise.')}>
-          <Switch aria-label={t('Skip completed exercises')} checked={S.skipCompleted === true}
-            onChange={v => update(s => { if (v) s.skipCompleted = true; else delete s.skipCompleted })} />
-        </Row>
-        {/* #1017: what a timed exercise already does (#532), for every exercise: once the rest
-            after its last set runs out, the next exercise comes up without a tap. On unless
-            switched off (#1149): lifters expect the app to move on by itself. Or with the last set
-            already, to set up during the rest (#1360). */}
-        <NextExerciseRow S={S} update={update} />
       </Section>
-      <Section title={t('Before and during')}>
-        {/* #930: the Start button starts today's plan in one tap (the default), or asks which
-            workout every time. A long press on it always asks. */}
-        <Row icon="play" iconTint="var(--green)" title={t('Start button')}
-          subtitle={t('A long press on Start always lets you pick.')}>
-          <Segmented className="seg-inline"
-            options={[{ value: 'today', label: t('Today’s plan') }, { value: 'ask', label: t('Let me pick') }]}
-            value={S.startPick === 'ask' ? 'ask' : 'today'} onChange={v => update(s => { if (v === 'ask') s.startPick = 'ask'; else delete s.startPick })} />
-        </Row>
-        {/* #976: a planned session opens on what it holds, with Start at its foot. */}
-        <Row icon="list" iconTint="var(--blue)" title={t('Preview before starting')}
-          subtitle={t('See the exercises and weights first, then tap Start.')}>
-          <Switch aria-label={t('Preview before starting')} checked={S.previewStart === true}
-            onChange={v => update(s => { if (v) s.previewStart = true; else delete s.previewStart })} />
-        </Row>
-        {/* The quick weigh-in that opens on the day's first Start (sheets.jsx weighInFirst, issue #137); off skips
-            straight to the session. Home and Stats still log weight by hand. */}
-        {on('body') && <Row icon="scale" iconTint="var(--green)" title={t('Weigh in before workouts')}
-          subtitle={t('Asks once a day, when your first workout starts. Off never asks.')}>
-          <Switch checked={S.weighIn !== false} onChange={v => update(s => { s.weighIn = v })} />
-        </Row>}
-        {/* The daily-form check-in (v1.4.5, lib/daily-form.js): asked once on its own, then this. */}
-        {on('health') && <Row icon="moon" iconTint="var(--indigo)" title={t('Daily check-in')}
-          subtitle={t('Sleep, energy, soreness and stress in four taps before you train. On a rough day it offers to go lighter.')}>
-          <Switch aria-label={t('Daily check-in')} checked={S.dailyForm === true} onChange={v => update(s => { s.dailyForm = v })} />
-        </Row>}
-        {/* #1535: a workout started on the Apple Watch or Wear OS watch asks a short check-in first.
-            On by default once the check-in is (lib/daily-form.js watchCheckinOn). */}
-        {on('health') && MOBILE && S.dailyForm === true && <Row icon="watch" iconTint="var(--indigo)" title={t('Ask on the watch too')}
-          subtitle={t('Starting from your wrist? Three quick taps there first, once a day.')}>
-          <Switch aria-label={t('Ask on the watch too')} checked={S.dailyFormWatch !== false}
-            onChange={v => update(s => { if (v) delete s.dailyFormWatch; else s.dailyFormWatch = false })} />
-        </Row>}
-        {(wakeOK || !MOBILE) && (
-          <Row icon="phoneScreen" iconTint="var(--yellow)" title={t('Keep screen awake')}
-            subtitle={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : t('Not supported in this browser.')}>
-            <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK}
-              onChange={v => update(s => { s.keepAwake = v })} />
-          </Row>
-        )}
-        {/* Android (#821): openGym alone stays upright or sideways, the phone's auto-rotate untouched.
-            This device's choice, never synced. */}
-        {MOBILE && android && (
-          <Row icon="phoneScreen" iconTint="var(--indigo)" title={t('Screen orientation')}
-            subtitle={t('Only for openGym. Your phone’s auto-rotate stays as it is.')}>
-            <Segmented className="seg-inline"
-              options={[{ value: 'auto', label: t('Follow phone') }, { value: 'portrait', label: t('Portrait') }, { value: 'landscape', label: t('Landscape') }]}
-              value={orient} onChange={v => { setOrient(v); setOrientation(v) }} />
-          </Row>
-        )}
-        {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides
-            workout media entirely (library, detail sheet and picker thumbs are unaffected).
-            Legacy/unknown values read as 'full'. */}
-        <Row icon="image" iconTint="var(--teal)" title={t('Exercise animations')}>
-          <Segmented className="seg-inline"
-            options={[{ value: 'full', label: t('Full') }, { value: 'mini', label: t('Small') }, { value: 'off', label: t('Hidden') }]}
-            value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
-            onChange={v => update(s => { s.gifSize = v })} />
-        </Row>
-        {/* Store apps: how sharp the animations are, from packs this device downloads. Per device,
-            never synced: the profile is not touched (components/Animations.jsx). */}
-        <AnimationQualityRow />
-      </Section>
-      {/* A workout left running (lib/forgotten-workout.js): the phone apps ask and end it, and tell the watches. */}
-      {MOBILE && <ForgottenRows mobile />}
       <Section>
-        {/* The running workout away from the app: Lock Screen, Dynamic Island, notification (components/LiveWidgetSettings.jsx). */}
-        <Row icon="layout" iconTint="var(--green)" title={t('Live widget')} subtitle={MOBILE && platformNow() === 'android' ? t('Notification') : t('Lock Screen, Dynamic Island, notification')}
-          value={MOBILE && liveOff() ? t('Off') : undefined} accessory="chevron" onClick={() => open('live')} />
-        <Row icon="wrench" iconTint="var(--grey)" title={t('Fine-tuning')} subtitle={t('Buttons, timed sets')} accessory="chevron" onClick={() => open('advanced')} />
+        {/* QOL Q10: 2 × 8 instead of 3 × 10 for everything you add (lib/history.js newExDefaultsOf). */}
+        <Row icon="plus" iconTint="var(--green)" title={t('New exercises start with')} value={newExLine(S)} accessory="chevron"
+          onClick={() => useUI.getState().openSheet(close => <NewExDefaultsSheet close={close} />)} />
+        {/* #1423: one warm-up ramp of your own instead of the built-in one (lib/warmup-ramp.js rampOf). */}
+        {on('plates') && <Row icon="sunrise" iconTint="var(--orange)" title={t('Your warm-up ramp')} value={rampLine(S)} accessory="chevron"
+          onClick={() => useUI.getState().openSheet(close => <WarmupRampSheet close={close} />)} />}
       </Section>
     </>,
 
@@ -814,6 +772,34 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       const wc = workoutControls(S)
       const setWc = (k, v) => update(s => { s.wc = { ...workoutControls(s), [k]: v } })
       return <>
+        <Section title={t('Before you start')}>
+          {/* #930: the Start button starts today's plan in one tap (the default), or asks which
+              workout every time. A long press on it always asks. */}
+          <Row icon="play" iconTint="var(--green)" title={t('Start button')}
+            subtitle={t('A long press on Start always lets you pick.')}>
+            <Segmented className="seg-inline"
+              options={[{ value: 'today', label: t('Today’s plan') }, { value: 'ask', label: t('Let me pick') }]}
+              value={S.startPick === 'ask' ? 'ask' : 'today'} onChange={v => update(s => { if (v === 'ask') s.startPick = 'ask'; else delete s.startPick })} />
+          </Row>
+          {/* The quick weigh-in that opens on the day's first Start (sheets.jsx weighInFirst, issue #137); off skips
+              straight to the session. Home and Stats still log weight by hand. */}
+          {on('body') && <Row icon="scale" iconTint="var(--green)" title={t('Weigh in before workouts')}
+            subtitle={t('Asks once a day, when your first workout starts. Off never asks.')}>
+            <Switch checked={S.weighIn !== false} onChange={v => update(s => { s.weighIn = v })} />
+          </Row>}
+          {/* The daily-form check-in (v1.4.5, lib/daily-form.js): asked once on its own, then this. */}
+          {on('health') && <Row icon="moon" iconTint="var(--indigo)" title={t('Daily check-in')}
+            subtitle={t('Sleep, energy, soreness and stress in four taps before you train. On a rough day it offers to go lighter.')}>
+            <Switch aria-label={t('Daily check-in')} checked={S.dailyForm === true} onChange={v => update(s => { s.dailyForm = v })} />
+          </Row>}
+          {/* #1535: a workout started on the Apple Watch or Wear OS watch asks a short check-in first.
+              On by default once the check-in is (lib/daily-form.js watchCheckinOn). */}
+          {on('health') && MOBILE && S.dailyForm === true && <Row icon="watch" iconTint="var(--indigo)" title={t('Ask on the watch too')}
+            subtitle={t('Starting from your wrist? Three quick taps there first, once a day.')}>
+            <Switch aria-label={t('Ask on the watch too')} checked={S.dailyFormWatch !== false}
+              onChange={v => update(s => { if (v) delete s.dailyFormWatch; else s.dailyFormWatch = false })} />
+          </Row>}
+        </Section>
         <Section title={t('Sessions and timed sets')}>
           {/* The rule of every reps exercise whose routine sets none (lib/progression.js
               profileRule). Absent reads as linear, the way the app always behaved. A routine's or
@@ -856,6 +842,28 @@ export default function Settings({ page = null, find = null, via = null, entryKe
               onChange={v => update(s => { s.autoHolds = v })} />
           </Row>
         </Section>
+        <Section title={t('Exercises')}>
+          {/* The saved side of the Layout menu's "Collapse completed exercises" (#241): on here, every
+              session starts with it, and the menu still flips it for one session. Setting it here
+              also drops a running session's own choice, so the switch does what it says right away. */}
+          <Row icon="minimize" iconTint="var(--teal)" title={t('Collapse completed exercises')}
+            subtitle={t('In List and Compact, a finished exercise folds into one line.')}>
+            <Switch aria-label={t('Collapse completed exercises')} checked={!!S.collapseCompleted}
+              onChange={v => update(s => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
+          </Row>
+          <Row icon="compact" iconTint="var(--teal)" title={t('Collapse all but the current one')}
+            subtitle={t('In List and Compact, what’s still to come folds too. A tap opens it.')}>
+            <Switch aria-label={t('Collapse all but the current one')} checked={!!S.collapseOthers}
+              onChange={v => update(s => { s.collapseOthers = v; if (s.active) delete s.active.collapseOthers })} />
+          </Row>
+          {/* Its counterpart for Cards and Focus (#523): Prev, Next and the swipe jump over an
+              exercise whose every set is done. */}
+          <Row icon="skipForward" iconTint="var(--teal)" title={t('Skip completed exercises')}
+            subtitle={t('In Cards and Focus, Prev and Next hop over a finished exercise.')}>
+            <Switch aria-label={t('Skip completed exercises')} checked={S.skipCompleted === true}
+              onChange={v => update(s => { if (v) s.skipCompleted = true; else delete s.skipCompleted })} />
+          </Row>
+        </Section>
         {/* The lean workout screen keeps the sets and one "more" button per exercise; each switch
             brings one of the old always-visible button groups back for people who liked them. */}
         <Section title={t('Buttons on the workout screen')} footer={t('Everything hidden here stays one tap away: the ⋯ button of an exercise and the number of a set.')}>
@@ -886,6 +894,23 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             <Switch checked={wc.exerciseButtons} onChange={v => setWc('exerciseButtons', v)} />
           </Row>
         </Section>
+        {MOBILE && <Section>
+          {/* Android (#821): openGym alone stays upright or sideways, the phone's auto-rotate untouched.
+              This device's choice, never synced. */}
+          {MOBILE && android && (
+            <Row icon="phoneScreen" iconTint="var(--indigo)" title={t('Screen orientation')}
+              subtitle={t('Only for openGym. Your phone’s auto-rotate stays as it is.')}>
+              <Segmented className="seg-inline"
+                options={[{ value: 'auto', label: t('Follow phone') }, { value: 'portrait', label: t('Portrait') }, { value: 'landscape', label: t('Landscape') }]}
+                value={orient} onChange={v => { setOrient(v); setOrientation(v) }} />
+            </Row>
+          )}
+          {/* Store apps: how sharp the animations are, from packs this device downloads. Per device,
+              never synced: the profile is not touched (components/Animations.jsx). */}
+          <AnimationQualityRow />
+        </Section>}
+        {/* A workout left running (lib/forgotten-workout.js): the phone apps ask and end it, and tell the watches. */}
+        {MOBILE && <ForgottenRows mobile />}
       </>
     },
 
@@ -1158,29 +1183,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* The little pictures in the app (the streak flame, medals, freezes, the advent calendar):
             openGym's own icons by default, which follow the accent and the theme, or the phone's
             emoji for those who like them (components/Glyph.jsx). Synced like the theme. */}
-        <Row icon="sparkles" iconTint="var(--orange)" title={t('Icons')} subtitle={t('The flame, the medals and friends.')}>
+        <Row icon="smile" iconTint="var(--orange)" title={t('Icons')} subtitle={t('The flame, the medals and friends.')}>
           <Segmented className="seg-inline"
             options={[{ value: 'opengym', label: 'openGym' }, { value: 'emoji', label: t('Emoji') }]}
             value={S.icons === 'emoji' ? 'emoji' : 'opengym'}
             onChange={v => update(s => { if (v === 'emoji') s.icons = 'emoji'; else delete s.icons })} />
         </Row>
-        {/* Your own streak flame and freeze, over either choice above (components/StreakIconPicker.jsx). */}
-        {on('motivation') && <StreakIconRows />}
-        {/* How forgiving the streak is (components/StreakRule.jsx), from the moment it is saved. */}
-        {on('motivation') && <StreakRuleRow />}
-        {on('motivation') && <StreakExcuseRow />}
-        {/* Sauna, ice bath, massage (lib/recovery-sessions.js): off, they leave the streak alone. */}
-        {on('motivation') && <Row icon="sparkles" iconTint="var(--teal)" title={t('Recovery counts for the streak')}
-          subtitle={t('A week with only a sauna or an ice bath keeps the streak going.')}>
-          <Switch aria-label={t('Recovery counts for the streak')} checked={S.recoveryStreak === true}
-            onChange={v => update(s => { if (v) s.recoveryStreak = true; else delete s.recoveryStreak })} />
-        </Row>}
-        {/* Runs, rides, matches (lib/activities.js): off, they leave the streak alone. */}
-        {on('motivation') && <Row icon="figureRun" iconTint="var(--blue)" title={t('Sport counts for the streak')}
-          subtitle={t('A week with only a run or a padel match keeps the streak going.')}>
-          <Switch aria-label={t('Sport counts for the streak')} checked={S.activityStreak === true}
-            onChange={v => update(s => { if (v) s.activityStreak = true; else delete s.activityStreak })} />
-        </Row>}
         {/* Motion and text size (lib/display-prefs.js): this device only, like the app icon. */}
         <DisplayRows />
         {/* The home-screen icon: the phone's own, not synced; in the phone app only. */}
@@ -1207,10 +1215,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           />
         </Row>
       </Section>
-      {/* Halloween and whatever comes after it (lib/seasonal.js), on a page of their own. */}
-      {on('seasonal') && <Section>
-        <Row icon="pumpkin" iconTint="var(--orange)" title={t('Seasonal themes')} subtitle={t('Little extras for the time of year.')}
-          value={activeSeasonTitle(S)} accessory="chevron" onClick={() => open('themes')} />
+      {/* The streak's rows, and Halloween and whatever comes after it (lib/seasonal.js), on pages of their own. */}
+      {(on('motivation') || on('seasonal')) && <Section>
+        {on('motivation') && <Row icon="flame" iconTint="var(--orange)" title={t('Streak')} subtitle={[t('Streak freezes'), t('Sick and travel weeks')].join(' · ')}
+          value={ruleLabel(currentRule(S))} accessory="chevron" onClick={() => open('streak')} />}
+        {on('seasonal') && <Row icon="pumpkin" iconTint="var(--orange)" title={t('Seasonal themes')} subtitle={t('Little extras for the time of year.')}
+          value={activeSeasonTitle(S)} accessory="chevron" onClick={() => open('themes')} />}
       </Section>}
       <Section title={t('On Home')}>
         {/* The gym check-in's own switch moved to Settings → Modules (1.4.4, lib/modules.js). A new
@@ -1261,6 +1271,32 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           subtitle={t('Off: the bar at the top is hidden. A dot on Home still warns when syncing is stuck.')}>
           <Switch checked={S.connStatus !== false} onChange={v => update(s => { s.connStatus = v; if (v) s.connLocal = true })} />
         </Row>}
+      </Section>
+    </>,
+
+    // Look & Home → Streak: everything about the streak in one place (components/StreakRule.jsx,
+    // components/StreakIconPicker.jsx).
+    streak: () => <>
+      <Section>
+        {/* How forgiving the streak is, from the moment it is saved. */}
+        <StreakRuleRow />
+        <StreakExcuseRow />
+        {/* Sauna, ice bath, massage (lib/recovery-sessions.js): off, they leave the streak alone. */}
+        <Row icon="recovery" iconTint="var(--teal)" title={t('Recovery counts for the streak')}
+          subtitle={t('A week with only a sauna or an ice bath keeps the streak going.')}>
+          <Switch aria-label={t('Recovery counts for the streak')} checked={S.recoveryStreak === true}
+            onChange={v => update(s => { if (v) s.recoveryStreak = true; else delete s.recoveryStreak })} />
+        </Row>
+        {/* Runs, rides, matches (lib/activities.js): off, they leave the streak alone. */}
+        <Row icon="figureRun" iconTint="var(--blue)" title={t('Sport counts for the streak')}
+          subtitle={t('A week with only a run or a padel match keeps the streak going.')}>
+          <Switch aria-label={t('Sport counts for the streak')} checked={S.activityStreak === true}
+            onChange={v => update(s => { if (v) s.activityStreak = true; else delete s.activityStreak })} />
+        </Row>
+      </Section>
+      {/* Your own streak flame and freeze, over the Icons choice on Look & Home. */}
+      <Section>
+        <StreakIconRows />
       </Section>
     </>,
 
@@ -1378,7 +1414,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       </Section>
       {/* The notes the app showed once after this update (components/WhatsNew.jsx), to read again. */}
       <Section>
-        <Row icon="sparkles" iconTint="var(--orange)" title={t('What’s new in this version')} accessory="chevron"
+        <Row icon="megaphone" iconTint="var(--orange)" title={t('What’s new in this version')} accessory="chevron"
           onClick={() => openWhatsNew()} />
       </Section>
       {/* Report a problem (#1482): GitHub's bug form with the version and the device filled in
@@ -1620,21 +1656,6 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
   </div>
 }
 
-// The whole point is that the two scales are one judgement counted from opposite ends, and a
-// paragraph is a bad way to say that — the conversion table shows it in one look. Reading down
-// a column is the answer to "what do I put here", so the numbers get their own aligned columns.
-const EFFORT_ROWS = [
-  ['0', '10', 'Nothing left, went to failure'],
-  ['1', '9', 'One more rep in the tank'],
-  ['2', '8', 'Two more reps'],
-  ['3', '7', 'Three more reps'],
-  ['4+', '≤6', 'Easy, warm-up territory'],
-]
-// RIR 2 / RPE 8: the row a working set usually lands on — the anchor the others are read
-// against. Not where the stepper starts; + walks up from the bottom of the scale.
-const EFFORT_TYPICAL = 2
-
-
 // Download progress sheet — receives a ref callback that exposes a (received, total) setter.
 // Uses forwardRef so the caller can push byte counts in without re-rendering the whole Settings tree.
 const DownloadProgress = forwardRef(function DownloadProgress(_, ref) {
@@ -1760,28 +1781,6 @@ export function RestKindSheet({ kind, close }) {
 }
 const restKindSheet = kind => useUI.getState().openSheet(close => <RestKindSheet kind={kind} close={close} />)
 
-function effortHelpSheet() {
-  useUI.getState().openSheet(close => <>
-    <h3>{t('Effort per set')}</h3>
-    <div className="muted small" style={{ lineHeight: 1.5 }}>
-      {t('How hard a set was, logged next to weight and reps. Two scales for the same judgement, counted from opposite ends.')}
-    </div>
-    <div className="efftbl">
-      <div className="r hd"><span className="n">{t('RIR')}</span><span className="n">{t('RPE')}</span><span className="f">{t('How it felt')}</span></div>
-      {EFFORT_ROWS.map(([rir, rpe, feel], i) => (
-        <div key={rir} className={'r' + (i === EFFORT_TYPICAL ? ' on' : '')}>
-          <span className="n">{rir}</span><span className="n">{rpe}</span><span className="f">{t(feel)}</span>
-        </div>
-      ))}
-    </div>
-    <div className="dim small" style={{ lineHeight: 1.5, display: 'grid', gap: 8 }}>
-      <div>{t('RIR counts the reps you left in the tank; RPE reads the same effort off a 10-point scale, so RPE ≈ 10 − RIR. Pick whichever you already think in.')}</div>
-      <div>{t('The highlighted row is where most working sets land. Sets you have already logged keep their own scale, and nothing else reads the value, so progression and estimated 1RM are unaffected.')}</div>
-    </div>
-    <div style={{ height: 8 }} />
-  </>)
-}
-
 function NotificationsCard({ S, update, toast }) {
   if (MOBILE) return <MobileReminderCard S={S} update={update} toast={toast} />
   return <PushCard S={S} update={update} toast={toast} />
@@ -1828,7 +1827,7 @@ function WrappedNotifyRow({ S, update }) {
   // Part of the Motivation module (Settings → Modules): with it off there is nothing to notify.
   if (!isOn(S, 'motivation')) return null
   const on = S.wrappedNotify !== false
-  return <Row icon="sparkles" iconTint="var(--acc)" title={t('Your year in openGym')} subtitle={t('One notification on 1 December when your year is ready.')}>
+  return <Row icon="party" iconTint="var(--acc)" title={t('Your year in openGym')} subtitle={t('One notification on 1 December when your year is ready.')}>
     <Switch checked={on} onChange={() => update(s => { s.wrappedNotify = !on })} aria-label={t('Your year in openGym')} />
   </Row>
 }
