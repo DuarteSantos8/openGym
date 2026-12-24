@@ -122,7 +122,7 @@ import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
 import { useSheetKeyboard, tappable } from './lib/use-sheet-keyboard.js'
 import { useAutoMore } from './lib/use-auto-more.js'
 import { isFav, toggleFav, sortFavouritesFirst, sortForBrowsing, sortYoursFirst, usageOf, lastDoneDays, plannedIn } from './lib/favourites.js'
-import { ExerciseFilterRow, CreateExerciseRow } from './components/ExerciseFilters.jsx'
+import { ExerciseFilterRow, CreateExerciseRow, newExerciseName } from './components/ExerciseFilters.jsx'
 import { useTourRunning } from './lib/tour.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, startsFromLast } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
@@ -1931,7 +1931,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
       {remaining.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={() => setShowAll(true)} />}
       {/* Your own exercise, at the end of the list or right where a search found nothing, under the
           name you typed. */}
-      {remaining.length <= shown && (!special || q.trim()) && <CreateExerciseRow name={q.trim()} onCreate={() => customExSheet(null, ex => onPick(ex), q.trim())} />}
+      {remaining.length <= shown && (!special || q.trim()) && <CreateExerciseRow name={newExerciseName(f, q)} onCreate={() => customExSheet(null, ex => onPick(ex), newExerciseName(f, q))} />}
       {similar.length > 0 && <h4 className="sec similar-label">{f.length ? t('Similar exercises') : t('No exact match. These come close:')}</h4>}
       {similar.map(pickRow)}
     </div>

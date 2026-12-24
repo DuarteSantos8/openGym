@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { BODYPARTS, togglePick } from '../lib/exercises.ts'
 import { capFirst } from '../lib/format.ts'
-import { t } from '../lib/i18n.js'
+import { t, exerciseNameFor } from '../lib/i18n.js'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.js'
 import Icon from './Icon.jsx'
 import { Button } from './ui.jsx'
@@ -67,6 +67,13 @@ function ExerciseFiltersSheet({ close, cat, eq, optionsFor, onChange }) {
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
     {(catOn.length > 0 || eqOn.length > 0) && <Button variant="ghost" className="dim" style={{ marginTop: 6 }} onClick={() => set([], [])}>{t('Clear filters')}</Button>}
   </div>
+}
+
+/** What you typed, as the name for a new exercise, or '' when a result already has exactly that name:
+ *  offering it again right under it only invites a second one. */
+export const newExerciseName = (found, q) => {
+  const name = q.trim(), low = name.toLowerCase()
+  return low && found.some(e => e.n.toLowerCase() === low || exerciseNameFor(e).toLowerCase() === low) ? '' : name
 }
 
 /** The way to an exercise of your own, at the end of a list and where a search found nothing: with

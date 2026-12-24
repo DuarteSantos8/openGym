@@ -17,7 +17,7 @@ import Icon from '../components/Icon.jsx'
 import ExerciseViewToggle from '../components/ExerciseViewToggle.jsx'
 import GymHiddenLine from '../components/GymHiddenLine.jsx'
 import { Button } from '../components/ui.jsx'
-import { ExerciseFilterRow, CreateExerciseRow } from '../components/ExerciseFilters.jsx'
+import { ExerciseFilterRow, CreateExerciseRow, newExerciseName } from '../components/ExerciseFilters.jsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
 import { isFav, sortForBrowsing, sortYoursFirst, usageOf } from '../lib/favourites.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
@@ -77,7 +77,7 @@ export default function Library() {
     const ex = byEquipment(pool, e)
     return { catOpts: by.opts, catOn: by.on, eqOpts: ex.opts, eqOn: ex.on }
   }
-  const create = () => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())
+  const create = () => customExSheet(null, ex => exerciseDetailSheet(ex), newExerciseName(f, q))
   // A live count at the end of the search field while a search or filter narrows the list
   // (idea and first version: GitLab !31) — how many are left, before scrolling to find out.
   const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length)
@@ -140,7 +140,7 @@ export default function Library() {
       {f.slice(0, shown).map(row)}
       {f.length === 0 && !similar.length && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
       {f.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={() => setShowAll(true)} />}
-      {f.length <= shown && <CreateExerciseRow name={q.trim()} onCreate={create} />}
+      {f.length <= shown && <CreateExerciseRow name={newExerciseName(f, q)} onCreate={create} />}
       {similar.length > 0 && <h4 className="sec similar-label">{f.length ? t('Similar exercises') : t('No exact match. These come close:')}</h4>}
       {similar.map(row)}
     </div>

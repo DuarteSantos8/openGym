@@ -26,6 +26,27 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Exercises and routines**
 - The exercise page starts with your last time, your best and the first steps. Everything you set up once is in one row, "Set up this exercise".
 - The routine editor shows the name and the exercises first; folder, progression, type and note are in "Routine settings". Long names wrap to a second line.
+- Adding an exercise has the same single filter row as the Exercises tab, so the list starts much higher up.
+- Building a routine: add as many exercises as you like, the Done button counts them.
+- Can't find an exercise? Create it right from the search, the name you typed is already filled in.
+- The list says when you last did an exercise, or which routine it is in.
+
+**Tidier settings and menus**
+- Settings, Workout keeps the eight things you change most. Rest, Set rows and Fine-tuning have their own pages, and the search finds every row in its new place.
+- Everything about your streak is on one page, under Look & Home.
+- Plan and History have one menu with words instead of bare icons. Programmes and starter plans are a row under your routines.
+- RIR and RPE are explained where you rate a set.
+- Customize shows one row per card, and the grip to move it is there on phones too (#1980, thanks @andrew-manger).
+
+**Small phones, large text, phone held sideways**
+- Long words, values and names no longer run out of their buttons and rows.
+- Held sideways, the tab bar is lower and nothing hides behind the notch.
+- Filter chips and the Stats tabs are easier to hit.
+
+**Watches**
+- Apple Watch, Wear OS and Zepp write weights the way your language does (62,5 kg in German).
+- Apple Watch: a long exercise name shows in full on "All sets done", and with the largest text the buttons keep their place.
+- In Arabic and Persian the weigh-in number and the keypad on Apple Watch and Wear OS are no longer mirrored.
 
 **Search**
 - Exercise search understands gym words in your language, like KH Bankdrücken, supino reto or rowing barre, and plurals too.
@@ -55,6 +76,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - English notes and descriptions read correctly when the app is in Arabic, Hebrew or Persian, and the words for left and right no longer touch the minus button of a set.
 - The "First time" badge on the finish screen stays on one line.
 - Back on the check-in screen returns to where you opened it.
+- In Arabic, Hebrew and Persian plus and minus stand in front of the number, and a chosen filter chip stays in view.
 
 ## v1.4.8 (unreleased)
 
