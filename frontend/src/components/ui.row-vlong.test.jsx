@@ -23,6 +23,14 @@ describe('a long worded value goes under a row’s text on a phone', () => {
     expect(cls(<Row title="x" subtitle="y" value="Wie die Arbeitssätze" />)).not.toContain('lrow-vlong')
     expect('Like the work sets'.length).toBeGreaterThan(VALUE_BESIDE_MAX)
   })
+  it('a middling value is marked for the narrowest phones only, icon or not', () => {
+    const go = () => {}
+    expect(cls(<Row title="Gewichtseinheit" value="Wie im Profil (kg)" onClick={go} />)).toContain('lrow-vsmall')
+    expect(cls(<Row icon="chart" title="Progression" value="Linear progression" onClick={go} />)).toContain('lrow-vsmall')
+    expect(cls(<Row title="Gewichtseinheit" value="kg" onClick={go} />)).not.toContain('lrow-vsmall')
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(css).toMatch(/@media \(max-width:359px\)\{\n  \.lrow\.lrow-vsmall/)
+  })
   it('index.css stacks it under the text up to phone width, Pro Max (440) included', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
     const block = css.slice(css.indexOf('@media (max-width:440px){\n  .lrow.lrow-vlong'))

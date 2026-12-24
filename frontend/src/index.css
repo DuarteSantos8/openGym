@@ -698,9 +698,21 @@ h4.sec{
    (design review 1.4.5). */
 .lrow:has(.lrow-s)>.lrow-v{max-width:44%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
 /* Larger text and up (lib/display-prefs.js): a value wraps onto two lines rather than end in "…". */
-.text-big .lrow-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
+.text-big .lrow-v,.text-big .lrow.tap>.lrow-v{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
 /* …and a picker row's value goes under its title, the way iOS lays out rows at large text sizes,
    instead of leaving "New exercises start with" a column a word wide. */
+/* On a phone a value too long for its share takes a second line instead of losing its end: "Linear
+   pro…" on a routine's Progression row, "Wie i…" on an exercise's weight unit. Two at most, so a
+   list of many picks stays a row. */
+@media (max-width:440px){
+  .lrow.tap>.lrow-v{white-space:normal;overflow-wrap:break-word;text-wrap:balance;line-height:1.25;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+}
+/* A switch stays inside its card at large text: the title breaks a word longer than its column
+   ("Wochen- und Monatsrückblick" pushed it over the edge). */
+.text-big .lrow:has(>.sw)>.lrow-m{min-width:0}
+.text-big .lrow:has(>.sw)>.lrow-m>.lrow-t{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
+.lrow>.sw{flex:none}
 .text-big .lrow.tap:has(>.lrow-i):has(>.lrow-v){display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:3px}
 .text-big .lrow.tap:has(>.lrow-i):has(>.lrow-v)>.lrow-i{grid-column:1;grid-row:1 / span 2}
 .text-big .lrow.tap:has(>.lrow-i):has(>.lrow-v)>.lrow-m{grid-column:2;grid-row:1}
@@ -722,6 +734,14 @@ h4.sec{
 .lrow-k{color:var(--acc-ink);font-size:var(--fs-body);flex:none;--icon-stroke:2.4}
 .lrow.danger,.lrow.danger .lrow-t{color:var(--danger-ink)}
 /* A routine slot's backup (#978): the name and plan open its own settings, the cross beside it
+@media (max-width:359px){
+  .lrow.lrow-vsmall:not(.lrow-stack-value){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:3px}
+  .lrow.lrow-vsmall:not(.lrow-stack-value):has(>.lrow-i){grid-template-columns:auto minmax(0,1fr) auto}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-i{grid-column:1;grid-row:1 / span 2}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-m{grid-column:-3;grid-row:1}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-v{grid-column:-3;grid-row:2;max-width:none;text-align:start;font-size:var(--fs-subhead)}
+  .lrow.lrow-vsmall:not(.lrow-stack-value)>.lrow-c{grid-column:-2;grid-row:1 / span 2}
+}
    removes it. Two buttons side by side, since a button may not hold another. */
 .backup-row{padding-block:0;gap:4px}
 .backup-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:46px;padding:11px 0;
@@ -1345,6 +1365,13 @@ textarea{unicode-bidi:plaintext}
 .seg-inline button{padding:5px 12px;font-size:var(--fs-footnote);min-height:28px}
 .seg-inline button span{white-space:nowrap}
 /* A label too wide for its share of a phone's row takes a second line inside its own segment; on
+/* Large text: the control goes under the title as soon as the two do not fit side by side. A word
+   wider than 150px ("Geschwindigkeitseinheit") ran out of its column and under the control. */
+.text-big .lrow:has(>.seg-inline)>.lrow-m{flex:1 1 calc(100% - 48px);min-width:0;max-width:100%;overflow-wrap:break-word}
+/* Equal shares get tight on a small phone and with large text ("Angepasst", "3 Monate"): the room
+   goes to the words, not to the padding, and they stop growing before they touch. */
+.text-big .seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
+@media (max-width:359px){.seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),13px);letter-spacing:-.02em}}
    one line it ran under the chosen one ("In dark mode", "В тёмной теме" at 320 px). */
 @media (max-width:480px){
   .seg-inline button span{white-space:normal;text-align:center;text-wrap:balance}
@@ -1365,13 +1392,6 @@ textarea{unicode-bidi:plaintext}
    the title beside it once that is down to its longest word: the Polish "Godzina rozpoczęcia" plus
    the clock leaves a 320px row 17px short, and the field then hangs over the edge of the card with
    its picker icon. Such a row wraps the field onto a line of its own under the title instead, still
-/* Large text: the control goes under the title as soon as the two do not fit side by side. A word
-   wider than 150px ("Geschwindigkeitseinheit") ran out of its column and under the control. */
-.text-big .lrow:has(>.seg-inline)>.lrow-m{flex:1 1 calc(100% - 48px);min-width:0;max-width:100%;overflow-wrap:break-word}
-/* Equal shares get tight on a small phone and with large text ("Angepasst", "3 Monate"): the room
-   goes to the words, not to the padding, and they stop growing before they touch. */
-.text-big .seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
-@media (max-width:359px){.seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),13px);letter-spacing:-.02em}}
    flush right — the same way a row carrying an inline segmented control does. */
 .lrow:has(.timef){flex-wrap:wrap}
 .lrow>.timef{margin-inline-start:auto}
