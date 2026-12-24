@@ -289,6 +289,23 @@ test('numbers as the watch shows them', async () => {
   assert.equal(short(512.5), '513')
 })
 
+test('numbers with the app language\'s decimal sign', async () => {
+  const { fmt, short } = await import('../lib/fmt.js')
+  const { setLang } = await import('../lib/i18n.js')
+  setLang('de')
+  assert.equal(fmt(62.5), '62,5')
+  assert.equal(fmt(60), '60')
+  assert.equal(short(12480), '12,5k')
+  setLang('de', '.')   // Swiss German
+  assert.equal(fmt(62.5), '62.5')
+  setLang('pt_BR')
+  assert.equal(fmt(1.25), '1,25')
+  setLang('ar')
+  assert.equal(fmt(1.25), '1.25')
+  setLang('en')
+  assert.equal(fmt(62.5), '62.5')
+})
+
 test('the watch speaks the app\'s language, close matches included', async () => {
   const { ours, setLang, t } = await import('../lib/i18n.js')
   assert.equal(ours('de-DE'), 'de')

@@ -265,6 +265,8 @@ struct WatchSettings: Codable, Equatable {
     var checkinDay: String? = nil
     /// The Digital Crown changes a number only after a tap on it (#1557); nil (off, or an older phone): at once.
     var crownTap: Bool? = nil
+    /// The decimal sign the phone prints, sent only when `lang` does not tell it (Swiss German). See NumberText.
+    var dec: String? = nil
 }
 
 /// When "Still training?" comes and how long it waits for an answer (lib/forgotten-workout.js).

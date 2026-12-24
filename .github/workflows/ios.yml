@@ -318,6 +318,17 @@ jobs:
             shot "rest-plain" rest -OpenGymWatchShow plain
             shot "rest-paused" rest -OpenGymWatchRestPaused
             shot "effort-plain" effort -OpenGymWatchShow plain
+            # An exercise with nothing left: its whole name, short and long.
+            shot "done" done
+            shot "ax-long-done" done -OpenGymWatchAX -OpenGymWatchLong
+            # Under a long name at the largest text size the boxes keep off the button.
+            shot "ax-long-side" side -OpenGymWatchAX -OpenGymWatchLong
+            # The decimal comma everywhere a number shows ("62,5 kg").
+            if [ "$size" = s40 ] || [ "$size" = s42 ]; then
+              for screen in keypad weighin metrics-effort; do shot "lang-de-$screen" "$screen" -OpenGymWatchLang de; done
+              # A watch in Arabic: the page mirrors, a number and the keys do not.
+              for screen in keypad weighin; do shot "rtl-$screen" "$screen" -OpenGymWatchLang ar -AppleLanguages "(ar)"; done
+            fi
             # The largest text size (accessibility XXXL) on the screens with the most on them.
             for screen in $AX; do shot "ax-$screen" "$screen" -OpenGymWatchAX; done
             # The Metrics pages in Always On (wrist down).

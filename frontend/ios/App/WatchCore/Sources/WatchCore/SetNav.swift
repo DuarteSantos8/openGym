@@ -186,4 +186,8 @@ enum SetFit {
     static func lastUnderButton(height: Double, strip: Double, crowded: Bool) -> Bool {
         strip >= SetFit.strip && !(crowded && height < roomy)
     }
+
+    /// Extra air over the button on the lowest page (40 and 41 mm) with a tag under the name: its lines are
+    /// taller than the page there, and the boxes ended up to 1 pt into the button (measured on CI's pictures).
+    static func clearance(height: Double, crowded: Bool) -> Double { crowded && height < 132 ? 3 : 0 }
 }

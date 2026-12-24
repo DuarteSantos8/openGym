@@ -40,6 +40,7 @@ enum Theme {
 
 private struct AccentKey: EnvironmentKey { static let defaultValue: Color = Theme.green }
 private struct OnAccentKey: EnvironmentKey { static let defaultValue: Color = Theme.onGreen }
+private struct DecimalMarkKey: EnvironmentKey { static let defaultValue = "." }
 
 extension EnvironmentValues {
     /// The app's accent, as the phone sends it.
@@ -52,6 +53,11 @@ extension EnvironmentValues {
         get { self[OnAccentKey.self] }
         set { self[OnAccentKey.self] = newValue }
     }
+    /// The decimal sign of the app's language ("62,5" in German), as the phone prints it (NumberText).
+    var decimalMark: String {
+        get { self[DecimalMarkKey.self] }
+        set { self[DecimalMarkKey.self] = newValue }
+    }
 }
 
 extension Color {
@@ -60,14 +66,6 @@ extension Color {
         guard let c = Hex.rgb(hex) else { return nil }
         self.init(red: c.r, green: c.g, blue: c.b)
     }
-}
-
-func formatNumber(_ v: Double) -> String {
-    // SafeNum: a weight of 1e20 (a typo on the phone) or infinity would trap Int(v).
-    if v.rounded() == v { return String(SafeNum.int(v)) }
-    // 62.25 keeps its second decimal (a keypad value), 62.5 has one.
-    let two = String(format: "%.2f", v)
-    return two.hasSuffix("0") ? String(format: "%.1f", v) : two
 }
 
 /* ---------- buttons ---------- */

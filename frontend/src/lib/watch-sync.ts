@@ -42,6 +42,8 @@ import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.ts'
 import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
+import { DATE_LOCALES } from './i18n-core.ts'
+import { decimalSeparator } from './number-input.js'
 import { stampWorkout } from './sync-merge.ts'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 import { modeOf, setLabel, lastEntryFor, supersetUnits, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf, completedRepsOf, setSpanAt } from './history.ts'
@@ -1285,8 +1287,11 @@ export function watchExtras (S: WatchProfile | null | undefined, show: { zones?:
   let lang = 'en'
   try { lang = baseLang(getLang()) || 'en' } catch { lang = 'en' }
   const bw = Array.isArray(S?.bodyweight) && S.bodyweight.length ? S.bodyweight[S.bodyweight.length - 1] : null
+  // The watches know each language's decimal sign themselves; said only when this app prints another one (de-CH).
+  const dec = decimalSeparator()
   return {
     lang,
+    ...(dec !== decimalSeparator(DATE_LOCALES[lang] || 'en-GB') ? { dec } : {}),
     weighIn: S?.weighIn !== false,
     // the Overview's "Add note" button: an older phone never says so, and the watch shows no button then
     workoutNote: true,

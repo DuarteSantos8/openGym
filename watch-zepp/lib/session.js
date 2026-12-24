@@ -88,6 +88,7 @@ export function parseSnapshot (json) {
     settings: {
       restHaptics: s.restHaptics !== false,
       lang: typeof s.lang === 'string' ? s.lang : null,
+      ...(s.dec === ',' || s.dec === '.' ? { dec: s.dec } : {}),
       show: { hr: !(s.show && s.show.hr === false), last: !(s.show && s.show.last === false), next: !(s.show && s.show.next === false) },
     },
     discarded: Array.isArray(o.discarded) ? o.discarded.map(String) : [],
