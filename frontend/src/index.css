@@ -1115,6 +1115,9 @@ body.chips-dragging *{cursor:inherit}
 .field:focus,.input:focus{box-shadow:inset 0 0 0 2px var(--acc)}
 .field.area,textarea.input{min-height:92px;resize:vertical;line-height:1.42}
 .measure-date{display:block;margin-bottom:14px}
+/* What someone writes reads in its own direction: an English note in an Arabic app, and the other
+   way round. An empty field keeps the app's. */
+textarea{unicode-bidi:plaintext}
 .measure-date>span,.measure-field>span:first-child{display:block;color:var(--label-2);font-size:var(--fs-footnote);margin:0 2px 6px}
 .measure-date .field{background:var(--surface-2)}
 /* The weigh-in sheet's date and time side by side (#859); the list's rows open a weigh-in to edit. */
