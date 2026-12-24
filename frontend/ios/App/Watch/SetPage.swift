@@ -622,6 +622,7 @@ struct KeypadView: View {
                     HStack(spacing: 4) {
                         ForEach(keys, id: \.self) { key in keyButton(key, height: keyH) }
                     }
+                    .environment(\.layoutDirection, .leftToRight) // 1 2 3 in Arabic too, not 3 2 1
                 }
                 let ok = pad.confirms(range)
                 Button {

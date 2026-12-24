@@ -85,6 +85,7 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -486,6 +487,11 @@ fun CheckinScreen() {
     }
 }
 
+/** Digits run left to right in Arabic, Persian and Hebrew too: mirrored, 81.4 read "4.81" and the keypad 3 2 1. */
+@Composable
+private fun LeftToRight(content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+
 /* ---------- the weigh-in ---------- */
 
 @Composable
@@ -517,7 +523,7 @@ fun WeighInScreen() {
             val adjust = adjustActions { d ->
                 WearStore.bodyWeight.value = WeighIn.stepTenths(WearStore.bodyWeight.value, d, unit)   // the crown's range (WeighIn.max)
             }
-            Row(
+            LeftToRight { Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(Og.Radius))
                     .background(if (dim) Color.Transparent else Og.Surface)
                     .border(if (dim) 1.dp else 0.dp, Og.Surface2, RoundedCornerShape(Og.Radius))
@@ -528,7 +534,7 @@ fun WeighInScreen() {
                 Text(WearStore.decimalMark, style = Og.Number, fontSize = 36.sp, color = Og.Label2)
                 Digits("$tenth", tenthOn, 29) { tenthOn = true }
                 Text(" $unit", color = Og.Label2, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))
-            }
+            } }
         }
         item { PrimaryButton(stringResource(R.string.save_and_start), Modifier.fillMaxWidth()) { WearStore.finishWeighIn(true) } }
         item { RowButton(stringResource(R.string.start_without_weighin), Modifier.fillMaxWidth()) { WearStore.finishWeighIn(false) } }
@@ -954,7 +960,7 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
                 }
             }
             for (keys in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf(".", "0", "⌫"))) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                LeftToRight { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     for (k in keys) {
                         val off = k == "." && decimals == 0
                         Box(
@@ -969,7 +975,7 @@ fun KeypadView(decimals: Int, unit: String?, range: ClosedFloatingPointRange<Dou
                             else if (!off) Text(NumberText.shown(k, WearStore.decimalMark), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Og.Text)
                         }
                     }
-                }
+                } }
             }
             // Save, a wide bar under the keys: outlined until the number is one it takes, then filled (and only then a tap saves).
             // With nothing typed it closes, keeping the number shown (it was dead there, and read as broken).

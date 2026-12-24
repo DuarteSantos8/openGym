@@ -36,6 +36,16 @@ describe('the watches\' decimal sign', () => {
     }
   })
 
+  it('and the weigh-in and the keypad stay left to right in Arabic: 81.4 read "4.81"', () => {
+    const cut = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)))
+    const ltr = '.environment(\\.layoutDirection, .leftToRight)'
+    expect(cut(read('../../ios/App/Watch/SideScreens.swift'), 'struct WeighInView', '.glass(')).toContain(ltr)
+    expect(cut(read('../../ios/App/Watch/SetPage.swift'), 'ForEach([["1", "2", "3"]', 'let ok =')).toContain(ltr)
+    const wear = read('../../android/wear/src/main/java/ch/duartesantos/opengym/wear/ui/Screens.kt')
+    expect(cut(wear, 'fun WeighInScreen', 'Digits("$whole"')).toContain('LeftToRight { Row(')
+    expect(cut(wear, 'for (keys in listOf(', 'for (k in keys)')).toContain('LeftToRight { Row(')
+  })
+
   it('no Apple Watch screen writes a number with a point of its own', () => {
     for (const f of ['SetPage', 'RestHold', 'SideScreens', 'SessionStore', 'Theme']) {
       const src = read(`../../ios/App/Watch/${f}.swift`)

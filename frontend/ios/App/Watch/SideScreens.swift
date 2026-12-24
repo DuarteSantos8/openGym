@@ -688,6 +688,7 @@ struct WeighInView: View {
                         digits(String(SafeNum.int(p.tenth)), .tenth, tenth, 0...9)
                         Text(verbatim: " " + store.unit).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundStyle(Theme.label2)
                     }
+                    .environment(\.layoutDirection, .leftToRight) // mirrored in Arabic, 81.4 read "4.81"
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity, minHeight: 64)
