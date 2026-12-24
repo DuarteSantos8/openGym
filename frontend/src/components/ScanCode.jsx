@@ -70,7 +70,7 @@ export const scanQrCode = () => scanQrWith(handleScannedText)
 export async function scanFromPlan() {
   if ((await nfcReadSupport()).supported) {
     const { scanMachineSheet } = await import('./ScanMachine.jsx')
-    scanMachineSheet({ onExercise: openDetails, live: null })
+    scanMachineSheet({ onExercise: openDetails, live: null, ownStickers: true })
     return
   }
   await scanQrCode()

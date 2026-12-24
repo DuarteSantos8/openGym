@@ -489,14 +489,15 @@ const laterCode = (a: number, b: number): number => (Math.abs(b) > Math.abs(a) |
 export function stampCodes(prev: unknown, next: unknown, at: unknown, now: number, { added = true }: { added?: boolean } = {}): CodeStamps | null {
   const pm: Bag = isMap(prev) ? prev : {}, nm: Bag = isMap(next) ? next : {}
   let out: CodeStamps | null = null
-  const put = (ex: string, code: string, v: number) => {
-    if (!out) out = (isMap(at) ? { ...at } : {}) as CodeStamps
-    out[ex] = [...codePairs(out[ex]).filter(p => p[0] !== code), [code, v]]
-  }
   for (const ex of new Set([...Object.keys(pm), ...Object.keys(nm)])) {
     const was = new Set(codeList(pm[ex])), is = new Set(codeList(nm[ex]))
-    if (added) for (const c of is) if (typeof c === 'string' && !was.has(c)) put(ex, c, now)
-    for (const c of was) if (typeof c === 'string' && !is.has(c)) put(ex, c, -now)
+    // One pass per exercise, however many codes changed (api/sync-stamps.js runs it on what a client sent).
+    const put = new Map<string, number>()
+    if (added) for (const c of is) if (typeof c === 'string' && !was.has(c)) put.set(c, now)
+    for (const c of was) if (typeof c === 'string' && !is.has(c)) put.set(c, -now)
+    if (!put.size) continue
+    if (!out) out = (isMap(at) ? { ...at } : {}) as CodeStamps
+    out[ex] = [...codePairs(out[ex]).filter(p => !put.has(p[0])), ...put]
   }
   return out
 }
@@ -849,7 +850,12 @@ export function stampEdits<T extends SyncDoc | null | undefined>(prev: SyncDoc |
   }
   if (prev && prev.routines !== next.routines && orderMoved(prev.routines, next.routines)) { ed[ORDER_KEY] = now; touched = true }
   if (prev && prev.machineCodes !== next.machineCodes) {
-    const at = stampCodes(prev.machineCodes, next.machineCodes, next.machineCodeAt, now)
+    // An exercise merged away (lib/exercise-merge.js) took its codes to its target: that is no
+    // unlink, and stamped as one it would take the code off the target when the merge is met again.
+    const merged: Bag = isMap(next.exMerged) ? next.exMerged : {}
+    const was = isMap(prev.machineCodes)
+      ? Object.fromEntries(Object.entries(prev.machineCodes).filter(([ex]) => !(merged[ex] as Bag | undefined)?.into)) : prev.machineCodes
+    const at = stampCodes(was, next.machineCodes, next.machineCodeAt, now)
     if (at) next.machineCodeAt = at
   }
   // An own accent colour is one choice made in two fields: picking a new colour while the own

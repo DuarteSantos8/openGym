@@ -1821,9 +1821,11 @@ function ActiveWorkout() {
     u.abandonWork()
     u.stopCountIn()
   }
-  const scanApply = exId => {
+  // `wid`: the workout the scan was opened in. Its chooser can outlive it (discarded on the watch,
+  // another one started), and must not change the next one.
+  const scanApply = (exId, wid) => {
     const before = useStore.getState().S.active
-    if (!before || before.editingWorkoutId || before.backfill) return
+    if (!before || before.id !== wid || before.editingWorkoutId || before.backfill) return
     const plan = scanInWorkout(before, exId)
     setScanReveal(n => n + 1)
     const activeId = before.id
@@ -1890,7 +1892,7 @@ function ActiveWorkout() {
       update(s => { if (s.active) s.active.cur = Math.min(prevCur, s.active.entries.length - 1) })
     } })
   }
-  const scanMachine = () => { scanMachineSheet({ onExercise: scanApply, live: useStore.getState().S.active }) }
+  const scanMachine = () => { const live = useStore.getState().S.active; scanMachineSheet({ onExercise: exId => scanApply(exId, live?.id), live }) }
   const canScan = !editing && !A.backfill
   // The list layout's hold-to-move (lib/use-list-reorder.js, the same gesture as Plan, the
   // rotation and Customize): hold an exercise's header line, or press its grip, and drag the

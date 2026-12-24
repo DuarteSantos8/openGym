@@ -167,8 +167,9 @@ const webRecord = rec => {
 /**
  * Calls `onTag({ uid, records: [{ type: 'uri' | 'text', value }] })` for each tag held to the
  * phone until the returned function stops it. The same tag held on is reported once.
+ * `onError(code)` (writeErrorCode's) when the reader does not start.
  */
-export function readMachineTags(onTag) {
+export function readMachineTags(onTag, onError) {
   const ok = tagDebouncer({ sameMs: 4000, anyMs: 1200 })
   const emit = tag => {
     // Web NFC may leave serialNumber empty: a tag known by its records alone still counts.
@@ -179,6 +180,7 @@ export function readMachineTags(onTag) {
     try { onTag({ uid, records }) } catch { /* the caller's problem */ }
   }
   let gone = false
+  const failed = e => { if (!gone) onError?.(writeErrorCode(e)) }
   const cleanups = []
   if (webNfc()) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null
@@ -190,8 +192,8 @@ export function readMachineTags(onTag) {
         const records = (ev?.message?.records || []).map(webRecord).filter(Boolean)
         emit({ uid: String(ev?.serialNumber || '').replace(/:/g, ''), records })
       })
-      Promise.resolve(reader.scan(ctrl ? { signal: ctrl.signal } : undefined)).catch(() => {})
-    } catch { /* no reader */ }
+      Promise.resolve(reader.scan(ctrl ? { signal: ctrl.signal } : undefined)).catch(failed)
+    } catch (e) { failed(e) }
   } else {
     nfcPlugin().then(async w => {
       if (!w || gone) return
@@ -200,7 +202,7 @@ export function readMachineTags(onTag) {
       cleanups.push(() => h?.remove?.())
       await w.p.read()
       if (gone) w.p.stopRead?.()
-    }).catch(() => {})
+    }).catch(failed)
     cleanups.push(() => { nfcPlugin().then(w => w?.p.stopRead?.()).catch(() => {}) })
   }
   return () => {

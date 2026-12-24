@@ -245,6 +245,33 @@ describe('a merge on one device, a workout on another', () => {
     expect(mergeStates(S, stale).machineCodes[CUSTOM]).toEqual(['t:B'])
   })
 
+  test('a code both exercises have stays on the target when another device meets the merge', () => {
+    for (const at of [undefined, { [CUSTOM]: [['t:A', 1000]], [BENCH]: [['t:A', 900]] }, { [CUSTOM]: [['t:A', -2000]], [BENCH]: [['t:A', 900]] }]) {
+      const base = { ...state(), _ts: 2000, machineCodes: { ...(at?.[CUSTOM][0][1] < 0 ? {} : { [CUSTOM]: ['t:A'] }), [BENCH]: ['t:A'] }, ...(at ? { machineCodeAt: at } : {}) }
+      const phone = clone(base)
+      const prev = clone(phone)
+      mergeExercise(phone, CUSTOM, BENCH, { now: 5000 })
+      stampChange(prev, phone, 5000)
+      phone._ts = 5000
+      for (const merged of [mergeStates(phone, base), mergeStates(base, phone)]) {
+        expect(merged.machineCodes).toEqual({ [BENCH]: ['t:A'] })
+        expect(mergeStates(merged, base).machineCodes).toEqual({ [BENCH]: ['t:A'] })
+      }
+    }
+  })
+
+  test('Undo leaves machine codes linked since the merge alone', () => {
+    const S = { ...state(), machineCodes: { [CUSTOM]: ['t:A'], [BENCH]: ['t:B'] } }
+    const { undo } = mergeExercise(S, CUSTOM, BENCH, { now: 1000 })
+    S.machineCodes = { ...S.machineCodes, [BENCH]: [...S.machineCodes[BENCH], 't:NEW'], '0150': ['t:OTHER'] }
+    S.machineCodeAt = { ...S.machineCodeAt, '0150': [['t:OTHER', 1500]] }
+    const prev = clone(S)
+    undoMerge(S, undo, { now: 2000 })
+    stampChange(prev, S, 2000)
+    expect(S.machineCodes).toEqual({ [CUSTOM]: ['t:A'], [BENCH]: ['t:B', 't:NEW'], '0150': ['t:OTHER'] })
+    expect(S.machineCodeAt['0150']).toEqual([['t:OTHER', 1500]])
+  })
+
   test('applyExerciseMerges leaves a copy without merges alone', () => {
     const S = state()
     expect(applyExerciseMerges(S)).toBe(0)

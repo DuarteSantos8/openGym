@@ -97,6 +97,18 @@ describe('the daily check-in on Start', () => {
     expect(useUI.getState().toastMsg).toMatch(/one set fewer/i)
   })
 
+  it('a workout started from a scanned machine can go lighter too', () => {
+    install({ dailyForm: true })
+    act(() => startFlow([], { first: BENCH }))
+    const host = mountTopSheet()
+    act(() => pip(host, 0, 1).click())
+    act(() => pip(host, 1, 2).click())
+    act(() => button(host.querySelector('.dfc-light'), 'One set fewer').click())
+    act(() => button(host, 'Start workout').click())
+    expect(S().active.entries.map(e => e.id)).toEqual([BENCH])
+    expect(S().active.noProg).toBe(true)
+  })
+
   it('asks once a day: the second workout of the day starts straight away', () => {
     install({ dailyForm: true, dayForm: { '2026-11-06': { energy: 3, _ts: 1 } } })
     act(() => startFlow(['A']))

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const m = vi.hoisted(() => ({ S: {}, toasts: [], sheets: [], pickers: [], own: [], stops: 0, onTag: null, scanned: null, nfc: { supported: true, enabled: true, mode: 'hold' } }))
+const m = vi.hoisted(() => ({ S: {}, toasts: [], sheets: [], pickers: [], own: [], stops: 0, onTag: null, onError: null, scanned: null, nfc: { supported: true, enabled: true, mode: 'hold' } }))
 
 vi.mock('../store/useStore.js', () => {
   const useStore = sel => sel({ S: m.S })
@@ -28,11 +28,11 @@ vi.mock('../lib/scan.js', () => ({ MODULE_MISSING: 'module-missing', webScanner:
 vi.mock('../lib/routine-library.js', () => ({ indexUrl: () => null }))
 vi.mock('../lib/nfc.js', () => ({
   nfcReadSupport: async () => m.nfc,
-  readMachineTags: cb => { m.onTag = cb; return () => { m.stops++ } },
+  readMachineTags: (cb, onError) => { m.onTag = cb; m.onError = onError; return () => { m.stops++ } },
   readMachineTagOnce: async () => null,
 }))
 
-import { scanMachineSheet, linkMachineSheet } from './ScanMachine.jsx'
+import { scanMachineSheet, linkMachineSheet, whichExerciseSheet, unlinkedCodeSheet } from './ScanMachine.jsx'
 // ScanMachine loads the camera side when a scan needs it; loaded here so that is one tick.
 import './ScanCode.jsx'
 
@@ -101,6 +101,44 @@ describe('scan a machine, route mode', () => {
     expect(m.toasts).toEqual(['That’s your gym membership code. It can’t be linked to an exercise.'])
     expect(m.S.machineCodes['0150']).toHaveLength(1)
     expect(Object.keys(m.S.machineCodes)).toEqual(['0150'])
+  })
+
+  it('a gym card saved with a hidden character is refused too, also on Plan’s camera path', async () => {
+    m.S.gymCards = [{ id: 'g', value: ' CARD\u001d2 ' }]
+    unlinkedCodeSheet({ code: 't:CARD2', onExercise: () => {} })
+    expect(m.toasts).toEqual(['That’s your gym membership code. It can’t be linked to an exercise.'])
+    expect(m.sheets).toHaveLength(0)
+  })
+
+  it('Plan’s scan sends an exercise sticker to its own handler', async () => {
+    const got = []
+    scanMachineSheet({ onExercise: id => got.push(id), ownStickers: true })
+    await open()
+    m.scanned = { value: 'https://opengym.ch/nfc?ex=0150' }
+    await click('Scan QR code')
+    expect(got).toEqual([])
+    expect(m.own.map(x => x[0])).toEqual(['tag'])
+  })
+
+  it('an exercise done once and still open once is not ticked in the chooser', async () => {
+    const live = { entries: [{ id: '0150', sets: [{ done: true }] }, { id: '0150', sets: [{ done: false }] }, { id: '0151', sets: [{ done: true }] }] }
+    whichExerciseSheet({ ids: ['0151', '0150'], live, onExercise: () => {} })
+    await open()
+    // The open one comes first, and only the other has the tick.
+    const rows = [...host.querySelectorAll('.lrow')]
+    expect(rows.map(r => !!r.querySelector('.lrow-k'))).toEqual([false, true])
+  })
+
+  it('a reader that does not start says so, and Try again starts it again', async () => {
+    scanMachineSheet({ onExercise: () => {} })
+    await open()
+    await act(async () => { m.onError('denied') })
+    expect(host.querySelector('[role="alert"]').textContent).toBe('openGym isn’t allowed to use NFC here.')
+    expect(host.textContent).toContain('Scan QR code')
+    m.onTag = null
+    await click('Try again')
+    expect(m.onTag).toBeTypeOf('function')
+    expect(host.querySelector('[role="alert"]')).toBeNull()
   })
 
   it('an openGym routine link keeps its own handler; a sticker link opens its exercise', async () => {

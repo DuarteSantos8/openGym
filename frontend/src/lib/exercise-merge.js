@@ -36,7 +36,7 @@ const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
 // Per-exercise settings maps: the target keeps its own, the source's moves only where it has none.
 const MOVE_MAPS = ['barWeights', 'loadKind', 'dbLoad', 'stackWeights', 'exUnit']
 // What an Undo puts back whole.
-const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'keyLifts', 'balanceOverrides', 'machineCodes', 'machineCodeAt', ...MOVE_MAPS]
+const RESTORE = ['routines', 'programmes', 'customEx', 'exWeights', 'exNotes', 'exAliases', 'exShownName', 'favEx', 'keyLifts', 'balanceOverrides', ...MOVE_MAPS]
 
 /** Where `id` went, following merges of merges; `id` itself when it was never merged. */
 export function mergedInto(S, id) {
@@ -197,6 +197,9 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
   const fromEx = exOf(S, fromId), toEx = exOf(S, toId)
   const before = {}
   for (const f of RESTORE) before[f] = clone(S[f])
+  // Machine codes go back per exercise (undoMerge), not whole: only the source's and what they added.
+  const codesAt = (f, id) => clone(isMap(S[f]) && Object.hasOwn(S[f], id) ? S[f][id] : null)
+  const codes = { from: codesAt('machineCodes', fromId), fromAt: codesAt('machineCodeAt', fromId), to: codesAt('machineCodes', toId) }
   before.workouts = clone(list(S.workouts).filter(w => entryHas(w, fromId)))
   before.exMerged = clone(S.exMerged?.[fromId] || null)
 
@@ -240,6 +243,19 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
     delete m[fromId]
     S[f] = m
   }
+  // A code both have is linked to the target as of this merge: an older unlink on the source's
+  // record is about the source, and must not take it off the target.
+  const shared = list(S.machineCodes?.[toId])
+  if (shared.length && (Object.hasOwn(S.machineCodes, fromId) || list(S.machineCodeAt?.[fromId]).length)) {
+    const theirs = new Set([...list(S.machineCodes[fromId]), ...codeStamps(isMap(S.machineCodeAt) ? S.machineCodeAt : {}, fromId).keys()])
+    const both = shared.filter(c => theirs.has(c))
+    if (both.length) {
+      const at = isMap(S.machineCodeAt) ? S.machineCodeAt : {}
+      const stamp = codeStamps(at, toId)
+      for (const c of both) stamp.set(c, now)
+      S.machineCodeAt = { ...at, [toId]: [...stamp] }
+    }
+  }
   moveMachineCodes(S, fromId, toId)
   if (isMap(S.balanceOverrides)) {
     let touched = false
@@ -255,7 +271,7 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
     S.customEx = S.customEx.filter(c => c?.id !== fromId).map(c => (c.id === toId && src?.media && !c.media ? { ...c, media: src.media } : c))
   }
   S.exMerged = { ...(isMap(S.exMerged) ? S.exMerged : {}), [fromId]: { into: toId, _ts: now } }
-  return { undo: { fromId, toId, before } }
+  return { undo: { fromId, toId, before, codes } }
 }
 
 /**
@@ -264,10 +280,21 @@ export function mergeExercise(S, fromId, toId, { now = Date.now(), names = [] } 
  */
 export function undoMerge(S, undo, { now = Date.now() } = {}) {
   if (!undo?.before) return
-  const { before, fromId } = undo
+  const { before, fromId, toId, codes } = undo
   for (const f of RESTORE) {
     if (before[f] === undefined) delete S[f]
     else S[f] = clone(before[f])
+  }
+  // The source gets its codes back and the target gives up the ones it got from it. Codes linked or
+  // unlinked since, there or on any other exercise, stay as they are.
+  if (codes?.from || codes?.fromAt) {
+    const m = { ...(isMap(S.machineCodes) ? S.machineCodes : {}) }
+    const had = new Set(list(codes.to)), came = new Set(list(codes.from).filter(c => !had.has(c)))
+    const rest = list(m[toId]).filter(c => !came.has(c))
+    if (rest.length) m[toId] = rest; else delete m[toId]
+    if (list(codes.from).length) m[fromId] = clone(codes.from)
+    S.machineCodes = m
+    if (codes.fromAt) S.machineCodeAt = { ...(isMap(S.machineCodeAt) ? S.machineCodeAt : {}), [fromId]: clone(codes.fromAt) }
   }
   const keyOf = w => (w?.id != null ? w.id : `${w?.d}|${w?.start}`)
   const back = new Map(list(before.workouts).map(w => [keyOf(w), w]))

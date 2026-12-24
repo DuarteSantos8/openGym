@@ -48,7 +48,7 @@ async function classify({ text, tag }) {
   return { S, raw, own, code }
 }
 
-async function onRead(input, { mode, ex, onExercise, live }) {
+async function onRead(input, { mode, ex, onExercise, live, ownStickers }) {
   const { S, raw, own, code } = await classify(input)
   if (mode === 'link') {
     const why = refusal(S, code, { own: !!own })
@@ -57,7 +57,7 @@ async function onRead(input, { mode, ex, onExercise, live }) {
   }
   if (own) {
     const sticker = own.kind === 'tag' ? parseTagUrl(own.url) : null
-    if (sticker?.kind === 'exercise') {
+    if (sticker?.kind === 'exercise' && !ownStickers) {
       // The sticker's exercise, if this profile has it (a deleted own one it no longer does).
       const id = canonicalExId(sticker.id)
       if (EXIDX[id] || (S.customEx || []).some(e => e && e.id === id)) onExercise(id)
@@ -97,7 +97,7 @@ function Unlinked({ code, close, onExercise }) {
 
 function Which({ ids, live, close, onExercise }) {
   const entries = live?.entries || []
-  const state = id => { const e = entries.find(x => canonicalExId(x.id) === canonicalExId(id)); return e ? (entryProgress(e) === 'done' ? 'done' : 'open') : 'absent' }
+  const state = id => { const mine = entries.filter(x => canonicalExId(x.id) === canonicalExId(id)); return !mine.length ? 'absent' : mine.every(e => entryProgress(e) === 'done') ? 'done' : 'open' }
   const rank = { open: 0, done: 1, absent: 2 }
   const sorted = [...ids].sort((a, b) => rank[state(a)] - rank[state(b)])
   return <>
@@ -134,6 +134,7 @@ function linkTo(ex, code) {
 
 function ScanMachine({ close, ...ctx }) {
   const [nfc, setNfc] = useState(null)
+  const [failed, setFailed] = useState(null) // the reader did not start: writeErrorCode's code
   const read = input => { close(); onRead(input, ctx) }
   const camera = async () => { close(); (await scanCode()).scanQrWith(text => onRead({ text }, ctx)) }
   const mode = nfc?.supported && nfc.enabled ? nfc.mode : null
@@ -146,9 +147,9 @@ function ScanMachine({ close, ...ctx }) {
   // Without NFC the camera is the only way in: straight to it.
   useEffect(() => { if (nfc && !mode) camera() }, [nfc]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (mode !== 'hold') return undefined
-    return readMachineTags(tag => read({ tag }))
-  }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (mode !== 'hold' || failed) return undefined
+    return readMachineTags(tag => read({ tag }), setFailed)
+  }, [mode, failed]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const readOnce = async () => {
     try {
@@ -159,7 +160,13 @@ function ScanMachine({ close, ...ctx }) {
   if (!nfc) return <h3>{t('Scan a machine')}</h3>
   return <>
     <h3>{t('Scan a machine')}</h3>
-    {mode === 'hold' && <div className="small muted" style={{ margin: '4px 0 12px' }}>{t('Hold your phone to the machine’s NFC tag, or scan its QR code.')}</div>}
+    {mode === 'hold' && failed && <>
+      <div className="small" role="alert" style={{ color: 'var(--red)', margin: '4px 0 12px' }}>{failed === 'denied' ? t('openGym isn’t allowed to use NFC here.')
+        : failed === 'disabled' ? t('NFC is off. Turn it on in your phone’s settings and try again.') : REFUSED.empty()}</div>
+      <Button icon="nfc" onClick={() => setFailed(null)}>{t('Try again')}</Button>
+      <div style={{ height: 8 }} />
+    </>}
+    {mode === 'hold' && !failed && <div className="small muted" style={{ margin: '4px 0 12px' }}>{t('Hold your phone to the machine’s NFC tag, or scan its QR code.')}</div>}
     {mode === 'button' && <Button variant="primary" icon="nfc" onClick={readOnce}>{t('Read NFC tag')}</Button>}
     {mode && <>
       {mode === 'button' && <div style={{ height: 8 }} />}
@@ -170,9 +177,12 @@ function ScanMachine({ close, ...ctx }) {
   </>
 }
 
-/** Route mode. `onExercise(id)` is told which exercise the machine is; `live` is the workout in progress. */
-export const scanMachineSheet = ({ onExercise, live = null }) =>
-  ui().openSheet(close => <ScanMachine mode="route" onExercise={onExercise} live={live} close={close} />)
+/**
+ * Route mode. `onExercise(id)` is told which exercise the machine is; `live` is the workout in
+ * progress. `ownStickers`: openGym's own exercise stickers do what a tap on one does (Plan's scan).
+ */
+export const scanMachineSheet = ({ onExercise, live = null, ownStickers = false }) =>
+  ui().openSheet(close => <ScanMachine mode="route" onExercise={onExercise} live={live} ownStickers={ownStickers} close={close} />)
 
 /** The "Which exercise?" chooser on its own, for a machine code read outside the sheet (Plan's camera scan). */
 export const whichExerciseSheet = ({ ids, live = null, onExercise }) =>

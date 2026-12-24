@@ -52,6 +52,18 @@ describe('reading a machine tag (Web NFC)', () => {
     expect(await nfcReadSupport()).toEqual({ supported: true, enabled: true, mode: 'hold' })
   })
 
+  it('says why when the reader does not start, and nothing once stopped', async () => {
+    const no = Object.assign(new Error('no'), { name: 'NotAllowedError' })
+    globalThis.NDEFReader = function NDEFReader() { this.addEventListener = () => {}; this.scan = () => Promise.reject(no) }
+    const onError = vi.fn()
+    readMachineTags(() => {}, onError)
+    await new Promise(r => setTimeout(r, 0))
+    expect(onError.mock.calls).toEqual([['denied']])
+    readMachineTags(() => {}, onError)()
+    await new Promise(r => setTimeout(r, 0))
+    expect(onError).toHaveBeenCalledTimes(1)
+  })
+
   it('hands over the uid and the url record', () => {
     const r = fakeReader()
     const onTag = vi.fn()

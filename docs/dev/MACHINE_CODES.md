@@ -63,9 +63,10 @@ stored and shown, and that is all. Concretely:
   exercise ids from the profile.
 - **`searchHint`.** `decodeURIComponent` in a try/catch; the result keeps only letters and
   digits, as words for the picker's search box. It never leaves the device.
-- **Not sent onward.** `machineCodes` is not given to the Coach, to MCP tools or to integration
-  webhooks, so a code that reads like an instruction never reaches a language model. If a CSV
-  export ever includes codes, cells starting with `= + - @` are escaped.
+- **Not sent onward.** `machineCodes` is not given to the Coach, to integration webhooks or in an
+  MCP tool's answer (an MCP server whose token may read plans does receive the field with the
+  profile; no tool returns it), so a code that reads like an instruction never reaches a language
+  model. If a CSV export ever includes codes, cells starting with `= + - @` are escaped.
 
 ## How it works today (what this builds on)
 

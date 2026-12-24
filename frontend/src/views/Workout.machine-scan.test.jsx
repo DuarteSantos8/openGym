@@ -104,6 +104,16 @@ describe('Scan a machine in the workout', () => {
     expect(mocks.scan.mock.calls[0][0].live.id).toBe('scan-test')
   })
 
+  it('a scan answered after another workout began leaves that one alone', async () => {
+    mount([entry(A_ID), entry(B_ID)])
+    click(scanButton())
+    await settle()
+    const { onExercise } = mocks.scan.mock.calls.at(-1)[0]
+    act(() => useStore.getState().update(s => { s.active = { ...s.active, id: 'another', entries: [entry(C_ID)], cur: 0 } }))
+    act(() => onExercise(B_ID))
+    expect(ids()).toEqual([C_ID])
+  })
+
   it('has no scan button while editing a saved workout or logging a past one', async () => {
     mount([entry(A_ID), entry(B_ID)], 0, { active: { editingWorkoutId: 'w1' } })
     expect(scanButton()).toBeNull()

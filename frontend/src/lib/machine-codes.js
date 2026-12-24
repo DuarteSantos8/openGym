@@ -42,10 +42,14 @@ export function isRandomUid(uidHex) {
   return typeof uidHex === 'string' && /^08[0-9a-f]{6}$/i.test(uidHex.trim())
 }
 
+// The gym membership code, however the card was saved: a scan is cleaned (codeFromQr), so the card
+// is compared cleaned too (a barcode with a separator in it, a stray space).
+const isGymCard = (S, code) => (S?.gymCards || []).some(c => c && codeFromQr(String(c.value ?? '')) === code)
+
 export function refusal(S, code, { own = false } = {}) {
   if (!code) return 'empty'
   if (own) return 'own'
-  if ((S?.gymCards || []).some(c => c && 't:' + c.value === code)) return 'gym-card'
+  if (isGymCard(S, code)) return 'gym-card'
   if (code.startsWith('uid:') && isRandomUid(code.slice(4))) return 'random-uid'
   return null
 }
@@ -86,6 +90,8 @@ export function unlink(S, exId, code) {
 }
 
 export function link(S, exId, code, { only = false } = {}) {
+  // Whichever screen asks: a membership code never goes into the plans, which a trainer may read.
+  if (!code || isGymCard(S, code)) return
   const m = map(S)
   if (only) {
     const mine = new Set(keysOf(m, exId))

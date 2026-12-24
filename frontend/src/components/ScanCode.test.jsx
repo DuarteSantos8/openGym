@@ -62,6 +62,7 @@ describe('a machine code outside a workout', () => {
     await scanFromPlan()
     expect(m.machineSheets).toHaveLength(1)
     expect(m.machineSheets[0].live).toBe(null)
+    expect(m.machineSheets[0].ownStickers).toBe(true)
     m.machineSheets[0].onExercise('0025')
     expect(m.details).toEqual(['0025'])
     expect(m.sheets).toHaveLength(0)

@@ -137,14 +137,15 @@ const codePairs = v => list(v).filter(p => Array.isArray(p) && typeof p[0] === '
 export function stampCodes(prev, next, at, now, { added = true } = {}) {
   const pm = isMap(prev) ? prev : {}, nm = isMap(next) ? next : {};
   let out = null;
-  const put = (ex, code, v) => {
-    if (!out) out = isMap(at) ? { ...at } : {};
-    out[ex] = [...codePairs(out[ex]).filter(p => p[0] !== code), [code, v]];
-  };
   for (const ex of new Set([...Object.keys(pm), ...Object.keys(nm)])) {
     const was = new Set(list(pm[ex])), is = new Set(list(nm[ex]));
-    if (added) for (const c of is) if (typeof c === 'string' && !was.has(c)) put(ex, c, now);
-    for (const c of was) if (typeof c === 'string' && !is.has(c)) put(ex, c, -now);
+    // One pass per exercise, however many codes changed: this runs on what a client sent.
+    const put = new Map();
+    if (added) for (const c of is) if (typeof c === 'string' && !was.has(c)) put.set(c, now);
+    for (const c of was) if (typeof c === 'string' && !is.has(c)) put.set(c, -now);
+    if (!put.size) continue;
+    if (!out) out = isMap(at) ? { ...at } : {};
+    out[ex] = [...codePairs(out[ex]).filter(p => !put.has(p[0])), ...put];
   }
   return out;
 }
@@ -331,11 +332,11 @@ function stampUnstamped(cur, next, sent, now, own = null) {
   }
   if (Object.keys(ed).length) next.edited = ed;
   // Machine codes linked or unlinked, stamped per code as the app does (a field the writer left out
-  // is one it does not know, and keepUnknown has put it back).
-  if (next.machineCodes !== undefined && !same(cur.machineCodes, next.machineCodes)) {
-    const at = stampCodes(cur.machineCodes, next.machineCodes, isMap(next.machineCodeAt) ? next.machineCodeAt : cur.machineCodeAt, now);
-    if (at) next.machineCodeAt = at;
-  }
+  // is one it does not know, and keepUnknown has put it back). The record is the stored one plus
+  // what this write changed, never the writer's own: a script that dropped an unlink from it would
+  // let a device that missed the unlink bring the code back.
+  const codeAt = (next.machineCodes !== undefined && stampCodes(cur.machineCodes, next.machineCodes, cur.machineCodeAt, now)) || cur.machineCodeAt;
+  if (isMap(codeAt)) next.machineCodeAt = clone(codeAt); else delete next.machineCodeAt;
   // Entries edited without stamps of their own: a routine, a custom exercise, a profile, a card,
   // a workout whose content changed. The same rule per field: one the stored entry changed (`_f`)
   // after the version this writer worked on (its `_f`, as last read) keeps the stored value. An

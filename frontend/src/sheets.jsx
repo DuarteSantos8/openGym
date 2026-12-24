@@ -4373,11 +4373,13 @@ export function startFlow(routineIds, opts = {}) {
   if (S().weighIn === false || !isOn(S(), 'body')) { beginWorkout(routineIds, null, opts); return }
   bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw, opts) })
 }
+// A machine scanned to start (components/ScanMachine.jsx): a freestyle session opens on it.
+const openingEntries = (st, entries, firstId) => (firstId && !entries.length ? [entryToAdd(st, firstId, null)] : entries)
 function dailyCheckinSheet(routineIds, opts) {
   const st = S()
   const today = todayISO()
   // Which ways of going lighter this session can take, worked out on the entries it will start with.
-  const preview = { entries: buildCombinedEntries(st, routineIds).entries }
+  const preview = { entries: openingEntries(st, buildCombinedEntries(st, routineIds).entries, opts.first) }
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.js) and
   // this build may read them at all (lib/health-caps.ts: not the Play build).
@@ -4404,9 +4406,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
-  let entries = first.length ? [...first, ...built.entries] : built.entries
-  // A machine scanned to start (components/ScanMachine.jsx): a freestyle session opens on it.
-  if (firstId && !entries.length) entries = [entryToAdd(st, firstId, null)]
+  const entries = openingEntries(st, first.length ? [...first, ...built.entries] : built.entries, firstId)
   const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
   update(s => {
     s.active = {
