@@ -231,7 +231,7 @@ jobs:
       - name: Show the watch app
         continue-on-error: true
         # Pictures only: a hung simulator here must not hold the job to its limit.
-        timeout-minutes: 45
+        timeout-minutes: 60
         working-directory: frontend/ios/App
         run: |
           APP=build/dd/Build/Products/Debug-watchsimulator/OpenGymWatch.app
