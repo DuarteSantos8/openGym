@@ -68,4 +68,12 @@ describe('setLang', () => {
     expect(seen).toEqual(['Leg dich hin.'])
     expect(getWordsVersion()).toBeGreaterThan(words)
   })
+
+  it('ends on the last choice when a display switch goes there and back before the first is through', async () => {
+    await setLang('de', true)
+    const there = setLang('de', false)
+    await setLang('de', true)
+    await there
+    expect(exerciseNameFor(BENCH)).toContain('(')
+  })
 })

@@ -88,7 +88,8 @@ export async function setLang(l, showEn, enOnly) {
   wanted = l
   // Both display switches participate in the early-exit, so toggling the parens or the
   // English-only switch re-applies state even when l did not change.
-  if (l === getLang() && getVersion() > 0 && show === lastShowEn && only === lastEnOnly) return
+  // A load under way is for a choice taken back since: `run` moves on, so it is dropped.
+  if (l === getLang() && getVersion() > 0 && show === lastShowEn && only === lastEnOnly) { run++; return }
   // A derived locale (de-CH) ships no packs of its own: it loads its base language's and
   // transforms the strings on the way through. `l` stays the selected language throughout, so
   // dateLocale() still reports de-CH and formats numbers Swiss-style.
