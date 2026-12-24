@@ -1403,6 +1403,12 @@ textarea{unicode-bidi:plaintext}
   .seg-inline.seg-full button{padding-inline:2px}
 }
 @media (max-width:359px){.seg-inline button{padding-inline:6px}.seg-inline button span{line-height:1.2}.seg-inline.seg-full button{font-size:var(--fs-caption)}}
+/* The same for the control in a row: at large text the letters stop before they run into the next
+   word ("Einzelstapel"). Stats' muscle map ("Abgeschlossen") and the full-width one ("Im
+   Dunkelmodus") have the least room per word, so there the width of the phone sets the size. */
+.text-big .seg-inline button{padding-inline:3px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
+@media (max-width:440px){.seg-inline.mus-mode button{padding-inline:1px;font-size:min(var(--fs-footnote),3.4vw);letter-spacing:-.02em}
+  .text-big .seg-inline.seg-full button{font-size:min(var(--fs-caption),3.6vw)}}
 .seg-inline button .icn{font-size:.875rem}
 
 /* native time input, restyled to sit in a row like a value label */
@@ -2483,6 +2489,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wk-prev{width:52px;flex:none;padding-inline:0}
 .wk-next{flex:1;min-width:0;padding-inline:14px;font-size:var(--fs-subhead)}
 .wk-next>span{min-width:0;overflow-wrap:anywhere;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* Large text: a long name ("Vordere Plank mit Zusatzgewicht") still fits, a little smaller and on four lines. */
+.text-big .wk-next{font-size:min(var(--fs-subhead),17px)}
+.text-big .wk-next>span{-webkit-line-clamp:4}
 .progline.warn{color:var(--gold-ink)}
 .progline svg{flex:none;margin-top:2px}
 /* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
@@ -4245,6 +4254,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    the same hue. The bare system green and orange were 2:1 as text in the light theme. */
 .intg-pill{display:inline-flex;align-self:flex-start;margin-top:5px;padding:2px 8px;border-radius:99px;font-size:var(--fs-caption);font-weight:600;
   line-height:1.35;background:var(--surface-2);color:var(--label-2);white-space:nowrap}
+.text-big .intg-pill{white-space:normal;max-width:100%;box-sizing:border-box;border-radius:14px}
+.text-big .card-head-indent.row{flex-wrap:wrap}   /* two buttons side by side ran off a 320 px phone */
 .intg-pill.connected{background:rgba(48,209,88,.16);background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green-ink)}
 .intg-pill.attention{background:rgba(255,159,10,.18);background:color-mix(in srgb,var(--orange) 18%,transparent);color:var(--orange-ink)}
 .lrow-s .intg-pill{margin-inline-start:6px;margin-top:0;vertical-align:1px}
