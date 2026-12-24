@@ -269,6 +269,9 @@
 [data-theme="light"] .xm-r-eye{fill:#2a1a10}
 /* on Plan, behind the little tree: the tree covers half of it */
 .xm-nose-peek.xm-nose-tree{bottom:auto;top:12px;inset-inline-start:auto;inset-inline-end:36px;clip-path:none;z-index:0}
+/* no tree there on a wide screen (.xm-plandeco): over the card's edge, off the control */
+@media (min-width:460px){.xm-nose-peek.xm-nose-tree{top:auto;bottom:100%;clip-path:inset(-24px -24px 0 -24px)}
+  [data-season="christmas"] .sect-b:has(> .xm-nose-tree){overflow:visible}} /* the card would cut him off */
 .xm-nose{all:unset;position:absolute;left:7px;top:12px;width:20px;height:20px;display:grid;place-items:center;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .xm-nose i{display:block;width:11px;height:11px;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px 2px rgba(255,59,48,.75);
   animation:xm-nosepeek .8s cubic-bezier(.3,1.5,.5,1) 1.2s both,xm-noseglow 1.8s ease-in-out 2s 8 alternate}
