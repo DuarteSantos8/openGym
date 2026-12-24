@@ -24,7 +24,7 @@ import { ACCENTS, ACCENT_INK } from './format.js'
 //   is laid over useStore's DEF, whose accent is this, so a profile that never picked one keeps the
 //   iOS green it always had and nothing changes under anyone on an update (accent.migration.test.js).
 //   An older app reading 'brand' does not know it and draws its own default, this same green.
-export const NEW_ACCENT = 'kinetic'
+export const NEW_ACCENT = 'ironvane'
 // Presets drawn through the own-colour path (no data-accent rules in index.css, no native style):
 // accentValue hands out their colour as '#rrggbb', which every consumer already takes.
 export const HEX_PRESETS = new Set(['kinetic', 'ironvane'])

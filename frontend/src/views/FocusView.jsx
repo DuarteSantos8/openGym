@@ -1,16 +1,17 @@
 import { canRack, loadBarSheet } from '../kinetic/LoadBar.jsx'
+import HeatBar, { bellOf } from '../kinetic/HeatBar.jsx'
 import { TempoTag, tempoGuideSheet } from '../components/Tempo.jsx'
 import { tempoOf, guideReps } from '../lib/tempo.js'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr, isAssisted } from '../lib/exercises.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, modeOf } from '../lib/history.js'
 import { mUnitOf, toLen, fromLen } from '../lib/distance.js'
-import { lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
+import { bestWeightFor, lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
 import { effortColor, rirOf } from '../lib/effort.js'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
@@ -24,7 +25,7 @@ import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseN
 import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.js'
 import { usesBar } from '../lib/bar.js'
 import { plateText } from '../lib/plate-text.js'
-import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
+import { entryDbLoad, ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
 import { sessionGymView } from '../lib/gym-inventory.js'
 import { exView } from '../lib/ex-unit.js'
 import Icon from '../components/Icon.jsx'
@@ -135,6 +136,19 @@ function PlateBadge({ S, entry, set, entryIdx, setIdx, onField }) {
     <Icon name="plate" />{text || t('Plates')}{load?.missing > 0 && <> · <span className="short">{t('{0} short', fmtPlate(load.missing) + ' ' + S.unit)}</span></>}
     {open && <Icon name="chevronRight" />}
   </Badge>
+}
+
+// The iron for the set on screen: pushed up, it does what Complete does.
+function FocusIron({ S, entry, set, entryIdx, setKey, onLift, getSetIdentity }) {
+  const cfg = { ...(entry.target || {}), id: entry.id }
+  if (!isOn(S, 'plates') || modeOf(cfg) !== 'reps') return null
+  const own = loadKindFor(S, cfg)
+  const inv = inventoryFor(S)
+  const load = rowLoad(own, set.w, baseWeightFor(S, entry.id), inv)
+  const kind = load ? own : own === 'none' ? bellOf(exOr(entry.id).eq) : null
+  if (!kind) return null
+  return <HeatBar entryIdx={entryIdx} kind={kind} plates={load?.plates} max={inv[0]?.w} setKey={setKey} onLift={onLift} getSetIdentity={getSetIdentity}
+    done={entry.sets.filter(x => x.done).length} w={set.w} best={isAssisted(cfg) ? 0 : bestWeightFor(S, entry.id, entryDbLoad(entry))} />
 }
 
 export default function FocusView({
@@ -426,6 +440,12 @@ export default function FocusView({
             onOpen={() => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true })} />
         </div>}
       </div>
+      <FocusIron S={S} entry={entry} set={set} entryIdx={entryIdx} setKey={inputKey} getSetIdentity={() => {
+        const active = useStore.getState().S.active
+        const liveEntry = active?.entries[entryIdx]
+        const row = liveEntry?.sets[setIdx]
+        return active?.id === S.active.id && liveEntry?.id === entry.id && row && !row.done && !isSideSet(row) && firstIncomplete(liveEntry) === setIdx ? liveEntry : null
+      }} onLift={readOnly || busy || isSideSet(set) ? undefined : complete} />
       <Button variant="primary" icon="check" data-tour="tick" aria-label={t('Complete set')} onClick={complete}>{set.done ? t('Completed') : t('Complete')}</Button>
       <div className="focus-secondary">
         <button className="focus-skip" aria-label={t('Skip set')} disabled={setIdx >= entry.sets.length - 1} onClick={() => selectSet(setIdx + 1)}>

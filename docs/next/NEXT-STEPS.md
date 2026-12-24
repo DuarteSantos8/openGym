@@ -18,6 +18,39 @@ operations](HOSTED-RELEASE-OPERATIONS.md). Hosted verification and release appro
 A locally saved, completed set shows a brief PulsoIcon check. Reduced motion keeps the check static.
 The pinned PulsoIcon dependency’s full license and accompanying notices are emitted unchanged by the
 frontend build, with byte-for-byte assertions in the default and Cloud build integration tests.
+### 2026-12-23 · Iron you can move
+
+One rule: if it is iron, you can move it, and a button always does the same. `kinetic/lift-set.js` is the
+first piece: pushing the bar up calls the function behind Complete set, in the card view and Focus view.
+It reuses the First Rep lift (`first-rep/lift.js`). The gesture commits only on release at lockout; lowering or cancelling avoids a log. With reduced motion the bar is only a drawing and does not capture scrolling. Both card and Focus views leave per-side logging to their explicit controls. The rest visualization subscribes only to its own timer and memoizes equipment art. The integrated candidate is in draft review; full CI, measured logging latency and physical device acceptance are pending.
+
+Lift start clears stale button focus after pointer capture while preserving focused weight/reps inputs, the decorative handle, and explicit accessible completion controls. A regression covers focus retention for rejected gestures and release-only completion.
+
+Next, each tried on a phone before the one after it starts:
+1. Start: lift today's bar off the rack, in 3D, with a tap to skip.
+2. Finish: rack the bar, then the total stacks up as plates.
+3. Records: the bar bends and the number is stamped, once per exercise. No moment for a first-ever log.
+
+Also agreed: Motion as Full, Reduced and Off, and iron sounds that are off by default.
+
+Open: logging a set takes about 220 ms with the CPU slowed 4 times, over the 200 ms target. It did before
+the gesture too. Per-side sets in both views have no push, since each side is logged on its own.
+
+### 2026-12-23 · Kinetic iron redesign
+
+`kinetic/iron.css` is the new visual layer. It loads after `kinetic.css` in one chunk (`kinetic/skin.js`)
+and restyles it for both looks and both themes. `NEW_ACCENT` is `ironvane`; `DEFAULT_ACCENT` is
+unchanged, so existing profiles keep their colour. `kinetic/HeatBar.jsx` draws the plates of the set in
+hand and follows the rest timer in the store. `kinetic/TrainingHeader.jsx` names the day and shows its
+muscles. No route, stored field or API changed, and no interface text was added.
+
+Left to do:
+- Check on real phones: Safari 15.5, a low-end Android, and a screen reader.
+- The bar shows in the roomy card view and Focus view, not in the compact list, and it is hidden on
+  screens up to 740px tall so the log button stays in view.
+- `kinetic.css` still holds the older colours that `iron.css` overrides. Fold them together once the look
+  is accepted.
+
 ### 2026-12-23 · What is left before launch
 
 [OWNER_DECISIONS.md](../release/OWNER_DECISIONS.md) is now the current list of open gates, and the

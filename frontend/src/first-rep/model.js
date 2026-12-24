@@ -43,11 +43,11 @@ function endStamp(ctx, n) {
     ctx.fillStyle = ink
     ctx.fillText(text, 0, y)
   }
-  const lime = '#c7ff38'
+  const hot = '#ff6b2c'
   stamp('20', 47, 169, '#e2e6df')
-  stamp('K G', 110, 43, lime)
+  stamp('K G', 110, 43, hot)
   stamp('I R O N V A N E', -91, 29, '#cdd0cd')
-  ctx.fillStyle = lime
+  ctx.fillStyle = hot
   ctx.fillRect(-28, 140, 9, 30)
   ctx.beginPath()
   ctx.moveTo(-15, 140)
@@ -130,7 +130,7 @@ export function buildWeight() {
   const band = new MeshStandardMaterial({ color: 0x272a29, metalness: 0.6, roughness: 0.28 })
   const tread = new MeshStandardMaterial({ map: grain, roughness: 0.76, bumpMap: grain, bumpScale: 0.005 })
   const mark = new MeshStandardMaterial({ map: stamp, roughness: 0.74, bumpMap: stamp, bumpScale: 0.005 })
-  const stripe = new MeshStandardMaterial({ color: 0xb5ef31, roughness: 0.58 })
+  const stripe = new MeshStandardMaterial({ color: 0xff5a17, roughness: 0.58 })
   const cross = paint(256, knurl)
   cross.repeat.set(1.4, 2.25)
   const grip = new MeshStandardMaterial({ map: cross, metalness: 0.69, roughness: 0.37, bumpMap: cross, bumpScale: 0.014 })

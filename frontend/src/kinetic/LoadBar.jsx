@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { animate } from 'motion/react'
-import { lowMotion, release } from './motion.js'
+import { lowMotion, release, settle } from './motion.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { sessionGymView } from '../lib/gym-inventory.js'
@@ -51,7 +51,7 @@ export function loadBarSheet(S, entryIdx, i, onField, settings) {
 
 // Only the sleeves move. Buttons stay under the thumb even through rapid taps.
 // The full counts below remain authoritative for stacks wider than the drawing.
-function Sleeve({ plates, max, side }) {
+export function Sleeve({ plates, max, side }) {
   const sleeve = useRef(null)
   const previous = useRef(plates.length)
   useLayoutEffect(() => {
@@ -61,7 +61,7 @@ function Sleeve({ plates, max, side }) {
     const controls = animate(sleeve.current, {
       transform: ['translateX(' + side * (delta > 0 ? 16 : -6) + 'px)', 'translateX(0px)'],
     }, release)
-    return () => controls.stop()
+    return () => settle(controls)
   }, [plates.length, side])
   return <span ref={sleeve} className={'iv-sleeve' + (side < 0 ? ' left' : '')}>
     {plates.slice(0, 12).map((w, n) => <i key={n} style={{ height: (38 + 62 * Math.sqrt(w / max)) + '%' }} />)}

@@ -1,4 +1,5 @@
 import { canRack, loadBarSheet } from '../kinetic/LoadBar.jsx'
+import HeatBar, { bellOf } from '../kinetic/HeatBar.jsx'
 import { Check as pulsoCheck } from 'pulsoicon-core/icons/check'
 import './set-saved.css'
 import ScreenGlossary from '../components/ScreenGlossary.jsx'
@@ -615,6 +616,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     })
     return out
   })()
+  // What the drawn bar carries: the set in hand, or the last one once all are done.
+  const heatLoad = (loadSeq.find(x => x.key === String(currentSet)) || loadSeq.filter(x => x.load).at(-1))?.load
+  const heatKind = heatLoad ? loadKind : plateLoading && loadKind === 'none' ? bellOf(exOr(entry.id).eq) : null
+  const nextSet = entry.sets[currentSet]
   // Only a bar is named as one: a plate-loaded machine set to per side with its own weight is
   // not a "Bar 50 lb".
   const loadSummary = loadKind === 'none' ? t('Off')
@@ -1173,6 +1178,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         <span className="howto-s">{t('Video, steps and form cues')}</span></span>
       <Icon name="chevronRight" className="howto-c" />
     </button>}
+    {roomy && heatKind && isOn(S, 'plates') && <HeatBar entryIdx={entryIdx} kind={heatKind} plates={heatLoad?.plates} max={inventoryFor(S)[0]?.w}
+      setKey={`${S.active.id}:${entryIdx}:${entry.id}:${currentSet}`} done={entry.sets.filter(x => x.done).length} w={nextSet?.w} best={isAssisted(cfg) ? 0 : best}
+      getSetIdentity={() => {
+        const active = useStore.getState().S.active
+        const liveEntry = active?.entries[entryIdx]
+        const row = liveEntry?.sets[currentSet]
+        return active?.id === S.active.id && liveEntry?.id === entry.id && row && !row.done && !isSideSet(row) && liveEntry.sets.findIndex(x => !x.done) === currentSet ? liveEntry : null
+      }} onLift={!busy && nextSet && !isSideSet(nextSet) ? () => onToggle(currentSet) : undefined} />}
     <div className={'card setcard' + (roomy ? ' roomy' : '') + (wc.steppers ? ' stepped' : '') +
       (col3 || perSide || timed ? ' extra-controls' : '') + (cardio && !editing ? ' has-swap' : '')}
       style={{ marginTop: 12, marginBottom: 0 }}>

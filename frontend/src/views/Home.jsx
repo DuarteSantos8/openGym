@@ -184,7 +184,11 @@ export default function Home() {
 
   const plannedEntries = routine && !S.active && !doneToday && !splitDay ? todayRoutines.flatMap(r => r.ex || []) : []
 
-  return <div className="narrow iv-home">
+  // The hero names the day. A day split into sessions has no single name, so it stays "Today".
+  const heroTitle = splitDay ? null : S.active ? S.active.name : doneToday ? doneToday.name || t('Workout done')
+    : routine ? todayName : suggestPlan ? null : t('Rest day')
+
+  return <div className={'narrow iv-home' + (heroTitle && (S.active || !doneToday) ? ' iv-titled' : '')}>
     {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
         arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}
     {on('checkin') && (
@@ -195,7 +199,7 @@ export default function Home() {
     )}
     <TrainerNotice />
     <TrainingHeader name={user?.name} date={today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
-      history={S.workouts.length > 0} done={doneThisWeek} planned={plannedPerWeek} trouble={trouble} />
+      title={heroTitle} routines={todayRoutines} active={S.active} body={S.body} history={S.workouts.length > 0} done={doneThisWeek} planned={plannedPerWeek} trouble={trouble} />
     <div className="card iv-home-training">
       {/* Once today's session is logged the row stops asking for it. The week strip already
           knew (its dot goes 'done'); this row did not, so a finished day kept showing the

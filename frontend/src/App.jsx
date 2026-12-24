@@ -418,7 +418,7 @@ function Shell() {
     if (!inApp) return
     // Keep the signed-in surfaces out of the First Rep entry bundle.
     document.body.classList.add('iv-kinetic')
-    import('./kinetic/kinetic.css').catch(() => {}) // base components remain usable offline
+    import('./kinetic/skin.js').catch(() => {}) // base components remain usable offline
     return () => document.body.classList.remove('iv-kinetic')
   }, [inApp])
   // An assistant's consent link opened signed out (lib/connect-resume.js): kept while the sign-in

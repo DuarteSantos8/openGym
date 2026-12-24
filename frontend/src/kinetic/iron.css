@@ -1,0 +1,199 @@
+/* Kinetic iron: black stage, stamped type, one hot thing at a time. Heat means work done, so the
+   accent marks the main action, live progress and trained muscles, and everything else stays
+   black, graphite or white. Loaded last: it recolours and reshapes the layers before it and
+   changes no behaviour. Bold is square with hairlines; Refined keeps its corners and cards. */
+body.iv-kinetic{
+  --iv-display:var(--font-display);
+  --iv-edge:var(--sep-op);--iv-sheen:transparent;--iv-shadow:0 0 #0000;
+  --iv-cold:#323a46;--iv-cold-hi:#566173;
+  background:var(--bg); /* html paints the first frame before these tokens apply */
+}
+:root[data-look="bold"] body.iv-kinetic{--r-sm:0px;--r:0px;--r-lg:0px;--r-xl:0px;--r-card:0px}
+@media (prefers-contrast:no-preference){
+  :root:not([data-theme="light"]) body.iv-kinetic{
+    --bg:#0c0e12;--bg-el:#101318;--surface:#15181e;--surface-2:#1f242c;--surface-3:#2d343f;--surface-raised:#262c35;
+    --label:#eef1f6;--label-2:#a9b2c0;--label-dim:#a9b2c0;--label-3:#7d8796;--sep:#39414d;--sep-op:#2d343f;
+  }
+  :root[data-look="bold"]:not([data-theme="light"]) body.iv-kinetic{
+    --bg:#000;--bg-el:#0b0c0e;--surface:#121417;--surface-2:#1e2126;--surface-3:#2b3037;--surface-raised:#23272d;
+    --sep:#363c45;--sep-op:#2b3037;
+  }
+  :root[data-theme="light"] body.iv-kinetic{
+    --bg:#f1f3f6;--bg-el:#f8f9fb;--surface:#fff;--surface-2:#eff1f4;--surface-3:#dde1e7;--surface-raised:#fff;
+    --label:#12151b;--label-2:#47505e;--label-dim:#47505e;--sep:#b9c1cc;--sep-op:#cdd3db;
+    --iv-cold:#98a3b1;--iv-cold-hi:#6d7887;
+  }
+}
+/* Accent words stay 4.5:1 on their tint. */
+@media (prefers-contrast:no-preference){:root[data-theme="light"] body.iv-kinetic{--acc-soft:color-mix(in srgb,var(--acc) 10%,var(--surface))}}
+@supports not (color:color-mix(in srgb,red,red)){:root[data-theme="light"] body.iv-kinetic{--acc-soft:var(--surface-2)}}
+
+/* A seasonal theme clears the body to show its art, so the root carries the same ground. */
+@media (prefers-contrast:no-preference){
+  :root:not([data-theme="light"]):has(body.iv-kinetic){background:#0c0e12}
+  :root[data-look="bold"]:not([data-theme="light"]):has(body.iv-kinetic){background:#000}
+  :root[data-theme="light"]:has(body.iv-kinetic){background:#f1f3f6}
+}
+
+/* Type: Space Grotesk for titles and numbers, in every look's own case. */
+.iv-kinetic .hdr h1,.iv-kinetic .whdr-name,.iv-kinetic .focus-card-header h2{font-family:var(--iv-display);font-weight:700}
+:root[data-look="bold"] .iv-kinetic .hdr h1{font-weight:700;font-size:clamp(2.125rem,5vw,4rem);line-height:.96;letter-spacing:-.05em}
+:root[data-look="bold"] .iv-kinetic .whdr-name{letter-spacing:-.03em}
+:root[data-look="refined"] .iv-kinetic :is(.whdr-name,.focus-card-header h2){text-transform:none;letter-spacing:-.02em}
+:root[data-look="bold"] .iv-kinetic .exhd>div:first-of-type{font-family:var(--iv-display);text-transform:uppercase;line-height:1!important;letter-spacing:-.045em!important}
+.iv-kinetic .ironvane-lockup-name{font:700 1em/1 var(--iv-display);text-transform:none;letter-spacing:-.036em}
+
+/* On a phone the title gets the width of the art, so long words stay whole. */
+@media (max-width:639.98px){.iv-kinetic [data-page-art] .page-in>*>.hdr:has(h1)::after{display:none}}
+
+/* Surfaces: flat. No gradients or shadows for depth, only the hot bar glows. */
+.iv-kinetic .card{box-shadow:none;background:var(--surface)}
+:root[data-look="bold"] .iv-kinetic #app .card{background:none;border:0;border-top:1px solid var(--sep-op)}
+:root[data-look="bold"] .iv-kinetic #app .page .card:not(.setcard,.iv-home-training){padding-inline:0}
+:root[data-look="bold"] .iv-kinetic :is(.iconbtn,.tag,.chip,.seg,.seg button,.seg-sel,.btn,.lrow-i,.stp,.chk,input,textarea,select){border-radius:0}
+
+/* Links to other places are rows, not pictures. */
+.iv-kinetic .iv-tile .iv-object,.iv-kinetic .plan-views .iv-object{display:none}
+.iv-kinetic :is(#app,#modal-root) .iv-stations .iv-tile{
+  display:flex;align-items:center;justify-content:flex-start;text-align:start;gap:12px;min-height:64px;
+  padding:10px 34px 10px 14px;background:var(--surface);border:1px solid var(--sep-op);box-shadow:none
+}
+[dir="rtl"] .iv-kinetic :is(#app,#modal-root) .iv-stations .iv-tile{padding:10px 14px 10px 34px}
+.iv-kinetic :is(#app,#modal-root) .iv-stations .iv-tile .iv-tile-mark{inset-block-start:calc(50% - .5em);inset-inline-end:12px}
+:root[data-look="bold"] .iv-kinetic #app .iv-stations .iv-tile[aria-pressed=true]{background:var(--label);color:var(--bg);border-color:var(--label)}
+:root[data-look="bold"] .iv-kinetic #app .iv-stations .iv-tile[aria-pressed=true] :is(.iv-tile-mark,.iv-tile-text>span){color:inherit}
+.iv-kinetic .iv-plan .plan-views button{min-height:56px}
+.iv-kinetic .iv-tile[data-station]{--tone:transparent}
+/* Three to a row on a phone: the words need the width the arrow would take. */
+.iv-kinetic :is(#app,#modal-root) .iv-preferences .iv-tile{padding-inline:10px}
+.iv-kinetic .iv-preferences .iv-tile-mark{display:none}
+
+/* Home: the name of the day fills the width, the muscles it trains stand beside it. */
+.iv-kinetic #app .narrow.iv-home>.iv-hero{
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;min-height:0;overflow:visible;
+  padding:12px 0 0;margin:0;background:none;border-radius:0;box-shadow:none;color:var(--label)
+}
+.iv-kinetic .iv-hero::before{content:none}
+.iv-kinetic #app .iv-home>.iv-hero .iv-headline{max-width:none;gap:8px;display:block}
+.iv-kinetic .iv-hero .iv-date{font:500 1rem/1.4 var(--font);color:var(--label-2);letter-spacing:0;text-transform:none;padding-inline-end:56px;min-height:48px;display:flex;align-items:center}
+:root .iv-kinetic #app .hdr.iv-hero h1{
+  font-size:clamp(2.5rem,min(calc((100vw - 32px)/(var(--iv-fit,5)*.66)),14vh),9rem);line-height:.86;letter-spacing:-.06em;
+  margin:4px 0 0 -.04em;overflow-wrap:anywhere
+}
+:root[data-look="refined"] .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.25rem,calc((100vw - 32px)/(var(--iv-fit,5)*.9)),6rem);line-height:.96;letter-spacing:-.045em}
+.iv-kinetic #app .iv-home>.iv-hero .iv-week-link{color:var(--label);border:0;margin-top:8px}
+.iv-kinetic .iv-hero .iv-week-link b{color:var(--acc-ink)}
+.iv-kinetic #app .iv-home>.iv-hero>.iconbtn{inset-block-start:12px;inset-inline-end:0;background:var(--surface-2);color:var(--label)}
+.iv-hero-map{display:grid;place-items:center;margin-top:8px}
+.iv-hero-map .bodymap{height:min(17rem,15vh);display:flex;justify-content:center;gap:6%;width:100%}
+.iv-hero-map .bodymap .bm-v{height:100%;width:auto;max-width:47%;max-height:none;flex:none}
+.iv-hero-map .bm-m{--bm-base:var(--iv-cold)}
+.iv-kinetic #app .iv-home>.iv-home-training{padding:12px 0 16px;margin:0;border:0;background:none}
+.iv-kinetic .iv-home .today-row{min-height:0}
+/* The hero already says it. The row keeps the name for its own label. */
+.iv-titled .today-row:not(.today-split) .ttl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.iv-titled .today-row:not(.today-split) .lrow-i{display:none}
+.iv-kinetic .iv-home .iv-hero.has-map~.iv-home-training .today-row .bm-mini-wrap{display:none}
+.iv-kinetic #app .iv-home.iv-titled .today-row:not(.today-split){display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.iv-kinetic #app .iv-home.iv-titled .today-row>.chev{position:absolute;inset-block-start:16px;inset-inline-end:0}
+.iv-kinetic #app .iv-home.iv-titled .today-row>.row:not(:first-child){display:grid;width:100%;grid-template-columns:minmax(0,1fr)}
+/* Nothing below the name: leave the seasonal art a strip of its own. */
+.iv-kinetic #app .narrow.iv-home>.iv-hero:not(.has-map){padding-bottom:32px}
+.iv-kinetic #app .iv-home.iv-titled .today-row :is(.tag.acc,[data-active-session]){width:100%;min-height:60px;font-size:1.125rem}
+:root[data-look="bold"] .iv-kinetic #app .iv-home :is(.today-row .tag.acc,[data-active-session],[data-quick-log]){font-family:var(--iv-display);text-transform:uppercase}
+.iv-kinetic .iv-home .iv-session-time{margin:0;color:var(--label-2);font-size:1rem}
+.iv-kinetic .iv-home-actions a.btn{color:var(--label);background:var(--surface-2)}
+:root[data-look="bold"] .iv-kinetic :is(.iv-recent h2,.card-head-title,.sect-t){text-transform:uppercase;letter-spacing:-.015em}
+@media (min-width:640px){
+  .iv-kinetic #app .narrow.iv-home>.iv-hero.has-map{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;min-height:0}
+  :root .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(3rem,calc(46vw/(var(--iv-fit,5)*.66)),9rem)}
+  :root[data-look="refined"] .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.75rem,calc(46vw/(var(--iv-fit,5)*.9)),6rem)}
+  .iv-hero-map .bodymap{height:min(24rem,46vh)}
+  .iv-kinetic #app .iv-home.iv-titled .today-row :is(.tag.acc,[data-active-session]){max-width:24rem}
+}
+@media (min-width:1240px){
+  /* The side bar takes 224px and the second column the rest, so the name fits what is left. */
+  :root .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(3rem,calc(23vw/(var(--iv-fit,5)*.66)),8rem)}
+  :root[data-look="refined"] .iv-kinetic #app .hdr.iv-hero h1{font-size:clamp(2.75rem,calc(23vw/(var(--iv-fit,5)*.9)),5.5rem)}
+  .iv-kinetic #app .narrow.iv-home>.iv-home-training{margin:0}
+  .iv-kinetic #app .iv-home-stations{align-self:start;align-content:start;margin-top:60px}
+  .iv-kinetic #app .iv-home-stations .iv-tile{min-height:112px}
+}
+
+/* Workout: the bar is the rest clock, the numbers are the largest thing on the screen. */
+.iv-heat{position:relative;margin-block:12px 4px}
+.iv-heat .iv-bar{height:clamp(64px,8.5vh,112px);margin:0;overflow:visible;background:none;box-shadow:none}
+@media (prefers-reduced-motion:no-preference){
+  :root:not(.reduce-motion) .iv-heat[data-lift] .iv-lift-handle{position:absolute;inset-block:0;left:50%;transform:translateX(-50%);width:64px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;z-index:2}
+  :root:not(.reduce-motion) .iv-heat[data-lift] .iv-lift-handle:active{cursor:grabbing}
+}
+.iv-heat-iron,.iv-heat-iron *{position:relative;pointer-events:none}
+/* Which way it goes. Shown while the iron is cold. */
+@media (prefers-reduced-motion:no-preference){
+:root:not(.reduce-motion) .iv-heat[data-lift]:not([data-hot])::after{content:'';position:absolute;inset-block-start:-6px;left:calc(50% - 6px);width:12px;height:12px;border:solid var(--acc-ink,var(--acc));border-width:2px 0 0 2px;transform:rotate(45deg);pointer-events:none}
+}
+.iv-bell{display:block;width:100%;height:clamp(64px,8.5vh,112px);fill:var(--iv-cold-hi)}
+.iv-bell.hot{fill:#ff8a4d}
+[data-theme="light"] .iv-bell.hot{fill:#f2571a}
+.iv-heat-glow{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 0 10px rgb(255 107 44/.5))}
+.iv-heat .iv-bar{--b:var(--iv-cold);--c:var(--iv-cold-hi)}
+.iv-heat .hot{--b:#ff8a4d;--c:#ffd9bd}
+[data-theme="light"] .iv-heat .hot{--b:#f2571a;--c:#b93205}
+.iv-heat :is(.iv-bar,.iv-sleeve)::before,.iv-heat .iv-bar::after{background:var(--c);box-shadow:none}
+.iv-heat .iv-sleeve{filter:none;gap:2px}
+.iv-heat .iv-sleeve i,.iv-heat .iv-sleeve i:last-child,.iv-heat .iv-sleeve.left i:last-child{border:0;border-radius:3px;background:var(--b);box-shadow:inset 2px 0 var(--c)}
+.iv-kinetic .setcard [data-training-next] .setrow .set-field .stp :is(.num,.val){
+  font-family:var(--iv-display);font-weight:700;letter-spacing:-.05em
+}
+.iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp .num{font-size:clamp(2.5rem,12vw,3.25rem);min-height:58px;height:58px}
+.iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp>button:not(.val){height:58px}
+.iv-kinetic .training-input .num:enabled:not(:focus){background-image:none}
+.iv-kinetic .setcard [data-training-next] .setrow:not(.done) .stp{box-shadow:none;background:var(--surface)}
+:root[data-look="bold"] .iv-kinetic #app .setcard{padding-inline:0}
+:root[data-look="bold"] .iv-kinetic .setcard .setrow .iv-set-action{font-family:var(--iv-display);text-transform:uppercase;min-height:60px}
+/* Set numbers sit on a hexagon drawn behind them, so the focus ring is never clipped. */
+:root[data-look="bold"] .iv-kinetic .setcard :is(.setrow,.setrow:not(.done)) .n,:root[data-look="bold"] .iv-kinetic .setcard .setrow-side>.n{position:relative;isolation:isolate;background:none;box-shadow:none}
+:root[data-look="bold"] .iv-kinetic .setcard .setrow .n::after,:root[data-look="bold"] .iv-kinetic .setcard .setrow-side>.n::after{
+  content:"";position:absolute;inset:8px 4px;z-index:-1;background:var(--surface-2);
+  clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)
+}
+:root[data-look="bold"] .iv-kinetic .setcard .setrow.done .n{color:var(--on-acc)}
+:root[data-look="bold"] .iv-kinetic .setcard .setrow.done .n::after{background:var(--acc)}
+.iv-kinetic .whdr .wprog,.iv-kinetic .whdr .wprog i{border-radius:0}
+.iv-kinetic #timer .t{font-family:var(--iv-display);font-weight:700;letter-spacing:-.04em}
+
+/* A short phone or a phone on its side keeps the log button on the screen instead. The rest timer says the same. */
+@media (max-height:740px){
+  .iv-heat,.iv-hero-map,.iv-kinetic .howto-s{display:none}
+  .iv-kinetic .setcard.roomy{margin-top:4px!important}
+  .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp .num{font-size:2.25rem;min-height:48px;height:48px}
+  .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp>button:not(.val){height:48px}
+  .iv-kinetic .setcard.roomy [data-training-next] .setrow .set-field .stp{min-height:48px}
+  :root[data-look] .iv-kinetic .setcard .setrow .iv-set-action{min-height:52px}
+}
+:root[data-look="bold"] .iv-kinetic .setcard :is(.swrow,.swrow *){border-radius:0}
+
+/* Explore: the equipment shelf in graphite. */
+.iv-kinetic .iv-rack{background:var(--surface);scrollbar-color:var(--sep) transparent;border-radius:var(--r);box-shadow:none}
+.iv-kinetic .iv-rack button{color:var(--label);border-color:var(--sep-op)}
+.iv-kinetic .iv-rack button::before{background:var(--sep);border:0;height:2px;inset-block-start:56px}
+.iv-kinetic .iv-rack button[aria-pressed="true"]{color:var(--label);background:var(--surface-2)}
+
+/* Frame */
+.iv-kinetic nav#tabbar{background:var(--surface)}
+:root[data-theme="light"] .iv-kinetic nav#tabbar[data-home] button.start{background:var(--acc-soft)}
+.iv-kinetic #timer.rest .acts .pause{min-width:44px}
+:root[data-look="bold"] .iv-kinetic nav#tabbar button:is(.start,.start-picker){border-radius:0}
+
+@media (prefers-reduced-motion:no-preference){
+  :root:not(.reduce-motion) .iv-kinetic .iv-hero h1{animation:iv-stamp .32s cubic-bezier(.16,1,.3,1) both}
+  :root:not(.reduce-motion) .iv-kinetic .iv-hero-map .bm-m:is(.l1,.l2,.l3,.l4){animation:iv-kindle .5s cubic-bezier(.16,1,.3,1) .08s backwards}
+  :root:not(.reduce-motion) .iv-kinetic .iv-hero-map .bm-m:is(.l1,.l2){animation-delay:.24s}
+  :root:not(.reduce-motion) .iv-heat .iv-sleeve{animation:iv-rack .32s cubic-bezier(.16,1,.3,1) backwards}
+  :root:not(.reduce-motion) .iv-heat .iv-sleeve.left{--from:-46px}
+  :root:not(.reduce-motion) .iv-kinetic :is(#app,#modal-root) .iv-tile:is(:hover,:focus-visible):not(:disabled,:active){transform:none;box-shadow:none}
+}
+@keyframes iv-stamp{from{transform:scale(1.06);opacity:0}}
+@keyframes iv-kindle{from{opacity:0}}
+@keyframes iv-rack{from{transform:translateX(var(--from,46px));opacity:0}}
+@media (forced-colors:active){.iv-heat,.iv-hero-map{display:none}}

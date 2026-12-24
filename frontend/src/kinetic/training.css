@@ -215,6 +215,8 @@ body.iv-kinetic.no-tabbar.resting #toast .toast-act { margin-inline-start:auto; 
   }
   .iv-kinetic .setcard .iv-log-row .set-field>span { text-align:start }
 }
+/* index.css pins the roomy card's tick to 36px with a longer selector. The full-width button is not that tick. */
+.iv-kinetic .setcard.roomy .setrow:not(.side):not(.eff3):not(.timed) .iv-set-action { width:auto; height:auto }
 .iv-kinetic .setrow .iv-set-action .icn { flex:none; font-size:1.375rem }
 .iv-kinetic .setrow .iv-set-action:active { transform:scale(.97) }
 .iv-kinetic .wk-add { min-height:48px }

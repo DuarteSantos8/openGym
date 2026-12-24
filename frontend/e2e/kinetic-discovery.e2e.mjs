@@ -90,3 +90,46 @@ test('large RTL text can wrap the guest strip without losing Search or dismissal
     })).toBe(true)
   }
 })
+
+test('Focus iron logs only on release, cancels a returned lift and allows reduced-motion scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await open(page, {
+    modules: { plates: true }, workoutView: 'focus', plates: { kg: { 20: 3, 5: 1 } },
+    active: { id: 'iron-lift', name: 'Lower body', d: new Date().toISOString().slice(0, 10),
+      cur: 0, start: Date.now(), workoutView: 'focus',
+      entries: [{ id: '0043', target: { id: '0043', sets: 2, reps: 8 },
+        sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 8, done: false }] }] },
+  }, 'workout')
+  await expect(page.locator('#boot')).toHaveCount(0)
+  const iron = page.locator('.iv-heat[data-lift] .iv-lift-handle')
+  await expect(iron).toBeVisible()
+  await expect(iron).toHaveCSS('touch-action', 'none')
+  await expect(page.locator('.iv-heat[data-lift]')).toHaveCSS('touch-action', 'auto')
+  const complete = page.getByRole('button', { name: 'Complete set', exact: true })
+  await complete.focus()
+  await expect(complete).toBeFocused()
+  await iron.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  const box = await iron.boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const logged = () => page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).active.entries[0].sets.filter(s => s.done).length)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y - 145, { steps: 5 })
+  expect(await logged()).toBe(0)
+  await page.mouse.move(x, y, { steps: 5 })
+  await page.mouse.up()
+  await expect(complete).not.toBeFocused()
+  expect(await logged()).toBe(0)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y - 145, { steps: 5 })
+  expect(await logged()).toBe(0)
+  await page.mouse.up()
+  await expect.poll(logged).toBe(1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(iron).toHaveCSS('touch-action', 'auto')
+  await page.getByRole('button', { name: 'Complete set', exact: true }).click()
+  await expect.poll(logged).toBe(2)
+})

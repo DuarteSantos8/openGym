@@ -198,7 +198,7 @@ export function createScene(canvas, { fail, rest }) {
     }
     key = light(0xf3f7ff, 3, -3, 5, 2)
     light(0xeaf2ff, 5.4, -2, 2, -4)
-    edge = light(0xc7ff51, 2, 4, 2, -2)
+    edge = light(0xff7a3c, 2, 4, 2, -2)
     gripLight = new PointLight(new Color(0xffffff), 2.4)
     gripLight.position.set(0, 1.3, 0.95)
     world.add(gripLight)

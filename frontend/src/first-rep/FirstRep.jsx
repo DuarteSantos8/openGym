@@ -195,7 +195,7 @@ export default function FirstRep({ children, onReady, loadScene = defaultScene }
     const slide = animate(el, wide ? { x: [54, 0] } : { y: [44, 0] }, { duration: 0.5, ease: 'easeOut' })
     const buttons = el.querySelectorAll('button')
     const fade = buttons.length && animate(buttons, { opacity: [0.6, 1] }, { duration: 0.26, delay: stagger(0.035) })
-    return () => { slide.stop(); if (fade) fade.stop() }
+    return () => { slide.complete(); if (fade) fade.complete() }
   }, [revealed, state])
 
   return <div className="first-rep" data-state={state} data-rendered={ready} data-auth={revealed}>
@@ -230,7 +230,7 @@ export default function FirstRep({ children, onReady, loadScene = defaultScene }
         style={{ alignSelf: 'end' }} fill="#202521" stroke="#a4a9a5" strokeWidth="2">
         <path d="M26 19h44v8H26z" fill="#a4a9a5" />
         <path d="M9 4h16l6 7v24l-6 7H9l-6-7V11z M71 4h16l6 7v24l-6 7H71l-6-7V11z" />
-        <path d="M21 5v36M75 5v36" stroke="#c7ff38" />
+        <path d="M21 5v36M75 5v36" stroke="#ff6b2c" />
       </svg>}
       {children}
     </section>
