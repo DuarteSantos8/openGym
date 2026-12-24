@@ -979,6 +979,13 @@ h4.sec{
   .tag.sidepill>.full{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media (max-width:400px){
+/* The same in a word (Arabic, Persian): on a hold's row the number and the word stand one above the
+   other in the space the two had side by side. */
+@media (max-width:480px){
+  .setrow.timed:has(>.sidepill.long)>.n{align-self:flex-start}
+  .tag.sidepill.long{position:relative;background:none;overflow:visible;pointer-events:none}
+  .tag.sidepill.long>.short{position:absolute;inset-inline-end:0;bottom:-9px;padding:0 4px;border-radius:7px;background:var(--acc-soft);line-height:15px;white-space:nowrap}
+}
   .setrow.timed:has(>.sidepill){gap:4px}
   .setrow.timed>.sidepill{width:20px}
 }
@@ -2128,6 +2135,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    two steppers, effort, tick. On a narrow phone the reps stepper's two buttons took all of its
    width and the number between them was gone (issue #235, 368 px). The number outranks the
    buttons here: slimmer buttons, tighter gaps, and reps gets the same share as the weight. */
+/* A word instead of a letter (Arabic, Persian: lib/side-words.ts). The badge keeps its place in
+   the row, so nothing beside it moves, and its word reaches back toward the row's start: the set
+   number stands between the two sides, so above and below it there is room. Same height as ever. */
+.sidetag.long,.setrow-side .setrow.side.done .sidetag.long{position:relative;background:none;pointer-events:none}
+.sidetag.long>span{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);padding:0 4px;border-radius:7px;background:var(--surface-2);line-height:18px;white-space:nowrap}
+.setrow.side.done .sidetag.long>span{background:var(--acc)}
 .setrow-side .setrow.side.eff3{gap:4px}
 .setrow-side .setrow.side.eff3 .stp.r{flex:1.4}
 .setrow-side .setrow.side.eff3 .effcell,.setrow-side .setrow.side.eff3 .effcell-stp{flex:.6 1 0}
