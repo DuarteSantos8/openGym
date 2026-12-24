@@ -186,4 +186,8 @@ describe('log a past workout', () => {
       expect(useStore.getState().S.active.d).toBe('2026-08-20')
     }
   })
+
+  it('a routine named with one long word breaks instead of pushing the tick out of the list', () => {
+    expect(cssSource).toMatch(/\.rgroups \.lrow-t\{overflow-wrap:anywhere\}/)
+  })
 })

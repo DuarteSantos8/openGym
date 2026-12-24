@@ -4623,6 +4623,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .rec-l{display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .rec-l b{font-weight:600;color:var(--label)}
 .rec-row .lrow-t{overflow-wrap:anywhere}
+/* A routine named with one long word breaks: at 320px it pushed the tick or chevron out of the sheet */
+.rgroups .lrow-t{overflow-wrap:anywhere}
 .effort-card h4.sec{margin:16px 0 6px;padding:0}
 /* A phone under 360px: three cells of about 90px; the figure a step smaller so "-1.6 kg" stays on
    one line (it broke as "-1.6 / kg" at 320). */
