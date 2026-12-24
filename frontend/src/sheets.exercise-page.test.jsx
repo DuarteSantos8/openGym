@@ -68,6 +68,12 @@ describe('the exercise page', () => {
     expect(host.textContent).toContain('Your photo or video')
   })
 
+  it('names your photo only where the server takes one', async () => {
+    useStore.setState({ user: { id: 'u' }, config: {} })
+    await show(BENCH)
+    expect(fold().textContent).toBe('Set up this exerciseWeight unit · Plate loading · Other names')
+  })
+
   it('a half-typed name survives closing the row', async () => {
     await show(BENCH)
     act(() => fold().click())

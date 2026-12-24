@@ -32,7 +32,7 @@ import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor,
 import { nameIn, said } from './lib/a11y-name.js'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.js'
 export { starterPlanSheet } from './components/StarterPlans.jsx'
-import OwnExerciseMedia from './components/OwnExerciseMedia.jsx'
+import OwnExerciseMedia, { takesOwnMedia } from './components/OwnExerciseMedia.jsx'
 import Media, { Thumb } from './components/Media.jsx'
 import CustomMediaField from './components/CustomMediaField.jsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.jsx'
@@ -1203,9 +1203,11 @@ function ExerciseDetail({ ex, stay, close }) {
   const canMerge = !ex.missing && (isCustomEx(ex) || (() => { const p = mergePreview(st, ex.id, null); return p.workouts + p.routines + p.days > 0 })())
   const [showOther, setShowOther] = useState(false)
   const [setup, setSetup] = useState(false)
+  const user = useStore(s => s.user), config = useStore(s => s.config)
   const weighed = modeOf({ id: ex.id }) === 'reps'
   // What the closed row holds for this exercise, in the words of the headings inside it.
-  const setupParts = [...(weighed ? [t('Weight unit'), t('Plate loading')] : []), t('Other names'), isCustomEx(ex) ? t('Duplicate') : t('Your photo or video')]
+  const setupParts = [...(weighed ? [t('Weight unit'), t('Plate loading')] : []), t('Other names'),
+    ...(takesOwnMedia(ex, user, config) ? [t('Your photo or video')] : []), ...(isCustomEx(ex) && !ex.missing ? [t('Duplicate')] : [])]
   return <>
     <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
       <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
