@@ -1529,7 +1529,7 @@ export const PT_BR_OVERRIDES = {
   'Sync this device to your own self-hosted openGym instead.': 'Sincronize este dispositivo com o seu próprio openGym auto-hospedado.',
   'Pair the mobile app': 'Parear o aplicativo',
   'Connect the openGym app on your phone to this account.': 'Conecte o aplicativo openGym do seu celular a esta conta.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'No aplicativo openGym, escolha “Conectar ao meu servidor”, depois digite este endereço e o código abaixo. Ele expira em 5 minutos.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'No aplicativo openGym, escolha “Tenho um servidor openGym” ou “Conectar ao meu servidor”, depois digite este endereço e o código abaixo. Ele expira em 5 minutos.',
   'Enter your server address and the code': 'Digite o endereço do seu servidor e o código',
   'Connected': 'Conectado',
   'Could not connect': 'Não foi possível conectar',

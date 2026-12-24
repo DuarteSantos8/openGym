@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': "Bu cihazı bunun yerine kendi self-hosted openGym'inle senkronize et.",
   'Pair the mobile app': 'Mobil uygulamayı eşleştir',
   'Connect the openGym app on your phone to this account.': 'Telefonundaki openGym uygulamasını bu hesaba bağla.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym uygulamasında “Sunucuma bağlan”ı seç, ardından bu adresi ve aşağıdaki kodu gir. 5 dakika içinde sona erer.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym uygulamasında “openGym sunucum var” ya da “Sunucuma bağlan”ı seç, ardından bu adresi ve aşağıdaki kodu gir. 5 dakika içinde sona erer.',
   'Enter your server address and the code': 'Sunucu adresini ve kodu gir',
   'Connected': 'Bağlandı',
   'Could not connect': 'Bağlanılamadı',

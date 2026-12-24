@@ -1435,7 +1435,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Dieses Gerät stattdessen mit deinem eigenen self-hosted openGym synchronisieren.',
   'Pair the mobile app': 'Mobile App koppeln',
   'Connect the openGym app on your phone to this account.': 'Verbinde die openGym-App auf deinem Handy mit diesem Konto.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Wähle in der openGym-App „Mit meinem Server verbinden“, gib dann diese Adresse und den Code unten ein. Er läuft in 5 Minuten ab.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Wähle in der openGym-App „Ich habe einen openGym-Server“ oder „Mit meinem Server verbinden“, gib dann diese Adresse und den Code unten ein. Er läuft in 5 Minuten ab.',
   'Enter your server address and the code': 'Serveradresse und Code eingeben',
   'Connected': 'Verbunden',
   'Could not connect': 'Verbindung fehlgeschlagen',

@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': '改为将此设备与你自己的自托管 openGym 同步。',
   'Pair the mobile app': '配对手机应用',
   'Connect the openGym app on your phone to this account.': '将手机上的 openGym 应用连接到此账户。',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': '在 openGym 应用中选择“连接到我的服务器”，然后输入此地址和下面的配对码。5 分钟后失效。',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': '在 openGym 应用中选择“我有 openGym 服务器”或“连接到我的服务器”，然后输入此地址和下面的配对码。5 分钟后失效。',
   'Enter your server address and the code': '输入你的服务器地址和配对码',
   'Connected': '已连接',
   'Could not connect': '无法连接',

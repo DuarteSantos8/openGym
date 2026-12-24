@@ -1134,7 +1134,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'زامن هذا الجهاز مع نسخة openGym المستضافة ذاتيًا بدلًا من ذلك.',
   'Pair the mobile app': 'إقران تطبيق الجوال',
   'Connect the openGym app on your phone to this account.': 'اربط تطبيق openGym على هاتفك بهذا الحساب.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'في تطبيق openGym، اختر «الاتصال بخادمي»، ثم أدخل هذا العنوان والرمز أدناه. تنتهي صلاحيته خلال 5 دقائق.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'في تطبيق openGym، اختر «لديّ خادم openGym» أو «الاتصال بخادمي»، ثم أدخل هذا العنوان والرمز أدناه. تنتهي صلاحيته خلال 5 دقائق.',
   'Enter your server address and the code': 'أدخل عنوان خادمك والرمز',
   'Connected': 'تم الاتصال',
   'Could not connect': 'تعذّر الاتصال',

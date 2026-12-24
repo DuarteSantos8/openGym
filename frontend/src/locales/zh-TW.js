@@ -1409,7 +1409,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': '改為將本裝置同步至你自建託管的 openGym 伺服器。',
   'Pair the mobile app': '配對手機 App',
   'Connect the openGym app on your phone to this account.': '將手機上的 openGym App 連結至此帳號。',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': '在 openGym App 中選擇「連線至我的伺服器」，接著輸入此位址與下方代碼。代碼將在 5 分鐘後失效。',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': '在 openGym App 中選擇「我有 openGym 伺服器」或「連線至我的伺服器」，接著輸入此位址與下方代碼。代碼將在 5 分鐘後失效。',
   'Enter your server address and the code': '輸入伺服器位址與代碼',
   'Connected': '連線成功',
   'Could not connect': '無法建立連線',

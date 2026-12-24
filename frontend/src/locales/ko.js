@@ -1417,7 +1417,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': '대신 이 기기를 직접 호스팅하는 openGym 서버와 동기화합니다.',
   'Pair the mobile app': '모바일 앱 페어링',
   'Connect the openGym app on your phone to this account.': '휴대폰의 openGym 앱을 이 계정에 연결하세요.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym 앱에서 "내 서버에 연결"을 선택한 다음, 이 주소와 아래 코드를 입력하세요. 5분 후 만료됩니다.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'openGym 앱에서 "openGym 서버가 있어요" 또는 "내 서버에 연결"을 선택한 다음, 이 주소와 아래 코드를 입력하세요. 5분 후 만료됩니다.',
   'Enter your server address and the code': '서버 주소와 코드를 입력하세요',
   'Connected': '연결됨',
   'Could not connect': '연결하지 못했습니다',

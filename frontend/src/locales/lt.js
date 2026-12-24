@@ -1446,7 +1446,7 @@ export default {
   "Sync this device to your own self-hosted openGym instead.": "Sinchronizuokite šį įrenginį su savo savarankiškai valdomu „openGym“ serveriu.",
   "Pair the mobile app": "Susieti mobiliąją programėlę",
   "Connect the openGym app on your phone to this account.": "Prisijunkite prie šios paskyros naudodami „openGym“ programėlę telefone.",
-  "On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "„openGym“ programėlėje pasirinkite „Prisijungti prie mano serverio“, tada įveskite šį adresą ir žemiau esantį kodą. Jis galioja 5 minutes.",
+  "On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "„openGym“ programėlėje pasirinkite „Turiu openGym serverį“ arba „Prisijungti prie mano serverio“, tada įveskite šį adresą ir žemiau esantį kodą. Jis galioja 5 minutes.",
   "Enter your server address and the code": "Įveskite serverio adresą ir kodą",
   "Connected": "Prisijungta",
   "Could not connect": "Nepavyko prisijungti",

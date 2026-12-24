@@ -1114,7 +1114,7 @@ export default {
   "Sync this device to your own self-hosted openGym instead.": "به جای آن، این دستگاه را با openGym خود میزبان خود همگام کنید.",
   "Pair the mobile app": "برنامه تلفن همراه را جفت کنید",
   "Connect the openGym app on your phone to this account.": "برنامه openGym را در تلفن خود به این حساب وصل کنید.",
-  "On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "در برنامه openGym، «اتصال به سرور من» را انتخاب کنید، سپس این نشانی و کد زیر را وارد کنید. کد پس از 5 دقیقه منقضی می‌شود.",
+  "On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "در برنامه openGym، «سرور openGym دارم» یا «اتصال به سرور من» را انتخاب کنید، سپس این نشانی و کد زیر را وارد کنید. کد پس از 5 دقیقه منقضی می‌شود.",
   "Enter your server address and the code": "آدرس سرور و کد را وارد کنید",
   "Connected": "متصل است",
   "Could not connect": "وصل نشد",

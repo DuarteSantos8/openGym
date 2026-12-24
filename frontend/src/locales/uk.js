@@ -1226,7 +1226,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Синхронізувати цей пристрій із твоїм власним self-hosted openGym.',
   'Pair the mobile app': 'Спарувати мобільний застосунок',
   'Connect the openGym app on your phone to this account.': 'Підключи застосунок openGym на телефоні до цього акаунта.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'У застосунку openGym вибери «Підключитися до мого сервера», потім введи цю адресу і код нижче. Він дійсний 5 хвилин.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'У застосунку openGym вибери «У мене є сервер openGym» або «Підключитися до мого сервера», потім введи цю адресу і код нижче. Він дійсний 5 хвилин.',
   'Enter your server address and the code': 'Введи адресу свого сервера і код',
   'Connected': 'Підключено',
   'Could not connect': 'Не вдалося підключитися',

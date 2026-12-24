@@ -1124,7 +1124,7 @@ export default {
   "Sync this device to your own self-hosted openGym instead.": "סנכרון המכשיר הזה עם שרת openGym שמתארח אצלך.",
   "Pair the mobile app": "צימוד האפליקציה בנייד",
   "Connect the openGym app on your phone to this account.": "חיבור אפליקציית openGym בטלפון לחשבון הזה.",
-  "On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "באפליקציית openGym בוחרים ״חיבור לשרת שלי״ ומזינים את הכתובת הזו ואת הקוד שלמטה. הקוד יפוג בעוד 5 דקות.",
+  "On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "באפליקציית openGym בוחרים ״יש לי שרת openGym״ או ״חיבור לשרת שלי״ ומזינים את הכתובת הזו ואת הקוד שלמטה. הקוד יפוג בעוד 5 דקות.",
   "Enter your server address and the code": "יש להזין את כתובת השרת ואת הקוד",
   "Connected": "מחובר",
   "Could not connect": "לא ניתן היה להתחבר",

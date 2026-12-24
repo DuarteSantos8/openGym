@@ -1445,7 +1445,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Thay vào đó, hãy đồng bộ thiết bị này với openGym tự lưu trữ của bạn.',
   'Pair the mobile app': 'Ghép nối ứng dụng di động',
   'Connect the openGym app on your phone to this account.': 'Kết nối ứng dụng openGym trên điện thoại của bạn với tài khoản này.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Trên ứng dụng openGym, chọn “Kết nối với máy chủ của tôi”, sau đó nhập địa chỉ này và mã bên dưới. Mã sẽ hết hạn sau 5 phút.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Trên ứng dụng openGym, chọn “Tôi có máy chủ openGym” hoặc “Kết nối với máy chủ của tôi”, sau đó nhập địa chỉ này và mã bên dưới. Mã sẽ hết hạn sau 5 phút.',
   'Enter your server address and the code': 'Nhập địa chỉ máy chủ và mã của bạn',
   'Connected': 'Đã kết nối',
   'Could not connect': 'Không thể kết nối',

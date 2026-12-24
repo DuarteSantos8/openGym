@@ -1134,7 +1134,7 @@ export default {
   "Sync this device to your own self-hosted openGym instead.": "この端末を、ご自身で運用するopenGymサーバーと同期する方式に切り替えます。",
   "Pair the mobile app": "モバイルアプリをペアリング",
   "Connect the openGym app on your phone to this account.": "スマートフォンのopenGymアプリをこのアカウントに接続します。",
-  "On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "openGymアプリで「自分のサーバーに接続」を選び、このアドレスと下のコードを入力してください。コードは5分で失効します。",
+  "On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.": "openGymアプリで「openGymサーバーを持っています」か「自分のサーバーに接続」を選び、このアドレスと下のコードを入力してください。コードは5分で失効します。",
   "Enter your server address and the code": "サーバーアドレスとコードを入力",
   "Connected": "接続済み",
   "Could not connect": "接続できませんでした",

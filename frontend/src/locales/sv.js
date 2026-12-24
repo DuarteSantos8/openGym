@@ -1436,7 +1436,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Synka den här enheten med din egen självhostade openGym i stället.',
   'Pair the mobile app': 'Parkoppla mobilappen',
   'Connect the openGym app on your phone to this account.': 'Anslut openGym-appen på din telefon till det här kontot.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Välj ”Anslut till min server” i openGym-appen och ange sedan den här adressen och koden nedan. Den går ut om 5 minuter.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Välj ”Jag har en openGym-server” eller ”Anslut till min server” i openGym-appen och ange sedan den här adressen och koden nedan. Den går ut om 5 minuter.',
   'Enter your server address and the code': 'Ange serverns adress och koden',
   'Connected': 'Ansluten',
   'Could not connect': 'Kunde inte ansluta',

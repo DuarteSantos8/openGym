@@ -1445,7 +1445,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'Místo toho synchronizuj toto zařízení s vlastním serverem openGym.',
   'Pair the mobile app': 'Spárovat mobilní aplikaci',
   'Connect the openGym app on your phone to this account.': 'Propoj aplikaci openGym v telefonu s tímto účtem.',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'V aplikaci openGym zvol „Připojit k vlastnímu serveru“ a zadej tuto adresu a kód níže. Platnost kódu vyprší za 5 minut.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'V aplikaci openGym zvol „Mám server openGym“ nebo „Připojit k vlastnímu serveru“ a zadej tuto adresu a kód níže. Platnost kódu vyprší za 5 minut.',
   'Enter your server address and the code': 'Zadej adresu serveru a kód',
   'Connected': 'Připojeno',
   'Could not connect': 'Připojení se nezdařilo',

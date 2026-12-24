@@ -1287,7 +1287,7 @@ export default {
   'Sync this device to your own self-hosted openGym instead.': 'ซิงก์อุปกรณ์นี้กับ openGym ที่คุณโฮสต์เองแทน',
   'Pair the mobile app': 'จับคู่แอปมือถือ',
   'Connect the openGym app on your phone to this account.': 'เชื่อมต่อแอป openGym บนโทรศัพท์ของคุณกับบัญชีนี้',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'ในแอป openGym เลือก “เชื่อมต่อกับเซิร์ฟเวอร์ของฉัน” แล้วป้อนที่อยู่นี้พร้อมรหัสด้านล่าง รหัสจะหมดอายุใน 5 นาที',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'ในแอป openGym เลือก “ฉันมีเซิร์ฟเวอร์ openGym” หรือ “เชื่อมต่อกับเซิร์ฟเวอร์ของฉัน” แล้วป้อนที่อยู่นี้พร้อมรหัสด้านล่าง รหัสจะหมดอายุใน 5 นาที',
   'Enter your server address and the code': 'ป้อนที่อยู่เซิร์ฟเวอร์และรหัส',
   'Connected': 'เชื่อมต่อแล้ว',
   'Could not connect': 'เชื่อมต่อไม่สำเร็จ',

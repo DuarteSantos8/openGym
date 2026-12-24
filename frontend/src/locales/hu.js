@@ -1286,7 +1286,7 @@ export default {
   'Could not connect': 'Nem sikerült csatlakozni',
   'Connected': 'Csatlakozva',
   'Enter your server address and the code': 'Add meg a szervered címét és a kódot',
-  'On the openGym app, choose “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Az openGym appban válaszd a „Csatlakozás a szerveremhez” lehetőséget, majd add meg ezt a címet és az alábbi kódot. 5 perc alatt jár le.',
+  'On the openGym app, choose “I have an openGym server” or “Connect to my server”, then enter this address and the code below. It expires in 5 minutes.': 'Az openGym appban válaszd a „Van openGym szerverem” vagy „Csatlakozás a szerveremhez” lehetőséget, majd add meg ezt a címet és az alábbi kódot. 5 perc alatt jár le.',
   'Connect the openGym app on your phone to this account.': 'Kösd össze a telefonodon lévő openGym appot ezzel a fiókkal.',
   'Pair the mobile app': 'Mobilalkalmazás párosítása',
   'Sync this device to your own self-hosted openGym instead.': 'Szinkronizáld inkább ezt az eszközt a saját self-hosted openGym-eddel.',
