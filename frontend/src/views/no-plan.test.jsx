@@ -8,6 +8,7 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import Home from './Home.jsx'
 import Workout from './Workout.jsx'
+import { startPickerSheet } from '../components/StartSheets.jsx'
 
 let host, root
 const mount = View => act(() => root.render(<MemoryRouter><View /></MemoryRouter>))
@@ -62,5 +63,18 @@ describe('Start without a plan', () => {
     expect(buttons()).toContain('Freestyle workout (pick as you go)')
     expect(buttons()).not.toContain('Pick a starter plan')
     expect(host.querySelector('.hdr .sub').textContent).toContain('rest day')
+  })
+})
+
+describe('the start picker without a plan', () => {
+  it('says "No plan yet" and its first row opens the plans', () => {
+    startPickerSheet({ gymAsked: true })
+    const sheet = useUI.getState().sheets.at(-1)
+    act(() => root.render(<MemoryRouter>{sheet.render(() => useUI.getState().closeSheet(sheet.id))}</MemoryRouter>))
+    expect(host.textContent).toContain('No plan yet. Pick one, or just start.')
+    const row = [...host.querySelectorAll('.lrow')].find(r => r.textContent === 'Pick a starter plan')
+    act(() => { row.click() })
+    expect(useUI.getState().sheets).toHaveLength(1)
+    expect(topIsChooser()).toBe(true)
   })
 })
