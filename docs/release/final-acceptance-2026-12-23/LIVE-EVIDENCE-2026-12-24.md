@@ -1,7 +1,7 @@
 # Read-only evidence for the live release, 2026-12-24
 
 What was checked against production `ef3174f92` after the [release](PRODUCTION-RELEASE-2026-12-24.md), from 22:33
-UTC. Nothing was deployed, migrated or changed in any provider, and nobody signed in. The gates are in
+to 23:10 UTC. Nothing was deployed, migrated or changed in any provider, and nobody signed in. The gates are in
 [RELEASE-GATE-MATRIX.md](RELEASE-GATE-MATRIX.md). Newer commits on `main` are **not** covered: they need a certification of
 their own.
 
@@ -35,10 +35,17 @@ A clean checkout of `ef3174f92` on Linux with Node 26.15.1 and its own `npm ci`:
 | Frontend unit and component | 12,225 passed in 1,054 files, 0 failed |
 | API | 1,349 passed, 0 failed, 0 skipped |
 | MCP | 277 passed; loads in plain Node |
-| Browser tests, Chromium projects | **Still running when this was committed.** No result is claimed yet |
+| Browser tests, Chromium projects | 534 run: 533 passed, **1 failed**, then passed 5 of 5 alone (below) |
 | Build, bundle budget | ok; first load 105.7 kB script, 49.0 kB styles (gzip) |
 | Locales, source strings, catalogue, domain assets, API docs, media size, Worker tests | all ok |
 | `npm audit` | API, MCP and root 0. Frontend: 3 high, see below |
+
+**The failure:** `e2e/cloud/account.e2e.mjs`, "ten guest workouts survive linked sign-in and reach a clean browser", with three
+test runs sharing four cores. It timed out on the second browser, waiting to press "18 or older". The page had shown the age
+question a moment before, and the button was gone. The likely cause is the test's `inApp` helper: it looks for the question,
+then clicks without a time limit, and the account's own answer can arrive in between. That is inferred, not proven. The run
+stopped before it compared the workouts on the second browser; all five repeats made that comparison and passed. The helper
+is the same on `main`.
 
 WebKit is not installed on that machine, so the iPhone projects did not run here. The browser tests used the installed
 Chromium 159 instead of the build Playwright 1.65.1 asks for.
@@ -64,6 +71,11 @@ both modes, and LCP misses with reduced motion.** With normal motion the blockin
 
 Limits: a cloud machine without a graphics card draws the scene in software, which makes the blocking time worse than on a
 phone, and traffic went through a proxy. These are lab figures. They are not from a real phone or real visitors.
+
+## Restore check, rehearsed with the commits now in the instructions
+
+`restore-check.mjs` on made-up data (5 users, 240 workouts, one upload), `a71f7318` as the rollback version and `c3378db4` as
+the live one: `PASS`, 240 workouts in all three stages, no problems. This is not a restore of a real backup (G19, G20).
 
 ## What this does not show
 
