@@ -1035,7 +1035,10 @@ h4.sec{
 
 /* ---------------------------------------------------------------- chips -- */
 .chips{
-  display:flex;gap:7px;overflow-x:auto;padding:4px 4px 6px;   /* room for a chip's focus outline inside a sheet (#162) */
+  /* Room for a chip's focus outline inside a sheet (#162), and for its tap target: the strip clips
+     what pokes out of it, so the target grows into this padding (--chip-hit) and no further. */
+  --chip-hit:6px;
+  display:flex;gap:7px;overflow-x:auto;padding:var(--chip-hit) 4px;
   scrollbar-width:none;
 }
 .chips::-webkit-scrollbar{display:none}
@@ -1052,12 +1055,16 @@ h4.sec{
    strip, a vertical one that starts on it scrolls the page (pan-x alone used to swallow that). */
 .chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-controls .tr-chips,.hm-wrap,.pcard-tabs,.chips-row{
   overflow-y:hidden;overscroll-behavior-x:contain;overscroll-behavior-y:auto;touch-action:pan-x pan-y}
-:is(.chips,.seg.seg-scroll,.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
+/* .chips and .seg.seg-scroll are left out on purpose: their padding is the room for the target. */
+:is(.fv-strip,.pp-cam-choose,.sharew-pick,.ci-rail,.tr-chips,.pcard-tabs,.chips-row) :is(.chip,button)::before{top:0;bottom:0}
 /* The chip hit-area (.chip::before, inset:-6px) must not poke out of the strip vertically:
    overflow-x:auto makes overflow-y auto as well, and that 6px of positioned overflow gave
    the 32px row a 36px scroll height — a diagonal swipe, wheel or drag then scrolled the
-   whole row up by 4px and left it there. Vertical slop is clipped by the strip anyway. */
-.chips .chip::before{top:0;bottom:0}
+   whole row up by 4px and left it there. So it grows by the strip's own padding and no more: that
+   is inside the scroll box, and a 32px chip still gets a 44px target. */
+.chips .chip::before{top:calc(-1 * var(--chip-hit));bottom:calc(-1 * var(--chip-hit))}
+/* Chips on several lines: each target ends where the next line's begins. */
+.chips.wrap,.chips[style*="flex-wrap"]{--chip-hit:5px;row-gap:10px}
 /* A row of a few chips that never scrolls (the weigh-in nudges): no strip to poke out of, so each
    chip gets the full 44 pt tap height, and they wrap rather than run off a narrow screen. */
 .chips.fit{overflow:visible;flex-wrap:wrap}
@@ -1309,7 +1316,15 @@ textarea{unicode-bidi:plaintext}
    wide as its label, the row scrolling sideways inside its track, the chosen one lifted in place.
    Squeezed into fifths, "Top set" broke onto two lines and "Bodyweight" ran out of the track.
    Where the row does fit, the segments still share it out evenly (design review 1.4.5). */
-.seg.seg-scroll{overflow-x:auto;scrollbar-width:none}
+/* The track is a 36px band inside a taller box: the box is what clips, so the tabs' targets reach
+   44px (tap-targets.test.js). The margin gives the extra height back to the page. */
+.seg.seg-scroll{overflow-x:auto;scrollbar-width:none;padding:6px 2px;margin-block:-4px;border-radius:11px/15px;background-clip:content-box!important}
+.seg.seg-scroll>button::before{top:-6px;bottom:-6px}
+/* More to the side: the row fades out there (ui.jsx sets data-more while there is). */
+.seg.seg-scroll[data-more]{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}
+.seg.seg-scroll[data-more~="left"]{--fl:28px}
+.seg.seg-scroll[data-more~="right"]{--fr:28px}
+.text-big .seg.seg-scroll>button{padding-inline:9px}
 .seg.seg-scroll::-webkit-scrollbar{display:none}
 .seg.seg-scroll>button{flex:1 0 auto;padding-inline:12px;white-space:nowrap;border-radius:7px;transition:background var(--fast),opacity var(--fast)}
 .seg.seg-scroll>.seg-sel{display:none}
@@ -1350,6 +1365,13 @@ textarea{unicode-bidi:plaintext}
 .lrow>.timef{margin-inline-start:auto}
 .timef::-webkit-calendar-picker-indicator{filter:invert(.5)}
 :root[data-theme="light"] .timef::-webkit-calendar-picker-indicator{filter:none}
+/* Large text: the control goes under the title as soon as the two do not fit side by side. A word
+   wider than 150px ("Geschwindigkeitseinheit") ran out of its column and under the control. */
+.text-big .lrow:has(>.seg-inline)>.lrow-m{flex:1 1 calc(100% - 48px);min-width:0;max-width:100%;overflow-wrap:break-word}
+/* Equal shares get tight on a small phone and with large text ("Angepasst", "3 Monate"): the room
+   goes to the words, not to the padding, and they stop growing before they touch. */
+.text-big .seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),15px);letter-spacing:-.02em}
+@media (max-width:359px){.seg:not(.seg-scroll):not(.seg-inline) button{padding-inline:2px;font-size:min(var(--fs-footnote),13px);letter-spacing:-.02em}}
 
 /* --- stepper --- */
 .stp-w{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -2890,7 +2912,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .sharew-stage.is-full .sharew-canvas{width:100%;max-height:none}
 .sharew-stage.can-move .sharew-canvas{touch-action:none;cursor:grab}
 .sharew-stage.can-move .sharew-canvas:active{cursor:grabbing}
-.sharew-tpl{margin-bottom:10px}
+.seg.seg-scroll.sharew-tpl{margin-bottom:6px}   /* 10 px to the row below, less the strip's own -4 */
 .sharew-hint{margin:2px 2px 12px;text-wrap:pretty}
 .sharew-photo{margin-bottom:4px}
 .sharew-pick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;overscroll-behavior-x:contain}
@@ -3756,7 +3778,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    chip is the same height whatever its state, and the row scrolls sideways (.chips), so nothing
    here can move the page while you type. 28px chips with the strip's own padding keep the row at
    about the height of the line it replaces. */
-.chips.wchips{gap:6px;padding:4px 5px 5px;margin-bottom:11px}   /* room for the current chip's ring: the strip clips; 11 + its 5px padding = 16px under the chips */
+.chips.wchips{--chip-hit:4px;gap:6px;padding:4px 5px 5px;margin-bottom:11px}   /* room for the current chip's ring: the strip clips; 11 + its 5px padding = 16px under the chips */
 .whdr.stick .chips.wchips{margin-bottom:5px}   /* the pinned header's own 6px margin is the rest of the 16 */
 .wchip{
   --ring:var(--sep);
@@ -4232,7 +4254,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 [dir="rtl"] .chart-i svg{direction:ltr}
 /* Tight tracking is tuned for Latin; Arabic is a connected script and gets none. */
 [dir="rtl"] *{letter-spacing:0}
-.exfix-link{display:inline-flex;align-items:center;gap:5px;margin:14px 0 4px;color:var(--label-3);text-decoration:none}
+.exfix-link{display:inline-flex;align-items:center;gap:5px;margin:2px 0 -8px;padding:12px 0;color:var(--label-3);text-decoration:none}
 .list .similar-label{margin:16px 2px 6px;grid-column:1/-1}
 
 /* The edge swipe back (lib/edge-swipe-back.js): the page follows the finger, the one it goes
@@ -4463,7 +4485,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card .ex-pick{background:var(--surface-2);margin-bottom:10px}
 .ex-pick .lrow-stack-value .lrow-v{white-space:normal;overflow-wrap:break-word}
 /* the key lifts as chips under the picker (lib/key-lifts.ts), the strip running to the card's edge */
-.chips.key-lifts{margin:-4px -4px 6px}
+.chips.key-lifts{margin:-6px -4px 6px}
 .ex-cap{margin-top:8px;line-height:var(--lh-small)}
 .ex-cap b{font-weight:600}
 .ex-note{margin-top:4px;line-height:var(--lh-small)}
@@ -5075,10 +5097,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-surface,.gl-kinds,.gl-moments{width:100%}
 .gl-kinds button span{font-size:var(--fs-footnote)}
 /* Five kinds share 358px at 390 wide: a long single word ("Bæreøvelser", "Transportes") ran out of
-   its segment and into the next one (QA 1.4.5, Danish). Tighter sides, and a word that still does
-   not fit breaks, hyphenated where the language allows. */
-.gl-kinds button{padding-inline:3px}
-.gl-kinds button span{min-width:0;text-align:center;hyphens:auto;overflow-wrap:anywhere}
+   its segment, and at large text "Strength" broke in two. So this row scrolls sideways. */
+.seg.seg-scroll.gl-kinds>button{padding-inline:8px}
 /* The same for the surfaces (three on the web: "Dynamic Island" took two lines and pushed out of
    its segment) and the moments ("Your workout" makes four while a workout runs). */
 .gl-surface button,.gl-moments button{padding-inline:4px}

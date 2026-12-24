@@ -62,7 +62,7 @@ describe('Stats sections (P5)', () => {
     const pageScroll = vi.spyOn(window, 'scrollTo')
     act(() => tab.click())
     expect(tab.getAttribute('aria-pressed')).toBe('true')
-    expect(left).toBe(220)
+    expect(left).toBe(248)   // the tab, and the 28 px the row fades out in
     expect(pageScroll).not.toHaveBeenCalled()
     pageScroll.mockRestore()
   })

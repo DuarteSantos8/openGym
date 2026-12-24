@@ -320,7 +320,7 @@ export default function ShareWorkout({ w, close }) {
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel} />
     </div>
 
-    <Segmented className="sharew-tpl" value={pref.template} onChange={template => set({ template })}
+    <Segmented className="sharew-tpl seg-scroll" value={pref.template} onChange={template => set({ template })}
       options={[
         { value: 'classic', label: t('Classic') }, { value: 'photo', label: t('Photo') },
         { value: 'lifts', label: t('Lifts') }, { value: 'sticker', label: t('Sticker') }, { value: 'full', label: t('All sets') },

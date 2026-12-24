@@ -60,7 +60,7 @@ import { isWarmupRow } from '../lib/workout-model.ts'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.js'
 import { activityStimuli } from '../lib/activities.js'
-import { isoRun } from '../lib/bidi.js'
+import { isoRun, ltrRun } from '../lib/bidi.js'
 
 // Set 1 to 5 on the per-set chart — system colours, so each line keeps its hue in dark mode.
 const SET_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--purple)', 'var(--pink)']
@@ -538,7 +538,6 @@ export function StatsIndex({ sections }) {
   const first = sections[0]?.value
   const orderKey = sections.map(x => x.value).join(',')
   const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : first)
-  const navRef = useRef(null)
   const quietUntil = useRef(0)   // the scroll a tap started is not the reader's: hold the spy
   const go = (v, smooth = true) => {
     setCur(v)
@@ -588,19 +587,7 @@ export function StatsIndex({ sections }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
   }, [orderKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  // On a narrow phone the tab row scrolls sideways. Keep the selected tab visible when the scroll
-  // spy moves the highlight, or when a link opens a part that starts off screen. Only the row's
-  // own horizontal offset changes: the page must not jump vertically while the reader is reading.
-  useEffect(() => {
-    const row = navRef.current?.querySelector('.seg')
-    const button = row?.querySelector('button.on')
-    if (!row || !button) return
-    const left = button.offsetLeft
-    const right = left + button.offsetWidth
-    if (left < row.scrollLeft) row.scrollLeft = left
-    else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth
-  }, [cur, orderKey])
-  return <nav ref={navRef} className="stats-index" aria-label={t('Stats')}>
+  return <nav className="stats-index" aria-label={t('Stats')}>
     {/* Long translated labels ("Упражнения", "Übungen", …) must not be squeezed into equal
         fifths: each tab keeps its label width and the row scrolls sideways on a narrow phone. */}
     <Segmented className="stats-index-seg seg-scroll" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />
@@ -1110,7 +1097,7 @@ export default function Stats() {
       { id: 'totals', node: <div className={'kpis' + (bodyOn ? '' : ' two')} data-tour="stats-tiles">
       <div className="tile"><div className="l">{t('Workouts')}</div><div className="v">{workouts.length}</div></div>
       <div className="tile"><div className="l">{t('This month')}</div><div className="v">{monthW}</div></div>
-      {bodyOn && <div className="tile"><div className="l">{t('Weight 30d')}</div><div className="v" style={{ color: bwDelta30 === null ? 'inherit' : bwDeltaColor(bwDelta30, (lastBW(S) || {}).w || 0) }}>{bwDelta30 === null ? '–' : (bwDelta30 > 0 ? '+' : '') + fmtNum(bwDelta30) + ' ' + S.unit}</div></div>}
+      {bodyOn && <div className="tile"><div className="l">{t('Weight 30d')}</div><div className="v" style={{ color: bwDelta30 === null ? 'inherit' : bwDeltaColor(bwDelta30, (lastBW(S) || {}).w || 0) }}>{bwDelta30 === null ? '–' : ltrRun((bwDelta30 > 0 ? '+' : '') + fmtNum(bwDelta30) + ' ' + S.unit)}</div></div>}
       {/* Everything ever lifted (Discord): imports included, warm-ups only when the profile
           counts them (#719). */}
       {/* With the rest of the all-time sums under it (Discord, 10-22), and a size to picture. */}
