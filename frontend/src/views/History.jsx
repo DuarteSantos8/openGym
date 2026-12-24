@@ -16,7 +16,7 @@ import { recoverySessionsOf } from '../lib/recovery-sessions.js'
 import { recoverySheet, RecoveryRow } from '../components/RecoverySheet.jsx'
 import { activitiesOf } from '../lib/activities.js'
 import { ActivityRow } from '../components/ActivitySheet.jsx'
-import { filterHistoryRows, historyFilterOn, loggedExercises, matchLogged } from '../lib/history-filter.ts'
+import { filterHistoryRows, historyFilterOn, loggedExercises, matchLogged, namesAndNotes } from '../lib/history-filter.ts'
 
 // Newest first: every workout, and in between them the days off you left a note on (#261) and the
 // recovery sessions (sauna, ice bath, lib/recovery-sessions.js). A note on a day that has a workout
@@ -61,11 +61,24 @@ export default function History() {
   const logged = useMemo(() => loggedExercises(S.workouts), [S.workouts, S.customEx, S.exAliases, S.exShownName, words]) // eslint-disable-line react-hooks/exhaustive-deps
   const exLabel = e => <span className={exerciseNameClass(exOr(e.id))}>{e.name}</span>
   const picked = filter.exId && logged.find(e => e.id === filter.exId)
+  // One pick at a time: an exercise, or what a search finds after them, a workout name or a note.
+  const what = filter.exId ? 'ex:' + filter.exId : filter.name ? 'name:' + filter.name : filter.note ? 'note:' + filter.note : ''
+  const whatLabel = picked ? exLabel(picked) : filter.exId ? t('Exercise') : filter.name ? <bdi>{filter.name}</bdi> : filter.note ? t('Notes with “{0}”', filter.note) : t('Any exercise')
   const pickExercise = () => openSelectSheet({
-    title: t('Exercise'), value: filter.exId || '',
-    options: [{ value: '', label: t('Any exercise') }, ...logged.map(e => ({ value: e.id, label: exLabel(e), subtitle: tn('{0} workout', '{0} workouts', e.count), e }))],
-    onChange: v => setFilter(f => ({ ...f, exId: v || undefined })),
-    search: { placeholder: t('Search…'), emptyLabel: t('No match'), match: (o, q) => (o.e ? matchLogged(o.e, q) : !q.trim()) },
+    title: t('Exercise'), value: what,
+    options: [{ value: '', label: t('Any exercise') }, ...logged.map(e => ({ value: 'ex:' + e.id, label: exLabel(e), subtitle: tn('{0} workout', '{0} workouts', e.count), e }))],
+    onChange: v => setFilter(({ from, to }) => {
+      const at = v.indexOf(':'), rest = v.slice(at + 1)
+      return { from, to, ...(at < 0 ? {} : { [{ ex: 'exId', name: 'name', note: 'note' }[v.slice(0, at)]]: rest }) }
+    }),
+    search: {
+      placeholder: t('Exercise, workout or note…'), emptyLabel: t('No match'), match: (o, q) => (o.e ? matchLogged(o.e, q) : !q.trim()),
+      more: q => {
+        const { names, notes } = namesAndNotes(all, q), typed = q.trim()
+        return [...names.map(n => ({ value: 'name:' + n.name, label: <bdi>{n.name}</bdi>, subtitle: t('Workout name') + ' · ' + tn('{0} workout', '{0} workouts', n.count) })),
+          ...(notes ? [{ value: 'note:' + typed, label: t('Notes with “{0}”', typed), subtitle: tn('{0} result', '{0} results', notes) }] : [])]
+      },
+    },
   })
   const pickDates = () => useUI.getState().openSheet(close => <DatesSheet filter={filter} onChange={setFilter} close={close} />)
   const [shown, setShown] = useState(() => Math.max(HISTORY_PAGE, grownTo))
@@ -89,8 +102,8 @@ export default function History() {
         {S.workouts.length > 0 && <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>}</div>}</div>
     {all.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
     {all.length > 0 && <div className="chips jn-filters" role="toolbar" aria-label={t('Filter')} style={{ marginBottom: 8 }}>
-      {logged.length > 0 && <button type="button" className={'chip nocap ichip' + (filter.exId ? ' on' : '')} aria-haspopup="dialog" onClick={pickExercise}>
-        <Icon name="dumbbell" />{picked ? exLabel(picked) : filter.exId ? t('Exercise') : t('Any exercise')}<Icon name="chevronDown" /></button>}
+      {logged.length > 0 && <button type="button" className={'chip nocap ichip' + (what ? ' on' : '')} aria-haspopup="dialog" onClick={pickExercise}>
+        <Icon name={filter.note ? 'note' : 'dumbbell'} />{whatLabel}<Icon name="chevronDown" /></button>}
       <button type="button" className={'chip nocap ichip' + (filter.from || filter.to ? ' on' : '')} aria-haspopup="dialog" onClick={pickDates}>
         <Icon name="calendar" />{datesLabel(filter)}<Icon name="chevronDown" /></button>
       {filtered && <button type="button" className="chip nocap ichip" onClick={() => setFilter({})}><Icon name="xmark" />{t('Clear filters')}</button>}

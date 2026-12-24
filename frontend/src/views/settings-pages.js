@@ -12,6 +12,9 @@ import { OFFLINE_OFF_MODULES } from '../lib/build-caps.js'
 import { available, shownThemes } from '../lib/seasonal.js'
 import { hasMotion } from '../lib/shake.js'
 import { adventOpenable } from '../lib/advent.js'
+import { endingsOf } from '../lib/search-words.ts'
+import { editDistance } from '../lib/exercises.ts'
+import { getLang } from '../lib/i18n-core.ts'
 
 // `mod`: the module (lib/modules.js) a page belongs to; with it off the page and its rows are gone,
 // from the root and from the search alike (pageVisible, searchSettings).
@@ -211,7 +214,7 @@ export const SEARCH = [
   { page: 'advanced', title: 'Superset buttons in the exercise header', icon: 'link', tint: 'var(--blue)', kw: 'superset pair workout controls' },
   { page: 'advanced', title: 'Move, swap and remove buttons below the exercise', icon: 'swap', tint: 'var(--teal)', kw: 'move swap remove replace workout controls' },
   // Timer alerts
-  { page: 'alerts', title: 'Play a sound', icon: 'speaker', tint: 'var(--pink)', kw: 'sound sounds audio beep chime volume' },
+  { page: 'alerts', title: 'Play a sound', icon: 'speaker', tint: 'var(--pink)', kw: 'sound sounds audio beep chime volume mute quiet' },
   { page: 'alerts', title: 'Sound', icon: 'bell', tint: 'var(--pink)', kw: 'classic timer sound beep chime tone bell whistle soft ringtone custom rest end', opts: ['Chime (louder)', 'Classic beeps', 'Bell', 'Beep-beep', 'Whistle', 'Soft'], when: c => c.sound },
   { page: 'alerts', title: 'Play even on silent', icon: 'speaker', tint: 'var(--orange)', kw: 'silent mute ring switch iphone music', when: c => c.sound && c.playOnSilent },
   { page: 'alerts', title: 'Vibrate', icon: 'vibrate', tint: 'var(--indigo)', kw: 'vibrate vibration haptic haptics buzz' },
@@ -247,7 +250,7 @@ export const SEARCH = [
   // Plan & schedule
   { page: 'plan', title: 'How you train', icon: 'repeat', tint: 'var(--orange)', kw: 'scheduling schedule rotation fixed week split loop round cycle', opts: ['Fixed Week', 'Rotation'] },
   { page: 'plan', title: 'Workouts per week', icon: 'target', tint: 'var(--green)', kw: 'target goal sessions per week rotation left countdown remaining', when: c => c.rotation },
-  { page: 'plan', title: 'Week starts on', icon: 'calendar', tint: 'var(--orange)', kw: 'monday sunday first day week', opts: ['Monday', 'Sunday'], tkw: () => t('week start') },
+  { page: 'plan', title: 'Week starts on', icon: 'calendar', tint: 'var(--orange)', kw: 'monday sunday first day of the week', opts: ['Monday', 'Sunday'], tkw: () => t('week start') },
   { page: 'plan', title: 'Weekly sets per muscle', icon: 'slider', tint: 'var(--teal)', kw: 'volume sets per week muscle target range mev mrv hypertrophy landmarks' },
   { page: 'plan', title: 'Pick a starter plan', icon: 'clipboard', tint: 'var(--green)', kw: 'starter template beginner program routine' },
   // Units & language
@@ -309,7 +312,7 @@ export const SEARCH = [
   { page: 'themes', title: 'Shake for a snow globe', icon: 'snowflake', tint: 'var(--blue)', kw: 'christmas shake snow globe snowglobe snowfall motion sensor wobble phone seasonal december', when: () => available('christmas') && hasMotion() },
   { page: 'themes', title: 'Advent calendar', icon: 'tree', tint: 'var(--green)', kw: 'advent calendar doors open tree christmas countdown december present surprise', when: () => adventOpenable() },
   { page: 'look', title: 'Motion', icon: 'sparkles', tint: 'var(--teal)', kw: 'reduce motion animation animations accessibility calm still vestibular', opts: ['Like the phone', 'Less'] },
-  { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
+  { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'font size text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
   { page: 'look', title: 'Show connection status', icon: 'cloud', tint: 'var(--blue)', kw: 'sync offline banner bar connection', when: c => !c.demo },
   // Data & backup
   { page: 'data', title: 'Export backup (JSON)', icon: 'share', tint: 'var(--blue)', kw: 'export backup json download save' },
@@ -412,6 +415,7 @@ export const SEARCH = [
 export const fold = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 const WORD_CHAR = /[\p{L}\p{N}]/u
+const UNSPACED = /[\u0e00-\u0e7f\u3040-\u30ff\u4e00-\u9fff]/
 const atWordStart = (hay, w) => {
   for (let i = hay.indexOf(w); i !== -1; i = hay.indexOf(w, i + 1)) if (i === 0 || !WORD_CHAR.test(hay[i - 1])) return true
   return false
@@ -424,17 +428,70 @@ export function pageTrail(page, tr = t) {
   return p.parent ? tr(PAGES[p.parent].title) + ' › ' + tr(p.title) : tr(p.title)
 }
 
+// The words of a row the typo check compares with, and the text run together from each word on.
+const wordsOf = hay => hay.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+const runTogether = (words, w) => words.some((_, i) => {
+  let joined = ''
+  for (let k = i; k < words.length && joined.length < w.length; k++) joined += words[k]
+  return joined.startsWith(w)
+})
+// A word as typed and in the other number: "notifications" is "notification", also in German.
+const formsOf = w => [w, ...(w.length > 4 && /[^s]s$/.test(w) ? [w.slice(0, -1)] : []), ...(w.length > 5 ? endingsOf(w, getLang()).filter(f => f.length > 3) : [])]
+// `typos` letters away from one of the words, or from the start of a longer one.
+const near = (words, w, typos) => w.length >= 5 && words.some(x => x.length >= 4
+  && (editDistance(w, x, typos) <= typos || (x.length > w.length && editDistance(w, x.slice(0, w.length), typos) <= typos)))
+
 /**
  * Settings rows matching a query, best first: every word of the query has to appear in the
- * row's title, its page, or its extra words (in English and in the app's language). A title
- * that starts with the query ranks first, then a title containing it, then the rest. Pages
- * themselves are hits too ("units" finds Units & language).
+ * row's title, its page, or its extra words (in English and in the app's language), in either
+ * number, or run together ("darkmode"). A title that starts with the query ranks first, then a title
+ * containing it, then the rest. Pages themselves are hits too ("units" finds Units & language).
  */
 export function searchSettings(query, ctx, tr = t) {
-  const words = fold(query).trim().split(/\s+/).filter(Boolean)
+  const words = queryWords(query)
   if (!words.length) return []
-  const q = words.join(' ')
-  const hits = []
+  const rows = searchRows(words.join(' '), ctx, tr)
+  const byRank = list => list.map(r => r.hit).sort((a, b) => a.rank - b.rank)
+  const forms = words.map(formsOf)
+  const real = rows.filter(r => forms.every(f => has(r, f)))
+  const run = words.join('')
+  return byRank(real.length || run.length < 5 ? real : rows.filter(r => runTogether(wordsOf(r.own), run) || runTogether(wordsOf(r.en), run)))
+}
+
+/**
+ * For a search that found nothing: the rows one typo away, or else the ones that have at least half
+ * of the words. The screen says above them that nothing matched exactly.
+ */
+export function closeSettings(query, ctx, tr = t) {
+  const words = queryWords(query)
+  const forms = words.map(formsOf)
+  const all = searchRows(words.join(' '), ctx, tr).map(r => {
+    const inTitle = wordsOf(r.ft), lists = [wordsOf(r.own), wordsOf(r.en)]
+    const typo = (w, n) => (near(inTitle, w, n) ? 2 : lists.some(list => near(list, w, n)) ? 1 : 0)
+    return { r, typo, one: words.map((w, i) => (has(r, forms[i]) ? 3 : typo(w, 1))) }
+  })
+  const sum = list => list.reduce((a, b) => a + b, 0)
+  const best = (list, max) => list.sort((a, b) => b.score - a.score || a.r.hit.rank - b.r.hit.rank).slice(0, max).map(x => x.r.hit)
+  const oneTypo = all.filter(x => x.one.length && x.one.every(Boolean)).map(x => ({ r: x.r, score: sum(x.one) }))
+  if (oneTypo.length) return best(oneTypo, 40)
+  // Words like "of" and "the", or "turn off", say nothing about a row on their own.
+  const telling = words.map((_, i) => i).filter(i => (words[i].length > 2 && !SAYS_NOTHING.has(words[i])) || UNSPACED.test(words[i]))
+  if (!telling.length) return []
+  const partly = all.map(x => {
+    const got = telling.map(i => x.one[i] || (words[i].length >= 7 ? x.typo(words[i], 2) / 2 : 0))
+    return { r: x.r, found: got.filter(Boolean).length, score: sum(got) }
+  }).filter(x => x.found * 2 >= telling.length)
+  const most = Math.max(0, ...partly.map(x => x.found))
+  return best(partly.filter(x => x.found === most), 8)
+}
+
+const SAYS_NOTHING = new Set(['the', 'and', 'for', 'how', 'turn', 'off', 'change', 'set', 'und', 'der', 'die', 'das', 'les', 'des', 'los', 'las', 'del', 'que', 'con', 'com', 'per', 'och'])
+const queryWords = query => fold(query).trim().split(/\s+/).filter(Boolean)
+const has = (r, forms) => forms.some(w => r.own.includes(w) || atWordStart(r.en, w))
+
+// Every row this device shows, with the texts a search compares.
+function searchRows(q, ctx, tr) {
+  const rows = []
   const consider = (entry, isPage) => {
     const title = tr(entry.title)
     const opts = entry.opts || []
@@ -444,10 +501,9 @@ export function searchSettings(query, ctx, tr = t) {
     // The English words behind it: only from the start of a word, so a "ton" typed in German
     // does not find "buttons".
     const en = fold([entry.title, entry.kw || '', ...opts, isPage ? '' : PAGES[entry.page]?.title].join(' '))
-    if (!words.every(w => own.includes(w) || atWordStart(en, w))) return
     const ft = fold(title)
     const rank = ft.startsWith(q) ? 0 : ft.includes(q) ? 1 : isPage ? 2 : 3
-    hits.push({ ...entry, label: title, trail: isPage ? tr('Settings') : pageTrail(entry.page, tr), isPage, rank })
+    rows.push({ own, en, ft, hit: { ...entry, label: title, trail: isPage ? tr('Settings') : pageTrail(entry.page, tr), isPage, rank } })
   }
   for (const id of PAGE_IDS) {
     // The page itself too: Gym reminder hangs under Reminders, which the web has, but is the phone's.
@@ -471,5 +527,5 @@ export function searchSettings(query, ctx, tr = t) {
     consider({ page: 'look', route: '/assistants', title: 'Use your subscription', icon: 'chat', tint: 'var(--acc)',
       kw: 'claude chatgpt gemini mcp connector assistant ai plan subscription' }, true)   // a root row: its trail is Settings
   }
-  return hits.sort((a, b) => a.rank - b.rank)
+  return rows
 }

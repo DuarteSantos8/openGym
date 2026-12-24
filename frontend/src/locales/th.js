@@ -5429,6 +5429,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "โน้ตสำหรับการวัดครั้งนี้ (ไม่บังคับ) เช่น “หลังวันหยุดยาว”",
   "Any day": "วันไหนก็ได้",
   "Any exercise": "ท่าไหนก็ได้",
+  "Notes with “{0}”": "โน้ตที่มี “{0}”",
+  "Exercise, workout or note…": "ท่า การฝึก หรือโน้ต…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "มาเป็นการแจ้งเตือนของเบราว์เซอร์เมื่อเปิดการแจ้งเตือนไว้ (การตั้งค่า → การแจ้งเตือน) และลงชื่อเข้าเซิร์ฟเวอร์อยู่ บันทึกแล้วการเตือนนั้นจะเริ่มนับใหม่",
   "A week with only a sauna or an ice bath keeps the streak going.": "สัปดาห์ที่มีแค่ซาวน่าหรืออาบน้ำแข็งก็ยังรักษาสถิติต่อเนื่องได้",
   "Back up first": "สำรองข้อมูลก่อน",

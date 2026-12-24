@@ -674,6 +674,8 @@ export const PT_BR_OVERRIDES = {
   "A note for this check-in (optional), like “after the holidays”.": "Uma nota para este registro (opcional), tipo “depois das festas”.",
   "Any day": "Qualquer dia",
   "Any exercise": "Qualquer exercício",
+  "Notes with “{0}”": "Notas com “{0}”",
+  "Exercise, workout or note…": "Exercício, treino, nota…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Chega como notificação do navegador quando as notificações estão ativadas (Configurações → Notificações) e você está conectado a um servidor. Registre e esse lembrete recomeça.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Uma semana só com sauna ou banho de gelo mantém a sequência viva.",
   "Back up first": "Faça backup antes",

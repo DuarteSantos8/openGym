@@ -5366,6 +5366,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "En note til dette check-in (valgfrit), fx “efter ferien”.",
   "Any day": "Enhver dag",
   "Any exercise": "Enhver øvelse",
+  "Notes with “{0}”": "Noter med “{0}”",
+  "Exercise, workout or note…": "Øvelse, træning eller note…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Kommer som browsernotifikation, når notifikationer er slået til (Indstillinger → Notifikationer), og du er logget ind på en server. Log tingen, så nulstilles påmindelsen.",
   "A week with only a sauna or an ice bath keeps the streak going.": "En uge med kun sauna eller isbad holder din streak i gang.",
   "Back up first": "Tag backup først",

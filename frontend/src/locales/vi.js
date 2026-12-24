@@ -5384,6 +5384,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "Ghi chú cho lần đo này (không bắt buộc), như “sau kỳ nghỉ”.",
   "Any day": "Ngày bất kỳ",
   "Any exercise": "Bài tập bất kỳ",
+  "Notes with “{0}”": "Ghi chú có “{0}”",
+  "Exercise, workout or note…": "Bài tập, buổi tập, ghi chú…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Đến dưới dạng thông báo trình duyệt khi thông báo đang bật (Cài đặt → Thông báo) và bạn đã đăng nhập vào máy chủ. Ghi lại là lời nhắc đó bắt đầu lại.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Một tuần chỉ có xông hơi hoặc tắm nước đá vẫn giữ được chuỗi.",
   "Back up first": "Sao lưu trước",

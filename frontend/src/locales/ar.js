@@ -5473,6 +5473,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "ملاحظة لهذا القياس (اختياري)، مثل «بعد العطلة».",
   "Any day": "أي يوم",
   "Any exercise": "أي تمرين",
+  "Notes with “{0}”": "ملاحظات فيها “{0}”",
+  "Exercise, workout or note…": "تمرين أو حصة أو ملاحظة…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "يصل كإشعار في المتصفح عندما تكون الإشعارات مفعّلة (الإعدادات ← الإشعارات) وأنت مسجّل الدخول إلى خادم. سجّله فيبدأ ذلك التذكير من جديد.",
   "A week with only a sauna or an ice bath keeps the streak going.": "أسبوع فيه ساونا أو حمام ثلج فقط يُبقي السلسلة حيّة.",
   "Back up first": "انسخ احتياطيًا أولًا",

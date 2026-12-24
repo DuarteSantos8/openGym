@@ -5422,6 +5422,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "Заметка к этому замеру (необязательно), например «после праздников».",
   "Any day": "Любой день",
   "Any exercise": "Любое упражнение",
+  "Notes with “{0}”": "Заметки с «{0}»",
+  "Exercise, workout or note…": "Упражнение или заметка…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Приходит уведомлением браузера, если уведомления включены (Настройки → Уведомления) и вы вошли на сервер. Запишите замер, и напоминание начнётся заново.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Неделя только с сауной или ледяной ванной сохраняет серию.",
   "Back up first": "Сначала резервная копия",

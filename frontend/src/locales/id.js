@@ -5383,6 +5383,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "Catatan untuk check-in ini (opsional), misalnya “setelah liburan”.",
   "Any day": "Hari apa saja",
   "Any exercise": "Latihan apa saja",
+  "Notes with “{0}”": "Catatan dengan “{0}”",
+  "Exercise, workout or note…": "Latihan, sesi, catatan…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "Datang sebagai notifikasi browser saat notifikasi aktif (Pengaturan → Notifikasi) dan kamu masuk ke server. Catat, lalu pengingat itu mulai lagi.",
   "A week with only a sauna or an ice bath keeps the streak going.": "Seminggu yang cuma sauna atau mandi es tetap menjaga streak.",
   "Back up first": "Cadangkan dulu",

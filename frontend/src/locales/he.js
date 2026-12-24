@@ -5355,6 +5355,8 @@ export default {
   "A note for this check-in (optional), like “after the holidays”.": "הערה לצ׳ק-אין הזה (אופציונלי), למשל “אחרי החגים”.",
   "Any day": "כל יום",
   "Any exercise": "כל תרגיל",
+  "Notes with “{0}”": "הערות עם “{0}”",
+  "Exercise, workout or note…": "תרגיל, אימון או הערה…",
   "Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.": "מגיעה כהתראת דפדפן כשההתראות פועלות (הגדרות ← התראות) ואתם מחוברים לשרת. תעדו את הפריט והתזכורת מתאפסת.",
   "A week with only a sauna or an ice bath keeps the streak going.": "גם שבוע עם סאונה או אמבט קרח בלבד שומר על הרצף.",
   "Back up first": "גיבוי קודם",
