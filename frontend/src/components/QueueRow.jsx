@@ -3,7 +3,9 @@ import { queueView, queueRemaining } from '../lib/queue.ts'
 import { effectiveRoutineIds } from '../lib/history.ts'
 import { fmtDate, isoOf, capFirst } from '../lib/format.ts'
 import { workoutsOn } from '../lib/backfill.js'
-import { t, dateLocale } from '../lib/i18n.js'
+import { t, getLang } from '../lib/i18n.js'
+import { baseLang } from '../lib/i18n-core.ts'
+import { isoRun } from '../lib/bidi.js'
 import { sequenceOf, isSimpleSequence } from '../lib/rotation.js'
 import Icon from './Icon.jsx'
 
@@ -24,6 +26,12 @@ function nextPlannedDay(S, today) {
   }
   return null
 }
+
+// Names in order, with a separator in every language: Intl.ListFormat's 'unit' list runs them together
+// in Chinese and says "and" in German, as if they were one day. Right to left each name is a run of
+// its own, or Latin names read in the wrong order.
+const SEPARATOR = { zh: '、', 'zh-TW': '、', ja: '、', ar: '، ', fa: '، ' }
+const inOrder = names => names.map(n => isoRun(n)).join(SEPARATOR[baseLang(getLang())] || ', ')
 
 // What comes after today's workout in a loop or a coach week (S.queue): it stands in for the seven
 // weekday dots, because these sessions have no weekday, they are done in order, on whatever days
@@ -68,7 +76,7 @@ export default function QueueRow({ S, today, onStart, managed, shown = [] }) {
   // the word itself, which older saves kept in the language the loop was made in.
   const label = managed ? t('Rotation') : v.label
   const line = !going ? status : after.length
-    ? t('Then {0}', new Intl.ListFormat(dateLocale(), { type: 'unit' }).format(after.map(i => i.on ? i.name + ' (' + fmtDate(i.on, true) + ')' : i.name)))
+    ? t('Then {0}', inOrder(after.map(i => i.on ? i.name + ' (' + fmtDate(i.on, true) + ')' : i.name)))
     : label
   const of = v.items.length, done = of - v.remaining.length
   // Your own loop speaks in rounds, as Plan does; a coach's week keeps its plain count.

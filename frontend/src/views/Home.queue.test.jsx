@@ -258,6 +258,17 @@ describe('Home: today first, then one line (#1975)', () => {
     expect(chips()).toHaveLength(0)
   })
 
+  it('separates the names in Chinese too, and keeps their order right to left', async () => {
+    setS(loop)
+    for (const [lang, want] of [['zh', '然后 US W1 D2、US W1 D3'],
+      ['ar', 'ثم \u2066US W1 D2\u2069، \u2066US W1 D3\u2069']]) {
+      await act(async () => { await setLang(lang) })
+      act(() => root.render(<Home key={lang} />))
+      expect(line(), lang).toBe(want)
+    }
+    await act(async () => { await setLang('en') })
+  }, 30000)
+
   it('leaves out the running workout, whatever is up next', () => {
     setS({ ...loop, active: { id: 'a', name: 'US W1 D2', start: Date.now(), cur: 0, entries: [], routineIds: ['d2'] } })
     mount({ open: false })
