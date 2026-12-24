@@ -294,7 +294,7 @@ function MusclesCard({ S, planFocus = false }) {
   }
   const periodOpts = [{ value: 7, label: t('Week') }, { value: 30, label: rangeLabel(30, 'day') }, { value: 90, label: rangeLabel(90, 'day') }, { value: 0, label: t('All') }]
 
-  return <div className="card muscles-card" id="weekly-volume" data-tour="stats-body" data-muscles>
+  return <div className="card muscles-card" id="weekly-volume" data-muscles>
     <h2>{t('Muscles')}</h2>
     <Segmented className="seg-range" of={t('Muscles')} value={view} onChange={v => { setView(v); setMore(false) }}
       options={[{ value: 'sets', label: t('Sets') }, { value: 'fatigue', label: t('Fatigue') }, { value: 'strength', label: t('Strength') }]} />
@@ -1007,7 +1007,7 @@ export default function Stats() {
     </div> },
       { id: 'links', node: statsLinks }]
   const liftsItems = [
-      { id: 'progress', node: <div className="card" data-tour="stats-records">
+      { id: 'progress', node: <div className="card">
       <SeasonDeco spot="stats-peek" />
       <h2>{t('Exercise progress')}</h2>
       {exHist.length ? <>

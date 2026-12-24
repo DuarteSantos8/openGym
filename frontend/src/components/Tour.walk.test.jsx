@@ -11,7 +11,7 @@ import App from '../App.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { openTour, closeTour, tourState, readTour, tourSteps } from '../lib/tour.js'
-import { _setAnchorWait } from './Tour.jsx'
+import { _setAnchorWait, _setTapGuard } from './Tour.jsx'
 
 vi.mock('../lib/sound.js', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
@@ -73,6 +73,7 @@ beforeEach(() => {
   localStorage.clear()
   localStorage.setItem('gym_guest', '1')
   _setAnchorWait(400)
+  _setTapGuard(0)
   window.scrollTo = vi.fn()
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(box)
   useUI.setState({ sheets: [], work: null, timer: null })
@@ -212,5 +213,29 @@ describe('what the last cards say is what happened', () => {
     await press('Pick a plan')
     expect(await until(() => document.querySelector('.sheet [data-plan]'))).toBeTruthy()
     expect(location.hash).toBe('#/home')
+  }, 60000)
+})
+
+// What the browser's back does to a stop that speaks about a sheet: the sheet goes, the address stays.
+describe('a sheet closed under its stop takes the card along', () => {
+  const closeSheets = async () => { const at = step(); await act(async () => { useUI.getState().closeAll() }); await until(() => step() !== at && cardShown(), 1500) }
+  it('the weigh-ins', async () => {
+    await start('edit', { state: LIVED })
+    await goTo('e-weighins')
+    await act(async () => { main().click() })
+    await until(() => step() === 'e-weighin' && cardShown())
+    expect(step()).toBe('e-weighin')
+    await closeSheets()
+    expect(step()).toBe('e-weighins')
+  }, 60000)
+  it('the page of the exercise just made', async () => {
+    await start('custom')
+    await goTo('c-name')
+    await typeName('My weird machine')
+    for (const a of ['cx-bp', 'cx-eq']) await act(async () => { document.querySelector(`[data-tour="${a}"] .chip`).click() })
+    await goTo('c-unit')
+    await closeSheets()
+    expect(step()).toBe('c-done')
+    expect(useStore.getState().S.customEx).toHaveLength(1)
   }, 60000)
 })

@@ -243,9 +243,11 @@ export default function CoachChat() {
     })
     // Changed again since, so it stays (#2262): said before and after, by name.
     const stays = undo.kept.length ? ' ' + t('Changed again since, so this stays: {0}.', undo.kept.map(k => (k.kind === 'day' ? t(DAYN[k.day]) : k.kind === 'rotation' ? t('Rotation') : k.name)).join(', ')) : ''
+    // A date given by hand to a routine that goes is free again: said, not just done.
+    const freed = undo.dates ? ' ' + t('The Coach’s routines also come off the dates you gave them: {0}.', undo.dates.map(d => fmtDate(d)).join(', ')) : ''
     confirmSheet({
       title: t('Undo the last Coach changes?'),
-      message: t('Takes back what the Coach changed on {0}. What you changed yourself since then stays.', when) + stays,
+      message: t('Takes back what the Coach changed on {0}. What you changed yourself since then stays.', when) + stays + freed,
       confirmText: t('Undo'),
       onConfirm: () => {
         let ok = false

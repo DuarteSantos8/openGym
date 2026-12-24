@@ -613,7 +613,13 @@ const CHANGE_APPLY = {
     // The same delete as Plan and RoutineEdit. It used to compare each weekday with ===, which
     // missed a combined day (a list) and left the deleted id on it. The week comes back from the
     // snapshot on a revert; the dropped reschedules are not in the snapshot, so they are recorded.
-    recordDayPlanDrops(s, deleteRoutine(s, c.target.routineId))
+    // So are its places in the loop, which the next save of the loop leaves out (rotation.js
+    // putBackInLoop), and the dates that keep another routine beside it.
+    const id = c.target.routineId, snap = lastSnapshot(s), seq = s.rotation?.sequence
+    if (snap && !snap.loopRestore && Array.isArray(seq) && seq.includes(id)) snap.loopRestore = { id: s.rotation.id, sequence: [...seq], ...(s.queue ? { since: s.queue.since } : {}) }
+    const lists = Object.fromEntries(Object.keys(s.dayPlan || {}).map(iso => [iso, dayPickList(s, iso)]).filter(([, l]) => l?.includes(id)))
+    if (snap && Object.keys(lists).length) snap.dayPlanIdsRestore = { ...lists, ...(snap.dayPlanIdsRestore || {}) }
+    recordDayPlanDrops(s, deleteRoutine(s, id))
   },
   'rename-routine': (s, c) => { need(findRoutine(s, c.target.routineId)).name = c.after },
   // How an exercise warms up (lib/warmup-ramp.js): Auto, a block of its own, or none. The older

@@ -114,6 +114,25 @@ describe('workout detail', () => {
     expect(detail.textContent).not.toContain('Exercise history')
   })
 
+  it('a note that came in meanwhile is not wiped by leaving the untouched note box', () => {
+    const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(60, 5)] }])
+    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    workoutDetailSheet(w)
+    const box = mountTopSheet().querySelector('textarea')
+    act(() => { useStore.getState().update(s => { s.workouts[0].note = 'from the watch' }) })
+    act(() => { box.focus(); box.blur() })
+    expect(useStore.getState().S.workouts[0].note).toBe('from the watch')
+    // typed over it here, and taken back again: both are saved
+    for (const text of ['typed', '']) {
+      act(() => {
+        Object.getOwnPropertyDescriptor(box.constructor.prototype, 'value').set.call(box, text)
+        box.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      act(() => { box.focus(); box.blur() })
+      expect(useStore.getState().S.workouts[0].note || '').toBe(text)
+    }
+  })
+
   it('copies the workout as text, with the note as it stands in the box', async () => {
     const writeText = vi.fn(() => Promise.resolve())
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })

@@ -131,7 +131,8 @@ const CUSTOM = [
   { id: 'c-save', route: '/library', anchor: 'cx-save', open: true, sheet: true, until: madeEx, lost: c => !c.sheets && !madeEx(c), back: 'c-new',
     press: c => (canCreate(c) ? c.anchor : 'next') },
   // Created: its page opens on its own. Not created (Next instead): there is no page to show.
-  { id: 'c-unit', route: '/library', anchor: 'ex-unit', sheet: true, optional: true },
+  // Its page closed: on to the end, the exercise is there.
+  { id: 'c-unit', route: '/library', anchor: 'ex-unit', sheet: true, optional: true, lost: c => !c.sheets, back: 'c-done' },
   { id: 'c-done', route: null, anchor: null },
 ]
 
@@ -141,7 +142,7 @@ const EDIT = [
   { id: 'e-intro', route: null, anchor: null, sandbox: 'edit' },
   { id: 'e-go-home', route: null, anchor: 'tab-home', go: '/home', sandbox: 'edit' },
   { id: 'e-weighins', route: '/home', anchor: 'home-weighins', open: true, sandbox: 'edit', optional: true, until: c => c.sheets > 0, press: tapIt },
-  { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true, plain: true },
+  { id: 'e-weighin', route: '/home', anchor: 'weighin-del', sheet: true, sandbox: 'edit', optional: true, plain: true, lost: c => !c.sheets, back: 'e-weighins' },
   { id: 'e-go-stats', route: '/home', anchor: 'tab-stats', go: '/stats', sandbox: 'edit' },
   { id: 'e-history', route: '/stats', anchor: 'stats-history', go: '/history', sandbox: 'edit' },
   { id: 'e-past', route: '/history', anchor: 'history-add', sandbox: 'edit' },
@@ -161,7 +162,7 @@ const EDIT = [
 const BACKUP = [
   { id: 'b-intro', route: null, anchor: null },
   { id: 'b-up', route: null, anchor: 'sp-back', go: '/settings', skip: c => !/^\/settings\/./.test(c.path || '') },
-  { id: 'b-go-home', route: null, anchor: 'tab-home', go: '/home', skip: inSettings },
+  { id: 'b-go-home', route: null, anchor: 'tab-home', go: '/home', skip: c => inSettings(c) || c.path === '/home' },
   { id: 'b-go-settings', route: null, anchor: 'settings-gear', go: '/settings' },
   { id: 'b-data', route: '/settings', anchor: 'settings-data', go: '/settings/data' },
   { id: 'b-export', route: '/settings/data', anchor: 'data-export' },
@@ -330,10 +331,14 @@ export const useTour = () => useSyncExternalStore(subscribe, tourState, tourStat
 /** Whether the tour is running: the seasonal decorations step aside meanwhile. */
 export const useTourRunning = () => useSyncExternalStore(subscribe, tourRunning, tourRunning)
 
-// Android back (lib/back.js) asks here first: the open tour takes the press and closes. A
-// tutorial closed that way leaves the tour's own record alone.
+// Android back (lib/back.js) asks here first: the open tour takes the press. A running one goes
+// back one stop, as its own Back does (Tour.jsx says how); a question closes. A tutorial closed
+// that way leaves the tour's own record alone.
+let onBack = null
+export function setTourBack(fn) { onBack = fn }
 export function tourBack() {
   if (!state) return false
+  if (state.kind === 'run' && onBack) { onBack(); return true }
   if (state.kind === 'run' && !state.flow) markTourDone()
   closeTour()
   return true

@@ -63,6 +63,16 @@ describe('Settings → Garmin', () => {
     }
   })
 
+  it('Bluetooth refused for openGym: named before "not in reach", with the way to allow it', () => {
+    const st = { supported: true, state: 'ready', picker: true, bluetooth: 'denied', installed: false }
+    expect(garminView({ ...st, devices: [dev({ connected: false })] })).toMatchObject({ key: 'bluetooth', settings: true, pick: false, getApp: false })
+    expect(garminView({ ...st, devices: [] })).toMatchObject({ key: 'bluetooth', settings: true, pick: true })
+    // Garmin Connect missing, or a build without the link, is still the first thing to say; allowed, nothing changes
+    expect(garminView({ ...st, state: 'no-gcm', devices: [] }).key).toBe('no-gcm')
+    expect(garminView({ ...st, state: 'build', devices: [] }).key).toBe('build')
+    expect(garminView({ ...st, bluetooth: '', devices: [dev({ connected: false })] }).key).toBe('away')
+  })
+
   it('a watch with the app: in reach or catching up later', () => {
     expect(garminView({ supported: true, state: 'ready', installed: true, reachable: true, devices: [dev()] }).key).toBe('on-watch')
     expect(garminView({ supported: true, state: 'ready', installed: true, reachable: false, devices: [dev({ connected: false })] }).key).toBe('on-watch-away')

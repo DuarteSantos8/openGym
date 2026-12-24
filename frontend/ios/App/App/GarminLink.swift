@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import CoreBluetooth
 #if canImport(ConnectIQ)
 import ConnectIQ
 #endif
@@ -113,7 +114,9 @@ final class GarminLink: NSObject {
                 "store": GarminLink.storeId != nil, "devices": list, "picker": true,
                 // For "Check the connection": ms since 1970, 0 for never; the SDK's IQSendMessageResult.
                 "heardAt": WatchBridgePlugin.noted("garminHeardAt"), "deliveredAt": WatchBridgePlugin.noted("garminDeliveredAt"),
-                "lastSend": lastSend.map { String($0) } ?? ""]
+                "lastSend": lastSend.map { String($0) } ?? "",
+                // Only read, which asks nobody: refused, no Garmin is ever in reach (garminView).
+                "bluetooth": CBManager.authorization == .denied ? "denied" : ""]
         #else
         return ["supported": false, "state": "build", "installed": false, "reachable": false, "store": false, "devices": [], "picker": false]
         #endif

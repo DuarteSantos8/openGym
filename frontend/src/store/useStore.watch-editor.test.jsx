@@ -40,7 +40,8 @@ beforeEach(async () => {
   useStore.setState({ S: { ...clone(DEF), unit: 'kg', workouts: [workout()] }, user: null, ready: true })
   _setWatchPluginForTest(plugin, () => useStore.getState())
   stop = await startWatchSync({ useStore, useUI })
-  bindWatchAppActions({ start: vi.fn(), openWorkout: vi.fn(), patchSet: (where, fields, opts = {}) => useStore.getState().update(s => { patchSetIn(s, where, fields, stampWorkout, opts) }) })
+  bindWatchAppActions({ start: vi.fn(), openWorkout: vi.fn(), patchSet: (where, fields, opts = {}) => useStore.getState().update(s => { patchSetIn(s, where, fields, stampWorkout, opts) }),
+    edit: fn => { let ok = false; useStore.getState().update(s => { ok = !!fn(s) }); return ok } })
   setDone = vi.fn(); finish = vi.fn(); discard = vi.fn()
   bindWatchActions({ setDone, finish, discard, idleKept: vi.fn() })
   await settle()
@@ -111,5 +112,72 @@ describe('a late set from the watch while its saved workout is open in the edito
     expect(S().workouts[1].entries[0].sets[1]).toMatchObject({ w: 62.5, done: true })
     expect(finish).not.toHaveBeenCalled()
     expect(discard).not.toHaveBeenCalled()
+  })
+})
+
+describe('a note from the watch while its saved workout is open in the editor', () => {
+  const open = () => useStore.getState().update(s => { editCompletedSession(s, 'w-1') })
+  const note = (id, text, was = '', over = {}) => ({ id, type: 'workoutNote', wid: 'w-1', note: text, was, at: 5000, ...over })
+  const close = () => useStore.getState().update(s => { s.active = null })
+  const save = () => useStore.getState().update(s => { saveWorkoutEdit(s) })
+  const withNote = text => useStore.setState({ S: { ...S(), workouts: [{ ...workout(), note: text }] } })
+
+  it('waits, unacknowledged, and is not written into the draft', async () => {
+    open()
+    await send(note('n1', 'tight'))
+    expect(queue.map(e => e.id)).toEqual(['n1'])
+    expect(S().active.note).toBeUndefined()
+  })
+
+  it('reaches the saved workout once, however the editor closes, stamped for the sync', async () => {
+    for (const [i, shut] of [close, () => { useStore.getState().update(s => { s.active.entries[0].sets[0].w = 70 }); save() }].entries()) {
+      useStore.setState({ S: { ...S(), active: null, workouts: [workout()] } })
+      open()
+      await send(note('a' + i, 'tight'), note('b' + i, 'tight, left', 'tight'))
+      shut()
+      await settle()
+      expect(queue).toEqual([])
+      expect(S().workouts[0].note).toBe('tight, left')
+      expect(S().workouts[0]._ts).toBeGreaterThan(0)
+      // changed on the phone since, and the watch sends its notes again
+      useStore.getState().update(s => { delete s.workouts[0].note })
+      await send(note('a' + i, 'tight'), note('b' + i, 'tight, left', 'tight'))
+      expect(queue).toEqual([])
+      expect(S().workouts[0].note).toBeUndefined()
+    }
+  })
+
+  it('a note typed in the editor and saved stays', async () => {
+    open()
+    await send(note('n1', 'tight'))
+    useStore.getState().update(s => { s.active.note = 'typed here' })
+    save()
+    await settle()
+    expect(queue).toEqual([])
+    expect(S().workouts[0].note).toBe('typed here')
+  })
+
+  it('a note the workout already had is only replaced when the watch had seen it', async () => {
+    withNote('from the phone')
+    open()
+    await send(note('n1', 'blind'), note('n2', 'from the phone, and more', 'from the phone'))
+    close()
+    await settle()
+    expect(S().workouts[0].note).toBe('from the phone, and more')
+  })
+
+  it('the workout deleted from the editor: nothing waits for ever', async () => {
+    open()
+    await send(note('n1', 'tight'))
+    useStore.getState().update(s => { deleteEditedWorkout(s) })
+    await settle()
+    expect(queue).toEqual([])
+    expect(S().workouts).toEqual([])
+  })
+
+  it('a note that comes after the workout was saved, with no editor open, goes into it too', async () => {
+    await send(note('n1', 'tight'))
+    expect(queue).toEqual([])
+    expect(S().workouts[0].note).toBe('tight')
   })
 })

@@ -3673,6 +3673,9 @@ function WorkoutDetail({ w, close, again }) {
     const rec = s.workouts.find(x => sameWorkout(x, w))
     if (!rec) return
     const text = note.trim().slice(0, NOTE_MAX)
+    // Not touched here: a note that came in meanwhile (another device, the watch) is not written over.
+    if (text === initial.current) return
+    initial.current = text
     if (text === (rec.note || '')) return
     if (text) rec.note = text; else delete rec.note
     stampWorkout(rec)

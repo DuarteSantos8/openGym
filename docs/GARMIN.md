@@ -320,7 +320,8 @@ Every state says what to do next (`garminView`, each with a test):
 | the link did not come up | could not reach Garmin Connect | Look again (starts it over) |
 | no watch in Garmin Connect / none picked | pair yours there first / pick it | Look again / Choose watches |
 | a watch, out of reach, never heard from | not in reach, bring it close with Bluetooth on | Look again |
-| a watch in reach without openGym | get it, then open it once on the watch | Get openGym for Garmin |
+| Bluetooth refused for openGym (iPhone, `bluetooth: "denied"`) | it can't reach the watch without, allow it in the iPhone's settings | Open Settings |
+| a watch in reach without openGym | get it, then open it once on the watch; already there: just open it | Get openGym for Garmin |
 | openGym on the watch, in reach / away | sets land here / it catches up when in reach | Look again |
 
 A watch that is out of reach cannot say whether it has the app: it is never told "openGym isn't on

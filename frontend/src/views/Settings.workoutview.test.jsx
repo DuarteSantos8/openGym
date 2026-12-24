@@ -91,7 +91,7 @@ describe('Settings — workout view', () => {
     for (const [value, label] of [['focus', 'Focus'], ['cards', 'Cards'], ['list', 'List'], ['compact', 'Compact'], ['grid', 'Cards']]) {
       mocks.S.workoutView = value
       mount(null)
-      const val = host.querySelector('[data-tour="settings-workout"] .lrow-v')?.textContent
+      const val = [...host.querySelectorAll('.sp-root-row')].find(r => r.querySelector('.lrow-t')?.textContent === 'Workout')?.querySelector('.lrow-v')?.textContent
       expect(val).toBe('1:30 rest · ' + label)
     }
   })
