@@ -23,6 +23,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "一天可以排多個訓練課表。早上練腿，晚上跑步，都在計畫裡。",
   "The new All sets share picture puts every set of your workout on one long image.": "新的「所有組」分享圖把這次訓練的每一組都放進一張長圖。",
   "Forgot to log a workout? Tap any past day and add it there.": "忘了記錄訓練？點任何過去的日子，在那裡補上。",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "點一點槓鈴上的槓片，openGym 幫你算出總重量。心算今天可以放假了。",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "開始前的預覽會告訴你這次訓練通常要多久。晚餐前能不能練完，一看就知道。",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "每個動作的最大重量和最佳預估 1RM，都在同一份清單裡。就在「數據統計」的「重量動作」中。",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "動作搜尋聽得懂健身房的話了：簡稱、俗稱都行，中文也沒問題。",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "設定頁面來了次大整理。找不到東西？最上方的搜尋知道它搬去哪了。",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "整個 App 新增四種風格，動作動畫也可以變成深色。早上六點的眼睛表示感謝。",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "肩膀鬧脾氣？只改今天的訓練就好，訓練課表毫不知情。",

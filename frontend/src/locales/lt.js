@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Viena data, kelios programos. Kojos ryte, bėgimas vakare, abi plane.",
   "The new All sets share picture puts every set of your workout on one long image.": "Naujas bendrinimo paveikslėlis Visos serijos sudeda kiekvieną treniruotės seriją į vieną ilgą vaizdą.",
   "Forgot to log a workout? Tap any past day and add it there.": "Pamiršai įrašyti treniruotę? Bakstelėk bet kurią praėjusią dieną ir pridėk ją ten.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Bakstelėk ant štangos uždėtus diskus ir openGym suskaičiuos svorį. Skaičiavimas mintinai šiandien ilsisi.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Peržiūra prieš pradedant parodo, kiek laiko tau paprastai trunka treniruotė. Iškart žinosi, ar spėsi iki vakarienės.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Tavo sunkiausia kiekvieno pratimo serija ir geriausias apytikslis 1RM viename sąraše. Rasi jį skiltyje Statistika, Kėlimai.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Pratimų paieška jau moka sporto salės kalbą: supranta trumpinius, žargoną ir daugiskaitą, taip pat ir lietuviškai.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Nustatymai gerokai aptvarkyti. Ko nors nerandi? Paieška viršuje žino, kur tai atsidūrė.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Keturi nauji stiliai visai programėlei, o pratimų animacijos gali būti ir tamsios. Tavo akys 6 ryto dėkoja.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Petys išdykauja? Redaguok tik šiandienos treniruotę. Programa nieko nesužinos.",

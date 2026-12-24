@@ -25,6 +25,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Én dato, flere rutiner. Ben om morgenen, løb om aftenen, begge i planen.",
   "The new All sets share picture puts every set of your workout on one long image.": "Det nye delebillede Alle sæt samler hvert sæt fra din træning i ét langt billede.",
   "Forgot to log a workout? Tap any past day and add it there.": "Glemt at logge en træning? Tryk på en hvilken som helst tidligere dag, og tilføj den dér.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tryk på skiverne på din stang, så lægger openGym vægten sammen. Hovedregningen kan tage fri i dag.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Forhåndsvisningen før start viser, hvor lang tid en træning plejer at tage dig. Så ved du, om du kan nå den før aftensmaden.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Dit tungeste sæt og bedste anslåede 1RM for hvert løft, samlet i én liste. Den ligger under Statistik, Løft.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Øvelsessøgningen taler nu træningssprog: forkortelser, slang og flertal, også på dansk.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Der er ryddet godt op i Indstillinger. Kan du ikke finde noget? Søgningen øverst ved, hvor det er flyttet hen.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Fire nye stilarter til hele appen, og øvelsesanimationer, der kan blive mørke. Dine øjne kl. 6 om morgenen siger tak.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Driller skulderen? Ret kun dagens træning. Rutinen opdager ingenting.",

@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Bir tarih, birkaç rutin. Sabah bacak, akşam koşu, ikisi de planda.",
   "The new All sets share picture puts every set of your workout on one long image.": "Yeni Tüm setler paylaşım görseli antrenmanının her setini tek uzun bir resme koyar.",
   "Forgot to log a workout? Tap any past day and add it there.": "Bir antrenmanı kaydetmeyi mi unuttun? Geçmiş herhangi bir güne dokun ve oraya ekle.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Bardaki disklere dokun, openGym ağırlığı toplasın. Zihinden hesap bugün izinli.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Başlamadan önceki önizleme, antrenmanının genelde ne kadar sürdüğünü söyler. Akşam yemeğinden önce biter mi, baştan bilirsin.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Her hareket için en ağır setin ve en iyi tahmini 1RM’in tek listede. Yeri: İstatistik, Kaldırışlar.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Egzersiz araması artık salon dilinden anlıyor: kısaltmalar, argo ve çoğullar, senin dilinde de.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Ayarlar güzelce toparlandı. Bir şeyi bulamıyor musun? Üstteki arama nereye gittiğini biliyor.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Tüm uygulama için dört yeni tarz ve koyu olabilen egzersiz animasyonları. Sabah 6'daki gözlerin teşekkür ediyor.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Omzun huysuzluk mu yapıyor? Sadece bugünkü antrenmanı düzenle. Rutininin haberi bile olmaz.",

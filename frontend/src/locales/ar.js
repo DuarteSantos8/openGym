@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "تاريخ واحد وعدة روتينات. أرجل في الصباح وجري في المساء، وكلاهما في الخطة.",
   "The new All sets share picture puts every set of your workout on one long image.": "صورة المشاركة الجديدة «كل المجموعات» تضع كل مجموعة من تمرينك في صورة طويلة واحدة.",
   "Forgot to log a workout? Tap any past day and add it there.": "نسيت تسجيل تمرين؟ اضغط على أي يوم سابق وأضفه هناك.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "اضغط على الأقراص التي على البار، وسيجمع openGym الوزن. الحساب الذهني في إجازة اليوم.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "معاينة البدء تخبرك كم يستغرق تمرينك عادةً. هكذا تعرف إن كان سينتهي قبل العشاء.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "أثقل مجموعة وأفضل 1RM تقديري لكل رفعة، في قائمة واحدة. تجدها في الإحصائيات ← الرفعات.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "بحث التمارين صار يفهم لغة النادي: الاختصارات والعامية وصيغ الجمع، وبالعربية أيضًا.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "الإعدادات صارت مرتبة. لم تجد ما تبحث عنه؟ البحث في الأعلى يعرف أين ذهب.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "أربعة أساليب جديدة للتطبيق كله، ورسوم التمارين المتحركة يمكن أن تصبح داكنة. عيناك في السادسة صباحًا تشكرانك.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "كتفك يزعجك؟ عدّل تمرين اليوم فقط. روتينك لن يعرف شيئًا.",

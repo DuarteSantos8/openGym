@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Uma data, várias rotinas. Pernas de manhã, corrida à noite, as duas no plano.",
   "The new All sets share picture puts every set of your workout on one long image.": "A nova imagem Todas as séries põe cada série do seu treino numa só imagem comprida.",
   "Forgot to log a workout? Tap any past day and add it there.": "Esqueceu-se de registar um treino? Toque em qualquer dia passado e adicione-o aí.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Toque nos discos que tem na barra e o openGym soma o peso. O cálculo mental pode tirar folga.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "A pré-visualização antes de começar diz quanto tempo o treino lhe costuma levar. Assim sabe se cabe antes do jantar.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "A sua série mais pesada e o melhor 1RM estimado de cada exercício, numa só lista. Está em Estatísticas, Exercícios.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "A pesquisa de exercícios já fala a língua do ginásio: abreviaturas, gíria e plurais, também no seu idioma.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "As Definições levaram uma boa arrumação. Não encontra alguma coisa? A pesquisa no topo sabe onde foi parar.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quatro estilos novos para toda a app, e animações de exercícios que podem ficar escuras. Os seus olhos às 6 da manhã agradecem.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "O ombro está a queixar-se? Edite só o treino de hoje. A rotina nem fica a saber.",

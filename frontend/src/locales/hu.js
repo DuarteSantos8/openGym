@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Egy nap, több rutin. Reggel láb, este futás, mindkettő a tervben.",
   "The new All sets share picture puts every set of your workout on one long image.": "Az új Minden sorozat megosztókép az edzésed minden sorozatát egyetlen hosszú képre teszi.",
   "Forgot to log a workout? Tap any past day and add it there.": "Elfelejtettél rögzíteni egy edzést? Koppints bármelyik elmúlt napra, és add hozzá ott.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Koppints a rúdon lévő tárcsákra, és az openGym összeadja a súlyt. A fejszámolás ma szabadnapos.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Az indítás előtti előnézet megmutatja, mennyi ideig szokott tartani az edzésed. Így tudod, belefér-e még vacsora előtt.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "A legnehezebb sorozatod és a legjobb becsült 1RM-ed minden gyakorlatnál, egyetlen listában. Itt találod: Statisztika, Gyakorlatok.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "A gyakorlatkereső már beszéli az edzőterem nyelvét: rövidítések, szleng és többes szám, magyarul is.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Nagy rendrakás volt a Beállításokban. Nem találsz valamit? A fenti kereső tudja, hová került.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Négy új stílus az egész apphoz, és a gyakorlatok animációi sötétek is lehetnek. A reggel 6 órás szemed hálás érte.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Rakoncátlankodik a vállad? Csak a mai edzést szerkeszd. A rutinod meg sem tudja.",

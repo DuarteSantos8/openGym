@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Ett datum, flera rutiner. Ben på morgonen, löpning på kvällen, båda i planen.",
   "The new All sets share picture puts every set of your workout on one long image.": "Den nya delningsbilden Alla set lägger varje set från ditt pass i en enda lång bild.",
   "Forgot to log a workout? Tap any past day and add it there.": "Glömt att logga ett pass? Tryck på valfri tidigare dag och lägg till det där.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tryck på skivorna på din stång så räknar openGym ihop vikten. Huvudräkningen kan ta ledigt i dag.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Förhandsvisningen före start visar hur lång tid ett pass brukar ta för dig. Så vet du om du hinner före middagen.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Ditt tyngsta set och bästa uppskattade 1RM för varje lyft, i en enda lista. Den finns under Statistik, Lyft.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Övningssökningen pratar gymspråk nu: förkortningar, slang och plural, på svenska också.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Inställningarna har fått en rejäl städning. Hittar du inte något? Sökningen högst upp vet vart det tog vägen.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Fyra nya stilar för hela appen, och övningsanimationer som kan bli mörka. Dina ögon klockan 6 på morgonen tackar.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Bråkar axeln? Ändra bara dagens pass. Rutinen får aldrig veta något.",

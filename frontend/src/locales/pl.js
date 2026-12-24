@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Jedna data, kilka planów. Nogi rano, bieg wieczorem, oba w kalendarzu.",
   "The new All sets share picture puts every set of your workout on one long image.": "Nowy obrazek Wszystkie serie mieści każdą serię treningu na jednym długim obrazku.",
   "Forgot to log a workout? Tap any past day and add it there.": "Zapomniałeś zapisać trening? Stuknij dowolny miniony dzień i dodaj go tam.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Stuknij talerze, które masz na sztandze, a openGym zsumuje ciężar. Liczenie w pamięci ma dziś wolne.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Podgląd przed startem mówi, ile zwykle zajmuje ci trening. Od razu wiesz, czy zdążysz przed kolacją.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Twoja najcięższa seria i najlepszy szacowany 1RM z każdego ćwiczenia, na jednej liście. Znajdziesz ją w zakładce Statystyki, Ćwiczenia.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Wyszukiwarka ćwiczeń mówi już językiem siłowni: zna skróty, slang i liczbę mnogą, po polsku też.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Ustawienia są porządnie posprzątane. Nie możesz czegoś znaleźć? Wyszukiwarka na górze wie, gdzie to teraz jest.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Cztery nowe style dla całej aplikacji i animacje ćwiczeń, które mogą być ciemne. Twoje oczy o 6 rano dziękują.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Bark marudzi? Edytuj tylko dzisiejszy trening. Plan o niczym się nie dowie.",

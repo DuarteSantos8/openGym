@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Satu tanggal, beberapa rutinitas. Kaki di pagi hari, lari di malam hari, dua-duanya ada di rencana.",
   "The new All sets share picture puts every set of your workout on one long image.": "Gambar bagikan Semua set yang baru menaruh setiap set latihanmu dalam satu gambar panjang.",
   "Forgot to log a workout? Tap any past day and add it there.": "Lupa mencatat latihan? Ketuk hari mana pun yang sudah lewat dan tambahkan di sana.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Ketuk plat di barbelmu dan openGym menjumlahkan bebannya. Hitung-hitungan di kepala boleh libur hari ini.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Pratinjau sebelum mulai memberi tahu biasanya latihanmu makan waktu berapa lama. Jadi kamu tahu sempat atau tidak sebelum makan malam.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Set terberat dan perkiraan 1RM terbaikmu untuk tiap latihan, dalam satu daftar. Ada di Statistik, bagian Latihan.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Pencarian latihan kini paham bahasa gym: singkatan dan istilah gaul, dalam bahasa Indonesia juga.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Pengaturan sudah dirapikan. Ada yang tidak ketemu? Pencarian di atas tahu pindahnya ke mana.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Empat gaya baru untuk seluruh aplikasi, dan animasi latihan yang bisa jadi gelap. Matamu jam 6 pagi berterima kasih.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Bahu lagi rewel? Ubah latihan hari ini saja. Rutinitasmu tidak akan tahu.",

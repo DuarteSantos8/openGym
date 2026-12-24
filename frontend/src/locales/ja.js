@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "1日に複数のルーティン。朝は脚、夜はランニング、どちらも予定に入れられます。",
   "The new All sets share picture puts every set of your workout on one long image.": "新しい共有画像「全セット」で、トレーニングの全セットを1枚の縦長画像にまとめられます。",
   "Forgot to log a workout? Tap any past day and add it there.": "記録し忘れたトレーニングも、過去の日をタップすればそこに追加できます。",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "バーに付けたプレートをタップすると、openGym が重量を合計します。今日は暗算もお休みです。",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "開始前のプレビューに、普段の所要時間が出ます。夕食に間に合うかどうかもわかります。",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "全種目の最高重量と最高推定1RMが、ひとつのリストに。「統計」の「種目」にあります。",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "種目検索がジムの言葉を覚えました。略語も俗称も、もちろん日本語でも通じます。",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "設定をすっきり片付けました。見つからないときは、上の検索が引っ越し先を知っています。",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "アプリ全体の新しいスタイルが4種類。種目のアニメーションもダークにできます。朝6時の目にやさしい。",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "肩の調子がいまいち？今日のトレーニングだけ編集できます。ルーティンには内緒です。",

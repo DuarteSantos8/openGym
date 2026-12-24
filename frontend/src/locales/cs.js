@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Jedno datum, víc sestav. Nohy ráno, běh večer, obojí v plánu.",
   "The new All sets share picture puts every set of your workout on one long image.": "Nový obrázek Všechny série dá každou sérii tvého tréninku do jednoho dlouhého obrázku.",
   "Forgot to log a workout? Tap any past day and add it there.": "Zapomněl jsi zapsat trénink? Klepni na kterýkoli minulý den a přidej ho tam.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Ťukni na kotouče, které máš na ose, a openGym sečte váhu. Počítání z hlavy má dneska volno.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Náhled před startem ti řekne, jak dlouho ti trénink obvykle trvá. Hned víš, jestli ho stihneš do večeře.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Tvoje nejtěžší série a nejlepší odhadované 1RM u každého cviku, v jednom seznamu. Najdeš ho v záložce Statistiky, Cviky.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Hledání cviků už mluví řečí posilovny: zná zkratky, slang i množné číslo, a to i česky.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Nastavení prošlo pořádným úklidem. Nemůžeš něco najít? Hledání nahoře ví, kam se to přesunulo.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Čtyři nové styly pro celou aplikaci a animace cviků, které umí ztmavnout. Tvoje oči v 6 ráno děkují.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Zlobí rameno? Uprav jen dnešní trénink. Sestava se o tom nedozví.",

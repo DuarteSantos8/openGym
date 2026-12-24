@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "วันเดียว หลายรูทีน ขาตอนเช้า วิ่งตอนเย็น อยู่ในแผนทั้งคู่",
   "The new All sets share picture puts every set of your workout on one long image.": "รูปแชร์แบบใหม่ \"ทุกเซ็ต\" รวมทุกเซ็ตของการฝึกไว้ในรูปยาวรูปเดียว",
   "Forgot to log a workout? Tap any past day and add it there.": "ลืมบันทึกการฝึก? แตะวันไหนก็ได้ที่ผ่านมาแล้วเพิ่มได้เลย",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "แตะแผ่นน้ำหนักบนบาร์ แล้ว openGym จะรวมน้ำหนักให้ วันนี้พักคิดเลขในใจได้เลย",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "พรีวิวก่อนเริ่มจะบอกว่าปกติคุณใช้เวลาฝึกนานแค่ไหน จะได้รู้ว่าเสร็จทันมื้อเย็นไหม",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "น้ำหนักสูงสุดและ 1RM โดยประมาณที่ดีที่สุดของทุกท่า รวมไว้ในรายการเดียว ดูได้ที่ สถิติ แล้วเลือก ท่ายก",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "ช่องค้นหาท่าพูดภาษายิมเป็นแล้ว ทั้งคำย่อและคำที่เรียกกันติดปาก ภาษาไทยก็เข้าใจ",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "หน้าตั้งค่าจัดระเบียบใหม่แล้ว หาอะไรไม่เจอใช่ไหม? ช่องค้นหาด้านบนรู้ว่ามันย้ายไปอยู่ไหน",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "สไตล์ใหม่สี่แบบสำหรับทั้งแอป และแอนิเมชันท่าฝึกที่ปรับเป็นโทนมืดได้ ดวงตาตอนหกโมงเช้าฝากขอบคุณ",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "ไหล่งอแงอยู่ใช่ไหม? แก้เฉพาะการฝึกของวันนี้ก็พอ รูทีนไม่มีวันรู้",

@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Une date, plusieurs routines. Jambes le matin, course le soir, les deux au programme.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nouvelle image Toutes les séries met chaque série de ta séance sur une seule longue image.",
   "Forgot to log a workout? Tap any past day and add it there.": "Oublié d’enregistrer une séance ? Touche n’importe quel jour passé et ajoute-la là.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Touche les disques sur ta barre et openGym additionne le poids. Le calcul mental peut prendre sa journée.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "L’aperçu avant de démarrer te dit combien de temps la séance te prend d’habitude. Comme ça, tu sais si ça passe avant le dîner.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Ta série la plus lourde et ton meilleur 1RM estimé pour chaque exercice, dans une seule liste. C’est dans Stats, Exercices.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "La recherche d’exercices parle maintenant muscu : abréviations, argot et pluriels, dans ta langue aussi.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "Grand rangement dans les Réglages. Tu ne trouves plus quelque chose ? La recherche en haut sait où c’est passé.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Quatre nouveaux styles pour toute l’appli, et des animations d’exercices qui peuvent passer en sombre. Tes yeux à 6 h du matin te remercient.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "L’épaule fait des siennes ? Modifie seulement la séance du jour. Ta routine n’en saura rien.",

@@ -24,6 +24,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Одна дата, кілька програм. Ноги зранку, пробіжка ввечері, обидві в плані.",
   "The new All sets share picture puts every set of your workout on one long image.": "Нова картинка «Усі підходи» збирає кожен підхід тренування на одному довгому зображенні.",
   "Forgot to log a workout? Tap any past day and add it there.": "Забули записати тренування? Торкніться будь-якого минулого дня й додайте його туди.",
+  // --- What's new in 1.4.9 (lib/whats-new.js) ---
+  "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Торкайтеся блинів на грифі, і openGym сам складе вагу. Усна лічба сьогодні має вихідний.",
+  "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Перед стартом видно, скільки у вас зазвичай триває тренування. Одразу ясно, чи встигнете до вечері.",
+  "Your heaviest set and best estimated 1RM for every lift, in one list. It’s under Stats, Lifts.": "Найважчий підхід і найкращий розрахунковий 1ПМ для кожної вправи, усе в одному списку. Дивіться: Статистика → Вправи.",
+  "Exercise search speaks gym now: short forms, slang and plurals, in your language too.": "Пошук вправ тепер говорить мовою залу: скорочення, сленг і множина, зокрема й українською.",
+  "Settings got a good tidy. Can’t find something? The search at the top knows where it went.": "У налаштуваннях тепер лад. Щось загубилося? Пошук угорі знає, куди воно переїхало.",
   // --- What's new in 1.4.8 (lib/whats-new.js) ---
   "Four new styles for the whole app, and exercise animations that can go dark. Your eyes at 6 am say thanks.": "Чотири нові стилі для всього застосунку, а анімації вправ можуть бути темними. Ваші очі о 6 ранку дякують.",
   "Shoulder acting up? Edit just today’s workout. Your routine never hears about it.": "Плече вередує? Змініть лише сьогоднішнє тренування. Програма нічого не дізнається.",
