@@ -4275,7 +4275,6 @@ export default {
   "Which machines does {0} have?": "Какие тренажёры есть в {0}?",
   "Which machines does your gym have?": "Какие тренажёры есть в твоём зале?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Отметь те, что там есть. Остальные пропадут из выбора, замен, планов и у Коуча.",
-  "Search machines, like leg press or LP": "Ищи тренажёр, например жим ногами или LP",
   "Search machines": "Поиск тренажёров",
   "{0} of {1} picked": "Выбрано {0} из {1}",
   "Clear all": "Снять все",

@@ -4274,7 +4274,6 @@ export default {
   "Which machines does {0} have?": "Milyen gépek vannak itt: {0}?",
   "Which machines does your gym have?": "Milyen gépek vannak a termedben?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Koppints azokra, amik ott vannak. A többi eltűnik a választóból, a cserékből, a tervekből és a Coachtól.",
-  "Search machines, like leg press or LP": "Gép keresése, pl. lábtoló vagy LP",
   "Search machines": "Gép keresése",
   "{0} of {1} picked": "{0} / {1} kiválasztva",
   "Clear all": "Összes törlése",

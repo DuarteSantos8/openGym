@@ -3646,7 +3646,6 @@ export const PT_BR_OVERRIDES = {
   "Which machines does {0} have?": "Quais máquinas {0} tem?",
   "Which machines does your gym have?": "Quais máquinas a sua academia tem?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Toque nas que existem lá. O resto some da escolha, das trocas, dos planos e do Coach.",
-  "Search machines, like leg press or LP": "Buscar máquinas, como leg press ou LP",
   "Search machines": "Buscar máquinas",
   "{0} of {1} picked": "{0} de {1} escolhidas",
   "Clear all": "Tirar todas",

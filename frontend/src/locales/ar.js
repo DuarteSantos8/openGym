@@ -4326,7 +4326,6 @@ export default {
   "Which machines does {0} have?": "ما الأجهزة الموجودة في {0}؟",
   "Which machines does your gym have?": "ما الأجهزة الموجودة في صالتك؟",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "اضغط على الموجود منها. الباقي لن يظهر في الاختيار والتبديل والخطط ولدى المدرب.",
-  "Search machines, like leg press or LP": "ابحث عن جهاز، مثل مكبس الأرجل أو LP",
   "Search machines": "ابحث عن الأجهزة",
   "{0} of {1} picked": "{0} من {1} مختارة",
   "Clear all": "إلغاء الكل",

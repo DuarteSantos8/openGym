@@ -4219,7 +4219,6 @@ export default {
   "Which machines does {0} have?": "אילו מכונות יש ב{0}?",
   "Which machines does your gym have?": "אילו מכונות יש בחדר הכושר שלך?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "מקישים על אלה שיש שם. השאר יפסיקו להופיע בבחירה, בהחלפות, בתוכניות ובמאמן.",
-  "Search machines, like leg press or LP": "חיפוש מכונות, למשל לחיצת רגליים",
   "Search machines": "חיפוש מכונות",
   "{0} of {1} picked": "{0} מתוך {1} נבחרו",
   "Clear all": "ניקוי הכול",

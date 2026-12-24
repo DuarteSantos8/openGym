@@ -4223,7 +4223,6 @@ export default {
   "Which machines does {0} have?": "{0}にはどのマシンがありますか？",
   "Which machines does your gym have?": "あなたのジムにはどのマシンがありますか？",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "あるものをタップしてください。それ以外は、選択画面、入れ替え、プラン、コーチに表示されなくなります。",
-  "Search machines, like leg press or LP": "マシンを検索（例：レッグプレス、LP）",
   "Search machines": "マシンを検索",
   "{0} of {1} picked": "{1}件中{0}件を選択",
   "Clear all": "すべて解除",

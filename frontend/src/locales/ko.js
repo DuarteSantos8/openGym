@@ -4271,7 +4271,6 @@ export default {
   "Which machines does {0} have?": "{0}에는 어떤 머신이 있나요?",
   "Which machines does your gym have?": "내 헬스장에는 어떤 머신이 있나요?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "있는 것만 눌러 주세요. 나머지는 선택, 교체, 계획, 코치에 더는 안 나와요.",
-  "Search machines, like leg press or LP": "머신 검색, 예: 레그 프레스, LP",
   "Search machines": "머신 검색",
   "{0} of {1} picked": "{1}개 중 {0}개 선택",
   "Clear all": "모두 해제",

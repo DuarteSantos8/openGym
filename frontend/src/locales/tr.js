@@ -4271,7 +4271,6 @@ export default {
   "Which machines does {0} have?": "{0} salonunda hangi makineler var?",
   "Which machines does your gym have?": "Salonunda hangi makineler var?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Orada olanlara dokun. Gerisi seçicide, değişimlerde, planlarda ve Koç’ta artık çıkmaz.",
-  "Search machines, like leg press or LP": "Makine ara, mesela leg press veya LP",
   "Search machines": "Makine ara",
   "{0} of {1} picked": "{1} makineden {0} seçildi",
   "Clear all": "Hepsini kaldır",

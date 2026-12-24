@@ -4228,7 +4228,6 @@ export default {
   "Which machines does {0} have?": "Hvilke maskiner har {0}?",
   "Which machines does your gym have?": "Hvilke maskiner har dit center?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Tryk på dem, der er der. Resten holder op med at dukke op i vælgeren, bytninger, planer og hos Coachen.",
-  "Search machines, like leg press or LP": "Søg maskiner, fx benpres eller LP",
   "Search machines": "Søg maskiner",
   "{0} of {1} picked": "{0} af {1} valgt",
   "Clear all": "Ryd alle",

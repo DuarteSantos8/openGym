@@ -4268,7 +4268,6 @@ export default {
   "Which machines does {0} have?": "Які тренажери є в {0}?",
   "Which machines does your gym have?": "Які тренажери є у твоєму залі?",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "Познач ті, що там є. Решта зникне з вибору, замін, планів і в Коуча.",
-  "Search machines, like leg press or LP": "Шукай тренажер, наприклад жим ногами або LP",
   "Search machines": "Пошук тренажерів",
   "{0} of {1} picked": "Вибрано {0} з {1}",
   "Clear all": "Зняти всі",

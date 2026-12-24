@@ -2805,7 +2805,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mk-gb{padding:6px 10px;border-radius:var(--r-sm);font-size:var(--fs-footnote);color:var(--acc-ink);position:relative}
 .mk-gb::before{content:'';position:absolute;inset:-6px -2px}
 .mk-gb:disabled{color:var(--label-3)}
-.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.375rem),1fr));gap:8px}
 .mk-card{
   display:flex;align-items:center;gap:10px;min-height:60px;padding:10px 10px 10px 12px;text-align:start;
   border-radius:var(--r-card);background:var(--surface);color:var(--label);
@@ -2816,7 +2816,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .mk-ic{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:var(--surface-2);color:var(--label-2);font-size:1.125rem;transition:background var(--fast),color var(--fast)}
 .mk-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mk-n{font-size:var(--fs-subhead);font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+.mk-n{font-size:var(--fs-subhead);font-weight:500;line-height:1.25;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .mk-c{font-size:var(--fs-caption);color:var(--label-2)}
 .mk-ck{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
   box-shadow:inset 0 0 0 1.5px var(--label-4);font-size:.875rem}
@@ -4141,6 +4141,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .av-preset.on{box-shadow:0 0 0 2.5px var(--acc)}
 .av-preset:focus-visible{outline:2.5px solid var(--acc-ink);outline-offset:3px;border-radius:50%}
 /* The crop: the picture under a round window, the corners dimmed. touch-action none: every
+/* Little room or large text: the arrow alone, as on the iPhone. The words are still there for a
+   screen reader; beside a long title they were cut to "Einstellu…". */
+.text-big .sp-back,.text-big .sp-nav .sp-title{min-width:0}
+.text-big .sp-back{min-width:44px}
+.text-big .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:359px){
+  .sp-back{min-width:44px}
+  .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
    finger here moves or zooms the picture, never the page or the sheet. */
 .av-crop-hint{text-align:center;margin:-4px 0 12px}
 .av-crop{position:relative;margin:0 auto 14px;border-radius:var(--r-lg);overflow:hidden;background:var(--surface-2);
@@ -5009,8 +5018,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sb-note .icon,.sb-note svg{flex:none;margin-top:1px}
 .sb-item .ss{white-space:normal}
 .sb-total{margin:10px 2px 0}
-.sb-actions{display:grid;gap:8px;margin-top:16px}
-.sb-actions-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}
+.sb-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:16px}
+.sb-actions-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+@media (max-width:480px){.text-big .sb-actions-2{grid-template-columns:minmax(0,1fr)}}
 /* Skill ladders (components/Ladders.jsx): each chain a card, its rungs a vertical track with a dot
    per rung, filled once reached, the next one ringed in the accent. Shapes as well as colour. */
 .ladder-card h3{font-size:var(--fs-title3)}

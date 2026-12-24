@@ -4282,7 +4282,6 @@ export default {
   "Which machines does {0} have?": "{0} มีเครื่องอะไรบ้าง",
   "Which machines does your gym have?": "ยิมของคุณมีเครื่องอะไรบ้าง",
   "Tap the ones that are there. The rest stop turning up in the picker, swaps, plans and the Coach.": "แตะเครื่องที่มีอยู่ ที่เหลือจะไม่โผล่ในตัวเลือก การสลับ แผน และโค้ชอีก",
-  "Search machines, like leg press or LP": "ค้นหาเครื่อง เช่น เลกเพรส หรือ LP",
   "Search machines": "ค้นหาเครื่อง",
   "{0} of {1} picked": "เลือกแล้ว {0} จาก {1}",
   "Clear all": "ล้างทั้งหมด",
