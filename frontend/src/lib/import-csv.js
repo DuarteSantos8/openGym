@@ -544,7 +544,7 @@ const monthOf = w => {
   return MON[k] || MON[k.slice(0, 4)] || MON[k.slice(0, 3)] || null
 }
 
-/** "2020-12-30 18:51:52" · "2024-03-07" · "2024/03/07" · "2024.03.07" · "22 Dec 2025, 08:00" · "21 août 2024, 18:00" · "07/03/2024" -> { d, t } */
+/** "2020-12-30 18:51:52" · "2024-03-07" · "2024/03/07" · "2024.03.07" · "22 Dec 2025, 08:00" · "21 août 2024, 18:00" · "07/03/2024" · "07/03/24" -> { d, t } */
 export function parseWhen(s) {
   const v = String(s || '').trim()
   let m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?[Mm]\.?)?)?/)
@@ -558,9 +558,10 @@ export function parseWhen(s) {
   if (mon) return calendarDay(m[3], mon, m[2], m[4], m[5], m[6], m[7])
   // Day-first when ambiguous: FitNotes/Strong/Hevy all write unambiguous dates, so a
   // bare numeric one came through a spreadsheet, and those are usually European.
-  m = v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})(?:[, ]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?[Mm]\.?)?)?/)
+  m = v.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4}|\d{2})(?!\d)(?:[, ]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AaPp])\.?[Mm]\.?)?)?/)
   if (m) {
-    const [, a, b, y] = m
+    const [, a, b, rawY] = m
+    const y = rawY.length === 2 ? (+rawY >= 70 ? 1900 + +rawY : 2000 + +rawY) : rawY
     const day = +a > 12 ? a : +b > 12 ? b : a
     const mon = day === a ? b : a
     return calendarDay(y, mon, day, m[4], m[5], m[6], m[7])

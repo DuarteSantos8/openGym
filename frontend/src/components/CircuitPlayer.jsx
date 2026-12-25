@@ -18,6 +18,7 @@ import { stationsOf } from '../lib/circuit.js'
 import { modeOf, fmtMetres } from '../lib/history.ts'
 import Media, { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
+import { flowArrow } from '../lib/bidi.js'
 import { Button } from './ui.jsx'
 
 const nameOf = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : String(id ?? ''))
@@ -146,7 +147,7 @@ function Result({ S, run, result, close }) {
     {sugg.length > 0 && hasRoutine && <div className="cp-next">
       <h3 className="cp-next-h">{t('Next time')}</h3>
       <ul className="cp-next-l">{sugg.map(x => <li key={x.idx}><span>{nameOf(x.id)}</span>
-        <span className="cp-num">{x.field === 'sec' ? `${fmtClock(x.from)} → ${fmtClock(x.to)}` : `${x.from} → ${x.to}`}</span></li>)}</ul>
+        <span className="cp-num">{x.field === 'sec' ? `${fmtClock(x.from)} ${flowArrow()} ${fmtClock(x.to)}` : `${x.from} ${flowArrow()} ${x.to}`}</span></li>)}</ul>
       {applied ? <p className="cp-ready-s"><Icon name="check" /> {t('Routine updated')}</p>
         : <Button variant="tinted" onClick={apply}>{t('Use these next time')}</Button>}
     </div>}

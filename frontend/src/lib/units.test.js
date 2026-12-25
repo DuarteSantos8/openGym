@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { convertWeight, convertStateUnit } from './units.js'
+import { convertWeight, convertHeld, convertStateUnit } from './units.js'
 import { workoutVolume } from './history.ts'
 import { inventoryFor, withPlatePairs } from './plates.ts'
 
@@ -19,6 +19,23 @@ describe('convertWeight', () => {
     for (const kg of [20, 42.5, 60, 100, 142.5]) {
       expect(convertWeight(convertWeight(kg, 'kg', 'lb'), 'lb', 'kg')).toBe(kg)
     }
+  })
+})
+
+describe('convertHeld', () => {
+  it('brings every half pound home from kg, on the 0.25 kg grid where that does (data-lb-history-drifts)', () => {
+    for (let lb = 0.5; lb <= 1000; lb += 0.5) {
+      const kg = convertHeld(lb, 'lb', 'kg')
+      expect(convertHeld(kg, 'kg', 'lb')).toBe(lb)
+      if (convertWeight(convertWeight(lb, 'lb', 'kg'), 'kg', 'lb') === lb) expect(kg).toBe(convertWeight(lb, 'lb', 'kg'))
+    }
+    expect(convertHeld(35, 'lb', 'kg')).toBe(15.9)
+  })
+  it('and still every quarter kilo from lb', () => {
+    for (let kg = 0.25; kg <= 500; kg += 0.25) expect(convertHeld(convertHeld(kg, 'kg', 'lb'), 'lb', 'kg')).toBe(kg)
+  })
+  it('leaves nothing and garbage alone', () => {
+    for (const v of [null, '', undefined, 'abc', 0]) expect(convertHeld(v, 'lb', 'kg')).toBe(v)
   })
 })
 

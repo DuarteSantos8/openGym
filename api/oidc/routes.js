@@ -37,6 +37,7 @@ function pending() {
       while (m.size >= MAX_PENDING) m.delete(m.keys().next().value);
       m.set(k, { ...v, exp: now + ttl });
     },
+    peek: k => m.get(k) || null,
     take(k, now) {
       if (typeof k !== 'string' || !k) return null;
       const e = m.get(k);
@@ -66,6 +67,16 @@ export function oidcRoutes(d) {
   function redirect(res, location, cookies = []) {
     res.writeHead(302, { Location: location, ...NO_LEAK, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) });
     res.end();
+  }
+  /** The same callback once more, asked for by a page of our own. Under SESSION_SAMESITE=strict the
+   *  browser holds the session cookie back on the way in from the provider, so linking and
+   *  confirming found nobody signed in (#1798). It sends it with a request this page starts, and
+   *  who is signed in is then checked as always. No script, so any CSP will do. */
+  function askAgain(res, q) {
+    q.set('again', '1');
+    const to = '?' + q.toString().replace(/&/g, '&amp;');   // URLSearchParams has escaped quotes and brackets
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...NO_LEAK });
+    res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta http-equiv="refresh" content="0;url=${to}"><title>openGym</title><p><a href="${to}">openGym</a></p>`);
   }
   // Where a browser lands: the app, with what happened in the query (lib/oidc.js reads it and
   // tidies the address bar). Settings → Account for the two flows that started there.
@@ -185,6 +196,9 @@ export function oidcRoutes(d) {
     'GET /api/oidc/callback': async (req, res) => {
       const q = new URL(req.url, 'http://x').searchParams;
       if (throttled(req)) return finishError(res, null, 'throttled');
+      // Only the flows that need the session, only once, and only when no cookie came at all.
+      const waiting = d.strictCookie && !q.has('again') && q.get('code') && flows.peek(q.get('state'));
+      if (waiting?.uid && !d.hasSessionCookie(req)) return askAgain(res, q);
       const flow = flows.take(q.get('state'), now());
       // Unknown, used or expired state, or a callback in another browser than the one that left.
       const bound = flow && (d.cookieValues(req, FLOW_COOKIE) || []).some(v => sameText(s256(v), flow.bind));

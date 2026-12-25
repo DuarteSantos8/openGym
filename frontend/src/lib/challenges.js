@@ -28,8 +28,8 @@
 // No shaming, ever: a challenge not made just ends with its month.
 import { workoutDay, sessionVolume, completedRepsOf, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { EXIDX, isCardio, canonicalExId } from './exercises.ts'
-import { kindOfName } from './cardio-kind.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
+import { cardioMinOf, untimedCardioMin } from './cardio-minutes.js'
 import { musclesOf } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf } from './format.ts'
 import { LB_KG } from './units.js'
@@ -87,21 +87,6 @@ const PULLUP = /\b(pull|chin)[\s-]?ups?\b/
 const PUSHUP = /\bpush[\s-]?ups?\b/
 const workRows = e => (Array.isArray(e?.sets) ? e.sets : []).filter(s => s && !isWarmupRow(s))
 const repsOf = e => workRows(e).reduce((n, s) => n + completedRepsOf(s), 0)
-// Jump rope starts as sets and reps since 1.4.3 (#796), so it is no cardio exercise any more, but a
-// rope skipped for time is still cardio: its seconds count, a plank's do not (#1296).
-const isRope = id => { const ex = EXIDX[id]; return !!ex && kindOfName(ex.n, ex.eq) === 'rope' }
-// Cardio minutes of one entry: a cardio row's `min`, or a timed row's `sec` on a cardio exercise
-// or a jump rope.
-export function cardioMinOf(e) {
-  const cardio = isCardio(e?.id) || isRope(e?.id)
-  let m = 0
-  for (const s of workRows(e)) {
-    if (!doneUnits(s)) continue
-    if (Number(s.min) > 0) m += Number(s.min)
-    else if (cardio && Number(s.sec) > 0) m += Number(s.sec) / 60
-  }
-  return m
-}
 const exKey = id => (typeof id === 'string' ? canonicalExId(id) : null)
 
 // The weeks that count for a month: the profile's weeks with at least WEEK_DAYS_IN days inside it.
@@ -130,6 +115,8 @@ function monthFacts(S, key, ws, months, firstSeen) {
   for (const w of list) {
     const day = workoutDay(w)
     trainedWeeks.add(weekKey(day, ws))
+    // Rowing by distance logs no minutes: the workout's length counts, as in Cardio this week (#2196).
+    cardio += untimedCardioMin(w, S)
     let v = 0
     try { v = sessionVolume(w, S) } catch { v = 0 }
     volume += v

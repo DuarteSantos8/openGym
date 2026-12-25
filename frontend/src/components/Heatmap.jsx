@@ -5,6 +5,8 @@ import { t, tn } from '../lib/i18n.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { Segmented } from './ui.jsx'
 import { dayNoteOf, dayNoteLine } from '../lib/day-notes.js'
+import { activitiesOf, dayActivities } from '../lib/activities.js'
+import { distText } from './ActivitySheet.jsx'
 
 const normalizeMetric = value => value === 'vol' ? 'vol' : 'time'
 
@@ -42,10 +44,23 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
     a.vol += sessionVolume(w, S)
     a.min += Math.max(0, Math.round(workoutDuration(w) / 60000))
   })
+  // A match, a run or a climbing night (lib/activities.js, #1942) is a day you trained: its
+  // minutes count by time, and by volume it shows as active with none, the lightest shade.
+  if (!counts) for (const act of activitiesOf(S)) {
+    const a = agg[act.d] = agg[act.d] || { n: 0, vol: 0, min: 0 }
+    a.min += act.min || 0
+    a.act = (a.act || 0) + 1
+  }
   const values = Object.values(agg).map(a => a[metricValue]).filter(v => v > 0).sort((a, b) => a - b)
   const q = p => (values.length ? values[Math.min(values.length - 1, Math.floor(p * values.length))] : 0)
   const t1 = q(0.25), t2 = q(0.5), t3 = q(0.75)
   const level = a => !a ? 0 : !a[metricValue] ? 1 : a[metricValue] >= t3 ? 4 : a[metricValue] >= t2 ? 3 : a[metricValue] >= t1 ? 2 : 1
+
+  // A day's tooltip: its workouts (time and volume), then its activities by name.
+  const dayTitle = (a, key) => [
+    ...(a.n ? [tn('{0} workout', '{0} workouts', a.n), t('{0} min', a.min - (a.act ? dayActivities(S, key, t).min : 0)), fmtVol(a.vol, S.unit)] : []),
+    ...(a.act ? [dayActivities(S, key, t, km => distText(S, km)).line] : []),
+  ].join(' · ')
 
   const today = new Date(); today.setHours(12, 0, 0, 0)
   const ws = weekStartOf(S)
@@ -75,7 +90,7 @@ export default function Heatmap({ S, onDay, metric: selectedMetric, onMetricChan
       const note = !counts && !a && dayNoteOf(S, key)
       const cls = 'hm-c l' + level(a) + (note ? ' noted' : '') + (key === todayISO() ? ' today' : '') + (day > today ? ' future' : '')
       cells.push(<div key={d} className={cls}
-        title={key + (a && counts ? ` · ${countLabel ? countLabel(a.n) : a.n}` : a ? ` · ${tn('{0} workout', '{0} workouts', a.n)} · ${t('{0} min', a.min)} · ${fmtVol(a.vol, S.unit)}` : note ? ` · ${dayNoteLine(note, t)}` : '')}
+        title={key + (a && counts ? ` · ${countLabel ? countLabel(a.n) : a.n}` : a ? ` · ${dayTitle(a, key)}` : note ? ` · ${dayNoteLine(note, t)}` : '')}
         {...tappable(a || note ? () => onDay?.(key) : undefined)} />)
     }
     cols.push(<div key={wk} className="hm-col">{cells}</div>)

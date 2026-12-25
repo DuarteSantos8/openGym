@@ -97,7 +97,8 @@ way a set done long ago starts no rest, and a rest changed on the phone after th
 
 ## Phone → watch: snapshot
 
-The running workout plus `acked`: the last 80 applied event ids. A change goes at once (in the
+The running workout plus `acked`: the last 80 applied event ids, and always the last 5 starts (a long
+workout done away from the phone is more events than that, and its start would fall off the list). A change goes at once (in the
 next turn, so a tick and the rest it starts go as one) when nothing went in the last 400 ms, else
 at the end of those 400 ms; what waits goes at once when the app goes to the background or is
 locked (a Finish followed by the lock button, #882 and the mail about finishing on the phone).
@@ -126,6 +127,20 @@ Each set row carries its id (`sid`) and, as `at`, the later of its tick and the 
 numbers on the phone (`setStamp`: a done set edited on the phone is stamped `eat`), so a weight
 corrected on the phone after the tick is not undone by an older fix from the wrist.
 
+A done set that was rated also carries `rpe` or `rir` (1.4.8, #1603), as the phone stores it and never
+turned into the other scale; on a per-side set each done side carries its own. The Apple Watch and
+Wear OS apps show it when you step back to the set and on the rest after it (#2090). A rating given on
+the watch stays on its copy of the set, and in `pending`, until the phone's snapshot has it. An older
+watch ignores both fields, an older phone sends none, and `garminSnapshot` leaves them out.
+
+The two sides of a timed per-side set are two rows, L then R. Each says which it is (`half`, `"L"` or
+`"R"`) and the seconds to switch to the other one (`turn`, 0 for none), from 1.4.8. A watch goes to the
+other side before a superset's partner, resting `turn` in between, not the row's `rest`. An older watch
+ignores both and goes to the partner after one side, an older phone sends none.
+
+A phone that moves to another exercise (`cur`) while ticks from the watch are still on their way is
+followed once they are acknowledged, unless another page was opened on the watch since (1.4.8).
+
 The running workout may carry `pausedAt` (ms) while it is paused on the phone (#976): the watch's
 clock stands at that moment. On resume the field goes and `start` moves on by the pause, so the
 watch needs nothing else. The rest screen's "Next" shows the next set's weight and reps from the
@@ -142,7 +157,7 @@ main 1, helper 0.4, only the muscles the phone's map draws), and `active.muscleN
 `ready.*.muscleNames` give those slugs' names in the app's language; the watch adds up its done
 working sets into the Muscles page (a workout started on the watch takes the names of the
 `ready` session it came from). `active.note` (the session note, cut at 280) and `settings.workoutNote` (true) drive the Overview's note button: a phone that does not send the flag gets no button. `settings.birthYear` (ages 10 to 100 only, and only while
-the Zones page is on) and `settings.show.zones` drive the Zones page. `settings.checkin` (true, only while Settings → Workout → Daily check-in and its "Ask on the watch too" are on) and `settings.checkinDay` (the newest day answered, YYYY-MM-DD) drive the check-in before a workout started on the watch: asked when today is not that day and the watch has not asked today itself. Nothing about a set, a rest
+the Zones page is on) and `settings.show.zones` drive the Zones page. `settings.checkin` (true, only while Settings → Workout → Daily check-in and its "Ask on the watch too" are on) and `settings.checkinDay` (the newest day answered, YYYY-MM-DD) drive the check-in before a workout started on the watch: asked when today is not that day and the watch has not asked today itself. `settings.crownTap` (true, sent only while the switch in Settings → Apple Watch is on) keeps the Digital Crown off a set's numbers until one is tapped. Nothing about a set, a rest
 or an event depends on them: a watch that does not know them ignores them (Codable, Wear's
 `ignoreUnknownKeys`), `fitSnapshot` drops the muscle fields first when a snapshot is too big (the
 other routines', then today's, the running workout's last), and
@@ -220,9 +235,22 @@ order, before the ticks, until acked). #1162's four cases, settled:
 
 - Finished or discarded on the watch: the event goes through the outbox; the watch never brings
   the workout back from a stale snapshot (`finishedHere`). The phone saves it ending when Finish
-  was tapped at the wrist, not when it heard.
+  was tapped at the wrist, not when it heard. The workout session ends with it, so the Apple Watch
+  app may be asleep before the message is answered: everything not stored yet also goes with
+  `transferUserInfo` (`OutboxCore.last`); the phone applies an event once, however often it comes.
+- Ended on the watch, running on the phone all the same (the phone had logged on since, or Reopen):
+  `active.kept` names the Finish and Discard events the phone has for that workout. A watch that
+  finds its own among them takes the workout back (Apple Watch: `SessionState.endIds`). One the
+  phone has not heard of yet is never named, so a stale snapshot still brings nothing back. An older
+  watch app ignores the field and stays on its start screen, as before.
 - Finished or discarded on the phone: the next snapshot has no workout (and names discarded ones);
   the watch ends it, and its events still in the outbox are delivered and merged afterwards.
+- The watch app relaunched: the application context the system kept is skipped when its stamp is
+  older than the newest snapshot this watch had applied (`SnapshotOrder.acceptStored`, the stamp is
+  on disk), or a workout finished meanwhile would run again from it. One still on its way then is
+  held against the same stamp when it arrives.
+- A saved workout open in the phone's editor, or one being logged into the past, is not a running
+  workout: the snapshot has no `active` while it is open.
 
 ## Where each side keeps what
 
@@ -231,7 +259,7 @@ order, before the ticks, until acked). #1162's four cases, settled:
 | Watch | session state (`SessionState`), outbox, both in UserDefaults after every change | app killed, watch restarted |
 | System (WatchConnectivity) | queued `transferUserInfo`, the newest application context | either app killed |
 | iPhone native | `Application Support/watch-events.json` (at most 1000 events) | app killed, page not loaded |
-| Phone page | applied ids (`gym_watch_applied`, 1000), watch workouts met (`gym_watch_wids`, 60), discarded (`gym_watch_discarded`), the workout itself in the store | page reload, app relaunch |
+| Phone page | applied ids (`gym_watch_applied`, 1000), watch workouts met (`gym_watch_wids`, 60), the ends and starts watches sent (`gym_watch_ends`, 20; `gym_watch_starts`, 5), discarded (`gym_watch_discarded`), the workout itself in the store | page reload, app relaunch |
 
 ## Conflicts
 
@@ -252,7 +280,9 @@ order, before the ticks, until acked). #1162's four cases, settled:
   message** (never the application context, which can wait for minutes), `its clock on arrival −
   snapshot.now`; its offset `off` is the smallest of those of the last five minutes (at most 8),
   the newest alone when none is that recent (the transport only ever adds delay, and a clock set
-  meanwhile is followed within five minutes). It sends `off` with every event and adds it to the
+  meanwhile is followed within five minutes). A Garmin also uses the lower bound an acknowledged
+  event gives and takes 0 when it fits (docs/GARMIN.md): its messages can be seconds on their way
+  every time, and the smallest sample then has that delay in it. It sends `off` with every event and adds it to the
   phone's times it shows (`rest.endsAt + off`; a set's `at + off` against its own pending ticks).
   The phone moves the event's times onto its own clock (`phoneClock`), so the rest agrees to the
   second and "later wins" goes by real time across a watch some seconds or minutes off. An offset
@@ -266,6 +296,22 @@ later of its status (sent at each launch) and its newest event applied here, by 
 made at the wrist (`noteWatchHeard`, never later than that and never in the future). A sign during
 the workout needs a signal the page does not have (the native side's own receive times and
 reachability while the app sleeps): left to the native sides for 1.4.6.
+
+## Check the connection
+
+Every watch page in Settings has one (components/WatchCheck.jsx, lib/watch-check.ts). A step is a yes
+only when something said so; what nobody reports is "Not known". Since v1.4.8 the bridges keep the
+times for it, in ms, 0 for never, absent in an older phone app:
+
+| Field | Meaning |
+|---|---|
+| `status().apple.sentAt`, `status().wear.sentAt` | the snapshot was handed to WatchConnectivity / the Data Layer. Not that the watch has it. |
+| `status().apple.heardAt`, `status().wear.heardAt` | an event from the watch was stored on the phone |
+| `garminStatus().deliveredAt`, `.lastSend` | Connect IQ said the watch took the message, and how the last one ended |
+| `garminStatus().heardAt` | the watch app sent something |
+| `GET /api/watch/links` `snapAt`, a link's `seen` | Zepp OS: the snapshot was left on the server, and the watch's Side Service last called |
+
+`status().apple` is the Apple Watch alone; the fields beside it count a Garmin as a watch.
 
 ## Testing it without a watch
 

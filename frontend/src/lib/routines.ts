@@ -1,5 +1,5 @@
 import { uid } from './format.ts'
-import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.ts'
+import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX, restPauseWhole } from './history.ts'
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
@@ -148,6 +148,8 @@ export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefine
  * there is nothing better to start from.
  *
  * Picking the exercise that is already in the slot replaces nothing, and changes nothing.
+ * `lifted`: the weight last lifted rather than the one last planned, for a day edited on its own
+ * (lib/day-edit.ts), where the weight on the row is the one the day opens at.
  */
 // The slot's planned substitutes stay with the slot (lib/routine-backups.js), less the exercise
 // that now fills it: a backup of itself means nothing.
@@ -165,7 +167,7 @@ function dropSelfBackup(out: Partial<RoutineSlot>): Partial<RoutineSlot> {
   return out
 }
 
-export function replaceSlotExercise(slot: Partial<RoutineSlot> | null | undefined, id: string, S?: State | null, rid?: string | null): Partial<RoutineSlot> {
+export function replaceSlotExercise(slot: Partial<RoutineSlot> | null | undefined, id: string, S?: State | null, rid?: string | null, { lifted = false }: { lifted?: boolean } = {}): Partial<RoutineSlot> {
   const old: Partial<RoutineSlot> = slot || {}
   if (old.id === id) return { ...old }
   if ((modeOf(old) === 'cardio') !== isCardio(id)) {
@@ -188,7 +190,7 @@ export function replaceSlotExercise(slot: Partial<RoutineSlot> | null | undefine
   // stamped has no planned weight, and what was lifted in it is the nearest thing.
   const mode = modeOf(out)
   const last = S ? sessionsFor(S, id, out, rid).filter(s => s.mode === mode).at(-1) : null
-  if (last) out.weight = last.planned?.weight ?? last.weight ?? 0
+  if (last) out.weight = (lifted && last.weight > 0 ? last.weight : last.planned?.weight) ?? last.weight ?? 0
   return out
 }
 
@@ -215,8 +217,8 @@ export function routineSlotIndex(routine: Routine | null | undefined, entries: (
 // What the exercise config sheet writes into a routine slot that a session can also change: the
 // warm-ups added or removed on the exercise, and the rest and the note its settings sheet edits.
 // A key that does not apply to the exercise is left out, so it can never overwrite the slot's own:
-// a cardio interval has no warm-ups, and rest-pause builds its own warm-up row (ExConfig hides
-// the stepper for both).
+// a cardio interval has no warm-ups, and a whole rest-pause builds its own warm-up row (ExConfig hides
+// the stepper for both). Rest-pause on the last set only is straight sets before it, warm-ups and all.
 // A rest reads as one number: its own seconds, 0 for the default, and -1 for "No timer" (restOff).
 const restOf = (x: unknown): number => { const own = ownExerciseRest(x); return own === 0 ? -1 : own || 0 }
 
@@ -226,7 +228,7 @@ function setupOf(entry: Entry, slot: RoutineSlot, floor: number): SlotSetup {
     restSec: restOf(target),
     note: String(target.note || '').trim().slice(0, NOTE_MAX),
   }
-  if (modeOf({ ...target, id: entry.id }) !== 'cardio' && target.intensifier?.type !== 'restpause') {
+  if (modeOf({ ...target, id: entry.id }) !== 'cardio' && !restPauseWhole(target.intensifier)) {
     // A slot that chose its warm-ups, or a session whose warm-ups were generated (lib/warmup-ramp.js),
     // keeps them as a block of rows; only the older ramp-set slots count them.
     const rows = ownWarmupsChange(slot, entry, floor)
@@ -249,7 +251,7 @@ export function ownWarmupsChange(slot: RoutineSlot | null | undefined, entry: En
   const saved = chose === 'own' ? ownRowsOf(slot) : []
   const touched = warm.some(r => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
   if (!force && !touched) return null
-  const own = ownRowsFromSession(entry?.sets || [], floor)
+  const own = ownRowsFromSession(entry?.sets || [], floor, isAssisted({ ...(entry?.target || {}), id: entry?.id }))
   if (!own) return null
   if (chose === 'own' && sameOwnRows(saved, own)) return null
   return own

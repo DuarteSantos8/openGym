@@ -126,7 +126,7 @@ export interface WatchStore {
 
 /* ---------- the snapshot, phone → watch ---------- */
 
-export interface WatchSideRow { w: number | null; r: number | null; done: boolean }
+export interface WatchSideRow { w: number | null; r: number | null; done: boolean; rpe?: number; rir?: number }
 export interface WatchBest { w?: number | null; r?: number | null; sec?: number | null }
 
 /** One set as the watch shows it. */
@@ -145,6 +145,13 @@ export interface WatchSet {
   m?: number
   /** The rest after this set when it is not the exercise's. */
   rest?: number
+  /** One side of a timed per-side set, its other side in the row next to it (1.4.8): both come before a superset's partner. */
+  half?: 'L' | 'R'
+  /** The pause to switch to that other side, in seconds; 0 for none. */
+  turn?: number
+  /** How hard it was, on a done set that was rated (1.4.8). */
+  rpe?: number
+  rir?: number
 }
 
 /** One exercise as the watch shows it. */
@@ -201,6 +208,8 @@ export interface WatchActive {
   healthType?: string
   activeAt?: Millis
   leftGymAt?: Millis
+  /** The Finish/Discard events a watch sent for this workout, which runs here all the same. */
+  kept?: string[]
 }
 
 export interface WatchStreak { weeks: number; thisWeekDone: boolean }
@@ -210,6 +219,8 @@ export interface WatchSnapshotSettings {
   health?: boolean
   restHaptics?: boolean
   crown?: string
+  /** Only when on: the crown changes a number after a tap on it, not before (#1557). */
+  crownTap?: boolean
   lang?: string
   weighIn?: boolean
   workoutNote?: boolean
@@ -392,6 +403,10 @@ export interface WatchLinkStatus {
   activated?: boolean
   supported?: boolean
   garmin?: boolean
+  /** A Garmin is there, and only Garmin Connect says openGym is not on it (#2144): worth a try. */
+  garminTry?: boolean
+  /** The Apple Watch without the Garmin the fields above count in (1.4.8); times in ms, 0 for never. */
+  apple?: { activated: boolean; paired: boolean; installed: boolean; reachable: boolean; sentAt?: number; heardAt?: number } | null
   wear?: { supported?: boolean; paired?: boolean; installed?: boolean; reachable?: boolean; watches?: unknown[]; [key: string]: unknown } | null
   watches?: unknown[]
   [key: string]: unknown

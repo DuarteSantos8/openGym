@@ -6,8 +6,11 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
-import { fmtAgo, changeCount } from '../lib/format.ts'
-import { passkeyLogin, passkeyError, webauthnOK } from '../lib/api.js'
+import { fmtAgo, fmtDate, changeCount } from '../lib/format.ts'
+import { passkeyLogin, passkeyError, webauthnOK, probeServer } from '../lib/api.js'
+import { copyText } from '../lib/clipboard.js'
+import { environmentOf } from '../lib/bug-report.js'
+import { syncDetails } from '../lib/sync-details.ts'
 import { MOBILE, shareExport } from '../lib/mobile.js'
 import { offlineBuild } from '../lib/build-caps.js'
 import { syncMedia } from '../lib/media-sync.js'
@@ -34,14 +37,30 @@ export const hostOf = base => {
 // network and for a server that is down, or behind a proxy whose error page carries no CORS
 // header (the phone app is another origin): only this tells "offline" from "your server".
 export const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false
-// The same, for a screen that has to change its words when the network comes or goes.
+// When the device last lost its network, as far as it says; 0 while it says it has one. An Android
+// WebView can go on saying "no network" long after there is one, with no event to put it right, so
+// a sync that landed after this moment is the better witness (connectionView below).
+let lostAt = 0
+export const networkLostAt = () => {
+  if (isOnline()) lostAt = 0
+  else if (!lostAt) lostAt = Date.now()
+  return lostAt
+}
+if (typeof window !== 'undefined') {
+  networkLostAt()
+  window.addEventListener('offline', () => { lostAt = 0; networkLostAt() })
+  window.addEventListener('online', networkLostAt)
+}
+// The same, for a screen that has to change its words when the network comes or goes. Read again
+// when the app comes back to the front: a page asleep in the background can miss the event.
 export function useOnline() {
   const [online, setOnline] = useState(isOnline)
   useEffect(() => {
     const on = () => setOnline(isOnline())
     window.addEventListener('online', on)
     window.addEventListener('offline', on)
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on) }
+    document.addEventListener('visibilitychange', on)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); document.removeEventListener('visibilitychange', on) }
   }, [])
   return online
 }
@@ -60,8 +79,10 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
   const err = sync.lastError || {}
   // A device that says it has no network is offline whatever the last request found: said the
   // moment it goes, not at the next sync attempt, which may be a poll away. Only the states that
-  // claim a working connection give way; a refusal or an error keeps its own words.
-  const status = !online && (sync.status === 'ok' || sync.status === 'pending') ? 'offline' : sync.status
+  // claim a working connection give way; a refusal or an error keeps its own words. And not once a
+  // sync has landed since: then there is a network, whatever the device still says.
+  const down = !online && !((sync.lastSynced || 0) > (networkLostAt() || Infinity))
+  const status = down && (sync.status === 'ok' || sync.status === 'pending') ? 'offline' : sync.status
   switch (status) {
     case 'ok':
       return { tone: 'ok', icon: 'cloud', line: t('All synced'), banner: null, action: null }
@@ -85,6 +106,9 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
     case 'error':
       // Cloudflare Access in front of the server said no (#1529): its token, not the server.
       if (err.code === 'cf-access') return { tone: 'bad', icon: 'lock', action: 'retry', line: t('Cloudflare Access refused the request'), banner: mobile ? t('Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.') : t('Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.') }
+      // Reading works, the upload does not: a firewall that will not take it (#1947), or a proxy's size limit.
+      if (err.push && err.status === 413) return { tone: 'bad', icon: 'warning', action: 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Sync failed: the server refused the upload as too large. Your changes have not reached the server.') }
+      if (err.code === 'push-blocked' || (err.push && err.foreign && err.status >= 400 && err.status < 500)) return { tone: 'bad', icon: 'warning', action: 'retry', line: t('Uploads don’t get through'), banner: t('Your server answers, but uploads don’t get through. A firewall or proxy in front of it may be blocking them. Your changes are kept here.') }
       return err.code === 'bad-response'
         ? { tone: 'bad', icon: 'warning', action: 'retry', line: t('Not an openGym answer (HTTP {0})', err.status), banner: t('Your server’s address answered with something other than openGym (HTTP {0}). Your changes are kept here.', err.status) }
         : { tone: 'bad', icon: 'warning', action: 'retry', line: t('Server error (HTTP {0})', err.status), banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status) }
@@ -105,6 +129,14 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
         ? { tone: 'quiet', icon: 'lock', action: 'connect', line: t('On this phone only, not connected to a server'), banner: null }
         : { tone: 'quiet', icon: 'lock', action: canSignIn() ? 'signin' : null, line: t('Guest mode: your data lives only in this browser.'), banner: t('Guest mode: your data lives only in this browser.') }
   }
+}
+
+// Which request failed and how, under the status line: "PUT /api/data · HTTP 403". The address is
+// the row above; null when nothing failed or the app is not talking to a server at all.
+export function failureLine(sync) {
+  const e = sync?.lastError
+  if (!e?.req || !['offline', 'error', 'auth'].includes(sync.status) || e.code === 'not-paired') return null
+  return e.req + ' · ' + (e.status ? 'HTTP ' + e.status : t('No answer'))
 }
 
 // The word on the indicator's button: the view's own `label` when it has one (null for none),
@@ -269,13 +301,21 @@ export function ServerSyncSection({ children }) {
     setBusy(true)
     try { await syncNowWithToast() } finally { setBusy(false) }
   }
+  const copy = async () => {
+    const probe = await probeServer().catch(() => null)
+    const text = syncDetails({ sync: useStore.getState().sync, version: __APP_VERSION__, environment: environmentOf(navigator.userAgent, { app: MOBILE }), online: isOnline(), probe })
+    toast(await copyText(text) ? t('Copied') : t('Something went wrong. Try again.'))
+  }
+  const failure = failureLine(sync)
   return <Section title={t('Server & sync')}>
     {/* No address: a phone an earlier version unpaired. The status row below already says it is
         not connected; this row only says which server, and there is none to name. */}
     <Row icon="globe" iconTint="var(--blue)" title={sync.server ? hostOf(sync.server) : t('Server address unknown')}
       subtitle={t('Signed in as {0}', user.name)} />
-    <Row icon={view.icon} iconTint={TINT[view.tone]} title={view.line} subtitle={sub} className="sync-status" />
+    <Row icon={view.icon} iconTint={TINT[view.tone]} title={view.line} subtitle={failure ? <>{sub}<br /><bdi dir="ltr">{failure}</bdi></> : sub} className="sync-status" />
     <Row icon="reset" iconTint="var(--acc)" title={busy ? t('Syncing…') : t('Sync now')} onClick={now} />
+    {(view.tone === 'off' || view.tone === 'bad') && <Row icon="copy" iconTint="var(--grey)" title={t('Copy details')}
+      subtitle={t('For whoever runs the server, or a bug report. No address, no names.')} onClick={copy} />}
     {MOBILE && <Row icon="key" iconTint="var(--orange)" title={t('Cloudflare Access')} accessory="chevron"
       onClick={() => ui().openSheet(close => <CfAccessSheet close={close} server={sync.server || ''} />)} />}
     {sync.status === 'auth' && (MOBILE
@@ -325,12 +365,26 @@ export function KeptChangesRows() {
       useUI.getState().toast(ok ? t('Kept changes removed') : t('Something went wrong. Try again.'))
     },
   })
+  // "Keep profile as is" set this one aside (#1730): it is no account's, so it comes back only when asked.
+  const add = k => confirmSheet({
+    title: t('Add to your profile'),
+    message: t('Workouts, weigh-ins and routines your profile doesn’t have are added. What is already there stays as it is.'),
+    confirmText: t('Add them'),
+    onConfirm: async () => {
+      const ok = await useStore.getState().addKept(k.server, k.uid)
+      useUI.getState().toast(ok ? t('Added to your profile') : t('Something went wrong. Try again.'))
+    },
+  })
+  const own = k => String(k.uid).startsWith('device-')
   return rows.map(k => <Row key={(k.server || '') + '|' + k.uid} icon="history" iconTint="var(--orange)"
     title={t('Changes kept for {0}', k.name || k.uid)}
-    subtitle={(k.server ? hostOf(k.server) + ' · ' : '') + t('Added back when this device connects as that account again.')}
+    subtitle={[k.server ? hostOf(k.server) : '', k.last ? t('Last workout: {0}', fmtDate(k.last, false, true)) : '',
+      !own(k) ? t('Added back when this device connects as that account again.') : user ? t('Tap to add it to your profile or save it as a file.') : t('Sign in to add it to your profile, or save it as a file.'),
+    ].filter(Boolean).join(' · ')}
     accessory="chevron"
     onClick={() => menuSheet({ title: t('Changes kept for {0}', k.name || k.uid), items: [
+      own(k) && user && { icon: 'plusCircle', label: t('Add to your profile'), onClick: () => add(k) },
       { icon: 'download', label: t('Save as a backup file'), onClick: () => save(k) },
       { icon: 'trash', label: t('Remove'), danger: true, onClick: () => remove(k) },
-    ] })} />)
+    ].filter(Boolean) })} />)
 }

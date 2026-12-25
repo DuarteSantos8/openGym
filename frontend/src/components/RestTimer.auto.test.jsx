@@ -6,6 +6,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RestTimer from './RestTimer.jsx'
+import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -15,7 +16,7 @@ vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime:
 let host, root, saved
 const spies = () => ({
   pauseAuto: vi.fn(), resumeAuto: vi.fn(), restartHold: vi.fn(), stopAuto: vi.fn(), goNow: vi.fn(),
-  finishWorkEarly: vi.fn(), stopWork: vi.fn(), skipRest: vi.fn(),
+  finishWorkEarly: vi.fn(), stopWork: vi.fn(), resumeWork: vi.fn(), skipRest: vi.fn(),
 })
 const owner = { idx: 0, i: 1, id: 'plank', plan: 30, label: 'Plank' }
 const buttons = () => [...host.querySelectorAll('#timer button')].map(b => b.textContent.trim() || b.getAttribute('aria-label'))
@@ -67,6 +68,12 @@ describe('the count-in', () => {
 })
 
 describe('a hold that runs itself', () => {
+  it('keeps a Resume once Stop auto has taken the chain’s row away from a paused one (#2106)', () => {
+    const s = show({ work: { left: 23, total: 30, endsAt: 0, label: 'Plank', owner, auto: false, paused: true } })
+    expect(buttons()).toEqual(['Cancel', 'Resume', 'Done'])
+    act(() => host.querySelector('#timer [aria-label="Resume"]').click())
+    expect(s.resumeWork).toHaveBeenCalledOnce()
+  })
   it('has Done and the chain’s row instead of Cancel', () => {
     const s = show({ work: { left: 20, total: 30, endsAt: Date.now() + 20_000, label: 'Plank', owner, auto: true } })
     expect(buttons()).toEqual(['Done', 'Pause', 'Restart', 'Stop auto'])
@@ -109,5 +116,22 @@ describe('for a screen reader', () => {
     expect(region.textContent).toBe('Go!')
     act(() => useUI.setState({ work: null, autoSay: '' }))
     expect(host.querySelector('[aria-live="polite"]')).toBe(region)
+  })
+})
+
+describe('a per-side hold', () => {
+  const active = side => useStore.setState(s => ({ S: { ...s.S, active: { id: 'a', entries: [{ id: 'plank', sets: [{ sec: 30, side: 'L' }, { sec: 30, ...(side ? { side } : {}) }] }] } } }))
+  afterEach(() => useStore.setState(s => ({ S: { ...s.S, active: null } })))
+  it('says which side in front of the name, in the count-in and while it runs', () => {
+    active('R')
+    show({ countIn: { owner, left: 2, total: 3, endsAt: Date.now() + 2000 } })
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Get ready: Right · Plank')
+    show({ work: { left: 20, total: 30, endsAt: Date.now() + 20000, label: 'Plank', owner } })
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Right · Plank')
+  })
+  it('says nothing about sides for a plain hold', () => {
+    active()
+    show({ work: { left: 20, total: 30, endsAt: Date.now() + 20000, label: 'Plank', owner } })
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Plank')
   })
 })

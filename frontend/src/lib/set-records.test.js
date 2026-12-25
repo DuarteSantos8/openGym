@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { recordBaseline, recordKindsOf, entryRecords, savedEntryRecords, recordHint, repRecordTable, repsRecordAt, repFactor, liveRecordsOn, recordHintsOn, recordSoundOn } from './set-records.js'
+import { recordBaseline, recordKindsOf, entryRecords, savedEntryRecords, recordExercises, recordHint, repRecordTable, repsRecordAt, repFactor, liveRecordsOn, recordHintsOn, recordSoundOn } from './set-records.js'
 import { sessionPrs, isWeightPr } from './finish-workout.ts'
 import { estimate1RM } from './onerm.ts'
+import { exerciseHistory } from './exercise-history.js'
 
 const BENCH = '0025'
 const ASSISTED = '0017'
@@ -27,6 +28,27 @@ describe('record baseline', () => {
   it('returns the same object while the history is the same array', () => {
     const S = S0([wo('a', '2026-10-01', [set(80, 5)])])
     expect(recordBaseline(S, BENCH)).toBe(recordBaseline({ ...S }, BENCH))
+  })
+})
+
+// #2138: "Don't count for progression" on an exercise or the whole workout is not a claim about
+// your best: no trophy on its sets, no PR in the summary or the saved workout.
+describe('kept out of progression', () => {
+  const S = S0([wo('a', '2026-10-01', [set(80, 5)])])
+  const b = recordBaseline(S, BENCH)
+  it('sets no record, live or in the summary', () => {
+    const entry = { id: BENCH, noProg: true, sets: [set(100, 5)] }
+    expect(entryRecords(entry, b)).toEqual([[]])
+    expect(sessionPrs(S, [entry])).toEqual({ prs: [], e1prs: [] })
+    // the same lift counted is a record
+    expect(sessionPrs(S, [{ id: BENCH, sets: [set(100, 5)] }]).prs).toEqual([BENCH])
+  })
+  it('a saved workout kept out as a whole, from before entries carried the flag, shows no trophies', () => {
+    const later = { ...wo('b', '2026-10-08', [set(100, 5)]), excludeFromProgression: true }
+    const H = S0([...S.workouts, later])
+    expect(savedEntryRecords(H, later, later.entries[0])).toEqual([[]])
+    const counted = wo('c', '2026-10-08', [set(100, 5)])
+    expect(savedEntryRecords(S0([...S.workouts, counted]), counted, counted.entries[0])[0]).toContain('weight')
   })
 })
 
@@ -59,6 +81,21 @@ describe('record kinds', () => {
     expect(sessionPrs(S, [more])).toMatchObject({ prs: [], e1prs: [{ id: BENCH }] })
     expect(entryRecords(more, b)[0]).toContain('e1rm')
   })
+  // #2103: one ticked side of a per-side set is a load PR in the summary, as it is in Exercise
+  // History and on the set's live trophy; a side left unticked is not.
+  it('agrees with Exercise History about a per-side set with one side done', () => {
+    const CURL = '1663'
+    const sideSet = (w, doneL, doneR) => ({ w, r: 16, done: doneL && doneR, sides: { L: { w, r: 8, done: doneL }, R: { w, r: 8, done: doneR } } })
+    const H = S0([wo('a', '2026-10-01', [sideSet(20, true, true)], CURL)])
+    const hb = recordBaseline(H, CURL)
+    expect(sessionPrs(H, [{ id: CURL, sets: [sideSet(25, false, true)] }]).prs).toEqual([CURL])
+    expect(entryRecords({ id: CURL, sets: [sideSet(25, false, true)] }, hb)[0]).toContain('weight')
+    expect(exerciseHistory(S0([...H.workouts, wo('b', '2026-10-08', [sideSet(25, false, true)], CURL)]), CURL)).toMatchObject({ best: 25, prId: 'b' })
+    // neither side ticked: no record anywhere
+    expect(sessionPrs(H, [{ id: CURL, sets: [sideSet(25, false, false)] }]).prs).toEqual([])
+    expect(exerciseHistory(S0([...H.workouts, wo('b', '2026-10-08', [sideSet(25, false, false)], CURL)]), CURL)).toMatchObject({ best: 20, prId: 'a' })
+  })
+
   it('on an assistance machine less help is the record, and it has no 1RM or volume', () => {
     const A = S0([wo('a', '2026-10-01', [set(30, 6)], ASSISTED)])
     const ab = recordBaseline(A, ASSISTED)
@@ -190,5 +227,56 @@ describe('the reps record and rest-pause or cluster sets', () => {
     const now = wo('b', '2026-10-03', [rp(10, 12, [6, 3])])
     const marks = savedEntryRecords(S0([S.workouts[0], now]), now, now.entries[0])
     expect(marks[0]).not.toContain('reps')
+  })
+})
+
+// #2259: a routine whose volume goes up twice. The second workout had trophies on its sets and no
+// badge in History, because the badge only read `w.prs`, the exercises with a heavier top set.
+describe('the exercises with a record, for the list and the workout alike (#2259)', () => {
+  const finish = (S, w) => ({ ...S, workouts: [...S.workouts, { ...w, prs: sessionPrs(S, w.entries).prs }] })
+  const sets = (w, r) => [set(w, r), set(w, r), set(w, r)]
+  let S = S0([])
+  S = finish(S, wo('one', '2026-12-15', sets(80, 8)))
+  S = finish(S, wo('heavier', '2026-12-19', sets(82.5, 8)))
+  S = finish(S, wo('more-reps', '2026-12-23', sets(82.5, 10)))
+  S = finish(S, wo('same', '2026-12-26', sets(82.5, 10)))
+  const byId = id => S.workouts.find(w => w.id === id)
+
+  it('counts more reps at the same weight, which the saved records leave out', () => {
+    expect(byId('more-reps').prs).toEqual([])
+    expect(savedEntryRecords(S, byId('more-reps'), byId('more-reps').entries[0])[0]).toEqual(['reps', 'e1rm', 'volume'])
+    expect(recordExercises(S, byId('more-reps'))).toEqual([BENCH])
+  })
+  it('counts a heavier set once, and nothing for a workout that only repeats the last', () => {
+    expect(recordExercises(S, byId('heavier'))).toEqual([BENCH])
+    expect(recordExercises(S, byId('same'))).toEqual([])
+  })
+  it('keeps what was saved with the workout, and only that with the trophies switched off', () => {
+    expect(recordExercises(S, byId('one'))).toEqual([BENCH])
+    expect(recordExercises({ ...S, liveRecords: false }, byId('more-reps'))).toEqual([])
+    expect(recordExercises({ ...S, liveRecords: false }, byId('heavier'))).toEqual([BENCH])
+  })
+  it('gives the trophies of every set, whatever was logged', () => {
+    let seed = 7
+    const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n }
+    const DB = '0289' // a dumbbell lift, its weight meant three ways
+    for (let run = 0; run < 40; run++) {
+      const workouts = [...Array(30)].map((_, i) => ({
+        id: 'w' + i, d: '2026-01-01', start: 1e12 + rnd(24) * 86400000, prs: [],
+        ...(rnd(12) === 0 ? { excludeFromProgression: true } : {}),
+        entries: [BENCH, ASSISTED, DB, ...(rnd(4) ? [] : [BENCH])].filter(() => rnd(4) > 0).map(id => ({
+          id, ...(rnd(10) === 0 ? { noProg: true } : {}), ...(rnd(8) === 0 ? { topW: 30 } : {}),
+          target: { mode: 'reps', ...(id === DB ? { dbLoad: ['as', 'each', 'total'][rnd(3)] } : {}) },
+          sets: [...Array(1 + rnd(4))].map((_, j) => rnd(6) === 0
+            ? { w: 0, r: 0, done: true, sides: { L: { w: 10 + rnd(8) * 2.5, r: 4 + rnd(8), done: true }, R: { w: 10 + rnd(8) * 2.5, r: 4 + rnd(8), done: rnd(3) > 0 } } }
+            : { w: rnd(5) ? 10 + rnd(12) * 2.5 : 0, r: rnd(9) ? 3 + rnd(10) : [0, 6.5][rnd(2)], done: rnd(8) > 0, ...(j === 0 && rnd(3) === 0 ? { phase: 'warmup' } : {}) }),
+        })),
+      }))
+      const H = S0(workouts)
+      for (const w of workouts) {
+        const slow = [...new Set(w.entries.filter(e => savedEntryRecords(H, w, e, { as: e.target.dbLoad || 'as', formula: 'epley' }).some(k => k.length)).map(e => e.id))]
+        expect(recordExercises({ ...H, oneRmFormula: 'epley' }, w).sort(), w.id).toEqual(slow.sort())
+      }
+    }
   })
 })

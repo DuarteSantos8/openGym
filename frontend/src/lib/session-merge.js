@@ -9,6 +9,7 @@
 // Imported only by sheets.jsx and views/Workout.jsx; imports session-start.js (which pulls in
 // history.js + progression.js). Nothing in that chain imports this file, so there is no cycle.
 import { buildSessionEntries } from './session-start.js'
+import { routineOnDay } from './day-edit.ts'
 
 /**
  * Build a session's entries from an ordered list of routine ids.
@@ -18,17 +19,24 @@ import { buildSessionEntries } from './session-start.js'
  *
  * Returns `{ entries, routineIds, routines }` — `routineIds` / `routines` are the resolved,
  * de-duplicated list, so a caller stores exactly what was built.
+ *
+ * `day` (an ISO date): a routine edited for that date only (lib/day-edit.ts, "Edit for this day")
+ * builds from that day's exercises. Every start of a planned session passes the date it starts
+ * on; without it the routine is built as saved.
+ * @param {any} st
+ * @param {any} routineIds
+ * @param {{ day?: string | null }} [opts]
  */
-export function buildCombinedEntries(st, routineIds) {
+export function buildCombinedEntries(st, routineIds, { day = null } = {}) {
   const seen = new Set()
   const routines = [].concat(routineIds ?? [])
     .filter(id => id && !seen.has(id) && seen.add(id))
     .map(id => (st.routines || []).find(r => r.id === id))
     .filter(Boolean)
   const entries = routines.flatMap(r =>
-    buildSessionEntries(st, r).map(e => ({ ...e, rid: r.id }))
+    buildSessionEntries(st, r, { day }).map(e => ({ ...e, rid: r.id }))
   )
-  return { entries, routineIds: routines.map(r => r.id), routines }
+  return { entries, routineIds: routines.map(r => r.id), routines: routines.map(r => routineOnDay(st, r, day)) }
 }
 
 /**

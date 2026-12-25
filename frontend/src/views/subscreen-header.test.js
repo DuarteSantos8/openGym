@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 
 const PAGES = ['Admin', 'History', 'CheckIn', 'Measurements', 'CoachSetup', 'Muscles', 'ProgressPhotos', 'StructuralBalance']
 
+const css = readFileSync(fileURLToPath(new URL('../index.css', import.meta.url)), 'utf8')
+
 const titleAfterBack = name => {
   const src = readFileSync(fileURLToPath(new URL(`./${name}.jsx`, import.meta.url)), 'utf8')
   const at = src.indexOf('<Icon name="chevronLeft" /></button>')
@@ -19,7 +21,9 @@ describe('the title beside a page back button', () => {
   for (const name of PAGES) {
     it(`${name}: 12 px from the button, at the shared title size`, () => {
       const head = titleAfterBack(name)
-      expect(head).toMatch(/<div style=\{\{ flex: 1, marginInlineStart: 12 \}\}>/)
+      // History's header wraps its buttons, and .hdr-main brings the same 12 px (index.css).
+      if (head.includes('className="hdr-main"')) expect(css).toMatch(/\.hdr-main\{[^}]*margin-inline-start:12px/)
+      else expect(head).toMatch(/<div style=\{\{ flex: 1, marginInlineStart: 12 \}\}>/)
       expect(head).not.toMatch(/marginLeft/)
       expect(head).not.toMatch(/<h1 style=\{\{[^}]*fontSize/)
     })

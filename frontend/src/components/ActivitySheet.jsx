@@ -8,6 +8,7 @@ import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { SPORTS, SPORT_LABEL, SPORT_ICON, SPORT_PRESETS, ACTIVITY_MIN_MAX, activitiesOf, withActivity, activityName } from '../lib/activities.js'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
+import SaveFoot from './SaveFoot.jsx'
 import { Button, Stepper } from './ui.jsx'
 
 // Activities (lib/activities.js): a run, a ride, a padel match. Most arrive by themselves from
@@ -70,8 +71,7 @@ function ActivityLog({ id = null, day = null, close }) {
     </label>
     <textarea ref={noteRef} className="input" rows={2} maxLength={NOTE_MAX} value={note}
       placeholder={t('How was it? (optional)')} onFocus={onNoteFocus} onChange={e => setNote(e.target.value)} />
-    <div style={{ height: 16 }} />
-    <Button variant="primary" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button>
+    <SaveFoot><Button variant="primary" icon="check" onClick={save} disabled={!(min >= 1)}>{t('Save')}</Button></SaveFoot>
     {had && <><div style={{ height: 8 }} /><Button variant="ghost" icon="trash" onClick={remove}>{t('Remove')}</Button></>}
   </>
 }

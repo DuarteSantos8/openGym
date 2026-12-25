@@ -37,7 +37,9 @@ data class CountIn(val from: Long, val session: ReadySession? = null, val bw: Do
 
 /** A done set open on the set page to be fixed: its numbers, the side, and what was logged. */
 data class Fix(val ref: SetRef, val side: String?, val w: Double, val r: Double, val sec: Double,
-               val from: SetFix.Numbers, val effort: Double? = null) {
+               val from: SetFix.Numbers, val effort: Double? = null,
+               /** What it was rated when it was opened (#1603): shown until another is picked, never sent again. */
+               val rated: Double? = null) {
     val changed get() = w != (from.w ?: 0.0) || r != (from.r ?: 0.0) || sec != (from.sec ?: 0.0) || effort != null
 }
 
@@ -77,6 +79,9 @@ object WearStore {
     // heartRate skips equal values; this counts every reading so the Pulse page redraws on each
     private val _readingCount = MutableStateFlow(0)
     val readingCount: StateFlow<Int> = _readingCount
+    /** The heart rate is not allowed on this watch: the Metrics page says so instead of a bare "‒‒" (#2047). */
+    val hrMissing = MutableStateFlow(false)
+    fun noteHrAllowed(allowed: Boolean) { hrMissing.value = !allowed && !demoOn }
     /** Whether the phone is connected right now. */
     val phoneNear = MutableStateFlow(true)
 
@@ -294,6 +299,7 @@ object WearStore {
         // A set being fixed that is no longer done (unticked on the phone): nothing left to fix.
         fix.value?.let { f -> if (fixRow(f.ref) == null) closeFix() }
         ticks.lastOrNull()?.let { followPhoneTick(it) }
+        syncRated()
         if (after.workout != null && after.workout != before.workout) noteActivity()
         loadTargets()
         // What the phone has applied leaves the outbox; what it lacks goes out again.
@@ -421,7 +427,8 @@ object WearStore {
         val row = fixRow(ref)
         val n = row?.let { SetFix.logged(it, side) }
         if (n == null) { closeFix(); return }
-        fix.value = Fix(ref, side, n.w ?: 0.0, n.r ?: 0.0, n.sec ?: 0.0, n)
+        fix.value = Fix(ref, side, n.w ?: 0.0, n.r ?: 0.0, n.sec ?: 0.0, n,
+            rated = row.rating(_state.value.settings.effort, side))
     }
 
     fun setFixSide(side: String) { fix.value?.let { loadFix(it.ref, side) } }
@@ -439,7 +446,7 @@ object WearStore {
         event ?: return
         PhoneLink.send(app, event)
         commit(next)
-        if (f.ref == lastLogged.value && f.effort != null) lastRated.value = f.effort
+        syncRated()
         closeFix()
         noteActivity()
         Haptics.tick(app)
@@ -456,18 +463,25 @@ object WearStore {
         if (side != null && fix.value != null) setFixSide(side)
     }
 
-    /** A chip during the rest: the set just done gets this effort (its setDone again, as logged). */
+    /**
+     * The rest shows what the set just done is rated, wherever that happened: picked on the phone with
+     * the tick (#2090), changed there since, or put right here. An older phone says nothing: as it was.
+     */
+    private fun syncRated() {
+        val ref = lastLogged.value ?: return
+        fixRow(ref)?.rating(_state.value.settings.effort, lastSide)?.let { lastRated.value = it }
+    }
+
+    /** A chip during the rest: the set just done gets this effort (its setDone again, as logged), every side of it done so far. */
     fun rateLast(v: Double) {
         ackRestOver()
         if (!touchAllowed()) return
         val kind = _state.value.settings.effort ?: return
         val ref = lastLogged.value ?: return
-        val row = _state.value.workout?.entries?.getOrNull(ref.entry)?.sets?.getOrNull(ref.set) ?: return
-        val n = SetFix.logged(row, lastSide) ?: return
-        val (next, event) = SetFix.correct(_state.value, ref.entry, ref.set, lastSide, n, EffortRating(kind, v),
-            now().toDouble(), UUID.randomUUID().toString(), clockOff())
-        event ?: return
-        PhoneLink.send(app, event)
+        val (next, events) = SetFix.rate(_state.value, ref.entry, ref.set, lastSide, EffortRating(kind, v),
+            now().toDouble(), { UUID.randomUUID().toString() }, clockOff())
+        if (events.isEmpty()) return
+        events.forEach { PhoneLink.send(app, it) }
         commit(next)
         lastRated.value = v
         Haptics.tick(app)
@@ -500,7 +514,7 @@ object WearStore {
         val (nextEi, rest) = SessionCore.next(s1, ei, si)
         // The rest this tick starts here, if any: its end goes with the tick (restEnd, 0 for none), so
         // the phone's rest ends when the wrist's does (protocol 2).
-        val restSec = if (rest && nextEi < w.entries.size) (e.sets.getOrNull(si)?.rest ?: e.restSec ?: w.restSec.takeIf { it > 0 } ?: s1.restSec).roundToInt() else 0
+        val restSec = if (rest && nextEi < w.entries.size) (SessionCore.turnAfter(s1, ei, si) ?: e.sets.getOrNull(si)?.rest ?: e.restSec ?: w.restSec.takeIf { it > 0 } ?: s1.restSec).roundToInt() else 0
         val restEnd = if (restSec > 0) at + restSec * 1000L else 0L
         val event = kotlinx.serialization.json.JsonObject(event0 + ("restEnd" to kotlinx.serialization.json.JsonPrimitive(restEnd)))
         PhoneLink.send(app, event)
@@ -842,6 +856,14 @@ object WearStore {
         val heldW = holdFor?.w
         stopHold()
         if (lasted >= 1 && !gone) completeSet(heldFor = lasted, held = held, heldW = heldW)
+    }
+
+    /** The load of the running hold, as it will be logged (completeSet), or null without one (#2195). */
+    fun holdLoad(): String? {
+        val w = _state.value.workout ?: return null
+        val at = holdFor?.placeIn(_state.value) ?: return null
+        val e = w.entries[at.first]
+        return if ((e.sets[at.second].w ?: 0.0) > 0) loadText(e, holdFor?.w, w.unit) else null
     }
 
     fun stopHold() { holdJob?.cancel(); _hold.value = null; holdFor = null; if (::app.isInitialized) Awake.release(HOLD) }

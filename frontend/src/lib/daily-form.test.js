@@ -142,3 +142,12 @@ describe('the deload suggestion reads the check-ins', () => {
     } finally { setDailyFormSource(null) }
   })
 })
+
+describe('going lighter on an assistance machine (#2048)', () => {
+  it('gives more help', () => {
+    const S = session()
+    S.active.entries = [{ id: '0015', target: { sets: 2, reps: 8, weight: 50 }, sets: [row(50, 8), row(50, 8)] }]
+    expect(goLighter(S, 'load')).toBe(1)
+    expect(S.active.entries[0].sets.map(r => r.w)).toEqual([55, 55])
+  })
+})

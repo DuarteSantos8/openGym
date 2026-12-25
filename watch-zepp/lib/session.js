@@ -21,6 +21,10 @@ function setRow (v) {
   const o = v && typeof v === 'object' ? v : {}
   const row = { w: num(o.w), r: num(o.r), sec: num(o.sec), done: o.done === true, warmup: o.warmup === true }
   if (num(o.at) != null) row.at = num(o.at)
+  // The rest after this set when it is not the exercise's (a warm-up's, the set's own).
+  if (num(o.rest) != null) row.rest = num(o.rest)
+  // One side of a timed per-side set, a row of its own, and the seconds to switch to the other one.
+  if (o.half === 'L' || o.half === 'R') { row.half = o.half; row.turn = num(o.turn) || 0 }
   if (o.sides && typeof o.sides === 'object') row.sides = { L: sideRow(o.sides.L), R: sideRow(o.sides.R) }
   return row
 }
@@ -273,13 +277,39 @@ export function setIndex (s, ei, picked = null) {
 }
 
 /**
+ * The pause before the other side of a timed per-side set (rows of their own, L then R), in seconds,
+ * 0 for none; null when set `si` is no such side, or its other side is done or skipped.
+ */
+export function turnAfter (s, ei, si) {
+  const sets = s.workout?.entries[ei]?.sets
+  const row = sets && sets[si]
+  if (!row || !row.half) return null
+  const oi = row.half === 'L' ? si + 1 : si - 1
+  const other = sets[oi]
+  return other && other.half && other.half !== row.half && !other.done && !isSkipped(s, ei, oi) ? row.turn : null
+}
+
+/** The rest set `si` earns once `next` says there is one, in seconds: the switch pause, the set's own, the exercise's. */
+export function restAfter (s, ei, si) {
+  const w = s.workout
+  const e = w.entries[ei]
+  const own = turnAfter(s, ei, si) ?? e.sets[si]?.rest
+  return own != null ? own : e.restSec || w.restSec || s.restSec || 0
+}
+
+/**
  * Where to go after set `si` of exercise `ei`, and whether a rest comes first: [index, rest].
  *   per-side set with a side to go   the same exercise, no rest
+ *   one side of a timed per-side set  the same exercise, its other side: the switch pause, if any
  *   superset                          the next exercise of the group in turn; rest after a round
+ *   a superset's warm-up              up its own ramp, then a partner's, then into the rounds,
+ *                                     with a rest after each (#2051, supersetFlow.js)
  *   otherwise                         this exercise while it has sets, then the next that has;
  *                                     after the last, the Finish page (index = count)
  */
 export function next (s, ei, si) {
+  const turn = turnAfter(s, ei, si)
+  if (turn != null) return [ei, turn > 0]
   const w = s.workout
   const e = w && w.entries[ei]
   if (!e) return [s.entryIndex, false]
@@ -296,6 +326,13 @@ export function next (s, ei, si) {
       const members = []
       for (let i = lo; i <= hi; i++) members.push(i)
       const inTurn = members.filter(i => i > ei).concat(members.filter(i => i <= ei))
+      if (e.sets[si] && e.sets[si].warmup) {
+        const onRamp = i => { const k = setIndex(s, i); return k != null && w.entries[i].sets[k].warmup }
+        // open, and not a work set done yet: the round's opener, or the one whose ramp held it up
+        const fresh = i => open(i) && !w.entries[i].sets.some(r => r.done && !r.warmup)
+        const n = onRamp(ei) ? ei : inTurn.find(onRamp) ?? members.find(fresh) ?? (open(ei) ? ei : inTurn.find(open))
+        if (n != null) return [n, true]
+      }
       const m = inTurn.find(open)
       if (m != null) return [m, m <= ei]
       const o = firstOpen(hi + 1, count) ?? firstOpen(0, lo)

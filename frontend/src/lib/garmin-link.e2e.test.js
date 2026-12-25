@@ -12,6 +12,7 @@
 // What can go wrong in between is switched on per test: the watch out of range (transmit fails),
 // openGym's process dead (Garmin Connect takes the message, nobody hears it), a transmit that
 // never calls back, an ack that never arrives, a restart of either side mid-queue.
+import { writeFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./health-sync.js', () => ({ loadHealth: async () => ({ on: false }), onHealthChange: () => () => {} }))
@@ -51,6 +52,10 @@ function world (S = S0()) {
     inRange: true,        // Bluetooth between the watch and the phone
     alive: false,         // openGym's process on the phone: GarminLink only hears while it lives
     swallow: 0,           // transmits that never call back at all
+    delay: 300,           // how long a message is on its way, either direction (ms)
+    slow: 0,              // ms Garmin Connect needs per snapshot, one after the other (0: `delay`, side by side)
+    lane: true,           // GarminLink's rule: one snapshot on its way, only the newest waits (GarminUse.Lane)
+    sends: 0, bytes: 0,   // snapshots handed to Garmin Connect
     ackFails: 0,          // the page's ack to the queue file fails (the app died right then)
     queue: [],            // the queue file: survives the process
     last: null,           // GarminLink.lastSnapshot: gone with the process
@@ -103,7 +108,20 @@ function world (S = S0()) {
 
   // phone → watch
   // (w.lose: snapshots lost on the way to the watch while the watch's messages still get through)
-  const deliver = snap => { if (w.inRange) setTimeout(() => { if (!w.inRange || w.lose) return; w.toWatch.push(snap); w.watch.onPhone(clone(snap)) }, 300) }
+  const deliver = snap => { if (w.inRange) setTimeout(() => { if (!w.inRange || w.lose) return; w.toWatch.push(snap); w.watch.onPhone(clone(snap)) }, w.delay) }
+  // (with w.slow: Garmin Connect's own queue, first in first out, and GarminLink's lane before it)
+  let wire = 0, flying = null, waits = null, freeAt = 0
+  const handOver = snap => {
+    const go = { ...snap, now: Date.now() }
+    w.sends += 1; w.bytes += wireBytes(go); wire += 1
+    freeAt = Math.max(Date.now(), freeAt) + w.slow
+    setTimeout(() => {
+      wire -= 1; w.toWatch.push(go); w.watch.onPhone(clone(go))
+      if (flying === snap) { flying = null; if (waits) { const x = waits; waits = null; flying = x; handOver(x) } }
+    }, freeAt - Date.now())
+    w.backlog = Math.max(w.backlog || 0, wire)
+  }
+  const sendSlow = snap => { if (!w.lane) handOver(snap); else if (flying) waits = snap; else { flying = snap; handOver(snap) } }
   // watch → phone (GarminLink.onMessage)
   const onMessage = msg => {
     const evs = (Array.isArray(msg?.events) ? msg.events : []).filter(e => e && typeof e.id === 'string' && e.id)
@@ -128,7 +146,7 @@ function world (S = S0()) {
         if (!w.inRange) return l.onError()
         l.onComplete()                 // Garmin Connect took it …
         if (w.alive) onMessage(copy)   // … and only a living openGym hears it
-      }, 300)
+      }, w.delay)
     },
   }
   const bridge = {
@@ -138,7 +156,8 @@ function world (S = S0()) {
         expect(new TextEncoder().encode(garmin).length).toBeLessThanOrEqual(GARMIN_MAX_BYTES)
         w.last = toMonkey(garmin)
         expect(wireBytes(w.last)).toBeLessThan(16384)
-        deliver(w.last)
+        if (w.slow) sendSlow(w.last)
+        else deliver(w.last)
       }
       return { sent: true }
     },
@@ -304,9 +323,10 @@ describe('a workout from the phone, logged on the watch', () => {
     const ev = w.watch.tick(0, 0, 62.5, 7, { hr: [128, 141] })
     expect(w.watch.waiting()).toBe(1)
     await w.run(3)
-    // at: the tick's time on the phone's clock (the watch takes the link's 300 ms for its offset)
-    expect(w.S().active.entries[0].sets[0]).toMatchObject({ done: true, w: 62.5, r: 7, at: ev.at - ev.off, hr: { avg: 128, max: 141 } })
-    expect(ev.off).toBe(300)
+    // at: the tick's time on the phone's clock
+    expect(w.S().active.entries[0].sets[0]).toMatchObject({ done: true, w: 62.5, r: 7, at: ev.at, hr: { avg: 128, max: 141 } })
+    // (0.3 s is the link's delay, not a clock that is off)
+    expect(ev.off).toBe(undefined)
     expect(w.setDone).toEqual(['0025/0'])
     expect(w.watch.s.ob).toEqual([])
     expect(w.watch.waiting()).toBe(0)
@@ -857,7 +877,7 @@ describe('one rest, the two clocks, set ids (protocol 2, docs/WATCH_SYNC.md)', (
   })
 
   it('a watch 90 s ahead (or behind) of the phone: the rest still ends together, and the set is stamped in the phone\'s time', async () => {
-    for (const skew of [90000, -90000, 3000]) {
+    for (const skew of [90000, -90000]) {
       localStorage.clear()
       _resetWatchSync()
       const w = world()
@@ -877,6 +897,90 @@ describe('one rest, the two clocks, set ids (protocol 2, docs/WATCH_SYNC.md)', (
       expect(fix.at - fix.off).toBeGreaterThan(ev.at - ev.off)
       w.kill()
     }
+  })
+
+  it('messages five seconds on their way: both rests still end together, whichever side began them (#2167)', async () => {
+    const w = world()
+    w.delay = 5000
+    await w.launch()
+    w.newWatch()
+    await w.run(20)
+    w.startOnPhone()
+    await w.run(12)
+    // begun on the phone
+    w.ui.startRest(60)
+    await w.run(12)
+    expect(Math.abs(w.watch.s.rest - w.timer.endsAt)).toBeLessThan(1000)
+    w.ui.skipRest()
+    await w.run(12)
+    // begun on the watch, twice: the phone ends it when the watch does
+    for (const si of [0, 1]) {
+      const ev = w.watch.tick(0, si, 60, 8, { rest: 60 })
+      await w.run(15)
+      expect(Math.abs(w.timer.endsAt - ev.restEnd)).toBeLessThan(1000)
+      expect(Math.abs(w.watch.s.rest - w.timer.endsAt)).toBeLessThan(1000)
+      expect(w.S().active.entries[0].sets[si].at).toBe(ev.at)
+    }
+  })
+
+  it('a watch three seconds ahead looks like a slow link at first: the first set the phone has tells them apart', async () => {
+    const w = world()
+    await w.launch()
+    w.newWatch(null, 3000)
+    w.startOnPhone()
+    await w.run(3)
+    expect(w.watch.off()).toBe(0)
+    w.watch.tick(0, 0, 60, 8, { rest: 60 })
+    await w.run(5)
+    expect(w.watch.off()).toBeGreaterThan(1500)
+    expect(w.watch.off()).toBeLessThanOrEqual(3300)
+    w.watch.tick(0, 1, 60, 8, { rest: 60 })
+    await w.run(3)
+    expect(Math.abs(w.timer.endsAt - (Date.now() - 3000 + 60000))).toBeLessThan(1500)
+  })
+
+  it('a slow link: snapshots do not queue up, only the newest waits behind the one on its way (#2167)', async () => {
+    const seen = {}
+    for (const lane of [false, true]) {
+      localStorage.clear()
+      _resetWatchSync()
+      const w = world()
+      Object.assign(w, { slow: 4000, lane })
+      await w.launch()
+      w.startOnPhone()
+      await w.run(10)
+      w.sends = 0; w.bytes = 0; w.backlog = 0
+      // a busy half minute on the phone: a weight moved a few times, a set, the rest moved
+      for (let i = 0; i < 12; i++) { w.update(s => { s.active.entries[0].sets[0].w = 40 + i }); await w.run(1) }
+      w.ui.startRest(90)
+      await w.run(1)
+      w.ui.addRest(15)
+      const end = w.timer.endsAt
+      let late = 0
+      while (w.watch.s.rest !== end && late < 90) { await w.run(1); late += 1 }
+      seen[lane] = { sends: w.sends, kb: Math.round(w.bytes / 1024), backlog: w.backlog, late }
+      w.kill()
+    }
+    if (process.env.MEASURE) writeFileSync(process.env.MEASURE, JSON.stringify(seen))
+    expect(seen.true.backlog).toBe(1)
+    expect(seen.true.late).toBeLessThanOrEqual(9)
+    expect(seen.false.late).toBeGreaterThan(seen.true.late * 2)
+  })
+
+  it('the exercise on the watch swapped on the phone: the watch goes to the one the phone shows (#2167)', async () => {
+    const w = world()
+    await w.launch()
+    w.startOnPhone()
+    await w.run(2)
+    // the first exercise is under way: it stays in the window when the phone looks at the second
+    w.watch.tick(0, 0, 60, 8, { rest: 60 })
+    await w.run(3)
+    w.update(s => { s.active.cur = 1 })
+    await w.run(2)
+    expect(w.watch.entryAt(w.watch.s.pos).id).toBe('0001')
+    w.update(s => { s.active.entries[1] = { ...s.active.entries[1], id: '0027' } })
+    await w.run(2)
+    expect(w.watch.entryAt(w.watch.s.pos).id).toBe('0027')
   })
 
   it('a long workout logged offline drains without the watch jumping back to an exercise it has done', async () => {

@@ -137,7 +137,9 @@ data class Entry(
 data class BestSet(val w: Double? = null, val r: Double? = null, val sec: Double? = null)
 
 @Serializable
-data class SideRow(val w: Double? = null, val r: Double? = null, val done: Boolean = false)
+data class SideRow(val w: Double? = null, val r: Double? = null, val done: Boolean = false,
+                   /** How hard it was, once it is done and rated (1.4.8). */
+                   val rpe: Double? = null, val rir: Double? = null)
 
 @Serializable
 data class Sides(val L: SideRow = SideRow(), val R: SideRow = SideRow()) {
@@ -158,7 +160,34 @@ data class SetRow(
     val sid: String? = null,
     /** The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839). */
     val rest: Double? = null,
+    /**
+     * One side of a timed per-side set ("L", "R"), its other side in the row next to it, and the
+     * seconds to switch to that one (0: none). Older phones never send them.
+     */
+    val half: String? = null,
+    val turn: Double? = null,
+    /** How hard it was, once it is done and rated (1.4.8, #1603): one of the two. Older phones never send them. */
+    val rpe: Double? = null,
+    val rir: Double? = null,
 ) {
+    /** Its rating in the scale the profile logs ("rpe" / "rir"), one side's own on a per-side set; null without one in that scale. */
+    fun rating(kind: String?, side: String? = null): Double? {
+        val one = side?.let { sides?.get(it) }
+        return when (kind) {
+            "rpe" -> if (one != null) one.rpe else rpe
+            "rir" -> if (one != null) one.rir else rir
+            else -> null
+        }
+    }
+
+    /** This row (one side of it, on a per-side set) rated: one scale, never both, as on the phone. */
+    fun rated(rpe: Double?, rir: Double?, side: String? = null): SetRow {
+        if (rpe == null && rir == null) return this
+        val s = sides
+        return if (side != null && s != null) copy(sides = s.with(side, s[side].copy(rpe = rpe, rir = rir)))
+        else copy(rpe = rpe, rir = rir)
+    }
+
     /** The side up next on a per-side set ("L", then "R"), or null. */
     val sideUp: String? get() = sides?.let { if (!it.L.done) "L" else if (!it.R.done) "R" else null }
 }
@@ -218,24 +247,24 @@ data class WatchShow(
 
 /**
  * The weight and reps of set `si` of `e`, for the rest screen's "Next" (#911): "60 kg × 8",
- * "+10 kg × 8", "× 12" or "45 s", the side's own numbers on a per-side set. Null for cardio or a
- * set with nothing to say. The same line the Apple Watch shows (SessionStore.nextSetNumbers).
+ * "+10 kg × 8", "× 12", "45 s" or "45 s · 24 kg" for a weighted hold (#2195), the side's own numbers on
+ * a per-side set. Null for cardio or a set with nothing to say. The same line the Apple Watch shows (SessionStore.nextSetNumbers).
  */
 fun nextSetNumbers(e: Entry, si: Int, workoutUnit: String): String? {
     val s = e.sets.getOrNull(si) ?: return null
     if (e.isCardio) return null
-    if (e.isTimed) return s.sec?.takeIf { it > 0 }?.let { "${fmtNum(it)} s" }
     val side = s.sideUp
     val weight = (if (side != null) s.sides?.get(side)?.w else null) ?: s.w
+    val kg = loadText(e, weight, workoutUnit)
+    if (e.isTimed) return s.sec?.takeIf { it > 0 }?.let { listOfNotNull("${fmtNum(it)} s", kg).joinToString(" · ") }
     val reps = (if (side != null) s.sides?.get(side)?.r else null) ?: s.r
     val times = reps?.takeIf { it > 0 }?.let { "× ${fmtNum(it)}" }
-    val load = weight ?: 0.0
-    if (load > 0) {
-        val kg = (if (e.isBodyweight) "+" else "") + fmtNum(load) + " " + e.weightUnit(workoutUnit)
-        return if (times != null) "$kg $times" else kg
-    }
-    return times
+    return listOfNotNull(kg, times).joinToString(" ").ifEmpty { null }
 }
+
+/** "24 kg", or "+10 kg" on a bodyweight exercise, in the exercise's own unit; null without a load. */
+fun loadText(e: Entry, load: Double?, workoutUnit: String): String? =
+    load?.takeIf { it > 0 }?.let { (if (e.isBodyweight) "+" else "") + fmtNum(it) + " " + e.weightUnit(workoutUnit) }
 
 private fun fmtNum(v: Double): String {
     val r = Math.round(v * 100) / 100.0

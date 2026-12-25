@@ -45,7 +45,7 @@ export interface Best1RM extends BestSet { d: string; t: number }
 export interface OneRmRecord extends BestSet { prev: number }
 
 /** A progression rule (lib/progression.ts POLICIES). */
-export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 'triple' | 'undulating' | 'density' | 'ladder' | 'time' | 'wendler' | 'accumulation'
+export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 'triple' | 'undulating' | 'density' | 'ladder' | 'time' | 'timeDouble' | 'wendler' | 'accumulation'
 
 /**
  * An exercise's settings as a routine slot, an entry's `target` or a picked config carries them
@@ -61,6 +61,8 @@ export interface ExerciseCfg {
   /** Triple progression's set ceiling. */
   setsMax?: number
   sec?: number
+  /** The bottom of a hold's time range (`sec` is the top), "Add time, then weight". */
+  secMin?: number
   m?: number
   weight?: number | null
   /** The load step (seconds for a hold). */
@@ -117,6 +119,7 @@ export interface Planned {
   reps?: number
   repsMin?: number
   sec?: number
+  secMin?: number
   m?: number
   setsMax?: number
   weight?: unknown
@@ -133,6 +136,8 @@ export interface SessionRead {
   goal: number
   weight: number
   ok: boolean
+  /** Timed: whether every planned set was held at the session's weight, none at less. */
+  sameLoad?: boolean
   /** Timed: the seconds each set was held. */
   held?: number[]
   best?: number

@@ -45,9 +45,10 @@ export const WARMUP_MODES = ['auto', 'own', 'none'];
 const MAX_PROGRAMME_WEEKS = 16;
 const MAX_WEEK_TARGETS = 24;
 const halfStep = v => Math.round(v * 2) / 2;
-const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation'];
+const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'timeDouble', 'wendler', 'accumulation'];
 // The training-max rules (frontend lib/training-max.ts) are an exercise's own: a routine cannot default to them.
-const ROUTINE_POLICIES = POLICIES.filter(p => p !== 'wendler' && p !== 'accumulation');
+// A hold's time range is one exercise's too.
+const ROUTINE_POLICIES = POLICIES.filter(p => p !== 'wendler' && p !== 'accumulation' && p !== 'timeDouble');
 const MODES = ['reps', 'time', 'cardio'];
 const MAX_INC = 50;
 // A prescription, not a world record. Anything past this is a model slip or a hostile answer,
@@ -262,6 +263,8 @@ export function validatePlan(data, ctx = {}) {
       // adds a set and restarts the reps. Without it the Coach can neither see nor prescribe
       // how a push-up is meant to get harder.
       if (isInt(e.repsMax, 1, 100)) clean.repsMax = e.repsMax;
+      // The bottom of a hold's time range (frontend/src/lib/progression.ts secRange), below its top.
+      if (clean.mode === 'time' && isInt(e.secMin, 1, 3600) && e.secMin < clean.sec) clean.secMin = e.secMin;
       // Triple progression's set ceiling (frontend/src/lib/progression.js tripleSetsOf).
       if (isInt(e.setsMax, 1, 10)) clean.setsMax = e.setsMax;
       if (clean.repsMax != null && clean.repsMin != null && clean.repsMax < clean.repsMin) {
@@ -476,6 +479,7 @@ export function validateReview(data, plan, ctx = {}) {
           ...(MODES.includes(a.mode) ? { mode: a.mode } : { mode: 'reps' }),
           ...(isInt(a.reps, 1, 100) ? { reps: a.reps } : {}),
           ...(isInt(a.sec, 5, 3600) ? { sec: a.sec } : {}),
+          ...(a.mode === 'time' && isInt(a.secMin, 1, 3600) && a.secMin < a.sec ? { secMin: a.secMin } : {}),
           ...cardioTarget(a),
           ...(isNum(a.weight) && a.weight > 0 && a.weight <= MAX_WEIGHT ? { weight: a.weight } : {}),
           ...(POLICIES.includes(a.prog) ? { prog: a.prog } : {}),
@@ -604,6 +608,7 @@ export function validateReview(data, plan, ctx = {}) {
             mode: MODES.includes(e.mode) ? e.mode : 'reps',
             ...(isInt(e.reps, 1, 100) ? { reps: e.reps } : {}),
             ...(isInt(e.sec, 5, 3600) ? { sec: e.sec } : {}),
+            ...(e.mode === 'time' && isInt(e.secMin, 1, 3600) && e.secMin < e.sec ? { secMin: e.secMin } : {}),
             ...cardioTarget(e),
             ...(isInt(e.repsMin, 1, 100) ? { repsMin: e.repsMin } : {}),
             ...(isInt(e.repsMax, 1, 100) ? { repsMax: e.repsMax } : {}),

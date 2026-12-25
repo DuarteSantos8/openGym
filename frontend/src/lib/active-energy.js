@@ -3,8 +3,10 @@
 // writes an estimate: MET of what was done × body weight × time. The Apple Watch app measures its
 // own and saves those instead (WorkoutManager.swift); this is only for the phone's copy.
 //
-// Active energy leaves out what the body burns at rest anyway (Apple Health adds that as resting
-// energy on its own), so each MET counts minus the 1 MET of sitting still.
+// Active energy leaves out what the body burns at rest anyway, so each MET counts minus the 1 MET of
+// sitting still. Neither store adds that back by itself: a workout with active energy alone showed
+// the same number as its total in Apple Health (#2109). The resting burn goes beside it
+// (health-connect.js: `basalKcal` for Apple Health, inside `totalKcal` for Health Connect).
 import { exerciseType, sessionType } from './health-connect.js'
 import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.ts'
 import { bodyweightAt } from './relative-strength.js'

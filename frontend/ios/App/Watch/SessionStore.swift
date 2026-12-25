@@ -76,6 +76,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return bundle.localizedString(forKey: key, value: key, table: nil)
     }
     var crownStartsOnWeight: Bool { state.settings.crown == "weight" }
+    /// The crown leaves the numbers alone until one is tapped (#1557); off from an older phone.
+    var crownWaitsForTap: Bool { state.settings.crownTap == true }
 
     /// The app's accent as the phone sends it (its dark shade), and the ink on it; green and black
     /// until the phone has said.
@@ -276,8 +278,56 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
     }
 
+    private let saveQueue = DispatchQueue(label: "opengym.watch.save", qos: .utility)
+    private lazy var saveDebounce = Debounce(after: 0.5, queue: saveQueue)
+    private let saveLock = NSLock()
+    /// Bumped on every queued or flushed save so a late debounced write never overwrites newer state.
+    private var saveGen: UInt64 = 0
+    private var savePending = false
+
+    private func writeState(_ snapshot: SessionState, gen: UInt64) {
+        saveLock.lock()
+        let stale = gen != saveGen
+        saveLock.unlock()
+        guard !stale else { return }
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(data, forKey: SessionStore.stateKey)
+        }
+        saveLock.lock()
+        if gen == saveGen { savePending = false }
+        saveLock.unlock()
+    }
+
+    // Coalesce burst edits within one action into a single off-main encode.
+    // The outbox stays synchronous so logged sets are never lost.
     private func save() {
-        if let data = try? JSONEncoder().encode(state) { UserDefaults.standard.set(data, forKey: SessionStore.stateKey) }
+        let snapshot = state
+        saveLock.lock()
+        saveGen &+= 1
+        let gen = saveGen
+        savePending = true
+        saveLock.unlock()
+        saveDebounce.call { [weak self] in
+            self?.writeState(snapshot, gen: gen)
+        }
+    }
+
+    /// Writes any pending state change synchronously now, dropping older debounced writes.
+    func flushStateSave() {
+        guard !isDemo else { return }
+        saveLock.lock()
+        guard savePending else {
+            saveLock.unlock()
+            return
+        }
+        let snapshot = state
+        saveGen &+= 1
+        let gen = saveGen
+        saveLock.unlock()
+        saveDebounce.cancel()
+        saveQueue.sync {
+            writeState(snapshot, gen: gen)
+        }
     }
 
     /* ---------- what the views read ---------- */
@@ -344,7 +394,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     /// The weight and reps of the set up next, for the rest screen's "Next" (#911): "60 kg × 8",
-    /// "+10 kg × 8", "× 12" or "45 s", the side's own numbers on a per-side set. Nil for cardio,
+    /// "+10 kg × 8", "× 12", "45 s" or "45 s · 24 kg" for a weighted hold (#2195), the side's own numbers on a per-side set. Nil for cardio,
     /// or when the set has nothing to say. Read from the snapshot's set rows, nothing new sent.
     var nextSetNumbers: String? {
         guard let w = workout, let e = entry, let si = setIndex, e.sets.indices.contains(si) else { return nil }
@@ -358,16 +408,28 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         if e.isCardio { return nil }
         if e.isTimed {
             guard let sec = s.sec, sec > 0 else { return nil }
-            return "\(formatNumber(sec)) s"
+            return holdText(sec, weight, e, w)
         }
-        let unit = e.weightUnit(w.unit)
         let times: String? = (reps ?? 0) > 0 ? "× \(formatNumber(reps ?? 0))" : nil
-        let load = weight ?? 0
-        if load > 0 {
-            let kg = e.isBodyweight ? "+\(formatNumber(load)) \(unit)" : "\(formatNumber(load)) \(unit)"
-            return times.map { "\(kg) \($0)" } ?? kg
-        }
-        return times
+        guard let kg = loadText(weight, e, w) else { return times }
+        return times.map { "\(kg) \($0)" } ?? kg
+    }
+
+    /// "24 kg", or "+10 kg" on a bodyweight exercise, in the exercise's own unit; nil without a load.
+    private func loadText(_ load: Double?, _ e: Entry, _ w: ActiveWorkout) -> String? {
+        guard let load = load, load > 0 else { return nil }
+        return "\(e.isBodyweight ? "+" : "")\(formatNumber(load)) \(e.weightUnit(w.unit))"
+    }
+
+    private func holdText(_ sec: Double, _ load: Double?, _ e: Entry, _ w: ActiveWorkout) -> String {
+        let time = "\(formatNumber(sec)) s"
+        return loadText(load, e, w).map { "\(time) · \($0)" } ?? time
+    }
+
+    /// The load of the hold on the screen, as it will be logged (completeSet), or nil without one (#2195).
+    var holdLoad: String? {
+        guard let w = workout, let e = entry, e.isTimed, let si = setIndex, (e.sets[si].w ?? 0) > 0 else { return nil }
+        return loadText(weight, e, w)
     }
 
     func pick(set si: Int, in ei: Int) {
@@ -481,6 +543,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         fixR = n.r ?? 0
         fixSec = n.sec ?? 0
         fixEffort = nil
+        fixRated = row.rating(effortKind, side: fixSide)
     }
 
     /// Whether the numbers on a set being fixed differ from what was logged.
@@ -499,7 +562,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         guard let ev = event else { return }
         send(event: ev)
         state = next
-        if ref == lastLogged, let r = fixEffort { lastRated = r }
+        syncRated()
         viewing = nil
         fixFrom = nil
         noteActivity()
@@ -514,12 +577,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     private var lastSide: String?
     @Published private(set) var lastRated: Double?
 
-    /// The rest offers the chips: the profile rates effort and the set just done is a work set.
-    var canRateLast: Bool {
-        guard effortKind != nil, let ref = lastLogged, let w = workout, w.entries.indices.contains(ref.entry),
-              w.entries[ref.entry].sets.indices.contains(ref.set) else { return false }
-        let e = w.entries[ref.entry]
-        return !e.isCardio && !e.sets[ref.set].warmup
+    /// The rest offers the chips: the profile rates effort and the set just done takes a rating (Effort.canRate).
+    var canRateLast: Bool { Effort.canRate(state, lastLogged) }
+
+    /// The rest shows what the set just done is rated, wherever that happened: picked on the phone with
+    /// the tick (#2090), changed there since, or put right here. An older phone says nothing: as it was.
+    private func syncRated() {
+        guard let ref = lastLogged, let v = fixRow(ref)?.rating(effortKind, side: lastSide), v != lastRated else { return }
+        lastRated = v
     }
 
     /// A chip: the set just done gets this effort (the setDone again, its numbers as logged); on a
@@ -546,6 +611,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// The effort picked on a set being fixed (nil: left as it was).
     @Published var fixEffort: Double?
+    /// What it was rated when it was opened (#1603): shown until another is picked, never sent again.
+    @Published private(set) var fixRated: Double?
 
     /// Back to the set up next without saving.
     func closeFix() {
@@ -572,7 +639,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 let s = e.sets[si]
                 let (weight, reps) = s.activeNumbers
                 let added = weight ?? 0
-                let numbers: String = e.isTimed ? "\(formatNumber(s.sec ?? 0)) s"
+                let numbers: String = e.isTimed ? holdText(s.sec ?? 0, weight, e, w)
                     : e.isCardio ? ""
                     : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
                     : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"
@@ -594,7 +661,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     func openedForWorkout(_ opened: HKWorkoutActivityType? = nil) {
         DispatchQueue.main.async {
             self.log("opened by the phone for a workout")
-            if WCSession.isSupported() { self.receive(WCSession.default.receivedApplicationContext) }
+            if WCSession.isSupported() { self.receiveStored(WCSession.default.receivedApplicationContext) }
             self.health.start(workoutId: self.state.workout?.id, type: self.state.workout?.healthType, opened: opened)
             // Nothing came after all (the phone's workout was discarded at once): no session left running.
             DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
@@ -686,6 +753,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             if let h = self.holdFor, !SessionCore.holdOpen(self.state, entry: h.entry, set: h.set, side: h.side, sid: h.sid) {
                 self.stopHold()
             }
+            // The newest of them is the set the rest's chips (and ‹ on the rest) are about now, not the one
+            // ticked here before it: a tap would have rated that one (#2090, Wear's followPhoneTick).
+            if let last = ticks.last {
+                self.lastLogged = SetRef(entry: last.entryIdx, set: last.setIdx)
+                self.lastSide = last.side
+                self.lastRated = nil
+            }
             // The newest of them takes the watch to the set after it, on whichever exercise (#1101,
             // the twin of Wear's #1165): not while a set is open to be fixed or a hold runs here.
             if let last = ticks.last, self.viewing == nil, self.holdEndsAt == nil, self.holdCountFrom == nil,
@@ -724,6 +798,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             // What the phone has applied leaves the outbox; what it lacks goes again.
             if !self.isDemo { self.phoneApplied(snap.acked) }
             self.removeDeletedFromHealth(snap.healthGone)
+            self.syncRated()
             self.loadTargets()
         }
     }
@@ -775,8 +850,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let (next, event0) = SessionCore.tick(state, entry: ei, set: si, side: side, w: tw, r: tr, sec: tsec,
                                               at: nowMs, id: UUID().uuidString, hr: hr, off: off)
         let (to, rest) = SessionCore.next(after: next, entry: ei, set: si)
-        // The set's own rest first (a warm-up's, a pyramid step's, #1839), then the exercise's.
-        let restFor = e.sets[si].rest ?? e.restSec ?? w.restSec
+        // The pause to switch sides first (a timed per-side set), then the set's own rest (a warm-up's,
+        // a pyramid step's, #1839), then the exercise's.
+        let restFor = SessionCore.turnAfter(next, entry: ei, set: si) ?? e.sets[si].rest ?? e.restSec ?? w.restSec
         let rests = rest && restFor > 0 && to < (next.workout?.entries.count ?? 0)
         // Protocol 2: the rest this tick starts goes with it (0: none), so the phone runs the same one
         // even while its page sleeps; the watch's rest stamp moves to the tick (rule 4).
@@ -1403,6 +1479,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         closeFix()
         send(event: ev)
         state = next
+        flushStateSave()
+        handOver()
         Haptics.finished(records: summary?.prs.count ?? 0)
     }
 
@@ -1419,6 +1497,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         closeFix()
         send(event: ev)
         state = next
+        flushStateSave()
+        handOver()
         summary = nil
         Haptics.discarded()
     }
@@ -1662,6 +1742,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     private func flushOutbox() { flush(reconnect: true) }
 
+    /// A workout ended here: what the phone has not stored goes with the system too (OutboxCore.last).
+    private func handOver() {
+        guard !isDemo, WCSession.isSupported() else { return }
+        transferAll(OutboxCore.last(box))
+    }
+
     /// Events an older build left waiting for the session (plain JSON strings): into the outbox.
     private func migrateOldOutbox() {
         let old = UserDefaults.standard.stringArray(forKey: SessionStore.oldOutboxKey) ?? []
@@ -1679,7 +1765,11 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// The phone applied these (a snapshot's `acked`): out of the outbox; then what it lacks goes again.
     private func phoneApplied(_ ids: [String]?) {
-        if let ids = ids, !ids.isEmpty { editBox { o in o = OutboxCore.ack(o, ids) } }
+        if let ids = ids, !ids.isEmpty {
+            // Persist the snapshot that acked these IDs before removing them from the outbox.
+            flushStateSave()
+            editBox { o in o = OutboxCore.ack(o, ids) }
+        }
         flush()
     }
 
@@ -1780,7 +1870,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         // The phone's latest snapshot: also what a watch app opened mid-workout picks the session up from.
-        receive(session.receivedApplicationContext)
+        receiveStored(session.receivedApplicationContext)
         DispatchQueue.main.async { self.flushOutbox() }
         sendStatus()
         updateLink()
@@ -1814,8 +1904,26 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         receive(message, live: true)
     }
 
-    /// The phone's stamp on the newest snapshot applied (SnapshotOrder), only touched on main.
-    private var snapshotAt: Double?
+    /// The phone's stamp on the newest snapshot applied (SnapshotOrder), only touched on main; on disk
+    /// too, for the application context the system hands back at the next launch (receiveStored).
+    private var snapshotAt: Double? {
+        didSet { if !isDemo, let at = snapshotAt { UserDefaults.standard.set(at, forKey: SessionStore.snapshotKey) } }
+    }
+    private static let snapshotKey = "snapshotAt"
+
+    /// The application context the system kept: only when it is not older than what this watch had
+    /// applied before it was closed, or a workout finished meanwhile would run again here.
+    private func receiveStored(_ payload: [String: Any]) {
+        let saved = UserDefaults.standard.object(forKey: SessionStore.snapshotKey) as? Double
+        // This run goes on from that stamp: an older context still on its way when the app was closed
+        // arrives later (didReceiveApplicationContext) and is held against it too (receive).
+        DispatchQueue.main.async { if self.snapshotAt == nil { self.snapshotAt = saved } }
+        guard SnapshotOrder.acceptStored(SnapshotOrder.stamp(payload), saved: saved) else {
+            log("the kept snapshot is older than the last one applied: skipped")
+            return
+        }
+        receive(payload)
+    }
 
     /// A snapshot as the phone sent it, message or application context: applied unless older than
     /// the newest one already applied (the two travel apart, REDDIT-146). Checked on main, in the

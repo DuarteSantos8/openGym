@@ -16,26 +16,26 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.ts'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, trainedApart, entryRoutineId, lastAcrossRoutines, restPauseGoal, restPauseWhole } from './history.ts'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.ts'
+import { isWarmupRow, isSideSet, syncSideAggregate, nextSideSet, setPlannedSideWeight, movedSideWeight, isRestPauseSet, activationReps } from './workout-model.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
-import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
+import { ownedWeightsFor, dbLoadFor, bellsIn, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
 import { isTmPolicy, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
 
-export const POLICIES: ProgPolicy[] = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation']
+export const POLICIES: ProgPolicy[] = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'timeDouble', 'wendler', 'accumulation']
 
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR: Record<string, string[]> & { reps: string[]; time: string[]; cardio: string[] } = {
   reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'wendler', 'accumulation'],
-  time: ['off', 'time'],
+  time: ['off', 'time', 'timeDouble'],
   cardio: ['off']
 }
 // The rules a whole routine or the profile can default to: the training-max rules (lib/training-max.ts)
@@ -53,6 +53,7 @@ export const POLICY_NAME: Record<ProgPolicy, string> = {
   density: 'Shorter rests',
   ladder: 'Skill ladder',
   time: 'Add time',
+  timeDouble: 'Add time, then weight',
   wendler: '5/3/1',
   accumulation: 'Accumulation / intensification'
 }
@@ -67,6 +68,7 @@ export const POLICY_DESC: Record<ProgPolicy, string> = {
   density: 'Same weight, a bit less rest each time every set is clean. At your shortest rest the weight goes up and the rest starts over.',
   ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range, then the next, harder variation of the ladder, back at the bottom.',
   time: 'Hold every set for the full duration and the target goes up.',
+  timeDouble: 'Work up a time range at the same weight. Hold every set to the top and the weight goes up, the time back to the bottom.',
   wendler: 'Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.',
   accumulation: 'Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.'
 }
@@ -74,7 +76,7 @@ export const POLICY_DESC: Record<ProgPolicy, string> = {
 // The Epley target is a soft objective mapped onto the exercise's real load grid. Keep the
 // default out of saved configs so plans written before this policy stays byte-for-byte compatible.
 export const DELOAD_FACTOR = 0.9
-export const DELOAD_AFTER: Partial<Record<string, number>> = { linear: 3, greyskull: 1, double: 3, steady: 3, triple: 3, density: 3, time: 3 }
+export const DELOAD_AFTER: Partial<Record<string, number>> = { linear: 3, greyskull: 1, double: 3, steady: 3, triple: 3, density: 3, time: 3, timeDouble: 3 }
 export const DELOAD_FACTOR_MIN = 0.5
 export const DELOAD_FACTOR_MAX = 0.95
 
@@ -110,6 +112,18 @@ export function weightIncrement(cfg: ExerciseCfg | null | undefined, unit?: stri
   return cfg && cfg.inc! > 0 ? cfg.inc! : defaultIncrement(cfg?.id, unit)
 }
 export const DEFAULT_SEC_INCREMENT = 5
+/**
+ * The time range of a hold under "Add time, then weight" (#1621): `sec` is its top, as the goal of a
+ * plain hold is, `secMin` its bottom. Without a bottom, or with one that is not below the top, it is
+ * two steps under it, so a slot that only names the rule (the Coach, an MCP client) has a range too.
+ */
+export function secRange(cfg: Pick<ExerciseCfg, 'sec' | 'secMin' | 'inc'> | null | undefined): { sec: number; secMin: number } {
+  const whole = (v: unknown): number => (Number(v) > 0 && Number.isFinite(Number(v)) ? Math.max(1, Math.round(Number(v))) : 0)
+  const step = whole(cfg?.inc) || DEFAULT_SEC_INCREMENT
+  const top = Math.max(2, whole(cfg?.sec) || 45)
+  const bottom = whole(cfg?.secMin)
+  return { sec: top, secMin: bottom > 0 && bottom < top ? bottom : Math.max(1, top - Math.min(2 * step, Math.ceil(top / 2))) }
+}
 // Where adding another set of push-ups stops being progress and starts being a way to spend
 // an evening. Past this the honest advice is load or a harder variation (issue #33).
 export const MAX_BW_SETS = 6
@@ -263,6 +277,7 @@ export function plannedOf(cfg: ExerciseCfg | null | undefined): Planned {
   if (mode === 'reps' && c.reps! > 0) out.reps = c.reps
   if (mode === 'reps' && c.repsMin! > 0) out.repsMin = c.repsMin
   if (mode === 'time' && c.sec! > 0) out.sec = c.sec
+  if (mode === 'time' && c.prog === 'timeDouble' && c.secMin! > 0) out.secMin = c.secMin
   // A carry or a sled is planned by its distance: without it the workout's plan line fell back to
   // "2 × 20 m" for a routine asking for 40 (QA 1.4.5).
   if (mode === 'distance' && c.m! > 0) out.m = c.m
@@ -287,7 +302,7 @@ const climbsReps = (cfg: ExerciseCfg): boolean => isBw(cfg) || !isLoadedEq(cfg.i
 const snapReps = (v: unknown, step: number): number => Math.floor((Number(v) || 0) / step) * step
 const splitSideReps = (side: string, r: number): number => (side === 'L' ? Math.ceil(r / 2) : Math.floor(r / 2))
 
-const PLAN_KEYS: (keyof Planned)[] = ['sets', 'reps', 'repsMin', 'sec', 'm', 'setsMax']
+const PLAN_KEYS: (keyof Planned)[] = ['sets', 'reps', 'repsMin', 'sec', 'secMin', 'm', 'setsMax']
 // A carry's distance joined the plan in 1.4.5: a session stamped before that has no `m`, and is not
 // a changed plan for lacking it.
 // Double and steady progression judge the reps reached at a weight, every set against the same
@@ -356,9 +371,12 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   if (mode === 'time') {
     const goal = target.sec || 0
     const held = sets.map(s => (s.done ? (s.sec || 0) : 0))
+    // A per-side hold is an L row and an R row, each side at its own weight: compared within a side.
+    const top = (side: unknown) => loadOf(entry, sets.filter(s => s.side === side))
     return {
       mode, target, goal, held,
       weight: loadOf(entry, sets),
+      sameLoad: sets.every(s => (Number(s.w) || 0) >= top(s.side) - 0.05),
       best: Math.max(0, ...held),
       ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
     }
@@ -366,7 +384,10 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // Rest-pause (#1252) is one work row however many sets the plan names: its activation set
   // and its bursts. It used to be held to `sets` rows of `reps` and could never be done, so a
   // planned rest-pause never moved. The row is done when it is ticked at the reps it asks for.
-  if (mode === 'reps' && entry && entry.target && target.intensifier?.type === 'restpause') {
+  // Rest-pause on the last set only (`on: 'last'`, 1.4.8) is read like straight sets below. An app
+  // from before it trains such a slot as the one long set it knows, and that session reads as one.
+  const oneRestPause = target.intensifier?.type === 'restpause' && logged.length === 1 && isRestPauseSet(logged[0])
+  if (mode === 'reps' && entry && entry.target && (restPauseWhole(target.intensifier) || oneRestPause)) {
     // `reps` is the activation set as done (what the bursts leave over), so a policy that climbs
     // reps climbs that one, not the total; an older row without one is its bursts alone.
     const rows = logged.filter(isRestPauseSet).slice(0, 1)
@@ -405,7 +426,9 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   const heavyEnough = (s: SetRow, k: number) => (rowW ? (Number(s.w) || 0) >= (rowW[k] ?? 0) - 0.05
     : pct ? k === 0 || !(topW > 0) || (Number(s.w) || 0) >= pctFloor(k)
       : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
-  const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
+  // A rest-pause last set (`on: 'last'`) counts as its activation set: the bursts after it are
+  // the extra, so 8 reps then 4+2+1 is the set's 8 done, not 15 against a goal of 8.
+  const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? activationReps(s) : 0))
   if (pct) {
     const goal0 = rowGoals ? rowGoals[0] ?? 0 : (target.reps || 0)
     return {
@@ -439,6 +462,8 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
  * "Last time means → Any workout" (#770) reads the whole history as one line, routine or not.
  */
 export function sessionsFor(S: State, exId: string | undefined, fallback?: ExerciseCfg | null, rid?: string | null): Session[] {
+  // An exercise kept per gym (#988) reads this gym's sessions, whoever asks (a deload week, a swap).
+  S = gymSplitView(S, exId)
   if (rid && !lastAcrossRoutines(S)) {
     const own = sessionsIn(S, exId, fallback, rid)
     if (own.length) return own
@@ -456,12 +481,21 @@ function sessionsIn(S: State, exId: string | undefined, fallback: ExerciseCfg | 
     // `excludeFromProgression` flag still excludes every entry; a merged rehab block excludes
     // only its own. `noProg` is frozen onto the entry at build time, so later routine edits
     // never rewrite it. This is the only progression-exclusion path in the file.
-    if (entryExcluded(w, entry)) return
+    // Nor can one trained at other numbers for one day only (lib/day-entry.ts).
+    if (entryExcluded(w, entry) || trainedApart(entry)) return
     if (!entry.sets.some(s => s.done && !isWarmupRow(s))) return
     const slot = entryRoutineId(w, entry)
     out.push({ d: w.d, ...(slot ? { rid: slot } : {}), ...(entry.planned ? { planned: entry.planned } : {}), ...readSession(entry, fallback) })
   })
   return out
+}
+
+// Why a first session sets the baseline. An exercise trained only on edited days (trainedApart) has
+// sets and a best on the same card, so "Nothing logged yet" would contradict what is on screen.
+function baselineWhy(S: State, id: string | undefined): Why {
+  const edited = (S.workouts || []).some(w => (w.entries || []).some(e =>
+    e && e.id === id && trainedApart(e) && !entryExcluded(w, e) && e.sets.some(s => s.done && !isWarmupRow(s))))
+  return edited ? ['Only trained on edited days so far, so this session sets the baseline.'] : ['Nothing logged yet, so this session sets the baseline.']
 }
 
 // --- triple progression (issue #179) ---------------------------------------------------------
@@ -621,7 +655,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // to the owned bell nearest the deload target, and at the heaviest bell the weight holds.
   // Without a list, null, and the increment's grid decides as it always did. A machine with its
   // own stack listed (#688) walks that list the same way.
-  const owned = mode === 'reps' && !assisted ? ownedWeightsFor(S, cfg) : null
+  const owned = (mode === 'reps' || policy === 'timeDouble') && !assisted ? ownedWeightsFor(S, cfg) : null
   const harder = (weight: number, step: number): number => (assisted ? Math.max(0, addStep(weight, -step, inc))
     : owned ? ownedUp(owned, weight, step > inc ? 2 : 1) ?? weight
       : addStep(weight, step, inc))
@@ -632,7 +666,10 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   const onStack = !!owned && ownedKindFor(S, cfg) === 'stack'
   const toppedOut = (weight: number, extra: Partial<Prescription> = {}): Prescription => ({ policy, kind: 'hold', weight, ...extra, why: onStack
     ? ['That’s the whole stack: {0} {1} is the heaviest it goes, so the weight stays.', weight, unit]
-    : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
+    // Logged as both together (#474), the weight on the list is a pair's, not one dumbbell's (#2107).
+    : dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2
+      ? ['You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.', weight, unit]
+      : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
 
 
   // The routine's own sessions of this exercise, or the exercise's whole history when the
@@ -658,10 +695,16 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     const out = undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted })
     if (out) return out
   }
+  // Add time, then weight (#1621): only a hold with a weight has one to raise. Without one, or on an
+  // assistance machine, whose help goes the other way, the rule is the plain "Add time" below. A
+  // weight the plan has and the last session did not is a new one: it opens at the bottom.
+  const newWeightT = !(last && last.weight > 0) && cfg.weight! > 0
+  const rangeT = policy === 'timeDouble' && !assisted && ((last && last.weight > 0) || newWeightT) ? secRange(cfg) : null
   if (!last) {
-    if (steady) return { policy, kind: 'first', reps: rangeS!.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(rangeS!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
-    if (triple) return { policy, kind: 'first', reps: range3!.repsMin, sets: sets3!.setsMin, rowReps: startRows(range3!.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
-    return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
+    if (rangeT) return { policy, kind: 'first', sec: rangeT.secMin, why: baselineWhy(S, cfg.id) }
+    if (steady) return { policy, kind: 'first', reps: rangeS!.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(rangeS!.repsMin), why: baselineWhy(S, cfg.id) }
+    if (triple) return { policy, kind: 'first', reps: range3!.repsMin, sets: sets3!.setsMin, rowReps: startRows(range3!.repsMin), why: baselineWhy(S, cfg.id) }
+    return { policy, kind: 'first', why: baselineWhy(S, cfg.id) }
   }
 
   // Start again from the plan (issue #275) when the last session was built from a different one:
@@ -690,6 +733,8 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     // and 102.5 × 10 is a load never lifted for those reps. A routine whose weight nobody
     // touched still carries the one it was created with, so there the history decides.
     const set = cfg.weight! > 0 && last.planned && (last.planned.weight ?? null) !== cfg.weight ? { weight: cfg.weight! } : null
+    // A time range starts at its bottom with a new weight, and else where the last goal stood in it.
+    if (rangeT) return { policy, kind: 'hold', weight: last.weight, ...(set || (newWeightT ? { weight: cfg.weight! } : null)), sec: set || newWeightT ? rangeT.secMin : Math.min(rangeT.sec, Math.max(rangeT.secMin, last.goal!)), why }
     if (mode === 'time') return { policy, kind: 'hold', ...set, sec: cfg.sec || last.goal || undefined, why }
     if (!set && last.weight <= 0 && climbsReps(cfg)) return { policy, kind: 'hold', weight: 0, reps: cfg.reps || undefined, why }
     // A loaded lift logged at 0 had no weight typed in (see below): the plan's, if it has one.
@@ -714,6 +759,32 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
 
   const stalls = stallCount(sessions, policy)
   const deloadAt = DELOAD_AFTER[policy] || 3
+
+  // The goal climbs the range a step per clean session, the top in every set raises the weight and
+  // starts the range again, and a stall takes weight off, never seconds. The increment is seconds
+  // here, so the weight moves by the exercise's default step, or to the next weight owned.
+  if (rangeT) {
+    if (newWeightT) return { policy, kind: 'hold', weight: cfg.weight!, sec: rangeT.secMin, why: ['No weight logged last time. Enter what you lift and progression takes it from there.'] }
+    const w = last.weight
+    const aim = Math.min(rangeT.sec, Math.max(rangeT.secMin, last.goal!))
+    // A set taken lighter than the rest was not the hold this weight asks for.
+    if (last.ok && last.sameLoad) {
+      if (Math.min(...last.held!) < rangeT.sec) {
+        const next = Math.min(rangeT.sec, aim + inc)
+        return { policy, kind: 'up', weight: w, sec: next, why: ['Held every set for the full time. Target goes up by {0}s.', next - aim] }
+      }
+      if (topped(w)) return toppedOut(w, { sec: rangeT.sec })
+      const kg = defaultIncrement(cfg.id, unit)
+      const up = owned ? ownedUp(owned, w)! : addStep(w, kg, kg)
+      return { policy, kind: 'up', weight: up, sec: rangeT.secMin, why: ['Held {0}s in every set! {1} {2} more, back to {3}s.', rangeT.sec, Math.round((up - w) * 100) / 100, unit, rangeT.secMin] }
+    }
+    if (stalls >= deloadAt) {
+      const kg = defaultIncrement(cfg.id, unit)
+      const dw = Math.min(w, owned ? ownedDeload(owned, w, DELOAD_FACTOR) : deloadTo(w, kg))
+      if (dw < w) return { policy, kind: 'deload', weight: dw, sec: aim, why: ['Stuck for {0} sessions. Deload to {1} {2}.', stalls, dw, unit] }
+    }
+    return { policy, kind: 'hold', weight: w, sec: aim, why: ['Came up short last time. Same target again.'] }
+  }
 
   if (mode === 'time') {
     if (last.ok) {
@@ -793,7 +864,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
     // Rest-pause rows have burst reps rather than an independent rep prescription. Warm-up rows
     // are already removed by readSession; bodyweight (including added-weight bodyweight) stays
     // on the ordinary non-load progression path.
-    if (isBw(target) || target.intensifier?.type === 'restpause') return null
+    if (isBw(target) || restPauseWhole(target.intensifier)) return null
     const candidate = selectDeloadCandidate({
       currentWeight: w,
       targetWeight: target.weight,
@@ -817,7 +888,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
       deloadFactor: candidate.factor,
       why: held
         ? ['Stuck for {0} sessions. Hold {1} {2} and use {3} reps.', stalls, candidate.weight, unit, candidate.reps]
-        : ['Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.', stalls, candidate.weight, unit, candidate.reps]
+        : ['Stuck for {0} sessions. Going lighter: {1} {2} for {3} reps.', stalls, candidate.weight, unit, candidate.reps]
     }
   }
 
@@ -1025,7 +1096,7 @@ function ladderPrescription(S: State, cfg: ExerciseCfg, last: Session | undefine
   const k = repStep(cfg)
   const range = normalizeRepRange(cfg.reps || LADDER_TOP, cfg.repsMin ?? Math.min(LADDER_BOTTOM, Math.max(1, (cfg.reps || LADDER_TOP) - 1)), k)
   const weight = last && last.weight > 0 ? { weight: last.weight } : {}
-  if (!last) return { policy, kind: 'first', reps: range.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(range.repsMin), why: ['Nothing logged yet, so this session sets the baseline.'] }
+  if (!last) return { policy, kind: 'first', reps: range.repsMin, rowReps: Array(Math.max(1, cfg.sets || 1)).fill(range.repsMin), why: baselineWhy(S, cfg.id) }
   // An odd goal (stamped before this step, or from a plain range) rounds down to a whole pair.
   const goal = Math.max(range.repsMin, Math.min(range.reps, Math.floor((last.goal || range.repsMin) / k) * k))
   if (!last.ok) return { policy, kind: 'hold', ...weight, reps: goal, why: ['Not every set made {0} yet. Same again.', goal] }
@@ -1048,7 +1119,7 @@ function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit,
   if (!(max! > 0)) {
     const lastW = all.length ? all[all.length - 1]!.weight : 0
     if (all.length && !(lastW > 0)) return null
-    return { policy, kind: 'first', dup: day, reps, why: ['Nothing logged yet, so this session sets the baseline.'] }
+    return { policy, kind: 'first', dup: day, reps, why: baselineWhy(S, cfg.id) }
   }
   const ideal = max! / (1 + ((perSide ? reps / 2 : reps) + DUP_RIR) / 30)
   let weight
@@ -1097,7 +1168,7 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
   const plan = policy === 'wendler'
     ? wendlerPrescription(input)
     : accumulationPrescription({ ...input, range: normalizeRepRange(cfg.reps || 12, cfg.repsMin, stride) })
-  if (!plan) return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
+  if (!plan) return { policy, kind: 'first', why: baselineWhy(S, cfg.id) }
   const { kind, tm, wk, ph, sets, reps, weight, rowReps, rowWeights, rowAmrap, why } = plan
   return {
     policy, kind, weight, reps, sets, rowReps, rowWeights, tm, why,
@@ -1112,9 +1183,20 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
  * isAssisted): an assistance machine, whose warm-ups ramp down from more help instead.
  */
 export function applyPrescription(sets: SetRow[], p: Prescription | null | undefined, step: number = 2.5, floor: number = 0, assisted: boolean = false): SetRow[] {
-  // A first session has nothing to prescribe from, except triple progression's start of a cycle.
-  if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps)) return sets
+  // A first session has nothing to prescribe from, except triple progression's start of a cycle and
+  // the bottom of a hold's time range.
+  if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps && p.sec == null)) return sets
+  // A per-side row moves once, from the weights it was built with, straight to the weight it ends
+  // on: a training-max rule's own for that row, else the plan's one.
+  const sideWeight = (k: number): number | null | undefined => (p.rowWeights?.[k]! > 0 ? p.rowWeights![k] : p.weight)
+  // The same for a timed per-side set, whose sides are rows of their own (`side` on each): every row
+  // of a side opens at one weight, and the gap to the other side stays.
+  const topOf = (rows: SetRow[]): number => Math.max(0, ...rows.map(s => Number(s.w) || 0))
+  const holds = sets.filter(s => !isWarmupRow(s) && (s.side === 'L' || s.side === 'R'))
+  const holdWeight = (side: unknown): number => movedSideWeight(topOf(holds.filter(s => s.side === side)), topOf(holds), p.weight!)
+  let work = -1
   const out = sets.map(s => {
+    if (!isWarmupRow(s)) work++
     // Never rewrite a logged set (a ticked warm-up falling through here would be the data-loss
     // the cascade fix removed, two files over). The prescription speaks to the work rows; an
     // open warm-up only follows the reps or the hold it settled on, because insertWarmupRow
@@ -1128,15 +1210,14 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     if (isSideSet(s)) {
       const sides = Object.fromEntries((['L', 'R'] as const).map(side => {
         const row = s.sides[side]
-        return [side, row.done ? row : { ...row,
-          ...(p.weight != null ? { w: p.weight } : {}),
-          ...(p.reps != null ? { r: splitSideReps(side, p.reps) } : {}),
-        }]
+        return [side, row.done || p.reps == null ? row : { ...row, r: splitSideReps(side, p.reps) }]
       }))
-      return syncSideAggregate({ ...s, sides })
+      const next = syncSideAggregate({ ...s, sides })
+      const w = sideWeight(work)
+      return w != null && isSideSet(next) ? setPlannedSideWeight(next, w) : next
     }
     const o = { ...s }
-    if (p.weight != null) o.w = p.weight
+    if (p.weight != null) o.w = holds.includes(s) ? holdWeight(s.side) : p.weight
     if (p.reps != null) o.r = p.reps
     if (p.sec != null) o.sec = p.sec
     return o
@@ -1155,10 +1236,16 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     // `type` is kept: that's the exercise's plan (every set is a drop-set/rest-pause), not
     // something this particular row logged.
     const { drops, clusters, ...plainSeed } = seed
-    while (out.filter(s => !isWarmupRow(s)).length < p.sets!) {
-      out.push(isSideSet(seed) ? makeSideSet({
-        w: p.weight ?? seed.w, r: p.reps ?? seed.r,
-      }) : { ...plainSeed, done: false })
+    const built = sets.filter(s => !isWarmupRow(s)).at(-1)
+    for (let k = workRows.length; k < p.sets!; k++) {
+      if (!isSideSet(seed) || !isSideSet(built)) { out.push({ ...plainSeed, done: false }); continue }
+      // Each side grows from its own weight, so an added set keeps the gap between the two.
+      let grown = nextSideSet(built)
+      if (p.reps != null && isSideSet(grown)) {
+        grown = syncSideAggregate({ ...grown, sides: { L: { ...grown.sides.L, r: splitSideReps('L', p.reps) }, R: { ...grown.sides.R, r: splitSideReps('R', p.reps) } } })
+      }
+      const w = sideWeight(k)
+      out.push(w != null && isSideSet(grown) ? setPlannedSideWeight(grown, w) : grown)
     }
   }
   // Triple progression's per-set aims, one per open work row in order (the rows grown above
@@ -1176,16 +1263,15 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
     }
   }
   // A training-max rule's weight per row (lib/training-max.ts), one per open work row in order.
+  // Per-side rows have theirs already (sideWeight above).
   if (Array.isArray(p.rowWeights)) {
     let k = -1
     for (let i = 0; i < out.length; i++) {
       if (isWarmupRow(out[i])) continue
       k++
       const w = p.rowWeights[k]
-      if (out[i]!.done || !(w! > 0)) continue
-      out[i] = isSideSet(out[i])
-        ? syncSideAggregate({ ...out[i], sides: Object.fromEntries((['L', 'R'] as const).map(side => [side, out[i]!.sides![side]!.done ? out[i]!.sides![side] : { ...out[i]!.sides![side], w }])) })
-        : { ...out[i], w }
+      if (out[i]!.done || !(w! > 0) || isSideSet(out[i])) continue
+      out[i] = { ...out[i], w }
     }
   }
   // Last, because the work rows now carry their final weight: the warm-up block ramps toward

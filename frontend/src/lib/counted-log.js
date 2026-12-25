@@ -44,3 +44,20 @@ export function countedS(S) {
   byS.set(S, res)
   return res
 }
+
+/**
+ * A saved workout's records (`w.prs`) without the exercises it kept out of progression (#2138).
+ * New workouts never record one (finish-workout.ts sessionPrs); this is for one saved before that,
+ * read back in History and by the MCP. An exercise logged twice keeps its record when either entry
+ * counted.
+ */
+export function countedPrs(w) {
+  const prs = Array.isArray(w?.prs) ? w.prs : []
+  if (!prs.length) return prs
+  const entries = Array.isArray(w.entries) ? w.entries : []
+  const out = prs.filter(id => {
+    const own = entries.filter(e => e && e.id === id)
+    return !own.length || own.some(e => !entryExcluded(w, e))
+  })
+  return out.length === prs.length ? prs : out
+}

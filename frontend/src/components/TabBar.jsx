@@ -10,6 +10,7 @@ import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import { retapTab } from '../lib/scroll-top.js'
+import { routinesOnDay } from '../lib/day-edit.ts'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -65,7 +66,7 @@ export default function TabBar({ onStart, onPick }) {
       // exercises, otherwise fall through to the picker.
       // Today's plan done already: ask what to train instead of starting the same routine again.
       } else if (planDoneOn(S, todayISO())) { if (onPick) { onPick(); return } }
-      else if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
+      else if (routinesOnDay(S, effectiveRoutines(S, todayISO()), todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
     }
     nav('/workout')
   }

@@ -87,6 +87,9 @@ struct ActiveWorkout: Codable, Equatable {
     var muscleNames: [String: String]? = nil
     /// The workout's own note (the phone's session note, cut at 280), for the Overview's "Add note".
     var note: String? = nil
+    /// The Finish and Discard events the phone has from a watch for this workout, which it runs on all
+    /// the same (it had logged on since, or Reopen). Older phones never send it.
+    var kept: [String]? = nil
 }
 
 struct RestInfo: Codable, Equatable {
@@ -145,6 +148,9 @@ struct SideRow: Codable, Equatable {
     var w: Double?
     var r: Double?
     var done: Bool
+    /// How hard it was, once it is done and rated (1.4.8).
+    var rpe: Double? = nil
+    var rir: Double? = nil
 }
 
 struct Sides: Codable, Equatable {
@@ -174,6 +180,39 @@ struct SetRow: Codable, Equatable {
     var sid: String? = nil
     /// The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, #1839).
     var rest: Double? = nil
+    /// One side of a timed per-side set ("L", "R"), its other side in the row next to it, and the
+    /// seconds to switch to that one (0: none). Older phones never send them.
+    var half: String? = nil
+    var turn: Double? = nil
+    /// How hard it was, once it is done and rated (1.4.8, #1603): the phone's own fields, so one of the
+    /// two. Older phones never send them.
+    var rpe: Double? = nil
+    var rir: Double? = nil
+
+    /// Its rating in the scale the profile logs ("rpe" / "rir"), one side's own on a per-side set; nil
+    /// when it has none in that scale.
+    func rating(_ kind: String?, side: String? = nil) -> Double? {
+        let one = side.flatMap { s in sides.map { $0[s] } }
+        switch kind {
+        case "rpe": return one != nil ? one?.rpe : rpe
+        case "rir": return one != nil ? one?.rir : rir
+        default: return nil
+        }
+    }
+
+    /// This row (one side of it, on a per-side set) rated: one scale, never both, as on the phone.
+    func rated(rpe: Double?, rir: Double?, side: String? = nil) -> SetRow {
+        guard rpe != nil || rir != nil else { return self }
+        var row = self
+        if let side = side, sides != nil {
+            row.sides?[side].rpe = rpe
+            row.sides?[side].rir = rir
+        } else {
+            row.rpe = rpe
+            row.rir = rir
+        }
+        return row
+    }
 
     /// The side up next on a per-side set ("L", then "R"), or nil.
     var sideUp: String? {
@@ -224,6 +263,8 @@ struct WatchSettings: Codable, Equatable {
     var checkin: Bool? = nil
     /// The newest day answered on the phone (YYYY-MM-DD): today's answered, nothing to ask.
     var checkinDay: String? = nil
+    /// The Digital Crown changes a number only after a tap on it (#1557); nil (off, or an older phone): at once.
+    var crownTap: Bool? = nil
 }
 
 /// When "Still training?" comes and how long it waits for an answer (lib/forgotten-workout.js).

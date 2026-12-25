@@ -101,6 +101,39 @@ describe('connected and in step', () => {
     expect(bar()).toBeNull()
   })
 
+  // Discord, 1.4.7 on Android: the phone kept saying "no network" while every sync went through.
+  it('a sync that landed after the device said it was offline takes the line away; a later failure brings it back', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-20T10:00:00'))
+    mocks.sync = sync('ok', { lastSynced: Date.now() - 60000 })
+    render()
+    act(() => network(false))
+    expect(text()).toBe('Offline. Showing the last copy synced with the server.')
+    mocks.sync = sync('ok', { lastSynced: Date.now() + 30000 })
+    render()
+    expect(bar()).toBeNull()
+    expect(connectionView(mocks.sync).line).toBe('All synced')
+    // the network really goes, with no event for it: the failed request says so
+    mocks.sync = sync('offline', { offline: true, lastSynced: Date.now() + 30000 })
+    render()
+    expect(text()).toBe('Offline. Showing the last copy synced with the server.')
+    // and a new "offline" from the device counts from then on
+    vi.setSystemTime(new Date('2026-12-20T11:00:00'))
+    mocks.sync = sync('ok', { lastSynced: Date.now() - 1000 })
+    act(() => network(false))
+    render()
+    expect(text()).toBe('Offline. Showing the last copy synced with the server.')
+  })
+
+  it('coming back to the app reads the network again', () => {
+    render()
+    act(() => network(false))
+    expect(bar()).not.toBeNull()
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true })
+    act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    expect(bar()).toBeNull()
+  })
+
   it('a change waiting while the device is offline says it is kept here, after the same grace as ever', () => {
     vi.useFakeTimers()
     network(false)
@@ -161,6 +194,14 @@ describe('not connected — it says so, and what to do', () => {
     render()
     expect(text()).toBe('Your server answered with an error (HTTP 502). Your changes are kept here.')
     expect(bar().className).toContain('bad')
+  })
+
+  it('an upload a firewall stops is said as that, not as being offline (#1947)', () => {
+    for (const lastError of [{ status: 0, code: 'push-blocked', push: true }, { status: 403, code: 'bad-response', foreign: true, push: true }]) {
+      mocks.sync = sync('error', { pending: true, lastError })
+      render()
+      expect(text()).toBe('Your server answers, but uploads don’t get through. A firewall or proxy in front of it may be blocking them. Your changes are kept here.')
+    }
   })
 
   it('an answer that is not openGym\'s (a proxy\'s login page) is named as such', () => {

@@ -35,6 +35,34 @@ class SessionCoreTest {
         assertTrue(s.pending.isEmpty())
     }
 
+    // #1603: a rating given here stays on the set until the phone sends its own.
+    @Test fun aRatingGivenHereStaysOnTheSetUntilThePhoneSendsIt() {
+        var s = started(squat)
+        s = SessionCore.tick(s, 0, 0, null, 100.0, 5.0, null, 1000.0, "e1").first
+        s = SessionCore.tick(s, 0, 0, null, 100.0, 5.0, null, 2000.0, "e2", effort = EffortRating("rir", 2.0)).first
+        assertEquals(2.0, s.workout!!.entries[0].sets[0].rating("rir")!!, 0.0)
+        assertNull("never turned into the other scale", s.workout!!.entries[0].sets[0].rating("rpe"))
+        // the weight put right after it: the rating is not lost, and not sent again
+        val (fixed, ev) = SessionCore.tick(s, 0, 0, null, 105.0, 5.0, null, 3000.0, "e3")
+        assertNull(ev!!["rir"])
+        s = SessionCore.applySnapshot(fixed, Snapshot(active = workout("w1", squat)))
+        assertEquals("a snapshot from before the phone had it", 2.0, s.workout!!.entries[0].sets[0].rir!!, 0.0)
+        // the phone has it all, and its own rating counts from then on
+        val phone = squat.copy(sets = listOf(set(105.0, 5.0, done = true, at = 4000.0).copy(rir = 1.0), set(100.0, 5.0)))
+        s = SessionCore.applySnapshot(s, Snapshot(active = workout("w1", phone)))
+        assertTrue(s.pending.isEmpty())
+        assertEquals(1.0, s.workout!!.entries[0].sets[0].rir!!, 0.0)
+    }
+
+    @Test fun aRatingIsReadPerScaleAndSide() {
+        val e = WireJson.decodeFromString(Entry.serializer(), """{"id":"a","sets":[{"done":true,"rir":0},
+            {"done":true,"sides":{"L":{"done":true,"rpe":9},"R":{"done":true}}},{"done":true}]}""")
+        assertEquals(0.0, e.sets[0].rating("rir")!!, 0.0)
+        assertEquals(9.0, e.sets[1].rating("rpe", "L")!!, 0.0)
+        assertNull(e.sets[1].rating("rpe", "R"))
+        assertNull("an older phone says nothing", e.sets[2].rating("rir"))
+    }
+
     @Test fun finishedHereStaysFinished() {
         var s = started(squat)
         s = SessionCore.finish(s, 2000.0, "f").first
@@ -94,6 +122,49 @@ class SessionCoreTest {
         assertEquals(1 to false, SessionCore.next(s, 0, 0))   // the partner, no rest
         s = SessionCore.tick(s, 1, 0, null, 0.0, 8.0, null, 2.0, "b").first
         assertEquals(0 to true, SessionCore.next(s, 1, 0))    // round over: rest, then the first again
+    }
+
+    /** The two sides of a timed set are rows of their own (`half`, watch-sync.ts sideTurns): both before the partner. */
+    @Test fun aTimedPerSideSetDoesBothSidesBeforeThePartner() {
+        for (turn in listOf(10.0, 0.0)) {
+            val l = SetRow(sec = 30.0, half = "L", turn = turn); val r = l.copy(half = "R")
+            var s = started(
+                Entry("plank", "Side plank", mode = "time", sets = listOf(l, r, l, r), group = "g"),
+                squat.copy(group = "g"),
+            )
+            val steps = listOf(
+                listOf(0, 0, 0) to (turn > 0), listOf(0, 1, 1) to false, listOf(1, 0, 0) to true,
+                listOf(0, 2, 0) to (turn > 0), listOf(0, 3, 1) to false,
+            )
+            steps.forEachIndexed { i, (step, rest) ->
+                val (ei, si, to) = step
+                s = SessionCore.tick(s, ei, si, null, null, null, 30.0, i + 1.0, "$i").first
+                assertEquals("step $i: the pause", if (ei == 0 && si % 2 == 0) turn else null, SessionCore.turnAfter(s, ei, si))
+                assertEquals("step $i: where next", to to rest, SessionCore.next(s, ei, si))
+            }
+        }
+    }
+
+    /** Warm-ups are no part of a round (#2051): the same steps as the phone (supersetFlow.warmup.test.js). */
+    @Test fun supersetsWarmUpBeforeTheirRounds() {
+        val warm = set(20.0, 10.0).copy(warmup = true)
+        val work = set(60.0, 8.0)
+        var s = started(
+            Entry("press", "Press", sets = listOf(warm, warm, work, work), group = "g"),
+            Entry("row", "Row", sets = listOf(warm, work, work), group = "g"),
+            Entry("curl", "Curl", sets = listOf(work, work), group = "g"),
+        )
+        val steps = listOf(
+            listOf(0, 0, 0) to true, listOf(0, 1, 1) to true, listOf(1, 0, 0) to true,
+            listOf(0, 2, 1) to false, listOf(1, 1, 2) to false, listOf(2, 0, 0) to true,
+            listOf(0, 3, 1) to false, listOf(1, 2, 2) to false,
+        )
+        steps.forEachIndexed { i, (step, rest) ->
+            val (ei, si, to) = step
+            assertEquals("step $i: the set up next", si, SessionCore.setIndex(s, ei))
+            s = SessionCore.tick(s, ei, si, null, 20.0, 8.0, null, i + 1.0, "$i").first
+            assertEquals("step $i: where next", to to rest, SessionCore.next(s, ei, si))
+        }
     }
 
     @Test fun skippedSetsAreJumped() {
@@ -327,6 +398,18 @@ class SessionCoreTest {
         s = s.copy(entryIndex = 1) // swiped on the wrist; the phone still says 0
         s = SessionCore.applySnapshot(s, snap(pw("p1", listOf(row(60.0, 8.0, done = true, at = 1.0), row(60.0, 8.0)))))
         assertEquals(1, s.entryIndex)
+    }
+
+    @Test fun aMoveMissedWhileATickWasPendingIsMadeOnceItIsThrough() {
+        val rows = listOf(row(60.0, 8.0), row(60.0, 8.0))
+        var s = SessionCore.applySnapshot(SessionState(), snap(pw("p1", rows)))
+        s = SessionCore.tick(s, 0, 0, null, 60.0, 8.0, null, 5.0, "e1").first
+        s = SessionCore.applySnapshot(s, snap(pw("p1", rows, cur = 1)))
+        assertEquals(0, s.entryIndex)
+        val acked = snap(pw("p1", rows, cur = 1)).copy(acked = listOf("e1"))
+        assertEquals(1, SessionCore.applySnapshot(s, acked).entryIndex)
+        // another page opened on the wrist meanwhile (here the end page) stays
+        assertEquals(2, SessionCore.applySnapshot(s.copy(entryIndex = 2), acked).entryIndex)
     }
 
     @Test fun testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {
@@ -728,5 +811,40 @@ class SessionCoreTest {
         assertEquals(4, Metrics.rowsThatFit(List(4) { 20f }, 86f, 2f, 14f))           // all shown: no "+N more" needed
         assertEquals(1, Metrics.rowsThatFit(listOf(200f, 10f), 50f, 2f, 14f))        // the top muscle always shows
         assertEquals(4, Metrics.rowsThatFit(List(5) { 18f }, 98f, 2f, 14f, total = 8)) // 5 fit alone, but 3 more need their line
+    }
+
+    @Test fun supersetDelayedSnapshotDoesNotJumpBackToPartnerWhileTickIsPending() {
+        val warmA = SetRow(w = 20.0, r = 10.0, warmup = true, sid = "a0")
+        val workA = SetRow(w = 60.0, r = 8.0, sid = "a1")
+        val warmB = SetRow(w = 10.0, r = 10.0, warmup = true, sid = "b0")
+        val workB = SetRow(w = 40.0, r = 8.0, sid = "b1")
+        fun ss(aSets: List<SetRow>, bSets: List<SetRow>, cur: Int) = ActiveWorkout(
+            id = "ss1", name = "Superset", unit = "kg", cur = cur, restSec = 90.0,
+            entries = listOf(
+                Entry("exA", "Exercise A", sets = aSets, group = "a"),
+                Entry("exB", "Exercise B", sets = bSets, group = "a"),
+            ),
+        )
+
+        var s = SessionCore.applySnapshot(SessionState(), Snapshot(active = ss(listOf(warmA, workA), listOf(warmB, workB), cur = 0)))
+        assertEquals(0, s.entryIndex)
+
+        s = SessionCore.tick(s, 0, 0, null, 20.0, 10.0, null, 1000.0, "evA0").first
+        s = s.copy(entryIndex = SessionCore.next(s, 0, 0).first)
+        assertEquals(1, s.entryIndex)
+
+        s = SessionCore.tick(s, 1, 0, null, 10.0, 10.0, null, 2000.0, "evB0").first
+        s = s.copy(entryIndex = SessionCore.next(s, 1, 0).first)
+        assertEquals(0, s.entryIndex)
+
+        val warmADone = warmA.copy(done = true, at = 1000.0)
+        s = SessionCore.applySnapshot(s, Snapshot(active = ss(listOf(warmADone, workA), listOf(warmB, workB), cur = 1), acked = listOf("evA0")))
+        assertEquals("delayed snapshot for A must not jump back to B while B's tick is pending", 0, s.entryIndex)
+        assertFalse(s.pending.isEmpty())
+
+        val warmBDone = warmB.copy(done = true, at = 2000.0)
+        s = SessionCore.applySnapshot(s, Snapshot(active = ss(listOf(warmADone, workA), listOf(warmBDone, workB), cur = 0), acked = listOf("evA0", "evB0")))
+        assertTrue(s.pending.isEmpty())
+        assertEquals(0, s.entryIndex)
     }
 }

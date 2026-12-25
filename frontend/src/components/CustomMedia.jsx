@@ -139,7 +139,7 @@ export function LinkCard({ url, compact, mini }) {
 
 /* ------------------------------------------------------------------ the big picture ------- */
 
-export default function CustomMedia({ ex, id, compact, minimizable, sayAs }) {
+export default function CustomMedia({ ex, id, compact, minimizable, sayAs, expand }) {
   const gifSize = useStore(s => s.S.gifSize)
   const update = useStore(s => s.update)
   // The workout's list layout, from the store: only the workout card is minimizable.
@@ -149,21 +149,25 @@ export default function CustomMedia({ ex, id, compact, minimizable, sayAs }) {
   if (!m && !link) return null
   if (minimizable && gifSize === 'off') return null
   const mini = !!minimizable && gifSize === 'mini'
-  const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
-  const toggle = minimizable
+  // A photo already opens full screen on a tap, so only what moves grows in its place (Media.jsx).
+  const grow = m && m.kind !== 'image' ? expand : null
+  const small = mini || (!!grow && !grow.on)
+  const toggleSize = e => { e.stopPropagation(); if (grow) grow.toggle(); else update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
+  const toggle = minimizable || grow
     // named like the catalogue's (Media.jsx): "My Curl: Minimize", one per exercise in a list (P4)
-    ? <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), mini ? t('Expand') : t('Minimize'))} onClick={toggleSize}><Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}</button>
+    ? <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), small ? t('Expand') : t('Minimize'))} onClick={toggleSize}><Icon name={small ? 'expand' : 'minimize'} />{small ? t('Expand') : t('Minimize')}</button>
     : null
-  const cls = 'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '')
+  const cls = 'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (minimizable ? ' wk' : '')
   const name = exerciseNameFor(ex)
-  if (!m) return <LinkCard url={link} compact={compact} mini={mini} />
+  if (!m) return <LinkCard url={link} compact={compact && !expand} mini={mini} />
   const body = m.kind === 'video'
-    ? <CustomVideo key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} mini={mini} still={listLayout || reducedMotion()} />
+    ? <CustomVideo key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} mini={small} still={listLayout || reducedMotion()} />
     : m.kind === 'gif'
-      ? <CustomGif key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} mini={mini} />
+      ? <CustomGif key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} mini={small} />
       : <CustomImage key={m.hash} m={m} id={id} cls={cls} name={name} toggle={toggle} />
   return <>
-    {body}
+    {/* Small, a tap anywhere on it makes it big; the button has its own click. */}
+    {grow ? <div onClickCapture={small ? e => { if (!e.target.closest?.('.giftoggle')) { e.stopPropagation(); grow.toggle() } } : undefined}>{body}</div> : body}
     {link && !mini && <LinkCard url={link} compact />}
   </>
 }
@@ -201,7 +205,7 @@ function CustomImage({ m, id, cls, name, toggle, zoom = true }) {
   return (
     <div className={cls + (ok ? '' : ' broken') + (ok && zoom ? ' zoomable' : '')} id={id} onClick={onTap}>
       {ok ? <img decoding="async" draggable={false} src={main.url} alt={name} onError={() => setBroken(true)} /> : <Tile />}
-      {toggle}
+      {toggle && <div className="gifbar">{toggle}</div>}
     </div>
   )
 }
@@ -275,10 +279,12 @@ function CustomGif({ m, id, cls, name, toggle, mini }) {
   return (
     <div className={cls + (broken ? ' broken' : '')} id={id} onClick={onTap}>
       {broken ? <Tile /> : <img decoding="async" draggable={false} src={src} alt={name} onError={() => setFailed(showGif ? 'gif' : 'all')} />}
-      {toggle}
-      {!mini && !broken && !failed && (
-        <span className="gifhint"><Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}</span>
-      )}
+      <div className="gifbar">
+        {toggle}
+        {!mini && !broken && !failed && (
+          <span className="gifhint"><Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}</span>
+        )}
+      </div>
     </div>
   )
 }
@@ -371,12 +377,14 @@ function CustomVideo({ m, id, cls, name, toggle, mini, still }) {
         : poster.url && !broken
           ? <img decoding="async" draggable={false} src={poster.url} alt={name} />
           : <Tile />}
-      {toggle}
-      {hint && (
-        <span className="gifhint">
-          <Icon name={playing ? 'pause' : 'play'} />{loading ? t('Loading…') : playing ? t('tap to pause') : t('tap to play')}
-        </span>
-      )}
+      <div className="gifbar">
+        {toggle}
+        {hint && (
+          <span className="gifhint">
+            <Icon name={playing ? 'pause' : 'play'} />{loading ? t('Loading…') : playing ? t('tap to pause') : t('tap to play')}
+          </span>
+        )}
+      </div>
     </div>
   )
 }

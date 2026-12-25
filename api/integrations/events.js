@@ -96,6 +96,8 @@ function setOut(s) {
   if (num(s.speed) != null) o.speedKmh = s.speed;
   // A cardio set logged by distance (#887): that distance, as typed.
   if (num(s.km) != null && s.km > 0) o.distanceKm = s.km;
+  // A carry or a sled push logged by distance (mode distance, `m`): its metres, as typed.
+  if (num(s.m) != null && s.m > 0) o.metres = s.m;
   if (num(s.incline) != null) o.incline = s.incline;
   if (num(s.rpe) != null) o.rpe = s.rpe;
   if (num(s.rir) != null) o.rir = s.rir;

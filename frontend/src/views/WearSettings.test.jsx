@@ -1,9 +1,15 @@
 // @vitest-environment happy-dom
 // Settings → Wear OS watch (Android app): whatever the link's state, the page says what is the
 // case and what to do next, lists the watches, and shows when the watch last checked in.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react'
+const native = vi.hoisted(() => ({ asked: 0 }))
+vi.mock('../lib/watch-sync.ts', () => ({
+  // A macrotask later, as the phone answers: the page must not be asking again by then.
+  wearStatus: () => { native.asked++; return new Promise(r => setTimeout(() => r({ supported: true, paired: false, installed: false, reachable: false, watches: [] }), 1)) },
+  pingWatch: async () => ({ ok: false }),
+}))
 import WearSettingsPage from './WearSettings.jsx'
 import { readWatchPrefs, writeWatchStatus, noteRoutinesSent } from '../lib/watch-settings.js'
 import { PAGES, ROOT_GROUPS, WATCH_PAGES, pageVisible } from './settings-pages.js'
@@ -26,6 +32,17 @@ const none = { supported: true, paired: false, installed: false, reachable: fals
 beforeEach(() => { localStorage.clear(); noteRoutinesSent(null) })
 
 describe('Settings → Wear OS watch', () => {
+  // As the app opens it, without `api`: it asked the phone again with every render, without end.
+  it('asks the phone once on opening, then only every few seconds', async () => {
+    const el = document.createElement('div')
+    document.body.replaceChildren(el)
+    const root = createRoot(el)
+    await act(async () => { root.render(<WearSettingsPage />) })
+    await act(() => new Promise(r => setTimeout(r, 200)))
+    expect(native.asked).toBe(1)
+    act(() => root.unmount())
+  })
+
   it('no watch: says to pair one in its own app, offers nothing that leads nowhere', async () => {
     const el = await mount(none)
     expect(el.textContent).toContain('Pair your watch in its own app, like Galaxy Wearable.')
@@ -35,8 +52,8 @@ describe('Settings → Wear OS watch', () => {
 
   it('a watch without the app, next to the APK: names the watch, says which watch app fits, offers the guide', async () => {
     const el = await mount({ ...none, paired: true, watches: [watch()] }, 'sideload')
-    expect(el.textContent).toContain('Install the Wear OS APK of this release.')
-    expect(el.textContent).toContain('The Play Store one won’t pair.')
+    expect(el.textContent).toContain('Install the Wear OS APK of this release on the watch.')
+    expect(el.textContent).toContain('Already there? Open it on the watch once.')
     expect(row(el, 'Galaxy Watch4 (ABCD)').textContent).toContain('openGym isn’t on it yet')
     expect(row(el, 'Get openGym for Wear OS')).toBeTruthy()
   })
@@ -44,6 +61,7 @@ describe('Settings → Wear OS watch', () => {
   it('a watch without the app, next to the Play app: the Play Store on the watch, no APK talk', async () => {
     const el = await mount({ ...none, paired: true, watches: [watch()] }, 'play')
     expect(el.textContent).toContain('On the watch, install openGym from the Play Store.')
+    expect(el.textContent).toContain('Already there? Open it on the watch once.')
     expect(el.textContent).not.toContain('APK')
     expect(row(el, 'Get openGym for Wear OS')).toBeUndefined()
   })

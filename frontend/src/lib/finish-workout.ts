@@ -7,6 +7,8 @@ import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.js'
+import { swapPinsOf } from './swap-pins.ts'
+import { finishedDayMark } from './day-entry.ts'
 import type { Entry, Millis, SetRow, State, Workout } from '../types/model.ts'
 import type { OneRmRecord } from '../types/training.ts'
 import type { DoneEntry, FinishActive, FinishEntry } from '../types/library.ts'
@@ -115,12 +117,19 @@ export function sessionEnd(active: { entries?: { sets?: TickedRow[] }[]; start?:
 export const isWeightPr = (H: State, exId: string, w: unknown, as: string = 'as'): boolean => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
 
 // `prs`: the exercises whose top load is a PR. `e1prs`: a heavier estimate without a heavier top
-// set (same weight, more reps), reported apart so it can't be read as a load PR.
+// set (same weight, more reps), reported apart so it can't be read as a load PR. An entry kept out
+// of progression (`noProg`, #2138) sets no record of either kind: a technique day or a session on
+// a sore shoulder is not a claim about your best.
 export function sessionPrs(H: State, entries: Entry[] | null | undefined, { formula }: { formula?: string } = {}): { prs: string[]; e1prs: ({ id: string } & OneRmRecord)[] } {
   const prs: string[] = []
   const e1prs: ({ id: string } & OneRmRecord)[] = []
   ;(entries || []).forEach(e => {
-    const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter((w): w is number => w! > 0)
+    if (e.noProg === true) return
+    // A per-side set adds the load of each side that was ticked, even with its partner unticked,
+    // as Exercise History and the set's live trophy count it (#2103).
+    const loads = (e.sets || []).filter(s => !isWarmupRow(s))
+      .flatMap(s => (isSideSet(s) ? [s.sides.L, s.sides.R] : [s]).filter(x => x?.done === true))
+      .map(x => Number(x.w)).filter(w => w > 0)
     const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
     if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)
     const rec = formula ? is1RMRecord(H, e.id, e, formula) : is1RMRecord(H, e.id, e)
@@ -155,12 +164,16 @@ export function buildCompletedWorkout(active: FinishActive, { end = Date.now(), 
       // What the routine asked for when the session was built (session-start.js), next to the
       // target the prescription moved — how the next session tells an edited plan (#275).
       ...(entry.planned ? { planned: entry.planned } : {}),
+      // The day's own numbers, when the routine was edited for that date only (day-entry.ts).
+      ...(finishedDayMark(entry) ? { dayEdit: finishedDayMark(entry) } : {}),
       // The superset the exercise was done in, so the history can show the pairing. Without it
       // the workout forgot at finish what it had been all session.
       ...(entry.sg ? { sg: entry.sg } : {}),
       // The exercise(s) this one replaced in its slot (lib/active-exercise-swap.js): a swapped-out
       // exercise was replaced, not skipped, so "didn't get to" (lib/leftovers.js) leaves it out.
       ...(Array.isArray(entry.swapFrom) && entry.swapFrom.length ? { swapFrom: entry.swapFrom.map(String) } : {}),
+      // The pinned notes those exercises left behind, for the next time they come up (#2093).
+      ...(swapPinsOf(entry).length ? { swapPins: swapPinsOf(entry) } : {}),
     }
     // Which machine brand it was done on, for an exercise kept per gym (#988): what tells the
     // next session at another gym with the same brand that these numbers are its numbers too.

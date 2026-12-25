@@ -1585,7 +1585,7 @@
     ]
   },
   "1149": {
-    "name": "Ojentajapunnerrus harjoitushihnoilla",
+    "name": "Ojentajapunnerrus jalat harjoitushihnoissa",
     "description": "Laske otsa kahvojen väliin ja punnerra ylös. Tehokas ojentajaliike harjoitushihnoilla.",
     "instructions": [
       "Tartu kahvoihin ja nojaa eteenpäin kädet suorina.",
@@ -5250,7 +5250,7 @@
     ]
   },
   "1478": {
-    "name": "Lankkuhaarahyppy v. 2",
+    "name": "Lankkuhaarahyppy kyynärpäät koukussa",
     "description": "Lankku, jossa jalat hyppäävät haaraan ja yhteen kuin haarahypyssä. Se yhdistää keskivartalon vakauden ja sykettä nostavan liikkeen.",
     "instructions": [
       "Asetu punnerrusasentoon kädet olkapäiden alla.",
@@ -6347,7 +6347,7 @@
     ]
   },
   "1577": {
-    "name": "Lonkankoukistajan venytys maaten",
+    "name": "Lonkankoukistajan venytys vatsamakuulla",
     "description": "Makuulla tehtävä venytys, joka avaa lonkan etuosan. Kätevä pitkän istumisen jälkeen.",
     "instructions": [
       "Asetu selinmakuulle lähelle penkin tai sängyn reunaa.",
@@ -7663,7 +7663,7 @@
     ]
   },
   "1689": {
-    "name": "Punnerrus ja veto omalla painolla",
+    "name": "Työntö ja veto seisten",
     "description": "Kehonpainoliike, jossa työnnetään ja vedetään omaa kehonpainoa vastuksena. Se harjoittaa rintaa ja käsivarsia.",
     "instructions": [
       "Asetu punnerrusasentoon kädet hieman hartioita leveämmälle ja vartalo suorana.",
@@ -9923,7 +9923,7 @@
     ]
   },
   "1896": {
-    "name": "Lähentäjien venytys jalka koholla seisten v. 2",
+    "name": "Lähentäjien venytys jalka koholla eteen kumartuen",
     "description": "Seisten tehtävä venytys, jossa toinen jalka on nostettu korokkeelle avaamaan reiden sisäosaa.",
     "instructions": [
       "Seiso ryhdikkäästi ja aseta toinen jalka penkille tai korokkeelle sivullesi.",
@@ -10910,13 +10910,13 @@
   },
   "1987": {
     "name": "Kiertäjäkalvosimen venytys käsi alhaalla",
-    "description": "Kiertäjäkalvosimen venytys käsi matalalla vartalon takana.",
+    "description": "Kiertäjäkalvosimen venytys pitkän kepin avulla: kyynärvarsi osoittaa alas ja toinen käsi vetää keppiä eteenpäin.",
     "instructions": [
-      "Seiso ryhdikkäästi ja vie toinen käsi selän taakse kyynärpää koukussa.",
-      "Tartu ranteesta kiinni toisella kädellä.",
-      "Vedä kättä varovasti poispäin vartalosta ja hieman ylöspäin.",
-      "Pidä olkapäät rentoina.",
-      "Pidä asento 20–30 sekuntia ja vaihda sitten puolta."
+      "Nosta toinen kyynärpää sivulle hartian korkeudelle ja anna kyynärvarren roikkua alaspäin.",
+      "Pidä siinä kädessä pitkää keppiä niin, että se kulkee ylös olkavarren takaa.",
+      "Tartu kepin yläpäähän toisella kädellä.",
+      "Vedä kepin yläpäätä kevyesti eteenpäin, kunnes tunnet venytyksen olkapäässä.",
+      "Pidä 20-30 sekuntia ja vaihda sitten puolta."
     ]
   },
   "1988": {
@@ -11342,7 +11342,7 @@
     ]
   },
   "2117": {
-    "name": "Kylkivenytys seisten",
+    "name": "Kylkivenytys seisten kädet sivuilla",
     "description": "Seisten tehtävä kylkitaivutus vyötärölle ja kyljille.",
     "instructions": [
       "Seiso ryhdikkäästi jalat lantion leveydellä.",
@@ -11364,7 +11364,7 @@
     ]
   },
   "2119": {
-    "name": "Kylkivenytys seisten v. 2",
+    "name": "Kylkivenytys seisten",
     "description": "Kurota kädellä pään yli ja taivu sivulle venyttääksesi kylkeä, leveitä selkälihaksia ja vinoja vatsalihaksia.",
     "instructions": [
       "Seiso ryhdikkäästi jalat lantion leveydellä.",
@@ -11925,15 +11925,14 @@
   },
   "2202": {
     "name": "Lonkan venytys rullalla",
-    "description": "Putkirullan avulla tehtävä lonkan avaus pakaroille. Auttaa avaamaan kireitä lonkkia hallitulla rullaavalla liikkeellä.",
+    "description": "Päinmakuulla kyynärvarsiin nojaten rullaat toista reittä hitaasti putkirullan päällä. Auttaa rentouttamaan lonkkia ja reisiä.",
     "instructions": [
-      "Aloita istumalla lattialla jalat suorina edessäsi.",
-      "Aseta rulla pakaroiden alle, hieman polvien yläpuolelle.",
-      "Nojaa taaksepäin ja aseta kädet lattialle taaksesi tueksi.",
-      "Jännitä pakarat ja rullaa putkirullaa hitaasti eteenpäin koukistamalla polvia ja tuoden niitä kohti rintakehää.",
-      "Pysähdy hetkeksi liikkeen lopussa ja tunne venytys pakaroissa.",
-      "Rullaa putkirulla hitaasti takaisin aloitusasentoon ojentamalla jalat.",
-      "Tee haluamasi määrä toistoja."
+      "Asetu päinmakuulle ja nojaa kyynärvarsiin.",
+      "Aseta putkirulla toisen reiden alle, juuri lonkan alapuolelle.",
+      "Jännitä keskivartalo, jotta alaselkä ei notkahda.",
+      "Rullaa kyynärvarsien avulla hitaasti lonkasta kohti polvea ja takaisin.",
+      "Pysähdy kireään kohtaan ja hengitä, kunnes se hellittää.",
+      "Tee haluamasi määrä toistoja ja vaihda sitten jalkaa."
     ]
   },
   "2203": {
@@ -18357,7 +18356,7 @@
     ]
   },
   "3234": {
-    "name": "Aukaisu käsipainoilla v. 2",
+    "name": "Aukaisu käsipainoilla istuen",
     "description": "Aukaisu käsipainoilla tasapenkillä laajassa kaaressa niin, että rinta venyy. Eristää rintalihakset.",
     "instructions": [
       "Asetu selinmakuulle tasapenkille käsipaino kummassakin kädessä, kämmenet vastakkain.",
@@ -18630,7 +18629,7 @@
     ]
   },
   "3264": {
-    "name": "Kylkilankku ja jalannosto v. 2",
+    "name": "Kylkilankku ja jalannosto suorin käsin",
     "description": "Pidä kylkilankkua ja nosta päällimmäistä jalkaa. Vahvistaa lantion ulkosivua ja kylkiä.",
     "instructions": [
       "Asetu kylkimakuulle ja tue itsesi kyynärvarren varaan niin, että kyynärpää on olkapään alla.",
@@ -19108,7 +19107,7 @@
     ]
   },
   "3315": {
-    "name": "Maltalainen risti",
+    "name": "Maltalainen pito lattialla",
     "description": "Edistynyt voimistelupito renkailla, jossa kädet ovat suorina sivuilla ja vartalo suorana. Vaatii valtavasti voimaa rinnalta, olkapäiltä ja keskivartalolta.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja kädet ojennettuna suoraan sivuille.",
@@ -25196,7 +25195,7 @@
     ]
   },
   "3964": {
-    "name": "Kiertävä punnerrus v. 2",
+    "name": "Punnerrus toinen käsi penkillä",
     "description": "Etunojapunnerrus, johon sisältyy kierto yläasennossa. Se treenaa rintaa ja käsiä sekä tuo mukaan keskivartalotreeniä.",
     "instructions": [
       "Aloita punnerrusasennosta kädet olkapäiden alla.",
@@ -28985,7 +28984,7 @@
     ]
   },
   "4349": {
-    "name": "Yhden jalan kyykky levytangolla v. 2",
+    "name": "Yhden jalan kyykky levytangolla",
     "description": "Yhden jalan kyykky levytanko selässä. Se kehittää jalkojen voimaa ja tasapainoa, joten käytä kevyttä painoa.",
     "instructions": [
       "Aseta levytanko yläselän päälle, seiso yhdellä jalalla ja nosta toinen jalka eteen.",
@@ -39614,7 +39613,7 @@
     ]
   },
   "5876": {
-    "name": "Ojentajapunnerrus harjoitushihnoilla v. 2",
+    "name": "Ojentajapunnerrus harjoitushihnoilla seisten",
     "description": "Nojaa harjoitushihnoihin ja suorista kädet koukistetusta asennosta. Treenaa ojentajia kehonpainolla.",
     "instructions": [
       "Ota kiinni kahvoista ja nojaa eteenpäin suoralla keholla.",
@@ -46204,7 +46203,7 @@
     ]
   },
   "8297": {
-    "name": "Ylätaljaveto suorin käsin köydellä",
+    "name": "Ylätaljaveto suorin käsin köydellä kumarassa",
     "description": "Taljaveto suorin käsin köydellä. Eristää leveät selkälihakset ilman käsivarsien apua.",
     "instructions": [
       "Kiinnitä köysi ylätaljaan ja seiso kasvot taljaan päin.",
@@ -54500,7 +54499,7 @@
     ]
   },
   "0068": {
-    "name": "Yhden jalan kyykky levytangolla",
+    "name": "Bulgarialainen askelkyykky levytangolla",
     "description": "Yhden jalan kyykky tanko yläselällä. Haastaa etureidet, pakarat ja tasapainon.",
     "instructions": [
       "Asetu seisomaan jalat hartioiden leveydellä ja aseta levytanko yläselän päälle.",
@@ -56441,7 +56440,7 @@
     ]
   },
   "0237": {
-    "name": "Ylätaljaveto suorin käsin köydellä v. 2",
+    "name": "Ylätaljaveto suorin käsin köydellä",
     "description": "Ylätaljaveto suorin käsin köydellä. Pidä kädet lähes suorina, jolloin työ kohdistuu leveisiin selkälihaksiin.",
     "instructions": [
       "Kiinnitä köysi taljaan ja säädä talja ylimpään asentoon.",
@@ -59008,7 +59007,7 @@
     "description": "Tangossa roikkuessasi nostat jalkoja edessäsi. Se kuormittaa alavatsaa ja lonkankoukistajia.",
     "instructions": [
       "Riipu leuanvetotangossa kädet suorina ja kämmenet poispäin sinusta.",
-      "Jännitä keskivartalo ja nosta jalkasi suorina ylös eteesi.",
+      "Jännitä keskivartalo ja nosta jalkasi suorina ylös eteesi. Kuvassa on helpompi versio polvet koukussa.",
       "Jatka nostamista, kunnes jalkasi ovat lattian suuntaiset tai niin ylös kuin pystyt mukavasti.",
       "Pysäytä liike hetkeksi ylhäällä ja laske sitten jalkasi hitaasti takaisin alas aloitusasentoon.",
       "Tee haluamasi määrä toistoja."
@@ -59176,7 +59175,7 @@
     ]
   },
   "0490": {
-    "name": "Kapea vinopunnerrus v. 2",
+    "name": "Kapea vinopunnerrus tankoa vasten",
     "description": "Vinopunnerrus kädet koholla ja kapeassa asennossa. Liike kohdistuu ojentajiin ja rintaan.",
     "instructions": [
       "Aseta kädet korotetulle alustalle, kuten penkille tai korokkeelle, hieman hartioita leveämmälle.",
@@ -60559,7 +60558,7 @@
     ]
   },
   "0616": {
-    "name": "Lonkankoukistajan venytys maaten v. 2",
+    "name": "Lonkankoukistajan venytys selinmakuulla",
     "description": "Maaten penkin tai alustan reunalla annat toisen jalan roikkua, jolloin lonkan etuosa venyy. Lievittää istumisen aiheuttamaa kireyttä.",
     "instructions": [
       "Asetu selinmakuulle penkin tai sängyn reunan lähelle.",
@@ -60956,7 +60955,7 @@
     ]
   },
   "0655": {
-    "name": "Punnerrus jumppapallolla",
+    "name": "Punnerrus kädet jumppapallolla",
     "description": "Etunojapunnerrus kädet jumppapallon päällä. Epävakaa alusta tuo rintatreenin ohella lisähaastetta keskivartalolle ja olkapäiden hallinnalle.",
     "instructions": [
       "Aseta jumppapallo lattialle ja asetu kasvot alaspäin kädet pallon päällä hartioiden leveydellä.",
@@ -60967,7 +60966,7 @@
     ]
   },
   "0656": {
-    "name": "Punnerrus jumppapallolla v. 2",
+    "name": "Punnerrus jalat jumppapallolla vaakatasossa",
     "description": "Etunojapunnerrus kädet jumppapallon päällä. Epävakaa alusta haastaa keskivartaloa ja olkapäitä rintatreenin ohella.",
     "instructions": [
       "Aseta jumppapallo lattialle ja asetu kasvot alaspäin kädet pallon päällä hartioiden leveydellä.",

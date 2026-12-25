@@ -1,4 +1,3 @@
-import { favRoutinesFirst, isFavRoutine } from '../lib/routine-favs.js'
 import Icon from './Icon.jsx'
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -7,6 +6,7 @@ import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
 import { setLabel, setsFromRows } from '../lib/history.ts'
+import { keepRun } from '../lib/bidi.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.js'
 import { daySessionsStatus } from '../lib/day-sessions.js'
@@ -18,40 +18,46 @@ import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
 import { Thumb } from './Media.jsx'
+import { askGymFirst } from './AskGym.jsx'
+import RoutineGroups, { RoutineName } from './RoutineGroups.jsx'
 import { activitySheet } from './ActivitySheet.jsx'
 import { recoverySheet } from './RecoverySheet.jsx'
+import { anyDayEdited, editDay, editedLabel } from './DayEdit.jsx'
 
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S
 
 // Settings → Workout → "Preview before starting" (#976): a planned session opens on what it
 // holds, with Start at its foot, instead of starting on the tap. Off (the default) starts at once,
-// the way it always did. Every start of a planned session goes through here.
-export function startOrPreview(routineIds) {
+// the way it always did. Every start of a planned session goes through here. `gymAsked`: this start
+// has its gym already (components/AskGym.jsx, #2014), so nothing further along asks again.
+const startWith = (ids, gymAsked, opts) => (gymAsked || opts ? startFlow(ids, { ...opts, ...(gymAsked ? { gymAsked } : {}) }) : startFlow(ids))
+export function startOrPreview(routineIds, { gymAsked = false } = {}) {
+  if (!gymAsked && askGymFirst(() => startOrPreview(routineIds, { gymAsked: true }))) return
   const ids = [].concat(routineIds || [])
   // #985: the last session ended before its routine did. Asked once per such session, then the
   // answer is remembered (S.leftoverSeen) and Start goes back to one tap.
   const left = ids.length ? leftoversBefore(S(), todayISO(), ids) : null
-  if (left) return askLeftovers(left, ids)
-  if (S().previewStart === true && ids.length) { previewSheet(ids); return }
-  startFlow(ids)
+  if (left) return askLeftovers(left, ids, gymAsked)
+  if (S().previewStart === true && ids.length) { previewSheet(ids, { gymAsked }); return }
+  startWith(ids, gymAsked)
 }
 
 const answered = left => useStore.getState().update(s => { s.leftoverSeen = left.key })
 const leftFrom = left => t('From {0}, {1}', deriveSessionName(left.routines.map(r => r.name)), fmtDaysAgo(left.d))
 /** Starts the leftovers first, then `ids` (today's plan, or nothing). */
-export function startWithLeftovers(left, ids = []) {
+export function startWithLeftovers(left, ids = [], { gymAsked = false } = {}) {
   answered(left)
-  startFlow(ids, { lead: left })
+  startWith(ids, gymAsked, { lead: left })
 }
-function askLeftovers(left, ids) {
+function askLeftovers(left, ids, gymAsked) {
   const n = left.ex.length
   menuSheet({
     title: tn('You didn’t get to {0} exercise last time', 'You didn’t get to {0} exercises last time', n),
     subtitle: leftFrom(left),
     items: [
-      { icon: 'play', label: tn('Start with the {0} exercise you didn’t get to', 'Start with the {0} exercises you didn’t get to', n), sub: t('Then today’s plan, as usual'), onClick: () => startWithLeftovers(left, ids) },
-      { icon: 'skipForward', label: t('Just today’s plan'), sub: t('Let them go. No one’s counting.'), onClick: () => { answered(left); startOrPreview(ids) } },
+      { icon: 'play', label: tn('Start with the {0} exercise you didn’t get to', 'Start with the {0} exercises you didn’t get to', n), sub: t('Then today’s plan, as usual'), onClick: () => startWithLeftovers(left, ids, { gymAsked }) },
+      { icon: 'skipForward', label: t('Just today’s plan'), sub: t('Let them go. No one’s counting.'), onClick: () => { answered(left); startOrPreview(ids, { gymAsked }) } },
     ],
   })
 }
@@ -63,14 +69,13 @@ function askLeftovers(left, ids) {
 // none), and a freestyle session last. One tap starts it, or opens its preview. Under it, a run
 // or a sauna for today (#1545): the day sheet's two rows, here too because a rotation shows no
 // week strip on Home to open that sheet from.
-function StartPicker({ close }) {
+function StartPicker({ gymAsked, close }) {
   const st = useStore(s => s.S)
   const today = todayISO()
   const sessions = daySessionsStatus(st, today).filter(x => x.routines.length)
   const planned = new Set(sessions.flatMap(x => x.ids))
-  // Starred routines first (lib/routine-favs.js, #327), each half in Plan's order.
-  const others = favRoutinesFirst((st.routines || []).filter(r => !planned.has(r.id)))
-  const go = ids => { close(); startOrPreview(ids) }
+  const others = (st.routines || []).filter(r => !planned.has(r.id))
+  const go = ids => { close(); startOrPreview(ids, { gymAsked }) }
   const nameOf = s => deriveSessionName(s.routines.map(r => r.name))
   const firstOpen = sessions.find(x => !x.done)
   const left = leftoversBefore(st, today, firstOpen ? firstOpen.ids : [])
@@ -82,27 +87,25 @@ function StartPicker({ close }) {
     {left && <div className="list menu-list" style={{ marginBottom: 14 }}>
       <Row icon="history" iconTint="var(--orange)" title={tn('Start with the {0} exercise you didn’t get to', 'Start with the {0} exercises you didn’t get to', left.ex.length)}
         subtitle={leftFrom(left) + (firstOpen ? ' · ' + t('then {0}', nameOf(firstOpen)) : '')} accessory="chevron"
-        onClick={() => { close(); startWithLeftovers(left, firstOpen ? firstOpen.ids : []) }} />
+        onClick={() => { close(); startWithLeftovers(left, firstOpen ? firstOpen.ids : [], { gymAsked }) }} />
     </div>}
     {sessions.length > 0 && <>
       <h4 className="sec">{t('Today')} · {t(DAYN[new Date(today + 'T12:00:00').getDay()])}</h4>
       <div className="list menu-list start-today" style={{ marginBottom: 14 }}>
         {sessions.map((s, i) => <Row key={s.ids.join('+')} icon={s.done ? 'checkCircle' : glyphOf(s.routines[0].emoji)}
-          iconTint={s.done ? 'var(--green)' : 'var(--acc)'} title={nameOf(s)}
+          iconTint="var(--acc)" title={nameOf(s)}
           subtitle={s.done ? t('Done today. Again?') : exCount(s.routines.reduce((n, r) => n + (r.ex || []).length, 0))}
           accessory="chevron" className={!s.done && i === sessions.findIndex(x => !x.done) ? 'start-first' : ''}
           onClick={() => go(s.ids)} />)}
       </div>
     </>}
-    {others.length > 0 && <>
-      <h4 className="sec">{sessions.length ? t('Other routines') : t('Your routines')}</h4>
-      <div className="list menu-list" style={{ marginBottom: 14 }}>
-        {others.map(r => <Row key={r.id} icon={glyphOf(r.emoji)} title={isFavRoutine(r) ? <><Icon name="starFill" className="fav-star" />{r.name}</> : r.name} subtitle={exCount((r.ex || []).length)}
-          accessory="chevron" onClick={() => go([r.id])} />)}
-      </div>
-    </>}
+    {/* Under their folders, as on Plan (#2091), with a search over all of them, today's too (#2108). */}
+    {(st.routines || []).length > 0 && <RoutineGroups routines={others} searchIn={st.routines} listClass="list menu-list"
+      heading={<h4 className="sec">{sessions.length ? t('Other routines') : t('Your routines')}</h4>}
+      row={(r, folder) => <Row key={r.id} icon={glyphOf(r.emoji)} title={<RoutineName r={r} />}
+        subtitle={[exCount((r.ex || []).length), folder].filter(Boolean).join(' · ')} accessory="chevron" onClick={() => go([r.id])} />} />}
     <div className="list menu-list" style={{ marginBottom: 14 }}>
-      <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startFlow([]) }} />
+      <Row icon="shuffle" title={t('Freestyle workout (pick as you go)')} accessory="chevron" onClick={() => { close(); startWith([], gymAsked) }} />
     </div>
     <div className="list menu-list start-log" style={{ marginBottom: 14 }}>
       <Row icon="figureRun" iconTint="var(--blue)" title={t('Log an activity')} subtitle={t('A run, a ride, a match')} accessory="chevron"
@@ -113,7 +116,8 @@ function StartPicker({ close }) {
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
-export const startPickerSheet = () => ui().openSheet(close => <StartPicker close={close} />)
+// Buttons hand this their click event; only `gymAsked: true` counts (the preview's way back here).
+export const startPickerSheet = opts => ui().openSheet(close => <StartPicker gymAsked={opts?.gymAsked === true} close={close} />)
 
 /* ---------- the preview (#976) ---------- */
 // What the session will put on screen, built the way Start builds it (lib/session-merge.js), so
@@ -123,7 +127,7 @@ function setsLine(entry, speedUnit) {
   const sets = entry.sets || []
   const work = sets.filter(s => !isWarmupRow(s))
   const warm = sets.length - work.length
-  const labels = work.map(s => setLabel(entry.id, s, entry.target, speedUnit))
+  const labels = work.map(s => keepRun(setLabel(entry.id, s, entry.target, speedUnit)))
   const same = labels.length > 0 && labels.every(l => l === labels[0])
   // A per-side hold is a left and a right row per set (buildSets): 3 × 0:45 per side is 3 sets,
   // not 6 (QA 1.4.7), and says it is per side, as the finish summary does.
@@ -141,19 +145,23 @@ function supersetOf(entries, i) {
   return entries[i].target?.sgName || t('Superset')
 }
 
-function Preview({ ids, close }) {
+function Preview({ ids, gymAsked, close }) {
   const st = useStore(s => s.S)
-  const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
+  const built = useMemo(() => buildCombinedEntries(st, ids, { day: todayISO() }), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
   // A workout may have begun while the preview was open (the watch, another start): never replace it.
-  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds) }
-  const other = () => { close(); startPickerSheet() }
+  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startWith(built.routineIds, gymAsked) }
+  const other = () => { close(); startPickerSheet({ gymAsked }) }
+  // Edit for today (lib/day-edit.ts): the routine's exercises changed for today only, the routine
+  // left alone. What is shown here is already the edited list (buildCombinedEntries `day`).
+  const today = todayISO()
+  const edited = anyDayEdited(st, today, built.routineIds)
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
       <div style={{ minWidth: 0 }}>
         <h3 style={{ marginBottom: 2 }}>{name}</h3>
-        <div className="muted small">{exCount(built.entries.length)}</div>
+        <div className="muted small">{exCount(built.entries.length)}{edited && <span className="day-edited"> · {editedLabel(today)}</span>}</div>
       </div>
       <MiniBodyMap routines={built.routines} body={st.body} />
     </div>
@@ -175,7 +183,9 @@ function Preview({ ids, close }) {
       : <div className="muted small" style={{ margin: '12px 0 16px' }}>{t('No exercises in it yet. You can add them once it runs.')}</div>}
     <Button variant="primary" icon="play" onClick={start}>{t('Start {0}', name)}</Button>
     <div style={{ height: 8 }} />
+    {built.routineIds.length > 0 && <><Button variant="ghost" className="dim" icon="pencil" onClick={() => editDay(today, built.routineIds, close)}>{t('Edit for today')}</Button>
+      <div style={{ height: 8 }} /></>}
     <Button variant="ghost" className="dim" icon="swap" onClick={other}>{t('Choose a different workout')}</Button>
   </>
 }
-export const previewSheet = ids => ui().openSheet(close => <Preview ids={[].concat(ids || [])} close={close} />)
+export const previewSheet = (ids, { gymAsked = false } = {}) => ui().openSheet(close => <Preview ids={[].concat(ids || [])} gymAsked={gymAsked} close={close} />)

@@ -79,6 +79,8 @@ export interface Entry {
   noProg?: boolean
   /** The note is pinned: shown again the next time the exercise comes up (pinnedNoteFor). */
   notePin?: unknown
+  /** Pinned notes of the exercises swapped away from this slot, `{ id, note }` each (lib/swap-pins.ts). */
+  swapPins?: unknown
   /** A superset's id, shared by adjacent entries (lib/history/supersets.ts). */
   sg?: string | number | null
   [key: string]: unknown
@@ -119,6 +121,7 @@ export interface RoutineSlot {
   repsMin?: number
   setsMax?: number
   sec?: number
+  secMin?: number
   m?: number
   note?: string
   [key: string]: unknown
@@ -146,6 +149,8 @@ export interface State {
   unit?: WeightUnit
   /** First day of the week: 1 (Monday, the default) or 0 (Sunday). */
   weekStart?: number
+  /** "Ask which gym when I start" (#2014), written only when on. */
+  askGym?: boolean
   workouts: Workout[]
   routines: Routine[]
   /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number
@@ -155,6 +160,8 @@ export interface State {
   dayPlan?: Record<ISODate, string>
   /** A date's whole pick when it holds two or more routines; its first id is dayPlan's (lib/day-pick.ts). */
   dayPlanIds?: Record<ISODate, string[]>
+  /** A routine changed for one date only, per date and routine id (lib/day-edit.ts, 1.4.8). */
+  dayEdits?: Record<ISODate, Record<string, { ex?: RoutineSlot[]; at: Millis; unit?: 'kg' | 'lb'; reset?: boolean }>>
   /** The running session, if any. */
   active?: Workout | null
   /** The week and month recap card (Settings → Look & Home); false switches it off. */

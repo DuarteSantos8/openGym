@@ -76,6 +76,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dimmed
+    @State private var launcherSynced = false
+    @State private var lastLauncherTitle: String?
 
     /// Which whole screen is up: a change fades (Motion), never cuts.
     private enum Screen: Hashable { case checkin, weighIn, summary, countdown, home, prompt, session }
@@ -118,7 +120,9 @@ struct RootView: View {
         // Any touch: the rest-over alarm was noticed (it would tap once more otherwise).
         .simultaneousGesture(TapGesture().onEnded { store.ackRestOver() })
         // Back in front: a rest that ended while the app was away gives the set page back (#1101).
-        .onChange(of: scenePhase) { phase in if phase == .active { store.restRanOutIfDue() } }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { store.restRanOutIfDue() } else { store.flushStateSave() }
+        }
         // The complication's Start: today's workout, when none runs yet.
         .onOpenURL { url in
             if url.host == "start", store.workout == nil, let today = store.ready?.today { store.start(today, fromLink: true) }
@@ -126,14 +130,22 @@ struct RootView: View {
         .onChange(of: store.widgetState) { state in
             guard !store.isDemo else { return }
             state.write()   // at once: a reload a moment later already reads it
-            let reload = { WidgetCenter.shared.reloadAllTimelines() }
+            // The launcher only shows today's workout title, so reload it when entering/leaving
+            // "today" mode or when that title changes. Reload now so a later debounce cannot cancel it.
+            let todayTitle = state.mode == "today" ? state.title : nil
+            if !launcherSynced || todayTitle != lastLauncherTitle {
+                launcherSynced = true
+                lastLauncherTitle = todayTitle
+                WidgetCenter.shared.reloadTimelines(ofKind: "OpenGymLauncher")
+            }
+            let reload = { WidgetCenter.shared.reloadTimelines(ofKind: "OpenGymWorkout") }
             // The wait only while the workout session keeps the app awake to run it: without one, and
             // for a workout's end, at once (a suspended app would leave the complications stale).
             if store.health.running && (state.mode == "set" || state.mode == "rest") { widgetReload.call(reload) } else { reload() }
         }
         // The session ended inside that wait (lost, or ended by watchOS): reload now, the app may be suspended next.
         .onReceive(store.health.$running.dropFirst()) { running in
-            if !running, !store.isDemo { WidgetCenter.shared.reloadAllTimelines() }
+            if !running, !store.isDemo { WidgetCenter.shared.reloadTimelines(ofKind: "OpenGymWorkout") }
         }
     }
 }

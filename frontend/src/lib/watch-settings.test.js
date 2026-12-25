@@ -11,7 +11,7 @@ describe('the choices', () => {
     expect(readWatchPrefs()).toEqual({ ...WATCH_DEFAULTS })
     const seen = vi.fn()
     onWatchPrefs(seen)
-    expect(writeWatchPrefs({ autoShow: false, crown: 'weight', junk: 1, health: true })).toEqual({ enabled: true, autoShow: false, restHaptics: true, crown: 'weight', show: { ...SHOW_DEFAULTS } })
+    expect(writeWatchPrefs({ autoShow: false, crown: 'weight', junk: 1, health: true })).toEqual({ enabled: true, autoShow: false, restHaptics: true, crown: 'weight', crownTap: false, show: { ...SHOW_DEFAULTS } })
     expect(readWatchPrefs().crown).toBe('weight')
     expect(seen).toHaveBeenCalled()
     localStorage.setItem('gym_watch_v1', '{broken')
@@ -26,6 +26,18 @@ describe('the choices', () => {
     expect(settingsForWatch().health).toBe(false)
     expect(settingsForWatch(readWatchPrefs(), true).health).toBe(true)
     expect(localStorage.getItem('gym_state_v1')).toBeNull()
+  })
+
+  // #1557: off by default and then not in the snapshot at all, so a watch app from before it sees what it always did.
+  it('sends "tap a number first" only once it is switched on', () => {
+    expect(readWatchPrefs().crownTap).toBe(false)
+    expect('crownTap' in settingsForWatch()).toBe(false)
+    writeWatchPrefs({ crownTap: true })
+    expect(settingsForWatch().crownTap).toBe(true)
+    writeWatchPrefs({ autoShow: false })
+    expect(readWatchPrefs().crownTap).toBe(true)
+    writeWatchPrefs({ crownTap: false })
+    expect('crownTap' in settingsForWatch()).toBe(false)
   })
 })
 

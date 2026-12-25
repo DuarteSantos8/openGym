@@ -26,6 +26,7 @@ vi.mock('../lib/i18n.js', async orig => {
 })
 import LanguageChip, { languageOptions } from './LanguageChip.jsx'
 import { bindUI } from './ui.jsx'
+import { LANGS } from '../lib/i18n.js'
 import { useUI } from '../store/useUI.js'
 
 bindUI(useUI)
@@ -54,6 +55,15 @@ describe('Language on the first screen', () => {
   })
   it('offers the same list as Settings', () => {
     expect(languageOptions().map(o => o.value)).toContain('pt-BR')
+  })
+  it('lists every language A to Z by its own name, Latin script first', () => {
+    const labels = languageOptions().map(o => o.label)
+    expect(labels).toEqual([...labels].sort(new Intl.Collator('en').compare))
+    expect(labels).toHaveLength(Object.keys(LANGS).length)
+    expect(labels[0]).toBe('Bahasa Indonesia')
+    expect(labels.indexOf('Čeština')).toBeLessThan(labels.indexOf('Dansk'))
+    expect(labels.indexOf('Suomi')).toBeLessThan(labels.indexOf('Svenska'))
+    expect(labels.indexOf('Türkçe')).toBeLessThan(labels.indexOf('Русский'))
   })
   it('stays fixed in the corner below any connection banner instead of losing to .btn.sm position:relative', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')

@@ -1,0 +1,61 @@
+# openGym from the prebuilt images, with nothing else from this repository: no clone, no build.
+# docs/GET_STARTED.md uses it:
+#
+#   mkdir opengym && cd opengym &&
+#     curl -fsSL -o compose.yaml https://raw.githubusercontent.com/DuarteSantos8/openGym/main/compose.prebuilt.yaml &&
+#     printf 'WEB_PORT=127.0.0.1:8080\n' > .env &&
+#     docker compose up -d
+#
+# Each step runs only if the one before it worked: if an opengym folder is already there, nothing
+# is written over the files in the folder you started from.
+#
+# Then open http://localhost:8080. Your data is in ./data next to this file: back that folder up.
+#
+# Settings go in a .env file beside it, and none is needed to start. For your phone, set the
+# hostname passkeys are bound to (docs/GET_STARTED.md says how to get one):
+#
+#   RP_ID=gym.example.com
+#   ORIGIN=https://gym.example.com
+#
+# Every other setting is in docs/SELF_HOSTING.md and the repository's .env.example. The optional
+# .env below needs Docker Compose 2.24 or newer (`docker compose version`). An older one rejects
+# the file before starting: replace the api service's env_file block with `env_file: .env` and
+# create an empty .env. To build from source instead, clone the repository and use its
+# docker-compose.yml.
+name: opengym-standalone
+services:
+  api:
+    image: ghcr.io/duartesantos8/opengym-api:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATA_DIR=/data
+      - PORT=${PORT:-3000}
+      - TRUST_PROXY=${TRUST_PROXY:-1}
+    volumes:
+      - ./data:/data    # profiles, passkeys, every workout: BACK THIS UP
+  web:
+    image: ghcr.io/duartesantos8/opengym-web:latest
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_started
+    ports:
+      - "${WEB_PORT:-8080}:${NGINX_PORT:-80}"
+    # nginx reads these at start-up, and only what is listed here reaches it from .env. The
+    # defaults are the image's own, so leaving them unset changes nothing. Each one is explained
+    # in the repository's docker-compose.yml and docs/SELF_HOSTING.md.
+    environment:
+      - NGINX_PORT=${NGINX_PORT:-80}
+      - BACKEND=${BACKEND:-api}
+      - PORT=${PORT:-3000}
+      - RESOLVER=${RESOLVER:-127.0.0.11}
+      # Cloudflare users set CF_CONNECTING_IP='$http_cf_connecting_ip' in .env, single quotes included.
+      - CF_CONNECTING_IP=${CF_CONNECTING_IP:-}
+      # A reverse proxy on the same host: its address, with WEB_PORT=127.0.0.1:8080.
+      - REAL_IP_FROM=${REAL_IP_FROM:-}
+      - BASE_PATH=${BASE_PATH:-}
+      # The largest photo or video upload nginx passes on; keep it above MEDIA_VIDEO_MAX_MB.
+      - MEDIA_UPLOAD_MAX=${MEDIA_UPLOAD_MAX:-112m}

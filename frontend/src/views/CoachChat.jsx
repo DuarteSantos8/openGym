@@ -18,7 +18,7 @@ import { closeThenNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseAsTypedClass } from '../lib/i18n.js'
-import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf } from '../lib/format.ts'
+import { fmtDate, fmtNum, fmtChatTimestamp, dayHead, weekOrder, weekStartOf, isoOf, todayISO, DAYN } from '../lib/format.ts'
 import { exLine } from '../lib/history.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
@@ -28,7 +28,7 @@ import ChatInput from '../components/ChatInput.jsx'
 import {
   coachAvailable, hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines,
   markStale, applicable, applyChangeSet, applyCreatedPlan, recordDismissal, recordDebrief, decisionBody, logEntry,
-  changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast
+  changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast, revertPreview
 } from '../lib/coach.js'
 import { AdaptProposal, adaptTitle } from '../components/WorkoutCoachSheet.jsx'
 import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
@@ -232,16 +232,28 @@ export default function CoachChat() {
     <div style={{ height: 10 }} />
   </div>)
 
-  const doRevert = () => confirmSheet({
-    title: t('Undo the last Coach changes?'),
-    message: t('Your plan goes back to how it was before you accepted them. Workouts you have logged since are untouched.'),
-    confirmText: t('Undo'),
-    onConfirm: () => {
-      let ok = false
-      update(s => { ok = revertLast(s); if (ok) appendChat(s, { role: 'coach', kind: 'reverted', text: t('Done! Your plan is back to how it was before my last changes.') }) })
-      toast(ok ? t('Plan restored') : t('Nothing to undo'))
-    }
-  })
+  const doRevert = () => {
+    const undo = revertPreview(S)
+    if (!undo) return toast(t('Nothing to undo'))
+    const day = isoOf(new Date(undo.at))
+    const when = fmtDate(day, false, day.slice(0, 4) !== todayISO().slice(0, 4))
+    if (!undo.ok) return confirmSheet({
+      title: t('Undo the last Coach changes?'), noCancel: true, confirmText: t('Got it'),
+      message: t('Your plan has changed since the Coach changes from {0}, so they can’t be undone safely.', when),
+    })
+    // Changed again since, so it stays (#2262): said before and after, by name.
+    const stays = undo.kept.length ? ' ' + t('Changed again since, so this stays: {0}.', undo.kept.map(k => (k.kind === 'day' ? t(DAYN[k.day]) : k.kind === 'rotation' ? t('Rotation') : k.name)).join(', ')) : ''
+    confirmSheet({
+      title: t('Undo the last Coach changes?'),
+      message: t('Takes back what the Coach changed on {0}. What you changed yourself since then stays.', when) + stays,
+      confirmText: t('Undo'),
+      onConfirm: () => {
+        let ok = false
+        update(s => { ok = revertLast(s); if (ok) appendChat(s, { role: 'coach', kind: 'reverted', text: t('Done! My last changes are out again. What you changed yourself since then is still there.') + stays }) })
+        toast(ok ? t('Plan restored') : t('Nothing to undo'))
+      }
+    })
+  }
 
   const status = job || pending?.kind === 'ask' ? t('thinking…') : live ? t('has a suggestion for you') : t('here when you need it')
   const placeholder = live?.kind === 'create'
@@ -256,7 +268,7 @@ export default function CoachChat() {
         <h1>{t('Coach')}</h1>
         <div className={'chat-st' + (job ? ' live' : '')}>{status}</div>
       </div>
-      <button className="iconbtn" onClick={menu} aria-label={t('More')}><Icon name="more" /></button>
+      <button className="iconbtn" onClick={menu} aria-label={t('More options')}><Icon name="more" /></button>
     </div>
 
     <div className="msgs">
@@ -434,7 +446,7 @@ function PlanCard({ p, S, update, toast, nav, refresh }) {
 
 // In the order the week is set to start on (Settings), like the Plan's own week.
 const WeekStrip = ({ days, ws }) => <div className="pcard-week">
-  {weekOrder(ws).map(d => <div key={d} className={'pcard-wd' + (days.has(d) ? ' on' : '')}>{t(DAYS[d])}</div>)}
+  {weekOrder(ws).map(d => <div key={d} className={'pcard-wd' + (days.has(d) ? ' on' : '')}>{dayHead(d)}</div>)}
 </div>
 
 const RoutineBlock = ({ r, unit, speedUnit }) => <div className="pcard-rt">
@@ -464,7 +476,7 @@ function ReviewCard({ p, S, update, toast, refresh }) {
     try {
       update(s => {
         const res = applyChangeSet(s, marked, ids)
-        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) })
+        appendChat(s, { role: 'coach', kind: 'applied', ref: res.logId, text: tn('Applied {0} change to your plan.', 'Applied {0} changes to your plan.', ids.length) + (res.today ? ' ' + t('The workout you are doing now has the swap too.') : '') })
       })
       resolvePending({ id: p.id, accepted: ids, rejected: marked.changes.filter(c => !ids.includes(c.id)).map(c => c.id) }).catch(() => {}).finally(refresh)
       toast(tn('{0} change applied', '{0} changes applied', ids.length))
@@ -540,7 +552,7 @@ const Notes = ({ notes }) => !!notes?.length && <div className="pcard-notes">
 
 /* ---------------------------------- insights ---------------------------------- */
 
-const BP_LABEL = { back: 'Back muscles', cardio: 'Cardio', chest: 'Chest', 'lower arms': 'Forearms', 'lower legs': 'Calves', neck: 'Neck', shoulders: 'Shoulders', 'upper arms': 'Arms', 'upper legs': 'Legs', waist: 'Core', other: 'Other' }
+const BP_LABEL = { back: 'Back muscles', cardio: 'Cardio', chest: 'Chest', 'lower arms': 'Forearms', 'lower legs': 'Calves', neck: 'Neck muscles', shoulders: 'Shoulders', 'upper arms': 'Arms', 'upper legs': 'Legs', waist: 'Core', other: 'Other' }
 const bpLabel = bp => t(BP_LABEL[bp] || bp)
 
 /**

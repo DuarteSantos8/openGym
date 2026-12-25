@@ -388,8 +388,9 @@ export async function printHtml(html, name, { paper = 'a4', footer } = {}) {
 }
 
 // "Auto-backup on changes" (Settings): a dated snapshot dropped into Documents/openGym/ —
-// visible in Files (iOS) / a file manager (Android), unlike the private mirror nativeSave keeps
-// — so whatever the user points at that folder (a sync app, a manual copy) always has something
+// visible in a file manager on Android, unlike the private mirror nativeSave keeps (on the iPhone
+// the app's Documents are not shown in Files: the private files live there too, so a folder that
+// can be opened is one the person picks, below) — so whatever the user points at that folder (a sync app, a manual copy) always has something
 // recent. One file per day; later triggers the same day just overwrite it.
 //
 // The folder is ours alone (#161): until v1.3.9 the files landed in the Documents root, so a
@@ -411,7 +412,7 @@ const AUTO_BACKUP_NAME = /^opengym-backup-\d{4}-\d{2}-\d{2}(-[2-9])?\.json$/
 // The other install's files stay where they are; this one cannot see them to prune them.
 export async function writeAutoBackup(state) {
   const day = todayISO()
-  // A folder the person chose (Android, #161) comes first. When it can no longer be written —
+  // A folder the person chose (#161, #1542) comes first. When it can no longer be written —
   // the permission revoked, the folder deleted, the sync app gone — the copy goes to the default
   // folder after all, and Settings says so: a backup that silently stops is the one thing this
   // feature must not do.
@@ -455,12 +456,15 @@ async function pruneAutoBackups({ Filesystem, Directory }, written) {
   }
 }
 /* ------------------------------------------------- the backup folder (#161) --
-   Android only: the system folder picker (Storage Access Framework) through the local
-   BackupFolder plugin (android/.../BackupFolderPlugin.java), since @capacitor/filesystem cannot
-   write into a picked folder. The choice is a fact of this phone, kept in its own private file
-   and never in S: S syncs and exports, and a content:// address means nothing anywhere else.
+   The system folder picker through the local BackupFolder plugin, since @capacitor/filesystem
+   cannot write into a picked folder: Android's Storage Access Framework (BackupFolderPlugin.java)
+   and, on the iPhone, any folder in Files, iCloud Drive included (BackupFolderPlugin.swift, #1542).
+   The choice is a fact of this phone, kept in its own private file and never in S: S syncs and
+   exports, and the folder's address means nothing anywhere else.
 
    { uri, label }       the chosen folder, and its name as the picker showed it
+   { uri, label, missed }  the same, but the last copy did not get there (iPhone: offline, no
+                        room). It went to Documents/openGym; the next one tries the folder again
    { lost, lostLabel }  the folder stopped accepting copies; they go to Documents/openGym again
    {}                   the default, Documents/openGym */
 export const BACKUP_FOLDER_FILE = 'opengym-backup-folder.json'
@@ -527,16 +531,26 @@ async function writeToChosenFolder(state, day) {
   const folder = await backupFolder()
   if (!folder.uri) return false
   const name = `opengym-backup-${day}.json`
+  // Another folder may have been chosen while a slow one was still being tried: its word is out.
+  const current = () => folderState?.uri === folder.uri
   try {
     await loadFolderPlugin()
-    const { ok } = await folderPlugin.check({ uri: folder.uri })
-    if (!ok) throw new Error('permission lost')
+    const { ok, reason } = await folderPlugin.check({ uri: folder.uri })
+    if (!ok) throw Object.assign(new Error('permission lost'), { code: reason })
     await folderPlugin.write({ uri: folder.uri, name, data: JSON.stringify(state) })
   } catch (e) {
+    if (!current()) return false
+    // The iPhone says when a folder is only out of reach. Without signal in the gym that is every
+    // other day, and no reason to make someone choose the folder again.
+    if (e?.code === 'unreachable') {
+      if (!folder.missed) await setFolderState({ ...folder, missed: true })
+      return false
+    }
     await setFolderState({ lost: true, lostLabel: folder.label || null })
     await releaseFolder(folder.uri)
     return false
   }
+  if (folder.missed && current()) await setFolderState({ uri: folder.uri, label: folder.label || null })
   // Pruning waits for a successful write, and only ever touches the app's own dated names.
   try { await folderPlugin.prune({ uri: folder.uri, keep: AUTO_BACKUP_KEEP, pattern: AUTO_BACKUP_NAME.source, written: name }) } catch (e) { /* housekeeping */ }
   return true

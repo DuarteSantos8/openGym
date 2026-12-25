@@ -26,6 +26,7 @@ import { dbLoadOf } from './dumbbells.ts'
 import { MAX_TRIPLE_SETS, tmAtFor } from './progression.ts'
 import { sequenceOf, REST } from './rotation.js'
 import { loopIds } from './queue.ts'
+import { printedRoutines } from './printed-routines.js'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { convertStep, convertWeight } from './units.js'
@@ -140,6 +141,7 @@ function cleanEx(e, unit) {
     // dropped the mode would turn a 45-second plank into a 45-rep one at the other end.
     o.mode = 'time'
     if (e.sec != null) o.sec = e.sec
+    if (e.secMin > 0) o.secMin = Math.round(e.secMin)
     if (e.weight) o.weight = e.weight
   } else if (mode === 'distance') {
     // A carry or a sled by the metre (#1011): without the mode a shared 3 × 40 m farmer's walk
@@ -279,7 +281,8 @@ function cleanIntensifier(x) {
     return { type, count: Math.max(1, Math.round(Number(x.count)) || 1), pct: Math.max(5, Math.round(Number(x.pct)) || 20), ...(x.on === 'last' ? { on: 'last' } : {}) }
   }
   if (type === 'restpause') {
-    return { type, totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1), restSec: Math.max(5, Math.round(Number(x.restSec)) || 15) }
+    // `on: 'last'` as for a drop-set: only the last work set is rest-pause (1.4.8).
+    return { type, totalReps: Math.max(1, Math.round(Number(x.totalReps)) || 1), restSec: Math.max(5, Math.round(Number(x.restSec)) || 15), ...(x.on === 'last' ? { on: 'last' } : {}) }
   }
   if (type === 'cluster') {
     return { type, size: Math.min(50, Math.max(1, Math.round(Number(x.size)) || 3)), restSec: Math.max(5, Math.round(Number(x.restSec)) || 20) }
@@ -593,7 +596,7 @@ function intensifierLine(x) {
     ? `${t('Drop-set')} ${intens.count}× −${intens.pct}%` + (intens.on === 'last' ? ` (${t('last set')})` : '')
     : intens.type === 'cluster'
       ? `${t('Cluster')} ${intens.size} ${t('reps')} · ${intens.restSec}s`
-      : `${t('Rest-pause')} ${intens.totalReps} ${t('reps')}`
+      : `${t('Rest-pause')} ${intens.totalReps} ${t('reps')}` + (intens.on === 'last' ? ` (${t('last set')})` : '')
 }
 
 // Group consecutive exercises sharing a superset id into rendered units.
@@ -819,7 +822,7 @@ export function planPrintHTML(S, owner, { routineId, probe = false, pictures = n
   const unit = S.unit || 'kg'
   const speedUnit = speedUnitOf(S)
   const single = routineId ? (S.routines || []).find(r => r.id === routineId) || null : null
-  const routines = routineId ? [single].filter(Boolean) : (S.routines || []).filter(r => r.ex && r.ex.length)
+  const routines = routineId ? [single].filter(Boolean) : printedRoutines(S)
   const pics = {}
   if (pictures && typeof pictures === 'object') {
     for (const r of routines) for (const e of r.ex || []) if (isPrintPicture(pictures[e.id])) pics[e.id] = pictures[e.id]

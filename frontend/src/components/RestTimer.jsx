@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { REST_MAX } from '../lib/duration.js'
@@ -97,10 +98,15 @@ export default function RestTimer() {
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
-  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
+  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, resumeWork, goNow, stopAuto } = useUI()
   const on = countIn || work || timer
+  const active = useStore(s => s.S.active)
+  const holdSide = owner => {
+    const side = owner && active?.entries?.[owner.idx]?.sets?.[owner.i]?.side
+    return side === 'L' ? t('Left') : side === 'R' ? t('Right') : ''
+  }
   const actsRef = useRef(null)
-  const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
+  const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Close')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
   // the Finish button can scroll clear of it.
   useEffect(() => {
@@ -109,8 +115,9 @@ export default function RestTimer() {
   }, [!!on])
   // A rest that ran out counts on from its end (#1979): "+0:23" says how long you have been
   // standing around, Ready says it under the clock. Its own once-a-second tick, since the
-  // rest's clock stops at Ready.
-  const readyAt = timer?.ready && !work && !countIn ? timer.endsAt : null
+  // rest's clock stops at Ready. Switched off in Settings (#2063), it only says Ready.
+  const countOn = useStore(s => s.S.restCountOn !== false)
+  const readyAt = countOn && timer?.ready && !work && !countIn ? timer.endsAt : null
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (readyAt == null) return
@@ -123,11 +130,13 @@ export default function RestTimer() {
   // reads a region that changes, not one that arrives with its words already in it).
   const say = <span className="vh" role="status" aria-live="polite">{autoSay}</span>
   if (!on) return say
+  // Which side a per-side hold is on, in front of its name: the end of a long name is cut.
+  const sided = (owner, name) => (holdSide(owner) ? holdSide(owner) + ' · ' + name : name)
   const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100))
 
   if (countIn) {
     const n = countIn.left ?? countIn.total
-    const name = countIn.owner?.label || ''
+    const name = sided(countIn.owner, countIn.owner?.label || '')
     return <>{say}
       <div id="timer" className={'countin auto' + (countIn.paused ? ' paused' : '')}>
         <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
@@ -151,10 +160,12 @@ export default function RestTimer() {
       <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
       <div className="tclock">
         <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
-        {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + work.label : work.label}</span>}
+        {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + sided(work.owner, work.label) : sided(work.owner, work.label)}</span>}
       </div>
       <div className="acts">
         {!work.auto && <Button size="sm" onClick={stopWork}>{t('Cancel')}</Button>}
+        {/* Paused, then "Stop auto": the chain's row and its Resume are gone, the hold still waits (#2106). */}
+        {!work.auto && work.paused && <Button size="sm" className="pause" icon="play" aria-label={t('Resume')} onClick={() => resumeWork()} />}
         <Button size="sm" variant="primary" icon="check" onClick={() => finishWorkEarly()}>{t('Done')}</Button>
       </div>
       {work.auto && <AutoRow paused={work.paused} />}
@@ -167,7 +178,7 @@ export default function RestTimer() {
   // (both labels share one cell, one of them hidden), and the clock keeps room for the other of
   // its two faces (data-alt, a hidden line in index.css): the row never reflows when the rest
   // turns Ready, so a thumb on +15 never lands on −15.
-  const label = timer.kind === 'switch' ? t('Switch sides') : timer.ready ? t('Ready') : timer.paused ? t('Paused') : t('Rest')
+  const label = timer.kind === 'switch' ? t('Switch sides') : timer.ready && countOn ? t('Ready') : timer.paused ? t('Paused') : t('Rest')
   const over = timer.ready && Number.isFinite(timer.endsAt) ? Math.max(0, Math.floor((now - timer.endsAt) / 1000)) : 0
   // A rest before a hold that starts by itself says which one, and offers Stop auto under the
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).
@@ -178,8 +189,10 @@ export default function RestTimer() {
       <SeasonDeco spot="rest-timer" workout />
       <button type="button" className="tclock" onClick={adjustRestSheet}
         aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>
-        <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? '+' + clock(over) : clock(timer.left)}</span>
-        <span className="lbl" role={timer.ready ? 'status' : undefined}>{label}<Icon name="chevronDown" /></span>
+        {countOn
+          ? <span className="t" aria-hidden={timer.ready ? 'true' : undefined} data-alt={timer.ready ? '0:00' : '+0:00'}>{timer.ready ? '+' + clock(over) : clock(timer.left)}</span>
+          : <span className="t" role={timer.ready ? 'status' : undefined} data-alt={timer.ready ? '0:00' : t('Ready')}>{timer.ready ? t('Ready') : clock(timer.left)}</span>}
+        <span className="lbl" role={timer.ready && countOn ? 'status' : undefined}>{label}<Icon name="chevronDown" /></span>
       </button>
       <div className="acts" ref={actsRef}>
         <Button size="sm" className="adj" icon="minus" aria-label={t('Less time') + ', ' + t('{0} seconds', 15)} onClick={() => addRest(-15)}>15s</Button>
@@ -190,12 +203,12 @@ export default function RestTimer() {
             aria-label={t(timer.paused ? 'Resume' : 'Pause')} aria-pressed={!!timer.paused}
             onClick={timer.paused ? resumeRest : pauseRest} />}
         <button type="button" className={'btn primary sm skip' + (skipFits ? '' : ' icon-only')} onClick={() => skipRest()}
-          aria-label={skipFits ? undefined : t(timer.ready ? 'Dismiss' : 'Skip')}>
+          aria-label={skipFits ? undefined : t(timer.ready ? 'Close' : 'Skip')}>
           {skipFits
-            ? <span><span className="on">{t(timer.ready ? 'Dismiss' : 'Skip')}</span>
-              <span className="off" aria-hidden="true">{t(timer.ready ? 'Skip' : 'Dismiss')}</span></span>
+            ? <span><span className="on">{t(timer.ready ? 'Close' : 'Skip')}</span>
+              <span className="off" aria-hidden="true">{t(timer.ready ? 'Skip' : 'Close')}</span></span>
             : <Icon name={timer.ready ? 'xmark' : 'skipForward'} />}
-          <span className="skip-probe" aria-hidden="true"><span>{t('Skip')}</span><span>{t('Dismiss')}</span></span>
+          <span className="skip-probe" aria-hidden="true"><span>{t('Skip')}</span><span>{t('Close')}</span></span>
         </button>
       </div>
       {autoNext && (

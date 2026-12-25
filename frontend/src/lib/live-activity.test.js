@@ -26,6 +26,22 @@ describe('upcomingSets', () => {
     expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]])
     expect(up.map(x => x.restAfter > 0)).toEqual([false, true, false, true])
   })
+  // The rows of the partners stop lining up once warm-ups are done: a round is one work set each.
+  it('keeps the rounds of a superset whose warm-ups are done', () => {
+    const w = { w: 20, r: 10, done: true, phase: 'warmup' }
+    const A = { id: 'a', cur: 0, entries: [entry('0025', [w, w, set(), set(), set()], { sg: 'g' }), entry('0043', [set(), set(), set()], { sg: 'g' })] }
+    const up = L.upcomingSets(S(A))
+    expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 2], [1, 0], [0, 3], [1, 1], [0, 4], [1, 2]])
+    expect(up.map(x => x.restAfter > 0)).toEqual([false, true, false, true, false, true])
+  })
+  it('holds both sides of a timed set before the partner, with the pause to switch between them', () => {
+    const hold = side => ({ sec: 30, w: 0, side, done: false })
+    const A = { id: 'a', cur: 0, entries: [entry('1001', [hold('L'), hold('R'), hold('L'), hold('R')], { sg: 'g', target: { mode: 'time', side: true, restSec: 90 } }), entry('0043', [set(), set()], { sg: 'g' })] }
+    const up = L.upcomingSets(S(A))
+    expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 0], [0, 1], [1, 0], [0, 2], [0, 3], [1, 1]])
+    expect(up.map(x => x.restAfter)).toEqual([10, 0, expect.any(Number), 10, 0, expect.any(Number)])
+    expect(up[2].restAfter).toBeGreaterThan(10)
+  })
   it('is empty without a workout', () => {
     expect(L.upcomingSets(S(null))).toEqual([])
   })
@@ -52,6 +68,23 @@ describe('buildLiveActivity', () => {
     expect(L.buildLiveActivity(S(A), { endsAt: 5000, total: 90, left: 40 }).state).toMatchObject({ restEndsAt: 5000, restTotal: 90, restLeft: null })
     expect(L.buildLiveActivity(S(A), { endsAt: 5000, total: 90, left: 40, paused: true }).state).toMatchObject({ restEndsAt: null, restLeft: 40 })
     expect(L.buildLiveActivity(S(A), { endsAt: 5000, total: 90, left: 0, ready: true }).state.restEndsAt).toBeNull()
+  })
+  // #2085: the right side held first, the left one still open above it.
+  it('shows the set being held, not the first open one', () => {
+    const side = (k, sec) => ({ sec, w: 0, side: k, done: false })
+    const T = { id: 'w1', name: 'Core', start: 1, cur: 0, entries: [entry('1001', [side('L', 16), side('R', 32), side('L', 16), side('R', 32)], { target: { mode: 'time', side: true } })] }
+    const owner = { idx: 0, i: 1, id: '1001' }
+    const held = L.buildLiveActivity(S(T), null, { work: { endsAt: 9000, total: 32, left: 20, owner } }).state
+    expect(held.cur).toMatchObject({ setIdx: 1, target: '0:32' })
+    expect(held.holdTotal).toBe(32)
+    expect(held.ahead[0]).toMatchObject({ setIdx: 0 })
+    expect(L.buildLiveActivity(S(T), null, { countIn: { endsAt: 9000, total: 3, left: 3, owner } }).state.cur.setIdx).toBe(1)
+    // A hold whose set is not there any more, and no hold at all: the first open set.
+    expect(L.buildLiveActivity(S(T), null, { work: { endsAt: 9000, total: 32, left: 20, owner: { ...owner, id: 'x' } } }).state.cur.setIdx).toBe(0)
+    expect(L.buildLiveActivity(S(T)).state.cur.setIdx).toBe(0)
+  })
+  it('a hold paused past its target has nothing left, never less', () => {
+    expect(L.buildLiveActivity(S(A), null, { work: { endsAt: 0, total: 30, left: -20, paused: true } }).state.holdLeft).toBe(0)
   })
   it('has no current set once everything is ticked', () => {
     const all = { ...A, entries: A.entries.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, done: true })) })) }

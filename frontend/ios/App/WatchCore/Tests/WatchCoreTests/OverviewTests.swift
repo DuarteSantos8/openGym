@@ -53,4 +53,35 @@ final class OverviewTests: XCTestCase {
         s.entryIndex = 1
         XCTAssertTrue(Overview.atEnd(s))
     }
+
+    func testSectionsGroupSupersetsAndSeparateAdjacentOnes() {
+        XCTAssertEqual(Overview.sections(workout([]), current: 0), [])
+
+        let entries = [
+            entry("fly", [row()], group: "a"),
+            entry("raise", [row()], group: "a"),
+            entry("curl", [row()], group: "b"),
+            entry("press", [row()], group: "b"),
+            entry("alone", [row()], group: "c"),
+            entry("squat", [row()]),
+        ]
+        let sections = Overview.sections(workout(entries), current: 0)
+        XCTAssertEqual(sections.count, 4)
+
+        XCTAssertTrue(sections[0].isSuperset)
+        XCTAssertEqual(sections[0].id, 0)
+        XCTAssertEqual(sections[0].rows.map { $0.index }, [0, 1])
+
+        XCTAssertTrue(sections[1].isSuperset)
+        XCTAssertEqual(sections[1].id, 2)
+        XCTAssertEqual(sections[1].rows.map { $0.index }, [2, 3])
+
+        XCTAssertFalse(sections[2].isSuperset, "a group of one stays standalone")
+        XCTAssertEqual(sections[2].id, 4)
+        XCTAssertEqual(sections[2].rows.map { $0.index }, [4])
+
+        XCTAssertFalse(sections[3].isSuperset)
+        XCTAssertEqual(sections[3].id, 5)
+        XCTAssertEqual(sections[3].rows.map { $0.index }, [5])
+    }
 }

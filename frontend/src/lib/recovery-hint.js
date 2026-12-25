@@ -20,8 +20,9 @@
 import { loadOfWorkouts, loadOfRoutine } from './muscles.ts'
 import { workoutAt, effectiveRoutines } from './history.ts'
 import { t } from './i18n.js'
-import { DAYN, fmtDate, todayISO } from './format.ts'
+import { fmtDate, weekdayInText, todayISO } from './format.ts'
 import { activityStimuli } from './activities.js'
+import { routinesOnDay } from './day-edit.ts'
 
 const DAY = 86400000
 export const HINT_NEGLECT_DAYS = 7
@@ -96,7 +97,7 @@ export function recoveryHint(S, { now = Date.now(), today = iso(now), fatigue = 
   }).filter(g => g.at > now - HINT_HABIT_DAYS * DAY && g.days >= HINT_NEGLECT_DAYS)
     .sort((a, b) => b.days - a.days)
 
-  const routines = effectiveRoutines(S, today).filter(r => (r?.ex || []).length)
+  const routines = routinesOnDay(S, effectiveRoutines(S, today), today).filter(r => (r?.ex || []).length)
   const hasPlan = Object.values(S.week || {}).some(v => [].concat(v || []).length) || !!(S.queue?.ids || []).length
   const restDay = !routines.length && (hasPlan || S.dayPlan?.[today] === 'rest')
 
@@ -125,7 +126,7 @@ export function hintDay(day, today = todayISO()) {
   if (!day) return ''
   const n = Math.round((new Date(today + 'T12:00:00') - new Date(day + 'T12:00:00')) / 86400000)
   if (n === 1) return t('yesterday')
-  if (n > 1 && n < 7) return t(DAYN[new Date(day + 'T12:00:00').getDay()])
+  if (n > 1 && n < 7) return weekdayInText(new Date(day + 'T12:00:00').getDay())
   return fmtDate(day)
 }
 

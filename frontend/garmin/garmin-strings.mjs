@@ -57,30 +57,30 @@ const OWN = {
     swe: 'Mätvärden', zhs: '数据', zht: '數據', ces: 'Metriky', ind: 'Metrik', lit: 'Rodikliai', vie: 'Chỉ số',
   },
   // A Garmin that has never heard from the phone. The other watches say "open openGym on your
-  // phone once"; here that is not enough: the Garmin link starts in Settings → Garmin (Android)
+  // phone once"; here that is not enough: the Garmin link starts in Settings → Watches → Garmin (Android)
   // or with "Choose watches" there (iPhone), so the watch says where to go.
   open_phone_once: {
-    eng: 'In openGym on your phone, open Settings, then Garmin.',
-    deu: 'Öffne in openGym auf dem Handy die Einstellungen, dann Garmin.',
-    fre: 'Dans openGym sur ton téléphone, ouvre Réglages, puis Garmin.',
-    spa: 'En openGym en tu móvil, abre Ajustes y luego Garmin.',
-    ita: 'In openGym sul telefono, apri Impostazioni, poi Garmin.',
-    por: 'No openGym do telemóvel, abre Definições e depois Garmin.',
-    pol: 'W openGym na telefonie otwórz Ustawienia, potem Garmin.',
-    hun: 'A telefonodon az openGymben nyisd meg a Beállításokat, majd a Garmint.',
-    tur: 'Telefonundaki openGym’de Ayarlar’ı, sonra Garmin’i aç.',
-    rus: 'В openGym на телефоне откройте Настройки, затем Garmin.',
-    ukr: 'В openGym на телефоні відкрий Налаштування, потім Garmin.',
-    ara: 'في openGym على هاتفك، افتح الإعدادات ثم Garmin.',
-    tha: 'ใน openGym บนโทรศัพท์ เปิดตั้งค่า แล้วเลือก Garmin',
-    kor: '휴대폰의 openGym에서 설정, Garmin 순서로 열어 주세요.',
-    swe: 'Öppna Inställningar och sedan Garmin i openGym på telefonen.',
-    zhs: '在手机上的 openGym 里打开设置，再点 Garmin。', zht: '在手機上的 openGym 裡打開設定，再點 Garmin。',
-    ces: 'V openGym na telefonu otevři Nastavení a pak Garmin.',
-    ind: 'Di openGym di ponselmu, buka Pengaturan, lalu Garmin.',
-    lit: 'Telefone atidaryk openGym, tada Nustatymai ir Garmin.',
-    vie: 'Trong openGym trên điện thoại, mở Cài đặt rồi chọn Garmin.',
-    dan: 'Åbn Indstillinger og derefter Garmin i openGym på telefonen.',
+    eng: 'In openGym on your phone, open Settings, Watches, then Garmin.',
+    deu: 'Öffne in openGym auf dem Handy Einstellungen, Uhren, dann Garmin.',
+    fre: 'Dans openGym sur ton téléphone, ouvre Réglages, Montres, puis Garmin.',
+    spa: 'En openGym en tu móvil, abre Ajustes, Relojes y luego Garmin.',
+    ita: 'In openGym sul telefono, apri Impostazioni, Orologi, poi Garmin.',
+    por: 'No openGym do telemóvel, abre Definições, Relógios e depois Garmin.',
+    pol: 'W openGym na telefonie otwórz Ustawienia, Zegarki, potem Garmin.',
+    hun: 'A telefonodon az openGymben nyisd meg: Beállítások, Órák, majd Garmin.',
+    tur: 'Telefonundaki openGym’de sırayla Ayarlar, Saatler ve Garmin’i aç.',
+    rus: 'В openGym на телефоне откройте Настройки, Часы, затем Garmin.',
+    ukr: 'В openGym на телефоні відкрий Налаштування, Годинники, потім Garmin.',
+    ara: 'في openGym على هاتفك، افتح الإعدادات، الساعات، ثم Garmin.',
+    tha: 'ใน openGym บนโทรศัพท์ เปิดตั้งค่า นาฬิกา แล้วเลือก Garmin',
+    kor: '휴대폰의 openGym에서 설정, 워치, Garmin 순서로 열어 주세요.',
+    swe: 'Öppna Inställningar, Klockor och sedan Garmin i openGym på telefonen.',
+    zhs: '在手机上的 openGym 里打开设置、手表，再点 Garmin。', zht: '在手機上的 openGym 裡打開設定、手錶，再點 Garmin。',
+    ces: 'V openGym na telefonu otevři Nastavení, Hodinky a pak Garmin.',
+    ind: 'Di openGym di ponselmu, buka Pengaturan, Jam tangan, lalu Garmin.',
+    lit: 'Telefone atidaryk openGym, tada Nustatymai, Laikrodžiai ir Garmin.',
+    vie: 'Trong openGym trên điện thoại, mở Cài đặt, Đồng hồ rồi chọn Garmin.',
+    dan: 'Åbn Indstillinger, Ure og derefter Garmin i openGym på telefonen.',
   },
   next_on_phone: {
     eng: 'Next exercise is on its way from your phone.', deu: 'Die nächste Übung kommt gleich vom Handy.',
@@ -130,7 +130,7 @@ const OWN = {
 for (const [k, v] of Object.entries({"metrics": "Målinger", "next_on_phone": "Næste øvelse er på vej fra telefonen.", "waiting_phone": "Venter på telefonen. Åbn openGym der, hvis det tager lidt tid.", "record_gc": "Gem også i Garmin Connect"})) OWN[k].dan = v
 
 // Finnish: the lines only this watch says (translated with Gemini, reviewed by a native speaker).
-for (const [k, v] of Object.entries({"app_name":"openGym","metrics":"Mittarit","open_phone_once":"Avaa puhelimen openGymissä Asetukset ja Garmin.","next_on_phone":"Seuraava liike on tulossa puhelimesta.","waiting_phone":"Odotetaan puhelinta. Avaa openGym siellä, jos kestää.","record_gc":"Tallenna myös Garmin Connectiin"})) OWN[k].fin = v
+for (const [k, v] of Object.entries({"app_name":"openGym","metrics":"Mittarit","open_phone_once":"Avaa puhelimen openGymissä Asetukset, Kellot ja Garmin.","next_on_phone":"Seuraava liike on tulossa puhelimesta.","waiting_phone":"Odotetaan puhelinta. Avaa openGym siellä, jos kestää.","record_gc":"Tallenna myös Garmin Connectiin"})) OWN[k].fin = v
 
 /* ---------- reading the sources ---------- */
 
@@ -163,6 +163,8 @@ for (const [lang, [folder, pack]] of Object.entries(LANGS)) {
   const app = pack ? await loadPack(pack) : {}
   const strings = {}
   for (const k of FROM_WEAR) strings[k] = check(lang, k, ciqFormat(wear[k] ?? base[k]))
+  // Wear OS says "set 2/3" there; this watch only fills in the set's number (Views.mc).
+  strings.up_next_set = strings.up_next_set.replace(/\s*\/\s*\$3\$/, '')
   for (const [k, from] of Object.entries(RENAMED)) strings[k] = check(lang, k, ciqFormat(wear[from] ?? base[from]))
   for (const [k, key] of Object.entries(FROM_APP)) strings[k] = check(lang, k, xmlEscape(app[key] || key))
   for (const [k, by] of Object.entries(OWN)) strings[k] = check(lang, k, xmlEscape(by[lang]))

@@ -12,6 +12,9 @@
 .focus-card{padding:16px;border-radius:var(--r-lg);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--acc-line)}
 .focus-card-header{display:flex;align-items:center;gap:6px;padding-bottom:12px;border-bottom:var(--hair) solid var(--sep)}
 .focus-card-header h2{flex:1;min-width:0;overflow-wrap:anywhere;font-size:var(--fs-title3);line-height:1.2}
+/* Large text on a phone: a long German name fits between the edge and the two buttons. */
+@media (max-width:399px){.focus-card-header h2{font-size:min(var(--fs-title3),21px)}}
+@media (max-width:359px){.focus-card-header h2{-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:12 5 4}}
 .focus-warmup{font-size:var(--fs-callout)}
 /* The set on screen is taken to failure: the same purple "F" the set rows wear. */
 .focus-failure{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--purple);color:#fff;font-size:var(--fs-caption);font-weight:700}
@@ -28,6 +31,7 @@
 .focus-badge .icn{font-size:var(--fs-footnote);flex:none}
 .focus-progress{padding-inline:12px;background:var(--acc);color:var(--on-acc);font-weight:600}
 .focus-badge.plan{background:var(--acc-soft);color:var(--acc-ink);white-space:normal}
+.focus-badge.plate{white-space:normal}
 .focus-badge.warning{background:rgba(255,159,10,0.14);background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange);white-space:normal}
 .focus-badge .short{color:var(--orange)}
 .focus-badge-action{margin-inline-start:2px;color:inherit;font-size:var(--fs-footnote);font-weight:700;text-decoration:underline;text-underline-offset:2px}
@@ -60,12 +64,35 @@
 .focus-side-check.done{background:var(--acc);color:var(--on-acc)}
 .focus-timed{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px;border-radius:var(--r);background:var(--surface-2)}
 .focus-timed .btn{width:auto;min-width:120px}
+.focus-set>.stp-w .stp button,.focus-side>.stp-w .stp button{width:52px}
+.focus-rp-warn{grid-column:1/-1;color:var(--orange)}
 .focus-extras{display:grid;gap:8px;margin-top:12px}
 .focus-extras:empty{display:none}
-.focus-extra{display:grid;grid-template-columns:minmax(56px,auto) 1fr 1fr;align-items:end;gap:8px;padding:8px;border-radius:var(--r-sm);background:var(--surface-2)}
+.focus-burst{justify-self:start;display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--acc-ink)}
+.focus-extra{display:grid;align-items:end;gap:8px;padding:8px;border-radius:var(--r-sm);background:var(--surface-2)}
+/* One number to a line, the way the list writes it: "Mini-set 1  − 5 +  15s  ✕". */
+.focus-extra.one{display:flex;flex-wrap:wrap;align-items:center}
+.focus-extra.one>span:first-child{flex:0 1 auto;min-width:72px}
+.focus-extra.one>.stp{flex:1 1 112px;min-width:0}
+.focus-extra.one>.focus-rp-warn{flex:1 0 100%}
 .focus-extra .stp-l{font-size:var(--fs-caption2)}
+.focus-extra-x{width:32px;height:32px;font-size:var(--fs-footnote);background:var(--surface-3);position:relative}
+.focus-extra-x::before{content:'';position:absolute;inset:-6px}
+/* A drop: its name and the ✕ over its two numbers. */
+.focus-extra:not(.one){grid-template-columns:1fr 1fr}
+.focus-extra:not(.one)>span:first-child{grid-area:1/1;align-self:center;min-height:32px;display:flex;align-items:center}
+.focus-extra:not(.one)>.focus-extra-x{grid-area:1/2;justify-self:end}
+/* Two sides next to each other: half the card is one number wide. */
+@media (min-width:401px){
+  .focus-side .focus-extra:not(.one)>.stp-w{grid-column:1/-1}
+  .focus-side .focus-extra.one>span:first-child{flex:1 1 0;min-width:0}
+  .focus-side .focus-extra.one>.stp{order:1;flex:1 0 100%}
+}
+/* and on the narrowest phones the ✕ would drop to a line of its own */
+@media (max-width:359px){
+  .focus-extra.one>span:first-child{flex:1 1 0;min-width:0}
+  .focus-extra.one>.stp{order:1;flex:1 0 100%}
+}
 @media (max-width:400px){
   .focus-sides{grid-template-columns:1fr}
-  .focus-extra{grid-template-columns:1fr 1fr}
-  .focus-extra>span:first-child{grid-column:1/-1}
 }

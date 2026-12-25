@@ -116,7 +116,8 @@ const openWork = entry => (entry?.sets || []).filter(s => !isWarmupRow(s) && !ha
 
 /**
  * The changes "go lighter" makes to `active`, in the Coach's change format (lib/coach-adapt.js):
- * 'load' takes LIGHTER_PCT off every open work set that has a weight; 'sets' drops one open work set
+ * 'load' makes every open work set that has a weight LIGHTER_PCT easier (less load, or
+ * more help on an assistance machine, coach-adapt.js); 'sets' drops one open work set
  * from every exercise that has two or more. Exercises with nothing to change are left alone.
  */
 export function lighterChanges(active, kind) {

@@ -1,6 +1,7 @@
 import { uid } from './format.ts'
 import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.ts'
-import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
+import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf, activationReps } from './workout-model.ts'
+import { dayPlanOf } from './day-entry.ts'
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.
@@ -114,7 +115,10 @@ function copiedEntry(entry, source) {
       const drop = loggedDropset(done)
       if (drop) cfg.intensifier = drop
     }
-    const reps = row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
+    // A rest-pause row (#1252) holds its bursts in `r` too: the plan's reps are its activation set.
+    const bursts = row ? (Number(row.r) || 0) - activationReps(row) : 0
+    const reps = row && bursts > 0 ? (isPerSide(cfg) ? evenTotal(activationReps(row)) : positive(activationReps(row)))
+      : row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
     if (reps != null) cfg.reps = reps
     if (row) {
       const weight = perSideWeight(row)
@@ -131,7 +135,9 @@ function copiedEntry(entry, source) {
   // "Plan changed", a range narrowed to the reps of one day, the climb started again. The copy
   // takes the plan's sets and reps instead, so it continues from where the source routine
   // stands. The weight is still the one lifted — history decides it either way.
-  const planned = entry?.planned && typeof entry.planned === 'object' ? entry.planned : null
+  // A day edited on its own (day-entry.ts) is copied as it was trained that day.
+  const own = dayPlanOf(entry)
+  const planned = own && typeof own === 'object' ? own : null
   if (planned) {
     cfg.sets = Math.max(1, positive(planned.sets) || 1)
     if (mode === 'reps' && positive(planned.reps) != null) {
@@ -140,7 +146,11 @@ function copiedEntry(entry, source) {
       if (positive(planned.repsMin) != null) cfg.repsMin = planned.repsMin
       else delete cfg.repsMin
     }
-    if (mode === 'time' && positive(planned.sec) != null) cfg.sec = planned.sec
+    if (mode === 'time' && positive(planned.sec) != null) {
+      cfg.sec = planned.sec
+      if (positive(planned.secMin) != null) cfg.secMin = planned.secMin
+      else delete cfg.secMin
+    }
     if (mode === 'distance' && positive(planned.m) != null) cfg.m = planned.m
   }
   // A rule set on the source routine rather than on the exercise decides how the plan is read:
@@ -162,7 +172,7 @@ function copiedEntry(entry, source) {
 }
 
 // `rowReps` is one session's per-set aim under triple progression (progression.js), not a plan.
-const SESSION_ONLY = ['planned', 'plan', 'carried', 'rid', 'noProg', 'muscleSnapshot', 'rowReps']
+const SESSION_ONLY = ['planned', 'plan', 'carried', 'dayEdit', 'rid', 'noProg', 'muscleSnapshot', 'rowReps']
 
 // `routines` are the ones the session was built from, when they still exist: the rule each copied
 // exercise is read under comes from there (see copiedEntry).

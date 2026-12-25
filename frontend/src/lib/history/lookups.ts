@@ -4,6 +4,7 @@ import { gymSplitView } from '../gym-split.js'
 import { historyAs } from '../dumbbells.ts'
 import { betterWeight } from '../exercises.ts'
 import { isWarmupRow } from '../workout-model.ts'
+import { swapPinsOf } from '../swap-pins.ts'
 import { bestWeightForEntry } from './metrics.ts'
 import { modeOf, isPerSide, setsFromRows } from './modes.ts'
 import type { Entry, ISODate, State, Workout } from '../../types/model.ts'
@@ -36,6 +37,16 @@ export const workoutAt = (w: Partial<Workout> | null | undefined): number => {
  */
 export function entryExcluded(w: Partial<Workout> | null | undefined, entry: Partial<Entry> | null | undefined): boolean {
   return w?.excludeFromProgression === true || entry?.noProg === true
+}
+
+/**
+ * Trained at other numbers than its routine asks for, on a day edited on its own ("Edit for this
+ * day", lib/day-entry.ts). The sets count as history and for records; only the next session does
+ * not start from them, so a light day leaves the routine's progression where it stood.
+ */
+export function trainedApart(entry: Partial<Entry> | null | undefined): boolean {
+  const mark = entry?.dayEdit as { apart?: unknown } | null | undefined
+  return mark?.apart === true
 }
 
 /**
@@ -74,10 +85,11 @@ export const lastAcrossRoutines = (S: HistoryState | null | undefined): boolean 
  * routine that has never trained the exercise falls back to its last session anywhere, so a new
  * or copied routine starts from what you actually lift rather than from nothing. With "Last time
  * means → Any workout" (lastAcrossRoutines) the routine is ignored and the newest session wins.
+ * `at`: the gym and brand an exercise kept per gym is read for, when that is not where you are now.
  */
-export function lastEntryFor(S: HistoryState, exId: string, rid?: string | null): LastEntry | null {
+export function lastEntryFor(S: HistoryState, exId: string, rid?: string | null, at?: { gym: unknown; brand: string } | null): LastEntry | null {
   // An exercise kept per gym (#988, lib/gym-split.js) reads only this gym's (or brand's) sessions.
-  S = gymSplitView(S, exId)
+  S = gymSplitView(S, exId, at)
   if (rid && !lastAcrossRoutines(S)) {
     const own = lastEntryIn(S, exId, rid)
     if (own) return own
@@ -94,7 +106,8 @@ function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefin
     // A session that does not count — a planned deload, or a rehab block merged into a real
     // session — is not "last time" for the next regular prescription: its reps and durations
     // must not seed the rows any more than its weight seeds the progression.
-    if (entryExcluded(w, en)) continue
+    // Nor is a day edited to other numbers (trainedApart).
+    if (entryExcluded(w, en) || trainedApart(en)) continue
     // Work sets only. Every caller asks the same question — "what did you actually lift last
     // time" — to seed the next session's rows, to size a freestyle config, and to print "Last
     // time" on the card. A warm-up answers none of them: seeding position 0 from a 50% ramp row
@@ -123,7 +136,10 @@ function lastEntryIn(S: HistoryState, exId: string, rid: string | null | undefin
           k += pair ? 2 : 1
         }
       }
-      return { d: w.d, sets: done, target: en.target || null, ...(slot ? { rid: slot } : {}), ...(en.planned ? { planned: en.planned } : {}), ...(warmups.length ? { warmups } : {}), ...(sideTimeSets ? { sideTimeSets } : {}) }
+      // `workSets` is every work row in its place, ticked or not, for a caller that pairs a set
+      // with the same numbered set last time (typo-check lastRowFor, #2102): compacting the
+      // unticked ones away would hold today's set 1 against last time's set 2.
+      return { d: w.d, sets: done, workSets: work, target: en.target || null, ...(slot ? { rid: slot } : {}), ...(en.planned ? { planned: en.planned } : {}), ...(warmups.length ? { warmups } : {}), ...(sideTimeSets ? { sideTimeSets } : {}) }
     }
   }
   return null
@@ -141,8 +157,8 @@ export const NOTE_MAX = 2000
  * moment of writing, when they are the only one who knows. Pinned notes surface again the next
  * time the exercise comes up; unpinned ones stay in that day's history.
  *
- * Only the newest pinned note is returned: a pin is a message to your next self, and a stack of
- * them from six sessions ago is noise, not context.
+ * Only the latest completed workout for this exercise can carry a pin forward. Once another
+ * workout logs the exercise, an older pin stays in history but is no longer a reminder.
  */
 export function pinnedNoteFor(S: State | null | undefined, exId: string): { note: string; d: ISODate } | null {
   const workouts = S?.workouts || []
@@ -151,23 +167,29 @@ export function pinnedNoteFor(S: State | null | undefined, exId: string): { note
   // session-edit.js gives the editor (id, or day|start for a workout logged before ids).
   const editing = S?.active?.editingWorkoutId
   for (let i = workouts.length - 1; i >= 0; i--) {
-    const w = workouts[i]
-    // A hand-edited document can hold a workout that is not one, or entries that are not a list.
-    if (!w || typeof w !== 'object' || !Array.isArray(w.entries)) continue
+    const w = workouts[i]!
     if (editing != null && (w.id != null ? w.id : `${w.d}|${w.start}`) === editing) continue
-    const en = w.entries.find(e => e && e.id === exId)
-    // A note is text the app wrote; a document edited elsewhere can carry anything there.
-    const note = typeof en?.note === 'string' ? en.note.trim() : ''
-    if (note && en!.notePin) return { note, d: w.d }
+    // Combined routines can log the same exercise in more than one slot.
+    let logged = false
+    // A pin left when the exercise was swapped away before its first set (#2093).
+    let left = ''
+    for (const entry of w.entries || []) {
+      if (!entry) continue
+      left = swapPinsOf(entry).find(p => p.id === exId)?.note || left
+      if (entry.id !== exId) continue
+      logged = true
+      if (!entry.notePin) continue
+      const note = (entry.note || '').trim()
+      if (note) return { note, d: w.d }
+    }
+    if (left) return { note: left, d: w.d }
+    if (logged) return null
   }
   return null
 }
 
 /** The standing note for an exercise — the one that is true every session. */
-export const exNoteFor = (S: State | null | undefined, exId: string): string | null => {
-  const v: unknown = (S?.exNotes || {})[exId]
-  return (typeof v === 'string' && v.trim()) || null
-}
+export const exNoteFor = (S: State | null | undefined, exId: string): string | null => ((S?.exNotes || {})[exId] || '').trim() || null
 
 // A freestyle exercise starts with the last target the user actually trained, rather than the
 // generic config sheet defaults used when there is no history. The set rows themselves are still
@@ -188,6 +210,22 @@ export function freestyleConfig(S: State, cfg: ExerciseCfg & { id: string }): Ex
     ...next,
     sets: Math.max(1, sets)
   }
+}
+/**
+ * The best weight of every exercise ever logged, in one pass over the workouts: what bestWeightFor
+ * says for each, for the lists that show it on every row. Without a weight an id is not in it.
+ */
+export function bestWeights(S: Partial<State> | null | undefined): Map<string, number> {
+  const best = new Map<string, number>()
+  for (const w of S?.workouts || []) {
+    for (const e of w?.entries || []) {
+      const load = e?.id ? bestWeightForEntry(e) : 0
+      if (!(load > 0)) continue
+      const was = best.get(e.id)
+      best.set(e.id, was === undefined ? load : betterWeight(e.id, was, load))
+    }
+  }
+  return best
 }
 export function bestWeightFor(S: State, exId: string, as?: string | null): number {
   // `as`: the meaning of a dumbbell weight to compare in (lib/dumbbells.js) — the session's own

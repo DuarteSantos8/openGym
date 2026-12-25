@@ -59,6 +59,14 @@ describe('the card', () => {
     render(<CardioWeekCard S={mocks.S} />)
     expect(host.querySelector('.cardio-num').textContent).toBe('0 of 2,000 m')
   })
+  it('shows elapsed minutes for a distance-only rowing workout (#2196)', () => {
+    mocks.S = {
+      unit: 'kg',
+      workouts: [{ id: 'row1', d: today, start: Date.now() - 20 * 60000, end: Date.now(), entries: [{ id: '1161', target: { id: '1161', mode: 'distance', m: 5000 }, sets: [{ m: 5000, w: 0, done: true }] }] }],
+    }
+    render(<CardioWeekCard S={mocks.S} />)
+    expect(host.querySelector('.cardio-num').textContent).toBe('20 min')
+  })
 })
 
 describe('the sheet', () => {

@@ -12,7 +12,7 @@ import {
   MEASUREMENT_NOTE_MAX,
 } from '../lib/measurements.js'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
+import { fmtDate, fmtNum, todayISO, uid, rangeLabel } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import LineChart from '../components/LineChart.jsx'
@@ -322,7 +322,7 @@ export default function Measurements() {
         options={available.map(f => ({ value: f.key, label: t(f.label) }))} />
       </div>}
       <Segmented className="seg-range" value={range} onChange={setRange}
-        options={[{ value: 30, label: '1M' }, { value: 90, label: '3M' }, { value: 365, label: '1Y' }, { value: 0, label: t('All') }]} />
+        options={[{ value: 30, label: rangeLabel(1, 'month') }, { value: 90, label: rangeLabel(3, 'month') }, { value: 365, label: rangeLabel(1, 'year') }, { value: 0, label: t('All') }]} />
       <div className="chart">{isBp
         ? <LineChart points={bpLines.sys} h={170} unit={unit} ariaLabel={t('Blood pressure')}
           series={[{ points: bpLines.sys, color: 'var(--red)', label: t('Systolic') }, { points: bpLines.dia, color: 'var(--blue)', label: t('Diastolic') }]} />

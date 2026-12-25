@@ -50,6 +50,9 @@ struct PendingTick: Codable, Equatable {
     /// The watch's clock minus the phone's when it was ticked (ms, protocol 2): `at` is the watch's
     /// clock, a snapshot's row times are the phone's.
     var off: Double? = nil
+    /// The rating it carried, or an earlier tick of the set the phone has not applied yet did.
+    var rpe: Double? = nil
+    var rir: Double? = nil
 }
 
 struct SessionState: Codable, Equatable {
@@ -66,6 +69,9 @@ struct SessionState: Codable, Equatable {
     var startId: String?
     /// Sessions finished here that the phone may still report running for a while.
     var finishedHere: [String] = []
+    /// The event each of those was ended with, by workout id: a phone that names it (`kept`) runs the
+    /// workout on all the same, so it is not over here either.
+    var endIds: [String: String]?
     /// Ticks made here, until a snapshot shows them: by the set's id ("s:<sid>", SessionCore.rowKey)
     /// when the phone sent one, else by its place ("e<entry>:<exerciseId>#<set>"), a side after "#".
     var pending: [String: PendingTick] = [:]
@@ -74,8 +80,7 @@ struct SessionState: Codable, Equatable {
     /// Sets passed over here ("n<copy>:exerciseId#setIndex", SessionCore.placeKey), not done: the next one comes up instead.
     /// Optional, like every field added later, so a state saved by an older build still loads.
     var skipped: [String]?
-    /// The effort rated here per set ("n<copy>:exerciseId#setIndex"), kept for the Effort page: the phone's
-    /// snapshot does not carry it back. In the profile's scale (`settings.effort`).
+    /// The effort rated here per set ("n<copy>:exerciseId#setIndex"), kept for the Effort page. In the profile's scale (`settings.effort`).
     var efforts: [String: Double]?
     /// The newest change to the rest this watch knows of, its own or the phone's (ms, the phone's
     /// clock, protocol 2, RestMath.follow). 0 or nil: none yet in this workout.
@@ -86,6 +91,9 @@ struct SessionState: Codable, Equatable {
     var restFrom: Double?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
+    /// The page shown when the phone moved to another exercise while ticks from here were still on
+    /// their way, so the watch could not go along yet. nil: nothing to catch up on.
+    var missedAt: Int?
 }
 
 /// A note edited on the Overview: its event's id, the workout it is for and its text.
@@ -164,6 +172,12 @@ enum SessionCore {
         let droppedThere = discarded(s.workout?.id, in: snap)
         if droppedThere && s.workout?.id == s.startedHere { s.startedHere = nil }
         let unconfirmed = s.workout?.id != nil && s.workout?.id == s.startedHere
+        // Ended here, but the phone has that very Finish and runs the workout on (it was logged there
+        // since, or Reopen): it goes on here too. Never for a Finish the phone has not heard of yet.
+        if let id = snap.active?.id, let end = s.endIds?[id], snap.active?.kept?.contains(end) == true {
+            s.finishedHere.removeAll { $0 == id }
+            s.endIds?[id] = nil
+        }
         guard var next = snap.active, !(next.id.map { s.finishedHere.contains($0) } ?? false) else {
             // No workout on the phone, or one the watch has finished already.
             if unconfirmed { return s }
@@ -188,6 +202,7 @@ enum SessionCore {
             s.pending = [:]
             s.skipped = nil
             s.efforts = nil
+            s.missedAt = nil
             s.entryIndex = next.cur
             // Its rest is that workout's (rule 2): this one's rest stamp starts afresh.
             s.restAt = nil
@@ -208,6 +223,7 @@ enum SessionCore {
                         next.entries[ei].sets[si].r = p.r ?? row.r
                         if let sec = p.sec { next.entries[ei].sets[si].sec = sec }
                         next.entries[ei].sets[si].at = p.at - off
+                        next.entries[ei].sets[si] = next.entries[ei].sets[si].rated(rpe: p.rpe, rir: p.rir)
                     }
                 }
                 // A per-side set: each side by itself, the same way.
@@ -218,7 +234,7 @@ enum SessionCore {
                     if have.sides?[side].done == true && (row.at ?? .infinity) + off >= p.at {
                         s.pending[ks] = nil
                     } else if have.sides != nil {
-                        next.entries[ei].sets[si] = markSide(have, side, w: p.w, r: p.r, at: p.at - off)
+                        next.entries[ei].sets[si] = markSide(have, side, w: p.w, r: p.r, at: p.at - off).rated(rpe: p.rpe, rir: p.rir, side: side)
                     } else {
                         s.pending[ks] = nil         // no longer a per-side set on the phone
                     }
@@ -226,9 +242,14 @@ enum SessionCore {
             }
         }
         // The phone moved to another exercise (its Next, or the last set of one ticked there): the watch
-        // goes along, as after a tick here. A page opened on the wrist stays while the phone stays put.
-        if same, let was = s0.workout?.cur, was != next.cur { s.entryIndex = next.cur }
+        // goes along, as after a tick here. A page opened on the wrist stays while the phone stays put,
+        // and a snapshot from before the watch's own unacknowledged ticks has a stale `cur`: that move is
+        // made up for once they are through, unless another page was opened here meanwhile.
+        let moved = same && s0.workout.map { $0.cur != next.cur } == true
+        let behind = same && (moved || (s0.missedAt != nil && s0.missedAt == s0.entryIndex))
+        if behind && s.pending.isEmpty { s.entryIndex = next.cur }
         s.entryIndex = min(max(0, s.entryIndex), next.entries.count)   // the last page is Finish
+        s.missedAt = behind && !s.pending.isEmpty ? s.entryIndex : nil
         s.workout = next
         return s
     }
@@ -274,10 +295,19 @@ enum SessionCore {
             if let sec = sec { workout.entries[ei].sets[si].sec = sec }
             workout.entries[ei].sets[si].at = rowAt
         }
-        s.workout = workout
+        // The rating stays on the row, so stepping back to the set shows it (#1603). A correction
+        // without one keeps what an unconfirmed tick of this set carried.
+        let rated = effort.flatMap { Effort.notches($0.kind) != nil ? $0 : nil }
+        var rpe = rated?.kind == "rpe" ? rated?.value : nil
+        var rir = rated?.kind == "rir" ? rated?.value : nil
         // One pending tick per set: an older key of the same set (a 1.4.4 build's) gives way.
-        if let old = pendingKey(s, sid: sid, entry: ei, exId: e.id, set: si, side: oneSide) { s.pending[old] = nil }
-        s.pending[rowKey(sid: sid, entry: ei, exId: e.id, set: si, side: oneSide)] = PendingTick(w: w, r: r, at: at, sec: sec, id: id, off: off)
+        if let old = pendingKey(s, sid: sid, entry: ei, exId: e.id, set: si, side: oneSide) {
+            if rated == nil { rpe = s.pending[old]?.rpe; rir = s.pending[old]?.rir }
+            s.pending[old] = nil
+        }
+        workout.entries[ei].sets[si] = workout.entries[ei].sets[si].rated(rpe: rpe, rir: rir, side: oneSide)
+        s.workout = workout
+        s.pending[rowKey(sid: sid, entry: ei, exId: e.id, set: si, side: oneSide)] = PendingTick(w: w, r: r, at: at, sec: sec, id: id, off: off, rpe: rpe, rir: rir)
         var event: Event = [
             "id": id, "type": "setDone", "wid": workout.id ?? "", "exId": e.id,
             "entryIdx": ei, "setIdx": si, "at": at, "off": off,
@@ -290,7 +320,7 @@ enum SessionCore {
         if let side = oneSide { event["side"] = side }
         if let hr = hr { event["hr"] = hr }
         // "rpe": 8.5 or "rir": 2, never both; the phone puts it on the set (watch-sync.js effortFrom)
-        if let r = effort, Effort.notches(r.kind) != nil {
+        if let r = rated {
             event[r.kind] = r.value
             s.efforts = (s.efforts ?? [:]).merging([placeKey(workout, entry: ei, set: si): r.value]) { $1 }
         }
@@ -357,16 +387,32 @@ enum SessionCore {
         return w.entries.indices.contains(ei) && w.entries[ei].sets.indices.contains(si) ? (ei, si) : nil
     }
 
+    /// The pause before the other side of a timed per-side set (rows of their own, L then R), in
+    /// seconds, 0 for none; nil when set `si` is no such side, or its other side is done or skipped.
+    static func turnAfter(_ s: SessionState, entry ei: Int, set si: Int) -> Double? {
+        guard let w = s.workout, w.entries.indices.contains(ei), w.entries[ei].sets.indices.contains(si) else { return nil }
+        let sets = w.entries[ei].sets
+        guard let half = sets[si].half else { return nil }
+        let oi = half == "L" ? si + 1 : si - 1
+        guard sets.indices.contains(oi), let other = sets[oi].half, other != half,
+              !sets[oi].done, !isSkipped(s, entry: ei, oi) else { return nil }
+        return sets[si].turn ?? 0
+    }
+
     /// Where to go after a set of exercise `ei` (set `si`) was done, and whether a rest comes first.
     ///   per-side set with a side to go   the same exercise, no rest (the other side now)
+    ///   one side of a timed per-side set  the same exercise, its other side: the switch pause, if any
     ///   superset                          the next exercise of the group in turn; the rest only
     ///                                     after the last one of a round
+    ///   a superset's warm-up              up its own ramp, then a partner's, then into the rounds,
+    ///                                     with a rest after each (#2051, supersetFlow.js)
     ///   otherwise                         this exercise while it has sets to do, then the next one
     ///                                     that has; after the last, the Finish page (index = count)
     static func next(after s: SessionState, entry ei: Int, set si: Int) -> (entry: Int, rest: Bool) {
         guard let w = s.workout, w.entries.indices.contains(ei) else { return (s.entryIndex, false) }
         let count = w.entries.count
         if w.entries[ei].sets.indices.contains(si), w.entries[ei].sets[si].sideUp != nil { return (ei, false) }
+        if let turn = turnAfter(s, entry: ei, set: si) { return (ei, turn > 0) }
         let open: (Int) -> Bool = { setIndex(s, entry: $0) != nil }
         if let g = w.entries[ei].group {
             var lo = ei, hi = ei
@@ -375,6 +421,15 @@ enum SessionCore {
             if hi > lo {
                 let members = Array(lo...hi)
                 let inTurn = members.filter { $0 > ei } + members.filter { $0 <= ei }
+                if w.entries[ei].sets.indices.contains(si), w.entries[ei].sets[si].warmup {
+                    let onRamp: (Int) -> Bool = { m in setIndex(s, entry: m).map { w.entries[m].sets[$0].warmup } ?? false }
+                    // open, and not a work set done yet: the round's opener, or the one whose ramp held it up
+                    let fresh: (Int) -> Bool = { m in open(m) && !w.entries[m].sets.contains { $0.done && !$0.warmup } }
+                    if onRamp(ei) { return (ei, true) }
+                    if let n = inTurn.first(where: onRamp) ?? members.first(where: fresh) { return (n, true) }
+                    if open(ei) { return (ei, true) }
+                    if let n = inTurn.first(where: open) { return (n, true) }
+                }
                 if let n = inTurn.first(where: open) { return (n, n <= ei) }
                 if let n = ((hi + 1)..<count).first(where: open) ?? (0..<lo).first(where: open) { return (n, true) }
                 return (count, true)
@@ -417,6 +472,8 @@ enum SessionCore {
         var at: Double
         /// The set's id (protocol 2), for the setHr that names it.
         var sid: String? = nil
+        /// On a per-side set, the side ticked (the later one, R, when both were); nil on a plain set.
+        var side: String? = nil
     }
 
     /// The sets done in `after` and not in `before`, the same workout on both sides, oldest tick
@@ -432,8 +489,10 @@ enum SessionCore {
             for (si, row) in e.sets.enumerated() {
                 guard let at = row.at, old.indices.contains(si) else { continue }
                 let was = old[si]
-                let newSide = ["L", "R"].contains { row.sides?[$0].done == true && was.sides?[$0].done != true }
-                if (row.done && !was.done) || newSide { out.append(PhoneTick(exId: e.id, entryIdx: ei, setIdx: si, at: at, sid: row.sid)) }
+                let newSides = ["L", "R"].filter { row.sides?[$0].done == true && was.sides?[$0].done != true }
+                guard (row.done && !was.done) || !newSides.isEmpty else { continue }
+                let side: String? = newSides.count == 1 ? newSides[0] : (row.sides != nil ? "R" : nil)
+                out.append(PhoneTick(exId: e.id, entryIdx: ei, setIdx: si, at: at, sid: row.sid, side: side))
             }
         }
         return out.sorted { $0.at < $1.at }
@@ -476,6 +535,7 @@ enum SessionCore {
         s.pending = [:]
         s.skipped = nil
         s.efforts = nil
+        s.missedAt = nil
         s.entryIndex = 0
         s.restAt = nil
         s.restEnd = nil
@@ -500,7 +560,12 @@ enum SessionCore {
         s.restAt = nil
         s.restEnd = nil
         s.restFrom = nil
-        if let wid = w.id { s.finishedHere = Array((s.finishedHere + [wid]).suffix(5)) }
+        if let wid = w.id {
+            s.finishedHere = Array((s.finishedHere.filter { $0 != wid } + [wid]).suffix(5))
+            var ends = (s.endIds ?? [:]).filter { s.finishedHere.contains($0.key) }
+            ends[wid] = id
+            s.endIds = ends
+        }
         var event: Event = ["id": id, "type": discard ? "discard" : "finish", "wid": w.id ?? "", "at": at]
         if idle && !discard { event["idle"] = true }
         if idle && left && !discard { event["left"] = true }

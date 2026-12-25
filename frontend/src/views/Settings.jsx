@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
-import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate } from '../lib/health-sync.js'
-import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
+import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, setSegments, allowBirthDate } from '../lib/health-sync.js'
+import { capsOf, gatedHealth, vitalsReadable, writesHeartRate, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { speedUnitOf } from '../lib/speed.js'
@@ -64,6 +64,7 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCoun
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { setRestAccent } from '../lib/rest-alert.js'
 import { CUSTOM, accentKey, adjustedIn, applyAccent, cleanHex, inkOn, isGrey } from '../lib/accent.js'
+import { STYLES, DEFAULT_STYLE, styleOf, tokensOf, darkMediaOf } from '../lib/themes/index.ts'
 import { layoutSheet } from '../components/PageLayout.jsx'
 import { checkForUpdate, downloadAndInstall, fetchChecksum, forgetDownloadedUpdate, RELEASES_PAGE } from '../lib/update.js'
 import { APK_VARIANT, VARIANT_NAMES } from '../lib/apk-variant.js'
@@ -83,6 +84,7 @@ import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.jsx'
 import AppIconRow from '../components/AppIconRow.jsx'
 import { AnimationQualityRow } from '../components/Animations.jsx'
+import { DeviceOnly } from '../components/WatchCheck.jsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer, connectServer, passkeySignIn } from '../components/ServerSync.jsx'
 import { passwordOn, PasswordRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
 import { usePasskeys, PasskeysRow, DeviceLinkRow, openDeviceLinkRedeem, PairSheet } from '../components/Passkeys.jsx'
@@ -90,6 +92,7 @@ import { OidcRow } from '../components/OidcAccount.jsx'
 import { DeleteAccountRow } from '../components/DeleteAccount.jsx'
 import { warmupAutoOf } from '../lib/warmup-ramp.js'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.js'
+import { nextExerciseMode, setNextExerciseMode } from '../lib/next-exercise.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField, SearchField } from '../components/ui.jsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.jsx'
 import { liveOff } from '../lib/live-activity.js'
@@ -264,8 +267,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const offline = useOfflineBuild()
   const [gymReminder, setGymReminder] = useState(true)   // false in a Play build without background location
   const [checking, setChecking] = useState(false)
-  // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
-  const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
+  // Where auto-backup writes on this phone, for the Auto-backup row's own subtitle.
+  const [backupDir] = useBackupFolder(MOBILE && (android || ios) && !!S.autoBackup)
 
   useEffect(() => {
     // The in-app updater installs an .apk, so it only applies to the native Android build.
@@ -485,9 +488,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     user, mobile: MOBILE, offline, android, ios: MOBILE && ios, appIcons: MOBILE && !!platformNow(), demo: DEMO, wakeOK, hasMedia, pwOn, webauthn: webauthnOK(),
     sound: !!S.sound, playOnSilent: playOnSilentSupported(), canVibrate, vibrate: S.vibrate !== false,
     recordHints: recordHintsOn(S), effortScale: effortOf(S) !== 'none',
-    profiles: (S.equipProfiles || []).length > 0, nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
+    profiles: (S.equipProfiles || []).length > 0, manyGyms: (S.equipProfiles || []).length > 1, nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
     pushOK: !MOBILE && pushSupported(), reminderOn: !!S.reminder?.on, nudge: !!S.reminder?.nudge,
-    nfc: nfcOK, gymReminder,
+    nfc: nfcOK, gymReminder, play,
     autoBackup: !!S.autoBackup, synced: !!sync, installTip: !MOBILE && !standalone(), androidWeb: IS_ANDROID, desktopWeb: !IS_ANDROID && !APPLE_UA,
     integrations: config?.integrations?.providers || [],
     trainers: !!config?.trainers?.on,
@@ -503,7 +506,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const layout = ['list', 'compact', 'focus'].includes(S.workoutView) ? S.workoutView : 'cards'
   const layoutLabel = { cards: t('Cards'), list: t('List'), compact: t('Compact'), focus: t('Focus') }[layout] || t('Cards')
   const activeProfile = (S.equipProfiles || []).find(p => p.id === S.activeEquipId)
-  const themeLabel = { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
+  const appStyle = styleOf(S)
+  const themeLabel = appStyle.base ? t(appStyle.name)
+    : { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview = {
     workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')) + ' · ' + layoutLabel,
@@ -631,6 +636,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {warmupRestRow}
         {nextRestRow}
         {restPauseRow}
+        {/* #2063: a rest that ran out counts on (#1979), or just says Ready. */}
+        <Row icon="stopwatch" iconTint="var(--orange)" title={t('Count on after the rest')}
+          subtitle={t('Shows how long it has been over, until your next set.')}>
+          <Switch aria-label={t('Count on after the rest')} checked={S.restCountOn !== false}
+            onChange={v => update(s => { if (v) delete s.restCountOn; else s.restCountOn = false })} />
+        </Row>
       </Section>
       <Section title={t('Logging')}>
         {/* Two names for the same judgement, so the column asks in the scale you already think in.
@@ -696,6 +707,22 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Collapse completed exercises')} checked={!!S.collapseCompleted}
             onChange={v => update(s => { s.collapseCompleted = v; if (s.active) delete s.active.collapseCompleted })} />
         </Row>
+        <Row icon="compact" iconTint="var(--teal)" title={t('Collapse all but the current one')}
+          subtitle={t('In List and Compact, what’s still to come folds too. A tap opens it.')}>
+          <Switch aria-label={t('Collapse all but the current one')} checked={!!S.collapseOthers}
+            onChange={v => update(s => { s.collapseOthers = v; if (s.active) delete s.active.collapseOthers })} />
+        </Row>
+        {/* How a set's numbers are changed: the wheel (#1722) and what a new weight takes along (#2156). */}
+        <Row icon="slider" iconTint="var(--blue)" title={t('Number wheel')}
+          subtitle={t('On a touch screen, tap a weight or reps to spin it. You can still type in there.')}>
+          <Switch aria-label={t('Number wheel')} checked={S.numberWheel === true}
+            onChange={v => update(s => { s.numberWheel = v })} />
+        </Row>
+        <Row icon="arrowDown" iconTint="var(--green)" title={t('Later sets follow a weight')}
+          subtitle={t('Change a set and the later ones at the same weight come along.')}>
+          <Switch aria-label={t('Later sets follow a weight')} checked={S.weightFollows !== false}
+            onChange={v => update(s => { s.weightFollows = v })} />
+        </Row>
         {/* Its counterpart for Cards and Focus (#523): Prev, Next and the swipe jump over an
             exercise whose every set is done. */}
         <Row icon="skipForward" iconTint="var(--teal)" title={t('Skip completed exercises')}
@@ -705,12 +732,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         </Row>
         {/* #1017: what a timed exercise already does (#532), for every exercise: once the rest
             after its last set runs out, the next exercise comes up without a tap. On unless
-            switched off (#1149): lifters expect the app to move on by itself. */}
-        <Row icon="chevronRight" iconTint="var(--teal)" title={t('Next exercise when the rest ends')}
-          subtitle={t('In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.')}>
-          <Switch aria-label={t('Next exercise when the rest ends')} checked={S.autoNextExercise !== false}
-            onChange={v => update(s => { if (v) delete s.autoNextExercise; else s.autoNextExercise = false })} />
-        </Row>
+            switched off (#1149): lifters expect the app to move on by itself. Or with the last set
+            already, to set up during the rest (#1360). */}
+        <NextExerciseRow S={S} update={update} />
       </Section>
       <Section title={t('Before and during')}>
         {/* #930: the Start button starts today's plan in one tap (the default), or asks which
@@ -1098,7 +1122,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
     look: () => <>
       <Section footer={DEMO || MOBILE || !user ? undefined : t('synced with your profile')}>
-        <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
+        {/* A style brings its own light or dark (lib/themes/index.ts): while one does, Theme says
+            which, and Classic hands the choice back. The saved Theme is kept for that moment. */}
+        {appStyle.base
+          ? <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}
+              subtitle={appStyle.base === 'light' ? t('This style is always light.') : t('This style is always dark.')}
+              value={appStyle.base === 'light' ? t('Light') : t('Dark')} />
+          : <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
           <Segmented
             className="seg-inline"
             options={[
@@ -1109,13 +1139,22 @@ export default function Settings({ page = null, find = null, via = null, entryKe
             value={S.theme || 'dark'}
             onChange={v => update(s => { s.theme = v })}
           />
-        </Row>
+        </Row>}
+        <StylePicker S={S} update={update} />
         <div className="lrow" style={{ flexWrap: 'wrap', rowGap: 12, paddingBottom: 14 }}>
           <span className="lrow-i" style={{ '--tint': 'var(--purple)' }}><Icon name="palette" /></span>
           <span className="lrow-m"><span className="lrow-t">{t('Accent color')}</span></span>
           <span className="lrow-v">{accentLabel(S)}</span>
           <AccentSwatches S={S} update={update} />
         </div>
+        {/* Dark animations (lib/themes/index.ts darkMediaOn, index.css html[data-media]): the
+            catalogue's pictures drawn on dark. Off by default; your own photos stay as they are. */}
+        <Row icon="image" iconTint="var(--teal)" title={t('Dark animations')} subtitle={t('Exercise animations on dark instead of white.')}>
+          <Segmented className="seg-inline seg-full"
+            options={[{ value: 'off', label: t('Off') }, { value: 'auto', label: t('In dark mode') }, { value: 'on', label: t('Always') }]}
+            value={darkMediaOf(S)}
+            onChange={v => update(s => { if (v === 'off') delete s.darkMedia; else s.darkMedia = v })} />
+        </Row>
         {/* The little pictures in the app (the streak flame, medals, freezes, the advent calendar):
             openGym's own icons by default, which follow the accent and the theme, or the phone's
             emoji for those who like them (components/Glyph.jsx). Synced like the theme. */}
@@ -1284,11 +1323,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* 14 is AUTO_BACKUP_KEEP in lib/mobile.js, written out because the Settings tests mock
             that module wholesale; mobile.autobackup.test.js pins the two together. */}
         {MOBILE && <Row icon="folder" iconTint="var(--blue)" title={t('Auto-backup on changes')} tour="data-auto"
-          subtitle={autoBackupSubtitle(android && S.autoBackup ? backupDir : null, 14)}>
+          subtitle={autoBackupSubtitle(S.autoBackup ? backupDir : null, 14)}>
           <Switch checked={!!S.autoBackup} onChange={v => update(s => { s.autoBackup = v })} />
         </Row>}
-        {/* Android only: the system folder picker (#161). iOS shows Documents in Files already. */}
-        {MOBILE && android && S.autoBackup && <BackupFolderRow />}
+        {/* The system folder picker: Android's (#161), and Files with iCloud Drive on an iPhone (#1542). */}
+        {MOBILE && (android || ios) && S.autoBackup && <BackupFolderRow />}
       </Section>
       {/* Apple Health / Health Connect moved to Integrations (1.4.4); the way there stays here. */}
       {MOBILE && on('health') && <HealthLinkRow android={android} nav={nav} />}
@@ -2003,6 +2042,60 @@ function AccentSwatches({ S, update }) {
   </>
 }
 
+/** The row says what the choice does, and a long choice goes under it (ui.jsx lrow-vlong): beside the
+    title it read "When the r…" on a small phone. */
+function NextExerciseRow({ S, update }) {
+  const value = nextExerciseMode(S)
+  const options = [
+    { value: 'off', label: t('Off'), subtitle: t('You move on yourself. Timed holds still move on after their rest.') },
+    { value: 'rest', label: t('When the rest ends'), subtitle: t('Once the rest after the last set runs out. Focus moves on with the set.') },
+    { value: 'now', label: t('Right away'), subtitle: t('With the last set, while the rest counts down.') },
+  ]
+  return <SelectRow icon="chevronRight" iconTint="var(--teal)" title={t('Next exercise comes up')} subtitle={options.find(o => o.value === value)?.subtitle}
+    value={value} onChange={v => update(s => setNextExerciseMode(s, v))} options={options} />
+}
+
+/**
+ * Settings → Look & Home → Style (lib/themes/index.ts): one small picture of each style, drawn
+ * from its own tokens with your accent on it, so you see what you get before you tap. A tap puts
+ * it on at once; Classic takes it off again. Synced like the accent.
+ */
+function StylePicker({ S, update }) {
+  const current = styleOf(S).id
+  const systemDark = typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  const classicMode = S.theme === 'light' || (S.theme === 'system' && !systemDark) ? 'light' : 'dark'
+  const pick = id => update(s => { if (id === DEFAULT_STYLE) delete s.appStyle; else s.appStyle = id })
+  return (
+    <div className="lrow" style={{ flexWrap: 'wrap', rowGap: 12, paddingBottom: 14 }}>
+      <span className="lrow-i" style={{ '--tint': 'var(--teal)' }}><Icon name="phoneScreen" /></span>
+      <span className="lrow-m">
+        <span className="lrow-t" id="style-picker-t">{t('Style')}</span>
+        <span className="lrow-s">{t('Colors for the whole app. Your accent stays yours.')}</span>
+      </span>
+      <div className="stylep" role="group" aria-labelledby="style-picker-t">
+        {STYLES.map(st => {
+          const tk = tokensOf(st, st.base || classicMode)
+          const vars = {
+            '--p-bg': tk['--bg'], '--p-card': tk['--panel'] || tk['--surface'],
+            '--p-l1': tk['--label'], '--p-l2': tk['--label-2'], '--p-edge': tk['--raised-line'] || 'transparent',
+            '--p-r': tk['--r-card'] || '14px', '--p-bar': st.swatch || tk['--bg-el'] || tk['--bg'],
+          }
+          const on = st.id === current
+          return (
+            <button key={st.id} className={'stylep-t' + (on ? ' on' : '')} aria-pressed={on} onClick={() => pick(st.id)}>
+              <span className="stylep-prev" style={vars} aria-hidden="true">
+                <span className="stylep-card"><i className="stylep-l1" /><i className="stylep-l2" /><i className="stylep-acc" /></span>
+                <span className="stylep-bar" />
+              </span>
+              <span className="stylep-n">{t(st.name)}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // "9 equipment types · 14 machines": what a profile has, in one line (the machines, #923, in their own words).
 function profileLine(p) {
   const types = (p.equipment || []).filter(e => !MACHINE_EQ.includes(e)).length
@@ -2058,6 +2151,10 @@ function EquipmentCard({ S, update }) {
   {profiles.length > 0 && <Section title={t('Your gym')} footer={t('Plates, dumbbells, bars and machine stacks are kept per gym. Switch gyms and all of it switches.')}>
     <SelectRow icon="house" iconTint="var(--blue)" title={t('Active gym')} value={gym?.id || ''} onChange={pickGym}
       options={[...(gym ? [] : [{ value: '', label: t('Pick a gym') }]), ...profiles.map(p => ({ value: p.id, label: gymLabel(p) }))]} />
+    {profiles.length > 1 && <Row icon="play" iconTint="var(--green)" title={t('Ask which gym when I start')} subtitle={t('Before the workout, so its weights fit the gym you are in.')}>
+      <Switch aria-label={t('Ask which gym when I start')} checked={S.askGym === true}
+        onChange={v => update(s => { if (v) s.askGym = true; else delete s.askGym })} />
+    </Row>}
   </Section>}
   <Section title={gym ? t('Equipment at {0}', gymLabel(gym)) : t('Equipment')} footer={t('Filters the exercise library and picker, and flags routine exercises that need something you don’t have in the active profile.')}>
     <Row icon="plate" iconTint="var(--orange)" title={t('Plates')} subtitle={plateSummary} accessory="chevron" onClick={() => plateInventorySheet()} />
@@ -2209,6 +2306,7 @@ function HealthPage({ S, toast, android }) {
   if (!MOBILE) return <Section><Row icon="info" iconTint="var(--grey)" title={t('This lives in the openGym phone app.')} /></Section>
   return <>
     <HealthConnectCard S={S} toast={toast} android={android} page />
+    <DeviceOnly />
     <p className="sect-f">{t('Your watch or scale writes here too? Garmin, COROS, Fitbit, Withings, Oura and friends reach openGym this way.')}</p>
   </>
 }
@@ -2292,6 +2390,11 @@ function HealthConnectCard({ S, toast, android, page = false }) {
     } catch { toast(c.failed) }
     setBusy(false)
   }
+  const toggleSegments = async v => {
+    setBusy(true)
+    try { setH(await setSegments(v, getState())) } catch { toast(c.failed) }
+    setBusy(false)
+  }
   const reading = h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport
 
   // Off can mean two things for what is already there, so it asks; closing the sheet keeps it on.
@@ -2313,6 +2416,13 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       </Row>
       {h.on && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron" onClick={turnOn} />}
+      {/* Samsung Health takes a workout only without its sets (#1370, lib/health-sync.js setSegments).
+          There while writing is off too, greyed out: the settings search leads to it. Not in a build
+          that may not write heart rate (Play): Samsung Health takes nothing from it either way. */}
+      {!ios && (writesHeartRate(st) || h.segments === false) && <Row icon="list" iconTint="var(--grey)" title={t('Send sets as segments')}
+        subtitle={t('Lets other apps see each set inside the workout. Samsung Health skips workouts that have them, so switch this off if you use it.')}>
+        <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy || !h.on} onChange={toggleSegments} />
+      </Row>}
       <Row icon="heart" iconTint="var(--red)" title={t('Heart rate from your watch')}
         subtitle={t('After a workout, each set gets the heart rate your watch saved. Garmin, Fitbit, Galaxy Watch and friends welcome.')}>
         <Switch checked={!!h.readHr} disabled={busy} onChange={toggleRead('hr')} />

@@ -15,6 +15,9 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
+// A watch without touch (or with it switched off) shows which button does it at the screen's edge
+// (Ui.keys): a mark beside START, "+" and "-" beside UP and DOWN.
+
 //! The numbers on the set page (or on a set being fixed) until Done or Save: UP / DOWN move the
 //! outlined one, BACK picks the other.
 module Ed {
@@ -163,7 +166,7 @@ module Ed {
             Actions.holdCount();
             return;
         }
-        Actions.tick(c[0], c[1], c[4], w, r, null, Core.toF(e["restSec"]));
+        Actions.tick(c[0], c[1], c[4], w, r, null, Core.restFor(e, c[1]));
     }
 }
 
@@ -251,6 +254,7 @@ class IdleView extends WatchUi.View {
             }
             y2 += gap * 2;
             startBox = Ui.pill(dc, y2 + ph / 2, Ui.t(today != null ? Rez.Strings.start_workout : Rez.Strings.quick_start), true);
+            Ui.keys(dc, Ui.accent(), 0);
         }
         Ui.syncLine(dc, bottom + xh / 2, false);
     }
@@ -482,6 +486,10 @@ class SessionView extends WatchUi.View {
             doneBox = Ui.pill(dc, h * 0.76, Ui.t(Rez.Strings.next_exercise), false);
         } else {
             set(dc, Ed.cur());
+        }
+        // which buttons do it: the filled button on screen is the accent's, an outlined one white
+        if (m != :wait && m != :hcd && m != :met && m != :rest) {
+            Ui.keys(dc, m == :hold || m == :card ? Graphics.COLOR_WHITE : Ui.accent(), m == :set || m == :fix ? 1 : (m == :ask ? 2 : 0));
         }
     }
 
@@ -731,10 +739,11 @@ class SessionView extends WatchUi.View {
             if (e != null && si != null) {
                 next = Lang.format(Ui.t(Rez.Strings.up_next_set), [Core.strOf(e["name"]), Core.place(e, si)[0]]);
                 var row = Core.dictOf(Core.arrOf(e["sets"])[si]);
+                var ww = Core.toF(row["w"]);
                 if (Core.isTimed(e)) {
-                    nums = Ui.clock(Core.toI(row["sec"], 0));
+                    // a weighted hold says what to load too (#2195)
+                    nums = Ui.clock(Core.toI(row["sec"], 0)) + (ww != null && ww > 0 ? " · " + Ui.fmtW(ww) + " " + Core.unitOf(s, e) : "");
                 } else if (Core.toF(row["r"]) != null) {
-                    var ww = Core.toF(row["w"]);
                     nums = (ww != null && ww > 0 ? Ui.fmtW(ww) + " " + Core.unitOf(s, e) + " × " : "") + Ui.fmtN(row["r"]) + " " + Ui.t(Rez.Strings.reps);
                 }
                 var sd = Core.sideUp(row);
@@ -783,20 +792,23 @@ class SessionView extends WatchUi.View {
         } else {
             doneBox = Ui.pill(dc, y + ph / 2, Ui.t(Rez.Strings.skip), false);
         }
+        Ui.keys(dc, Graphics.COLOR_WHITE, 1);
         Ui.inset = 0;
     }
 
-    //! The effort for the set just done: four chips (touch), or the capsule once given.
+    //! The effort for the set just done: a chip for each rating (touch), or the capsule once given.
     (:big)
     function effortRow(dc, y, chipH, kind, chips, capsule) {
         var w = dc.getWidth();
         var xt = Graphics.FONT_XTINY;
         if (chips) {
             var cs = Core.chips(kind);
-            var cw = (Ui.widthFor(dc, y + chipH / 2, chipH) - 6 * 3) / 4;
+            var n = cs.size();
+            var gaps = 6 * (n - 1);
+            var cw = (Ui.widthFor(dc, y + chipH / 2, chipH) - gaps) / n;
             if (cw > 48) { cw = 48; }
-            var x = w / 2 - (cw * 4 + 18) / 2;
-            for (var i = 0; i < 4; i += 1) {
+            var x = w / 2 - (cw * n + gaps) / 2;
+            for (var i = 0; i < n; i += 1) {
                 dc.setColor(Ui.accent(), Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(2);
                 dc.drawRoundedRectangle(x, y, cw, chipH, chipH / 2);
@@ -877,7 +889,8 @@ class SessionView extends WatchUi.View {
         y += Ui.drawLines(dc, y, tl[0], tl[1], Graphics.COLOR_WHITE);
         var row = (e == null || si == null) ? null : Core.dictOf(Core.arrOf(e["sets"])[si]);
         var sd = Core.sideUp(row);
-        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : ""), Ui.teal());
+        var load = row == null ? null : Core.toF(row["w"]);
+        Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.hold) + (load != null && load > 0 ? " · " + Ui.fmtW(load) + " " + Core.unitOf(s, e) : "") + (sd != null ? " · " + Ui.t(sd.equals("L") ? Rez.Strings.left : Rez.Strings.right) : ""), Ui.teal());
         y += xh + gap;
         var sb = Ui.subscreen();
         if (sb != null && y < sb[1] + sb[3] + 4) { y = sb[1] + sb[3] + 4; }
@@ -965,10 +978,17 @@ class SessionView extends WatchUi.View {
         for (var i = first; i < es.size() && y + rh <= rowsEnd; i += 1) {
             var e = Core.dictOf(es[i]);
             var g = e["group"];
-            if (g != null && (i == 0 || !Core.same(Core.dictOf(es[i - 1])["group"], g)) && i + 1 < es.size() && Core.same(Core.dictOf(es[i + 1])["group"], g)) {
-                if (y + xh + rh > rowsEnd) { break; }
-                Ui.line(dc, y + xh / 2, xt, Ui.t(Rez.Strings.superset), Ui.quiet());
-                y += xh;
+            var prevSame = g != null && i > 0 && Core.same(Core.dictOf(es[i - 1])["group"], g);
+            var nextSame = g != null && i + 1 < es.size() && Core.same(Core.dictOf(es[i + 1])["group"], g);
+            var supersetStart = nextSame && !prevSame;
+            var supersetEnd = prevSame && !nextSame;
+            if (supersetStart) {
+                var cnt = 1;
+                while (i + cnt < es.size() && Core.same(Core.dictOf(es[i + cnt])["group"], g)) { cnt += 1; }
+                if (y + xh + 3 + rh > rowsEnd) { break; }
+                Ui.rule(dc, y);
+                Ui.line(dc, y + 2 + xh / 2, xt, Ui.t(Rez.Strings.superset) + " · " + cnt, Ui.quiet());
+                y += xh + 2;
             }
             var done = 0;
             var all = 0;
@@ -995,6 +1015,10 @@ class SessionView extends WatchUi.View {
             dc.drawText(x0 + rw - 8, y + rh / 2, xt, count, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             rowBoxes.add([x0, y, rw, rh, i]);
             y += rh + 1;
+            if (supersetEnd && y + 3 <= rowsEnd) {
+                Ui.rule(dc, y + 1);
+                y += 4;
+            }
         }
         // exercises after the window: the phone sends them as the workout goes on
         var w0 = Core.dictOf(s["w"]);

@@ -17,6 +17,7 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { effectiveRoutines } from './history.ts'
 import { isoOf, todayISO, fmtNum } from './format.ts'
 import { t } from './i18n.js'
+import { routinesOnDay } from './day-edit.ts'
 
 export const LB_PER_KG = 2.2046226218
 // What a spoken number may be. Below this it was a mishearing ("two"), above it the sheet's own cap.
@@ -65,7 +66,7 @@ export function parseSpokenWeight (input) {
 export function todayRoutineIds (S, iso = todayISO()) {
   try {
     const st = { ...S, routines: S?.routines || [], week: S?.week || {}, dayPlan: S?.dayPlan || {} }
-    return effectiveRoutines(st, iso).filter(r => r && (r.ex || []).length).map(r => r.id).filter(Boolean)
+    return routinesOnDay(st, effectiveRoutines(st, iso), iso).filter(r => r && (r.ex || []).length).map(r => r.id).filter(Boolean)
   } catch { return [] }
 }
 

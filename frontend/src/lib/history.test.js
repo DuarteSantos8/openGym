@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.ts'
+import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, plannedSetsOf, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.ts'
 import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
 import { EXDB } from './exercises.ts'
 import { todayISO, isoOf } from './format.ts'
@@ -387,6 +387,11 @@ describe('pickedExerciseConfig', () => {
     expect(pickedExerciseConfig(LIFT, undefined, sided)).toMatchObject({ mode: 'reps', side: true, reps: 20 })
     const both = last([{ sec: 30, done: true, sides: { L: { sec: 30 }, R: { sec: 30 } } }])
     expect(pickedExerciseConfig(LIFT, undefined, both)).toMatchObject({ mode: 'time', side: true, sec: 45 })
+    // As the workout logs a per-side hold: a row for each side (#2100). Quick Add builds L, R again.
+    const rows = last([{ sec: 25, side: 'L', done: true }, { sec: 30, side: 'R', done: true }])
+    const cfg = pickedExerciseConfig(LIFT, undefined, rows)
+    expect(cfg).toMatchObject({ mode: 'time', side: true })
+    expect(buildSets({}, { ...cfg, id: LIFT, sets: 2 }).map(r => r.side)).toEqual(['L', 'R', 'L', 'R'])
   })
   it('reads only the work sets, and lets a named mode win', () => {
     const S = { workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 20, r: 10, phase: 'warmup', warmup: true, done: true }, { sec: 40, done: true }] }] }] }
@@ -1396,6 +1401,26 @@ describe('pinnedNoteFor', () => {
     expect(pinnedNoteFor(S, '0025')).toEqual({ note: 'go narrower', d: '2026-08-15' })
   })
 
+  it('does not carry a pin beyond the next completed workout for that exercise', () => {
+    const source = { d: '2026-08-15', entries: [{ id: '0025', note: 'go narrower', notePin: true }] }
+    const other = { d: '2026-08-22', entries: [{ id: '0293' }] }
+    const next = { d: '2026-08-23', entries: [{ id: '0025' }] }
+    const exNotes = { '0025': 'seat 4' }
+    expect(pinnedNoteFor({ workouts: [source, other] }, '0025')?.note).toBe('go narrower')
+    const S = { workouts: [source, other, next], exNotes }
+    expect(pinnedNoteFor(S, '0025')).toBeNull()
+    expect(exNoteFor(S, '0025')).toBe('seat 4')
+    expect(source.entries[0].note).toBe('go narrower')
+  })
+
+  it('does not revive an older pin when the latest workout has an unpinned note', () => {
+    const workouts = [
+      { d: '2026-08-15', entries: [{ id: '0025', note: 'go narrower', notePin: true }] },
+      { d: '2026-08-22', entries: [{ id: '0025', note: 'felt good' }] },
+    ]
+    expect(pinnedNoteFor({ workouts }, '0025')).toBeNull()
+  })
+
   it('ignores notes that were not pinned', () => {
     expect(pinnedNoteFor({ workouts: [{ d: '2026-08-08', entries: [{ id: '0025', note: 'diary' }] }] }, '0025')).toBeNull()
   })
@@ -1410,6 +1435,16 @@ describe('pinnedNoteFor', () => {
     // a workout logged before ids is keyed by day and start
     const legacy = [{ d: '2026-08-15', start: 1000, entries: [{ id: '0025', note: 'its own pin', notePin: true }] }]
     expect(pinnedNoteFor({ workouts: legacy, active: { editingWorkoutId: '2026-08-15|1000' } }, '0025')).toBeNull()
+  })
+
+  it('finds a pin its exercise left on the slot it was swapped away from (#2093)', () => {
+    const swapped = { d: '2026-08-29', entries: [{ id: '0289', swapPins: [{ id: '0025', note: 'narrower on the bar' }] }] }
+    expect(pinnedNoteFor({ workouts: [...S.workouts, swapped] }, '0025')).toEqual({ note: 'narrower on the bar', d: '2026-08-29' })
+    expect(pinnedNoteFor({ workouts: [...S.workouts, swapped] }, '0289')).toBeNull()
+    // Done again later in that same workout, its own pin leads; done in a later one, the reminder is used up.
+    const again = { ...swapped, entries: [...swapped.entries, { id: '0025', note: 'own', notePin: true }] }
+    expect(pinnedNoteFor({ workouts: [again] }, '0025')?.note).toBe('own')
+    expect(pinnedNoteFor({ workouts: [swapped, { d: '2026-09-01', entries: [{ id: '0025' }] }] }, '0025')).toBeNull()
   })
 
   it('is null for an exercise with no notes, and safe on empty state', () => {
@@ -1895,5 +1930,16 @@ describe('setLabel — with a weight unit', () => {
 
   it('leaves cardio alone: minutes and a speed have their own units', () => {
     expect(setLabel(CARDIO, { min: 20, speed: 10, done: true }, { id: CARDIO, mode: 'cardio' }, undefined, 'kg')).toBe('20 min @ 10 km/h')
+  })
+})
+
+describe('plannedSetsOf', () => {
+  it('counts both sides of a hold or a per-side set as one, done when both are', () => {
+    const hold = (side, done) => ({ sec: 30, side, done })
+    expect(plannedSetsOf([hold('L', true), hold('R', false), hold('L', false), hold('R', false)])).toEqual({ done: 0, total: 2 })
+    expect(plannedSetsOf([hold('L', true), hold('R', true), hold('L', false), hold('R', false)])).toEqual({ done: 1, total: 2 })
+    const side = makeSideSet(10, 20)
+    expect(plannedSetsOf([side, { w: 10, r: 8, done: true }])).toEqual({ done: 1, total: 2 })
+    expect(plannedSetsOf([])).toEqual({ done: 0, total: 0 })
   })
 })

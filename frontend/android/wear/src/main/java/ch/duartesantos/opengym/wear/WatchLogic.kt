@@ -66,6 +66,13 @@ data class OverviewRow(
     val inSuperset: Boolean,
 )
 
+/** A visual block on the Overview: either one standalone exercise or one contiguous superset group. */
+data class OverviewSection(
+    val id: Int,
+    val isSuperset: Boolean,
+    val rows: List<OverviewRow>,
+)
+
 object Overview {
     fun rows(w: ActiveWorkout, current: Int): List<OverviewRow> {
         val entries = w.entries
@@ -77,6 +84,21 @@ object Overview {
             OverviewRow(i, e.id, e.name, counted.count { it.done }, counted.size, i == current,
                 e.sets.isNotEmpty() && e.sets.all { it.done }, first, grouped)
         }
+    }
+
+    fun sections(w: ActiveWorkout, current: Int): List<OverviewSection> {
+        val out = mutableListOf<OverviewSection>()
+        for (row in rows(w, current)) {
+            if (!row.inSuperset) {
+                out.add(OverviewSection(row.index, isSuperset = false, rows = listOf(row)))
+            } else if (row.supersetStart || out.lastOrNull()?.isSuperset != true) {
+                out.add(OverviewSection(row.index, isSuperset = true, rows = listOf(row)))
+            } else {
+                val last = out.last()
+                out[out.lastIndex] = last.copy(rows = last.rows + row)
+            }
+        }
+        return out
     }
 
     /** A group shared with a neighbour (a group of one is not a superset). */
@@ -150,6 +172,29 @@ object SetFix {
             return if (one.done) Numbers(one.w, one.r, null) else null
         }
         return if (row.done) Numbers(row.w, row.r, row.sec) else null
+    }
+
+    /**
+     * The effort the rest's chips give the set just done (`side` the one ticked last), as fixes of it:
+     * the state and the events for the phone, one per side, each with its own id. On a per-side set
+     * every side done so far takes it: the first goes straight to the second with no rest between
+     * them, so the rest after the second is the only moment to rate it from the wrist (#1929, as
+     * SetNav.swift rate). No events when nothing done can take it.
+     */
+    fun rate(s0: SessionState, ei: Int, si: Int, side: String?, effort: EffortRating, now: Double, id: () -> String, off: Long = 0): Pair<SessionState, List<Event>> {
+        val both = s0.workout?.entries?.getOrNull(ei)?.sets?.getOrNull(si)?.sides
+        val sides = if (side != null && both != null) listOf("L", "R").filter { both[it].done || it == side } else listOf(side)
+        var s = s0
+        val events = mutableListOf<Event>()
+        for (one in sides) {
+            val row = s.workout?.entries?.getOrNull(ei)?.sets?.getOrNull(si) ?: continue
+            val n = logged(row, one) ?: continue
+            val (next, event) = correct(s, ei, si, one, n, effort, now, id(), off)
+            if (event == null) continue
+            s = next
+            events += event
+        }
+        return s to events
     }
 
     /**
@@ -288,23 +333,44 @@ object Effort {
         else -> null
     }
 
-    /** The profile rates effort and `ref` is a logged work set: the chips apply to it. */
+    /**
+     * Whether this set takes a rating on that scale: a work set, not cardio (the phone's), and on a hold
+     * no RIR, since seconds leave no reps in reserve (#1582). RPE rates a hold, as on the phone.
+     */
+    fun rates(kind: String?, e: Entry, row: SetRow): Boolean =
+        notches(kind) != null && !e.isCardio && !row.warmup && !(e.isTimed && kind == "rir")
+
+    /** The profile rates effort and `ref` is a set its scale applies to. */
     fun canRate(s: SessionState, ref: SetRef?): Boolean {
-        if (notches(s.settings.effort) == null || ref == null) return false
+        if (ref == null) return false
         val e = s.workout?.entries?.getOrNull(ref.entry) ?: return false
         val row = e.sets.getOrNull(ref.set) ?: return false
-        return !e.isCardio && !row.warmup
+        return rates(s.settings.effort, e, row)
     }
 
     fun name(kind: String) = if (kind == "rpe") "RPE" else "RIR"
 
-    /** The quick ratings during the rest, hardest first. */
-    fun chips(kind: String): List<Double> = if (kind == "rpe") listOf(10.0, 9.0, 8.0, 7.0) else listOf(0.0, 1.0, 2.0, 3.0)
+    /** The quick ratings during the rest, hardest first: the phone's own steps, its last one open too (#1864). */
+    fun chips(kind: String): List<Double> = if (kind == "rpe") listOf(10.0, 9.0, 8.0, 7.0, 6.0) else listOf(0.0, 1.0, 2.0, 3.0, 4.0)
 
-    /** "3+" and "≤7" for the open ends, the number itself otherwise. */
+    /**
+     * A tap on the effort of a set being fixed: the next quick rating. From the one logged it goes on
+     * round the scale and back to that (null: left as it was); from none, or one the chips do not have
+     * (RPE 8.5), through all of them first.
+     */
+    fun next(kind: String, picked: Double?, logged: Double?): Double? {
+        val all = chips(kind)
+        val have = logged?.let { all.indexOf(it) } ?: -1
+        val at = picked?.let { all.indexOf(it) } ?: -1
+        if (have < 0) return if (at < 0) all.first() else all.getOrNull(at + 1)
+        val i = ((if (at < 0) have else at) + 1) % all.size
+        return if (i == have) null else all[i]
+    }
+
+    /** "4+" and "≤6" for the open ends, the number itself otherwise. */
     fun chipLabel(kind: String, v: Double): String {
-        if (kind == "rpe" && v <= 7) return "≤7"
-        if (kind == "rir" && v >= 3) return "3+"
+        if (kind == "rpe" && v <= 6) return "≤6"
+        if (kind == "rir" && v >= 4) return "4+"
         return if (v == floor(v)) v.toLong().toString() else v.toString()
     }
 
@@ -478,6 +544,13 @@ class TouchLock {
 
 /** When a workout shows: whether to ask for the heart rate and physical activity (calories) now. */
 object PermissionAsk {
+    /**
+     * The lifter tapped "allow" and the heart rate is still not there: whether Android showed no dialog
+     * at all (refused for good), so the app's own page in the watch's settings is the way. `couldBefore`
+     * and `canAfter`: shouldShowRequestPermissionRationale before and after. A "no" just given is a no.
+     */
+    fun openSettings(granted: Boolean, couldBefore: Boolean, canAfter: Boolean): Boolean = !granted && !couldBefore && !canAfter
+
     fun due(hrOk: Boolean, activityOk: Boolean, askedThisLaunch: Boolean, activityAskedBefore: Boolean): Boolean =
         !askedThisLaunch && (!hrOk || (!activityOk && !activityAskedBefore))
 }
@@ -731,6 +804,16 @@ object CheckIn {
         put("id", id); put("type", "watchStatus"); put("version", version); put("platform", "wear"); put("at", at)
         routines?.let { put("routinesHash", it.first); put("routinesCount", it.second) }
     }
+}
+
+/**
+ * Whether the workout's foreground service (type health) may run. Before Android 14 always. From then
+ * on it needs one of its permissions, and physical activity is one as good as the heart rate. Until
+ * 1.4.8 only the heart rate counted: without it there was no service, and with the screen off the
+ * rest ended without a buzz (#2122).
+ */
+object ServicePlan {
+    fun mayRun(sdk: Int, heartRate: Boolean, activity: Boolean): Boolean = sdk < 34 || heartRate || activity
 }
 
 /**

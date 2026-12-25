@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
-import { cleanFolder, foldersOf, groupRoutines, isArchive, folderOpen, setFolderOpen } from './routine-folders.js'
+import { cleanFolder, foldersOf, groupRoutines, isArchive, pickerGroups, folderOpen, setFolderOpen } from './routine-folders.js'
 
 const r = (id, folder) => ({ id, name: id, ex: [], ...(folder !== undefined ? { folder } : {}) })
 
@@ -18,6 +18,14 @@ describe('routine folders', () => {
     expect(g[0].routines.map(x => x.id)).toEqual(['b', 'e'])
     expect(g[1].routines.map(x => x.id)).toEqual(['a', 'd'])
     expect(foldersOf(list)).toEqual(['Block 2', 'Archive'])
+  })
+  it('groups a list to pick from: starred and loose first, stretching, folders, the archive last', () => {
+    const list = [r('old', 'Archive'), r('a', 'Block 1'), r('b'), { ...r('c', 'Block 1'), fav: true }, { ...r('s'), stretch: true }]
+    expect(pickerGroups(list).map(g => [g.folder, !!g.stretch, g.routines.map(x => x.id)])).toEqual([
+      ['', false, ['c']], ['', false, ['b']], ['', true, ['s']], ['Block 1', false, ['a']], ['Archive', false, ['old']],
+    ])
+    expect(pickerGroups([])).toEqual([])
+    expect(pickerGroups([r('old', 'Archive')]).map(g => g.folder)).toEqual(['Archive'])
   })
   it('folds the archive by default and remembers what was left open', () => {
     expect(isArchive('archive')).toBe(true)

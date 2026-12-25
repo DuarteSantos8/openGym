@@ -775,6 +775,21 @@ test('compatible and OpenAI ask for a stream and fold the deltas back into one a
   }
 });
 
+test('a streamed answer whose text comes as content parts keeps all of it, thinking left out (#2214)', async () => {
+  const cut = ANSWER.length >> 1;
+  const deltas = [
+    [{ type: 'thinking', thinking: [{ type: 'text', text: 'Let me see.' }] }],
+    [{ type: 'thinking', thinking: [] }, { type: 'text', text: ANSWER.slice(0, cut) }],
+    null,
+    ANSWER.slice(cut)
+  ];
+  const sse = deltas.map(content => 'data: ' + JSON.stringify({ choices: [{ delta: { content } }] })).join('\n\n') + '\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n';
+  const f = async () => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }), text: async () => sse });
+  const r = await compatible.invoke({ cfg: { provider: 'compatible', providerOptions: { compatible: { baseUrl: 'https://parts.test/v1' } } }, prompt: 'P', env, model: 'reasoner', fetch: f });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.text, ANSWER);
+});
+
 test('a stream read chunk by chunk that breaks halfway says how much of the answer came (#1035)', async () => {
   const cfg = { provider: 'compatible', providerOptions: { compatible: { baseUrl: 'https://cut.test/' } } };
   const first = new TextEncoder().encode('data: {"choices":[{"delta":{"content":"{\\"coach_contract\\":1,"}}]}\n\n');

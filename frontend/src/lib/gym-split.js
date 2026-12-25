@@ -86,10 +86,14 @@ const cache = new WeakMap()
  * S as a split exercise sees it from where it is done now: the workouts with that exercise's
  * entries from other gyms or brands taken out (the workouts themselves and every other exercise
  * left as they are). S itself for an exercise that is not split, or when there are no workouts.
+ * `at` reads it from another place: a saved workout's own (entryContext).
+ * @param {any} S
+ * @param {any} exId
+ * @param {{ gym: any, brand: string } | null} [at]
  */
-export function gymSplitView(S, exId) {
+export function gymSplitView(S, exId, at = null) {
   if (!isGymSplit(S, exId) || !Array.isArray(S?.workouts) || !S.workouts.length) return S
-  const ctx = contextOf(S, exId)
+  const ctx = at || contextOf(S, exId)
   const key = `${exId}\u0000${ctx.gym}\u0000${ctx.brand.toLocaleLowerCase()}`
   let byKey = cache.get(S.workouts)
   if (!byKey) { byKey = new Map(); cache.set(S.workouts, byKey) }

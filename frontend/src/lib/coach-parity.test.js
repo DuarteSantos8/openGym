@@ -89,3 +89,27 @@ describe('routine glyphs', () => {
     })
   })
 })
+
+/* The randomised session corpus (issue #1571), read by both copies of readSession. The api suite
+   (api/test/payload-parity.test.js) runs the same table under node:test, so a rule taught to one
+   side and not the other fails whichever runtime it was introduced on. The fixture module says
+   what the corpus covers, what it leaves out, and why `count` is not compared. */
+import { sessionCases, parityDiffs } from '../../../api/test/fixtures/coach-session-parity.mjs'
+import { readSession as appReadSession } from './progression.ts'
+import { readSession as payloadReadSession } from '../../../api/coach/core/payload.js'
+
+describe('readSession parity', () => {
+  for (const c of sessionCases()) {
+    it(c.name, () => {
+      expect(parityDiffs(payloadReadSession, appReadSession, c)).toEqual([])
+    })
+  }
+
+  // Three rules the app has and the payload copy does not. All three point the same way: the
+  // payload calls the session a hit the app calls a miss, so stallCount under-reports and the
+  // Coach proposes a raise where the app would hold. Pinned as todos so they cannot be forgotten;
+  // each becomes a real case in the corpus once the payload learns the rule.
+  it.todo('a back-off set taken a step light is a miss in the payload too')
+  it.todo('a training-max row taken under its planned weight is a miss in the payload too')
+  it.todo('a per-side hold needs all of its rows in the payload too')
+})

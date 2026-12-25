@@ -431,7 +431,7 @@
 .xm-bigdoor-in{position:absolute;inset:0;display:grid;place-items:center;font-size:64px}
 .xm-bigdoor-in .icn{color:var(--xm-gold);--icon-stroke:1.4;filter:drop-shadow(0 0 10px rgba(255,204,77,.55))}
 .xm-bigflap{
-  all:unset;position:absolute;inset:0;border-radius:20px;cursor:grab;touch-action:pan-y;
+  all:unset;position:absolute;inset:0;border-radius:20px;cursor:grab;touch-action:none;
   display:grid;place-items:center;background:var(--paper);color:#fff;
   transform-origin:0 50%;backface-visibility:hidden;will-change:transform;-webkit-tap-highlight-color:transparent;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 6px 18px rgba(0,0,0,.28);
@@ -613,3 +613,6 @@ body.no-tabbar #timer > .xm-reststar{--xm-star-in:14px}
 [data-present="nutrition"] .xm-gift-i{color:var(--green)}
 .xm-thanks .xm-reveal-text{text-align:start}
 .xm-thanks-sig{margin:6px 0 4px;text-align:end;font-weight:600;font-style:italic;color:var(--label-2)}
+
+/* The fine edge every small surface has in a style of its own (index.css, --edge-small). */
+:where(:root[data-style] :is(.xm-review div,.xm-gift)){box-shadow:var(--edge-small)}

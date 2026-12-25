@@ -4,6 +4,149 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## v1.4.8 (unreleased)
+
+**Security: if you run your own server, update it**
+- The server now runs on Node 26.15.1 or newer. Older Node 26 versions have a critical security hole (CVE-2026-143945) that a request can use without signing in. Building the image yourself? A cached older Node now stops the build and tells you to use `--pull` (thanks @Drawmonster for #2265).
+
+**Styles: a whole new look in one tap**
+- Settings, Look & Home, Style: Classic as before, plus four new ones. Midnight (true black for OLED, the most contrast), Paper (warm and light, like a notebook page), Hazard (a control room at night: violet panels, mono labels, a warning stripe on the tab bar) and Quest (the blue framed menu windows of an old console RPG).
+- Each style shows a little picture of itself with your accent on it. Your accent colour stays yours in every style, and seasonal themes still decorate on top.
+- A style brings its own light or dark; Classic follows the Theme switch as before. Synced like the accent.
+- Want to make one? A style is one small file, see docs/dev/THEMES.md.
+- Thanks @Alex-Keyes for the first theme in #1996, and captainkeyes, zkssyth and seconds21ive on Discord for the mockups that started it.
+
+**Dark animations**
+- Settings, Look & Home, Dark animations: the exercise pictures on dark instead of a bright white box, always or only in dark mode. The highlighted muscles stay red, and your own photos and videos are left as they are (asked by dooglak on Discord).
+
+**Edit today's workout, not the routine**
+- Swap, add, drop or reorder exercises and change their sets, reps and weights for one date only: "Edit for today" in the preview before you start, on Home, and in the day sheet of any date from today on. The day says it was edited, "Reset to routine" takes it back, and the routine stays exactly as it was. Phones, watches and widgets start the edited version (an older app version starts the plain routine).
+
+**Rest-pause on the last set only**
+- Rest-pause can now be just your last set, the way drop-sets already could: Exercise settings, Set type, Rest-pause, Last set only. Your sets stay straight and the last one gets the short bursts after it, warm-ups in front as usual. "One long set" is still there and still the default.
+- Progression reads that last set by the reps you did before the bursts, so the bursts are a bonus, not a reason to add weight.
+- Saving a workout as a routine plans a rest-pause set at the reps you started with, not the whole total with the bursts.
+- An older app version sees such an exercise as one long rest-pause set and keeps the setting when you edit it there.
+- MCP: get_routine says how each exercise's sets are done (drop-set, rest-pause, clusters, last set only), and update_routine takes warm-ups for a last-set rest-pause.
+
+**Stretching and mobility routines**
+- A routine can be a stretching routine: routine settings, Stretching & mobility. Plan lists those under their own heading (one you put in a folder stays in its folder).
+- End any workout with a stretch block: when the last set is done, or from the workout menu, pick a stretching routine and its holds go after your last exercise.
+- An older app version shows them as ordinary routines and keeps the setting.
+
+**Start a workout your way**
+- Train at more than one gym? Switch on "Ask which gym when I start" (Settings, Equipment, Your gym) and openGym asks before the preview, so weights, plates and dumbbells fit the place you are in (#2014 by @toaksoy, first version by @lsopenad in #2236).
+- Every list of routines looks like Plan now: favourites first, your folders, and Archive folded away at the end. From six routines on there is a search by name, folder or exercise (#2091, #1973, #2108, thanks @kusk, @andrew-manger and @xwr3, first versions by @skrillmurray in #2226 and #2225).
+- Started by accident? "Discard workout" sits in the workout's menu as long as nothing is ticked (#2070 by @soulblxde, first version by @skrillmurray in #2224).
+- Locker number: write it down when you check in. It stays on this device and is gone the next day (#1096 by @johannes1984, first version by @skrillmurray in #2218).
+- While picking an exercise you can add it to another routine too: tap its picture (#123, thanks @xcw3 and @xwr3).
+
+**Find it faster, type in peace**
+- Exercise lists open on your favourites, then what you train, then the everyday lifts, instead of plain A to Z.
+- Search knows gym short forms like bss, cgbp, ghr and hex bar, and typing just squat, curls or ohp puts the lift you mean on top. The first letter reacts about twice as fast (with ideas by @cubetes in #2149).
+- Save stays above the keyboard while you type a weight, a note, an activity or your sign-in, and Enter saves your weight.
+- Exercise settings open on sets, reps and weight; tap the picture to make it bigger. On small phones the large picture in a workout leaves room for your sets.
+- The app tour is down to seven quick stops, and the main button always takes you to the next step. The Export & import tutorial no longer closes halfway through.
+
+**During the workout**
+- Next exercise: off, when the rest ends, or right away with the last set. Settings, Workout (#1360 by @tinny77, first version by @Creatgame in #1379).
+- Number wheel, if you like: Settings, Workout, Number wheel. Tap a weight or reps and spin, or type as before. And the minus and plus buttons are bigger for everyone (#1722 by @xwr3, #2194 by @comod).
+- Collapse all but the current exercise, in the workout's layout menu (idea by serlox on Discord).
+- Superset warm-ups run on their own, with their rest, and then the rounds begin. Phone and watches agree on it (#2051 by @Ozzbert, first version by @lumpen-mya in #2054).
+- Later sets follow a weight only if they had the same weight when you started changing it, and you can switch following off (#2156 by @ryandobsonz, #2168 by @THEclaudi1).
+- A rest-pause set says what was the first part and what is the total, and + Burst is one tap away (#2129 by @chapmangj, #2071 by @iantrich).
+- With progression off you can still aim for a rep range (#2125 by @seba300, #2119 by @kewinn132).
+- A rest you changed during the workout is offered at the end, so the routine can keep it (#2057 by @can1flix). The counter after a rest can be switched off (#2063 by @Mufdi).
+- Per side: each side keeps its own weight when a session starts (thanks @JoeRoc13 in #2046).
+- New rule for weighted holds: Add time, then weight. The seconds climb through a range, then the weight goes up and the time starts at the bottom again (#1621 by @Brandon168, first version in #1622).
+
+**iPhone**
+- Auto-backup into a folder you pick, iCloud Drive or anywhere in Files. Settings, Data & backup (#1542 by @YYXXYYZZ, first version by @cubetes in #1072).
+- Technique videos and your own sounds now reach your server and the ZIP backup, and a video the app cannot read is never deleted (#2204, found by @Ignacio-Ortiz).
+- openGym asks before it downloads several hundred MB of sharper animations, and packs nothing uses can be deleted (#2203 by @nashole, first version by @cubetes in #2211).
+- The workout no longer jumps while you scroll (thanks @cubetes in #2127).
+
+**Watches**
+- Apple Watch and Wear OS: a logged set shows its RIR or RPE when you step back, the choices go to 4+ like on the phone, and there is no RIR question after a timed set (#1603 by @cubetes, #1864 by @heller-adrian, #1582 by @alienpoop03, #2090 by @TheJotra).
+- Supersets are grouped in a tinted band on the Overview, and the watch stays on your superset exercise when the phone answers late (thanks @cubetes in #2039 and #2124).
+- A weighted hold shows its load (#2195 by @MatanRubin). A hold per side does both sides before the partner's turn.
+- Wear OS: the buzz at the end of a rest counts as an alarm (#2122 by @victorjagu).
+- Garmin: draws faster (idea by @chaos634 in #2202), one wrong "not installed" no longer stops the updates (#2144 by @mavproductions, with @seals187), and on iPhone a lost update is sent again (#2167 by @nothinqZ).
+- The Apple Watch app does less work in the background (thanks @cubetes in #2162).
+- Ending or discarding a workout on the iPhone or the Apple Watch ends it on the other one too, even if an app was closed or out of reach in between.
+- "Check the connection" on every watch page: what works, what doesn't, the next step, and details to copy into a bug report.
+- Apple Watch: "Last time" shows on every watch size when you have it switched on (#2142 by @gutegeschmack), long exercise names leave the countdown and the buttons alone (#1584 by @alienpoop03), and there is an option that keeps the crown off your numbers until you tap one (#1557 by @escobarj).
+- Apple Watch: finish there, carry on with the workout on the phone, and the animations come back.
+- Workouts saved from the iPhone include resting energy, so Total Energy in Apple Health is no longer the same as Active Energy (#2109 by @Mcxpay).
+- Wear OS: some watches showed as "openGym isn't on it yet" although it was (#1870 by @jrgnhlvt). New and changed routines reach the watch without opening openGym there first.
+- Wear OS: the buzz at the end of a rest works with the screen off even without the heart rate permission, as long as physical activity is allowed. No heart rate? The Metrics page says which permission is missing and takes you there (#2047 by @arun4sirmor).
+- Garmin: rests on the phone and the watch end together on a slow connection too, and the watch catches up much faster (#2167 by @nothinqZ).
+- Garmin: long workouts need less memory, so the app should no longer close itself on smaller watches like the Forerunner 245. Watches without a touchscreen show at the edge which button does what (#1592 by @patrezp). Warm-ups and sets with their own rest use it.
+- Garmin: a watch that Garmin Connect wrongly calls "not installed" is now also tried before a workout starts (#2144 by @mavproductions).
+- Zepp OS: a watch that is syncing no longer shows as offline.
+- A set from the watch that arrives while you edit that workout on the phone is no longer lost.
+
+**Android: Health Connect**
+- Finished workouts go to Health Connect with heart rate and total calories, if you allow it. If Samsung Health skips your workouts, turn "Send sets as segments" off (#1370 by @loaspra and @adamburgoyne, with @NGroens in #1703).
+
+**History, calendar and Stats**
+- Narrow the history to one exercise, to some days, or both (idea and first version by @nicogarrr in #2024).
+- The month calendar can show workout names instead of dots (#1713 by @yicho001107-alt, first version by @skrillmurray in #2227).
+- Progress photos show that day's body weight and body fat. Pictures you share keep only their dates (#2015 by @Horizon8Art, first version by @ErickTorresBrownU in #2186).
+- A match or a run shows on Home and in the heatmap (thanks @skrillmurray in #2221).
+- "Don't count for progression" sets no records either (#2138, thanks @skrillmurray in #2220).
+- Split by gym: last time, opening weights and trends stay with their own gym (first version by @lsopenad in #2235).
+- The week on Home counts training days, not workouts (#2205 by @pauljura). Cardio by distance counts for the week and the challenge (#2196, thanks @tuandinh0801 in #2200).
+
+**Fixed**
+- Assisted machines: "10% lighter" gives you more help, not less, your own warm-ups go the right way, and the finish summary knows that less help is progress (#2048 and #2066 by @elmakus, #2028 by @DyskoPL, with @cxroop, @aksbhaskar and @lumpen-mya).
+- Finish summary: reps per side, the right "Last time", a "Next time" that knows your deload week, and no more "lighter" when a set was added (#2065, #2095, #2098, #2099 by @elmakus, with @slvs26). Bands count too (thanks @Borgna02 in #2062).
+- Unticked sets and sides no longer count as lifted (thanks @ErickTorresBrownU in #2176).
+- Going from 12 to 13 reps no longer suggests a deload (#2064 by @elmakus).
+- 275 exercises done with one dumbbell or kettlebell count it once. Live volume of past "Each side" sessions of these goes down, the volume saved with a workout stays (#2097 by @elmakus).
+- Timed holds: pausing past the target keeps your time, Resume stays after Stop auto, and the right side starts next (#2094, #2106, #2104, #2073, #2085, #2100 by @elmakus, with @akshatgarg333).
+- A pinned note stays with its exercise after a swap (#2093 by @elmakus), and "Show this next time" shows once (thanks @himanshujain112 in #2140).
+- Typing 0.5 as a cardio distance works (georgeantonios on Discord).
+- The "Offline" line goes away once a sync has landed.
+- A 401 or 403 from your own proxy is not blamed on Cloudflare any more and never signs you out (#2078 by @seals187, with @cubetes and @ErickTorresBrownU).
+- The Advent calendar's big door opens on a tap that drifts (#1653 by @shefinjose), and Rudolph stays in front (thanks @Semag in #2040).
+- Exercises whose text or picture did not match: 0368, 0369, 0472, 0486, 1987, 2202 (#1912 by @0x1917, #1699 by @NoHandsCoder, #2170 by @StevenPurn, #2030 by @lenamanh410, #2052 by @wbb1225).
+- Timed exercises show weight before seconds, like the others (#2210 by @0x1917). Set rows fit on narrow phones (thanks @kurktchiev in #2174, who also gave custom copies their small picture in #2058).
+- CSV import reads two-digit years (#2188, thanks @tuandinh0801 in #2199). The Trainer's member search works again (thanks @ErickTorresBrownU in #2184). The Plan PDF leaves archived routines out (thanks @skrillmurray in #2222).
+- An exercise that folds when it is done no longer scrolls the workout past the next one, and the next open set stays clear of the rest timer.
+- Focus: a saved workout can be edited, warm-ups and sides are named, and "Last time" is the same session as in the other layouts.
+- Restoring a backup asks again if a new workout arrived while you were deciding.
+- What's new speaks your language from the first start.
+- Small phones, large text and right-to-left languages: buttons, dates, set lines and month calendar no longer get cut or mixed up.
+- Exercise settings show every number in full on small phones, also for cardio, rep ranges and Steady double progression (#2247 by @zhouxingxing49).
+- History shows every record that the workout itself shows (#2259 by @duenni).
+- A weight you saved in a routine without progression opens as saved, even if your dumbbell or stack list stops below it (#2197 by @duenni).
+- Focus: both sides of a timed hold count as one set.
+- A copy of your data set aside at sign-in shows its last workout and can be added to your profile with one tap (#1730 by @snird).
+- Watch and health settings say that they stay on this device (#2037 by @TheJotra).
+- When sync fails, the app names the request that failed and lets you copy the details.
+- Recovery scores each side of a per-side set (thanks @cubetes in #1875). Finished things follow your own accent colour (#1628 by @tapanmeena).
+
+**Coach**
+- "Undo" takes back only what the Coach changed. Routines you made or edited since then stay (#2262, found by @alfredayeye).
+- Shorter answers in the chat, and it searches the web only as much as it needs.
+- A swap you accept during a workout reaches the running workout too, as long as nothing is logged for it (#1930 by @viswavishu).
+- Fairer about deload weeks, calendar weeks and supersets (thanks @cubetes in #1889). A new routine no longer fails for a missing name (#2077 by @moexius), and answers from Mistral are complete (#2214 by @alexis-morain).
+
+**MCP and self-hosting**
+- Sync gets through firewalls like CrowdSec that refused longer training logs. Server and app both need this version (#1947 by @svillar).
+- `log_workout` logs supersets and `get_workout` shows them (#2082 by @citizenharris). The notes you keep for an exercise are readable (#2209 by @radu781, with @skrillmurray). Carries come in metres (thanks @toaksoy in #2011).
+- The calendar feed shows your next rotation session today only, not on past days (#2008 by @MpBrando, with @cxroop in #2049).
+- Sign-in: linking a provider works with SESSION_SAMESITE=strict, a correct password after a pause starts no new one, and failed sign-ups cannot flood the audit log (#1798 by @cubetes).
+- A short Get started page and a compose file that needs no clone (thanks @ErickTorresBrownU in #2181).
+- Screens load faster (thanks @cubetes in #2148, #2150 and #2153).
+
+**Languages**
+- Many small wording fixes in every language (#2042 by @fraatti). Bangla reworked by @mrjohndoel (#2217), Finnish by @fraatti (#2035, #2041), Russian by @unabomberlive (#1697). The language list goes A to Z (@fraatti in #2031).
+
+**Thanks**
+@Alex-Keyes and everyone named above, and on Discord captainkeyes, can1flix, daviron26, dooglak, georgeantonios, kodaqi, seconds21ive, serlox, void_walker736 and zkssyth.
+
 ## v1.4.7 (2026-12-13)
 
 **Training max, top sets and sets to failure** (ported from @giulioleuci's engine v2, #823 to #825, thanks @giulioleuci)

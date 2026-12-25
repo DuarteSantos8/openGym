@@ -49,7 +49,8 @@ describe('buildWidgetSnapshot', () => {
 
   it('counts the week, the streak and names the last PR with its best weight', () => {
     const older = { id: 'w0', d: '2026-10-01', end: 1, prs: ['0043'], entries: [{ id: '0043', target: { mode: 'reps' }, sets: [{ w: 90, r: 5, done: true }] }] }
-    const newer = { id: 'w1', d: '2026-10-13', end: 5, prs: ['0025'], entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 62.5, r: 8, done: true }, { w: 65, r: 6, done: true }] }] }
+    // Tuesday, nothing planned: Friday's Legs done early, one of the two planned days.
+    const newer = { id: 'w1', d: '2026-10-13', end: 5, routineIds: ['r2'], prs: ['0025'], entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 62.5, r: 8, done: true }, { w: 65, r: 6, done: true }] }] }
     const snap = buildWidgetSnapshot(S({ workouts: [newer, older] }), { today: TODAY })
     expect(snap.week).toEqual({ done: 1, planned: 2 })
     // #753: what is left of the plan rides along for the widgets

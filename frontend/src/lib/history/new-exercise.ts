@@ -29,14 +29,15 @@ export function defaultConfig(id: string | undefined, mode?: string | null, S?: 
 }
 // How `id` was logged last time, for the next time it is picked: `time` when its work sets were
 // all timed holds (no reps, a time), `side` when they were all per side. Read from the sets, not
-// the settings, so an imported history counts too. Both false with no history, or for cardio.
+// the settings, so an imported history counts too. A per-side hold is a row for each side, marked L
+// or R (#2100). Both false with no history, or for cardio.
 export function lastLoggedShape(S: StartState | null | undefined, id: string | null | undefined): { time: boolean; side: boolean } {
   // lastEntryFor keeps the done work sets only.
   const work = (S && id && !isCardio(id) ? lastEntryFor(S, id)?.sets : null) || []
   if (!work.length) return { time: false, side: false }
   return {
     time: work.every(s => !(s.r! > 0)) && work.some(s => s.sec! > 0),
-    side: work.every(isSideSet),
+    side: work.every(s => isSideSet(s) || s.side === 'L' || s.side === 'R'),
   }
 }
 // What an exercise picked from the library starts with: `defaultConfig`, and per side for a

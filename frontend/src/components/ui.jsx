@@ -120,6 +120,15 @@ export function NumberField({ value, onChange, decimal = true, nullable = false,
   )
 }
 
+/** A set's number as a button, where a tap opens the number wheel (NumberWheel.jsx) instead of the
+ *  keyboard. An <input type="button">, so it takes the field's look in every stepper as it is. */
+export function TapNumber({ value, step, onOpen, className = '', 'aria-label': label, ...rest }) {
+  useLang()
+  const shown = localiseNumber(cleanNum(Number(value) || 0, step))
+  return <input type="button" className={'num num-tap ' + className} value={shown} aria-haspopup="dialog"
+    aria-label={label ? nameIn(label, shown) : undefined} onClick={onOpen} {...rest} />
+}
+
 // forwardRef so callers can focus it or read its value imperatively
 export const TextField = forwardRef(function TextField({ className = '', ...rest }, ref) {
   return <input ref={ref} className={'field ' + className} {...rest} />
@@ -213,7 +222,7 @@ export function Segmented({ options, value, onChange, className = '', tour, aria
 // `min` and `max` hold for the buttons at once, but for typing only once the field is left:
 // clamped on every keystroke, a field emptied to type a new number snapped to the minimum, and
 // the digits typed next landed after it (a 48 retyped as 75 saved 175).
-export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder }) {
+export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder, onOpen }) {
   const clamp = v => Math.min(max, Math.max(min, v))
   const set = v => onChange(clamp(Math.round((v || 0) * 100) / 100))
   // Holding a button repeats the step; the latest value/step live in a ref so
@@ -264,6 +273,7 @@ export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, de
         {/* `display`: a word instead of the number at a special value ("Bar" for an empty bar), the
             +/- still step from `value`. */}
         {display != null ? <span className="stp-word">{display}</span>
+          : onOpen ? <TapNumber value={value} step={step} disabled={disabled} onOpen={onOpen} aria-label={ariaLabel || own || undefined} />
           : <NumberField value={value} decimal={decimal} step={step} onChange={onChange} disabled={disabled} aria-invalid={invalid ? 'true' : undefined}
             nullable={nullable} placeholder={placeholder}
             aria-label={ariaLabel || own || undefined} />}
@@ -430,7 +440,7 @@ export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none'
 // theme entirely — on dark mode it flashes a white sheet — and can't show more
 // than a bare label per option. This opens our own sheet with a checkmark on the
 // current value, which is also how iOS itself handles a long option list.
-export function SelectRow({ icon, iconTint, title, value, options, onChange, sheetTitle, stackedValue = false, search }) {
+export function SelectRow({ icon, iconTint, title, subtitle, value, options, onChange, sheetTitle, stackedValue = false, search }) {
   const cur = options.find(o => o.value === value)
   const open = () => {
     const { openSheet } = require_ui()
@@ -439,7 +449,7 @@ export function SelectRow({ icon, iconTint, title, value, options, onChange, she
     return h
   }
   return (
-    <Row icon={icon} iconTint={iconTint} title={title} value={cur ? cur.label : value} accessory="chevron" onClick={open}
+    <Row icon={icon} iconTint={iconTint} title={title} subtitle={subtitle} value={cur ? cur.label : value} accessory="chevron" onClick={open}
       className={stackedValue ? 'lrow-stack-value' : ''} />
   )
 }

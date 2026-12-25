@@ -78,7 +78,6 @@
 .com-quote{margin:0;padding:12px 14px;border-inline-start:3px solid var(--yellow);background:var(--surface-2);border-radius:0 var(--r-sm) var(--r-sm) 0;
   font-size:var(--fs-callout);line-height:var(--lh-body);white-space:pre-line}
 .com-quote cite{display:block;margin-top:6px;font-style:normal;font-size:var(--fs-footnote);color:var(--label-2)}
-.com-kit .tag{text-transform:capitalize}
 .com-video{width:100%;max-height:52vh;border-radius:var(--r-card);background:#000;aspect-ratio:16/9}
 .com-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
 .com-gal-pic{aspect-ratio:1;border-radius:var(--r-sm);overflow:hidden;background:var(--surface-2)}

@@ -14,7 +14,7 @@
 // rest is as far along as it would have been.
 import { nextOpenSet } from './workout-keys.js'
 import { isWarmupRow } from './workout-model.ts'
-import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.js'
+import { openSideOf, ownSetRest, restSecFor, sideRestFor, SWITCH_SIDES_SEC, warmupRestSecFor } from './supersetFlow.js'
 import { pyramidRestFor } from './pyramid.js'
 import { supersetUnits } from './history.ts'
 
@@ -69,6 +69,25 @@ export function nextAutoHold (S, isTimed) {
 }
 
 /**
+ * What a switch pause (`{ forIdx, forSet }`, the set it splits) leads to: the hold of the other
+ * side when it starts by itself, null when that side is still to do but waits for its tap (auto
+ * off for the exercise, a reps set), undefined when the set has no side left and the chain goes on
+ * from the marker (nextAutoHold).
+ */
+export function sideHoldAfter (S, tm, isTimed) {
+  const A = S && S.active
+  const e = A && A.entries && A.entries[tm?.forIdx]
+  const row = e && e.sets && e.sets[tm.forSet]
+  if (!row) return undefined
+  if (row.sides) return row.sides.L?.done && row.sides.R?.done ? undefined : null
+  const i = openSideOf(e.sets, tm.forSet)
+  if (i < 0) return undefined
+  if (!isTimed(tm.forIdx) || !autoHoldsFor(S, e.target)) return null
+  const unit = supersetUnits(A.entries).find(u => u.includes(tm.forIdx)) || [tm.forIdx]
+  return { idx: tm.forIdx, i, id: e.id, plan: holdPlanSec(e.sets[i]), current: unit.includes(A.cur) }
+}
+
+/**
  * Seconds left of a phase (`{ endsAt, left, paused }`) at `now`: what a paused one holds, else
  * what its end says. Rounded up, so a count-in reads 3, 2, 1 and only then 0 (go).
  */
@@ -81,9 +100,10 @@ export function phaseLeft (ph, now = Date.now()) {
 /**
  * A paused phase carries on: its end moves out by however long it was held. Returns the new end.
  * Pause does not count, so the hold logs what was actually held and the rest is as long as planned.
+ * A hold paused past its target has less than nothing left, so its end stays behind it (#2094).
  */
 export function resumedEnd (ph, now = Date.now()) {
-  return now + Math.max(0, Math.round(ph && ph.left || 0)) * 1000
+  return now + Math.round(ph && ph.left || 0) * 1000
 }
 
 /**
@@ -127,7 +147,7 @@ const restAfterRow = (S, entries, idx, i) => {
  * get ready and when to stop. Kept to one plain exercise: a superset, another exercise or a set
  * that is not a timed one ends the forecast (the page books again as soon as it runs).
  */
-export function forecastHolds (S, from, { isTimed, switchSec = 10, max = 4 } = {}) {
+export function forecastHolds (S, from, { isTimed, switchSec = SWITCH_SIDES_SEC, max = 4 } = {}) {
   const A = S && S.active
   if (!A || !from || !Array.isArray(A.entries)) return []
   const entries = A.entries

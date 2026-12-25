@@ -18,6 +18,7 @@
 // deadline: whatever is not decoded by then is left out and that exercise prints as text.
 import { EXIDX, imgSrc, figureOf, isCustomEx } from './exercises.ts'
 import { mediaOf } from './media-refs.js'
+import { printedRoutines } from './printed-routines.js'
 
 /** The largest catalogue picture a printout may carry, in px on either side. */
 export const PRINT_PICTURE_MAX_PX = 180
@@ -41,11 +42,11 @@ export const PLACEHOLDER_PICTURE = 'data:image/svg+xml;base64,' + btoa(
 // What may stand in a printed <img src>: an image data: URL and nothing else.
 export const isPrintPicture = v => typeof v === 'string' && /^data:image\/(png|jpeg|webp|gif|svg\+xml)[;,]/.test(v)
 
-/** The exercise ids a printout shows: one routine's, or every routine's with exercises. */
+/** The exercise ids a printout shows: one routine's, or every routine the whole plan prints. */
 export function printedExerciseIds(S, routineId) {
   const routines = routineId
     ? (S?.routines || []).filter(r => r.id === routineId)
-    : (S?.routines || [])
+    : printedRoutines(S)
   const ids = new Set()
   for (const r of routines) for (const e of r?.ex || []) if (e?.id) ids.add(e.id)
   return [...ids]

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countedWorkouts, countedS } from './counted-log.js'
+import { countedWorkouts, countedS, countedPrs } from './counted-log.js'
 
 const set = (w, r) => ({ w, r, done: true })
 const bench = { id: '0025', sets: [set(100, 5)] }
@@ -46,5 +46,18 @@ describe('countedWorkouts', () => {
   it('passes no state through as it is', () => {
     expect(countedS(null)).toBe(null)
     expect(countedS(undefined)).toBe(undefined)
+  })
+})
+
+describe('countedPrs (#2138)', () => {
+  it('drops a saved record of an exercise kept out of progression', () => {
+    const w = { prs: ['a', 'b'], entries: [{ id: 'a', noProg: true, sets: [] }, { id: 'b', sets: [] }] }
+    expect(countedPrs(w)).toEqual(['b'])
+    expect(countedPrs({ ...w, excludeFromProgression: true })).toEqual([])
+  })
+  it('keeps it when the same exercise also counted in that workout, and the array when nothing changes', () => {
+    const w = { prs: ['a'], entries: [{ id: 'a', noProg: true, sets: [] }, { id: 'a', sets: [] }] }
+    expect(countedPrs(w)).toBe(w.prs)
+    expect(countedPrs({})).toEqual([])
   })
 })

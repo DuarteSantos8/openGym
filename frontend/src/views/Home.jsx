@@ -7,10 +7,12 @@ import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, dayOverridden,
 import { streakInfo } from '../lib/streak.ts'
 import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
 import { StreakRuleWelcome } from '../components/StreakRule.jsx'
-import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
+import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, dayHead, weekdayInText } from '../lib/format.ts'
 import { t, tn, dateLocale } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayOverrideSheet, calendarSheet, starterPlanSheet, bwDeltaColor, weighInsSheet, workoutDetailSheet } from '../sheets.jsx'
 import { startOrPreview, startPickerSheet } from '../components/StartSheets.jsx'
+import { anyDayEdited, editDay } from '../components/DayEdit.jsx'
+import { routineOnDay } from '../lib/day-edit.ts'
 import { daySessionsStatus } from '../lib/day-sessions.js'
 import { deriveSessionName } from '../lib/session-merge.js'
 import LineChart from '../components/LineChart.jsx'
@@ -28,7 +30,8 @@ import { Button } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { dayNoteOf } from '../lib/day-notes.js'
-import { activityDays } from '../lib/activities.js'
+import { activityDays, dayActivities } from '../lib/activities.js'
+import { distText } from '../components/ActivitySheet.jsx'
 import { recoveryDays } from '../lib/recovery-sessions.js'
 import { weighInAt } from '../lib/bodyweight.js'
 import WeightRate from '../components/WeightRate.jsx'
@@ -40,6 +43,7 @@ import RecoveryHint from '../components/RecoveryHint.jsx'
 import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { MeasurementsCard } from '../components/MeasurementsCard.jsx'
+import LockerLine from '../components/LockerLine.jsx'
 import { isOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 
@@ -59,7 +63,8 @@ export default function Home() {
   const today = new Date()
   // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
   // first, kept for the one-routine glyph. The derived session name joins them (§9).
-  const todayRoutines = effectiveRoutines(S, todayISO())
+  // As they start today: a routine edited for today only (lib/day-edit.ts) with that day's exercises.
+  const todayRoutines = effectiveRoutines(S, todayISO()).map(r => routineOnDay(S, r, todayISO()))
   const routine = todayRoutines[0] || null
   const todayName = todayRoutines.map(r => r.name).join(' + ')
   // A fulfilled pin (a coach session pinned to today and since done) reads as no override.
@@ -89,6 +94,9 @@ export default function Home() {
   const queueIds = queueOf(S)?.ids || []
   const coveredToday = id => !queueIds.includes(id) && loggedToday.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   const doneToday = (todayRoutines.every(r => coveredToday(r.id)) && loggedToday.at(-1)) || null
+  // Nothing planned and nothing lifted, but a match or a run logged (#1942): not a rest day. The
+  // row names it, done, and opens the day sheet as the rest day did, to add or change one.
+  const sportToday = !S.active && !doneToday && !routine ? dayActivities(S, todayISO(), t, km => distText(S, km)) : null
   const strip = []
   for (let i = 0; i < 7; i++) {
     const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
@@ -98,7 +106,7 @@ export default function Home() {
     // Activities (blue) and recovery sessions (teal) match the month calendar (sheets.jsx).
     const dot = done ? ' done' : dayNoteOf(S, iso) ? ' noted' : actDays.has(iso) ? ' sport' : recDays.has(iso) ? ' recov' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
     strip.push(<div key={i} className={'wday' + (iso === todayISO() ? ' today' : '')} {...tappable(() => dayOverrideSheet(iso))}>
-      <div className="lbl">{t(DAYS[d.getDay()])}</div><div className="num">{d.getDate()}</div><div className={'dot' + dot} /></div>)
+      <div className="lbl">{dayHead(d.getDay())}</div><div className="num">{d.getDate()}</div><div className={'dot' + dot} /></div>)
   }
   const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + 6)
   const wkLabel = weekOffset === 0 ? t('This week') : `${wkStart.getDate()} ${wkStart.toLocaleDateString(dateLocale(), { month: 'short' })} – ${wkEnd.getDate()} ${wkEnd.toLocaleDateString(dateLocale(), { month: 'short' })}`
@@ -123,7 +131,7 @@ export default function Home() {
   const managedQueue = !!liveQ && !!S.rotation && liveQ.rotationId === S.rotation.id
   // On a rest day, saying when you train next beats leaving the row as a full stop.
   const next = !S.active && !todayRoutines.length && !(rotating && !plannerQueue) ? nextTrainingDay(S, todayISO()) : null
-  // The streak card's fraction: this calendar week's workouts over the weekdays with a plan, or,
+  // The streak card's fraction: the days of this week's plan done over the days it holds, or,
   // in a coach week, the queue's sessions and your own days together (lib/queue.js weekTally).
   const tally = weekTally(S, todayISO())
   const { done: doneThisWeek, planned: plannedPerWeek } = tally
@@ -155,6 +163,9 @@ export default function Home() {
   const splitDay = apartSessions.length > 1
   // Two or more sessions done today (#1538): each gets its row, in the order you did them, and
   // opens its own workout. The row used to name only the last one, so the first looked lost.
+  // What "Edit for today" offers: today's routines not trained yet.
+  const editableToday = S.active ? [] : splitDay ? apartSessions.filter(x => !x.done).flatMap(x => x.ids) : doneToday ? [] : todayRoutines.map(r => r.id)
+  const todayEdited = anyDayEdited(S, todayISO(), todayRoutines.map(r => r.id))
   const doneRows = !S.active && !splitDay && doneToday && loggedToday.length > 1
     ? [...loggedToday].sort((a, b) => (a.start || 0) - (b.start || 0)) : null
 
@@ -197,11 +208,12 @@ export default function Home() {
         return <div key={x.ids.join('+')} className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(() => startOrPreview(x.ids))}>
           <div className="row" style={{ gap: 9, minWidth: 0 }}>
             <span className="lrow-i" style={{ background: x.done ? 'var(--surface-3)' : 'var(--acc)' }}>
-              <Icon name={x.done ? 'checkCircle' : glyphOf(x.routines[0].emoji)} style={x.done ? { color: 'var(--green)' } : undefined} />
+              <Icon name={x.done ? 'checkCircle' : glyphOf(x.routines[0].emoji)} style={x.done ? { color: 'var(--acc-ink)' } : undefined} />
             </span>
             <div style={{ minWidth: 0 }}>
               <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(apartSessions.length))}</div>
               <div className="ttl">{x.done ? t('{0} (done)', name) : name}</div>
+              {!x.done && anyDayEdited(S, todayISO(), x.ids) && <div className="ss day-edited">{t('edited for today')}</div>}
             </div>
           </div>
           {x.done ? <span className="tag today-done-tag">{t('Done')}</span>
@@ -209,7 +221,7 @@ export default function Home() {
         </div>
       }) : doneRows ? doneRows.map((w, i) => <div key={w.id} className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(() => workoutDetailSheet(w, againOpts()))}>
           <div className="row" style={{ gap: 9, minWidth: 0 }}>
-            <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="checkCircle" style={{ color: 'var(--green)' }} /></span>
+            <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="checkCircle" style={{ color: 'var(--acc-ink)' }} /></span>
             <div style={{ minWidth: 0 }}>
               <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(doneRows.length))}</div>
               <div className="ttl">{w.name ? t('{0} (done)', w.name) : t('Workout done')}</div>
@@ -218,11 +230,11 @@ export default function Home() {
           <span className="tag today-done-tag">{t('Done')}</span>
         </div>) : <div className="today-row" data-tour="today" {...tappable(onToday)}>
         <div className="row" style={{ gap: 9, minWidth: 0 }}>
-          <span className="lrow-i" style={{ background: S.active ? 'var(--orange)' : doneToday ? 'var(--surface-3)' : routine ? 'var(--acc)' : 'var(--surface-3)',
+          <span className="lrow-i" style={{ background: S.active ? 'var(--orange)' : doneToday ? 'var(--surface-3)' : routine ? 'var(--acc)' : sportToday ? 'var(--blue)' : 'var(--surface-3)',
             // the rest day's moon on the grey square: white on #e3e3e8 vanished in the light theme
-            ...(!S.active && !doneToday && !routine ? { color: 'var(--label-2)' } : {}) }}>
-            <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : 'moon'}
-              style={doneToday && !S.active ? { color: 'var(--green)' } : undefined} />
+            ...(!S.active && !doneToday && !routine && !sportToday ? { color: 'var(--label-2)' } : {}) }}>
+            <Icon name={S.active ? (editingSaved ? 'pencil' : 'play') : doneToday ? 'checkCircle' : routine ? glyphOf(routine.emoji) : sportToday ? sportToday.icon : 'moon'}
+              style={doneToday && !S.active ? { color: 'var(--acc-ink)' } : undefined} />
           </span>
           <div style={{ minWidth: 0 }}>
             {/* "rescheduled" rides on the label line: after two routines' names it was the part
@@ -230,8 +242,10 @@ export default function Home() {
             <div className="lbl2">{t('Today')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
             <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
               : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
-              : routine ? todayName : t('Rest day')}</div>
-            {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>}
+              : routine ? todayName : sportToday ? t('{0} (done)', sportToday.line) : t('Rest day')}</div>
+            {/* On a line of its own: behind a long name the title's clamp cut it off (QA 1.4.8). */}
+            {!S.active && routine && !doneToday && todayEdited && <div className="ss day-edited">{t('edited for today')}</div>}
+            {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', weekdayInText(next.weekday), next.routine.name)}</div>}
           </div>
         </div>
         {S.active ? <span className="tag" style={{ color: 'var(--orange-ink)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }}>{editingSaved ? t('Edit') : t('Resume')}</span>
@@ -253,6 +267,10 @@ export default function Home() {
         </Button>
         {/* Rotation mode has no week strip, and the today row starts what is planned, so a day
             changed for today had no way back to its day sheet (#1974). This is that way. */}
+        {/* Today's exercises changed for today only, the routine left alone (lib/day-edit.ts). */}
+        {editableToday.length > 0 && <Button size="sm" variant="ghost" className="dim" icon="pencil" onClick={() => editDay(todayISO(), editableToday)}>
+          {t('Edit for today')}
+        </Button>}
         {rotating && todayOvr && <Button size="sm" variant="ghost" className="dim" icon="calendar" onClick={() => dayOverrideSheet(todayISO())}>
           {t('Change today’s plan')}
         </Button>}
@@ -297,6 +315,7 @@ export default function Home() {
         <div className="card tap-host checkin-card">
           <CardHead icon="qr" tint="var(--blue)" eyebrow={t('At the gym')} title={t('Check in')} open={{ onClick: () => nav('/checkin') }}
             action={<Icon name="chevronRight" className="chev" />} />
+          <LockerLine />
         </div>
       ) },
       { id: 'bodyweight', node: on('body') && <div className="card">

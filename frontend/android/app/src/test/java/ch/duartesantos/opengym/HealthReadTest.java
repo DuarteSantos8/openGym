@@ -40,6 +40,20 @@ public class HealthReadTest {
         assertArrayEquals(new long[] { 15_000, 130 }, out.get(2));
     }
 
+    // #1370: the averages openGym wrote are not read back as a watch's.
+    @Test
+    public void openGymsOwnHeartRateIsNotReadBack() {
+        HeartRateRecord watch = hr(0, 3_000, new long[][] { { 1_000, 120 } });
+        for (Metadata m : new Metadata[] { Metadata.manualEntry("opengym-w-1-hr", 1),
+                new Metadata(Metadata.RECORDING_METHOD_MANUAL_ENTRY, "r", new DataOrigin("ch.duartesantos.opengym"), Instant.ofEpochMilli(5), null, 0, null) }) {
+            HeartRateRecord own = new HeartRateRecord(Instant.ofEpochMilli(0), ZoneOffset.UTC, Instant.ofEpochMilli(3_000), ZoneOffset.UTC,
+                    Collections.singletonList(new HeartRateRecord.Sample(Instant.ofEpochMilli(2_000), 99)), m);
+            List<long[]> out = HealthRead.samples(Arrays.asList(own, watch), 0, 3_000);
+            assertEquals(1, out.size());
+            assertEquals(120, out.get(0)[1]);
+        }
+    }
+
     @Test
     public void implausibleBeatsAreLeftOut() {
         HeartRateRecord a = hr(0, 3_000, new long[][] { { 0, 10 }, { 1_000, 300 }, { 2_000, 25 }, { 3_000, 250 } });
@@ -110,5 +124,18 @@ public class HealthReadTest {
         assertEquals(Collections.singleton("android.permission.health.READ_BODY_FAT"), HealthRead.onlyDeclared(asked, PLAY));
         // The original set is left alone.
         assertEquals(4, asked.size());
+        // v1.4.8: the Play build is not asked for the two optional writes either.
+        assertEquals(Collections.emptySet(), HealthRead.onlyDeclared(new HashSet<>(Arrays.asList(
+                HealthRead.writePermission("heartRate"), HealthRead.writePermission("totalCalories"))), PLAY));
+    }
+
+    @Test
+    public void aHeartRateIsLeftOnlyWhereThePermissionCanComeBack() {
+        String hr = HealthRead.writePermission("heartRate");
+        List<String> all = Arrays.asList(hr, "android.permission.health.WRITE_EXERCISE");
+        assertEquals(true, HealthRead.heartRateLeft(Collections.emptySet(), all));
+        assertEquals(true, HealthRead.heartRateLeft(Collections.emptySet(), null));
+        assertEquals(false, HealthRead.heartRateLeft(Collections.singleton(hr), all));
+        assertEquals(false, HealthRead.heartRateLeft(Collections.emptySet(), PLAY));
     }
 }

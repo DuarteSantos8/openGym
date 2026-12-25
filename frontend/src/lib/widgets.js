@@ -25,6 +25,7 @@
 import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX } from './exercises.ts'
+import { routineOnDay } from './day-edit.ts'
 import { t, tn, dateLocale } from './i18n.js'
 import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.ts'
 import { streakInfo } from './streak.ts'
@@ -61,7 +62,8 @@ const shift = (iso, days) => { const d = new Date(iso + 'T12:00:00'); d.setDate(
 // name and a count, which is all a widget has room for.
 function dayOf (S, iso, today) {
   let routines = []
-  try { routines = effectiveRoutines(S, iso).filter(r => (r.ex || []).length) } catch { routines = [] }
+  // A routine edited for that date only (lib/day-edit.ts) shows as it will start.
+  try { routines = effectiveRoutines(S, iso).map(r => routineOnDay(S, r, iso)).filter(r => (r.ex || []).length) } catch { routines = [] }
   const weekday = new Date(iso + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'long' })
   if (!routines.length) return { iso, weekday, name: null, count: 0 }
   const day = {

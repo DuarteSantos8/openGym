@@ -7,6 +7,7 @@
 import { effectiveRoutineIds } from './history.ts'
 import { queueOf } from './queue.ts'
 import { todayISO } from './format.ts'
+import { routinesOnDay } from './day-edit.ts'
 
 const weekdayOf = iso => new Date(iso + 'T12:00:00').getDay()
 
@@ -42,7 +43,7 @@ export function daySessionsStatus(S, iso = todayISO()) {
   const queueIds = queueOf(S)?.ids || []
   const covered = id => !queueIds.includes(id) && logged.some(w => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))
   return daySessions(S, iso).map(ids => {
-    const routines = ids.map(id => (S.routines || []).find(r => r.id === id)).filter(Boolean)
+    const routines = routinesOnDay(S, ids.map(id => (S.routines || []).find(r => r.id === id)).filter(Boolean), iso)
     const doneW = routines.length && routines.every(r => covered(r.id)) ? logged.filter(w => ids.some(id => (Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]).includes(id))).at(-1) || null : null
     return { ids, routines, done: doneW }
   })

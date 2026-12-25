@@ -258,6 +258,9 @@ describe('the search lands on a row', () => {
     expect(titles('record hints', { ...guestWeb, recordHints: false })).not.toContain('Record hints')
     expect(titles('rests', { ...guestWeb, mobile: true, ios: true })).toContain('+15 s on rests')
     expect(titles('rests', { ...guestWeb, mobile: true, android: true })).not.toContain('+15 s on rests')
+    // the Play build has no such switch, so its search does not lead to one (1.4.8)
+    expect(titles('segments', { ...guestWeb, mobile: true, android: true })).toContain('Send sets as segments')
+    expect(titles('segments', { ...guestWeb, mobile: true, android: true, play: true })).not.toContain('Send sets as segments')
     for (const q of ['voice', 'gym reminder']) {
       const keys = searchSettings(q, { ...guestWeb, mobile: true, spokenCues: true }, s => s).map(h => h.page + ':' + h.title)
       expect(keys.length, q).toBe(new Set(keys).size)
@@ -454,8 +457,8 @@ describe('the pages', () => {
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
-    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
-      'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
+    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Count on after the rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
+      'Collapse completed exercises', 'Collapse all but the current one', 'Number wheel', 'Later sets follow a weight', 'Skip completed exercises', 'Next exercise comes up', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
     expect(rowTitled('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)
@@ -614,7 +617,7 @@ describe('searchSettings', () => {
     expect(searchSettings('Vibrate', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
     expect(searchSettings('buzz', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
     expect(searchSettings('pounds', guestWeb, tr).map(h => h.title)).toEqual(['Weight unit'])
-    expect(searchSettings('dark mode', guestWeb, tr).map(h => h.title)).toEqual(['Theme'])
+    expect(searchSettings('dark mode', guestWeb, tr).map(h => h.title)).toEqual(['Theme', 'Dark animations'])
     expect(searchSettings('gif', guestWeb, tr).map(h => h.title)).toEqual(['Exercise animations'])
     expect(searchSettings('RÉST TIMER', guestWeb, tr)[0].title).toBe('Rest timer')
     expect(fold('Thème')).toBe('theme')
@@ -704,7 +707,11 @@ describe('the equipment page with two gyms', () => {
       ],
     }
     mount('equipment')
-    expect(titles().slice(0, 2)).toEqual(['Active gym', 'Plates'])
+    expect(titles().slice(0, 2)).toEqual(['Active gym', 'Ask which gym when I start'])
+    // Two gyms: a start can ask which one (#2014), off until switched on, written only when on.
+    const ask = rowTitled('Ask which gym when I start').querySelector('[role="switch"], input')
+    act(() => ask.click())
+    expect(mocks.S.askGym).toBe(true)
     expect(rowTitled('Active gym').querySelector('.lrow-v').textContent).toBe('Home')
     expect([...host.querySelectorAll('.sect-h, h2, .sect-t')].map(e => e.textContent)).toContain('Equipment at Home')
     act(() => rowTitled('Active gym').click())

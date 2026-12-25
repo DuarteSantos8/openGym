@@ -109,6 +109,37 @@ class WatchLogicTest {
         assertNull(Overview.endPage(rated.copy(entryIndex = 0), last))
     }
 
+    @Test fun sectionsGroupSupersetsAndSeparateAdjacentOnes() {
+        assertEquals(emptyList<OverviewSection>(), Overview.sections(workout(), 0))
+
+        val entries = arrayOf(
+            entry("fly", listOf(row()), "a"),
+            entry("raise", listOf(row()), "a"),
+            entry("curl", listOf(row()), "b"),
+            entry("press", listOf(row()), "b"),
+            entry("alone", listOf(row()), "c"),
+            entry("squat", listOf(row())),
+        )
+        val sections = Overview.sections(workout(*entries), 0)
+        assertEquals(4, sections.size)
+
+        assertTrue(sections[0].isSuperset)
+        assertEquals(0, sections[0].id)
+        assertEquals(listOf(0, 1), sections[0].rows.map { it.index })
+
+        assertTrue(sections[1].isSuperset)
+        assertEquals(2, sections[1].id)
+        assertEquals(listOf(2, 3), sections[1].rows.map { it.index })
+
+        assertFalse("a group of one stays standalone", sections[2].isSuperset)
+        assertEquals(4, sections[2].id)
+        assertEquals(listOf(4), sections[2].rows.map { it.index })
+
+        assertFalse(sections[3].isSuperset)
+        assertEquals(5, sections[3].id)
+        assertEquals(listOf(5), sections[3].rows.map { it.index })
+    }
+
     /* ---------- SetNav, SetFix, Keypad ---------- */
 
     @Test fun inASupersetTheArrowsCrossToThePartner() {
@@ -120,6 +151,24 @@ class WatchLogicTest {
         assertNull(SetNav.cross(listOf(a, b), SetRef(1, 2), 1))
         assertNull(SetNav.cross(listOf(a, solo), SetRef(1, 0), -1))
         assertEquals(SetRef(0, 1), SetNav.cross(listOf(a, b), SetRef(0, 0), 1))
+    }
+
+    @Test fun aRatingOnTheRestGoesToEverySideDone() {
+        val sides = Sides(SideRow(20.0, 8.0, done = true), SideRow(20.0, 7.0, done = true))
+        val w = ActiveWorkout(id = "w", name = "Legs", unit = "kg",
+            entries = listOf(Entry("lunge", "Lunge", sets = listOf(SetRow(w = 20.0, r = 15.0, done = true, at = 10.0, sides = sides)))))
+        var n = 0
+        val (s, events) = SetFix.rate(SessionState(workout = w), 0, 0, "R", EffortRating("rir", 2.0), 50.0, { "e${n++}" })
+        assertEquals(2, events.size)
+        assertEquals(2, n)
+        val now = s.workout!!.entries[0].sets[0].sides!!
+        assertEquals(2.0, now.L.rir!!, 0.0); assertEquals(2.0, now.R.rir!!, 0.0)
+        assertEquals(8.0, now.L.r!!, 0.0); assertEquals(7.0, now.R.r!!, 0.0)
+        // one side done: that one only
+        val half = w.copy(entries = listOf(Entry("lunge", "Lunge", sets = listOf(SetRow(w = 20.0, r = 8.0, at = 10.0, sides = Sides(SideRow(20.0, 8.0, done = true)))))))
+        assertEquals(1, SetFix.rate(SessionState(workout = half), 0, 0, "L", EffortRating("rir", 2.0), 50.0, { "x" }).second.size)
+        // a set not done: nothing
+        assertTrue(SetFix.rate(SessionState(workout = w.copy(entries = listOf(Entry("sq", "Squat", sets = listOf(SetRow(w = 1.0, r = 1.0)))))), 0, 0, null, EffortRating("rir", 2.0), 50.0, { "y" }).second.isEmpty())
     }
 
     @Test fun placeCountsWorkSetsAndWarmupsApart() {
@@ -260,13 +309,44 @@ class WatchLogicTest {
         assertFalse(RestMath.warn(0.0))
     }
 
+    // #1603: a tap goes round the scale from the rating the set was logged with, and back to it.
+    @Test fun aTapOnTheEffortOfASetBeingFixedGoesRoundFromTheOneLogged() {
+        fun walk(kind: String, logged: Double?): List<Double?> {
+            val out = mutableListOf<Double?>()
+            var v: Double? = null
+            do { v = Effort.next(kind, v, logged); out.add(v) } while (v != null && out.size < 9)
+            return out
+        }
+        assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0, null), walk("rir", null))
+        assertEquals("back at the one logged: nothing changed", listOf(3.0, 4.0, 0.0, 1.0, null), walk("rir", 2.0))
+        assertEquals("a half point the chips do not have", listOf(10.0, 9.0, 8.0, 7.0, 6.0, null), walk("rpe", 8.5))
+    }
+
+    // #1582: "how many reps were left" makes no sense after a hold; RPE does.
+    @Test fun aHoldIsNotAskedForRepsInReserve() {
+        val plank = Entry("plank", "Plank", mode = "time", sets = listOf(SetRow(sec = 45.0, done = true)))
+        val s = state(entry("bench", listOf(row(done = true))), plank)
+        fun canRate(kind: String?, ei: Int) = Effort.canRate(s.copy(settings = s.settings.copy(effort = kind)), SetRef(ei, 0))
+        assertTrue(canRate("rir", 0))
+        assertFalse(canRate("rir", 1))
+        assertTrue(canRate("rpe", 1))
+        assertFalse(canRate(null, 1))
+        // the workout's last set is a hold: straight to the Overview, nothing to rate first
+        val end = s.copy(entryIndex = 2, settings = s.settings.copy(effort = "rir"))
+        assertTrue(Overview.goesToOverview(end, SetRef(1, 0)))
+    }
+
     @Test fun chipsAreRatingsThePhoneLogs() {
-        assertEquals(listOf(0.0, 1.0, 2.0, 3.0), Effort.chips("rir"))
-        assertEquals(listOf(10.0, 9.0, 8.0, 7.0), Effort.chips("rpe"))
+        assertEquals(listOf(0.0, 1.0, 2.0, 3.0, 4.0), Effort.chips("rir"))
+        assertEquals(listOf(10.0, 9.0, 8.0, 7.0, 6.0), Effort.chips("rpe"))
         for (kind in listOf("rir", "rpe")) for (v in Effort.chips(kind)) assertTrue("$kind $v", Effort.notches(kind)!!.contains(v))
-        assertEquals("3+", Effort.chipLabel("rir", 3.0))
+        // #1864: a 3 is a plain 3, the open end starts at 4 as on the phone
+        assertEquals("3", Effort.chipLabel("rir", 3.0))
+        assertEquals("4+", Effort.chipLabel("rir", 4.0))
+        assertEquals("4+", Effort.chipLabel("rir", 5.0))
         assertEquals("1", Effort.chipLabel("rir", 1.0))
-        assertEquals("≤7", Effort.chipLabel("rpe", 7.0))
+        assertEquals("7", Effort.chipLabel("rpe", 7.0))
+        assertEquals("≤6", Effort.chipLabel("rpe", 6.0))
         assertEquals("9", Effort.chipLabel("rpe", 9.0))
         assertEquals("8.5", Effort.chipLabel("rpe", 8.5))
         // the phone's colour bands: failure, then easier
@@ -450,6 +530,22 @@ class WatchLogicTest {
         assertTrue("heart rate ok, activity never asked", PermissionAsk.due(true, false, false, false))
         assertFalse("heart rate ok, activity asked before", PermissionAsk.due(true, false, false, true))
         assertFalse("both allowed", PermissionAsk.due(true, true, false, false))
+    }
+
+    /** #2047: "allow" on the Metrics page ends somewhere useful, also after two refusals. */
+    @Test fun allowLeadsToTheSettingsOnlyWhenNoDialogCame() {
+        assertTrue("refused for good: no dialog came", PermissionAsk.openSettings(granted = false, couldBefore = false, canAfter = false))
+        assertFalse("allowed", PermissionAsk.openSettings(true, false, false))
+        assertFalse("refused the first time just now", PermissionAsk.openSettings(false, false, true))
+        assertFalse("refused the second time just now", PermissionAsk.openSettings(false, true, false))
+    }
+
+    /** #2122: the service that keeps the rest's buzz alive does not hang on the heart rate alone. */
+    @Test fun theServiceRunsWithEitherPermission() {
+        assertTrue("Wear OS 4 and older ask for none", ServicePlan.mayRun(33, heartRate = false, activity = false))
+        assertTrue(ServicePlan.mayRun(34, heartRate = true, activity = false))
+        assertTrue(ServicePlan.mayRun(34, heartRate = false, activity = true))
+        assertFalse(ServicePlan.mayRun(34, heartRate = false, activity = false))
     }
 
     // Watch round 1.4.5: the Metrics page's last row lost its first digit on a 192 dp round watch

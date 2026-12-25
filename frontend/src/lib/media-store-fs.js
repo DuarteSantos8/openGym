@@ -16,10 +16,13 @@
  * written after the files it lists (1 s debounce, flushed when the app goes to the background).
  * At start the two are reconciled: an index entry without its file is dropped, and a file
  * without an entry is checked against its name's sha256 and kept as pending — the upload is
- * idempotent, and the server's /missing answer decides whether it is needed at all.
+ * idempotent, and the server's /missing answer decides whether it is needed at all. A file that
+ * cannot be read just now is left exactly where it is: only bytes that were read whole, twice,
+ * and do not match their name are half a write and go.
  *
  * Big files cross the native bridge as base64 in 3 MB pieces (writeFile, then appendFile), never
- * as one 50 MB string.
+ * as one 50 MB string. Reading back goes through the WebView's local server, and through the
+ * bridge in the same pieces when that has no usable answer (readFileBlob).
  */
 import { MEDIA_MIMES } from './media-refs.js'
 import { sniffKind } from './media-sniff.js'
@@ -35,6 +38,14 @@ export function toBase64(u8) {
   let s = ''
   for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000))
   return btoa(s)
+}
+
+/** base64 → Uint8Array. */
+export function fromBase64(s) {
+  const bin = atob(s)
+  const u8 = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i)
+  return u8
 }
 
 const fileName = (hash, mime) => hash + '.' + (MEDIA_MIMES[mime]?.playExt || 'bin')
@@ -61,10 +72,34 @@ export function fsBackend({
     uris.set(name, u)
     return u
   }
-  const readFileBlob = async name => {
-    const r = await fetchImpl(await uriOf(name))
-    if (!r.ok) throw new Error('read ' + r.status)
-    return r.blob()
+  // The file straight from the disk, in pieces. Throws unless every byte the disk says it has came.
+  const readFromDisk = async name => {
+    const path = opts(DIR + '/' + name)
+    const size = Number((await FS.stat(path)).size)
+    if (!Number.isFinite(size) || size < 0) throw new Error('read: no size')
+    const parts = []
+    for (let o = 0; o < size; o += CHUNK) {
+      const length = Math.min(CHUNK, size - o)
+      const { data } = await FS.readFile({ ...path, offset: o, length })
+      const piece = fromBase64(data)
+      if (piece.length !== length) throw new Error('read: ' + piece.length + ' of ' + length + ' bytes')
+      parts.push(piece)
+    }
+    return new Blob(parts)
+  }
+  // Capacitor's iOS server answers a video or a sound (mp4, mov, wav) without an HTTP response, so
+  // fetch() reports status 0 and ok false with the whole file in the body (#2204: technique videos
+  // played but never synced and were missing from the ZIP). Such an answer counts when it has a
+  // body of the size it should have; anything else, and a fetch that fails, is read from the disk.
+  const readFileBlob = async (name, size) => {
+    try {
+      const r = await fetchImpl(await uriOf(name))
+      if (r.ok || r.status === 0) {
+        const blob = await r.blob()
+        if (blob.size > 0 && (!size || blob.size === size)) return blob
+      }
+    } catch { /* the disk then */ }
+    return readFromDisk(name)
   }
   const saveIndex = () => {
     writing = writing.then(() => FS.writeFile({ ...opts(INDEX), data: JSON.stringify(recs), encoding: Encoding.UTF8, recursive: true })).catch(() => {})
@@ -92,11 +127,12 @@ export function fsBackend({
         const parsed = JSON.parse(r.data)
         recs = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
       } catch { recs = {} }
-      let names = []
+      let names = null
       try {
         const r = await FS.readdir(opts(DIR))
         names = (r.files || []).map(f => (typeof f === 'string' ? f : f?.name)).filter(Boolean)
-      } catch { names = [] }
+      } catch { /* the folder could not be listed: nothing is known to be gone */ }
+      if (!names) names = Object.entries(recs).filter(([, r]) => r && MEDIA_MIMES[r.mime]).map(([h, r]) => fileName(h, r.mime))
       const present = new Set(names)
       let changed = false
       // Entries whose file is gone: the file was never renamed into place, or was deleted.
@@ -108,17 +144,20 @@ export function fsBackend({
         const m = FILE_RE.exec(name)
         if (!m || recs[m[1]]) continue
         // A file the index never got to list (the app died within the debounce). Its name is
-        // its hash; one whose bytes do not match is half a write and goes.
+        // its hash. One that cannot be read now stays for the next start: it may be the only
+        // copy of a video.
         try {
-          const blob = await readFileBlob(name)
-          const head = new Uint8Array(await blob.slice(0, 64).arrayBuffer())
-          const sniffed = sniffKind(head)
-          if ((await hash(blob)) !== m[1] || !sniffed || !MEDIA_MIMES[sniffed.mime]) throw new Error('mismatch')
+          let blob = await readFileBlob(name)
+          if ((await hash(blob)) !== m[1]) {
+            // Half a write, or half a read? The disk decides.
+            blob = await readFromDisk(name)
+            if ((await hash(blob)) !== m[1]) { FS.deleteFile(opts(DIR + '/' + name)).catch(() => {}); continue }
+          }
+          const sniffed = sniffKind(new Uint8Array(await blob.slice(0, 64).arrayBuffer()))
+          if (!sniffed || !MEDIA_MIMES[sniffed.mime]) continue   // whole, but nothing this version can show
           recs[m[1]] = { hash: m[1], mime: sniffed.mime, size: blob.size, putAt: Date.now(), shownAt: 0, pending: true, rejected: false }
           changed = true
-        } catch {
-          FS.deleteFile(opts(DIR + '/' + name)).catch(() => {})
-        }
+        } catch { /* not readable now */ }
       }
       if (changed) await saveIndex()
       app().then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (!isActive) flush() })).catch(() => {})
@@ -128,7 +167,7 @@ export function fsBackend({
     async getBlob(h) {
       const r = recs[h]
       if (!r) return null
-      try { return await readFileBlob(fileName(h, r.mime)) } catch { return null }
+      try { return await readFileBlob(fileName(h, r.mime), r.size) } catch { return null }
     },
     async put(rec, blob) {
       const name = fileName(rec.hash, rec.mime)

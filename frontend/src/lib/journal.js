@@ -16,6 +16,7 @@
 //     without one ('*') at the top of the workout, both only while that gym is the active one.
 import { NOTE_MAX } from './history.ts'
 import { setNoteOf } from './set-notes.js'
+import { swapPinsOf } from './swap-pins.ts'
 import { dayNoteOf, DAY_NOTE_LABEL } from './day-notes.js'
 import { recoverySessionsOf, RECOVERY_LABEL } from './recovery-sessions.js'
 import { workoutMediaOf } from './media-refs.js'
@@ -63,6 +64,8 @@ export function collectNotes(S) {
     ;(Array.isArray(w.entries) ? w.entries : []).forEach((en, ei) => {
       if (!en) return
       if (txt(en.note)) out.push({ key: `e:${wid}:${ei}`, kind: 'exercise', text: txt(en.note), exId: en.id, ...(en.notePin ? { pinned: true } : {}), ...base })
+      // A pin whose exercise was swapped away before its first set (lib/active-exercise-swap.js).
+      for (const p of swapPinsOf(en)) out.push({ key: `p:${wid}:${ei}:${p.id}`, kind: 'exercise', text: p.note, exId: p.id, pinned: true, ...base })
       ;(Array.isArray(en.sets) ? en.sets : []).forEach((s, si) => {
         const n = setNoteOf(s)
         if (n) out.push({ key: `s:${wid}:${ei}:${si}`, kind: 'set', text: n, exId: en.id, setNo: si + 1, ...base })

@@ -86,6 +86,25 @@ test('a rotation: the old weekday plan of its routines is on no day, running or 
   assert.deepEqual(dayRoutines({ ...R, dayPlan: { '2026-11-10': 'b' } }, '2026-11-10', '2026-11-04'), ['b']);
 });
 
+// #2008: a calendar app showed the loop's next session on each of the last seven days as well.
+test('a rotation or coach week: the next session is today, never on the days gone by', () => {
+  const Q = { ...S, week: { 1: ['c', 'a'] }, dayPlan: {}, workouts: [], queue: { ids: ['a', 'b'], startsOn: '2026-10-20', since: 1 } };
+  assert.deepEqual(dayRoutines(Q, '2026-11-04', '2026-11-04'), ['a']);
+  for (const d of ['2026-10-29', '2026-11-01', '2026-11-03']) assert.deepEqual(dayRoutines(Q, d, '2026-11-04'), [], d);
+  assert.deepEqual(dayRoutines(Q, '2026-11-02', '2026-11-04'), ['c'], 'a weekday routine outside the queue keeps its day');
+  const days = events(buildIcs(Q, { uid: 'u1', now: NOW, tz: 'UTC' })).filter(e => /Push|Core/.test(e.SUMMARY)).map(e => e['DTSTART;VALUE=DATE']);
+  assert.deepEqual(days, ['20261104']);
+  // pins on past days: one still to do keeps its day, one done since does not turn into the next session
+  const P = { ...Q, week: {}, dayPlan: { '2026-11-01': 'b', '2026-11-03': 'a' }, workouts: [{ id: 'w', d: '2026-11-03', start: 5, routineIds: ['a'], name: 'Push, heavy' }] };
+  assert.deepEqual(dayRoutines(P, '2026-11-01', '2026-11-04'), ['b']);
+  assert.deepEqual(dayRoutines(P, '2026-11-03', '2026-11-04'), []);
+  assert.deepEqual(dayRoutines(P, '2026-11-04', '2026-11-04'), ['b']);
+  // pinned for Friday, but trained on Tuesday already: Friday is free again, not the next session's
+  assert.deepEqual(dayRoutines({ ...P, dayPlan: { '2026-11-06': 'a' } }, '2026-11-06', '2026-11-04'), []);
+  // a combined pick of a past day keeps what is left of it
+  assert.deepEqual(dayRoutines({ ...P, dayPlan: { '2026-11-03': 'c' }, dayPlanIds: { '2026-11-03': ['c', 'b'] } }, '2026-11-03', '2026-11-04'), ['c', 'b']);
+});
+
 test('text and folding by the rules', () => {
   assert.equal(icsText('a,b;c\\d\ne\u0007'), 'a\\,b\\;c\\\\d\\ne');
   const long = 'DESCRIPTION:' + 'ü'.repeat(60);
@@ -106,6 +125,23 @@ test('an exercise is named by the person\'s own one with its id, the first of th
   const catalogue = plain[0].DESCRIPTION.split('\\n')[2];
   assert.notEqual(catalogue, '0025', 'the catalogue has a name for 0025');
   assert.equal(ev[0].DESCRIPTION, ['My press', 'Old style', catalogue, 'nobody', 'Nine'].join('\\n'));
+});
+
+test('a date whose exercises were edited on their own names those, every other date the routine\'s', () => {
+  const own = {
+    customEx: [{ id: 'p', n: 'Press' }, { id: 'q', n: 'Row' }],
+    routines: [{ id: 'a', name: 'Push', ex: [{ id: 'p' }] }], week: { 3: ['a'] },
+  };
+  const at = dayEdits => events(buildIcs({ ...own, dayEdits }, { uid: 'u1', now: NOW, tz: 'UTC' })).filter(e => e.UID.startsWith('plan-')).map(e => e.DESCRIPTION);
+  const plain = at(undefined);
+  assert.ok(plain.length > 1 && plain.every(d => d === 'Press'));
+  const days = events(buildIcs(own, { uid: 'u1', now: NOW, tz: 'UTC' })).map(e => e.UID.slice(5, 15));
+  const edited = at({ [days[1]]: { a: { ex: [{ id: 'q' }, null, { id: 'p' }], at: 1 } } });
+  assert.equal(edited[1], 'Row\\nPress');
+  assert.ok(edited.every((d, i) => i === 1 || d === 'Press'));
+  // taken out to nothing, and copies nobody can read
+  assert.equal(at({ [days[1]]: { a: { ex: [], at: 1 } } })[1], undefined);
+  for (const bad of [[], 'x', { [days[1]]: 1 }, { [days[1]]: { a: { ex: 'x' } } }]) assert.deepEqual(at(bad), plain);
 });
 
 // A calendar app fetches the feed on its own, every hour, and anyone with the address can fetch it

@@ -64,4 +64,39 @@ describe('routine folders in Plan', () => {
     expect(useStore.getState().S.routines.map(r => r.name)).toEqual(['Mobility', 'Old legs', 'Pull A', 'Push A'])
     expect(host.querySelectorAll('.plan-minus').length).toBe(4)
   })
+
+  // #2108: from six routines on, a search over all of them, the folded Archive included.
+  it('searches by name, folder and exercise from six routines on, and steps aside in Edit', () => {
+    mount()
+    expect(host.querySelector('.rg-search')).toBeNull()
+    act(() => root.unmount()); root = createRoot(host)
+    useStore.setState(s => ({ S: { ...s.S, routines: [...s.S.routines, routine('e', 'Arms'), { ...routine('f', 'Leg day'), ex: [{ id: '0043' }] }] } }))
+    mount()
+    const type = v => act(() => {
+      const input = host.querySelector('.rg-search input')
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, v)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    type('legs')
+    expect(names()).toEqual(['Old legs'])
+    expect(host.querySelector('.plan-routine .ss').textContent).toContain('Archive')
+    type('squat')
+    expect(names()).toEqual(['Leg day'])
+    type('zzz')
+    expect(host.textContent).toContain('Nothing matches that.')
+    click([...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Edit'))
+    expect(host.querySelector('.rg-search')).toBeNull()
+    expect(names()).toHaveLength(6)
+  })
+})
+
+describe('the Archive and the stars in Plan', () => {
+  it('lists the Archive last wherever its first routine sits, in Edit too', () => {
+    useStore.setState(s => ({ S: { ...s.S, routines: [routine('c', 'Old legs', 'Archive'), routine('a', 'Push A', 'Block 2'), routine('b', 'Mobility')] } }))
+    mount()
+    const heads = () => [...host.querySelectorAll('.plan-folder .grow')].map(h => h.textContent)
+    expect(heads()).toEqual(['Block 2', 'Archive'])
+    click([...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Edit'))
+    expect(heads()).toEqual(['Block 2', 'Archive'])
+  })
 })

@@ -49,6 +49,7 @@ export const OutboxCore = {
   sent: (o, ids, now) => ({ ...o, items: o.items.map(x => (ids.includes(x.id) ? { ...x, sentAt: now } : x)) }),
   delivered: (o, ids) => ({ ...o, items: o.items.map(x => (ids.includes(x.id) ? { ...x, delivered: true } : x)) }),
   due: (o, now) => o.items.filter(x => x.sentAt === 0 || now < x.sentAt || now - x.sentAt >= (x.delivered ? REDELIVER_MS : RESEND_MS)).sort((a, b) => a.seq - b.seq),
+  last: o => o.items.filter(x => !x.delivered).sort((a, b) => a.seq - b.seq),
   onReconnect (o, now) {
     const soon = OutboxCore.due(o, now).map(x => x.id)
     return o.items.filter(x => !x.delivered || soon.includes(x.id)).sort((a, b) => a.seq - b.seq)
@@ -63,6 +64,7 @@ const key1 = (exId, si) => `${exId}#${si}`
 const posKey = (ei, exId, si) => `e${ei}:${exId}#${si}`
 const sidKey = sid => `s:${sid}`
 const freshState = () => ({ workout: null, ready: null, unit: 'kg', restSec: 90, startedHere: null, startId: null, finishedHere: [], pending: {}, edits: [], entryIndex: 0 })
+const ratingOf = v => ({ ...(v?.rpe != null ? { rpe: v.rpe } : {}), ...(v?.rir != null ? { rir: v.rir } : {}) })
 const findSid = (w, sid) => {
   if (!sid || !w?.entries) return null
   for (let i = 0; i < w.entries.length; i++) { const j = w.entries[i].sets.findIndex(s => s.sid === sid); if (j >= 0) return [i, j] }
@@ -102,6 +104,8 @@ export const SessionCore = {
     if (droppedThere && wid === s.startedHere) s.startedHere = null
     const unconfirmed = wid != null && wid === s.startedHere
     const next = snap.active ? clone(snap.active) : null
+    // Ended here, but the phone runs it on although it has that very Finish: not over after all.
+    if (next?.id != null && (next.kept || []).includes(s.endIds?.[next.id])) s.finishedHere = s.finishedHere.filter(x => x !== next.id)
     if (!next || (next.id != null && s.finishedHere.includes(next.id))) {
       if (unconfirmed) return s
       s.workout = null
@@ -124,29 +128,39 @@ export const SessionCore = {
       // The row's time is the phone's clock; the pending tick's the watch's own (off: the gap).
       const off = v2 ? p.off || 0 : 0
       if (row.done && (row.at ?? Infinity) + off >= p.at) delete s.pending[k]
-      else Object.assign(next.entries[ei].sets[si], { done: true, w: p.w ?? row.w, r: p.r ?? row.r, at: p.at - off })
+      else Object.assign(next.entries[ei].sets[si], { done: true, w: p.w ?? row.w, r: p.r ?? row.r, at: p.at - off, ...ratingOf(p) })
     }))
-    if (same && s0.workout.cur !== next.cur) s.entryIndex = next.cur
+    // A snapshot from before the watch's own unacknowledged ticks has a stale `cur`: that move is made
+    // up for once they are through, unless another page was opened here meanwhile.
+    const waiting = Object.keys(s.pending).length > 0
+    const behind = same && (s0.workout.cur !== next.cur || (s0.missedAt != null && s0.missedAt === s0.entryIndex))
+    if (behind && !waiting) s.entryIndex = next.cur
     s.entryIndex = Math.min(Math.max(0, s.entryIndex), next.entries.length)
+    s.missedAt = behind && waiting ? s.entryIndex : null
     s.workout = next
     return s
   },
-  tick (s0, ei, si, { w, r, at, id, v2 = false, off = 0, restEnd = null }) {
+  tick (s0, ei, si, { w, r, at, id, v2 = false, off = 0, restEnd = null, rpe = null, rir = null }) {
     const row = s0.workout?.entries?.[ei]?.sets?.[si]
     if (!row) return [s0, null]
     const s = clone(s0)
     const e = s.workout.entries[ei]
     Object.assign(e.sets[si], { done: true, at: at - (v2 ? off : 0), ...(w != null ? { w } : {}), ...(r != null ? { r } : {}) })
     const k = v2 ? (row.sid ? sidKey(row.sid) : posKey(ei, e.id, si)) : key1(e.id, si)
-    s.pending[k] = { w, r, at, id, ...(v2 ? { off } : {}) }
+    // A correction without a rating keeps the one the phone has not confirmed yet.
+    const rated = rpe != null || rir != null ? ratingOf({ rpe, rir }) : ratingOf(s.pending[k])
+    if (rpe != null || rir != null) { delete e.sets[si].rpe; delete e.sets[si].rir }
+    Object.assign(e.sets[si], rated)
+    s.pending[k] = { w, r, at, id, ...(v2 ? { off } : {}), ...rated }
     const ev = { id, type: 'setDone', wid: s.workout.id ?? '', exId: e.id, entryIdx: ei, setIdx: si, at, ...(w != null ? { w } : {}), ...(r != null ? { r } : {}) }
+    Object.assign(ev, ratingOf({ rpe, rir }))
     if (v2) Object.assign(ev, { off, restEnd: restEnd ?? 0, ...(row.sid ? { sid: row.sid } : {}) })
     return [s, ev]
   },
   start (s0, session, { wid, at, id }) {
     const s = clone(s0)
     s.workout = { id: wid, name: session.name, unit: s.unit, cur: 0, restSec: s.restSec, rest: null, entries: clone(session.entries), start: at }
-    Object.assign(s, { startedHere: wid, startId: id, pending: {}, edits: [], entryIndex: 0 })
+    Object.assign(s, { startedHere: wid, startId: id, pending: {}, edits: [], entryIndex: 0, missedAt: null })
     return [s, { id, type: 'start', routineIds: session.routineIds, wid, at }]
   },
   finish (s0, { at, id, discard = false, idle = false }) {
@@ -154,7 +168,10 @@ export const SessionCore = {
     const s = clone(s0)
     const wid = s0.workout.id
     Object.assign(s, { workout: null, pending: {}, edits: [], startedHere: null, startId: null })
-    if (wid) s.finishedHere = [...s.finishedHere, wid].slice(-5)
+    if (wid) {
+      s.finishedHere = [...s.finishedHere.filter(x => x !== wid), wid].slice(-5)
+      s.endIds = Object.fromEntries([...Object.entries(s.endIds || {}), [wid, id]].filter(([k]) => s.finishedHere.includes(k)))
+    }
     return [s, { id, type: discard ? 'discard' : 'finish', wid: wid ?? '', at, ...(idle && !discard ? { idle: true } : {}) }]
   },
 }
@@ -270,10 +287,11 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
       const payload = { snapshot: json, at: phone.snapshotAt }
       phone.sent = (phone.sent || 0) + 1
       for (const w of watches) {
-        w.link.context = { payload, readyAt: Date.now() + W.contextDelay() }
+        // updateApplicationContext can throw: the context before stays, the message goes all the same.
+        if (!W.refuseContext?.()) w.link.context = { payload, readyAt: Date.now() + W.contextDelay() }
         if (w.reachable && w.running && W.snapshotMessage()) w.receive(payload, { live: true })
       }
-      return { sent: true }
+      return { sent: !W.refuseContext?.() }
     },
     sendClips: async () => ({}), dropClips: async () => ({}), openOnWatch: async () => ({ ok: true }),
     drain: async () => ({ events: clone(phone.queueFile) }),
@@ -298,7 +316,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
   // later wins; the rest is the watch's when it says (watchTickRest); Finish saves the exercises
   // that have a set done.
   const screen = {
-    setDone: (ei, si, { w, r, at, restEnd }) => {
+    setDone: (ei, si, { w, r, at, restEnd, rpe, rir }) => {
       const set = phone.S.active?.entries?.[ei]?.sets?.[si]
       if (!set) return
       const wid = phone.S.active.id
@@ -310,6 +328,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
         const x = S.active.entries[ei].sets[si]
         if (w != null) x.w = w
         if (r != null) x.r = r
+        if (rpe != null || rir != null) { delete x.rpe; delete x.rir; Object.assign(x, ratingOf({ rpe, rir })) }
         x.done = true
         if (at) x.at = at
       })
@@ -463,9 +482,10 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
 
       launch () {
         watch.state = clone(watch.disk.state)
-        Object.assign(watch, { running: true, snapshotAt: null, phoneRestEnd: null, echoOf: null, restEndsAt: watch.disk.restEndsAt ?? null, restPausedLeft: null, generation: (watch.generation || 0) + 1 })
+        Object.assign(watch, { running: true, snapshotAt: watch.disk.snapshotAt ?? null, phoneRestEnd: null, echoOf: null, restEndsAt: watch.disk.restEndsAt ?? null, restPausedLeft: null, generation: (watch.generation || 0) + 1 })
         // activationDidComplete: the newest context, what waits in the outbox, the watch's status.
-        if (link.received) watch.receive(link.received)
+        // One older than what this watch had applied before it was closed is skipped (SnapshotOrder.acceptStored).
+        if (link.received && snapshotAccepted(link.received.at, watch.disk.snapshotAt)) watch.receive(link.received)
         watch.flush(true)
         watch.send({ id: uid('st-'), type: 'watchStatus', health: 'off', version: 'sim', at: watch.now() })
       },
@@ -479,7 +499,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
       /** SessionStore.receive + apply. `live`: came as a message (else the application context). */
       receive (payload, { live = false } = {}) {
         if (!snapshotAccepted(payload.at, watch.snapshotAt)) { W.log.push('older snapshot skipped'); return }
-        if (payload.at > 0) watch.snapshotAt = payload.at
+        if (payload.at > 0) watch.snapshotAt = watch.disk.snapshotAt = payload.at
         const snap = JSON.parse(payload.snapshot)
         // Protocol 2: the clock's offset, from the phone's `now` (only ever an upper bound), from
         // a snapshot that came as a message only: the application context can wait for minutes.
@@ -570,7 +590,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
        * Done on the set up next of exercise `ei` (or on `si`). `rest`: the seconds of the rest the
        * watch starts for it (the world's by default). `crash`: killed after the send, before the save.
        */
-      tick (ei, si, { w, r, rest = W.restSec, crash = false } = {}) {
+      tick (ei, si, { w, r, rest = W.restSec, crash = false, rpe, rir } = {}) {
         const e = watch.state.workout?.entries?.[ei]
         if (si == null) si = e?.sets.findIndex(s => !s.done)
         const row = e?.sets?.[si]
@@ -579,7 +599,7 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
         // SetFix.correct for a set already done: after its own time (phone clock + offset), never before.
         const at = row.done ? Math.max(watch.now(), (row.at || 0) + (v2 ? off : 0) + 1) : watch.now()
         const restEnd = rest ? at + rest * 1000 : 0
-        const [next, ev] = SessionCore.tick(watch.state, ei, si, { w: w ?? row.w, r: r ?? row.r, at, id: uid('ev-'), v2, off, restEnd })
+        const [next, ev] = SessionCore.tick(watch.state, ei, si, { w: w ?? row.w, r: r ?? row.r, at, id: uid('ev-'), v2, off, restEnd, rpe, rir })
         // A correction of a set done before starts no rest (as the phone's re-tick does not).
         if (v2 && row.done) delete ev.restEnd
         watch.send(ev)
@@ -635,6 +655,9 @@ export function makeWorld ({ routines = {}, vi, rand = Math.random, pageInBackgr
         if (v2) ev.off = watch.off
         watch.setRest(null)
         watch.send(ev)
+        // The workout session ends with it and the app may be asleep before the message is answered:
+        // what the phone has not stored goes with the system too (OutboxCore.last).
+        watch.transferAll(OutboxCore.last(watch.disk.box))
         watch.setState(next)
         return ev
       },

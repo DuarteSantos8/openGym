@@ -13,6 +13,11 @@
 
 FROM node:26-alpine AS base
 
+# CVE-2026-143945: JSON.parse in Node 26 before 26.15.1 lets a request take over the process, and
+# this server parses JSON from people who are not signed in. A machine that still has the older
+# base image cached would build on it without a word, so stop here and say what helps.
+RUN node -e "const [a,b,c]=process.versions.node.split('.').map(Number); if (a===26 && (b<15 || (b===15 && c<1))) { console.error('Node '+process.versions.node+' has a critical security hole (CVE-2026-143945). Build again with --pull to get 26.15.1 or newer.'); process.exit(1) }"
+
 # Declared on the base stage so both targets inherit the labels and the healthcheck.
 ARG VERSION=dev
 ARG VCS_REF=dev

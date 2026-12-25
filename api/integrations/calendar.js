@@ -10,8 +10,8 @@
  *
  * What a day holds is the reminder's own rule (queue.js effectiveRoutineId): a per-date override,
  * then a coach week or rotation's next session, then the weekday plan with its combined routines.
- * A floating coach-week or rotation session has no day of its own past today, so after today
- * only pins, overrides and the weekdays of routines outside the loop show. Planned days are all-day
+ * A floating coach-week or rotation session is today's alone, so on every other day, gone by or to
+ * come, only pins, overrides and the weekdays of routines outside the loop show. Planned days are all-day
  * events (they have no time); finished workouts are timed events in UTC.
  *
  * Pure, so the tests can feed it documents. docs/CALENDAR.md is the reference. */
@@ -73,6 +73,14 @@ function exerciseNames(doc) {
   };
 }
 
+// The exercises routine `id` was given for `iso` alone, or null (frontend lib/day-edit.ts dayEditOf).
+function dayEditEx(S, iso, id) {
+  const days = S?.dayEdits;
+  const day = days && typeof days === 'object' && Object.hasOwn(days, iso) ? days[iso] : null;
+  const e = day && typeof day === 'object' && Object.hasOwn(day, id) ? day[id] : null;
+  return e && Array.isArray(e.ex) ? list(e.ex).filter(x => typeof x.id === 'string' && x.id) : null;
+}
+
 /** The routine ids a day holds, in the reminder's order of precedence. */
 export function dayRoutines(S, iso, today) {
   const routines = list(S?.routines);
@@ -81,17 +89,20 @@ export function dayRoutines(S, iso, today) {
   if (ov === 'rest') return [];
   // A routine of the loop the app runs has no weekday of its own (#1913): only its pins show.
   const loop = loopIds(S);
-  // A floating session is "today's" on every future day; it has no day of its own there.
-  if (iso > today && queueLiveOn(S, iso) && !ov) {
-    const wd = new Date(iso + 'T12:00:00').getDay();
-    const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
-    return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
-  }
   // A date given several routines by hand (dayPick) trains them all, the fulfilled pins aside.
   const pick = dayPick(S, iso);
   if (pick.length > 1) {
     const left = pick.filter(id => known.has(id) && pinState(S, id, today, iso) !== 'done');
     if (left.length) return left;
+  }
+  // A floating session has no day of its own but today (#2008): asked about any other day the
+  // reminder's rule answers with the next one, so a week gone by read as the same session daily. A
+  // pin on a session done since counts as no pin (pinState), so it must not fall through to it.
+  const pinned = known.has(ov) && pinState(S, ov, today, iso) !== 'done';
+  if (iso !== today && !pinned && queueLiveOn(S, iso)) {
+    const wd = new Date(iso + 'T12:00:00').getDay();
+    const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
+    return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
   }
   const first = effectiveRoutineId(S, iso, today);
   if (!first) return [];
@@ -154,8 +165,11 @@ export function buildIcs(S, { uid = 'u', now = Date.now(), tz = S?.reminder?.tz,
       if (n >= MAX_EVENTS) break;
       const r = routines.get(id);
       if (!r) continue;
-      if (!planNames.has(r)) planNames.set(r, list(r.ex).slice(0, 40).map(e => exerciseName(e.id)));
-      const exNames = planNames.get(r);
+      // A date whose exercises were edited on their own ("Edit for this day", frontend
+      // lib/day-edit.ts): the workout that day starts with those, so the event names those.
+      const edited = dayEditEx(S, iso, id);
+      if (!edited && !planNames.has(r)) planNames.set(r, list(r.ex).slice(0, 40).map(e => exerciseName(e.id)));
+      const exNames = edited ? edited.slice(0, 40).map(e => exerciseName(e.id)) : planNames.get(r);
       const icon = r.emoji ? routineEmoji(String(r.emoji).slice(0, ICON_MAX)).slice(0, ICON_MAX) : '';
       event([
         'UID:' + icsText(`plan-${iso}-${String(id).slice(0, 60)}-${uid}@opengym`),

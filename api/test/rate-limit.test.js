@@ -170,3 +170,55 @@ test('backoff: a key marked keep is never evicted, even when everything else has
   for (const key of ['a', 'b', 'c']) k.fail(key);
   assert.equal(k.size, 3);
 });
+
+test('backoff: a right answer after an earlier pause ran out leaves no new pause, however often (#1798)', () => {
+  const c = clock();
+  const b = createBackoff({ free: 2, baseMs: 60000, maxMs: 3600000, forgetMs: 86400000, now: c.now });
+  for (let i = 0; i < 3; i++) b.fail('k');
+  assert.equal(b.retryAfter('k'), 60);
+  c.t += 60001;
+  for (let i = 0; i < 4; i++) {
+    const a = b.attempt('k');
+    assert.equal(a.lock, 120, 'counted while it runs');
+    a.undo();
+    assert.equal(b.retryAfter('k'), 0);
+  }
+  assert.equal(b.fail('k'), 120, 'the failures still count: the next one waits as long as it should');
+});
+
+test('backoff: above the allowance too, an undo never lifts a pause that is not its own (#1798)', () => {
+  const c = clock();
+  const make = () => { const b = createBackoff({ free: 1, baseMs: 60000, maxMs: 3600000, now: c.now }); b.fail('k'); b.fail('k'); c.t += 60001; return b; };
+  // a wrong answer while the right one was checked
+  let b = make();
+  let a = b.attempt('k');
+  assert.equal(b.fail('k'), 240);
+  a.undo();
+  assert.equal(b.retryAfter('k'), 240);
+  // an older check answered after its pause ran out and a newer attempt started another
+  b = make();
+  a = b.attempt('k');
+  c.t += 120001;
+  const newer = b.attempt('k');
+  assert.equal(newer.lock, 240);
+  a.undo();
+  assert.equal(b.retryAfter('k'), 240, 'the newer one is still out');
+  newer.undo();
+  assert.equal(b.retryAfter('k'), 0);
+  // side by side: taking back one leaves the other's
+  b = make();
+  a = b.attempt('k'); const other = b.attempt('k');
+  other.undo();
+  assert.equal(b.retryAfter('k'), 120);
+  a.undo();
+  assert.equal(b.retryAfter('k'), 0);
+});
+
+test('backoff: an attempt taken back does not keep old failures from being forgotten (#1798)', () => {
+  const c = clock();
+  const b = createBackoff({ free: 1, baseMs: 1000, maxMs: 1000, forgetMs: 10000, now: c.now });
+  b.fail('k'); b.fail('k');
+  c.t += 6000; b.attempt('k').undo();
+  c.t += 6000;   // 11 s after the pause ended, 6 s after the right answer
+  assert.equal(b.fail('k'), 0, 'starts over');
+});

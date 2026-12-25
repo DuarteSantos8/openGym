@@ -152,7 +152,7 @@ describe('exercise rows with a trailing button', () => {
     const onPlan = vi.fn(), onDetail = vi.fn()
     const host = render(<MuscleExplorer onPlan={onPlan} onDetail={onDetail} initial="chest" />)
     const row = host.querySelector('.list .item.tap-host')
-    act(() => [...row.querySelectorAll('button')].find(b => b.textContent.trim() === 'Plan').click())
+    act(() => row.querySelector('.lib-add').click())
     expect(onPlan).toHaveBeenCalledTimes(1)
     expect(onDetail).not.toHaveBeenCalled()
     act(() => row.querySelector('.tap-main').click())

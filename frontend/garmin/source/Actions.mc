@@ -88,11 +88,14 @@ module Actions {
         var rs = null;
         if (nx[1] && (!atEnd || Core.hasMore(s))) {
             var wk = Core.dictOf(s["w"]);
-            rs = restSec;
-            if (rs == null || rs <= 0) {
+            // (between the two sides of a timed set: the pause to switch)
+            var turn = Core.turnAfter(s, pos, si);
+            rs = turn != null ? turn : restSec;
+            // (0 is said: no rest after this one, as on the phone; only nothing said asks further)
+            if (rs == null) {
                 rs = wk == null ? null : Core.toF(wk["restSec"]);
             }
-            if (rs == null || rs <= 0) {
+            if (rs == null) {
                 rs = Core.toF(s["rs"]);
             }
         }
@@ -302,7 +305,7 @@ module Actions {
         var e = Core.entryAt(s, pos);
         var row = Core.dictOf(Core.arrOf(e["sets"])[si]);
         var w = Core.toF(row["w"]);
-        tick(pos, si, at[2], w != null && w > 0 ? w : null, null, sec.toFloat(), Core.toF(e["restSec"]));
+        tick(pos, si, at[2], w != null && w > 0 ? w : null, null, sec.toFloat(), Core.restFor(e, si));
     }
 
     //! Where the set a hold is logged on is, as [pos, si, side], or null.
@@ -428,7 +431,8 @@ module Actions {
         G.changed();
     }
 
-    //! Whether the rest offers the effort: the profile rates it and the set just done is a work set.
+    //! Whether the rest offers the effort: the profile rates it and the set just done is a work set
+    //! (after a hold only RPE: seconds leave no reps in reserve, #1582).
     (:big)
     function canRate() {
         var s = G.state;
@@ -442,7 +446,8 @@ module Actions {
         var sets = Core.arrOf(e["sets"]);
         // (the window moved since: that exercise may now have fewer rows, or be another of the same)
         var row = l[1] < sets.size() ? Core.dictOf(sets[l[1]]) : null;
-        return !Core.isCardio(e) && row != null && !Core.isTrue(row["warmup"]);
+        return !Core.isCardio(e) && row != null && !Core.isTrue(row["warmup"])
+            && !(Core.isTimed(e) && !Core.same(st["effort"], "rpe"));
     }
 
     /* ---------- a workout left running ---------- */
@@ -561,7 +566,7 @@ module Menus {
     (:small)
     function effort() {
     }
-    //! "How hard was that set?": RIR 0 / 1 / 2 / 3+ (or RPE 10 / 9 / 8 / <8, by the phone's profile).
+    //! "How hard was that set?": RIR 0 / 1 / 2 / 3 / 4+ (or RPE 10 / 9 / 8 / 7 / <7, by the phone's profile).
     (:big)
     function effort() {
         var st = Core.dictOf(G.state["set"]);

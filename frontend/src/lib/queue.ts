@@ -53,7 +53,7 @@
 // the reminder builder asks each coming date as if it were today (lib/mobile.js).
 
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
-import { dayPicks } from './day-pick.ts'
+import { dayPick, dayPicks } from './day-pick.ts'
 import type { ISODate, State, Workout } from '../types/model.ts'
 import type { QueueView, ReadQueue, WeekTally } from '../types/library.ts'
 
@@ -220,10 +220,71 @@ export function queueView(S: State, today: ISODate): QueueView | null {
   }
 }
 
+// The routines a date of a fixed week holds, as Home's week strip shows them: the date's own pick
+// (a rest day holds none), else the weekday's.
+function plannedOn(S: State, iso: ISODate, loop: Set<string>): string[] {
+  if (S.dayPlan?.[iso] === 'rest') return []
+  const real = (id: string) => S.routines.some(r => r.id === id)
+  const picked = dayPick(S, iso).filter(real)
+  if (picked.length) return picked
+  const wd = new Date(iso + 'T12:00:00').getDay()
+  return ([] as string[]).concat(S.week?.[String(wd) as keyof typeof S.week] || []).filter(id => real(id) && !loop.has(id))
+}
+
+/**
+ * How many days this week's plan holds and how many of them are still to do (#2205). Counted day
+ * by day, never workouts against days: two workouts on Monday are one planned day done, and
+ * Saturday's plan is still ahead.
+ *  - A day gone by with any workout on it is done. Today is done once every routine it holds was
+ *    logged today, the rule Home's Today row uses.
+ *  - A missed day is made up by a later or earlier workout on its routine, or by any workout on a
+ *    day with nothing planned.
+ *  - A day still ahead is done early only by its own routine, trained on a day with nothing
+ *    planned (Friday's legs on a free Thursday).
+ */
+function fixedWeek(S: State, today: ISODate, thisWeek: Workout[], loop: Set<string>): { planned: number; left: number } {
+  const from = new Date(weekKey(today, weekStartOf(S)) + 'T12:00:00')
+  const days: { iso: ISODate; ids: string[]; open: boolean }[] = []
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(from)
+    d.setDate(from.getDate() + i)
+    const iso = isoOf(d)
+    const ids = plannedOn(S, iso, loop)
+    if (ids.length) days.push({ iso, ids, open: true })
+  }
+  const spare: { w: Workout; free: boolean }[] = []
+  for (const iso of new Set(thisWeek.map(w => w.d))) {
+    const logged = thisWeek.filter(w => w.d === iso)
+    const day = days.find(x => x.iso === iso)
+    if (!day) { spare.push(...logged.map(w => ({ w, free: true }))); continue }
+    const own = logged.filter(w => routineIdsOf(w).some(id => day.ids.includes(id)))
+    const extra = logged.filter(w => !own.includes(w))
+    day.open = iso === today && !day.ids.every(id => own.some(w => routineIdsOf(w).includes(id)))
+    // A day trained off its plan is done with the first workout; only what came on top is spare.
+    if (iso !== today && !own.length) extra.shift()
+    spare.push(...extra.map(w => ({ w, free: false })))
+  }
+  const left: Workout[] = []
+  for (const { w, free } of spare) {
+    let used = false
+    for (const id of routineIdsOf(w)) {
+      const day = days.find(x => x.open && x.iso !== today && x.ids.includes(id) && (x.iso < today || free))
+      if (day) { day.open = false; used = true }
+    }
+    if (!used && free) left.push(w)
+  }
+  for (let i = left.length; i > 0; i--) {
+    const missed = days.find(x => x.open && x.iso < today)
+    if (missed) missed.open = false
+  }
+  return { planned: days.length, left: days.filter(x => x.open).length }
+}
+
 /**
  * The streak card's fraction, `done / planned`, for the week `today` is in. Without a queue it
- * is the calendar week's finished workouts over the weekdays that hold a plan of routines that
- * still exist (a combined day is one day, one workout). With an active queue the coach week is the
+ * is the days of this week's plan that are done over the days it holds (fixedWeek below; a
+ * combined day is one day), and once nothing is left, every day trained, extra ones too; with
+ * nothing planned, simply this week's workouts. With an active queue the coach week is the
  * unit, and your own training counts beside it: `planned` is the queue's sessions plus the
  * weekdays you plan yourself (a weekday whose routines the queue already covers adds nothing),
  * and `done` is the queue's finished sessions plus this calendar week's workouts on top of them
@@ -248,7 +309,11 @@ export function weekTally(S: State, today: ISODate): WeekTally {
   const loop = loopIds(S)
   const ownIds = (ids: string[] | string | null | undefined) => ([] as string[]).concat(ids || []).filter(id => S.routines.some(r => r.id === id) && unqueued(id) && !loop.has(id))
   const ownDays = Object.values<string[] | undefined>(S.week || {}).filter(ids => ownIds(ids).length).length
-  if (!q) return { done: thisWeek.length, planned: ownDays }
+  if (!q) {
+    const { planned, left } = fixedWeek(S, today, thisWeek, loop)
+    if (!planned) return { done: thisWeek.length, planned }
+    return { done: left > 0 ? planned - left : Math.max(planned, new Set(thisWeek.map(w => w.d)).size), planned }
+  }
   // The workout that earns each session its credit is the earliest one the DONE RULE accepts
   // (by date, not array position — a backfilled log is not always in order); every other
   // workout this week is training on top, and so is a crediting workout's own half.

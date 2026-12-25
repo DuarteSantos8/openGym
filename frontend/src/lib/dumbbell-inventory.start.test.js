@@ -96,3 +96,34 @@ describe('rowsOnOwned', () => {
     expect(rowsOnOwned(rows, null)).toBe(rows)
   })
 })
+
+// #2197: 30 saved to a routine without progression kept opening at the old 20, whichever way it was
+// started. The one step every start shares is the list of weights: it stopped at 20.
+describe('a weight saved to the routine above the listed ones', () => {
+  const off = { ...cfg, weight: 30, prog: 'off' }
+  const list = { dumbbells: { kg: { weights: [10, 20], _ts: 1 } }, dbLoad: {} }
+  const start = (extra, c = off) => buildPlannedEntry(state({ ...list, ...extra }), c, { ...routine, ex: [c] })
+  it('opens as saved, on dumbbells and on a machine’s stack', () => {
+    const e = start({})
+    expect(work(e).map(s => s.w)).toEqual([30, 30, 30])
+    expect(e.racked).toBeUndefined()
+    const fly = { ...off, id: '0188' }
+    expect(work(start({ stackWeights: { '0188': { unit: 'kg', weights: [10, 20], _ts: 1 } } }, fly)).map(s => s.w)).toEqual([30, 30, 30])
+  })
+  it('each set of a pyramid with its own weight too', () => {
+    expect(work(start({}, { ...off, pyramid: [10, 8, 6], pyramidWeight: [22, 26, 30] })).map(s => s.w)).toEqual([22, 26, 30])
+  })
+  it('with a second gym it may be the other one’s: it moves onto this list and says so', () => {
+    const e = start({ equipProfiles: [{ id: 'a' }, { id: 'b' }] })
+    expect(work(e).map(s => s.w)).toEqual([20, 20, 20])
+    expect(e.racked).toBe(true)
+  })
+  it('a weight only history knows still moves onto the list, and says so', () => {
+    const w = session('2026-11-20', 30)
+    const S = state({ workouts: [w] })
+    expect(buildPlannedEntry(S, cfg, routine).racked).toBe(true)
+    expect(buildSessionEntry(S, CURL, { mode: 'reps', sets: 2, reps: 10 }, null).racked).toBe(true)
+    expect(repeatSessionEntries(S, w).entries[0].racked).toBe(true)
+    expect(buildPlannedEntry(state({ workouts: [session('2026-11-20', 32)] }), cfg, routine).racked).toBeUndefined()
+  })
+})

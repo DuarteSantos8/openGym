@@ -30,10 +30,11 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.js is imported, so history.js, progression.js and plates.js can all use
+// Only lib/exercises.js and a plain list (one-bell.ts) are imported, so history.js, progression.js and plates.js can all use
 // this file without a cycle.
 
 import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
+import { ONE_BELL } from './one-bell.ts'
 import type { Entry, Millis, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 import type { DbLoad, ExOrId } from '../types/library.ts'
@@ -89,8 +90,8 @@ export const isOneArm = (cfg: ExerciseCfg | null | undefined): boolean => {
 }
 /** Whether this is a goblet lift: one bell held at the chest in both hands. */
 export const isGoblet = (cfg: ExerciseCfg | null | undefined): boolean => GOBLET.test(exOf(cfg?.id)?.n || '')
-/** How many bells are lifted at once: 1 for one-arm work, else 2. */
-export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) ? 1 : 2)
+/** How many bells are lifted at once: 1 for one-arm work or an exercise done with one bell (#2097), else 2. */
+export const bellsIn = (cfg: ExerciseCfg | null | undefined): 1 | 2 => (isOneArm(cfg) || ONE_BELL.has(String(cfg?.id)) ? 1 : 2)
 
 /**
  * A freestyle entry's target with the meaning it is logged in stamped on it, as buildPlannedEntry
@@ -141,6 +142,20 @@ export function entryAs(entry: Entry, to: string): Entry {
   const out: Entry = { ...entry, target: { ...(entry.target || {}), dbLoad: to }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy((entry.topW as number) * f)
   return out
+}
+
+/**
+ * How a past `entry` may have been meant beside one logged as `to`, its weights in today's terms.
+ * One reading as a rule (entryAs). Two when exactly one of the two sessions was logged "as entered"
+ * on a lift with two bells: 30 as entered can be 30 in each hand or two 15s, and nothing says
+ * which. A comparison counts only where both readings agree (Discord: 30 as entered, then 15 each,
+ * is no step down).
+ */
+export function entryReadings(entry: Entry, to: string): Entry[] {
+  const from = entryDbLoad(entry)
+  if ((from === 'as') === (to === 'as') || !isBellEx(entry?.id) || bellsIn(cfgOfEntry(entry)) === 1) return [entryAs(entry, to)]
+  const other = (m: string): DbLoad => (m === 'each' ? 'total' : 'each')
+  return [entry, to === 'as' ? entryAs(entry, other(from)) : entryAs({ ...entry, target: { ...(entry.target || {}), dbLoad: other(to) } }, to)]
 }
 
 /** A workout with every entry of `exId` read as `to` (entryAs); the workout itself when nothing changes. */
@@ -375,11 +390,12 @@ export function ownedAround(ideal: number, ws: number[] | null | undefined, max:
  * reRoundOpenSets). Without it a start seeded from the confirmed working weight or last time
  * could open at 30 kg total on a rack of 14s and 16s, and only a gym switch fixed it (Discord).
  * `owned` is ownedWeightsFor's list; null leaves the rows as they are. Warm-ups, done rows and
- * rows without a load stay untouched; a per-side row moves both sides.
+ * rows without a load stay untouched; a per-side row moves both sides. So does a weight in `keep`,
+ * the routine's own (#2197).
  */
-export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined): SetRow[] | null | undefined {
+export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined, keep: number[] = []): SetRow[] | null | undefined {
   if (!Array.isArray(owned) || !owned.length || !Array.isArray(rows)) return rows
-  const snap = (w: number | null | undefined) => (Number(w) > 0 ? ownedFloor(owned, Number(w)) : w)
+  const snap = (w: number | null | undefined) => (Number(w) > 0 && !keep.includes(Number(w)) ? ownedFloor(owned, Number(w)) : w)
   const warm = (s: SetRow) => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
   return rows.map(s => {
     if (!s || typeof s !== 'object' || s.done || warm(s)) return s
@@ -388,4 +404,10 @@ export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] |
       : null
     return { ...s, w: snap(s.w), ...(sides ? { sides } : {}) }
   })
+}
+
+/** Whether rowsOnOwned moved a load: the card says so, a weight never changes without a word (#2197). */
+export function movedOnOwned(was: SetRow[] | null | undefined, now: SetRow[] | null | undefined): boolean {
+  const loads = (rows: SetRow[] | null | undefined) => JSON.stringify((rows || []).map(s => [Number(s?.w) || 0, Number(s?.sides?.L?.w) || 0, Number(s?.sides?.R?.w) || 0]))
+  return loads(was) !== loads(now)
 }

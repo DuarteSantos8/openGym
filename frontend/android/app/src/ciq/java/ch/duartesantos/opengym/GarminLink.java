@@ -4,12 +4,14 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import com.garmin.android.connectiq.ConnectIQ;
 import com.garmin.android.connectiq.IQApp;
 import com.garmin.android.connectiq.IQDevice;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +65,13 @@ final class GarminLink {
     private final Map<Long, IQDevice> devices = new ConcurrentHashMap<>();
     private final Map<Long, Boolean> installed = new ConcurrentHashMap<>();
     private final Map<Long, String> deviceState = new ConcurrentHashMap<>();
+    /** Watches whose openGym talked to us, and ones a message got through to, since the app started; and
+     *  the workout a "not installed" one was last tried for (GarminUse.sendsTo, #2144). */
+    private final Set<Long> spoke = ConcurrentHashMap.newKeySet();
+    private final Set<Long> took = ConcurrentHashMap.newKeySet();
+    private final Map<Long, String> tried = new ConcurrentHashMap<>();
+    /** What waits for each watch: one snapshot on its way at a time (main thread). */
+    private final Map<Long, GarminUse.Lane> lanes = new HashMap<>();
     /** The watches registered with this SDK start (main thread): all again after each onSdkReady. */
     private final Set<Long> registered = new HashSet<>();
     /** Starts in a row that did not come up (main thread), and which start a wait belongs to. */
@@ -86,6 +95,11 @@ final class GarminLink {
             for (String id : prefs().getStringSet("has", new HashSet<String>())) installed.put(Long.parseLong(id), true);
         } catch (Exception ignored) {}
     }
+
+    /** How the last message to a watch ended, since the app started (IQMessageStatus). */
+    private volatile String lastSend = "";
+    private void note(String key) { try { prefs().edit().putLong(key, System.currentTimeMillis()).apply(); } catch (Exception ignored) {} }
+    private long noted(String key) { try { return prefs().getLong(key, 0); } catch (Exception e) { return 0; } }
 
     private SharedPreferences prefs() { return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
@@ -148,6 +162,8 @@ final class GarminLink {
     private final ConnectIQ.IQApplicationEventListener onMessage = (device, app, message, status) -> {
         if (status != ConnectIQ.IQMessageStatus.SUCCESS) return;
         // The watch talks to us: it has the app, and it is there.
+        spoke.add(device.getDeviceIdentifier());
+        note("heardAt");
         setInstalled(device.getDeviceIdentifier(), true);
         deviceState.put(device.getDeviceIdentifier(), IQDevice.IQDeviceStatus.CONNECTED.name());
         List<String> events = GarminMessages.events(message);
@@ -231,6 +247,7 @@ final class GarminLink {
     private void stop() {
         ConnectIQ was = ciq;
         ciq = null;
+        lanes.clear();
         registered.clear();
         if (was == null) return;
         stopping = true;
@@ -250,6 +267,8 @@ final class GarminLink {
      */
     void lookAgain() {
         main.post(() -> {
+            // What was learned about the watches starts over too: the app may be gone from one.
+            spoke.clear(); took.clear(); tried.clear();
             if (GarminUse.restartsOnLookAgain(state)) { tries = 0; revive(); }
             else refresh();
         });
@@ -298,8 +317,8 @@ final class GarminLink {
                 }
                 @Override public void onApplicationNotInstalled(String appId) {
                     // Only a watch that is there can say so: for one out of reach this is no answer,
-                    // and what was known before stands (GarminUse.trustsNotInstalled).
-                    if (!GarminUse.trustsNotInstalled(connected(d.getDeviceIdentifier()))) return;
+                    // and what was known before stands; so does the watch's own word (GarminUse.trustsNotInstalled).
+                    if (!GarminUse.trustsNotInstalled(connected(d.getDeviceIdentifier()), spoke.contains(d.getDeviceIdentifier()))) return;
                     Boolean was = setInstalled(d.getDeviceIdentifier(), false);
                     if (was == null || was) WatchBridgePlugin.notifyState();
                 }
@@ -312,6 +331,12 @@ final class GarminLink {
     /** Whether a Garmin with the openGym app is there (connected now or not). */
     boolean anyInstalled() {
         for (Boolean b : installed.values()) if (Boolean.TRUE.equals(b)) return true;
+        return false;
+    }
+
+    /** A watch that is there, "not installed" by Garmin Connect's word only: the page makes its snapshot all the same, for the try (#2144). */
+    boolean anyToTry() {
+        for (Long id : devices.keySet()) if (connected(id) && Boolean.FALSE.equals(installed.get(id))) return true;
         return false;
     }
 
@@ -341,6 +366,10 @@ final class GarminLink {
             list.put(d);
         }
         out.put("devices", list);
+        // For "Check the connection": ms since 1970, 0 for never; the SDK's word on the last message.
+        out.put("heardAt", noted("heardAt"));
+        out.put("deliveredAt", noted("deliveredAt"));
+        out.put("lastSend", lastSend);
         return out;
     }
 
@@ -349,30 +378,76 @@ final class GarminLink {
         Map<String, Object> snap = GarminMessages.toMonkey(json);
         if (snap == null) return false;
         lastSnapshot = snap;
+        Object active = snap.get("active");
+        Object awid = active instanceof Map ? ((Map<?, ?>) active).get("id") : null;
+        String wid = awid == null ? null : String.valueOf(awid);
         boolean any = false;
         for (IQDevice d : new ArrayList<>(devices.values())) {
             long id = d.getDeviceIdentifier();
-            if (connected(id) && !Boolean.FALSE.equals(installed.get(id))) { sendTo(d, snap); any = true; }
+            Boolean has = installed.get(id);
+            if (!GarminUse.sendsTo(connected(id), has, took.contains(id), wid, tried.get(id))) continue;
+            if (Boolean.FALSE.equals(has)) tried.put(id, GarminUse.tryKey(wid));
+            sendTo(d, snap, false);
+            any = true;
         }
         return any;
     }
 
+    /** The latest to a watch that just started its app or connected: goes also if it went a moment ago. */
     private void sendTo(IQDevice d, Map<String, Object> snap) { sendTo(d, snap, true); }
 
-    private void sendTo(IQDevice d, Map<String, Object> snap, boolean first) {
-        if (snap == null || ciq == null || !"ready".equals(state)) return;
+    private void sendTo(IQDevice d, Map<String, Object> snap, boolean again) {
+        if (snap == null) return;
         main.post(() -> {
-            try {
-                // its `now` is when it goes, not when the page made it (a kept one goes again later)
-                ciq.sendMessage(d, new IQApp(APP_ID), GarminMessages.stamped(snap, System.currentTimeMillis()), (device, app, status) -> {
-                    // Not there after all: the next connect or hello sends the latest again.
-                    if (status == ConnectIQ.IQMessageStatus.FAILURE_DEVICE_NOT_CONNECTED) deviceState.put(device.getDeviceIdentifier(), "NOT_CONNECTED");
-                    // Lost on the way with the watch still there: once more, while it is still the latest
-                    // (it names the events the watch may let go of; nothing else would send it again).
-                    else if (GarminUse.sendsAgain(status == null ? null : status.name(), first) && snap == lastSnapshot) main.postDelayed(() -> sendTo(d, snap, false), GarminUse.RESEND_MS);
-                });
-            } catch (Exception ignored) {}
+            lane(d).put(snap, again, SystemClock.elapsedRealtime());
+            pump(d, true);
         });
+    }
+
+    /** Main thread, as all of a lane's use. */
+    private GarminUse.Lane lane(IQDevice d) {
+        GarminUse.Lane l = lanes.get(d.getDeviceIdentifier());
+        if (l == null) lanes.put(d.getDeviceIdentifier(), l = new GarminUse.Lane());
+        return l;
+    }
+
+    /** The newest snapshot waiting for this watch leaves, unless one is still on its way (main thread). `first`: not a resend. */
+    private void pump(IQDevice d, boolean first) {
+        if (ciq == null || !"ready".equals(state)) return;
+        GarminUse.Lane lane = lane(d);
+        Map<String, Object> snap = lane.take(SystemClock.elapsedRealtime());
+        if (snap == null) return;
+        int n = lane.number();
+        try {
+            // its `now` is when it goes, not when the page made it (a kept one goes again later)
+            ciq.sendMessage(d, new IQApp(APP_ID), GarminMessages.stamped(snap, System.currentTimeMillis()), (device, app, status) -> main.post(() -> answered(d, snap, n, status, first)));
+        } catch (Exception e) {
+            lane.done(n, false);
+            return;
+        }
+        // Never answered: what waits goes all the same.
+        main.postDelayed(() -> { if (lane.done(n, false)) pump(d, true); }, GarminUse.Lane.WAIT_MS);
+    }
+
+    /** Garmin Connect's answer to a send (main thread). */
+    private void answered(IQDevice d, Map<String, Object> snap, int n, ConnectIQ.IQMessageStatus status, boolean first) {
+        long id = d.getDeviceIdentifier();
+        boolean ok = status == ConnectIQ.IQMessageStatus.SUCCESS;
+        lastSend = status == null ? "" : status.name();
+        if (ok) note("deliveredAt");
+        if (ok) took.add(id); else took.remove(id);
+        // Not there after all: the next connect or hello sends the latest again.
+        if (status == ConnectIQ.IQMessageStatus.FAILURE_DEVICE_NOT_CONNECTED) deviceState.put(id, "NOT_CONNECTED");
+        GarminUse.Lane lane = lane(d);
+        if (!lane.done(n, ok)) return;
+        if (lane.waiting()) { pump(d, true); return; }
+        // Lost on the way with the watch still there: once more, while it is still the latest
+        // (it names the events the watch may let go of; nothing else would send it again).
+        if (GarminUse.sendsAgain(status == null ? null : status.name(), first)) main.postDelayed(() -> {
+            if (!lane.stillLatest(n, lastSnapshot)) return;
+            lane.put(snap, true, SystemClock.elapsedRealtime());
+            pump(d, false);
+        }, GarminUse.RESEND_MS);
     }
 
     /** A workout started on the phone: each connected Garmin with the app asks "open openGym?". */
@@ -381,7 +456,7 @@ final class GarminLink {
         boolean any = false;
         for (IQDevice d : new ArrayList<>(devices.values())) {
             long id = d.getDeviceIdentifier();
-            if (!connected(id) || !Boolean.TRUE.equals(installed.get(id))) continue;
+            if (!connected(id) || !(Boolean.TRUE.equals(installed.get(id)) || took.contains(id))) continue;
             any = true;
             main.post(() -> {
                 try { ciq.openApplication(d, new IQApp(APP_ID), (device, app, status) -> {}); } catch (Exception ignored) {}

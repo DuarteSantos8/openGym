@@ -14,13 +14,13 @@
 // the time the answer is read the session may have moved on (a set ticked, an exercise added on
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
-import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
+import { firstPartReps, isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
 import { supersetUnits, modeOf, barFloor, liveReramp, defaultConfig, setsFromRows, isBw } from './history.ts'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
 import { swapActiveExercise } from './active-exercise-swap.js'
 import { dropGrid } from './plates.ts'
-import { snapDown } from './warmup-snap.js'
+import { snapDown, snapHelp } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
 import { isAssisted, isBodyweightEq, isCardio, isHold, isDistanceEx, EXIDX } from './exercises.ts'
 import { joinSessionNoProg } from './session-noprog.js'
@@ -29,9 +29,10 @@ export const ADAPT_TYPES = ['swap', 'sets', 'reps', 'weight', 'add', 'skip', 'mo
 
 const openWorkIdx = entry => (entry?.sets || []).map((s, i) => (!isWarmupRow(s) && !hasCompletedWork(s) ? i : -1)).filter(i => i >= 0)
 const hasLogged = entry => (entry?.sets || []).some(s => hasCompletedWork(s))
+// One more set like `row`, a plain one: without its bursts, so without their reps either.
 const strip = row => {
-  const { done, rir, rpe, effort, at, drops, clusters, video, weightOrigin, ...rest } = row || {}
-  return { ...rest, done: false }
+  const { done, rir, rpe, effort, at, drops, clusters, type, act, cluster, video, weightOrigin, ...rest } = row || {}
+  return { ...rest, ...(rest.r != null ? { r: firstPartReps(row) } : {}), done: false }
 }
 
 /** Whether a proposal was made for the session running now. */
@@ -79,12 +80,22 @@ function newEntry(s, id, cfg, slot) {
   })
 }
 
+/** A routine slot without what was set up for its exercise alone: loads, their step, how it is loaded and warmed up. */
+export function withoutMovementSetup(slot) {
+  const {
+    weight: _w, inc: _inc, dbLoad: _dbLoad, bands: _bands, warmup: _wu, warmupRows: _wuRows,
+    tm: _tm, tmU: _tmU, tmInc: _tmInc, wk: _wk, ph: _ph, pyramidWeight: _pyrW, rowWeights: _rowW, backoffStep: _step,
+    ...rest
+  } = slot || {}
+  return rest
+}
+
 function swapConfig(s, entry, c, open) {
   const oldCfg = { ...(entry.target || {}), id: entry.id }
   // Movement-specific shape and setup belong to the exercise being left behind, not the slot.
   const {
     side: _side, bodyweight: _bw, assisted: _assisted, dbLoad: _dbLoad,
-    mode: _mode, sec: _sec, min: _min, speed: _speed, incline: _incline, level: _level, m: _m,
+    mode: _mode, sec: _sec, secMin: _secMin, min: _min, speed: _speed, incline: _incline, level: _level, m: _m,
     pyramid: _pyr, pyramidRest: _pyrRest, pyramidWeight: _pyrW,
     intensifier: _int, warmup: _wu, warmupRows: _wuRows,
     bands: _bands, lastToFailure: _fail, subs: _subs, subCfg: _subCfg,
@@ -134,6 +145,16 @@ function swapConfig(s, entry, c, open) {
   }
 }
 
+// The weight `pct` percent harder (+) or easier (-). A loaded lift takes the weight there, rounded
+// down. On an assistance machine the weight is help, so easier is more of it (#2048): it goes the
+// other way, rounds to the side with more help, and never moves against what was asked.
+const loadBy = (pct, grid, floor) => w => (w > 0 ? Math.max(floor, snapDown(w * (1 + pct / 100), grid)) : w)
+const helpBy = (pct, grid) => w => {
+  if (!(w > 0)) return w
+  const want = snapHelp(w * (1 - pct / 100), grid)
+  return pct < 0 ? Math.max(w, want) : Math.min(w, want)
+}
+
 const HANDLERS = {
   swap(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
@@ -171,14 +192,13 @@ const HANDLERS = {
   },
   weight(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
-    const factor = 1 + c.pct / 100
     // In the exercise's own unit (lib/ex-unit.js), so the rounding lands on its plates.
     inEntryUnit(s, idx, e => {
       const cfg = { ...(e.target || {}), id: e.id }
       const V = exView(s, e.id)
       const grid = dropGrid(V, cfg)
       const floor = barFloor(V, e.id)
-      const move = w => (w > 0 ? Math.max(floor, snapDown(w * factor, grid)) : w)
+      const move = isAssisted(cfg) ? helpBy(c.pct, grid) : loadBy(c.pct, grid, floor)
       for (const i of openWorkIdx(e)) {
         const row = e.sets[i]
         e.sets[i] = isSideSet(row)
@@ -243,6 +263,41 @@ export function applyAdapt(s, p, acceptedIds) {
   const at = was ? s.active.entries.indexOf(was) : -1
   s.active.cur = at >= 0 ? at : Math.max(0, Math.min(wasIdx, s.active.entries.length - 1))
   return { applied }
+}
+
+/**
+ * An exercise the Coach swapped in the plan, swapped in the workout running from that plan too
+ * (#1930): every entry of that routine that has nothing logged, built as if the workout had been
+ * started with the new plan. Asked mid-workout, "swap this" means today as well. One under way
+ * stays (that is Ask the Coach on the exercise), and so does a past workout open for editing.
+ * Returns what Undo needs (unswapInActive), or null when the workout did not change.
+ */
+export function swapInActive(s, routineId, from, to) {
+  const active = s.active
+  const routine = (s.routines || []).find(r => r.id === routineId)
+  const cfg = routine?.ex?.find(e => e.id === to)
+  if (!active?.entries || !cfg || active.editingWorkoutId || active.backfill) return null
+  const cur = active.cur
+  const rows = []
+  active.entries.forEach((entry, i) => {
+    if (entry.rid !== routineId || entry.id !== from || hasLogged(entry)) return
+    const built = joinSessionNoProg(active, { id: to, ...buildSessionEntry(s, to, cfg, routine, entry) })
+    swapActiveExercise(active, i, built)
+    rows.push({ to, entry: JSON.parse(JSON.stringify(entry)) })
+  })
+  active.cur = cur   // the exercise you were on stays the one you are on
+  return rows.length ? { id: active.id, rows } : null
+}
+
+/** Takes swapInActive back, for each exercise that still has nothing logged. */
+export function unswapInActive(s, was) {
+  if (!was || s.active?.id !== was.id) return
+  for (const { to, entry } of was.rows || []) {
+    const i = s.active.entries.findIndex(e => e.id === to && e.rid === entry.rid && !hasLogged(e) && e.swapFrom?.at(-1) === entry.id)
+    if (i < 0) continue
+    const { sg: _sg, ...back } = entry
+    s.active.entries[i] = { ...back, ...(s.active.entries[i].sg ? { sg: s.active.entries[i].sg } : {}) }
+  }
 }
 
 /** The log line an applied (or dismissed) workout proposal leaves in the Coach's history. */

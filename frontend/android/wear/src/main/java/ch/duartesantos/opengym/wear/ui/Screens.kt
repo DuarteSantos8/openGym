@@ -7,6 +7,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.scaleIn
 import ch.duartesantos.opengym.wear.RestMath
 import ch.duartesantos.opengym.wear.Stills
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asImageBitmap
@@ -710,7 +711,7 @@ fun SetPanel(onScreen: Boolean) {
         // The clip beside the name (#1170) makes a one-line name about 8 dp taller: estimated, checked on the
         // 40 mm emulator with a dummy clip (watch round 1.4.5). Not shown in Always On (no lit picture there).
         if (clipShown) spare -= 8
-        val effortKind = if (fixing && !row.warmup && !e.isCardio) s.settings.effort else null
+        val effortKind = s.settings.effort?.takeIf { fixing && Effort.rates(it, e, row) }
         val effortLine = effortKind != null && spare >= 28
         if (effortLine) spare -= 28
         // No room for its own line: the effort takes the place of the "Done" tag, 8 dp taller.
@@ -846,18 +847,16 @@ private fun SideSwitch(side: String?) {
     }
 }
 
-/** The effort on a set being fixed: a tap goes through the quick ratings and back to as it was. */
+/** The effort on a set being fixed: the one logged (#1603), and a tap goes through the quick ratings and back to it. */
 @Composable
 private fun FixEffort(kind: String, fix: Fix?) {
     val a = LocalAccent.current
-    val v = fix?.effort
+    val v = fix?.effort ?: fix?.rated
     val color = v?.let { Og.effortColor(Effort.band(kind, it), a.accent) } ?: Og.Label2
     Box(
         Modifier.heightIn(min = 26.dp).clip(CircleShape).background(color.copy(alpha = 0.18f))
             .combinedClickable(role = Role.Button) {
-                val chips = Effort.chips(kind)
-                val i = v?.let { chips.indexOf(it) } ?: -1
-                fix?.let { WearStore.editFix(it.copy(effort = if (i < 0) chips.first() else chips.getOrNull(i + 1))) }
+                fix?.let { WearStore.editFix(it.copy(effort = Effort.next(kind, it.effort, it.rated))) }
             }.padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1134,7 +1133,7 @@ private fun UpNext(roomy: Boolean) {
     }
 }
 
-/** "RIR · How hard was that set?" and four chips; once rated, the rating in a small capsule that opens the chips again. */
+/** "RIR · How hard was that set?" and five chips; once rated, the rating in a small capsule that opens the chips again. */
 @Composable
 private fun EffortChips(roomy: Boolean) {
     val s by WearStore.state.collectAsState()
@@ -1156,7 +1155,8 @@ private fun EffortChips(roomy: Boolean) {
         }
     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (roomy) Quiet("${Effort.name(kind)} · " + stringResource(R.string.how_hard), 12.sp, lines = 1)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Five chips on a 40 mm watch: the row takes the width it can get, 3 dp between them.
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (v in Effort.chips(kind)) {
                 val c = Og.effortColor(Effort.band(kind, v), a.accent)
                 Box(
@@ -1164,7 +1164,7 @@ private fun EffortChips(roomy: Boolean) {
                         .combinedClickable(role = Role.Button) { WearStore.rateLast(v); again = false }
                         .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v)}" },
                     contentAlignment = Alignment.Center,
-                ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number) }
+                ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = Og.Number, maxLines = 1, softWrap = false) }
             }
         }
     }
@@ -1200,7 +1200,8 @@ fun HoldView(start: Long, end: Long) {
         Text(clock(kotlin.math.ceil(left).toLong()), style = Og.Number, fontSize = (minOf(46f * fs, room / 1.2f) / fs).coerceAtLeast(24f).sp, maxLines = 1,
             color = (if (close) Og.Orange else Og.Text).copy(alpha = if (dim) 0.75f else 1f))
         TimeBar(start, end, color, Modifier.padding(horizontal = 8.dp))
-        Quiet(stringResource(R.string.hold), 12.sp, Modifier.padding(top = 3.dp))
+        // A weighted hold says what is on it while it runs (#2195).
+        Quiet(listOfNotNull(stringResource(R.string.hold), WearStore.holdLoad()).joinToString(" · "), 12.sp, Modifier.padding(top = 3.dp))
         Spacer(Modifier.weight(1f))
         if (!dim) RowButton(stringResource(R.string.stop), Modifier.fillMaxWidth().padding(horizontal = if (round) 14.dp else 0.dp).insideCircle(), icon = G.STOP) { WearStore.endHold(early = true) }
         else Spacer(Modifier.height(Og.Tap))
@@ -1223,7 +1224,7 @@ fun OverviewPage(onScreen: Boolean) {
     }
     val list = rememberTransformingLazyColumnState()
     val (done, total) = SessionCore.progress(s)
-    val rows = Overview.rows(w, s.entryIndex)
+    val sections = Overview.sections(w, s.entryIndex)
     val ambient = LocalAmbient.current
     OgList(
         state = list, modifier = Modifier.fillMaxSize(),
@@ -1237,13 +1238,34 @@ fun OverviewPage(onScreen: Boolean) {
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = if (LocalRound.current) 22.dp else 0.dp))
         }
         if (total > 0) item { Quiet(stringResource(R.string.sets_of, done, total), 12.sp) }
-        items(rows) { row ->
-            Column(Modifier.fillMaxWidth()) {
-                if (row.supersetStart) Row(Modifier.padding(start = 6.dp, top = 4.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Glyph(G.LINK, Og.Purple, 10.dp); Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.superset), color = Og.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        items(sections, key = { it.id }) { section ->
+            if (section.isSuperset) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (ambient) Color.Transparent else Og.Purple.copy(alpha = 0.12f)),
+                    ) {
+                        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Og.Purple.copy(alpha = if (ambient) 0.6f else 0.85f)))
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Glyph(G.LINK, Og.Purple, 10.dp); Spacer(Modifier.width(4.dp))
+                                Text("${stringResource(R.string.superset)} · ${section.rows.size}", color = Og.Purple, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            section.rows.forEach { row ->
+                                OverviewRowView(row, enabled = hold == null, wid = w.id, showClip = s.settings.show?.clip)
+                            }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.5.dp).background(Og.Purple.copy(alpha = if (ambient) 0.6f else 0.85f)))
+                    }
                 }
-                OverviewRowView(row, enabled = hold == null, wid = w.id, showClip = s.settings.show?.clip)
+            } else {
+                section.rows.firstOrNull()?.let { row ->
+                    OverviewRowView(row, enabled = hold == null, wid = w.id, showClip = s.settings.show?.clip)
+                }
             }
         }
         item { SyncLine(sync, heard = s.synced, modifier = Modifier.padding(top = 6.dp)) }
@@ -1303,12 +1325,15 @@ private fun OverviewRowView(row: ch.duartesantos.opengym.wear.OverviewRow, enabl
     }
     val shape = RoundedCornerShape(12.dp)
     val said = stringResource(R.string.sets_of, row.done, row.total)
+    val supersetLabel = stringResource(R.string.superset)
     Row(
         Modifier.fillMaxWidth().heightIn(min = Og.Tap).clip(shape)
             .background(if (dim) Color.Transparent else if (row.current) Og.Surface2 else Og.Surface)
             .border(if (row.current) 1.5.dp else if (dim) 1.dp else 0.dp, if (row.current) a.accent else Og.Surface2, shape)
             .combinedClickable(enabled = enabled, role = Role.Button) { WearStore.jump(row.index) }
-            .semantics(mergeDescendants = true) { contentDescription = "${row.name}, $said" }
+            .semantics(mergeDescendants = true) {
+                contentDescription = if (row.inSuperset) "$supersetLabel, ${row.name}, $said" else "${row.name}, $said"
+            }
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1603,11 +1628,16 @@ private fun MusclesPage() {
     } }
 }
 
+/** Leads to the heart-rate permission (MainActivity.allowHr). */
+val LocalAllowHr = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 /** The numbers of the whole workout, like Apple Workout's: the time as the hero, then heart rate, volume, sets. */
 @Composable
 fun MetricsPage() {
     val s by WearStore.state.collectAsState()
     val hr by WearStore.heartRate.collectAsState()
+    val hrMissing by WearStore.hrMissing.collectAsState()
+    val allowHr = LocalAllowHr.current
     val kcal by WearStore.calories.collectAsState()
     val dim = LocalAmbient.current
     val w = s.workout ?: return
@@ -1653,7 +1683,12 @@ fun MetricsPage() {
                 val inset = RoundEdge.inset(pageW, pageH, foot) + 4f
                 return Modifier.padding(start = (inset - base).coerceAtLeast(0f).dp, end = (inset - 10f).coerceAtLeast(0f).dp)
             }
-            if (showHr) MetricRow(hr?.toString() ?: "‒‒", null, G.HEART, rowSize, Og.Red, edge())
+            // Not allowed on this watch: the row says so and leads there, instead of "‒‒" for ever (#2047).
+            if (showHr && hr == null && hrMissing) {
+                val why = stringResource(R.string.hr_why)
+                MetricRow("‒‒", stringResource(R.string.allow).uppercase(locale), G.HEART, rowSize, Og.Red,
+                    edge().clickable(onClickLabel = why) { allowHr() })
+            } else if (showHr) MetricRow(hr?.toString() ?: "‒‒", null, G.HEART, rowSize, Og.Red, edge())
             if (showKcal) MetricRow(Math.round(kcal ?: 0.0).toString(), "KCAL", null, rowSize, Og.Text, edge())
             if (sum.volume > 0) MetricRow(java.text.NumberFormat.getIntegerInstance(locale).format(Math.round(sum.volume)), w.unit.uppercase(), null, rowSize, Og.Text, edge())
             MetricRow("$done/$total", stringResource(R.string.sets).uppercase(), null, rowSize, Og.Text, edge())

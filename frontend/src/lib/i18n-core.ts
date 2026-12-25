@@ -82,6 +82,17 @@ export const getLang = (): string => lang
 export const dateLocale = (): string => DATE_LOCALES[lang] || 'en-GB'
 export const getVersion = (): number => version
 
+// `v` with its {0}, {1}… filled in. A value that brings its own full stop to the end of a sentence
+// (a German "22. Dez.") does not get a second one.
+function fill(v: string, args: unknown[]): string {
+  for (let i = 0; i < args.length; i++) {
+    const a = String(args[i]), slot = '{' + i + '}'
+    if (/[^.]\.$/.test(a)) v = v.replace(new RegExp('\\{' + i + '\\}\\.(?=\\s|$)', 'g'), () => a)
+    v = v.replaceAll(slot, () => a)
+  }
+  return v
+}
+
 // Translate a source string; {0},{1}… are replaced with args (also on the English fallback).
 export function t(s: string, ...args: unknown[]): string {
   let v: string | PluralForms = dict[s] || s
@@ -91,7 +102,7 @@ export function t(s: string, ...args: unknown[]): string {
     const forms = v
     v = (typeof args[0] === 'number' && forms[pluralCategory(args[0])]) || forms.other || forms.many || forms.one || s
   }
-  for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i] as string)
+  v = fill(v, args)
   return v
 }
 
@@ -128,7 +139,7 @@ export function tn(one: string, other: string, n: number, ...rest: unknown[]): s
     if (form) {
       let v = form
       const args = [n, ...rest]
-      for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i] as string)
+      v = fill(v, args)
       return v
     }
   }
@@ -150,7 +161,7 @@ export function tnf(one: string, other: string, n: number, shown: unknown, ...re
     v = (n === 1 ? fromOne : (typeof forms === 'string' ? forms : null)) || (n === 1 ? one : other)
   }
   const args = [shown, ...rest]
-  for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i] as string)
+  v = fill(v, args)
   return v
 }
 
@@ -303,6 +314,12 @@ export const exerciseAsTypedClass = (ex: Partial<Exercise> | null | undefined): 
 export const exerciseNameSearchText = (ex: Partial<Exercise> | null | undefined): string => {
   const translated = exerciseNames && ex && exerciseNames[ex.id!]
   return translated ? `${translated} ${ex.n}` : (ex?.n || '')
+}
+
+/** The names a search compares one by one: the translation, where there is one, and the English name. */
+export const exerciseNamesSearched = (ex: Partial<Exercise> | null | undefined): string[] => {
+  const translated = exerciseNames && ex && exerciseNames[ex.id!]
+  return translated ? [translated, ex.n || ''] : [ex?.n || '']
 }
 
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than

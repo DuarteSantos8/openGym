@@ -142,7 +142,7 @@ const SantaTeam = () => (
       <g className="xm-far" transform={`translate(${x + 8} 6) scale(.9)`}><Deer stride={(i + 1) % 2} /></g>
       <g transform={`translate(${x} 10)`}><Deer stride={i % 2} /></g>
     </g>)}
-    <g className="xm-pair" style={{ animationDelay: '.5s' }} transform="translate(264 8)"><Deer rudolph /></g>
+    <g className="xm-pair" style={{ animationDelay: '.5s' }}><g transform="translate(264 8)"><Deer rudolph /></g></g>
     {/* the sleigh, its sack and Santa */}
     <g className="xm-sleighg">
       <path className="xm-sack" d="M6 26c-2.6-6.8-.6-14 5-17.4 4.6-2.8 10.4-1.6 13.4 2.4l1.6 15Z" />
@@ -766,6 +766,9 @@ function AdventCalendar({ close, initial }) {
    reduced motion there is no swing: a tap opens it and the surprise fades in. */
 const DOOR_SPRING = { response: 0.5, damping: 0.72 }
 const TAP_PUSH = 520   // deg/s: a tap gives the door a shove of this much
+/* A tap is rarely still (#1653): a finger that drifts up or down a little, or slips sideways for a
+   moment, still meant the door. A long way up or down was no tap; a slow pull sideways is a drag. */
+const tapped = (d, now) => (!d.moved ? Math.abs(d.y - d.y0) <= 40 : now - d.t0 < 300 && Math.hypot(d.x - d.x0, d.y - d.y0) <= 16)
 
 function BigDoor({ day, kind, onOpen, onDone }) {
   const flap = useRef(null)
@@ -812,12 +815,14 @@ function BigDoor({ day, kind, onOpen, onDone }) {
     if (drag.current || committed.current || reducedMotion()) return
     cancelAnimationFrame(raf.current)
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    drag.current = { id: e.pointerId, x0: e.clientX, a0: st.current.x, w: box.current?.offsetWidth || 220, moved: false, hist: [[performance.now(), st.current.x]] }
+    drag.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), a0: st.current.x, w: box.current?.offsetWidth || 220, moved: false, hist: [[performance.now(), st.current.x]] }
   }
   const move = e => {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
-    const dx = e.clientX - d.x0
+    d.x = e.clientX
+    d.y = e.clientY
+    const dx = d.x - d.x0
     if (!d.moved && Math.abs(dx) < 6) return
     if (!d.moved) { d.moved = true; setHint(false) }
     const a = Math.max(-12, d.a0 + dragAngle(dx, d.w, rtl))
@@ -830,12 +835,20 @@ function BigDoor({ day, kind, onOpen, onDone }) {
     const d = drag.current
     if (!d || d.id !== e.pointerId) return
     drag.current = null
-    if (!d.moved) { openNow(); return }
+    if (tapped(d, performance.now())) { openNow(); return }
     const [t0, a0] = d.hist[0], [t1, a1] = d.hist[d.hist.length - 1]
     const v = t1 > t0 ? ((a1 - a0) / (t1 - t0)) * 1000 : 0
     springTo(releaseOpens(st.current.x, v) ? OPEN_DEG : 0, v)
   }
-  const cancel = e => { if (drag.current?.id === e.pointerId) { drag.current = null; springTo(0, 0) } }
+  // The system took the finger away (a scroll, an edge gesture). Where it was last seen decides:
+  // a pointercancel carries no position of its own.
+  const cancel = e => {
+    const d = drag.current
+    if (!d || d.id !== e.pointerId) return
+    drag.current = null
+    if (tapped(d, performance.now())) openNow()
+    else springTo(0, 0)
+  }
   return <div className="xm-stage">
     <div className={'xm-bigdoor xm-paper' + (day % 3)} ref={box}>
       <div className="xm-bigdoor-in" aria-hidden="true">{kindGlyph(KIND[kind]?.[0] || KIND.stat[0])}</div>

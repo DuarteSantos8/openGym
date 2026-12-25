@@ -213,7 +213,11 @@ export function withSummary(l, sum, now = Date.now()) {
   return { ...l, days, fasting: sum.fasting, at: now, error: null }
 }
 
-let running = null
+// The requests on their way, by link and range: asking twice for the same days waits for one answer,
+// while a wider range gets its own (#2136). `landed` counts the answers that were kept, so a slower
+// request can tell that a newer one got through meanwhile.
+const running = new Map()
+let landed = 0
 /**
  * Bring the cache up to date for [from, to] (default: the last 14 days), at most every FRESH_MS
  * unless `force`. Never throws: a failure is kept on the link as `error` and the old numbers stay.
@@ -224,20 +228,28 @@ export function refresh({ from, to, force = false, now = Date.now(), fetchFn = d
   const f = from || isoAt(now - 13 * DAY), t2 = to || isoAt(now)
   const covered = l.at > now - FRESH_MS && l.from <= f && l.to >= t2
   if (covered && !force) return Promise.resolve(l)
-  if (running) return running
-  running = secureGet(TOKEN_KEY)
+  const key = [l.linkedAt, f, t2].join('|')
+  if (running.has(key)) return running.get(key)
+  const before = landed
+  const job = secureGet(TOKEN_KEY)
     .then(token => { if (!token) throw new LinkError('revoked'); return readSummary(l.url, token, f, t2, fetchFn) })
     .then(sum => {
       const cur = loadLink()
       if (!cur || cur.linkedAt !== l.linkedAt) return cur
-      return saveLink({ ...withSummary(cur, sum, now), from: f, to: t2 })
+      // A wider answer that came in while this one ran still counts for its whole range.
+      const wider = landed !== before && cur.from <= f && cur.to >= t2
+      landed++
+      return saveLink({ ...withSummary(cur, sum, Math.max(now, wider ? cur.at : 0)), from: wider ? cur.from : f, to: wider ? cur.to : t2 })
     })
     .catch(e => {
       const cur = loadLink()
-      return cur ? saveLink({ ...cur, error: e?.code || 'failed', errorAt: now }) : null
+      // Another link by now, or an answer that got through since: this failure is old news.
+      if (!cur || cur.linkedAt !== l.linkedAt || landed !== before) return cur
+      return saveLink({ ...cur, error: e?.code || 'failed', errorAt: now })
     })
-    .finally(() => { running = null })
-  return running
+    .finally(() => { running.delete(key) })
+  running.set(key, job)
+  return job
 }
 
 /* ----------------------------------------------------------------- reading ---- */

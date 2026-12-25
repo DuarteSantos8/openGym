@@ -15,7 +15,7 @@ import { MUSCLES, MUSCLE_NAME, loadOfWorkouts, levelsOf } from './muscles.ts'
 import { sessionPrs } from './finish-workout.ts'
 import { comparisonFor } from './wrapped.js'
 import { volumeParts, hoursOf, comparisonLine, exName } from './wrapped-cards.js'
-import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.ts'
+import { weekKey, weekStartOf, fmtDur, fmtNum, monthLong } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { LB_KG } from './units.js'
 import { t, tn, tnf, dateLocale } from './i18n-core.ts'
@@ -149,7 +149,7 @@ export function monthStats(S, ym, today = null) {
 const nf = (n, max = 0) => { try { return new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: max }).format(n) } catch (e) { return String(Math.round(n)) } }
 
 /** "October" in the app's language. */
-export const monthName = ym => t(MONTHS_LONG[Number(ym.slice(5, 7)) - 1])
+export const monthName = ym => monthLong(Number(ym.slice(5, 7)) - 1)
 /** "October 2026", for the story's header pill and the share card. */
 export const monthLabel = ym => `${monthName(ym)} ${ym.slice(0, 4)}`
 

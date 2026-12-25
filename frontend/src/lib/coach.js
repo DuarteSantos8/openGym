@@ -17,7 +17,7 @@ import { EXIDX, canonicalExId } from './exercises.ts'
 import { modeOf, isBw, isPerSide, cleanupSg } from './history.ts'
 import { uid, todayISO, DAYN, exerciseNameText } from './format.ts'
 import { mergePlan } from './plan-share.js'
-import { deleteRoutine } from './routines.ts'
+import { deleteRoutine, replaceSlotExercise } from './routines.ts'
 import { POLICIES, POLICY_NAME, POLICY_DESC } from './progression.ts'
 import { newProgramme, programmeById, saveProgramme, normalizeProgramme } from './programmes.js'
 import { ownRowsOf, cleanOwnRow, ownRowsLine } from './warmup-ramp.js'
@@ -27,6 +27,8 @@ import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.ts'
 import { dayPickList } from './day-pick.ts'
+import { sealSnapshot, undoChange, undoPlan } from './coach-undo.ts'
+import { swapInActive, unswapInActive, withoutMovementSetup } from './coach-adapt.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
@@ -285,7 +287,7 @@ function sweepDayPlan(s, fromIso) {
   recordDayPlanDrops(s, dropped, lists)
 }
 
-/** Snapshot `{routines, week}` before touching either. The unit of revert (FR-30/31). */
+/** Snapshot `{routines, week}` before touching either. The unit of revert (FR-30/31); sealSnapshot adds what came of it. */
 export function pushSnapshot(s, proposalId, label) {
   const c = coachOf(s)
   c.snapshots = [...(c.snapshots || []), {
@@ -295,35 +297,33 @@ export function pushSnapshot(s, proposalId, label) {
   trim(s)
 }
 
+const lastSnapshot = S => (S?.coach?.snapshots || []).at(-1) || null
+
 /**
- * Put the plan back the way it was before the last applied change-set.
+ * What Undo would do now (lib/coach-undo.ts): `{ ok, at, kept }`, or null with nothing to undo.
+ * `at` is when the change was made, `kept` what stays because it was changed again since.
+ */
+export const revertPreview = S => { const snap = lastSnapshot(S); return snap ? undoPlan(S, snap) : null }
+
+/**
+ * Take back what the last applied change-set did, and only that: what was made or changed by hand
+ * since stays (#2262). False, with nothing touched, when none of it can go back safely.
  *
- * Workouts are untouched, and that is not an oversight: the log is what happened. Reverting a
+ * Logged workouts are untouched, and that is not an oversight: the log is what happened. (A swap
+ * that also went into the running workout comes back out of it while nothing is logged there.) Reverting a
  * plan re-derives every future target from that same history, which is exactly what the
  * progression engine does anyway.
  */
 export function revertLast(s) {
   const c = coachOf(s)
-  const snap = (c.snapshots || []).pop()
+  const snap = lastSnapshot(s)
   if (!snap) return false
-  s.routines = clone(snap.routines)
-  s.week = clone(snap.week)
-  // Snapshots taken before this field existed have nothing to put back.
-  if (snap.dayPlanRestore) Object.assign(s.dayPlan, snap.dayPlanRestore)
-  if (snap.dayPlanIdsRestore) s.dayPlanIds = { ...(s.dayPlanIds || {}), ...snap.dayPlanIdsRestore }
-  // A created plan that took over the rotation (useInRotation) gives the old loop and its pass back.
-  if (snap.rotationRestore) {
-    s.rotation = clone(snap.rotationRestore.rotation)
-    s.queue = clone(snap.rotationRestore.queue)
-  }
-  // A programme the Coach wrote goes away again, one it revised gets its weeks back.
-  if (snap.programmeRestore?.id) {
-    const { id, prev } = snap.programmeRestore
-    const all = { ...(s.programmes && typeof s.programmes === 'object' ? s.programmes : {}) }
-    if (prev) all[id] = clone(prev)
-    else if (s.programme?.id !== id) delete all[id]
-    s.programmes = all
-  }
+  const done = undoChange(s, snap)
+  if (!done.ok) return false
+  c.snapshots = c.snapshots.slice(0, -1)
+  // The running workout follows its routine: one that stays as it is keeps its swap there too.
+  const stays = new Set(done.kept.filter(k => k.kind === 'routine').map(k => k.id))
+  if (snap.activeRestore) unswapInActive(s, { ...snap.activeRestore, rows: (snap.activeRestore.rows || []).filter(r => !stays.has(r.entry?.rid)) })
   // Which snapshot this used (`snap`): the sync merge keeps it off the ring when another device's
   // copy still holds it, so the same Undo is not offered twice (lib/sync-merge.js mergeCoach).
   appendLog(s, { kind: 'revert', at: Date.now(), proposalId: snap.proposalId, snap: snapshotKey(snap), summary: t('Reverted the last Coach changes.') })
@@ -470,6 +470,7 @@ export function applyCreatedPlan(s, proposal, { schedule } = {}) {
   // so do the reschedules made against it.
   if (schedule) sweepDayPlan(s, todayISO())
   const rotation = !!schedule && useInRotation(s, res.ids, bundle.name)
+  sealSnapshot(s, lastSnapshot(s))
   res.logId = appendLog(s, {
     kind: 'create', at: Date.now(), proposalId: proposal.id,
     summary: proposal.summary || '', routines: res.routines, iteration: proposal.iteration || 1,
@@ -509,7 +510,7 @@ const CHANGE_APPLY = {
     // A drawing's id the Coach may have picked up names the exercise it draws.
     const e = { id: canonicalExId(a.id), sets: a.sets || 3, mode: a.mode || 'reps' }
     if (e.mode === 'cardio') { e.min = a.min || 20; e.speed = a.speed || 8 }
-    else if (e.mode === 'time') e.sec = a.sec || 45
+    else if (e.mode === 'time') { e.sec = a.sec || 45; if (Number.isInteger(a.secMin)) e.secMin = a.secMin }
     else e.reps = a.reps || 10
     if (a.weight > 0) e.weight = a.weight
     if (POLICIES.includes(a.prog)) e.prog = a.prog
@@ -538,12 +539,13 @@ const CHANGE_APPLY = {
     // Keep the old prescription unless the Coach deliberately changed it: a swap is about the
     // movement, and silently resetting sets and reps would be a second change nobody approved.
     //
-    // The two v1.2.4 flags are the exception, and they have to be: they describe the *movement*,
-    // not the prescription. Carrying `side: true` from a lunge onto a leg press would make the
-    // app halve a rep count that was never per-side, so an explicit flag is dropped and the new
-    // exercise goes back to whatever the catalogue says about it.
-    const { bodyweight, side, ...keep } = old
-    r.ex[i] = { ...keep, id: canonicalExId(a.id), ...(a.sets ? { sets: a.sets } : {}), ...(a.reps ? { reps: a.reps } : {}), ...(a.weight > 0 ? { weight: a.weight } : {}) }
+    // What describes the *movement* is the exception, and it has to be: `side: true` from a lunge
+    // would have the app halve a leg press's reps, and a bench press's 100 kg would open a fly, in
+    // the plan and in the workout running now. The new exercise goes by the catalogue, and opens
+    // where its own history left it, or empty.
+    const id = canonicalExId(a.id)
+    const next = id === old.id ? old : replaceSlotExercise(withoutMovementSetup(old), id, s, r.id)
+    r.ex[i] = { ...next, id, ...(a.sets ? { sets: a.sets } : {}), ...(a.reps ? { reps: a.reps } : {}), ...(a.weight > 0 ? { weight: a.weight } : {}) }
   },
   sets: (s, c) => { need(findExIn(s, c)).sets = c.after },
   reps: (s, c) => { need(findExIn(s, c)).reps = c.after },
@@ -596,7 +598,7 @@ const CHANGE_APPLY = {
         id: canonicalExId(e.id), sets: e.sets || 3, mode: e.mode || 'reps',
         // The same targets and defaults as 'add-exercise': a cardio entry used to get reps (#640).
         ...(e.mode === 'cardio' ? { min: e.min || 20, speed: e.speed || 8 }
-          : e.mode === 'time' ? { sec: e.sec || 45 } : { reps: e.reps || 10 }),
+          : e.mode === 'time' ? { sec: e.sec || 45, ...(Number.isInteger(e.secMin) ? { secMin: e.secMin } : {}) } : { reps: e.reps || 10 }),
         ...(POLICIES.includes(e.prog) ? { prog: e.prog } : {}),
         ...(Number.isFinite(e.inc) && e.inc > 0 ? { inc: e.inc } : {}),
         ...(Number.isInteger(e.repsMin) ? { repsMin: e.repsMin } : {}),
@@ -677,6 +679,12 @@ export function applyChangeSet(s, proposal, acceptedIds) {
     CHANGE_APPLY[c.type](s, c)
     applied.push(decisionOf(c, 'accepted'))
   }
+  // After all of them, so the running workout gets the sets and reps the plan ended up with (#1930).
+  const today = changes.filter(c => c.type === 'swap-exercise')
+    .map(c => swapInActive(s, c.target.routineId, c.target.exId, canonicalExId(c.after.id))).filter(Boolean)
+  const snap = lastSnapshot(s)
+  sealSnapshot(s, snap)
+  if (today.length && snap) snap.activeRestore = { id: today[0].id, rows: today.flatMap(x => x.rows) }
   // Turned-down changes keep their before/after too: the chat shows the whole proposal back
   // later, and "you declined something about sets" is not a memory anyone can use.
   const rejected = (proposal.changes || [])
@@ -689,7 +697,7 @@ export function applyChangeSet(s, proposal, acceptedIds) {
     notes: proposal.notes || [], decisions: [...applied, ...rejected]
   })
   coachOf(s).lastReview = { at: Date.now() }
-  return { applied: applied.length, rejected: rejected.length, logId }
+  return { applied: applied.length, rejected: rejected.length, logId, today: today.length > 0 }
 }
 
 /** Turned down whole, or expired: recorded so a later review knows not to re-propose it. */

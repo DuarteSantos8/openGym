@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { workoutDetailSheet } from './sheets.jsx'
+import { workoutDetailSheet, WorkoutRow } from './sheets.jsx'
 import { EXDB } from './lib/exercises-data.js'
 import { workoutOption } from './lib/workout-options.test-util.js'
 
@@ -265,5 +265,20 @@ describe('workout detail: one options row instead of a column of buttons', () =>
     const menu = mountTopSheet()
     expect([...menu.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toContain('Share as image')
     useStore.setState(s => ({ S: { ...s.S, modules: {} } }))
+  })
+
+  // #2259: the workout showed a trophy on its sets, the list showed no record.
+  it('marks the exercise whose set was a record, and the row in the list counts it', () => {
+    const before = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 8)] }, { id: lifts[1], target: { mode: 'reps' }, sets: [done(40, 8)] }], { id: 'w0', start: new Date(2026, 8, 10, 17).getTime(), d: '2026-09-10' })
+    const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 10)] }, { id: lifts[1], target: { mode: 'reps' }, sets: [done(40, 8)] }])
+    useStore.setState({ S: { ...useStore.getState().S, workouts: [before, w] } })
+    workoutDetailSheet(w)
+    expect([...mountTopSheet().querySelectorAll('.wd-ex')].map(el => !!el.querySelector('.tt .pr'))).toEqual([true, false])
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(<><WorkoutRow w={w} onClick={() => {}} /><WorkoutRow w={before} onClick={() => {}} /></>))
+    expect([...host.querySelectorAll('.item')].map(el => el.querySelector('.pr')?.textContent || '')).toEqual(['1 PR', ''])
   })
 })

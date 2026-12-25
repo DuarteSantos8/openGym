@@ -6,9 +6,9 @@
 //   channel: where this copy of the app came from (lib/channel.js): 'sideload' | 'play' | 'fdroid' | 'offline'
 //
 // The Data Layer only links a watch app to a phone app with the same package name and the same
-// signing key. So the watch app has to come from where the phone app came from: Google Play for
-// the Play app, the Wear OS APK of the same release for the APK from opengym.ch. A watch with the
-// other one looks exactly like a watch without the app, which is why the two "get it" lines differ.
+// signing key (GitHub's and Google Play's builds share theirs). A connected watch without a sign of
+// the app may still have it: the phone asks it, and an event from it settles it (WatchNodes.java),
+// so the "get it" lines also say to open it there once.
 
 // How to put the watch app on a watch next to the sideloaded phone APK.
 export const WEAR_DOCS = 'https://github.com/DuarteSantos8/openGym/blob/main/docs/WEAR_OS.md#installing'

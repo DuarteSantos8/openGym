@@ -35,6 +35,7 @@ vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.jsx'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
+import { useUI } from '../store/useUI.js'
 import { todayISO, isoOf, fmtDate } from '../lib/format.ts'
 
 const routines = [
@@ -46,13 +47,22 @@ const live = (over = {}) => ({ ids: ['a', 'b'], since: Date.now() - 86400000, st
 const saved = { id: 'r1', sequence: ['a', 'b'], label: 'My split' }
 const baseS = over => ({ routines, week: { 1: ['c'] }, dayPlan: {}, workouts: [], queue: null, rotation: null, scheduleMode: null, ...over })
 
-let host, root
+const addTap = label => { const row = addRows().find(i => i.label === label); act(() => row.onClick()) }
+let host, root, sheetHost, sheetRoot
+// The "Add to the rotation" sheet as it stands on top: its rows, each with its own tap.
+const addRows = () => {
+  const { render } = useUI.getState().sheets.at(-1)
+  act(() => sheetRoot.render(render(vi.fn())))
+  return [...sheetHost.querySelectorAll('.lrow')].map(e => ({ label: e.querySelector('.lrow-t').textContent, sub: e.querySelector('.lrow-s')?.textContent, onClick: () => e.click() }))
+}
 beforeEach(() => {
   localStorage.removeItem('gym_plan_view')
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
+  sheetHost = document.createElement('div'); document.body.appendChild(sheetHost); sheetRoot = createRoot(sheetHost)
+  useUI.setState({ sheets: [] })
   menuSheet.mockClear(); confirmSheet.mockClear(); mocks.nav = vi.fn()
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => { act(() => { root.unmount(); sheetRoot.unmount() }); host.remove(); sheetHost.remove() })
 
 // the mocked store is not reactive: re-mount to see a write render
 const mount = over => { mocks.S = baseS(over); act(() => root.render(<Plan />)) }
@@ -182,12 +192,23 @@ describe('Plan — the loop', () => {
   it('adding offers a rest day and every routine, the ones in the loop already as a repeat (#536)', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     click(byLabel('Add routine to the rotation'))
-    const items = menuSheet.mock.calls[0][0].items
+    const items = addRows()
     expect(items.map(i => i.label)).toEqual(['Rest day', 'A', 'B', 'C'])
     expect(items[1].sub).toMatch(/adds it again/)
     expect(items[3].sub).toBeUndefined()
     act(() => items[3].onClick())
     expect(mocks.S.queue.ids).toEqual(['a', 'b', 'c'])
+    expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'c'])
+  })
+
+  it('adding shows the folders as Plan does, a whole one in one tap, the archive folded last (#2091)', () => {
+    const inFolders = [{ ...routines[0], folder: 'Archive' }, { ...routines[1], folder: 'Block' }, { ...routines[2], folder: 'Block' }]
+    mount({ routines: inFolders, queue: live({ ids: ['a'], rotationId: 'r1' }), rotation: { ...saved, sequence: ['a'] } })
+    click(byLabel('Add routine to the rotation'))
+    const items = addRows()
+    expect(items.map(i => i.label)).toEqual(['Rest day', 'All of Block', 'B', 'C'])
+    expect([...sheetHost.querySelectorAll('.plan-folder .grow')].map(e => e.textContent)).toEqual(['Block', 'Archive'])
+    act(() => items[1].onClick())
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'c'])
   })
 
@@ -230,7 +251,7 @@ describe('Plan — the loop', () => {
     expect(host.textContent).toContain('No rotation yet.')
     // swapping the only routine: add another one back in, same rotation id
     click(byLabel('Add routine to the rotation'))
-    act(() => menuSheet.mock.calls.at(-1)[0].items.find(i => i.label === 'B').onClick())
+    addTap('B')
     expect(mocks.S.rotation).toMatchObject({ id: 'r1', sequence: ['b'] })
     expect(mocks.S.queue.ids).toEqual(['b'])
   })
@@ -238,7 +259,7 @@ describe('Plan — the loop', () => {
   it('a loop built here saves no name of its own, so it follows the language on screen', () => {
     mount({ scheduleMode: 'rotation' })
     click(byLabel('Add routine to the rotation'))
-    act(() => menuSheet.mock.calls.at(-1)[0].items.find(i => i.label === 'A').onClick())
+    addTap('A')
     expect(mocks.S.rotation.sequence).toEqual(['a'])
     expect(mocks.S.rotation.label).toBe('')
     expect(mocks.S.queue.label).toBe('')
@@ -381,7 +402,7 @@ describe('Plan — rest days and repeats in the loop (#536)', () => {
   it('a routine already in the loop goes in again, and the loop runs as segments', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
     click(byLabel('Add routine to the rotation'))
-    act(() => menuSheet.mock.calls[0][0].items.find(i => i.label === 'A').onClick())
+    addTap('A')
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'a'])
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
     remount()

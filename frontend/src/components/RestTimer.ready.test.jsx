@@ -34,7 +34,7 @@ afterEach(() => {
 const mount = () => act(() => root.render(<RestTimer />))
 
 describe('RestTimer Ready and overtime display', () => {
-  it('keeps Ready and its Dismiss action across a remount', () => {
+  it('keeps Ready and its Close action across a remount', () => {
     act(() => useUI.getState().startRest(1, 4))
     act(() => vi.advanceTimersByTime(1000))
     mount()
@@ -42,7 +42,7 @@ describe('RestTimer Ready and overtime display', () => {
     expect(host.querySelector('#timer .t').textContent).toBe('+0:00')
     expect(host.querySelector('#timer .lbl').textContent).toBe('Ready')
     expect(host.querySelector('#timer .lbl').getAttribute('role')).toBe('status')
-    expect(host.querySelector('#timer .skip .on').textContent).toBe('Dismiss')
+    expect(host.querySelector('#timer .skip .on').textContent).toBe('Close')
     expect(useUI.getState().timer.forIdx).toBe(4)
 
     act(() => root.render(null))
@@ -64,6 +64,20 @@ describe('RestTimer Ready and overtime display', () => {
     expect(host.querySelector('#timer .tclock').getAttribute('aria-label')).toBe('Ready. Change the time left')
     act(() => vi.advanceTimersByTime(60_000))
     expect(host.querySelector('#timer .t').textContent).toBe('+1:23')
+  })
+
+  // #2063: for whoever only wants the chime.
+  it('with "Count on after the rest" off, a finished rest says Ready and stands still', () => {
+    useStore.setState({ S: { ...useStore.getState().S, restCountOn: false } })
+    act(() => useUI.getState().startRest(1, 0))
+    mount()
+    expect(host.querySelector('#timer .t').textContent).toBe('0:01')
+    act(() => vi.advanceTimersByTime(24_000))
+    expect(host.querySelector('#timer .t').textContent).toBe('Ready')
+    expect(host.querySelector('#timer .t').getAttribute('role')).toBe('status')
+    expect(host.querySelector('#timer .t').getAttribute('aria-hidden')).toBeNull()
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Rest')
+    expect(host.querySelectorAll('#timer [role="status"]')).toHaveLength(1)
   })
 
   it('shows a plus clock and an empty bar during opted-in overtime', () => {

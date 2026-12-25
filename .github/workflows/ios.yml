@@ -283,7 +283,7 @@ jobs:
             for screen in $SCREENS; do shot "$screen" "$screen"; done
             # Long names (a workout name in the Overview's top corner, a long German compound on the set
             # page): nothing may run into the screen's rounded corners or be cut.
-            for screen in overview set rest hold side done; do shot "long-$screen" "$screen" -OpenGymWatchLong; done
+            for screen in overview set rest effort hold side done; do shot "long-$screen" "$screen" -OpenGymWatchLong; done
             shot "long-de-set" set -OpenGymWatchLong -OpenGymWatchLang de
             shot "long-de-rest" rest -OpenGymWatchLong -OpenGymWatchLang de
             # The app's language, not the watch's (the phone in German here); every optional thing
@@ -305,6 +305,9 @@ jobs:
             shot "ax-long-de-set" set -OpenGymWatchAX -OpenGymWatchLong -OpenGymWatchLang de
             shot "rest-paused-de" rest -OpenGymWatchRestPaused -OpenGymWatchLang de
             shot "show-all" set -OpenGymWatchShow all
+            shot "show-all-superset" superset -OpenGymWatchShow all
+            shot "show-all-long" set -OpenGymWatchShow all -OpenGymWatchLong
+            shot "show-all-ax" set -OpenGymWatchShow all -OpenGymWatchAX
             shot "rest-plain" rest -OpenGymWatchShow plain
             shot "rest-paused" rest -OpenGymWatchRestPaused
             shot "effort-plain" effort -OpenGymWatchShow plain

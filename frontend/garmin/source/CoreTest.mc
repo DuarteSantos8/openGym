@@ -170,6 +170,61 @@ module CoreTest {
         return true;
     }
 
+    //! The two sides of a timed set are rows of their own (`half`): both before the partner.
+    (:test)
+    function sidesOfAHoldBeforeThePartner(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap();
+        var es = sn["active"]["entries"];
+        es[0]["group"] = "g";
+        es[1]["group"] = "g";
+        es[0]["mode"] = "time";
+        es[0]["sets"] = [
+            { "sec" => 30, "done" => false, "half" => "L", "turn" => 10 },
+            { "sec" => 30, "done" => false, "half" => "R", "turn" => 10 }];
+        es[1]["sets"] = [{ "w" => 30, "r" => 8, "done" => false, "warmup" => false }];
+        Core.applySnapshot(s, sn);
+        Core.tick(s, 0, 0, null, null, null, 30.0, null);
+        Test.assertEqual(Core.turnAfter(s, 0, 0), 10.0);
+        var nx = Core.next(s, 0, 0);
+        Test.assertEqual(nx[0], 0);
+        Test.assert(nx[1]);
+        Core.tick(s, 0, 1, null, null, null, 30.0, null);
+        Test.assert(Core.turnAfter(s, 0, 1) == null);
+        nx = Core.next(s, 0, 1);
+        Test.assertEqual(nx[0], 1);
+        Test.assert(!nx[1]);
+        return true;
+    }
+
+    //! A superset's warm-ups come before its rounds, each with a rest (#2051).
+    (:test)
+    function supersetWarmsUpFirst(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        var sn = coreSnap();
+        var es = sn["active"]["entries"];
+        es[0]["group"] = "g";
+        es[1]["group"] = "g";
+        es[0]["sets"] = [
+            { "w" => 20, "r" => 10, "done" => true, "warmup" => true },
+            { "w" => 40, "r" => 5, "done" => false, "warmup" => true },
+            { "w" => 60, "r" => 8, "done" => false, "warmup" => false }];
+        es[1]["sets"] = [{ "w" => 30, "r" => 8, "done" => false, "warmup" => false }];
+        Core.applySnapshot(s, sn);
+        var nx = Core.next(s, 0, 0);
+        Test.assertEqual(nx[0], 0);
+        Test.assert(nx[1]);
+        Core.tick(s, 0, 1, null, 40.0, 5.0, null, null);
+        nx = Core.next(s, 0, 1);
+        Test.assertEqual(nx[0], 0);
+        Test.assert(nx[1]);
+        Core.tick(s, 0, 2, null, 60.0, 8.0, null, null);
+        nx = Core.next(s, 0, 2);
+        Test.assertEqual(nx[0], 1);
+        Test.assert(!nx[1]);
+        return true;
+    }
+
     (:test)
     function weightsStayOnTheGrid(logger as Test.Logger) as Boolean {
         Test.assertEqual(Core.stepWeight(60.0, 2.5, 1), 62.5);
@@ -285,8 +340,10 @@ module CoreTest {
         Test.assert(!ev.hasKey("rpe"));
         // the tick the phone has not confirmed yet is still one set, not two and not none
         Test.assertEqual(Core.progress(s)[0], 2);
-        Test.assertEqual(Core.chipLabel("rir", 3), "3+");
-        Test.assertEqual(Core.chipLabel("rpe", 7), "<8");
+        Test.assertEqual(Core.chipLabel("rir", 3), "3");
+        Test.assertEqual(Core.chipLabel("rir", 4), "4+");
+        Test.assertEqual(Core.chipLabel("rpe", 7), "7");
+        Test.assertEqual(Core.chipLabel("rpe", 6), "<7");
         Test.assertEqual(Core.chips("rpe")[0], 10);
         return true;
     }
@@ -680,29 +737,90 @@ module CoreTest {
         return sn;
     }
 
-    //! The watch's clock against the phone's: the smallest gap of the last five minutes (the link
-    //! only adds delay), else the newest; none is 0. The clock itself has milliseconds.
+    //! A set's own rest (a warm-up's, one set in its menu) comes before its exercise's.
+    (:test)
+    function restOfTheSetItself(logger as Test.Logger) as Boolean {
+        var e = { "id" => "a", "restSec" => 120, "sets" => [{ "rest" => 45 }, {}, { "rest" => 0 }] };
+        Test.assertEqual(Core.restFor(e, 0), 45.0);
+        Test.assertEqual(Core.restFor(e, 1), 120.0);
+        Test.assertEqual(Core.restFor(e, 2), 0.0);
+        Test.assert(Core.restFor({ "id" => "a", "sets" => [{}] }, 0) == null);
+        return true;
+    }
+
+    //! Messages no phone should send: the workout here stands, or what is readable of it.
+    (:test)
+    function brokenSnapshotsAreRead(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        Core.applySnapshot(s, { "active" => { "id" => "w", "entries" => [{ "id" => "a", "sets" => [{ "w" => 5 }] }] } });
+        // no workout, no word about it
+        Core.applySnapshot(s, { "acked" => "x", "now" => "soon", "ready" => [], "settings" => 3, "active" => "x" });
+        Core.applySnapshot(s, { "active" => { "id" => 7, "entries" => [null, 3] } });
+        Test.assertEqual(Core.entries(s).size(), 1);
+        // rows that are none count as done ones, so those after them keep their place
+        Core.applySnapshot(s, { "ready" => { "today" => { "entries" => [null, { "id" => "a", "sets" => 4 }] } },
+            "active" => { "id" => "w", "cur" => "x", "entries" => [null, 5, {}, { "id" => 12 }, { "id" => "a", "sets" => [null, 3, { "w" => "x", "at" => "x" }] }, { "id" => "b" }] } });
+        Test.assertEqual(Core.entries(s).size(), 2);
+        Test.assertEqual(Core.setIndex(s, 0), 2);
+        Test.assert(Core.setIndex(s, 1) == null);
+        Test.assertEqual(s["rd"]["today"]["entries"].size(), 1);
+        Core.next(s, 0, 2);
+        Core.applySnapshot(s, { "active" => { "id" => "w", "cur" => 99, "progress" => [1], "entries" => "none" } });
+        Test.assertEqual(Core.entries(s).size(), 0);
+        return true;
+    }
+
+    //! The exercise on screen swapped on the phone: on to the one the phone shows, not to the first
+    //! of the window (#2167); a move of the phone's is gone along with on every watch.
+    (:test)
+    function followsASwap(logger as Test.Logger) as Boolean {
+        var s = Core.emptyState();
+        Core.applySnapshot(s, { "active" => { "id" => "w", "cur" => 1, "entries" => [{ "id" => "a", "i" => 0, "sets" => [{}] }, { "id" => "b", "i" => 1, "sets" => [{}] }] } });
+        Test.assertEqual(s["pos"], 1);
+        Core.applySnapshot(s, { "active" => { "id" => "w", "cur" => 1, "entries" => [{ "id" => "a", "i" => 0, "sets" => [{}] }, { "id" => "c", "i" => 1, "sets" => [{}] }] } });
+        Test.assertEqual(s["pos"], 1);
+        Core.applySnapshot(s, { "active" => { "id" => "w", "cur" => 0, "entries" => [{ "id" => "a", "i" => 0, "sets" => [{}] }, { "id" => "c", "i" => 1, "sets" => [{}] }] } });
+        Test.assertEqual(s["pos"], 0);
+        return true;
+    }
+
+    //! The watch's clock against the phone's: between the smallest gap of the last five minutes and
+    //! what an event of ours the phone named says it is at least; 0 when that leaves room for it
+    //! (the link's delay is no clock that is off, #2167).
     (:test, :big)
     function clockOffsetFromSnapshots(logger as Test.Logger) as Boolean {
         var s = Core.emptyState();
         Test.assertEqual(Core.off(s), 0l);
         var now = Core.nowMs();
-        Core.noteClock(s, now - 3000l);
-        Core.noteClock(s, now - 9000l);
-        var o = Core.off(s);
-        Test.assert(o >= 3000l && o < 3500l);
-        // a watch behind the phone
+        Core.noteClock(s, now - 9000l, []);
+        Core.noteClock(s, now - 4000l, []);
+        Test.assertEqual(Core.off(s), 0l);
+        // a watch behind the phone, and one set by hand
         s["ck"] = [[now, -90000l]];
         Test.assertEqual(Core.off(s), -90000l);
+        s["ck"] = [[now, 90300l]];
+        Test.assertEqual(Core.off(s), 90300l);
+        // an event of ours the phone has: made 2.5 s after its `now` by this clock, so ahead by that
+        s["ck"] = [];
+        s["ob"] = [Core.pack({ "id" => "a", "type" => "setDone", "at" => now - 500l }), Core.pack({ "id" => "r", "type" => "rest", "at" => now })];
+        Core.noteClock(s, now - 3000l, ["a", "r"]);
+        Test.assertEqual(Core.off(s), 2500l);
+        // made before it: nothing says the clock is off
+        s["ck"] = [];
+        Core.noteClock(s, now + 100l, ["b"]);
+        s["ck"] = [];
+        s["ob"] = [Core.pack({ "id" => "a", "type" => "setDone", "at" => now - 8000l })];
+        Core.noteClock(s, now - 4000l, ["a"]);
+        Test.assertEqual(Core.off(s), 0l);
         // older than five minutes: only when nothing newer is there
-        s["ck"] = [[now - 400000l, 100l], [now - 1000l, 4000l]];
-        Test.assertEqual(Core.off(s), 4000l);
-        s["ck"] = [[now - 900000l, 100l], [now - 400000l, 4000l]];
-        Test.assertEqual(Core.off(s), 4000l);
+        s["ck"] = [[now - 400000l, 20000l], [now - 1000l, 40000l]];
+        Test.assertEqual(Core.off(s), 40000l);
+        s["ck"] = [[now - 900000l, 20000l], [now - 400000l, 40000l]];
+        Test.assertEqual(Core.off(s), 40000l);
         // the newest 8 are kept
-        for (var i = 0; i < 12; i += 1) { Core.noteClock(s, now); }
+        for (var i = 0; i < 12; i += 1) { Core.noteClock(s, now, []); }
         Test.assertEqual(s["ck"].size(), 8);
-        Core.noteClock(s, null);
+        Core.noteClock(s, null, []);
         Test.assertEqual(s["ck"].size(), 8);
         // two calls in one go are never apart by more than a few ms, and never go back
         var a = Core.nowMs();
@@ -972,6 +1090,17 @@ module CoreTest {
         mv["active"]["cur"] = 1;
         Core.applySnapshot(s, mv);
         Test.assertEqual(s["pos"], 1);
+        // the phone moves to the bench press while that set waits, and it is followed once it is through
+        var away = coreSnap2(Core.nowMs(), null);
+        away["active"]["cur"] = 0;
+        Core.applySnapshot(s, away);
+        Test.assertEqual(s["pos"], 1);
+        var thru = coreSnap2(Core.nowMs(), null);
+        thru["acked"] = [Core.evField(s["ob"][0], 0)];
+        thru["active"]["cur"] = 0;
+        Core.applySnapshot(s, thru);
+        Test.assertEqual(Core.waiting(s), 0);
+        Test.assertEqual(s["pos"], 0);
         return true;
     }
 
@@ -1221,6 +1350,27 @@ module CoreTest {
     }
 
     /* ---------- 1.4.6: no crash, the lean snapshot, waiting for the phone, a hold's own set ---------- */
+
+    //! After a hold no RIR is asked for (#1582), an RPE is.
+    (:test, :big)
+    function effortAfterAHold(logger as Test.Logger) as Boolean {
+        var keep = G.state;
+        var last = G.last;
+        G.state = Core.emptyState();
+        var sn = coreSnap();
+        sn["settings"]["effort"] = "rir";
+        sn["active"]["entries"][0]["mode"] = "time";
+        Core.applySnapshot(G.state, sn);
+        G.last = [sn["active"]["entries"][0]["id"], 1, null];
+        var rir = Actions.canRate();
+        G.state["set"]["effort"] = "rpe";
+        var rpe = Actions.canRate();
+        G.state = keep;
+        G.last = last;
+        Test.assert(!rir);
+        Test.assert(rpe);
+        return true;
+    }
 
     //! The effort for the set just done (#1294): the phone took a set out of that exercise since
     //! (or the window holds another of the same exercise with fewer sets): no effort offered, and
