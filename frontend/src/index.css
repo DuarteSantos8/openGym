@@ -1726,7 +1726,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia.mini .exmedia-x{height:84px}
 /* In a workout the large picture also follows the screen's height: on a short phone or a phone held
    sideways 320px was the whole screen, with no name and no set in sight. */
-.exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(320px,34vh)}
+.exmedia.wk:not(.compact):not(.mini) :is(img,video,canvas.catanim,.exmedia-x){height:min(320px,34vh)}
 /* a custom exercise's own video (components/CustomMedia.jsx): the same box as a picture, on black
    so a clip that does not fill it is letterboxed like any player */
 .exmedia video{width:100%;height:320px;object-fit:contain;display:block;background:#000}
@@ -4047,7 +4047,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
   .exmedia img,.exmedia video,.exmedia canvas.catanim{height:380px}
-  .exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(380px,50vh)}
+  .exmedia.wk:not(.compact):not(.mini) :is(img,video,canvas.catanim,.exmedia-x){height:min(380px,50vh)}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }
 
@@ -5108,7 +5108,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .cp-run .cp-station{grid-column:2;grid-row:2;min-width:0;gap:4px;overflow-wrap:anywhere}
   .cp-run .cp-media{width:min(100%,28vh,180px)}
   .cp-run .cp-media .exmedia{margin-bottom:0}
-  .cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:min(120px,22vh)}
+  .cp-run .cp-media .exmedia.compact :is(img,video,canvas.catanim,.exmedia-x){height:min(120px,22vh)}
   .cp-run .cp-after{grid-column:2;grid-row:3;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;justify-content:center;text-align:center}
   .cp-run .cp-ctrl{grid-column:1/-1;grid-row:4;margin-top:0;padding-top:0}
   .cp-run .cp-stop{grid-column:1/-1;grid-row:5}
