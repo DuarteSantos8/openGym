@@ -99,27 +99,30 @@ server; `frontend/src/lib/watch-relay.test.js` runs the page's sync over the rel
 
 ## Design
 
-The Wear OS app's tokens (`watch-zepp/lib/theme.js`), adapted for small round AMOLED screens, with
-the design skills that drove each choice:
+The watch uses the Zepp OS 3+ design specifications with openGym's true-black AMOLED background,
+lime `#a3e635` accent and official five-rectangle `openGym` lockup.
 
-- **True black, lime for the one thing to press.** An off pixel costs no battery on AMOLED and the
-  bezel disappears; a tinted near-black would be a default, not a choice (frontend-design). One
-  accent per screen, flat, no gradients, glows or shadows at rest (design-taste-frontend house rules,
-  frontend-design "spend boldness in one place").
-- **Two sizes doing the work**: 72 px numbers and a 112 px countdown against 24 px labels, weight
-  for hierarchy (design-taste-frontend "one very large, one small"; apple-design typography).
-  The system font, which Zepp OS tunes for its screens (apple-design: default to the platform font).
-- **Contrast and reach**: quiet text #A1A1A6 is 8:1 on black; every target at least 56 px on a
-  480 px screen with 8 px or more between them; everything inside the round screen's chord, which
-  the layout computes per line (ui-ux-pro-max color-contrast, touch-target-size, touch-spacing,
-  safe-area-awareness).
-- **Feedback that means something**: a short buzz for a crown step and for Done, a nudge ten
-  seconds before the rest ends, a strong one at the end, nothing else (apple-design multimodal
-  feedback: causality, utility). No animations: a screen used dozens of times a session should not
-  make you wait (emil-design-eng's animation frequency rule). The ring moves with time, not for show.
-- **Plain words**: sentence case, a button says what happens ("Finish and save"), destructive
-  actions take two taps and say so ("Tap again to discard"); empty states say what to do
-  (frontend-design writing, web-design-guidelines: no hidden destructive actions).
+- **Screen adaptation.** Layout scales from 480×480 on round devices and 390×450 on square devices.
+  Each round row fits the narrower chord at its outer edge with a 22 px horizontal inset. Square
+  layouts use 22 px side margins and full-width capsules, and hide the system status bar where
+  supported. [Zepp OS screen adaptation](https://docs.zepp.com/docs/guides/best-practice/multi-screen-adaption/)
+- **Capsules and focus.** Touch targets are at least 64×64 benchmark pixels with 12 px spacing
+  between adjacent controls. Each screen has at most one lime emphasis button. Neutral and
+  destructive capsules have distinct pressed states. Discard switches to a stronger warning
+  color and a confirmation label on the first tap. The current set tile has a lime outline and
+  tinted fill. The exercise title and the adjacent menu button both open the workout menu.
+  [Zepp OS buttons](https://docs.zepp.com/docs/designs/operations/buttons/)
+- **Workout readability.** The hold and rest timers use large numerals and reserve separate rows for
+  contextual text and actions. The rest progress indicator uses a ring on round devices and a bar on
+  square devices. Quiet labels meet 4.5:1 contrast against their surfaces. Long labels use ellipsis
+  in capsules and bounded wrapping for exercise names and supporting text.
+  [Zepp OS typography](https://docs.zepp.com/docs/designs/visual/font/)
+- **Quick access.** The crown, hardware Up and Down keys and arrow buttons page through routines.
+  The shortcut card uses the system-provided bounds and shows a streak or active set count with
+  its caption and a single plan or workout line. Tapping anywhere on the card opens the app.
+  [Zepp OS shortcut cards](https://docs.zepp.com/docs/designs/customization/shortcut-cards/)
+- **Pairing settings.** The Zepp phone settings show a labeled pairing status above the server
+  and pairing code fields. The optional Cloudflare Access fields have their own section.
 
 ## Building
 

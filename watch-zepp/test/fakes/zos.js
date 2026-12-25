@@ -14,10 +14,24 @@ export function createWidget (type, props) {
   return w
 }
 export function deleteWidget (w) { w.alive = false; g.widgets = g.widgets.filter(x => x !== w) }
-// Roughly a system font's advance: 0.62 of the size per character (DejaVu Sans, for the previews).
-export function getTextLayout (text, { text_size }) { return { width: Math.ceil(String(text).length * text_size * 0.62), height: Math.round(text_size * 1.2) } }
-export function getAppWidgetSize () { return { w: 416, h: 180, margin: 32, radius: 32 } }
+// Approximate the system font's advance and emulate the API_LEVEL 3 wrapped ellipsis.
+export function getTextLayout (text, { text_size, text_width, wrapped, rows_max }) {
+  const chars = Array.from(String(text))
+  const advance = text_size * 0.62
+  const perRow = wrapped ? Math.max(1, Math.floor(text_width / advance)) : Math.max(1, chars.length)
+  const rows = Math.ceil(chars.length / perRow)
+  if (wrapped && rows_max && rows > rows_max) {
+    return { width: text_width, rows: rows_max, result: 1, text: chars.slice(0, perRow * rows_max - 1).join('') + '…' }
+  }
+  return { width: Math.ceil(Math.min(chars.length, perRow) * advance), height: Math.round(text_size * 1.32 * rows), rows, result: 0, text }
+}
+export function getAppWidgetSize () { return g.cardSize || { w: 416, h: 180, margin: 32, radius: 32 } }
+export const SCREEN_SHAPE_SQUARE = 0, SCREEN_SHAPE_ROUND = 1
 export function getDeviceInfo () { return { ...g.device, deviceName: 'Amazfit Test' } }
+export function setStatusBarVisible (visible) {
+  if (g.noStatusBarApi) throw new Error('Status bar API unavailable')
+  g.statusBarVisible = visible
+}
 export class LocalStorage { getItem (k) { return g.storage.get(k) } setItem (k, v) { g.storage.set(k, v) } }
 export function getText (k) { return k === 'lang' ? 'en' : k }
 export const KEY_HOME = 1, KEY_UP = 2, KEY_DOWN = 3, KEY_EVENT_CLICK = 1
@@ -30,5 +44,5 @@ export class Vibrator { stop () {} setMode () {} start () { g.buzzes++ } }
 export class HeartRate { getCurrent () { return 120 } onCurrentChange (fn) { g.hr = fn } offCurrentChange () { g.hr = null } }
 export function setPageBrightTime () {} export function resetPageBrightTime () {}
 export function pauseDropWristScreenOff () {} export function resetDropWristScreenOff () {} export function setWakeUpRelaunch () {}
-export function push () {}
+export function push (route) { (g.routes ||= []).push(route) }
 export const BasePage = opts => ({ ...opts, request (o) { return g.request(o) } })
