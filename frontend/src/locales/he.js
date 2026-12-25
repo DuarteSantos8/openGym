@@ -6079,4 +6079,10 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  "Wallpaper colors": "צבעי הטפט",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "צבע ההדגשה והרקעים תואמים לטפט שלך. בטלפון הזה בלבד.",
+  "Wallpaper": "טפט",
+  "Watch colors": "צבעי השעון",
+  "From the watch face": "מלוח השעון",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "צבעים מלוח השעון דורשים Wear OS 6 בשעון שמשתף את הצבעים שלו, כמו Pixel Watch. בשעונים אחרים נשאר הצבע של האפליקציה.",
 }

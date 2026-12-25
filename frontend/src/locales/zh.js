@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+  "Wallpaper colors": "壁纸配色",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "强调色和背景会跟随你的壁纸。仅限这部手机。",
+  "Wallpaper": "壁纸",
+  "Watch colors": "手表配色",
+  "From the watch face": "来自表盘",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "表盘配色需要 Wear OS 6，且手表要能共享其颜色，例如 Pixel Watch。其他手表保留应用的颜色。",
 }

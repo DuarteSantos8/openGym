@@ -6079,4 +6079,10 @@ export default {
   "Hold each rep (s)": "Pito joka toistossa (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Joka toisto: asentoon, pidä {0} s, takaisin lepoon. Treenissä opas laskee puolestasi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Kuntoutukseen ja hallittuun liikkeeseen: pysähdy asentoon joka toistossa. 0 on pois.",
+  "Wallpaper colors": "Taustakuvan värit",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Korostusväri ja taustat seuraavat taustakuvaasi. Vain tässä puhelimessa.",
+  "Wallpaper": "Taustakuva",
+  "Watch colors": "Kellon värit",
+  "From the watch face": "Kellotaulusta",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Kellotaulun värit vaativat Wear OS 6:n ja kellon, joka jakaa värinsä, kuten Pixel Watchin. Muut kellot pitävät sovelluksen värin.",
 }

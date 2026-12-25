@@ -6227,4 +6227,10 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  "Wallpaper colors": "ألوان الخلفية",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "يتبع لون التمييز والخلفيات خلفية شاشتك. على هذا الهاتف فقط.",
+  "Wallpaper": "الخلفية",
+  "Watch colors": "ألوان الساعة",
+  "From the watch face": "من واجهة الساعة",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "الألوان من واجهة الساعة تحتاج إلى Wear OS 6 على ساعة تشارك ألوانها، مثل Pixel Watch. الساعات الأخرى تحتفظ بلون التطبيق.",
 }

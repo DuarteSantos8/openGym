@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "Mantener cada repetición (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetición: a la posición, mantén {0} s, vuelve al reposo. En el entrenamiento, una guía lo cuenta por ti.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para rehabilitación y trabajo controlado: quédate en la posición en cada repetición. 0 es desactivado.",
+  "Wallpaper colors": "Colores del fondo de pantalla",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "El color de acento y los fondos siguen tu fondo de pantalla. Solo en este teléfono.",
+  "Wallpaper": "Fondo de pantalla",
+  "Watch colors": "Colores del reloj",
+  "From the watch face": "De la esfera",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Los colores de la esfera necesitan Wear OS 6 en un reloj que comparta sus colores, como un Pixel Watch. Los demás mantienen el color de la app.",
 }

@@ -11,6 +11,9 @@
 //   show         what a workout screen shows: clip (the animation), hr, last (last time's sets),
 //                kcal (calories, default on), next (the next exercise during a rest), and rest:
 //                'ring' or 'plain' (the countdown alone)
+//   colors       where a Wear OS watch takes its accent: 'app' (the one the phone sends, the
+//                wallpaper's while the phone follows it) or 'face' (the watch face's own colours,
+//                Wear OS 6 where the watch shares them; the app's otherwise)
 // Apple Health on the watch is not a choice of its own: it follows the phone's Apple Health switch
 // (Settings → Data, lib/health-sync.js), which the watch gets as `settings.health`. An older build's
 // `health` field in the stored prefs is left alone and not read.
@@ -23,7 +26,7 @@ export const GARMIN_LINK_KEY = 'gym_garmin_link_v1'
 // that goes missing ("Not found"), where a phone that never had one shows no watch row.
 export const WATCH_SEEN_KEY = 'gym_watch_seen_v1'
 export const SHOW_DEFAULTS = Object.freeze({ clip: true, hr: true, last: true, kcal: true, next: true, zones: true, rest: 'ring' })
-export const WATCH_DEFAULTS = Object.freeze({ enabled: true, autoShow: true, restHaptics: true, crown: 'reps', show: SHOW_DEFAULTS })
+export const WATCH_DEFAULTS = Object.freeze({ enabled: true, autoShow: true, restHaptics: true, crown: 'reps', show: SHOW_DEFAULTS, colors: 'app' })
 
 const showOf = v => {
   const o = v && typeof v === 'object' ? v : {}
@@ -47,6 +50,7 @@ export function readWatchPrefs(storage = globalThis.localStorage) {
     restHaptics: v.restHaptics !== false,
     crown: v.crown === 'weight' ? 'weight' : 'reps',
     show: showOf(v.show),
+    colors: v.colors === 'face' ? 'face' : 'app',
   }
 }
 
@@ -85,7 +89,7 @@ export function readWatchStatus(storage = globalThis.localStorage) {
 
 export function writeWatchStatus(ev, storage = globalThis.localStorage) {
   const health = ['on', 'off', 'denied'].includes(ev?.health) ? ev.health : null
-  const next = { health, version: typeof ev?.version === 'string' ? ev.version.slice(0, 20) : null, at: Number(ev?.at) || Date.now() }
+  const next = { health, version: typeof ev?.version === 'string' ? ev.version.slice(0, 20) : null, at: Number(ev?.at) || Date.now(), ...(ev?.faceColors === true ? { faceColors: true } : {}) }
   // The routines the watch shows (hash of its file, '' for the snapshot's own list; and how many): an older watch app says neither.
   if (typeof ev?.routinesHash === 'string') next.routinesHash = ev.routinesHash.slice(0, 40)
   if (Number.isFinite(ev?.routinesCount)) next.routinesCount = Math.max(0, Math.floor(ev.routinesCount))
@@ -114,7 +118,7 @@ export function noteWatchHeard (at, now = Date.now(), storage = globalThis.local
 export const lastHeardAt = (status = readWatchStatus(), storage = globalThis.localStorage) => Math.max(Number(status?.at) || 0, readWatchHeard(storage))
 
 /** The choices as the watch reads them (WatchCore Model.swift WatchSettings); `health` is the phone's Apple Health switch. */
-export const settingsForWatch = (p = readWatchPrefs(), health = false) => ({ health: !!health, restHaptics: p.restHaptics, crown: p.crown, show: { ...p.show } })
+export const settingsForWatch = (p = readWatchPrefs(), health = false) => ({ health: !!health, restHaptics: p.restHaptics, crown: p.crown, show: { ...p.show }, ...(p.colors === 'face' ? { accentFrom: 'face' } : {}) })
 
 /**
  * Where the phone and its Apple Watch stand, for Settings → Apple Watch, so every state can say

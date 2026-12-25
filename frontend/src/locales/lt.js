@@ -6168,4 +6168,10 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+  "Wallpaper colors": "Ekrano fono spalvos",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Akcento spalva ir fonai seka tavo ekrano foną. Tik šiame telefone.",
+  "Wallpaper": "Ekrano fonas",
+  "Watch colors": "Laikrodžio spalvos",
+  "From the watch face": "Iš ciferblato",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Spalvoms iš ciferblato reikia Wear OS 6 laikrodyje, kuris dalijasi savo spalvomis, pvz., Pixel Watch. Kiti lieka su programėlės spalva.",
 }

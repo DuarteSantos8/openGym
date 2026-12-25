@@ -4574,6 +4574,12 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  "Wallpaper colors": "Cores do papel de parede",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "A cor de destaque e os fundos acompanham seu papel de parede. Só neste celular.",
+  "Wallpaper": "Papel de parede",
+  "Watch colors": "Cores do relógio",
+  "From the watch face": "Do mostrador",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "As cores do mostrador precisam do Wear OS 6 em um relógio que compartilhe suas cores, como um Pixel Watch. Os outros mantêm a cor do app.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
