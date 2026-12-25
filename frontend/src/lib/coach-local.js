@@ -116,17 +116,21 @@ export const localRefine = async (S, text) => {
   return start(S, 'create', { refine: String(text || '').slice(0, coachLimits(d).maxMessageLen), previous: pendingCreate?.bundle || null, iteration: (pendingCreate?.iteration || 1) + 1 })
 }
 export const localDebrief = (S, workoutId) => start(S, 'debrief', { workoutId: workoutId || null })
-export const localAsk = async (S, text, today, vitals, routines) => {
+export const localAsk = async (S, text, today, vitals, routines, stateAt) => {
   const d = await loadCoachDevice()
-  return start(S, 'ask', { note: String(text || '').slice(0, coachLimits(d).maxMessageLen), today: today || null, vitals: vitals || null, routines: routines || null })
+  return start(S, 'ask', {
+    note: String(text || '').slice(0, coachLimits(d).maxMessageLen), today: today || null, vitals: vitals || null,
+    routines: routines || null, stateAt: typeof stateAt === 'function' ? stateAt : null
+  })
 }
 
 // An exercise of the running session, and why it needs a rethink (the `adapt` job).
-export const localAdapt = async (S, { today, entry, reason, text, activeId } = {}) => {
+export const localAdapt = async (S, { today, entry, reason, text, activeId } = {}, stateAt) => {
   const d = await loadCoachDevice()
   return start(S, 'adapt', {
     today: today || null, focus: { entry, reason }, activeId: typeof activeId === 'string' ? activeId : null,
     note: text ? String(text).slice(0, coachLimits(d).maxMessageLen) : null,
+    stateAt: typeof stateAt === 'function' ? stateAt : null
   })
 }
 
@@ -273,6 +277,11 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
     model, timeoutMs: timeoutFor(d.provider),
+    // The ask/adapt tool loop reads the profile's state for its read-only tools and the chat
+    // history for its messages; the other kinds ignore both.
+    state: S,
+    stateAt: typeof opts.stateAt === 'function' ? opts.stateAt : null,
+    history: kind === 'ask' || kind === 'adapt' ? (S.coach?.chat || []) : null,
     invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()

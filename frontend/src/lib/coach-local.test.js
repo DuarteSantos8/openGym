@@ -315,6 +315,16 @@ describe('the Coach on a phone with its own key', () => {
     expect(device.data.pending).toBeNull()
   })
 
+  it('stops a phone ask before the provider call when sharing is switched off after it starts', async () => {
+    const S = state()
+    const revoked = { ...S, coach: { ...S.coach, share: { records: false, measurements: false } } }
+    wire.answer = chat(JSON.stringify({ coach_contract: 1, answer: 'Two sets.' }))
+    await local.localAsk(S, 'how much do I lift?', null, null, null, () => revoked)
+    const s = await settle()
+    expect(wire.calls).toHaveLength(0)
+    expect(s.lastError.errorClass).toBe('consent')
+  })
+
   it('creates a plan from an intake, and refines it against the previous bundle', async () => {
     const plan = { coach_contract: 1, opengym_plan: 1, name: 'P', summary: 's', basedOn: 'b', week: { 1: 'r1', 3: 'r2', 5: 'r1' },
       routines: [

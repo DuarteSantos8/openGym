@@ -39,7 +39,10 @@ export const CONSENT_VERSION = 3
 // ~75 KB; the namespace guard is the backstop for the case nobody predicted.
 export const SNAPSHOT_MAX = 3
 export const LOG_MAX = 50
-export const CHAT_MAX = 40
+// Append-only conversation memory: the Coach reads the chat as messages (api/coach/core/
+// conversation.js) and compresses only the oldest stretch when over budget, so the synced
+// log keeps a long stretch. The 256 KB namespace guard below is still the hard stop.
+export const CHAT_MAX = 200
 export const TIMINGS_MAX = 5
 const NAMESPACE_MAX = 256 * 1024
 
@@ -375,11 +378,16 @@ const decisionOf = (c, status) => ({ id: c.id, type: c.type, target: c.target ||
  */
 function trim(s) {
   const c = coachOf(s)
-  let guard = 0
-  while (JSON.stringify(c).length > NAMESPACE_MAX && guard++ < 60) {
+  // Trim oldest-first until the namespace fits or nothing removable is left; with a 200-line
+  // chat cap this can take more than the old fixed 60 rounds.
+  for (;;) {
+    if (JSON.stringify(c).length <= NAMESPACE_MAX) break
     if ((c.chat || []).length > 8) c.chat.shift()
     else if ((c.snapshots || []).length > 1) c.snapshots.shift()
     else if ((c.log || []).length > 1) c.log.shift()
+    else if ((c.chat || []).length > 0) c.chat.shift()
+    // The newest Undo snapshot and the newest log line are the floor: dropping the last snapshot
+    // would apply a plan change with no way back (docs/AI_COACH.md's reversible promise).
     else break
   }
 }

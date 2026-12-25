@@ -4,7 +4,7 @@
 import { httpAdapter } from './http.js';
 import { chatCompletionsSpec } from './openai.js';
 
-export const openrouterSpec = chatCompletionsSpec('openrouter', { maxTokensField: 'max_tokens' });
+export const openrouterSpec = chatCompletionsSpec('openrouter', { maxTokensField: 'max_tokens', toolLoop: true });
 const chatBody = openrouterSpec.body;
 openrouterSpec.body = args => ({
   ...chatBody(args),
@@ -19,6 +19,14 @@ openrouterSpec.readPrices = data => {
   for (const m of (data && data.data) || []) {
     const p = m && m.pricing;
     if (m && typeof m.id === 'string' && p) out[m.id] = { prompt: Number(p.prompt), completion: Number(p.completion) };
+  }
+  return out;
+};
+// OpenRouter's model list carries each routed model's context_length.
+openrouterSpec.readLimits = data => {
+  const out = {};
+  for (const m of (data && data.data) || []) {
+    if (m && typeof m.id === 'string') out[m.id] = { context: Number(m.context_length) || 0 };
   }
   return out;
 };

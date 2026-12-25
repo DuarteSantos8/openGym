@@ -256,7 +256,7 @@ const isMap = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.i
 // that still holds it: that would offer the same Undo twice.
 // The bounds of lib/coach.js (SNAPSHOT_MAX, LOG_MAX, CHAT_MAX, NAMESPACE_MAX), copied rather than
 // imported: coach.js pulls in the plan code, the merge must not. sync-merge.test.js checks them.
-export const COACH_CAPS = { chat: 40, log: 50, snapshots: 3 }
+export const COACH_CAPS = { chat: 200, log: 50, snapshots: 3 }
 const COACH_NAMESPACE_MAX = 256 * 1024
 export const snapshotKey = (x: unknown): string | null => (isMap(x) ? (x.id != null ? String(x.id) : `${Number(x.at) || 0}|${x.proposalId ?? ''}`) : null)
 const coachKey = { chat: (x: unknown) => (isMap(x) && x.id != null ? String(x.id) : null), log: (x: unknown) => (isMap(x) && x.id != null ? String(x.id) : null), snapshots: snapshotKey }
@@ -306,12 +306,16 @@ export function mergeCoach(win: unknown, other: unknown): unknown {
       !byProposal.some(e => x?.proposalId === e.proposalId && (Number(x?.at) || 0) <= (Number(e.at) || 0)))
   }
   for (const [f, max] of Object.entries(COACH_CAPS)) if (Array.isArray(out[f]) && out[f].length > max) out[f] = out[f].slice(-max)
-  // The namespace's own size guard (lib/coach.js trim), the same oldest-first order.
-  let guard = 0
-  while (JSON.stringify(out).length > COACH_NAMESPACE_MAX && guard++ < 60) {
+  // The namespace's own size guard (lib/coach.js trim), the same oldest-first order. Trim until
+  // it fits or nothing removable remains: a merge of two 100-line chats can need more than the
+  // old fixed 60 rounds.
+  for (;;) {
+    if (JSON.stringify(out).length <= COACH_NAMESPACE_MAX) break
     if (list(out.chat).length > 8) out.chat!.shift()
     else if (list(out.snapshots).length > 1) out.snapshots!.shift()
     else if (list(out.log).length > 1) out.log!.shift()
+    else if (list(out.chat).length > 0) out.chat!.shift()
+    // Keep the newest Undo snapshot and the newest log line; see lib/coach.js trim.
     else break
   }
   return out

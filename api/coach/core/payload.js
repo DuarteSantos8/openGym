@@ -525,8 +525,9 @@ function compactWorkout(w, custom) {
   };
 }
 
-/** One workout, reduced to what a coach reads. */
-function cleanWorkout(w, custom) {
+/** One workout, reduced to what a coach reads. Exported for core/tools.js (the ask loop's
+ *  read-only workout tools read a session the same way the payload does). */
+export function cleanWorkout(w, custom) {
   return {
     d: day(w.d),
     name: word(w.name, NAME_MAX),
@@ -563,8 +564,9 @@ function cleanToday(a, custom) {
   return out;
 }
 
-/** The body-weight series between two days, each weigh-in a date and a number. */
-function weighIns(S, from, to) {
+/** The body-weight series between two days, each weigh-in a date and a number. Exported for
+ *  core/tools.js (get_bodyweight). */
+export function weighIns(S, from, to) {
   // `w` is the day's one value as Settings → Daily weigh-in value picks it (frontend lib/weigh-ins.js);
   // a day with several weigh-ins says how many, so a 1 kg jump between two days reads as what it is.
   return list(S.bodyweight)
@@ -824,7 +826,9 @@ export function build(S, opts = {}) {
       p.userNote = String(opts.refine).slice(0, MAX_NOTE_CHARS);
     }
   }
-  if (opts.kind !== 'debrief' && opts.kind !== 'adapt') {
+  // ask and adapt read the conversation as messages instead (core/conversation.js): append-only,
+  // compressed only when over budget. The other kinds still carry the short `conversation` list.
+  if (opts.kind !== 'debrief' && opts.kind !== 'adapt' && opts.kind !== 'ask') {
     const said = conversation(coach, [opts.note, opts.refine]);
     if (said.length) p.conversation = said;
   }

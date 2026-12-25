@@ -9,7 +9,29 @@ import { SYSTEM_PROMPT } from '../system-prompt.js';
 
 // `maxTokensField` and `temperature` may be functions of { model, base }: a compatible endpoint
 // learns from the model and host which request shape it is likely to want (#869).
-export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_tokens', temperature = null, versionlessFallback = false, compatLadder = false } = {}) {
+export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_tokens', temperature = null, versionlessFallback = false, compatLadder = false, toolLoop = false } = {}) {
+  // Tool loop: the same Chat Completions envelope plus function tools. The model either
+  // returns `tool_calls` (finish_reason "tool_calls") or the JSON answer as content.
+  // Only providers known to serve function calling get it (openai, openrouter); minimax and
+  // the generic compatible endpoint stay single-shot.
+  const chat = toolLoop ? {
+    body: ({ model, system, messages, tools, schema, maxTokens, base }) => ({
+      model,
+      messages: [
+        { role: 'system', content: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT },
+        ...toOpenAIMessages(messages)
+      ],
+      ...withTemperature(typeof temperature === 'function' ? temperature({ model, base }) : temperature),
+      response_format: schema
+        ? { type: 'json_schema', json_schema: { name: 'coach_answer', schema } }
+        : { type: 'json_object' },
+      [typeof maxTokensField === 'function' ? maxTokensField({ model, base }) : maxTokensField]: maxTokens,
+      ...(Array.isArray(tools) && tools.length
+        ? { tools: tools.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })) }
+        : {})
+    }),
+    read: readChatMessage
+  } : null;
   const spec = {
     id,
     versionlessFallback,
@@ -77,13 +99,12 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
       return inner && inner !== e.message ? `${e.message}: ${inner}` : e.message;
     },
     readText: data => {
-      const choice = (data.choices || [])[0];
-      if (!choice) return { error: 'the answer had no choices' };
-      const content = choice.message && choice.message.content;
-      const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map(p => p.text || '').join('') : '';
-      const sources = citationsOf(choice.message && choice.message.annotations);
-      return { text, truncated: choice.finish_reason === 'length', ...(sources.length ? { sources } : {}) };
+      const out = readChatMessage(data);
+      if (out.error) return out;
+      const { toolCalls: _tc, ...rest } = out;
+      return rest;
     },
+    ...(chat ? { chat } : {}),
     // Streamed (#1035): the deltas folded back into one Chat Completions answer. Citations a
     // search-enabled model attaches (url_citation annotations) come along for the sources line.
     stream: {
@@ -111,6 +132,9 @@ export function chatCompletionsSpec(id, { maxTokensField = 'max_completion_token
 export function foldChatStream(events) {
   let content = '', finish = null, any = false;
   const annotations = [];
+  // Tool calls stream as per-index fragments: an id once, then the name and the JSON arguments
+  // in pieces. Joining them back makes the same `message.tool_calls` a one-shot call carries.
+  const toolCalls = [];
   for (const { data: ev } of events) {
     const choice = ev && Array.isArray(ev.choices) ? ev.choices[0] : null;
     if (!choice) continue;
@@ -118,10 +142,74 @@ export function foldChatStream(events) {
     const d = choice.delta || choice.message || {};
     if (typeof d.content === 'string') content += d.content;
     if (Array.isArray(d.annotations)) annotations.push(...d.annotations);
+    if (Array.isArray(d.tool_calls)) {
+      for (const tc of d.tool_calls) {
+        if (!tc || typeof tc !== 'object') continue;
+        // A new call usually carries an index; when a provider omits it, a fragment with an id
+        // opens the next call and a fragment without one continues the last.
+        const i = Number.isInteger(tc.index) ? tc.index : (tc.id ? toolCalls.length : Math.max(0, toolCalls.length - 1));
+        const cur = toolCalls[i] || (toolCalls[i] = { id: '', type: 'function', function: { name: '', arguments: '' } });
+        if (tc.id) cur.id = tc.id;
+        if (tc.function && typeof tc.function.name === 'string') cur.function.name += tc.function.name;
+        if (tc.function && typeof tc.function.arguments === 'string') cur.function.arguments += tc.function.arguments;
+      }
+    }
     if (choice.finish_reason) finish = choice.finish_reason;
   }
-  return any ? { choices: [{ message: { content, ...(annotations.length ? { annotations } : {}) }, finish_reason: finish }] } : null;
+  const calls = toolCalls.filter(Boolean);
+  return any ? { choices: [{ message: { content, ...(annotations.length ? { annotations } : {}), ...(calls.length ? { tool_calls: calls } : {}) }, finish_reason: finish }] } : null;
 }
+
+/** One Chat Completions message (streamed or not) as { text, toolCalls?, truncated, sources?, error? }. */
+export function readChatMessage(data) {
+  const choice = (data.choices || [])[0];
+  if (!choice) return { error: 'the answer had no choices' };
+  const msg = choice.message || {};
+  const content = msg.content;
+  const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map(p => p.text || '').join('') : '';
+  const toolCalls = (Array.isArray(msg.tool_calls) ? msg.tool_calls : []).map((tc, i) => {
+    const fn = (tc && tc.function) || {};
+    const raw = fn.arguments;
+    let args = {};
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) args = raw;
+    else if (typeof raw === 'string' && raw.trim()) {
+      try { const p = JSON.parse(raw); if (p && typeof p === 'object' && !Array.isArray(p)) args = p; } catch { /* leave {} */ }
+    }
+    return { id: String((tc && tc.id) || 'call_' + i), name: String(fn.name || (tc && tc.name) || ''), args };
+  }).filter(tc => tc.name);
+  const sources = citationsOf(msg.annotations);
+  return { text, ...(toolCalls.length ? { toolCalls } : {}), truncated: choice.finish_reason === 'length', ...(sources.length ? { sources } : {}) };
+}
+
+/** Neutral messages → Chat Completions messages: system stays where the spec put it. */
+export function toOpenAIMessages(messages) {
+  const out = [];
+  for (const m of Array.isArray(messages) ? messages : []) {
+    if (!m || typeof m !== 'object') continue;
+    if (m.role === 'tool') {
+      out.push({ role: 'tool', tool_call_id: String(m.callId || ''), content: contentText(m.content) });
+    } else if (m.role === 'assistant') {
+      const calls = Array.isArray(m.toolCalls) ? m.toolCalls : [];
+      out.push({
+        role: 'assistant',
+        // An empty string, not null: OpenAI takes either with tool_calls, some gateways only this.
+        content: typeof m.content === 'string' && m.content ? m.content : '',
+        ...(calls.length ? {
+          tool_calls: calls.map(tc => ({
+            id: String(tc.id || ''), type: 'function',
+            function: { name: String(tc.name || ''), arguments: JSON.stringify(tc.args && typeof tc.args === 'object' ? tc.args : {}) }
+          }))
+        } : {})
+      });
+    } else {
+      out.push({ role: 'user', content: contentText(m.content) });
+    }
+  }
+  return out;
+}
+
+/** A neutral message's content as text, whatever shape a caller handed in. */
+export const contentText = v => (typeof v === 'string' ? v : v == null ? '' : JSON.stringify(v));
 
 /** The web pages an answer cites, from url_citation annotations (OpenAI, OpenRouter): at most 8,
  *  http(s) only, deduplicated. */
@@ -185,7 +273,7 @@ export const wantsCompletionTokens = ({ model, base } = {}) => OPENAI_HOST.test(
 
 export const isChatModel = id => /^(gpt-|o\d|chatgpt-)/.test(id) && !NOT_CHAT.test(id);
 
-export const openaiSpec = chatCompletionsSpec('openai');
+export const openaiSpec = chatCompletionsSpec('openai', { toolLoop: true });
 
 /* Web research on OpenAI goes through the Responses API: Chat Completions only searches with the
  * dedicated search models, the Responses API gives any model its web_search tool. Asked for JSON in
@@ -194,6 +282,10 @@ export const openaiSpec = chatCompletionsSpec('openai');
 export const openaiWebSpec = {
   ...openaiSpec,
   compat: null,
+  // The Responses API has its own tool shape and no `chat` section; the loop never uses it
+  // (web research stays single-shot), and this keeps that true even if the adapter is called
+  // with `messages` by mistake.
+  chat: null,
   path: () => '/v1/responses',
   body: ({ model, prompt, system, maxTokens }) => ({
     model,

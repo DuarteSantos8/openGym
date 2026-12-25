@@ -87,18 +87,24 @@ export const geminiSpec = {
   },
   errorMessage: data => data && data.error && data.error.message,
   readText: data => {
-    const cand = (data.candidates || [])[0];
-    if (!cand) {
-      const block = data.promptFeedback && data.promptFeedback.blockReason;
-      return { error: block ? `the request was blocked: ${block}` : 'the answer had no candidates' };
-    }
-    if (cand.finishReason === 'MAX_TOKENS') return { text: '', truncated: true };
-    if (cand.finishReason && cand.finishReason !== 'STOP') return { error: `the model stopped early: ${cand.finishReason}` };
-    const text = ((cand.content && cand.content.parts) || []).filter(p => !p.thought).map(p => p.text || '').join('');
-    // Grounding with Google Search: the pages the answer was grounded on.
-    const sources = [];
-    ((cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || []).forEach(c => addSource(sources, c && c.web && c.web.uri, c && c.web && c.web.title));
-    return { text, truncated: false, ...(sources.length ? { sources } : {}) };
+    const out = readGeminiMessage(data);
+    if (out.error) return out;
+    const { toolCalls: _tc, ...rest } = out;
+    return rest;
+  },
+  // Tool loop: `contents` from neutral messages, function declarations as the tools. Gemini
+  // refuses a JSON mime type next to function declarations on older models, so the tool turn
+  // asks for JSON in the prompt only (the validator is the gate either way).
+  chat: {
+    body: ({ model, system, messages, tools, maxTokens }) => ({
+      systemInstruction: { parts: [{ text: system ? SYSTEM_PROMPT + '\n\n' + system : SYSTEM_PROMPT }] },
+      contents: toGeminiContents(messages),
+      ...(Array.isArray(tools) && tools.length
+        ? { tools: [{ functionDeclarations: tools.map(t => ({ name: t.name, description: t.description, parameters: geminiSchema(t.parameters) || { type: 'object' } })) }] }
+        : {}),
+      generationConfig: { maxOutputTokens: maxTokens }
+    }),
+    read: readGeminiMessage
   },
   // Streamed (#1035): streamGenerateContent over SSE, each event one partial response.
   stream: {
@@ -116,25 +122,103 @@ export const geminiSpec = {
   },
   readModels: data => (data.models || [])
     .filter(m => !m.supportedGenerationMethods || m.supportedGenerationMethods.includes('generateContent'))
-    .map(m => String(m.name || '').replace(/^models\//, ''))
+    .map(m => String(m.name || '').replace(/^models\//, '')),
+  // Gemini's model list carries each model's window: inputTokenLimit / outputTokenLimit.
+  readLimits: data => Object.fromEntries((data.models || []).map(m => {
+    const id = String(m.name || '').replace(/^models\//, '');
+    return [id, { context: Number(m.inputTokenLimit) || 0, output: Number(m.outputTokenLimit) || 0 }];
+  }).filter(([id]) => id))
 };
 
 export default httpAdapter(geminiSpec);
+
+/** One Gemini candidate (streamed or not) as { text, toolCalls?, truncated, sources?, error? }. */
+export function readGeminiMessage(data) {
+  const cand = (data.candidates || [])[0];
+  if (!cand) {
+    const block = data.promptFeedback && data.promptFeedback.blockReason;
+    return { error: block ? `the request was blocked: ${block}` : 'the answer had no candidates' };
+  }
+  if (cand.finishReason === 'MAX_TOKENS') return { text: '', truncated: true };
+  if (cand.finishReason && cand.finishReason !== 'STOP') return { error: `the model stopped early: ${cand.finishReason}` };
+  const parts = (cand.content && cand.content.parts) || [];
+  const text = parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('');
+  const toolCalls = parts
+    .filter(p => p && p.functionCall && p.functionCall.name)
+    // A thinking model brands each functionCall part with a thoughtSignature and refuses the
+    // next turn unless that part comes back unmodified; carry it on the neutral call.
+    .map((p, i) => ({
+      id: 'call_' + i, name: String(p.functionCall.name), args: p.functionCall.args && typeof p.functionCall.args === 'object' ? p.functionCall.args : {},
+      ...(typeof p.thoughtSignature === 'string' && p.thoughtSignature ? { thoughtSignature: p.thoughtSignature } : {})
+    }));
+  // Grounding with Google Search: the pages the answer was grounded on.
+  const sources = [];
+  ((cand.groundingMetadata && cand.groundingMetadata.groundingChunks) || []).forEach(c => addSource(sources, c && c.web && c.web.uri, c && c.web && c.web.title));
+  return { text, ...(toolCalls.length ? { toolCalls } : {}), truncated: false, ...(sources.length ? { sources } : {}) };
+}
+
+/**
+ * Neutral messages → Gemini `contents`: user/model roles, `functionCall` parts on a model turn,
+ * and a `functionResponse` part (wrapped in `{ result }`, as Gemini wants a Struct) on the user
+ * turn that answers it. Consecutive turns of the same role are merged into one content.
+ */
+export function toGeminiContents(messages) {
+  const out = [];
+  const push = (role, parts) => {
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.parts = [...last.parts, ...parts];
+    else out.push({ role, parts });
+  };
+  const parse = raw => {
+    if (raw && typeof raw === 'object') return raw;
+    try {
+      const v = JSON.parse(raw);
+      return v && typeof v === 'object' ? v : { result: v };
+    } catch { return { result: String(raw == null ? '' : raw) }; }
+  };
+  for (const m of Array.isArray(messages) ? messages : []) {
+    if (!m || typeof m !== 'object') continue;
+    if (m.role === 'tool') {
+      push('user', [{ functionResponse: { name: String(m.name || ''), response: parse(m.content) } }]);
+    } else if (m.role === 'assistant') {
+      const parts = [];
+      if (typeof m.content === 'string' && m.content.trim()) parts.push({ text: m.content });
+      for (const tc of Array.isArray(m.toolCalls) ? m.toolCalls : []) {
+        parts.push({
+          functionCall: { name: String(tc.name || ''), args: tc.args && typeof tc.args === 'object' ? tc.args : {} },
+          ...(typeof tc.thoughtSignature === 'string' && tc.thoughtSignature ? { thoughtSignature: tc.thoughtSignature } : {})
+        });
+      }
+      if (parts.length) push('model', parts);
+    } else {
+      push('user', [{ text: typeof m.content === 'string' ? m.content : m.content == null ? '' : JSON.stringify(m.content) }]);
+    }
+  }
+  if (out.length && out[0].role === 'model') out.unshift({ role: 'user', parts: [{ text: '(Earlier conversation, for context.)' }] });
+  return out;
+}
 
 /** streamGenerateContent events as one generateContent answer: the parts' text joined, the last
  *  finish reason, grounding and prompt feedback from whichever event carried them. */
 export function foldGenerateStream(events) {
   let text = '', finishReason = null, grounding = null, feedback = null, any = false;
+  const fcalls = [];
   for (const { data: ev } of events) {
     if (!ev || typeof ev !== 'object') continue;
     if (ev.promptFeedback) feedback = ev.promptFeedback;
     const cand = (ev.candidates || [])[0];
     if (!cand) continue;
     any = true;
-    ((cand.content && cand.content.parts) || []).forEach(p => { if (p && !p.thought && typeof p.text === 'string') text += p.text; });
+    ((cand.content && cand.content.parts) || []).forEach(p => {
+      if (p && !p.thought && typeof p.text === 'string') text += p.text;
+      if (p && p.functionCall && p.functionCall.name) {
+        fcalls.push({ functionCall: p.functionCall, ...(typeof p.thoughtSignature === 'string' && p.thoughtSignature ? { thoughtSignature: p.thoughtSignature } : {}) });
+      }
+    });
     if (cand.finishReason) finishReason = cand.finishReason;
     if (cand.groundingMetadata) grounding = cand.groundingMetadata;
   }
   if (!any) return feedback ? { promptFeedback: feedback } : null;
-  return { candidates: [{ content: { parts: [{ text }] }, ...(finishReason ? { finishReason } : {}), ...(grounding ? { groundingMetadata: grounding } : {}) }] };
+  const parts = [...(text ? [{ text }] : []), ...fcalls];
+  return { candidates: [{ content: { parts }, ...(finishReason ? { finishReason } : {}), ...(grounding ? { groundingMetadata: grounding } : {}) }] };
 }

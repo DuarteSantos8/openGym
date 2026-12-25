@@ -12,7 +12,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
-import { highestStamp, stampPut } from '../sync-stamps.js';
+import { highestStamp, stampPut, mergeCoach } from '../sync-stamps.js';
 
 const clone = v => JSON.parse(JSON.stringify(v));
 const NOW = 1_800_000_000_000;
@@ -431,6 +431,45 @@ test('an unstamped push keeps the Coach lines another device added, and an Undo 
   assert.deepEqual(next.coach.chat.map(m => m.id), ['c1', 'c2', 'a1']);
   assert.deepEqual(next.coach.log.map(e => e.id), ['l1', 'r1']);
   assert.deepEqual(next.coach.snapshots.map(x => x.proposalId), ['p1']);   // p2 was undone
+});
+
+test('a merged Coach chat trims until it fits the 256 KB namespace guard', () => {
+  const side = tag => ({
+    cadence: 'off',
+    chat: Array.from({ length: 100 }, (_, i) => ({
+      id: `${tag}${i}`, at: NOW + i, role: i % 2 ? 'coach' : 'user', kind: 'text', text: 'x'.repeat(2000)
+    })),
+    log: [], snapshots: []
+  });
+  const out = mergeCoach(side('a'), side('b'));
+  assert.ok(JSON.stringify(out).length <= 256 * 1024);
+  assert.ok(out.chat.length < 200, 'some of the 200 merged lines had to go');
+  assert.ok(out.chat.length > 0);
+});
+
+test('mergeCoach keeps the newest Undo snapshot even when the namespace is over target', () => {
+  const big = { at: NOW, proposalId: 'p1', week: {}, routines: [{ id: 'r1', name: 'x'.repeat(300000), ex: [] }] };
+  const out = mergeCoach(
+    { cadence: 'off', chat: [{ id: 'a1', at: NOW }], log: [{ id: 'l1', at: NOW }], snapshots: [big] },
+    { cadence: 'off', chat: [], log: [], snapshots: [] }
+  );
+  assert.equal(out.snapshots.length, 1);
+  assert.equal(out.snapshots[0].proposalId, 'p1');
+  assert.deepEqual(out.chat.map(m => m.id), ['a1'], 'the conversation is not emptied when the snapshot is what is over target');
+});
+
+test('a merged chat of oversized lines trims down to the newest turn, never to nothing', () => {
+  const side = tag => ({
+    cadence: 'off',
+    chat: Array.from({ length: 6 }, (_, i) => ({
+      id: `${tag}${i}`, at: NOW + i, role: 'user', kind: 'text', text: 'y'.repeat(140000)
+    })),
+    log: [], snapshots: []
+  });
+  const out = mergeCoach(side('a'), side('b'));   // 12 x 140 KB
+  assert.ok(JSON.stringify(out).length <= 256 * 1024);
+  assert.equal(out.chat.length, 1, 'oldest turns go; the newest turn stays as memory');
+  assert.equal(out.chat[0].id, 'b5');
 });
 
 test('bandEx is stamped per exercise and stale unstamped values revert per key', () => {
