@@ -34,27 +34,59 @@ AppSideService(
     },
 
     // The watch's events up, the snapshot down, in one request.
-    async sync ({ events = [], name = '' }) {
+    async sync ({ events = [], name = '', routinesHash = '', profileId: watchProfile = '', linkId: watchLink = '' }) {
       if (name) put('device', String(name).slice(0, 40))
       const server = cleanServer(get('server'))
       const token = get('token')
-      if (!server || !token) return { unpaired: true }
+      if (!token) return { unpaired: true }
+      const linkId = get('linkId')
+      const profileId = get('profileId')
+      let pairedServer = cleanServer(get('pairedServer'))
+      if (!pairedServer && profileId.includes('|')) pairedServer = cleanServer(profileId.slice(0, profileId.lastIndexOf('|')))
+      if (!pairedServer && !profileId && server) {
+        pairedServer = server
+        put('pairedServer', server)
+      }
+      if (pairedServer && server !== pairedServer) return { error: 'server changed' }
+      if (!server) return { unpaired: true }
+      const freshLink = !!(linkId && get('syncedLinkId') !== linkId)
+      const samePairing = !profileId || (typeof watchProfile === 'string' && watchProfile === profileId) ||
+        (!watchProfile && !!linkId && typeof watchLink === 'string' && watchLink === linkId)
       const r = await this.fetch({
         url: boxUrl(server),
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...accessHeaders() },
-        body: JSON.stringify({ events: Array.isArray(events) ? events.slice(0, 50) : [] }),
+        body: JSON.stringify({
+          events: samePairing && Array.isArray(events) ? events.slice(0, 50) : [],
+          ...(typeof routinesHash === 'string' ? { routinesHash: !samePairing || freshLink ? '' : routinesHash } : {}),
+        }),
         timeout: 15000,
       })
+      // A pairing change while fetch was in flight invalidates this response.
+      const currentPairedServer = cleanServer(get('pairedServer'))
+      if (cleanServer(get('server')) !== server || (currentPairedServer && currentPairedServer !== server) ||
+          get('token') !== token || get('linkId') !== linkId || get('profileId') !== profileId) return { error: 'pairing changed' }
       if (r.status === 401) {
         // Unpaired on the server (Settings there, "sign out everywhere", 90 idle days).
         put('token', '')
+        put('linkId', '')
+        put('profileId', '')
+        put('pairedServer', '')
+        put('syncedLinkId', '')
         status('none')
         return { unpaired: true }
       }
       const body = bodyOf(r.body)
       if (r.status !== 200 || !body) return { error: 'server' }
-      return { accepted: Array.isArray(body.accepted) ? body.accepted : [], json: typeof body.json === 'string' ? body.json : null, at: body.at || 0 }
+      if (samePairing && freshLink) put('syncedLinkId', linkId)
+      return {
+        accepted: samePairing && Array.isArray(body.accepted) ? body.accepted : [],
+        json: typeof body.json === 'string' ? body.json : null,
+        at: body.at || 0,
+        ...(profileId ? { profileId } : {}),
+        ...(linkId ? { linkId } : {}),
+        ...(typeof body.routines === 'string' ? { routines: body.routines } : {}),
+      }
     },
 
     async pair (code) {
@@ -71,7 +103,13 @@ AppSideService(
         })
         const body = bodyOf(r.body)
         if (r.status === 200 && body && body.token) {
+          const linkId = typeof body.id === 'string' && body.id ? body.id : String(Date.now())
+          const profileId = server + '|' + (typeof body.profile === 'string' && body.profile ? body.profile : linkId)
           put('token', body.token)
+          put('linkId', linkId)
+          put('profileId', profileId)
+          put('pairedServer', server)
+          put('syncedLinkId', '')
           put('server', server)
           status('paired', { name: body.name || '' })
         } else status('failed')
@@ -81,7 +119,15 @@ AppSideService(
 
     onSettingsChange ({ key, newValue }) {
       if (key === 'code' && newValue) this.pair(String(newValue))
-      if (key === 'unpair' && newValue) { put('token', ''); put('unpair', ''); status('none') }
+      if (key === 'unpair' && newValue) {
+        put('token', '')
+        put('linkId', '')
+        put('profileId', '')
+        put('pairedServer', '')
+        put('syncedLinkId', '')
+        put('unpair', '')
+        status('none')
+      }
     },
   }),
 )
