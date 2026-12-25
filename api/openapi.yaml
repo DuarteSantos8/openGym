@@ -3319,7 +3319,9 @@ paths:
         address), an optional `label` (60 characters) and `events` (at least one; default
         `workout.finished`). At most 10 webhooks a profile. The answer's `reveal.secret` is
         the signing secret, **shown this once**: the server keeps it sealed and never sends
-        it again. Payloads and the signature: docs/INTEGRATIONS.md.
+        it again. An optional `header` (a name and a value, such as `Authorization: Bearer …`)
+        goes out with every delivery; it is sealed like the URL, and only its name comes back,
+        as `info.header`. Payloads and the signature: docs/INTEGRATIONS.md.
       requestBody:
         required: true
         content:
@@ -3332,6 +3334,12 @@ paths:
                 url: { type: string, maxLength: 2048, example: 'https://ha.example.com/api/webhook/opengym-7f3a' }
                 label: { type: string, maxLength: 60 }
                 events: { type: array, items: { $ref: '#/components/schemas/IntegrationEvent' } }
+                header:
+                  type: object
+                  description: 'Sent with every delivery. Not the headers openGym sets itself (`Content-Type`, `User-Agent`, `X-OpenGym-*`) or that frame the request (`Host`, `Content-Length` and the like).'
+                  properties:
+                    name: { type: string, maxLength: 64, example: Authorization }
+                    value: { type: string, maxLength: 2048, example: 'Bearer EXAMPLE-not-a-real-token' }
       responses:
         '200':
           description: Connected.
@@ -3346,7 +3354,7 @@ paths:
                     properties:
                       secret: { type: string, example: ogwh_EXAMPLE-not-a-real-secret-0000000 }
         '400':
-          description: 'The URL or the events were refused (`code`: `url`, `events`).'
+          description: 'The URL, the events or the header were refused (`code`: `url`, `events`, `header`).'
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -6240,6 +6248,7 @@ components:
           type: object
           properties:
             url: { type: string, example: 'https://ha.example.com/api/webhook/…7f3a', description: Masked. }
+            header: { type: string, example: Authorization, description: 'The name of the webhook''s own header, when it has one. Never the value.' }
         createdAt: { type: integer, description: Epoch ms. }
         lastOk: { type: ['integer', 'null'], description: Epoch ms of the last delivery that landed. }
         lastError:
