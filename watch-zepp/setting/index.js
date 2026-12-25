@@ -4,12 +4,16 @@
 // code for a watch token (app-side/index.js). In the phone's language (setting/i18n).
 import { gettext } from 'i18n'
 
-// The brand's green as a fill (with its near-black on it), and a deeper shade of it as words on the
-// settings page's light background, where #a3e635 itself is 1.5:1 (#4a7a0e is 5.2:1).
 const LIME = '#A3E635'
 const ON_LIME = '#0C0E12'
-const LIME_TEXT = '#4A7A0E'
-const QUIET = '#6E6E73'
+const QUIET = '#52525B'
+const STATUS = {
+  pairing: { backgroundColor: '#E8F0FF', color: '#214B85' },
+  paired: { backgroundColor: '#ECF8DA', color: '#34590A' },
+  failed: { backgroundColor: '#FDE8E7', color: '#9A2927' },
+  unpaired: { backgroundColor: '#F1F1F4', color: '#45454D' },
+}
+const copy = { fontSize: '15px', lineHeight: '22px', color: QUIET }
 
 AppSettingsPage({
   state: { server: '', code: '' },
@@ -19,10 +23,8 @@ AppSettingsPage({
     let status = {}
     try { status = JSON.parse(st.getItem('status') || '{}') || {} } catch (e) { status = {} }
     const paired = !!st.getItem('token') && status.state !== 'failed'
-    const line = status.state === 'pairing' ? gettext('pairing')
-      : status.state === 'failed' ? gettext('failed')
-      : paired ? gettext('paired').replace('{0}', status.name || 'openGym')
-      : gettext('not_paired_yet')
+    const state = status.state === 'pairing' || status.state === 'failed' ? status.state : paired ? 'paired' : 'unpaired'
+    const line = gettext(state === 'unpaired' ? 'not_paired_yet' : state).replace('{0}', status.name || 'openGym')
 
     const field = (key, label, extra = {}) => TextInput({
       label,
@@ -34,15 +36,20 @@ AppSettingsPage({
       ...extra,
     })
 
-    return Section({ style: { padding: '16px' } }, [
-      Text({ paragraph: true, style: { fontSize: '15px', lineHeight: '22px', color: QUIET, marginBottom: '12px' } }, gettext('how')),
-      field('server', gettext('server'), { placeholder: 'gym.example.com' }),
-      field('code', gettext('code'), { placeholder: 'XXXX-XXXX-XXXX' }),
+    return Section({ style: { padding: '20px' } }, [
+      Text({ paragraph: true, style: { ...copy, ...STATUS[state], fontWeight: '600', borderRadius: '12px', padding: '12px 16px', marginBottom: '20px' } }, line),
+      View({}, [
+        Text({ paragraph: true, style: { ...copy, marginBottom: '12px' } }, gettext('how')),
+        field('server', gettext('server'), { placeholder: 'gym.example.com' }),
+        field('code', gettext('code'), { placeholder: 'XXXX-XXXX-XXXX' }),
+      ]),
       // Only for a server behind Cloudflare Access: its service token, sent with every request.
-      Text({ paragraph: true, style: { fontSize: '15px', lineHeight: '22px', color: QUIET, marginTop: '16px', marginBottom: '4px' } }, gettext('cf_how')),
-      field('cfId', 'CF-Access-Client-Id'),
-      field('cfSecret', 'CF-Access-Client-Secret'),
-      View({ style: { marginTop: '16px' } }, [
+      View({ style: { marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #D4D4D8' } }, [
+        Text({ paragraph: true, style: { ...copy, marginBottom: '8px' } }, gettext('cf_how')),
+        field('cfId', 'CF-Access-Client-Id'),
+        field('cfSecret', 'CF-Access-Client-Secret'),
+      ]),
+      View({ style: { marginTop: '20px' } }, [
         Button({
           label: gettext('pair'),
           style: { width: '100%', borderRadius: '24px', background: LIME, color: ON_LIME, fontWeight: '700', fontSize: '17px', height: '48px' },
@@ -53,11 +60,10 @@ AppSettingsPage({
           },
         }),
       ]),
-      Text({ paragraph: true, style: { fontSize: '15px', lineHeight: '22px', marginTop: '16px', color: status.state === 'failed' ? '#FF453A' : paired ? LIME_TEXT : QUIET } }, line),
       paired ? View({ style: { marginTop: '24px' } }, [
         Button({
           label: gettext('unpair'),
-          style: { width: '100%', borderRadius: '24px', fontSize: '15px', height: '44px' },
+          style: { width: '100%', borderRadius: '24px', backgroundColor: STATUS.failed.backgroundColor, color: STATUS.failed.color, fontSize: '15px', height: '48px' },
           onClick: () => st.setItem('unpair', String(Date.now())),
         }),
       ]) : null,

@@ -121,6 +121,8 @@ lime `#a3e635` accent and official five-rectangle `openGym` lockup.
   The shortcut card uses the system-provided bounds and shows a streak or active set count with
   its caption and a single plan or workout line. Tapping anywhere on the card opens the app.
   [Zepp OS shortcut cards](https://docs.zepp.com/docs/designs/customization/shortcut-cards/)
+- **Pairing settings.** The Zepp phone settings show a labeled pairing status above the server
+  and pairing code fields. The optional Cloudflare Access fields have their own section.
 
 ## Building
 
