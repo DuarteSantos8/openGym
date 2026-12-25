@@ -16,10 +16,10 @@ describe('snapping a load to the grid', () => {
     expect(snapUp(52, [45, 50, 55])).toBe(55)
     expect(snapUp(55, [45, 50])).toBeNull()
   })
-  it('takes a plate grid only when it makes the load exactly', () => {
-    const plates = w => Math.floor(w / 5) * 5
-    expect(snapUp(55, plates)).toBe(55)
-    expect(snapUp(53, plates)).toBeNull()
+  it('rounds up to the plates (plates.js raiseGrid), null past everything you own', () => {
+    const plates = w => (w <= 60 ? Math.ceil(w / 10) * 10 : null)
+    expect(snapUp(53, plates)).toBe(60)
+    expect(snapUp(61, plates)).toBeNull()
   })
   it('nothing for no load', () => {
     expect(snapUp(0, 2.5)).toBe(0)

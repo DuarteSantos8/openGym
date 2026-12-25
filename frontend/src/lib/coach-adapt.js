@@ -19,7 +19,7 @@ import { supersetUnits, modeOf, barFloor, liveReramp, defaultConfig, setsFromRow
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'
 import { swapActiveExercise } from './active-exercise-swap.js'
-import { dropGrid } from './plates.ts'
+import { dropGrid, raiseGrid } from './plates.ts'
 import { snapDown, snapUp } from './warmup-snap.js'
 import { exView, inEntryUnit } from './ex-unit.js'
 import { isAssisted, isBodyweightEq, isCardio, isHold, isDistanceEx, EXIDX } from './exercises.ts'
@@ -141,12 +141,11 @@ const loadMove = (pct, grid, floor) => w => (w > 0 ? Math.max(floor, snapDown(w 
 // On an assistance machine (issue #2048) the weight is help, so it moves the other way: easier is
 // more help, harder is less. It rounds up, to the side with more help, and it never moves against
 // the change: a cut the machine cannot make easier leaves the help where it was.
-const helpMove = (pct, grid) => w => {
+const helpMove = (pct, up, down) => w => {
   if (!(w > 0)) return w
   const ideal = w * (1 - pct / 100)
-  // Up first; where the grid cannot round up, a cut may still round down (still more help than
-  // now), a step up holds rather than take away more help than asked.
-  const next = snapUp(ideal, grid) ?? (pct < 0 ? snapDown(ideal, grid) : w)
+  // Past the most the machine can give, a cut takes that most.
+  const next = snapUp(ideal, up) ?? (pct < 0 ? snapDown(ideal, down) : w)
   return (pct < 0 ? next > w : next < w) ? next : w
 }
 
@@ -193,7 +192,7 @@ const HANDLERS = {
       const V = exView(s, e.id)
       const grid = dropGrid(V, cfg)
       const floor = barFloor(V, e.id)
-      const move = isAssisted(cfg) ? helpMove(c.pct, grid) : loadMove(c.pct, grid, floor)
+      const move = isAssisted(cfg) ? helpMove(c.pct, raiseGrid(V, cfg), grid) : loadMove(c.pct, grid, floor)
       for (const i of openWorkIdx(e)) {
         const row = e.sets[i]
         e.sets[i] = isSideSet(row)

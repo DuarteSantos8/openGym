@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from './plates.ts'
+import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid, raiseGrid } from './plates.ts'
 import { EXDB } from './exercises-data.js'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id
@@ -252,6 +252,31 @@ describe('dropGrid', () => {
   test('a dumbbell is not plate-loaded, so plates do not decide its drop', () => {
     const S = { unit: 'kg', plates: { kg: { 10: 2, _ts: 1 } } }
     expect(dropGrid(S, { id: db, inc: 2 })).toBe(2)
+  })
+})
+
+describe('raiseGrid: the lightest load at or above a weight', () => {
+  const barbell = idOf('barbell'), db = idOf('dumbbell'), sled = idOf('sled machine')
+  test('without plates or dumbbells of your own: the exercise\'s weight step', () => {
+    expect(raiseGrid({ unit: 'kg' }, { id: db, inc: 2 })).toBe(2)
+    expect(raiseGrid({ unit: 'kg' }, { id: barbell, inc: 1.25 })).toBe(1.25)
+  })
+  test('the dumbbells you own as a list', () => {
+    expect(raiseGrid({ unit: 'kg', dumbbells: { kg: { weights: [10, 15], _ts: 1 } } }, { id: db })).toEqual([10, 15])
+  })
+  test('plates on a bar: pairs beyond the bar, null past all of them', () => {
+    const up = raiseGrid({ unit: 'kg', plates: { kg: { 10: 2, 5: 1, _ts: 1 } } }, { id: barbell })
+    expect(up(48)).toBe(50)
+    expect(up(50)).toBe(50)
+    expect(up(15)).toBe(20)      // below the bar: the bar
+    expect(up(70)).toBe(70)      // everything on
+    expect(up(71)).toBeNull()
+  })
+  test('a single stack agrees with every load its plates can make', () => {
+    // Pairs of 20, 7 and 2.5: greedy alone misses some of these.
+    const up = raiseGrid({ unit: 'kg', plates: { kg: { 20: 1, 7: 1, 2.5: 1, _ts: 1 } }, barWeights: { [sled]: 0 } }, { id: sled })
+    const loads = [0, 20, 40].flatMap(a => [0, 7, 14].flatMap(b => [0, 2.5, 5].map(c => a + b + c))).sort((a, b) => a - b)
+    for (let n = 1; n <= 620; n++) expect(up(n / 10)).toBe(loads.find(l => l >= n / 10) ?? null)
   })
 })
 

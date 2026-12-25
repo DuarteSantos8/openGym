@@ -21,15 +21,15 @@ export function snapDown(x, grid) {
 }
 
 /**
- * `x` rounded UP to something loadable, on the same `grid` as snapDown: for an assistance
- * machine, where more is easier, so up is the safe side. null when the grid cannot make it: past
- * the top of an owned list, or a plate grid (which only rounds down) that does not make `x` exactly.
+ * `x` rounded UP to something loadable, for an assistance machine, where more is easier, so up is
+ * the safe side. `grid` is plates.js raiseGrid: a step, a list, or a function giving the lightest
+ * load at or above `x`. null when nothing you own is that heavy.
  */
 export function snapUp(x, grid) {
   if (!(x > 0)) return 0
   if (typeof grid === 'function') {
     const v = grid(x)
-    return v >= x - EPS ? tidy(v) : null
+    return v == null ? null : tidy(v)
   }
   if (Array.isArray(grid)) {
     const v = grid.find(w => w >= x - EPS)

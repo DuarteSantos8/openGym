@@ -15,7 +15,7 @@ import { isBw } from './history.ts'
 import { weightIncrement } from './progression.ts'
 import { ownedWeightsFor, ownedFloor } from './dumbbells.ts'
 import type { Millis, State, WeightUnit } from '../types/model.ts'
-import type { DropGrid, ExerciseCfg } from '../types/training.ts'
+import type { DropGrid, ExerciseCfg, RaiseGrid } from '../types/training.ts'
 import type { ExOrId, LoadKind, PlateInventory, PlateStack, RowLoad } from '../types/library.ts'
 
 type PlateState = Partial<State> | null | undefined
@@ -304,6 +304,32 @@ export function dropGrid(S: PlateState, cfg: ExerciseCfg | null | undefined): Dr
       if (w <= base) return base > 0 ? base : w
       const { perSide, missing } = rowLoad(kind, w, base, inv)!
       return base + per * Math.max(0, perSide - missing)
+    }
+  }
+  return weightIncrement(cfg, S?.unit === 'lb' ? 'lb' : 'kg')
+}
+
+/**
+ * The other way round from dropGrid, for an assistance machine, where more is easier
+ * (lib/warmup-snap.js snapUp): the dumbbells owned as a list, a function giving the lightest load
+ * at or above a weight that the counted plates make (null past all of them), else the step.
+ */
+export function raiseGrid(S: PlateState, cfg: ExerciseCfg | null | undefined): RaiseGrid {
+  const owned = ownedWeightsFor(S, cfg)
+  if (owned) return owned
+  const kind = loadKindFor(S, cfg)
+  if (ownsPlates(S) && (kind === 'pairs' || kind === 'single')) {
+    const base = baseWeightFor(S, cfg?.id)
+    const per = kind === 'pairs' ? 2 : 1
+    // A single stack takes both plates of a pair (rowLoad).
+    const stock = inventoryFor(S).map(p => (kind === 'single' ? { ...p, n: p.n * 2 } : p))
+    const all = stock.reduce((sum, p) => sum + q(p.w) * p.n, 0)
+    return (w: number) => {
+      const need = Math.max(0, Math.ceil(((w - base) / per) * Q - 1e-6))
+      if (need > all) return null
+      // The lightest load that reaches `need` leaves off the heaviest one that fits in the rest.
+      const spare = (all - need) / Q
+      return base + per * (all / Q - (spare - plateStack(spare, stock).missing))
     }
   }
   return weightIncrement(cfg, S?.unit === 'lb' ? 'lb' : 'kg')
