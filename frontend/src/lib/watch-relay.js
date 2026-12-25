@@ -42,6 +42,9 @@ export async function relayUnlink (id = null, call = api) {
  */
 export function relayBridge ({ call = api, doc = globalThis.document, pollMs = RELAY_POLL_MS, now = () => Date.now(), signedIn = () => true } = {}) {
   let paired = false
+  const fileStatus = r => r && typeof r === 'object' && 'routinesHash' in r
+    ? { routinesHash: typeof r.routinesHash === 'string' ? r.routinesHash : null }
+    : {}
   return {
     async status () {
       try {
@@ -49,21 +52,26 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
         if (!signedIn()) throw new Error('signed out')
         const r = await call('/api/watch/events')
         paired = Number(r?.paired) > 0
-        return { supported: true, paired, installed: paired, activated: true, reachable: paired && now() - (Number(r?.seen) || 0) < REACHABLE_MS }
+        return { supported: true, paired, installed: paired, activated: true, reachable: paired && now() - (Number(r?.seen) || 0) < REACHABLE_MS, routinesHash: paired ? fileStatus(r).routinesHash ?? null : null }
       } catch {
         paired = false
-        return { supported: true, paired: false, installed: false, activated: true, reachable: false }
+        return { supported: true, paired: false, installed: false, activated: true, reachable: false, routinesHash: null }
       }
     },
     async sendSnapshot ({ json }) {
       if (!paired) return { sent: false }
-      await call('/api/watch/snapshot', { method: 'PUT', body: JSON.stringify({ json }) })
+      const r = await call('/api/watch/snapshot', { method: 'PUT', body: JSON.stringify({ json }) })
+      return { sent: true, ...fileStatus(r) }
+    },
+    async sendRoutines ({ json, hash }) {
+      if (!paired) return { sent: false }
+      await call('/api/watch/routines', { method: 'PUT', body: JSON.stringify({ json, hash }) })
       return { sent: true }
     },
     async drain () {
       if (!paired) return { events: [] }
       const r = await call('/api/watch/events')
-      return { events: Array.isArray(r?.events) ? r.events : [] }
+      return { events: Array.isArray(r?.events) ? r.events : [], ...fileStatus(r) }
     },
     async ack ({ ids }) {
       if (!Array.isArray(ids) || !ids.length) return {}
