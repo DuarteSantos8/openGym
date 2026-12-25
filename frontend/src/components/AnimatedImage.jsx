@@ -2,8 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 
 export const animImageMime = src => (/\.webp(\?|$)/i.test(src || '') ? 'image/webp' : /\.gif(\?|$)/i.test(src || '') ? 'image/gif' : null)
 
-// shortcut: WebCodecs ImageDecoder only (iOS WebKit <= 27.2 falls back to <img> still swap), upgrade if older iOS needs a JS/WASM WebP decoder
-export const canDecodeAnimatedImage = src => typeof ImageDecoder === 'function' && Boolean(animImageMime(src))
+const isSameOrigin = src => {
+  if (typeof window === 'undefined') return false
+  try {
+    const u = new URL(src, window.location.href)
+    return u.origin === window.location.origin || u.protocol === 'blob:' || u.protocol === 'data:'
+  } catch { return false }
+}
+
+// shortcut: WebCodecs ImageDecoder only for same-origin/blob/data sources (cross-origin URLs and iOS WebKit <= 27.2 fall back to <img> so img-src CSP stays authoritative), upgrade if older iOS needs a JS/WASM WebP decoder
+export const canDecodeAnimatedImage = src => typeof ImageDecoder === 'function' && Boolean(animImageMime(src)) && isSameOrigin(src)
 
 // VideoFrame.duration is in microseconds; fall back to 100 ms when an animated frame omits it
 // and clamp below ~60 fps so zero-delay frames do not spin a tight decode loop.
@@ -122,7 +130,7 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
 
     ;(async () => {
       const type = animImageMime(src)
-      if (!type || typeof ImageDecoder !== 'function') { setMode('fallback'); return }
+      if (!type || typeof ImageDecoder !== 'function' || !isSameOrigin(src)) { setMode('fallback'); return }
       if (typeof ImageDecoder.isTypeSupported === 'function') {
         const supported = await ImageDecoder.isTypeSupported(type).catch(() => false)
         if (!alive) return

@@ -380,4 +380,15 @@ describe('AnimatedImage & Media animated WebP pause-on-frame', () => {
     expect(host.querySelector('.exmedia.broken')).toBeTruthy()
     expect(host.querySelector('.exmedia-x')).toBeTruthy()
   })
+
+  it('falls back to <img> without fetching for cross-origin URLs so img-src CSP stays authoritative', async () => {
+    act(() => {
+      root.render(<AnimatedImage src="https://cdn.example.com/clip/bench.webp" stillSrc="exercise-media/still/bench.webp" playing alt="Bench" />)
+    })
+    await flush(0)
+
+    expect(globalThis.fetch).not.toHaveBeenCalled()
+    expect(host.querySelector('canvas.catanim')).toBeNull()
+    expect(host.querySelector('img').getAttribute('src')).toBe('https://cdn.example.com/clip/bench.webp')
+  })
 })
