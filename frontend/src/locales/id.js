@@ -5675,6 +5675,8 @@ export default {
   "Pick your AI": "Pilih AI-mu",
   "Remember": "Ingat",
   "Remember this": "Ingat ini",
+  "Finish setting up your Coach before saving a note.": "Selesaikan pengaturan Pelatih sebelum menyimpan catatan.",
+  "Coach notes are full. Edit your answers to make room.": "Catatan Pelatih sudah penuh. Edit jawabanmu agar ada ruang.",
   "Saved to what the Coach knows about you": "Disimpan ke hal yang diketahui Pelatih tentangmu",
   "Search the web": "Cari di web",
   "Should the Coach remember this?": "Haruskah Pelatih mengingat ini?",

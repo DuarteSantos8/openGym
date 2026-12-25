@@ -5710,6 +5710,8 @@ export default {
   "Pick your AI": "Yapay zekânı seç",
   "Remember": "Hatırla",
   "Remember this": "Bunu hatırla",
+  "Finish setting up your Coach before saving a note.": "Not kaydetmeden önce Koç kurulumunu tamamla.",
+  "Coach notes are full. Edit your answers to make room.": "Koç notları dolu. Yer açmak için yanıtlarını düzenle.",
   "Saved to what the Coach knows about you": "Koçun senin hakkında bildiklerine kaydedildi",
   "Search the web": "Web'de ara",
   "Should the Coach remember this?": "Koç bunu hatırlasın mı?",

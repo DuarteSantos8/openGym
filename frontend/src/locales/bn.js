@@ -5789,6 +5789,8 @@ export default {
   "Pick your AI": "আপনার AI বেছে নিন",
   "Remember": "মনে রাখুন",
   "Remember this": "এটা মনে রাখুন",
+  "Finish setting up your Coach before saving a note.": "নোট সেভ করার আগে কোচের সেটআপ শেষ করুন।",
+  "Coach notes are full. Edit your answers to make room.": "কোচের নোট পূর্ণ। জায়গা করতে আপনার উত্তরগুলি সম্পাদনা করুন।",
   "Saved to what the Coach knows about you": "কোচ আপনার সম্পর্কে যা জানে, সেখানে সেভ হয়েছে",
   "Search the web": "ওয়েবে খুঁজুন",
   "Should the Coach remember this?": "কোচ কি এটা মনে রাখবে?",

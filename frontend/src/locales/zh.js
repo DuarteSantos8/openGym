@@ -5710,6 +5710,8 @@ export default {
   "Pick your AI": "选择你的 AI",
   "Remember": "记住",
   "Remember this": "记住这个",
+  "Finish setting up your Coach before saving a note.": "请先完成教练设置，再保存笔记。",
+  "Coach notes are full. Edit your answers to make room.": "教练笔记已满。请编辑你的回答以腾出空间。",
   "Saved to what the Coach knows about you": "已存入教练对你的了解",
   "Search the web": "搜索网页",
   "Should the Coach remember this?": "要让教练记住这一条吗？",

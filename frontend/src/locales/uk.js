@@ -5707,6 +5707,8 @@ export default {
   "Pick your AI": "Виберіть ШІ",
   "Remember": "Запам'ятати",
   "Remember this": "Запам'ятайте це",
+  "Finish setting up your Coach before saving a note.": "Завершіть налаштування Тренера, перш ніж зберігати нотатку.",
+  "Coach notes are full. Edit your answers to make room.": "Нотатки Тренера заповнені. Відредагуйте свої відповіді, щоб звільнити місце.",
   "Saved to what the Coach knows about you": "Збережено в те, що Тренер про вас знає",
   "Search the web": "Шукати в інтернеті",
   "Should the Coach remember this?": "Тренеру запам'ятати це?",

@@ -5765,6 +5765,8 @@ export default {
   "Pick your AI": "اختر ذكاءك الاصطناعي",
   "Remember": "تذكّر",
   "Remember this": "تذكّر هذا",
+  "Finish setting up your Coach before saving a note.": "أكمل إعداد المدرّب قبل حفظ ملاحظة.",
+  "Coach notes are full. Edit your answers to make room.": "ملاحظات المدرّب ممتلئة. عدّل إجاباتك لتوفير مساحة.",
   "Saved to what the Coach knows about you": "حُفظ ضمن ما يعرفه المدرّب عنك",
   "Search the web": "البحث في الويب",
   "Should the Coach remember this?": "هل يتذكّر المدرّب هذا؟",

@@ -5721,6 +5721,8 @@ export default {
   "Pick your AI": "เลือก AI ของคุณ",
   "Remember": "จดจำ",
   "Remember this": "จดจำสิ่งนี้",
+  "Finish setting up your Coach before saving a note.": "ตั้งค่าโค้ชให้เสร็จก่อนบันทึกโน้ต",
+  "Coach notes are full. Edit your answers to make room.": "โน้ตของโค้ชเต็มแล้ว แก้ไขคำตอบของคุณเพื่อเพิ่มพื้นที่",
   "Saved to what the Coach knows about you": "บันทึกไว้ในสิ่งที่โค้ชรู้เกี่ยวกับคุณแล้ว",
   "Search the web": "ค้นเว็บ",
   "Should the Coach remember this?": "ให้โค้ชจดจำสิ่งนี้ไหม",

@@ -4079,6 +4079,8 @@ export default {
   "Pick your AI": "Tria la IA",
   "Remember": "Recorda",
   "Remember this": "Recorda això",
+  "Finish setting up your Coach before saving a note.": "Acaba de configurar l'entrenador abans de desar una nota.",
+  "Coach notes are full. Edit your answers to make room.": "Les notes de l'entrenador estan plenes. Edita les respostes per fer-hi espai.",
   "Saved to what the Coach knows about you": "Desat a la informació que l'entrenador coneix de tu",
   "Search the web": "Cerca al web",
   "Should the Coach remember this?": "Vols que l'entrenador recordi això?",

@@ -5713,6 +5713,8 @@ export default {
   "Pick your AI": "Válaszd ki az MI-t",
   "Remember": "Megjegyzés",
   "Remember this": "Jegyezd meg",
+  "Finish setting up your Coach before saving a note.": "A jegyzet mentése előtt fejezd be a Coach beállítását.",
+  "Coach notes are full. Edit your answers to make room.": "A Coach jegyzetei megteltek. A hely felszabadításához szerkeszd a válaszaidat.",
   "Saved to what the Coach knows about you": "Elmentve ahhoz, amit a Coach tud rólad",
   "Search the web": "Keresés a weben",
   "Should the Coach remember this?": "Jegyezze meg a Coach?",

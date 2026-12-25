@@ -5653,6 +5653,8 @@ export default {
   "Pick your AI": "Vælg din AI",
   "Remember": "Husk",
   "Remember this": "Husk dette",
+  "Finish setting up your Coach before saving a note.": "Gør opsætningen af Coachen færdig, før du gemmer en note.",
+  "Coach notes are full. Edit your answers to make room.": "Coachens noter er fyldt op. Redigér dine svar for at gøre plads.",
   "Saved to what the Coach knows about you": "Gemt i det, Coachen ved om dig",
   "Search the web": "Søg på nettet",
   "Should the Coach remember this?": "Skal Coachen huske dette?",

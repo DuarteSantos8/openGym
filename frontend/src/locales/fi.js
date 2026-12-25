@@ -5642,6 +5642,8 @@ export default {
   "Pick your AI": "Valitse tekoäly",
   "Remember": "Muista",
   "Remember this": "Muista tämä",
+  "Finish setting up your Coach before saving a note.": "Viimeistele AI-valmentajan käyttöönotto ennen muistiinpanon tallentamista.",
+  "Coach notes are full. Edit your answers to make room.": "AI-valmentajan muistiinpanot ovat täynnä. Tee tilaa muokkaamalla vastauksiasi.",
   "Saved to what the Coach knows about you": "Tallennettu siihen, mitä AI-valmentaja tietää sinusta",
   "Search the web": "Hae verkosta",
   "Should the Coach remember this?": "Pitäisikö AI-valmentajan muistaa tämä?",
