@@ -14,7 +14,7 @@ vi.mock('../store/useUI.js', () => {
 })
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), vibrate: (...a) => mocks.vibrate(...a) }))
 
-import DurationWheel, { durationSheet, WHEEL_ITEM, SETTLE_MS } from './DurationWheel.jsx'
+import DurationWheel, { durationSheet, WHEEL_ITEM, SETTLE_MS, TimeOfDayWheel, clockText } from './DurationWheel.jsx'
 
 let host, root
 beforeEach(() => {
@@ -165,5 +165,66 @@ describe('durationSheet', () => {
     durationSheet({ title: 'Rest timer', value: 0, off: 'Off', onDone: vi.fn() })
     act(() => root.render(mocks.sheets[0](vi.fn())))
     expect(host.querySelector('.dw-read').textContent).toBe('Off')
+  })
+})
+
+describe('TimeOfDayWheel (moving the start of a running workout)', () => {
+  function Clock({ start, onChange, ...rest }) {
+    const [v, setV] = useState(start)
+    return <TimeOfDayWheel value={v} onChange={x => { setV(x); onChange(x) }} {...rest} />
+  }
+  const at = (h, m, s) => h * 3600 + m * 60 + s
+  const mountClock = props => {
+    const onChange = vi.fn()
+    act(() => root.render(<Clock onChange={onChange} {...props} />))
+    const [h, m, s] = host.querySelectorAll('[role="spinbutton"]')
+    return { onChange, h, m, s }
+  }
+
+  it('is three spinbuttons, hours, minutes and seconds, 24-hour, each telling the whole time', () => {
+    const { h, m, s } = mountClock({ start: at(18, 5, 30) })
+    expect([h, m, s].map(el => el.getAttribute('aria-label'))).toEqual(['Hours', 'Minutes', 'Seconds'])
+    expect([h, m, s].map(el => el.getAttribute('aria-valuenow'))).toEqual(['18', '5', '30'])
+    expect(h.getAttribute('aria-valuemax')).toBe('23')
+    expect(s.getAttribute('aria-valuetext')).toBe('18:05:30')
+    expect(m.querySelector('.dw-it.on').textContent).toBe('05')
+    // a colon after the hours and the minutes, nothing after the seconds
+    expect([h, m, s].map(el => el.querySelector('.dw-unit')?.textContent ?? null)).toEqual([':', ':', null])
+    expect(host.querySelector('.dw').classList.contains('dw-clock')).toBe(true)
+  })
+
+  it('steps to the second and greys out what comes after the latest start', () => {
+    const { onChange, h, m, s } = mountClock({ start: at(18, 0, 0), max: at(18, 20, 45) })
+    key(s, 'ArrowUp')
+    expect(onChange).toHaveBeenLastCalledWith(at(18, 0, 1))
+    key(m, 'ArrowUp')
+    expect(onChange).toHaveBeenLastCalledWith(at(18, 1, 1))
+    expect(h.querySelectorAll('.dw-it.out').length).toBe(5)          // 19 to 23
+    expect(m.querySelectorAll('.dw-it.out').length).toBe(39)         // 18:21 to 18:59
+    key(m, 'End')                                                    // 18:59:01 is past the latest: back to it
+    expect(onChange).toHaveBeenLastCalledWith(at(18, 20, 45))
+    expect(s.querySelectorAll('.dw-it.out').length).toBe(14)         // 18:20:46 to :59
+    key(h, 'ArrowDown')
+    expect(onChange).toHaveBeenLastCalledWith(at(17, 20, 45))
+    expect(m.querySelectorAll('.dw-it.out').length).toBe(0)          // all of 17:xx is before it
+  })
+
+  it('greys the hour the clock skips and rolls back out of it', () => {
+    const skipped = v => v >= at(2, 0, 0) && v < at(3, 0, 0)    // 02:00 to 02:59 never happens that day
+    const { onChange, h } = mountClock({ start: at(1, 59, 59), max: at(9, 0, 0), missing: skipped })
+    const hours = h.querySelectorAll('.dw-it')
+    expect(hours[2].classList.contains('out')).toBe(true)
+    expect(hours[1].classList.contains('out')).toBe(false)
+    expect(hours[3].classList.contains('out')).toBe(false)
+    key(h, 'ArrowUp')                                            // 02:59:59 does not exist: back to 01:59:59
+    expect(onChange).not.toHaveBeenCalled()
+    key(h, 'End')                                                // 09:59:59 is past the latest: 09:00:00
+    expect(onChange).toHaveBeenLastCalledWith(at(9, 0, 0))
+  })
+
+  it('reads 18:05:30 for the read-out', () => {
+    expect(clockText(at(18, 5, 30))).toBe('18:05:30')
+    expect(clockText(0)).toBe('00:00:00')
+    expect(clockText(99999)).toBe('23:59:59')
   })
 })

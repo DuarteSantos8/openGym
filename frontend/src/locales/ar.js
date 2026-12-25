@@ -6227,4 +6227,11 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
+  "Adjust start time": "تعديل وقت البدء",
+  "Started {0}": "بدأ {0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "بدأت التمرين مبكرًا؟ حدّد متى بدأت فعلًا. مؤقت الراحة ومجموعاتك تحتفظ بأوقاتها.",
+  "{0} so far": "{0} حتى الآن",
+  "Your first set was at {0}. Pick that or earlier.": "كانت مجموعتك الأولى عند {0}. اختر هذا الوقت أو قبله.",
+  "Start time changed": "تم تغيير وقت البدء",
+  "Start now": "ابدأ الآن",
 }

@@ -6079,4 +6079,11 @@ export default {
   "Hold each rep (s)": "החזקה בכל חזרה (ש׳)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
+  "Adjust start time": "שינוי שעת ההתחלה",
+  "Started {0}": "התחיל ב-{0}",
+  "Started the workout too early? Set when you really began. The rest timer and your sets keep their own times.": "התחלת את האימון מוקדם מדי? קבע מתי באמת התחלת. טיימר המנוחה והסטים שלך שומרים על הזמנים שלהם.",
+  "{0} so far": "{0} עד עכשיו",
+  "Your first set was at {0}. Pick that or earlier.": "הסט הראשון שלך היה ב-{0}. בחר את השעה הזו או מוקדם יותר.",
+  "Start time changed": "שעת ההתחלה שונתה",
+  "Start now": "התחל עכשיו",
 }
