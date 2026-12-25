@@ -333,7 +333,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
     <span>openGym v1.4.6</span>
-    <span>177 endpoints</span>
+    <span>178 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -1079,7 +1079,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Paired.<span class="r-sig">{ token: string, id: string, name: string }</span></span>
+    <span class="p-desc">Paired.<span class="r-sig">{ token: string, id: string, profile: string, name: string }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
@@ -1159,7 +1159,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">The page's snapshot for the profile's watches</span>
   </summary>
   <div class="ep-body">
-<p>The JSON text the page sends any watch (<code>frontend/src/lib/watch-sync.js</code> buildSnapshot), 64 KB at most. 409 <code>no-watch</code> while no watch is paired.</p>
+<p>The JSON text the page sends any watch (<code>frontend/src/lib/watch-sync.js</code> buildSnapshot), 64 KB at most. 409 <code>no-watch</code> while no watch is paired. A snapshot without a routines hash clears the stored routines file.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -1173,7 +1173,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Stored.</span>
+    <span class="p-desc">Stored, with the hash of the file currently in the mailbox.<span class="r-sig">{ ok: boolean, routinesHash: string }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
@@ -1191,6 +1191,51 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
 </details>
 
+<details class="ep" id="op-watchRoutines">
+  <summary>
+    <span class="m put">PUT</span>
+    <span class="ep-path"><code>/api/watch/routines</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Store the profile's full watch routine list</span>
+  </summary>
+  <div class="ep-body">
+<p>Stores a JSON file of at most 2 MiB with a non-empty string <code>h</code> and an <code>others</code> array. If supplied, <code>hash</code> must match the file's <code>h</code>. If a snapshot is already stored, it must name this file's hash.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">json<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">hash</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Stored.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Not a routines file.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">No watch paired (<code>no-watch</code>), or the file does not match the stored snapshot (<code>stale-routines</code>).</span>
+  </div>
+    </div>
+  </div>
+</details>
+
 <details class="ep" id="op-watchEvents">
   <summary>
     <span class="m get">GET</span>
@@ -1199,7 +1244,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">What the watches sent, oldest first</span>
   </summary>
   <div class="ep-body">
-<p>The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged (<code>POST /api/watch/ack</code>), for two weeks at most. <code>paired</code> counts the watches, <code>seen</code> is when one last checked in.</p>
+<p>The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged (<code>POST /api/watch/ack</code>), for two weeks at most. <code>paired</code> counts the watches, <code>seen</code> is when one last checked in. <code>routinesHash</code> is the stored file's hash, or null if absent.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -1207,7 +1252,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">The queue.<span class="r-sig">{ events: object[], paired: integer, seen: integer }</span></span>
+    <span class="p-desc">The queue.<span class="r-sig">{ events: object[], paired: integer, seen: integer, routinesHash: string }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -1283,7 +1328,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">The watch sends its events</span>
   </summary>
   <div class="ep-body">
-<p>With the watch token. At most 50 events a request, 4 KB each, of the types the page applies; a queue holds 500. <code>accepted</code> names the ids the watch may forget (queued now or before, or refused for good); the rest it sends again. The answer carries the snapshot too, so one request does both.</p>
+<p>With the watch token. At most 50 events a request, 4 KB each, of the types the page applies; a queue holds 500. <code>accepted</code> names the ids the watch may forget (queued now or before, or refused for good); the rest it sends again. The answer carries the snapshot too. A watch may send its cached <code>routinesHash</code> (empty when it has no file). If the stored file matches the current snapshot and has a different hash from the watch's, the answer also carries the file as JSON text.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Public: no authentication required.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -1292,12 +1337,17 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-type">object[]</span>
     <span class="p-desc"></span>
   </div>
+  <div class="prow">
+    <span class="p-name">routinesHash</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
 </div>
     <p class="ep-h">Responses</p>
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Accepted ids, and the snapshot.<span class="r-sig">{ accepted: string[], json: string, at: integer }</span></span>
+    <span class="p-desc">Accepted ids, the snapshot, and the routines file if the watch needs it.<span class="r-sig">{ accepted: string[], json: string, at: integer, routines: string }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
