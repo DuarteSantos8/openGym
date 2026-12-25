@@ -49,6 +49,38 @@ curl http://localhost:8080/api/health      # {"ok":true,...}
 
 Logs: `docker compose logs -f`. Stop: `docker compose down`.
 
+### Without Docker (Node.js)
+
+If you don't want to install Docker, the API runs directly on Node.js with file-based storage
+(no database required), and the Vite dev server proxies `/api` to it while serving
+`catalogue/media` straight from disk:
+
+```bash
+git clone https://github.com/DuarteSantos8/openGym
+cd openGym
+npm --prefix api install
+npm --prefix frontend install
+mkdir -p data
+```
+
+Start the API in one terminal (`PORT=3000`, `RP_ID=localhost`, and `ORIGIN=http://localhost:8080`
+are already the defaults in `api/server.js`; `DATA_DIR` defaults to `/data`, so pass `./data`):
+
+```bash
+DATA_DIR=./data npm --prefix api start
+```
+
+Start the frontend in a second terminal (`frontend/vite.config.js` defaults `API_TARGET` to
+`http://127.0.0.1:3000` and `API_ORIGIN` to `http://localhost:8080`):
+
+```bash
+npm --prefix frontend run dev -- --port 8080
+```
+
+Open **http://localhost:8080**, or check the API directly with
+`curl http://127.0.0.1:3000/api/health`. If you change the frontend port or URL, set matching
+`ORIGIN` on the API and `API_ORIGIN` on Vite so the CSRF guard accepts browser requests.
+
 ## 2. Understand the passkey requirement (important)
 
 openGym signs you in with **passkeys** (WebAuthn). Browsers enforce two rules:
