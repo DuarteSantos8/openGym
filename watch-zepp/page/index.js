@@ -169,15 +169,34 @@ Page(
       this.syncing = true
       this.again = false
       const before = this.store.state.workout
+      const prevProfile = this.store.link.profileId
+      const prevLink = this.store.link.id
       let deviceName = ''
       try { deviceName = getDeviceInfo().deviceName || '' } catch (e) { deviceName = '' }
-      const r = await syncOnce(this.store, opts => this.request(opts), { now: Date.now(), name: deviceName })
-      this.syncing = false
-      if (this.again) setTimeout(() => this.syncNow(), 0)
+      let r
+      try {
+        r = await syncOnce(this.store, opts => this.request(opts), { now: Date.now(), name: deviceName })
+      } catch (e) {
+        return
+      } finally {
+        this.syncing = false
+        if (this.again) setTimeout(() => this.syncNow(), 0)
+      }
       const s = this.store.state
       if (s.settings && s.settings.lang) setLang(s.settings.lang)
+      const sameLegacyLink = !prevProfile && prevLink && prevLink === this.store.link.id
+      if (this.store.link.profileId !== prevProfile && !sameLegacyLink) {
+        this.state.summary = null
+        this.state.draft = null
+        this.state.rest = null
+        this.state.hold = null
+        this.hrAll = []
+        this.hrSamples = []
+        this.startPage = 0
+        return this.go('start')
+      }
       // What changed on the phone decides whether the screen does.
-      if (this.state.screen === 'start') return this.go('start')
+      if (this.state.screen === 'start') return this.go('start', this.state.discardArmed)
       if (before && !s.workout && ['set', 'rest', 'menu', 'finish'].includes(this.state.screen)) {
         // Finished or discarded on the phone while the watch had it.
         this.state.summary = S.summary(before, Date.now(), { endedOnPhone: true, hr: S.hrOf(this.hrAll) })
@@ -282,13 +301,13 @@ Page(
       return [n, null]
     },
 
-    go (screen) {
+    go (screen, discardArmed = false) {
       clearInterval(this.tickTm)
       this.unbindInputs()
       this.hrText = null
       clearAll()
       this.state.screen = screen
-      this.state.discardArmed = false
+      this.state.discardArmed = discardArmed
       add(widget.FILL_RECT, { x: 0, y: 0, w: W, h: H, color: C.bg })
       this.keepAwake(screen === 'set' || screen === 'rest')
       const draw = { start: this.drawStart, set: this.drawSet, rest: this.drawRest, menu: this.drawMenu, finish: this.drawFinish, summary: this.drawSummary }[screen]
@@ -313,6 +332,23 @@ Page(
         label(t('not_paired'), cy - u(60), { size: T.body, color: C.text, h: u(150), wrap: true })
         return
       }
+      const unowned = this.store.unownedOutbox
+      if (link.profileId && unowned.length) {
+        label(t('saved_later'), cy - u(144), { size: T.body, color: C.text, h: u(94), wrap: true })
+        label(String(unowned.length), cy - u(46), { size: T.title, color: C.text, h: u(58) })
+        button(t('allow'), cy + u(22), () => {
+          this.store.adoptUnowned()
+          this.syncNow()
+          this.go('start')
+        }, { primary: true })
+        button(t(this.state.discardArmed ? 'discard_confirm' : 'discard_workout'), cy + u(96), () => {
+          if (!this.state.discardArmed) return this.go('start', true)
+          this.store.discardUnowned()
+          this.go('start')
+        }, { danger: true, size: T.label })
+        return
+      }
+      this.state.discardArmed = false
       if (!s.synced) {
         lockup(cy - u(110))
         label(link.away ? t('phone_away') : t('syncing'), cy - u(50), { size: T.body, color: C.text, h: u(110), wrap: true })
@@ -322,25 +358,26 @@ Page(
       // The streak, big, lime once this week has a workout (the Wear OS Tile's rule).
       const st = s.streak || { weeks: 0, thisWeekDone: false }
       label(String(st.weeks), cy - u(200), { size: T.number, color: st.thisWeekDone ? C.lime : C.text, h: u(84) })
-      const ready = s.ready || { today: null, others: [] }
+      const ready = this.store.ready || { today: null, others: [] }
+      const today = ready.today && ready.today.entries.length ? ready.today : null
       const others = (ready.others || []).filter(r => r.entries.length)
       // The streak's caption is drawn once the pages are known (below): with the routines in
       // pages the bottom line is the pager, so "phone out of reach" takes the caption's place
       // (review 1.4.6: it was not shown at all then).
       const caption = paged => label(link.away && paged ? t('phone_away') : t('week_streak'), cy - u(118), link.away && paged ? { color: C.text } : {})
       let y = cy - u(70)
-      if (ready.today && ready.today.entries.length) {
+      if (today) {
         label(t('today'), y)
-        button(ready.today.name || t('start_workout'), y + u(36), () => this.startSession(ready.today), { primary: true })
+        button(today.name || t('start_workout'), y + u(36), () => this.startSession(today), { primary: true })
         y += u(126)
       } else {
         label(t('rest_day'), y, { h: u(40) })
         if (others[0]) { button(t('quick_start'), y + u(44), () => this.startSession(others[0]), { primary: true }); y += u(134) } else y += u(60)
       }
-      if (!ready.today && !others.length) { caption(false); label(t('start_on_phone'), y, { h: u(90), wrap: true }); return }
+      if (!today && !others.length) { caption(false); label(t('start_on_phone'), y, { h: u(90), wrap: true }); return }
       // The others as quiet tiles, as many as fit the round screen. When there are more, they
       // come in pages with ‹ 1/3 › at the bottom, so every routine can be started here (#1479).
-      const rest = ready.today ? others : others.slice(1)
+      const rest = others
       const fits = bottom => Math.max(1, Math.floor((bottom - y + u(12)) / u(76)))
       const all = fits(H - u(30))
       const per = rest.length > all ? fits(H - u(104)) : all

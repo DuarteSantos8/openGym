@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import * as C from '../lib/session.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const fake = join(root, 'test', 'fakes', 'zos.js')
@@ -160,30 +161,268 @@ test('the shortcut card: the streak and today\'s plan', async () => {
   assert.ok(texts().includes('Heute: Legs'))
 })
 
-// #1479: with many routines every one of them can be started from the wrist, a page at a time,
-// with today's routine and without, and nothing drawn leaves the screen.
-for (const device of [{ width: 480, height: 480 }, { width: 360, height: 360 }, { width: 390, height: 450 }, { width: 320, height: 380 }]) {
-  for (const withToday of [true, false]) {
-    test(`every routine is reachable on the start screen (${device.width}x${device.height}, ${withToday ? 'today' : 'rest day'})`, async () => {
+// #1479: every name is reachable, including the first routine on a rest day.
+const options = names => names.map(name => ({ name, routineIds: [name], entries: snapshot.ready.today.entries }))
+function routineNames (names) {
+  const seen = new Set()
+  for (let page = 0; page < names.length; page++) {
+    for (const w of Z().widgets) assert.ok(inside(w), `${w.type} "${w.props.text || ''}" leaves the screen`)
+    for (const name of names) if (buttonOf(name)) seen.add(name)
+    const next = buttonOf('›')
+    if (!next) return [...seen]
+    next.props.click_func()
+    if (texts().some(text => /^1\/\d+$/.test(text))) return [...seen]
+  }
+  assert.fail('the pager did not wrap to the first page')
+}
+
+for (const device of [{ width: 480, height: 480 }, { width: 466, height: 466 }, { width: 360, height: 360 }, { width: 390, height: 450 }, { width: 320, height: 380 }]) {
+  for (const names of [['A', 'B', 'C', 'D'], Array.from({ length: 9 }, (_, i) => `Routine ${i + 1}`)]) {
+    for (const withToday of [true, false]) {
+      test(`all ${names.length} routine names are reachable (${device.width}x${device.height}, ${withToday ? 'today' : 'rest day'})`, async t => {
+        fresh(device)
+        const p = await load('page/index.js')
+        t.after(() => p.onDestroy())
+        const all = options(names)
+        const today = withToday ? all[0] : null
+        const others = withToday ? all.slice(1) : all
+        const events = []
+        Z().request = async ({ params }) => {
+          events.push(...params.events)
+          return { accepted: params.events.map(e => e.id), json: JSON.stringify({ ...snapshot, ready: { today, others } }) }
+        }
+        p.onInit(); p.build(); await settle()
+        assert.deepEqual(routineNames(names), names)
+        const quick = buttonOf('Quick start')
+        if (withToday) assert.equal(quick, undefined)
+        else {
+          assert.ok(quick)
+          quick.props.click_func()
+          await settle()
+          assert.deepEqual(events.find(e => e.type === 'start').routineIds, [names[0]])
+        }
+      })
+    }
+  }
+}
+
+test('a matching routines file restores the fourth button, and a mismatch falls back to the snapshot', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  const names = ['A', 'B', 'C', 'D']
+  const others = options(names)
+  let hash = 'v1'
+  Z().request = async ({ params }) => ({
+    json: JSON.stringify({ ...snapshot, routinesHash: hash, ready: { today: { entries: [] }, others: others.slice(0, 3) } }),
+    ...(params.routinesHash === '' ? { routines: JSON.stringify({ h: 'v1', others }) } : {}),
+  })
+  p.onInit(); p.build(); await settle()
+  assert.ok(buttonOf('Quick start'))
+  assert.deepEqual(routineNames(names), names)
+  hash = 'v2'
+  await p.syncNow()
+  assert.deepEqual(routineNames(names), names.slice(0, 3))
+})
+
+test('an empty planned session with no routines shows the empty state', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  Z().request = async () => ({ json: JSON.stringify({ ...snapshot, ready: { today: { entries: [] }, others: [] } }) })
+  p.onInit(); p.build(); await settle()
+  assert.ok(texts().includes('Start one on your phone and it shows up here.'))
+  assert.equal(buttonOf('Quick start'), undefined)
+})
+
+test('malformed routines and an unexpected sync error do not block the next sync', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  p.onInit()
+  p.state.screen = 'start'
+  const original = p.store.setRoutines
+  p.store.setRoutines = () => { throw new Error('unexpected store failure') }
+  Z().request = async () => ({ json: JSON.stringify(snapshot), routines: '{"h":"v1","others":[{"name":{"toString":1},"entries":[{"id":{"toString":1}}]}]}' })
+  await p.syncNow()
+  assert.equal(p.syncing, false)
+  p.store.setRoutines = original
+  Z().request = async () => ({ json: JSON.stringify({ ...snapshot, routinesHash: 'v2' }),
+    routines: JSON.stringify({ h: 'v2', others: options(['Recovered']) }) })
+  await p.syncNow()
+  assert.ok(buttonOf('Recovered'))
+})
+
+test('a new pairing with no snapshot hides the old profile routine buttons', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  p.onInit()
+  p.state.screen = 'start'
+  Z().request = async () => ({ linkId: 'old', profileId: 'profile-one', json: JSON.stringify(snapshot) })
+  await p.syncNow()
+  assert.ok(buttonOf('Push day'))
+  buttonOf('Push day').props.click_func()
+  await settle()
+  assert.ok(buttonOf('Done'))
+  Z().request = async () => ({ linkId: 'new', profileId: 'profile-two', json: null })
+  await p.syncNow()
+  assert.equal(p.state.screen, 'start')
+  assert.equal(buttonOf('Push day'), undefined)
+  assert.equal(buttonOf('Done'), undefined)
+  assert.equal(p.store.ready, null)
+})
+
+test('same-profile re-pairing keeps the completed set visible after a stale snapshot', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  const profileId = 'server|profile'
+  const json = JSON.stringify(snapshot)
+  Z().request = async () => ({ profileId, linkId: 'old', json })
+  p.onInit()
+  await p.syncNow()
+  buttonOf('Push day').props.click_func()
+  buttonOf('Done').props.click_func()
+  await settle()
+  assert.equal(p.state.screen, 'finish')
+  assert.ok(texts().includes('1 of 1 sets'))
+  Z().request = async () => ({ unpaired: true })
+  await p.syncNow()
+  Z().request = async () => ({ profileId, linkId: 'new', json })
+  await p.syncNow()
+  assert.equal(p.state.screen, 'finish')
+  assert.ok(texts().includes('1 of 1 sets'))
+  assert.ok(buttonOf('Finish and save'))
+  assert.equal(p.store.state.workout.entries[0].sets[0].done, true)
+})
+
+test('adding a profile ID to the saved link keeps the active set screen until the profile changes', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  const today = structuredClone(snapshot.ready.today)
+  const [row] = today.entries[0].sets
+  today.entries[0].sets = [row, { ...row }, { ...row }]
+  const [started] = C.start(C.applySnapshot(C.emptyState(), C.parseSnapshot(snapshot)), today, { wid: 'local', at: 10, id: 'start' })
+  const [ticked] = C.tick(started, { ei: 0, si: 0, w: 65, r: 8, at: 20, id: 'tick' })
+  const saved = C.skip(ticked, 0, 1)
+  Z().storage.set('og_link', JSON.stringify({ paired: true, id: 'L' }))
+  Z().storage.set('og_state', JSON.stringify(saved))
+  p.onInit()
+  p.go('set')
+  const draft = p.state.draft
+  assert.ok(texts().includes('Set 3 of 3'))
+
+  Z().request = async () => ({ linkId: 'L', profileId: 'profile-one', json: JSON.stringify(snapshot) })
+  await p.syncNow()
+  assert.equal(p.store.link.profileId, 'profile-one')
+  assert.equal(p.state.screen, 'set')
+  assert.equal(p.state.draft, draft)
+  assert.ok(texts().includes('Set 3 of 3'))
+  assert.ok(buttonOf('Done'))
+  assert.equal(p.store.state.workout.entries[0].sets[0].done, true)
+  assert.ok(C.isSkipped(p.store.state, 0, 1))
+
+  Z().request = async () => ({ linkId: 'new', profileId: 'profile-two', json: null })
+  await p.syncNow()
+  assert.equal(p.state.screen, 'start')
+  assert.equal(p.state.draft, null)
+  assert.equal(p.store.state.workout, null)
+  assert.deepEqual(p.store.state.skipped, [])
+  assert.equal(buttonOf('Done'), undefined)
+})
+
+test('an offline tick only reaches its profile, even on the first sync after re-pairing', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  const profileA = 'server|A'
+  const profileB = 'server|B'
+  let pairing = { profileId: profileA, linkId: 'link-A', json: JSON.stringify(snapshot) }
+  let offline = false
+  const requests = []
+  Z().request = async ({ params }) => {
+    if (offline) throw new Error('phone away')
+    const samePairing = params.profileId === pairing.profileId || (!params.profileId && params.linkId === pairing.linkId)
+    const sent = samePairing ? params.events : []
+    requests.push({ profileId: pairing.profileId, queued: params.events, sent })
+    return { ...pairing, accepted: sent.map(e => e.id) }
+  }
+  p.onInit()
+  await p.syncNow()
+  offline = true
+  buttonOf('Push day').props.click_func()
+  await settle()
+  buttonOf('Done').props.click_func()
+  await settle()
+  const tick = p.store.outbox.find(e => e.type === 'setDone')
+  assert.ok(tick)
+  assert.equal(p.store.profileOf(tick.id), profileA)
+
+  offline = false
+  pairing = { profileId: profileB, linkId: 'link-B', json: null }
+  await p.syncNow()
+  assert.equal(p.store.link.profileId, profileB)
+  assert.ok(requests.at(-1).queued.includes(tick))
+  assert.deepEqual(requests.at(-1).sent, [])
+  await p.syncNow()
+  assert.deepEqual(requests.at(-1).queued, [])
+  assert.ok(p.store.outbox.includes(tick))
+
+  pairing = { profileId: profileA, linkId: 'new-link-A', json: JSON.stringify(snapshot) }
+  await p.syncNow()
+  assert.deepEqual(requests.at(-1).sent, [])
+  await p.syncNow()
+  assert.equal(requests.at(-1).profileId, profileA)
+  assert.ok(requests.at(-1).sent.includes(tick))
+  assert.deepEqual(p.store.outbox, [])
+  assert.equal(p.store.profileOf(tick.id), null)
+})
+
+for (const device of [{ width: 480, height: 480 }, { width: 466, height: 466 }, { width: 360, height: 360 }, { width: 390, height: 450 }, { width: 320, height: 380 }]) {
+  for (const action of ['allow', 'discard']) {
+    test(`unowned events can be recovered or discarded safely (${action}, ${device.width}x${device.height})`, async t => {
       fresh(device)
       const p = await load('page/index.js')
-      const names = Array.from({ length: 9 }, (_, i) => `Routine ${i + 1}`)
-      const many = JSON.parse(JSON.stringify(snapshot))
-      many.ready.others = names.map(name => ({ name, entries: snapshot.ready.today.entries }))
-      if (!withToday) many.ready.today = null
-      Z().request = async ({ params }) => ({ accepted: params.events.map(e => e.id), json: JSON.stringify(many) })
-      p.onInit(); p.build(); await settle()
-      const seen = new Set()
-      for (let i = 0; i < 12; i++) {
-        for (const w of Z().widgets) assert.ok(inside(w), `${w.type} "${w.props.text || ''}" leaves the screen`)
-        for (const n of names) if (texts().includes(n)) seen.add(n)
-        const next = buttonOf('›')
-        if (!next) break
-        next.props.click_func()
+      t.after(() => p.onDestroy())
+      const pending = { id: 'pending', type: 'finish', wid: 'legacy', at: 1 }
+      const other = { id: 'other', type: 'finish', wid: 'other', at: 1 }
+      Z().storage.set('og_outbox', JSON.stringify([pending, other]))
+      Z().storage.set('og_outbox_profiles', JSON.stringify({ other: 'server|other' }))
+      const link = { profileId: 'server|current', linkId: 'link' }
+      const sent = []
+      Z().request = async ({ params }) => {
+        const events = params.profileId === link.profileId ? params.events : []
+        sent.push(...events)
+        return { ...link, json: JSON.stringify(snapshot), accepted: events.map(e => e.id) }
       }
-      // On a rest day the first of the others is behind Quick start.
-      assert.deepEqual([...seen].sort(), (withToday ? names : names.slice(1)).sort())
-      p.onDestroy()
+      p.onInit()
+      await p.syncNow()
+      const checkBounds = () => {
+        for (const w of Z().widgets) assert.ok(inside(w), `${w.type} "${w.props.text || ''}" leaves the screen`)
+      }
+      checkBounds()
+      assert.ok(texts().includes('Saved on the watch, syncs later'))
+      assert.ok(texts().includes('1'))
+      assert.deepEqual(sent, [])
+      if (action === 'allow') {
+        buttonOf('Allow').props.click_func()
+        await settle()
+        assert.deepEqual(sent, [pending])
+      } else {
+        buttonOf('Discard workout').props.click_func()
+        assert.deepEqual(p.store.unownedOutbox, [pending])
+        await p.syncNow()
+        checkBounds()
+        buttonOf('Tap again to discard').props.click_func()
+        assert.deepEqual(sent, [])
+      }
+      checkBounds()
+      assert.ok(buttonOf('Push day'))
+      assert.deepEqual(p.store.unownedOutbox, [])
+      assert.deepEqual(p.store.outbox, [other])
+      assert.equal(p.store.profileOf(other.id), 'server|other')
     })
   }
 }
