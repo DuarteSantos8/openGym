@@ -42,7 +42,8 @@ export function modelsUrl() {
  * (limit.context, or input + output when a provider gives only those), the input / output
  * ceilings when present, and whether the model takes part in native tool calling (`tool_call`,
  * which the admin model picker uses to hide a model ask/adapt could only fail on). Entries with
- * no usable window (embeddings, image models) are dropped.
+ * no usable window (embeddings, image models) are dropped unless they carry a `tool_call`
+ * verdict, because the picker still wants that verdict for them.
  */
 export function compactCatalog(raw) {
   const out = {};
@@ -51,17 +52,22 @@ export function compactCatalog(raw) {
     if (!p || typeof p !== 'object' || !p.models || typeof p.models !== 'object') continue;
     const models = {};
     for (const [mid, m] of Object.entries(p.models)) {
-      const lim = m && typeof m === 'object' ? m.limit : null;
-      if (!lim || typeof lim !== 'object') continue;
-      const input = Number(lim.input);
-      const output = Number(lim.output);
-      const context = Number(lim.context) || ((input > 0 ? input : 0) + (output > 0 ? output : 0));
-      if (!(context > 0)) continue;
+      if (!m || typeof m !== 'object') continue;
+      const lim = m.limit && typeof m.limit === 'object' ? m.limit : null;
+      const input = lim ? Number(lim.input) : 0;
+      const output = lim ? Number(lim.output) : 0;
+      const context = lim ? Number(lim.context) || ((input > 0 ? input : 0) + (output > 0 ? output : 0)) : 0;
+      const hasWindow = context > 0;
+      const toolCall = typeof m.tool_call === 'boolean' ? m.tool_call : null;
+      // No window and no verdict says nothing about the model (an embedding, an image model):
+      // drop it. A `tool_call` verdict is kept even with no window, so the picker can still hide
+      // a model that cannot call tools; the window lookup requires context > 0 and ignores it.
+      if (!hasWindow && toolCall === null) continue;
       models[mid] = {
-        context,
+        context: hasWindow ? context : 0,
         ...(input > 0 ? { input } : {}),
         ...(output > 0 ? { output } : {}),
-        ...(typeof m.tool_call === 'boolean' ? { toolCall: m.tool_call } : {})
+        ...(toolCall !== null ? { toolCall } : {})
       };
     }
     if (Object.keys(models).length) out[pid] = models;

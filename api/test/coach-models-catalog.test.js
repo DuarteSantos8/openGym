@@ -24,7 +24,9 @@ const RAW = {
     'anthropic/claude-opus-5': { limit: { context: 1000000, output: 128000 } },
     'x/model:free': { limit: { input: 32000, output: 8000 } },
     'acme/no-tools': { limit: { context: 32000, output: 4000 }, tool_call: false },
-    'acme/tooled': { limit: { context: 64000, output: 4000 }, tool_call: true }
+    'acme/tooled': { limit: { context: 64000, output: 4000 }, tool_call: true },
+    // No usable window (an image model), but models.dev still says it cannot call tools.
+    'acme/image-no-tools': { tool_call: false }
   } },
   'ollama-cloud': { models: { 'qwen3:8b': { limit: { context: 40960, output: 8192 } } } },
   junk: { models: { 'no-limit': { id: 'no-limit' } } }
@@ -47,12 +49,17 @@ test('compactCatalog narrows models.dev to windows, dropping entries with none',
   assert.equal(c.openrouter['acme/no-tools'].toolCall, false);
   assert.equal(c.openrouter['acme/tooled'].toolCall, true);
   assert.equal('toolCall' in c.anthropic['claude-opus-5'], false);
+  // A window-less entry that carries a tool_call verdict stays (with a zero window) so the
+  // picker can still hide it; the window lookup ignores it.
+  assert.deepEqual(c.openrouter['acme/image-no-tools'], { context: 0, toolCall: false });
 });
 
 test('catalogToolCall and filterToolCallModels drop only the models the catalog knows take no tools', () => {
   setModelCatalog(compactCatalog(RAW));
   assert.equal(catalogToolCall('openrouter', 'acme/no-tools'), false);
   assert.equal(catalogToolCall('openrouter', 'acme/tooled'), true);
+  assert.equal(catalogToolCall('openrouter', 'acme/image-no-tools'), false);
+  assert.equal(catalogModelLimit('openrouter', 'acme/image-no-tools'), null, 'a zero window is still no window');
   assert.equal(catalogToolCall('openrouter', 'acme/not-listed'), null, 'unknown stays unknown');
   assert.equal(catalogToolCall('openrouter', 'anthropic/claude-opus-5'), null, 'known window, unknown tool support');
   // The vendor-prefixed OpenRouter id falls back to the vendor's own entry, as catalogModelLimit does.
@@ -60,7 +67,7 @@ test('catalogToolCall and filterToolCallModels drop only the models the catalog 
   assert.equal(catalogToolCall('openrouter', 'anthropic/claude-x'), false);
   setModelCatalog(compactCatalog(RAW));
   assert.deepEqual(
-    filterToolCallModels('openrouter', ['acme/no-tools', 'acme/tooled', 'acme/not-listed']),
+    filterToolCallModels('openrouter', ['acme/no-tools', 'acme/image-no-tools', 'acme/tooled', 'acme/not-listed']),
     ['acme/tooled', 'acme/not-listed']
   );
   assert.deepEqual(filterToolCallModels('openrouter', null), null);

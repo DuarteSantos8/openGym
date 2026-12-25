@@ -455,6 +455,21 @@ test('mergeCoach keeps the newest Undo snapshot even when the namespace is over 
   );
   assert.equal(out.snapshots.length, 1);
   assert.equal(out.snapshots[0].proposalId, 'p1');
+  assert.deepEqual(out.chat.map(m => m.id), ['a1'], 'the conversation is not emptied when the snapshot is what is over target');
+});
+
+test('a merged chat of oversized lines trims down to the newest turn, never to nothing', () => {
+  const side = tag => ({
+    cadence: 'off',
+    chat: Array.from({ length: 6 }, (_, i) => ({
+      id: `${tag}${i}`, at: NOW + i, role: 'user', kind: 'text', text: 'y'.repeat(140000)
+    })),
+    log: [], snapshots: []
+  });
+  const out = mergeCoach(side('a'), side('b'));   // 12 x 140 KB
+  assert.ok(JSON.stringify(out).length <= 256 * 1024);
+  assert.equal(out.chat.length, 1, 'oldest turns go; the newest turn stays as memory');
+  assert.equal(out.chat[0].id, 'b5');
 });
 
 test('bandEx is stamped per exercise and stale unstamped values revert per key', () => {
