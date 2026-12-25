@@ -14,6 +14,7 @@ import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
+import { noteTick } from '../lib/workout-pause.js'
 
 // Timed holds that run themselves (lib/auto-holds.js): the workout screen hands in what comes
 // next and how to start it (bindAuto, views/Workout.jsx), this store runs the clocks. Without the
@@ -227,7 +228,7 @@ const ownerSet = o => {
 // A restored hold that ends before the workout screen is back to bind its handler: the time still
 // goes to its set, and a hold that ran out (or got its Done) ticks the set off. No rest follows:
 // that is the workout screen's to start, and the hold mostly ended while the app was away.
-const ownerDone = wk => !wk?.owner ? null : (elapsed, { abandoned = false } = {}) => {
+const ownerDone = wk => !wk?.owner ? null : (elapsed, { abandoned = false, endedAt = null } = {}) => {
   if (!ownerSet(wk.owner)) return
   const { idx, i } = wk.owner
   useStore.getState().update(s => {
@@ -238,6 +239,7 @@ const ownerDone = wk => !wk?.owner ? null : (elapsed, { abandoned = false } = {}
     if (st.sides) return   // a per-side row is ticked side by side, on the workout screen
     st.done = true
     st.at = Date.now()
+    noteTick(s.active, endedAt || st.at)   // Adjust start time stops at the hold's end, not at the reload
   }, true)
 }
 const stopRestTicking = () => {
@@ -895,7 +897,7 @@ export function restoreWork(now = Date.now()) {
   // the target is what was planned), with no chime for an end nobody was there for.
   if (left <= 0 && !(wk.overtime && left > -MAX_WORK_OVERTIME_SEC)) {
     drop()
-    ownerDone(wk)(total)
+    ownerDone(wk)(total, { endedAt: saved.endsAt })
     return true
   }
   pageHiddenAt = typeof document !== 'undefined' && document.hidden ? now : null

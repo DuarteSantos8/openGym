@@ -2600,9 +2600,6 @@ function ActiveWorkout() {
       // One side of a per-side set (a unilateral exercise): that side's numbers and its own tick.
       const oneSide = side && isSideSet(now) ? side : null
       const wasDone = oneSide ? now.sides[oneSide].done : now?.done
-      // Before the stale check below: a tick the phone's own later one wins over was still made
-      // then, and Adjust start time stops at the earliest.
-      if (now) noteTickAt(at)
       // The same set ticked here after the watch did: the later tick wins, the heart rate still lands.
       // The effort the watch logged (lib/watch-sync.js effortFrom): RPE or RIR, never both.
       const eff = rpe != null ? ['rpe', rpe] : rir != null ? ['rir', rir] : null
@@ -2618,6 +2615,7 @@ function ActiveWorkout() {
         // the phone's rating wins, the watch's only fills a set that has none
         if (eff && !oneSide && now.rpe == null && now.rir == null) mutEntry(idx, en => { if (en.sets[i]) en.sets[i][eff[0]] = eff[1] })
         watchRest()
+        noteTickAt(at)   // the phone's later tick wins the row, but the set was ticked by then
         return
       }
       mutEntry(idx, en => {
@@ -2645,6 +2643,9 @@ function ActiveWorkout() {
         restFor(before, useUI.getState().timer)
       } else watchRest()
       if (at || hr) mutEntry(idx, en => { const set = en.sets[i]; if (!(oneSide ? set?.sides?.[oneSide]?.done : set?.done)) return; if (at) set.at = at; if (hr) set.hr = hr })
+      // After the row's own changes: a save joins what another tab saved meanwhile, and only one
+      // that changes this workout keeps it the running one (store/useStore.js joinTabs).
+      noteTickAt(at)
     },
     finish: opts => { if (!useStore.getState().S.active?.editingWorkoutId) finishWorkoutNow(opts) },
     discard: () => { if (!useStore.getState().S.active?.editingWorkoutId) discardNow() },

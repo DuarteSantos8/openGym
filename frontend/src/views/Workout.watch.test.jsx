@@ -205,4 +205,17 @@ describe('the first tick, for Adjust start time', () => {
     expect(A.entries[0].sets[0]).toMatchObject({ w: 70, r: 5, done: true, at: t0 + 120_000 })
     expect(firstTickAt(A)).toBe(t0 + 1_000)
   })
+
+  it('a correction never lands on the workout another tab put in its place', () => {
+    const t0 = Date.now()
+    act(() => { useStore.getState().update(s => { Object.assign(s.active.entries[0].sets[0], { done: true, at: t0 }); s.active.tickedAt = t0 }) })
+    // Another tab started a new workout; its storage event has not reached this one yet.
+    const theirs = clone(useStore.getState().S)
+    theirs.active = { ...theirs.active, id: 'w-other', tickedAt: undefined, entries: [{ id: '0025', target: { sets: 2, reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: false }, { w: 60, r: 8, done: false }] }] }
+    localStorage.setItem('gym_state_v1', JSON.stringify(theirs))
+    localStorage.setItem('gym_state_wid', 'other-tab')
+    act(() => { applyEvents([{ id: 'fix', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 65, r: 6, at: t0 + 60_000 }], () => useStore.getState()) })
+    const A = useStore.getState().S.active
+    expect([A.id, A.entries[0].sets[0].w]).not.toEqual(['w-other', 65])
+  })
 })

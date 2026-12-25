@@ -9,6 +9,7 @@ vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime:
 
 import { useUI, restoreWork, WORK_KEY } from './useUI.js'
 import { useStore } from './useStore.js'
+import { firstTickAt } from '../lib/workout-pause.js'
 
 const saved = () => JSON.parse(localStorage.getItem(WORK_KEY) || 'null')
 const plankSet = () => useStore.getState().S.active.entries[1].sets[0]
@@ -67,6 +68,16 @@ describe('a hold across a reload', () => {
     useUI.getState().finishWorkEarly()
     expect(handler).toHaveBeenCalledWith(15)
     expect(plankSet().done).toBeUndefined()   // the screen's handler ticks it, not the fallback
+  })
+
+  it('one that ended while the app was away counts as the first tick from its end, also once unticked (PR #2117 review)', () => {
+    const ended = Date.now() - 5 * 60_000
+    useStore.getState().update(s => { s.active.start = ended - 60_000 })
+    localStorage.setItem(WORK_KEY, JSON.stringify({ endsAt: ended, total: 45, label: 'Plank', overtime: false, owner }))
+    expect(restoreWork()).toBe(true)
+    expect(firstTickAt(useStore.getState().S.active)).toBe(ended)
+    useStore.getState().update(s => { s.active.entries[1].sets[0].done = false })
+    expect(firstTickAt(useStore.getState().S.active)).toBe(ended)
   })
 
   it('one that ended while the app was away is written as held to the end', () => {
