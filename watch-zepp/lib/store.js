@@ -23,6 +23,7 @@ export function createStore (storage) {
   let outbox = Array.isArray(read(storage, KEY_OUTBOX, [])) ? read(storage, KEY_OUTBOX, []) : []
   let link = { paired: null, at: 0, away: false, ...read(storage, KEY_LINK, {}) }
   const save = () => { try { storage.setItem(KEY_STATE, JSON.stringify(state)) } catch (e) { /* full: kept in memory */ } }
+  const saveRoutines = () => { try { storage.setItem(KEY_ROUTINES, JSON.stringify(routines)) } catch (e) { /* as above */ } }
   const saveOutbox = () => { try { storage.setItem(KEY_OUTBOX, JSON.stringify(outbox)) } catch (e) { /* as above */ } }
   const saveLink = () => { try { storage.setItem(KEY_LINK, JSON.stringify(link)) } catch (e) { /* as above */ } }
   return {
@@ -32,7 +33,13 @@ export function createStore (storage) {
     get ready () { return C.mergedReady(state.ready, state.routinesHash, routines) },
     setRoutines (next) {
       routines = next
-      try { storage.setItem(KEY_ROUTINES, JSON.stringify(routines)) } catch (e) { /* full: kept in memory */ }
+      saveRoutines()
+    },
+    reset () {
+      state = C.emptyState()
+      routines = null
+      save()
+      saveRoutines()
     },
     get outbox () { return outbox },
     get link () { return link },
@@ -65,11 +72,13 @@ export async function syncOnce (store, request, { now = Date.now(), name = '' } 
   }
   if (!r || r.unpaired) { store.setLink({ paired: false, away: false }); return 'unpaired' }
   if (r.error) { store.setLink({ away: true }); return 'away' }
+  const linkId = typeof r.linkId === 'string' && r.linkId ? r.linkId : null
+  if (linkId && linkId !== store.link.id) store.reset()
   store.settle(r.accepted)
   const snap = r.json ? C.parseSnapshot(r.json) : null
   if (snap) store.commit(C.applySnapshot(store.state, snap, now))
   const routines = r.routines ? C.parseRoutinesFile(r.routines) : null
   if (routines) store.setRoutines(routines)
-  store.setLink({ paired: true, away: false, at: now })
+  store.setLink({ paired: true, away: false, at: now, ...(linkId ? { id: linkId } : {}) })
   return 'ok'
 }

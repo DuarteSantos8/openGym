@@ -19,6 +19,24 @@ const squat = () => ({ id: 'sq', name: 'Squat', sets: [set(100, 5), set(100, 5)]
 const lunge = () => ({ id: 'lu', name: 'Lunge', sets: [{ w: 20, r: 8, done: false, sides: { L: {}, R: {} } }], perSide: true })
 const started = (...e) => C.applySnapshot(C.emptyState(), snapOf({ active: workout('w1', ...e) }))
 
+test('normalization ignores non-primitive names, IDs and groups and contains throwing getters', () => {
+  const object = { toString: 1 }
+  const routine = { name: object, routineIds: [object, 42, true], healthType: object,
+    entries: [{ id: object }, { id: 7, name: object, group: object }] }
+  const file = C.parseRoutinesFile(JSON.stringify({ h: 'v1', others: [routine] }))
+  const [ready] = file.others
+  assert.deepEqual(ready.routineIds, ['42', 'true'])
+  assert.equal(ready.name, '')
+  assert.equal(ready.healthType, undefined)
+  assert.deepEqual(ready.entries.map(e => [e.id, e.name, e.group]), [['7', '7', undefined]])
+  const snap = C.parseSnapshot(JSON.stringify({ ready: { today: routine }, discarded: [object, 42] }))
+  assert.deepEqual(snap.ready.today, ready)
+  assert.deepEqual(snap.discarded, ['42'])
+  const throwing = { get name () { throw new Error('bad field') } }
+  assert.equal(C.parseSnapshot({ ready: { today: throwing } }), null)
+  assert.equal(C.parseRoutinesFile({ h: 'v1', others: [throwing] }), null)
+})
+
 test('only a matching routines file replaces the snapshot list and leaves Today intact', () => {
   const full = { h: 'v1', others: [null, { routineIds: [1], name: 'Push', entries: [squat()] }] }
   const file = C.parseRoutinesFile(JSON.stringify(full))

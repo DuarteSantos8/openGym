@@ -12,7 +12,7 @@
 //   - started here: kept until the phone reports it back, a snapshot without it does not end it.
 
 const num = v => (typeof v === 'number' && isFinite(v) ? v : null)
-const str = v => (typeof v === 'string' ? v : v == null ? null : String(v))
+const str = v => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : null)
 
 /* ---------- reading the phone's JSON (Model.kt) ---------- */
 
@@ -25,16 +25,18 @@ function setRow (v) {
   return row
 }
 function entry (v) {
-  if (!v || typeof v !== 'object' || v.id == null) return null
+  const id = v && typeof v === 'object' ? str(v.id) : null
+  if (id == null) return null
   const e = {
-    id: String(v.id), name: str(v.name) || String(v.id),
+    id, name: str(v.name) || id,
     mode: v.mode === 'time' || v.mode === 'cardio' ? v.mode : 'reps',
     restSec: num(v.restSec), last: str(v.last),
     sets: Array.isArray(v.sets) ? v.sets.map(setRow) : [],
   }
   if (v.bodyweight === true) e.bodyweight = true
   if (v.perSide === true) e.perSide = true
-  if (v.group != null) e.group = String(v.group)
+  const group = str(v.group)
+  if (group != null) e.group = group
   if (v.best && typeof v.best === 'object') e.best = { w: num(v.best.w), r: num(v.best.r), sec: num(v.best.sec) }
   if (v.assisted === true) e.assisted = true
   if (num(v.step) != null) e.step = num(v.step)
@@ -44,11 +46,12 @@ function entry (v) {
 const entries = v => (Array.isArray(v) ? v.map(entry).filter(Boolean) : [])
 function readySession (v) {
   if (!v || typeof v !== 'object') return null
+  const healthType = str(v.healthType)
   return {
-    routineIds: Array.isArray(v.routineIds) ? v.routineIds.map(String) : [],
+    routineIds: Array.isArray(v.routineIds) ? v.routineIds.map(str).filter(Boolean) : [],
     name: str(v.name) || '',
     entries: entries(v.entries),
-    ...(v.healthType ? { healthType: String(v.healthType) } : {}),
+    ...(healthType ? { healthType } : {}),
   }
 }
 function active (v, unit) {
@@ -67,36 +70,38 @@ function active (v, unit) {
 
 /** The phone's snapshot (its JSON text or the object), or null when it is not one. */
 export function parseSnapshot (json) {
-  let o = json
-  if (typeof json === 'string') { try { o = JSON.parse(json) } catch (e) { return null } }
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return null
-  const unit = o.unit === 'lb' ? 'lb' : 'kg'
-  const ready = o.ready && typeof o.ready === 'object'
-    ? { today: readySession(o.ready.today), others: Array.isArray(o.ready.others) ? o.ready.others.map(readySession).filter(Boolean) : [] }
-    : null
-  const s = o.settings && typeof o.settings === 'object' ? o.settings : {}
-  return {
-    v: num(o.v) || 1,
-    unit,
-    restSec: num(o.restSec),
-    active: active(o.active, unit),
-    ready,
-    routinesHash: typeof o.routinesHash === 'string' && o.routinesHash ? o.routinesHash : null,
-    settings: {
-      restHaptics: s.restHaptics !== false,
-      lang: typeof s.lang === 'string' ? s.lang : null,
-      show: { hr: !(s.show && s.show.hr === false), last: !(s.show && s.show.last === false), next: !(s.show && s.show.next === false) },
-    },
-    discarded: Array.isArray(o.discarded) ? o.discarded.map(String) : [],
-    streak: o.streak && typeof o.streak === 'object' ? { weeks: Math.max(0, Math.floor(num(o.streak.weeks) || 0)), thisWeekDone: o.streak.thisWeekDone === true } : null,
-  }
+  try {
+    const o = typeof json === 'string' ? JSON.parse(json) : json
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null
+    const unit = o.unit === 'lb' ? 'lb' : 'kg'
+    const ready = o.ready && typeof o.ready === 'object'
+      ? { today: readySession(o.ready.today), others: Array.isArray(o.ready.others) ? o.ready.others.map(readySession).filter(Boolean) : [] }
+      : null
+    const s = o.settings && typeof o.settings === 'object' ? o.settings : {}
+    return {
+      v: num(o.v) || 1,
+      unit,
+      restSec: num(o.restSec),
+      active: active(o.active, unit),
+      ready,
+      routinesHash: typeof o.routinesHash === 'string' && o.routinesHash ? o.routinesHash : null,
+      settings: {
+        restHaptics: s.restHaptics !== false,
+        lang: typeof s.lang === 'string' ? s.lang : null,
+        show: { hr: !(s.show && s.show.hr === false), last: !(s.show && s.show.last === false), next: !(s.show && s.show.next === false) },
+      },
+      discarded: Array.isArray(o.discarded) ? o.discarded.map(str).filter(Boolean) : [],
+      streak: o.streak && typeof o.streak === 'object' ? { weeks: Math.max(0, Math.floor(num(o.streak.weeks) || 0)), thisWeekDone: o.streak.thisWeekDone === true } : null,
+    }
+  } catch (e) { return null }
 }
 
 export function parseRoutinesFile (json) {
-  let o = json
-  if (typeof json === 'string') { try { o = JSON.parse(json) } catch (e) { return null } }
-  if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.h !== 'string' || !o.h || !Array.isArray(o.others)) return null
-  return { h: o.h, others: o.others.map(readySession).filter(Boolean) }
+  try {
+    const o = typeof json === 'string' ? JSON.parse(json) : json
+    if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.h !== 'string' || !o.h || !Array.isArray(o.others)) return null
+    return { h: o.h, others: o.others.map(readySession).filter(Boolean) }
+  } catch (e) { return null }
 }
 
 export function mergedReady (ready, hash, file) {

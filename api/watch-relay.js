@@ -143,11 +143,24 @@ export function snapshotText(json) {
   return v && typeof v === 'object' && !Array.isArray(v) && Number.isFinite(v.v) ? json : null;
 }
 
+export function snapshotRoutinesHash(json) {
+  if (typeof json !== 'string') return null;
+  try {
+    const hash = JSON.parse(json)?.routinesHash;
+    return typeof hash === 'string' && hash ? hash : null;
+  } catch { return null; }
+}
+
 export function putSnapshot(box, json, now = Date.now()) {
   const text = snapshotText(json);
   if (!text) return false;
   box.snapshot = text;
   box.snapAt = now;
+  if (!snapshotRoutinesHash(text)) {
+    box.routines = null;
+    box.routinesHash = null;
+    box.routinesAt = 0;
+  }
   return true;
 }
 

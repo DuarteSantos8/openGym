@@ -39,28 +39,36 @@ AppSideService(
       const server = cleanServer(get('server'))
       const token = get('token')
       if (!server || !token) return { unpaired: true }
+      const linkId = get('linkId')
+      const freshLink = !!(linkId && get('syncedLinkId') !== linkId)
       const r = await this.fetch({
         url: boxUrl(server),
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...accessHeaders() },
         body: JSON.stringify({
           events: Array.isArray(events) ? events.slice(0, 50) : [],
-          ...(typeof routinesHash === 'string' ? { routinesHash } : {}),
+          ...(typeof routinesHash === 'string' ? { routinesHash: freshLink ? '' : routinesHash } : {}),
         }),
         timeout: 15000,
       })
+      // A pairing change while fetch was in flight invalidates this response.
+      if (get('token') !== token || get('linkId') !== linkId) return { error: 'pairing changed' }
       if (r.status === 401) {
         // Unpaired on the server (Settings there, "sign out everywhere", 90 idle days).
         put('token', '')
+        put('linkId', '')
+        put('syncedLinkId', '')
         status('none')
         return { unpaired: true }
       }
       const body = bodyOf(r.body)
       if (r.status !== 200 || !body) return { error: 'server' }
+      if (freshLink) put('syncedLinkId', linkId)
       return {
         accepted: Array.isArray(body.accepted) ? body.accepted : [],
         json: typeof body.json === 'string' ? body.json : null,
         at: body.at || 0,
+        ...(linkId ? { linkId } : {}),
         ...(typeof body.routines === 'string' ? { routines: body.routines } : {}),
       }
     },
@@ -79,7 +87,10 @@ AppSideService(
         })
         const body = bodyOf(r.body)
         if (r.status === 200 && body && body.token) {
+          const linkId = typeof body.id === 'string' && body.id ? body.id : String(Date.now())
           put('token', body.token)
+          put('linkId', linkId)
+          put('syncedLinkId', '')
           put('server', server)
           status('paired', { name: body.name || '' })
         } else status('failed')
@@ -89,7 +100,13 @@ AppSideService(
 
     onSettingsChange ({ key, newValue }) {
       if (key === 'code' && newValue) this.pair(String(newValue))
-      if (key === 'unpair' && newValue) { put('token', ''); put('unpair', ''); status('none') }
+      if (key === 'unpair' && newValue) {
+        put('token', '')
+        put('linkId', '')
+        put('syncedLinkId', '')
+        put('unpair', '')
+        status('none')
+      }
     },
   }),
 )

@@ -34,7 +34,7 @@ test('the Side Service forwards the cached hash and returns only string routines
     } }],
   })
   const values = new Map([['server', 'gym.example.com'], ['token', 'watch-token']])
-  const settingsStorage = { getItem: key => values.get(key) }
+  const settingsStorage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) }
   let side
   new Function('AppSideService', 'settings', out.outputFiles[0].text)(options => { side = options }, { settingsStorage })
   const file = '{"h":"v1","others":[]}'
@@ -47,4 +47,26 @@ test('the Side Service forwards the cached hash and returns only string routines
   assert.equal((await side.sync({ routinesHash: 123 })).routines, undefined)
   assert.equal((await side.sync({})).routines, undefined)
   assert.deepEqual(requests, [{ events: [], routinesHash: 'previous' }, { events: [] }, { events: [], routinesHash: '' }])
+  side.fetch = async request => {
+    if (request.url.endsWith('/redeem')) return { status: 200, body: { token: 'new-token', id: 'new-link' } }
+    assert.equal(request.headers.Authorization, 'Bearer new-token')
+    requests.push(JSON.parse(request.body))
+    return { status: 200, body: { json: null } }
+  }
+  await side.pair('code')
+  assert.equal(values.get('syncedLinkId'), '')
+  assert.equal((await side.sync({ routinesHash: 'previous' })).linkId, 'new-link')
+  assert.deepEqual(requests.at(-1), { events: [], routinesHash: '' })
+  assert.equal(values.get('syncedLinkId'), 'new-link')
+  await side.sync({ routinesHash: 'current' })
+  assert.deepEqual(requests.at(-1), { events: [], routinesHash: 'current' })
+  side.fetch = async () => ({ status: 401 })
+  assert.deepEqual(await side.sync({}), { unpaired: true })
+  assert.equal(values.get('linkId'), '')
+  assert.equal(values.get('syncedLinkId'), '')
+  values.set('linkId', 'paired-again')
+  values.set('syncedLinkId', 'paired-again')
+  side.onSettingsChange({ key: 'unpair', newValue: 'yes' })
+  assert.equal(values.get('linkId'), '')
+  assert.equal(values.get('syncedLinkId'), '')
 })

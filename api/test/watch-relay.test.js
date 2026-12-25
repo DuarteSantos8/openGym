@@ -3,9 +3,24 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
-  dropWatchLinks, boxOf, putSnapshot, putRoutines, routinesText, ROUTINES_MAX_BYTES, pushEvents, queuedEvents, ackEvents,
+  dropWatchLinks, boxOf, putSnapshot, snapshotRoutinesHash, putRoutines, routinesText, ROUTINES_MAX_BYTES, pushEvents, queuedEvents, ackEvents,
   WATCH_CODE_TTL_MS, WATCH_IDLE_MS, WATCH_LINKS_MAX, SNAPSHOT_MAX_BYTES, QUEUE_MAX, EVENT_MAX_AGE_MS
 } from '../watch-relay.js';
+
+test('a paused snapshot clears the file but a snapshot naming a file preserves it', () => {
+  const box = boxOf(null);
+  const json = '{"h":"v1","others":[]}';
+  putRoutines(box, json, 'v1', 10);
+  const linked = '{"v":1,"routinesHash":"v1"}';
+  assert.equal(snapshotRoutinesHash(linked), 'v1');
+  assert.equal(putSnapshot(box, linked), true);
+  assert.deepEqual([box.routines, box.routinesHash, box.routinesAt], [json, 'v1', 10]);
+  for (const invalid of [null, '{', 'null', '{"routinesHash":42}', '{"routinesHash":""}']) {
+    assert.equal(snapshotRoutinesHash(invalid), null);
+  }
+  assert.equal(putSnapshot(box, '{"v":1,"active":null,"ready":null}'), true);
+  assert.deepEqual([box.routines, box.routinesHash, box.routinesAt], [null, null, 0]);
+});
 
 test('routines files validate shape, hash and UTF-8 byte size before replacing the previous file', () => {
   const box = boxOf(null);

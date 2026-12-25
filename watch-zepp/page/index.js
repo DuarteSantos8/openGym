@@ -169,13 +169,30 @@ Page(
       this.syncing = true
       this.again = false
       const before = this.store.state.workout
+      const linkId = this.store.link.id
       let deviceName = ''
       try { deviceName = getDeviceInfo().deviceName || '' } catch (e) { deviceName = '' }
-      const r = await syncOnce(this.store, opts => this.request(opts), { now: Date.now(), name: deviceName })
-      this.syncing = false
-      if (this.again) setTimeout(() => this.syncNow(), 0)
+      let r
+      try {
+        r = await syncOnce(this.store, opts => this.request(opts), { now: Date.now(), name: deviceName })
+      } catch (e) {
+        return
+      } finally {
+        this.syncing = false
+        if (this.again) setTimeout(() => this.syncNow(), 0)
+      }
       const s = this.store.state
       if (s.settings && s.settings.lang) setLang(s.settings.lang)
+      if (linkId !== this.store.link.id) {
+        this.state.summary = null
+        this.state.draft = null
+        this.state.rest = null
+        this.state.hold = null
+        this.hrAll = []
+        this.hrSamples = []
+        this.startPage = 0
+        return this.go('start')
+      }
       // What changed on the phone decides whether the screen does.
       if (this.state.screen === 'start') return this.go('start')
       if (before && !s.workout && ['set', 'rest', 'menu', 'finish'].includes(this.state.screen)) {

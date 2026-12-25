@@ -234,6 +234,39 @@ test('an empty planned session with no routines shows the empty state', async t 
   assert.equal(buttonOf('Quick start'), undefined)
 })
 
+test('malformed routines and an unexpected sync error do not block the next sync', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  p.onInit()
+  p.state.screen = 'start'
+  const original = p.store.setRoutines
+  p.store.setRoutines = () => { throw new Error('unexpected store failure') }
+  Z().request = async () => ({ json: JSON.stringify(snapshot), routines: '{"h":"v1","others":[{"name":{"toString":1},"entries":[{"id":{"toString":1}}]}]}' })
+  await p.syncNow()
+  assert.equal(p.syncing, false)
+  p.store.setRoutines = original
+  Z().request = async () => ({ json: JSON.stringify({ ...snapshot, routinesHash: 'v2' }),
+    routines: JSON.stringify({ h: 'v2', others: options(['Recovered']) }) })
+  await p.syncNow()
+  assert.ok(buttonOf('Recovered'))
+})
+
+test('a new pairing with no snapshot hides the old profile routine buttons', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  p.onInit()
+  p.state.screen = 'start'
+  Z().request = async () => ({ linkId: 'old', json: JSON.stringify(snapshot) })
+  await p.syncNow()
+  assert.ok(buttonOf('Push day'))
+  Z().request = async () => ({ linkId: 'new', json: null })
+  await p.syncNow()
+  assert.equal(buttonOf('Push day'), undefined)
+  assert.equal(p.store.ready, null)
+})
+
 // Review 1.4.6: with the routines in pages, "phone out of reach" shows in the streak's caption.
 test('phone out of reach shows while the routines are paged', async () => {
   fresh({ width: 390, height: 450 })

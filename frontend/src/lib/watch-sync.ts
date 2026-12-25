@@ -1031,7 +1031,9 @@ export function drainWatchEvents (): Promise<string[]> {
       for (const p of [native, ...extraLinks]) {
         if (!p) continue
         try {
-          const { events = [] } = (await p.WatchBridge.drain()) || {}
+          const r = await p.WatchBridge.drain()
+          if (r && 'routinesHash' in r) relayFileListeners.get(p.WatchBridge)?.(r.routinesHash)
+          const { events = [] } = r || {}
           // Anything from the watch means it is there: the Devices sheet's "last heard".
           if (p === native && events.length) noteHeard(getStateRef()?.S?.active?.id)
           const done = applyEvents(events, getStateRef)
@@ -1261,6 +1263,7 @@ export async function startWatchSync ({ useStore, useUI }: { useStore: WatchStor
 // Links besides the phone's own WatchBridge, with the same calls (lib/watch-relay.js). Their
 // events are drained with the native queue's.
 const extraLinks = new Set<{ WatchBridge: WatchBridgeLink }>()
+const relayFileListeners = new WeakMap<WatchBridgeLink, (hash: string | null | undefined) => void>()
 
 /**
  * Runs the sync below over another link than the native one: `plugin` answers WatchBridge's calls
@@ -1313,7 +1316,12 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   }
   const checkLink = async () => {
     const was = linked
-    try { const st = await p.WatchBridge.status(); linked = !!(st && st.paired && st.installed); garmin = withGarmin && linked && !!st!.garmin } catch { linked = false; garmin = false }
+    try {
+      const st = await p.WatchBridge.status()
+      linked = !!(st && st.paired && st.installed)
+      garmin = withGarmin && linked && !!st!.garmin
+      if (linked && st && 'routinesHash' in st && st.routinesHash !== lastRoutines) lastRoutines = null
+    } catch { linked = false; garmin = false }
     if (withGarmin) writeGarminLink(garmin)
     // A watch that is new here (the app just installed on it, or reinstalled): it has nothing yet,
     // so the snapshot goes again even when it is the same as the last one sent.
@@ -1386,6 +1394,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
         sentAt = Date.now()
         const r = await p.WatchBridge.sendSnapshot(g ? { json, garmin: g } : { json })
         if (r && r.sent) lastSent = same
+        if (r && 'routinesHash' in r && r.routinesHash !== lastRoutines) lastRoutines = null
         // The next list of ids goes with the next snapshot (the newest ones are in every one).
         unnamed = naming ? unnamed.filter(id => !naming.includes(id)) : []
         if (unnamed.length) schedule()
@@ -1484,6 +1493,12 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // exercise names in the snapshot change with it too).
   let offLang = () => {}
   try { offLang = onLangChange(() => schedule()) } catch { /* a test without i18n */ }
+  relayFileListeners.set(p.WatchBridge, hash => {
+    if (!lastRoutines || hash === lastRoutines) return
+    lastRoutines = null
+    lastSent = null
+    schedule()
+  })
   const sub = await p.WatchBridge.addListener('watchEvent', () => { drainWatchEvents() })
   // The link itself changed (the session finished activating after launch, a watch was paired, the
   // app was installed on it): asked again, and the snapshot sent when there is a watch now.
@@ -1513,7 +1528,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   }
   schedule()
   drainWatchEvents()
-  return () => { ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm ?? undefined) }
+  return () => { relayFileListeners.delete(p.WatchBridge); ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm ?? undefined) }
 }
 
 // Test seams.

@@ -27,8 +27,8 @@ function server({ paired = 1, events = [] } = {}) {
     const method = opts.method || 'GET'
     const body = opts.body ? JSON.parse(opts.body) : null
     calls.push(method + ' ' + path)
-    if (path === '/api/watch/events') return { events: box.events, paired: box.paired, seen: box.seen }
-    if (path === '/api/watch/snapshot') { box.snapshot = body.json; return { ok: true } }
+    if (path === '/api/watch/events') return { events: box.events, paired: box.paired, seen: box.seen, routinesHash: box.routinesHash }
+    if (path === '/api/watch/snapshot') { box.snapshot = body.json; return { ok: true, routinesHash: box.routinesHash } }
     if (path === '/api/watch/routines') { box.routines = body.json; box.routinesHash = body.hash; return { ok: true } }
     if (path === '/api/watch/ack') { box.events = box.events.filter(e => !body.ids.includes(e.id)); return { ok: true } }
     throw Object.assign(new Error('404'), { status: 404 })
@@ -106,6 +106,34 @@ describe('the relay bridge', () => {
 })
 
 describe('the sync over the relay', () => {
+  it.each(['poll after re-pairing', 'snapshot response with a different hash'])('repairs the routines file after %s', async trigger => {
+    vi.useFakeTimers()
+    const s = server()
+    const S = { ...workout(), routines: [{ id: 'push', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }] }] }
+    const st = store({ S, ready: true })
+    const bridge = relayBridge({ call: s.call, doc: { visibilityState: 'visible' }, pollMs: 1000 })
+    const stop = await startLinkSync(bridge, { useStore: st, useUI: store({ timer: null }) }, { health: false, clips: false })
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      const hash = s.box.routinesHash
+      expect(hash).toBeTruthy()
+      s.calls.length = 0
+      if (trigger === 'poll after re-pairing') {
+        Object.assign(s.box, { routines: null, routinesHash: null, snapshot: null })
+        await vi.advanceTimersByTimeAsync(1500)
+        expect(s.calls[0]).toBe('GET /api/watch/events')
+      } else {
+        s.box.routinesHash = 'another-page'
+        st.setState({ S: { ...S, restSec: 120 } })
+        await vi.advanceTimersByTimeAsync(500)
+        expect(s.calls).not.toContain('GET /api/watch/events')
+      }
+      expect(s.calls.filter(c => c.startsWith('PUT'))).toEqual(['PUT /api/watch/snapshot', 'PUT /api/watch/routines'])
+      expect(s.box.routinesHash).toBe(hash)
+      expect(JSON.parse(s.box.snapshot).routinesHash).toBe(hash)
+    } finally { stop() }
+  })
+
   it('sends all four routines in the file even when the snapshot only fits three', async () => {
     vi.useFakeTimers()
     const s = server()

@@ -1313,6 +1313,7 @@ paths:
       description: |
         The JSON text the page sends any watch (`frontend/src/lib/watch-sync.js` buildSnapshot),
         64 KB at most. 409 `no-watch` while no watch is paired.
+        A snapshot without a routines hash clears the stored routines file.
       requestBody:
         required: true
         content:
@@ -1324,7 +1325,14 @@ paths:
                 json: { type: string }
       responses:
         '200':
-          description: Stored.
+          description: Stored, with the hash of the file currently in the mailbox.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  routinesHash: { type: string, nullable: true }
         '400':
           description: Not a snapshot.
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1337,7 +1345,8 @@ paths:
       summary: Store the profile's full watch routine list
       description: |
         Stores a JSON file of at most 2 MiB with a non-empty string `h` and an `others` array.
-        If supplied, `hash` must match the file's `h`. Returns 409 `no-watch` while no watch is paired.
+        If supplied, `hash` must match the file's `h`. If a snapshot is already stored, it must
+        name this file's hash.
       requestBody:
         required: true
         content:
@@ -1355,7 +1364,15 @@ paths:
           description: Not a routines file.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409':
-          description: No watch paired.
+          description: No watch paired (`no-watch`), or the file does not match the stored snapshot (`stale-routines`).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  code: { type: string, enum: [no-watch, stale-routines] }
+                  routinesHash: { type: string, nullable: true, description: Stored file hash on a stale-routines response. }
   /api/watch/events:
     get:
       tags: [watch]
@@ -1364,7 +1381,7 @@ paths:
       description: |
         The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged
         (`POST /api/watch/ack`), for two weeks at most. `paired` counts the watches, `seen` is
-        when one last checked in.
+        when one last checked in. `routinesHash` is the stored file's hash, or null if absent.
       responses:
         '200':
           description: The queue.
@@ -1376,6 +1393,7 @@ paths:
                   events: { type: array, items: { type: object } }
                   paired: { type: integer }
                   seen: { type: integer }
+                  routinesHash: { type: string, nullable: true }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /api/watch/ack:
     post:
@@ -1422,7 +1440,8 @@ paths:
         applies; a queue holds 500. `accepted` names the ids the watch may forget (queued now or
         before, or refused for good); the rest it sends again. The answer carries the snapshot
         too. A watch may send its cached `routinesHash` (empty when it has no file). If the
-        stored file has a different hash, the answer also carries the file as JSON text.
+        stored file matches the current snapshot and has a different hash from the watch's,
+        the answer also carries the file as JSON text.
       security: []
       requestBody:
         required: true

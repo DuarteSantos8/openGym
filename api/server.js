@@ -33,7 +33,7 @@ import {
 import { createDeviceLink, findDeviceLink, burnDeviceLink, dropDeviceLinks, recoveryLinkOf, RECOVERY_TTL_MS } from './device-link.js';
 import {
   createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
-  dropWatchLinks, boxOf, putSnapshot, putRoutines, pushEvents, queuedEvents, ackEvents
+  dropWatchLinks, boxOf, putSnapshot, snapshotRoutinesHash, routinesText, putRoutines, pushEvents, queuedEvents, ackEvents
 } from './watch-relay.js';
 import { startAdminSocket } from './admin-socket.js';
 import { installShutdown } from './shutdown.js';
@@ -2965,19 +2965,26 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
+    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
     if (!listWatchLinks(db, user.id).length) return json(res, 409, { error: 'no watch paired', code: 'no-watch' });
     const box = readBox(user.id);
     if (!putSnapshot(box, body.json)) return json(res, 400, { error: 'not a snapshot' });
     writeBox(user.id, box);
-    json(res, 200, { ok: true });
+    json(res, 200, { ok: true, routinesHash: box.routinesHash });
   },
   'PUT /api/watch/routines': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     const body = await readBody(req);
+    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
     if (!listWatchLinks(db, user.id).length) return json(res, 409, { error: 'no watch paired', code: 'no-watch' });
     const box = readBox(user.id);
-    if (!putRoutines(box, body.json, body.hash)) return json(res, 400, { error: 'not a routines file' });
+    const file = routinesText(body.json, body.hash);
+    if (!file) return json(res, 400, { error: 'not a routines file' });
+    if (box.snapshot !== null && snapshotRoutinesHash(box.snapshot) !== file.hash) {
+      return json(res, 409, { error: 'stale routines file', code: 'stale-routines', routinesHash: box.routinesHash });
+    }
+    putRoutines(box, file.json, file.hash);
     writeBox(user.id, box);
     json(res, 200, { ok: true });
   },
@@ -2986,7 +2993,8 @@ const routes = {
     if (!user) return json(res, 401, { error: 'not signed in' });
     const links = listWatchLinks(db, user.id);
     const seen = links.reduce((m, l) => Math.max(m, l.seen || 0), 0);
-    json(res, 200, { events: links.length ? queuedEvents(readBox(user.id)) : [], paired: links.length, seen });
+    const box = links.length ? readBox(user.id) : null;
+    json(res, 200, { events: box ? queuedEvents(box) : [], paired: links.length, seen, routinesHash: box?.routinesHash ?? null });
   },
   'POST /api/watch/ack': async (req, res) => {
     const user = readSession(req);
@@ -3013,7 +3021,7 @@ const routes = {
     const accepted = pushEvents(box, body.events);
     if (accepted.length) writeBox(link.userId, box);
     const sendRoutines = typeof body.routinesHash === 'string' && box.routines && box.routinesHash &&
-      body.routinesHash !== box.routinesHash;
+      snapshotRoutinesHash(box.snapshot) === box.routinesHash && body.routinesHash !== box.routinesHash;
     json(res, 200, { accepted, json: box.snapshot, at: box.snapAt, ...(sendRoutines ? { routines: box.routines } : {}) });
   },
 
