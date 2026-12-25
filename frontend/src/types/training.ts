@@ -25,6 +25,9 @@ export type MaybeRow = SetRow | null | undefined
 /** A drop's weight grid: the exercise's weight step, or a function snapping onto owned plates. */
 export type DropGrid = number | ((w: number) => number) | null | undefined
 
+/** The grid a weight is rounded up on: the step, the weights owned, or the lightest plate load at or above (null: none). */
+export type RaiseGrid = number | number[] | ((w: number) => number | null)
+
 /** An exercise as the name helpers read it (lib/i18n-core.js): its id and stored name. */
 export interface ExerciseLike { id?: string; n?: string; [key: string]: unknown }
 

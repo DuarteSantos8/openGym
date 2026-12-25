@@ -50,6 +50,35 @@ describe('applying the Coach’s changes to the workout in progress', () => {
     expect(sets[1].w).toBeLessThan(62.5)
   })
 
+  it('a weight cut on an assistance machine adds help, a step up takes some away (issue #2048)', () => {
+    const S = session()
+    S.active.entries.push({ id: ASSISTED, target: { sets: 3, reps: 8, weight: 50 }, sets: [row(50, 8, true), row(50, 8), row(50, 8)] })
+    const p = proposal([{ type: 'weight', entry: 3, exId: ASSISTED, pct: -20 }])
+    expect(applyAdapt(S, p, ids(p)).applied).toEqual(['a0'])
+    expect(S.active.entries[3].sets.map(r => r.w)).toEqual([50, 60, 60])   // easier: 20% more help
+    const S2 = session()
+    S2.active.entries.push({ id: ASSISTED, target: { sets: 3, reps: 8, weight: 47 }, sets: [row(47, 8), row(47, 8)] })
+    const up = proposal([{ type: 'weight', entry: 3, exId: ASSISTED, pct: 10 }])
+    applyAdapt(S2, up, ids(up))
+    // 42.3 rounds up to the step (more help), so a step up is never harder than the Coach asked.
+    const after = S2.active.entries[3].sets.map(r => r.w)
+    expect(after.every(w => w < 47 && w >= 47 * 0.9)).toBe(true)
+  })
+
+  it('help loaded with plates goes to the next load they make, and holds only at the top (issue #2048)', () => {
+    const cut = (weight, plates) => {
+      const S = { ...session(), plates: { kg: { ...plates, _ts: 1 } }, loadKind: { [ASSISTED]: { kind: 'single', _ts: 1 } } }
+      S.active.entries.push({ id: ASSISTED, target: { sets: 2, reps: 8, weight }, sets: [row(weight, 8), row(weight, 8)] })
+      const p = proposal([{ type: 'weight', entry: 3, exId: ASSISTED, pct: -10 }])
+      applyAdapt(S, p, ids(p))
+      return S.active.entries[3].sets.map(r => r.w)
+    }
+    expect(cut(50, { 10: 5 })).toEqual([60, 60])        // 55 cannot be made of 10s, 60 can
+    expect(cut(50, { 10: 5, 2.5: 1 })).toEqual([55, 55])   // two 2.5s make it exactly
+    expect(cut(60, { 10: 3 })).toEqual([60, 60])        // every plate is on: nothing easier
+    expect(cut(50, { 10: 2, 5: 1, 1.25: 1 })).toEqual([52.5, 52.5])   // 55 is past the top, 52.5 still helps
+  })
+
   it('sets: fewer drops the trailing open sets, more copies the last one fresh', () => {
     const S = session()
     const p = proposal([{ type: 'sets', entry: 0, exId: BENCH, sets: 1 }, { type: 'sets', entry: 1, exId: CURL, sets: 4 }])
