@@ -69,6 +69,8 @@ export function dayDiff(own: RoutineSlot | null, day: RoutineSlot, routine?: Pic
   if (modeOf(own) !== modeOf(day)) { typed.mode = true; typed.rule = true; apart = true }
   for (const k of new Set([...Object.keys(own), ...Object.keys(day)])) {
     if (said(own[k]) === said(day[k])) continue
+    // The exercise sheet keeps a rep ceiling only where a rule reads it: bodyweight, nothing added.
+    if (k === 'repsMax' && (!isBw(own as ExerciseCfg) || Number(own.weight) > 0)) continue
     const n = NUMBER_OF[k]
     if (n) typed[n] = true
     if (n && n !== 'sets' && n !== 'rest') apart = true

@@ -153,6 +153,10 @@ describe('the next normal session', () => {
     const { after } = train(editDay(state(), ex => { ex[0].sets = 2 }))
     expect(work(next(after))).toEqual([[105, 5], [105, 5], [105, 5]])
   })
+  it('so does a day with only another rest, though the sheet drops the rep ceiling a loaded lift has no use for', () => {
+    const { after } = train(editDay(state({ repsMax: 8 }), ex => { ex[0].restSec = 90; delete ex[0].repsMax }))
+    expect(work(next(after))).toEqual([[105, 5], [105, 5], [105, 5]])
+  })
   it('but not where the rule counts sets itself: a bodyweight climb keeps its own number', () => {
     const s = state()
     s.routines[0].ex = [{ id: PUSHUP, sets: 3, reps: 10, repsMax: 15 }]
