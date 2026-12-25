@@ -39,8 +39,10 @@ export function modelsUrl() {
 
 /**
  * models.dev's answer, narrowed to what the Coach needs: per provider and model, the window
- * (limit.context, or input + output when a provider gives only those) and, when present, the
- * input / output ceilings. Entries with no usable window (embeddings, image models) are dropped.
+ * (limit.context, or input + output when a provider gives only those), the input / output
+ * ceilings when present, and whether the model takes part in native tool calling (`tool_call`,
+ * which the admin model picker uses to hide a model ask/adapt could only fail on). Entries with
+ * no usable window (embeddings, image models) are dropped.
  */
 export function compactCatalog(raw) {
   const out = {};
@@ -55,7 +57,12 @@ export function compactCatalog(raw) {
       const output = Number(lim.output);
       const context = Number(lim.context) || ((input > 0 ? input : 0) + (output > 0 ? output : 0));
       if (!(context > 0)) continue;
-      models[mid] = { context, ...(input > 0 ? { input } : {}), ...(output > 0 ? { output } : {}) };
+      models[mid] = {
+        context,
+        ...(input > 0 ? { input } : {}),
+        ...(output > 0 ? { output } : {}),
+        ...(typeof m.tool_call === 'boolean' ? { toolCall: m.tool_call } : {})
+      };
     }
     if (Object.keys(models).length) out[pid] = models;
   }

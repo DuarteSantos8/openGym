@@ -73,7 +73,7 @@ export function staticContextTokens(model) {
 }
 
 /* The models.dev catalog, as compacted by api/coach/models-catalog.js:
- *   { [provider]: { [modelId]: { context, input?, output? } } }
+ *   { [provider]: { [modelId]: { context, input?, output?, toolCall? } } }
  * Kept in memory here (setModelCatalog) so a lookup at job time is synchronous. */
 let catalog = {};
 export function setModelCatalog(providers) {
@@ -88,13 +88,15 @@ const PROVIDER_ALIASES = Object.freeze({
   chatgpt: ['openai'],
   compatible: ['ollama-cloud', 'lmstudio']
 });
-/** The catalog's entry for this provider/model, trying the vendor prefix and a `:tag` suffix. */
-export function catalogModelLimit(provider, model) {
+/**
+ * The catalog's entry for this provider/model, trying the provider's models.dev aliases, the
+ * vendor prefix (an OpenRouter-style `vendor/model` also names the vendor's own models.dev
+ * provider) and a `:tag` suffix. `usable` lets each caller keep walking past entries it cannot
+ * use (no window, no tool-calling verdict) instead of stopping at the first name match.
+ */
+function catalogEntry(provider, model, usable) {
   const key = String(model || '').trim();
   if (!key) return null;
-  // An OpenRouter-style `vendor/model` key also names the vendor's own models.dev provider
-  // ("anthropic/claude-…" is listed under both openrouter and anthropic): try that too, with
-  // the stripped model id.
   const vendor = key.includes('/') ? key.split('/')[0].toLowerCase() : '';
   const providers = [...new Set([
     String(provider || ''),
@@ -107,9 +109,28 @@ export function catalogModelLimit(provider, model) {
   for (const p of providers) {
     const models = catalog[p];
     if (!models) continue;
-    for (const id of ids) if (models[id] && models[id].context > 0) return models[id];
+    for (const id of ids) if (models[id] && usable(models[id])) return models[id];
   }
   return null;
+}
+
+export function catalogModelLimit(provider, model) {
+  return catalogEntry(provider, model, m => m.context > 0);
+}
+
+/**
+ * Whether models.dev says this model speaks native tool calling: true, false, or null when the
+ * catalog does not know the model. Only `false` is acted on (the model picker drops it); an
+ * unknown model stays selectable, because the catalog is fetched only when the provider changes.
+ */
+export function catalogToolCall(provider, model) {
+  const entry = catalogEntry(provider, model, m => typeof m.toolCall === 'boolean');
+  return entry ? entry.toolCall : null;
+}
+
+/** Drop the models the catalog knows cannot call tools; keep everything not known to be unable. */
+export function filterToolCallModels(provider, models) {
+  return Array.isArray(models) ? models.filter(m => catalogToolCall(provider, m) !== false) : models;
 }
 
 /**

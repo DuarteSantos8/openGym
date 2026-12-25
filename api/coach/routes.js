@@ -15,6 +15,7 @@ import { canDropPrivileges, privilegeRefusal } from './adapters/spawn.js';
 import { DATA_CATEGORIES } from './core/payload.js';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.js';
 import { refreshModelsCatalog } from './models-catalog.js';
+import { filterToolCallModels } from './core/context-window.js';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches
 // them — it goes to the admin card, which is where someone can act on it (FR-47).
@@ -233,7 +234,12 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         // Values, not just names: the admin wrote them and needs to see them to edit them.
         // Plaintext next to baseUrl — routing aids, not credentials (the key stays encrypted).
         headers: cfgStore.providerMeta(cfg).http ? (cfgStore.optionsFor(cfg).headers || null) : null,
-        knownModels: check.models || null,
+        // A provider that holds the ask/adapt tool loop must not offer a model the models.dev
+        // catalog knows cannot call tools (OpenRouter serves both kinds); other providers keep
+        // their whole list, since nothing here sends them tools.
+        knownModels: adapter && adapter.supportsTools && check.models
+          ? filterToolCallModels(cfg.provider, check.models)
+          : (check.models || null),
         caps: cfg.caps,
         maxMessageLen: cfg.maxMessageLen,
         maxOutputTokens: cfg.maxOutputTokens,
@@ -367,7 +373,11 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       if (!adapter || typeof adapter.models !== 'function') return json(res, 200, { ok: false, error: 'this provider does not list models', models: [] });
       const cred = cfgStore.credentialFor(cfgStore.boundUidFor(cfg));
       const env = cfgStore.jobEnv(process.env.TMPDIR || '/tmp', cred.ok ? cred : undefined);
-      json(res, 200, await adapter.models(cfg, env));
+      const r = await adapter.models(cfg, env);
+      if (r && r.ok && adapter.supportsTools && Array.isArray(r.models)) {
+        return json(res, 200, { ...r, models: filterToolCallModels(cfg.provider, r.models) });
+      }
+      json(res, 200, r);
     },
 
     /* Ollama, LM Studio or llama.cpp next to the api (same compose project, the Docker host, this

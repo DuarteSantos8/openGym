@@ -10,7 +10,9 @@ const {
   compactCatalog, loadCachedCatalog, refreshModelsCatalog, cacheFile, modelsUrl,
   DEFAULT_URL
 } = await import('../coach/models-catalog.js');
-const { resolveContextTokens, catalogModelLimit, setModelCatalog } = await import('../coach/core/context-window.js');
+const {
+  resolveContextTokens, catalogModelLimit, catalogToolCall, filterToolCallModels, setModelCatalog
+} = await import('../coach/core/context-window.js');
 
 // helpers.mjs switches the catalog off for tests; this file is the one that exercises it.
 process.env.COACH_MODELS_URL = DEFAULT_URL;
@@ -18,7 +20,12 @@ process.env.COACH_MODELS_URL = DEFAULT_URL;
 const RAW = {
   anthropic: { models: { 'claude-opus-5': { limit: { context: 1000000, output: 128000 } }, 'claude-bad': {} } },
   google: { models: { 'gemini-3.8-flash': { limit: { context: 1048576, output: 65536 } } } },
-  openrouter: { models: { 'anthropic/claude-opus-5': { limit: { context: 1000000, output: 128000 } }, 'x/model:free': { limit: { input: 32000, output: 8000 } } } },
+  openrouter: { models: {
+    'anthropic/claude-opus-5': { limit: { context: 1000000, output: 128000 } },
+    'x/model:free': { limit: { input: 32000, output: 8000 } },
+    'acme/no-tools': { limit: { context: 32000, output: 4000 }, tool_call: false },
+    'acme/tooled': { limit: { context: 64000, output: 4000 }, tool_call: true }
+  } },
   'ollama-cloud': { models: { 'qwen3:8b': { limit: { context: 40960, output: 8192 } } } },
   junk: { models: { 'no-limit': { id: 'no-limit' } } }
 };
@@ -36,6 +43,29 @@ test('compactCatalog narrows models.dev to windows, dropping entries with none',
   // A model with only input/output gets context as their sum.
   assert.deepEqual(c.openrouter['x/model:free'], { context: 40000, input: 32000, output: 8000 });
   assert.deepEqual(compactCatalog(null), {});
+  // models.dev's tool_call boolean is kept when present, and not invented when absent.
+  assert.equal(c.openrouter['acme/no-tools'].toolCall, false);
+  assert.equal(c.openrouter['acme/tooled'].toolCall, true);
+  assert.equal('toolCall' in c.anthropic['claude-opus-5'], false);
+});
+
+test('catalogToolCall and filterToolCallModels drop only the models the catalog knows take no tools', () => {
+  setModelCatalog(compactCatalog(RAW));
+  assert.equal(catalogToolCall('openrouter', 'acme/no-tools'), false);
+  assert.equal(catalogToolCall('openrouter', 'acme/tooled'), true);
+  assert.equal(catalogToolCall('openrouter', 'acme/not-listed'), null, 'unknown stays unknown');
+  assert.equal(catalogToolCall('openrouter', 'anthropic/claude-opus-5'), null, 'known window, unknown tool support');
+  // The vendor-prefixed OpenRouter id falls back to the vendor's own entry, as catalogModelLimit does.
+  setModelCatalog({ anthropic: { 'claude-x': { context: 200000, toolCall: false } } });
+  assert.equal(catalogToolCall('openrouter', 'anthropic/claude-x'), false);
+  setModelCatalog(compactCatalog(RAW));
+  assert.deepEqual(
+    filterToolCallModels('openrouter', ['acme/no-tools', 'acme/tooled', 'acme/not-listed']),
+    ['acme/tooled', 'acme/not-listed']
+  );
+  assert.deepEqual(filterToolCallModels('openrouter', null), null);
+  setModelCatalog(null);
+  assert.equal(catalogToolCall('openrouter', 'acme/no-tools'), null, 'no catalog: nothing is filtered');
 });
 
 test('refreshModelsCatalog fetches every time it is called and writes the cache', async () => {
