@@ -6,6 +6,7 @@ import * as C from './session.js'
 
 const KEY_STATE = 'og_state'
 const KEY_OUTBOX = 'og_outbox'
+const KEY_OUTBOX_PROFILES = 'og_outbox_profiles'
 const KEY_LINK = 'og_link'
 const KEY_ROUTINES = 'og_routines'
 
@@ -20,11 +21,28 @@ const read = (storage, key, fallback) => {
 export function createStore (storage) {
   let state = C.stateOf(read(storage, KEY_STATE, null))
   let routines = C.parseRoutinesFile(read(storage, KEY_ROUTINES, null))
-  let outbox = Array.isArray(read(storage, KEY_OUTBOX, [])) ? read(storage, KEY_OUTBOX, []) : []
+  const savedOutbox = read(storage, KEY_OUTBOX, [])
+  let outbox = Array.isArray(savedOutbox) ? savedOutbox : []
+  const outboxProfiles = Object.assign(Object.create(null), read(storage, KEY_OUTBOX_PROFILES, null))
   let link = { paired: null, at: 0, away: false, ...read(storage, KEY_LINK, {}) }
   const save = () => { try { storage.setItem(KEY_STATE, JSON.stringify(state)) } catch (e) { /* full: kept in memory */ } }
   const saveRoutines = () => { try { storage.setItem(KEY_ROUTINES, JSON.stringify(routines)) } catch (e) { /* as above */ } }
-  const saveOutbox = () => { try { storage.setItem(KEY_OUTBOX, JSON.stringify(outbox)) } catch (e) { /* as above */ } }
+  const pruneOutboxProfiles = () => {
+    const ids = new Set(outbox.map(e => e.id))
+    for (const id of Object.keys(outboxProfiles)) {
+      if (!ids.has(id)) delete outboxProfiles[id]
+    }
+  }
+  const saveOutboxProfiles = () => storage.setItem(KEY_OUTBOX_PROFILES, JSON.stringify(outboxProfiles))
+  const saveOutbox = () => {
+    try {
+      // Save new owners before their events, and remove old owners after their events.
+      saveOutboxProfiles()
+      storage.setItem(KEY_OUTBOX, JSON.stringify(outbox))
+      pruneOutboxProfiles()
+      saveOutboxProfiles()
+    } catch (e) { /* full: kept in memory */ }
+  }
   const saveLink = () => { try { storage.setItem(KEY_LINK, JSON.stringify(link)) } catch (e) { /* as above */ } }
   return {
     get state () { return state },
@@ -43,11 +61,25 @@ export function createStore (storage) {
     },
     get outbox () { return outbox },
     get link () { return link },
+    profileOf (eventId) {
+      const owner = outboxProfiles[eventId]
+      return typeof owner === 'string' && owner ? owner : null
+    },
+    adoptOutbox (profileId) {
+      for (const ev of outbox) {
+        if (!this.profileOf(ev.id)) outboxProfiles[ev.id] = profileId
+      }
+      saveOutbox()
+    },
     /** A new state, and the event it made (if any) queued for the phone. */
     commit (next, ev = null) {
       state = next
       save()
-      if (ev) { outbox = C.enqueue(outbox, ev); saveOutbox() }
+      if (ev) {
+        outbox = C.enqueue(outbox, ev)
+        if (link.profileId) outboxProfiles[ev.id] = link.profileId
+        saveOutbox()
+      }
     },
     settle (accepted) {
       if (!accepted || !accepted.length) return
@@ -63,9 +95,18 @@ export function createStore (storage) {
  * snapshot comes back. `request` is the page's this.request. → 'ok', 'unpaired' or 'away'.
  */
 export async function syncOnce (store, request, { now = Date.now(), name = '' } = {}) {
+  const savedProfile = store.link.profileId || null
+  const savedLink = store.link.id || null
+  const eligible = store.outbox.filter(e => store.profileOf(e.id) === savedProfile).slice(0, 50)
   let r
   try {
-    r = await request({ method: 'sync', params: { events: store.outbox.slice(0, 50), name, routinesHash: store.routinesHash } })
+    r = await request({ method: 'sync', params: {
+      events: eligible,
+      name,
+      routinesHash: store.routinesHash,
+      ...(savedProfile ? { profileId: savedProfile } : {}),
+      ...(savedLink ? { linkId: savedLink } : {}),
+    } })
   } catch (e) {
     store.setLink({ away: true })
     return 'away'
@@ -75,9 +116,15 @@ export async function syncOnce (store, request, { now = Date.now(), name = '' } 
   const linkId = typeof r.linkId === 'string' && r.linkId ? r.linkId : null
   const profileId = typeof r.profileId === 'string' && r.profileId ? r.profileId : linkId
   // A saved link can gain a profile ID on its first sync after an update.
-  const sameLegacyLink = !store.link.profileId && linkId && linkId === store.link.id
-  if (profileId && profileId !== store.link.profileId && !sameLegacyLink) store.reset()
-  store.settle(r.accepted)
+  const sameLegacyLink = !savedProfile && linkId && linkId === savedLink
+  const profileChanged = !!(profileId && profileId !== savedProfile && !sameLegacyLink)
+  if (profileChanged) store.reset()
+  else if (sameLegacyLink && profileId) store.adoptOutbox(profileId)
+  if (Array.isArray(r.accepted)) {
+    const accepted = new Set(r.accepted)
+    const owner = profileChanged || sameLegacyLink ? profileId : savedProfile
+    store.settle(eligible.filter(e => accepted.has(e.id) && store.profileOf(e.id) === owner).map(e => e.id))
+  }
   const snap = r.json ? C.parseSnapshot(r.json) : null
   if (snap) store.commit(C.applySnapshot(store.state, snap, now))
   const routines = r.routines ? C.parseRoutinesFile(r.routines) : null

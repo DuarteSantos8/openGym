@@ -333,6 +333,53 @@ test('adding a profile ID to the saved link keeps the active set screen until th
   assert.equal(buttonOf('Done'), undefined)
 })
 
+test('an offline tick only reaches its profile, even on the first sync after re-pairing', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  const profileA = 'server|A'
+  const profileB = 'server|B'
+  let pairing = { profileId: profileA, linkId: 'link-A', json: JSON.stringify(snapshot) }
+  let offline = false
+  const requests = []
+  Z().request = async ({ params }) => {
+    if (offline) throw new Error('phone away')
+    const samePairing = params.profileId === pairing.profileId || (!params.profileId && params.linkId === pairing.linkId)
+    const sent = samePairing ? params.events : []
+    requests.push({ profileId: pairing.profileId, queued: params.events, sent })
+    return { ...pairing, accepted: sent.map(e => e.id) }
+  }
+  p.onInit()
+  await p.syncNow()
+  offline = true
+  buttonOf('Push day').props.click_func()
+  await settle()
+  buttonOf('Done').props.click_func()
+  await settle()
+  const tick = p.store.outbox.find(e => e.type === 'setDone')
+  assert.ok(tick)
+  assert.equal(p.store.profileOf(tick.id), profileA)
+
+  offline = false
+  pairing = { profileId: profileB, linkId: 'link-B', json: null }
+  await p.syncNow()
+  assert.equal(p.store.link.profileId, profileB)
+  assert.ok(requests.at(-1).queued.includes(tick))
+  assert.deepEqual(requests.at(-1).sent, [])
+  await p.syncNow()
+  assert.deepEqual(requests.at(-1).queued, [])
+  assert.ok(p.store.outbox.includes(tick))
+
+  pairing = { profileId: profileA, linkId: 'new-link-A', json: JSON.stringify(snapshot) }
+  await p.syncNow()
+  assert.deepEqual(requests.at(-1).sent, [])
+  await p.syncNow()
+  assert.equal(requests.at(-1).profileId, profileA)
+  assert.ok(requests.at(-1).sent.includes(tick))
+  assert.deepEqual(p.store.outbox, [])
+  assert.equal(p.store.profileOf(tick.id), null)
+})
+
 // Review 1.4.6: with the routines in pages, "phone out of reach" shows in the streak's caption.
 test('phone out of reach shows while the routines are paged', async () => {
   fresh({ width: 390, height: 450 })

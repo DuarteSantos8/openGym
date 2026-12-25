@@ -103,6 +103,77 @@ test('a different pairing with an empty mailbox clears cached state and routines
   assert.deepEqual(restored.outbox.map(e => e.id), ['queued'])
 })
 
+test('events are sent and settled only for their owner across profile switches and restart', async () => {
+  const storage = mem()
+  let store = createStore(storage)
+  const a = { profileId: 'server|A', linkId: 'link-A' }
+  const b = { profileId: 'server|B', linkId: 'link-B' }
+  const event = id => ({ id, type: 'finish', wid: 'workout', at: 1 })
+  const switchTo = (profile, accepted = []) => syncOnce(store, async () => ({ ...profile, accepted, json: null }))
+  await switchTo(a)
+  store.commit(store.state, event('eA'))
+  await switchTo(b, ['eA'])
+  store = createStore(storage)
+  assert.equal(store.profileOf('eA'), a.profileId)
+  assert.deepEqual(store.outbox.map(e => e.id), ['eA'])
+  await syncOnce(store, async ({ params }) => {
+    assert.deepEqual(params.events, [])
+    assert.equal(params.profileId, b.profileId)
+    assert.equal(params.linkId, b.linkId)
+    return { ...b, accepted: ['eA'] }
+  })
+  store.commit(store.state, event('eB'))
+  assert.deepEqual(JSON.parse(storage.getItem('og_outbox_profiles')), { eA: a.profileId, eB: b.profileId })
+  store = createStore(storage)
+  await syncOnce(store, async ({ params }) => {
+    assert.deepEqual(params.events.map(({ seq, ...ev }) => ev), [event('eB')])
+    return { ...b, accepted: ['eA', 'eB'] }
+  })
+  assert.equal(store.profileOf('eB'), null)
+  assert.deepEqual(store.outbox.map(({ seq, ...ev }) => ev), [event('eA')])
+  await switchTo({ ...a, linkId: 'new-link-A' })
+  await syncOnce(store, async ({ params }) => {
+    assert.deepEqual(params.events.map(e => e.id), ['eA'])
+    assert.equal(params.profileId, a.profileId)
+    return { ...a, linkId: 'new-link-A', accepted: ['eA'] }
+  })
+  assert.deepEqual(createStore(storage).outbox, [])
+  assert.deepEqual(JSON.parse(storage.getItem('og_outbox_profiles')), {})
+})
+
+test('profiling the same legacy link sends and adopts its unlabelled events', async () => {
+  const storage = mem()
+  storage.setItem('og_link', JSON.stringify({ paired: true, id: 'L' }))
+  const store = createStore(storage)
+  store.commit(store.state, { id: 'e1', type: 'finish', wid: 'workout', at: 1 })
+  assert.equal(store.profileOf('e1'), null)
+  await syncOnce(store, async ({ params }) => {
+    assert.equal(params.linkId, 'L')
+    assert.equal(params.profileId, undefined)
+    assert.deepEqual(params.events.map(e => e.id), ['e1'])
+    return { linkId: 'L', profileId: 'server|legacy' }
+  })
+  const reopened = createStore(storage)
+  assert.equal(reopened.profileOf('e1'), 'server|legacy')
+  await syncOnce(reopened, async ({ params }) => {
+    assert.deepEqual(params.events.map(e => e.id), ['e1'])
+    return { linkId: 'L', profileId: 'server|legacy', accepted: ['e1'] }
+  })
+  assert.equal(reopened.profileOf('e1'), null)
+})
+
+test('ownership entries are pruned when the bounded outbox evicts an event', () => {
+  const storage = mem()
+  const store = createStore(storage)
+  store.setLink({ profileId: 'server|A' })
+  for (let i = 0; i <= C.OUTBOX_MAX; i++) store.commit(store.state, { id: 'event-' + i })
+  assert.equal(store.outbox.length, C.OUTBOX_MAX)
+  assert.equal(store.profileOf('event-0'), null)
+  const persisted = JSON.parse(storage.getItem('og_outbox_profiles'))
+  assert.equal(Object.keys(persisted).length, C.OUTBOX_MAX)
+  assert.equal(persisted['event-' + C.OUTBOX_MAX], 'server|A')
+})
+
 test('re-pairing the same profile preserves reconciliation and queued events across a stale snapshot', async () => {
   const storage = mem()
   const store = createStore(storage)

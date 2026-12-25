@@ -34,7 +34,7 @@ AppSideService(
     },
 
     // The watch's events up, the snapshot down, in one request.
-    async sync ({ events = [], name = '', routinesHash = '' }) {
+    async sync ({ events = [], name = '', routinesHash = '', profileId: watchProfile = '', linkId: watchLink = '' }) {
       if (name) put('device', String(name).slice(0, 40))
       const server = cleanServer(get('server'))
       const token = get('token')
@@ -42,13 +42,15 @@ AppSideService(
       const linkId = get('linkId')
       const profileId = get('profileId')
       const freshLink = !!(linkId && get('syncedLinkId') !== linkId)
+      const samePairing = !profileId || (typeof watchProfile === 'string' && watchProfile === profileId) ||
+        (!watchProfile && !!linkId && typeof watchLink === 'string' && watchLink === linkId)
       const r = await this.fetch({
         url: boxUrl(server),
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...accessHeaders() },
         body: JSON.stringify({
-          events: Array.isArray(events) ? events.slice(0, 50) : [],
-          ...(typeof routinesHash === 'string' ? { routinesHash: freshLink ? '' : routinesHash } : {}),
+          events: samePairing && Array.isArray(events) ? events.slice(0, 50) : [],
+          ...(typeof routinesHash === 'string' ? { routinesHash: !samePairing || freshLink ? '' : routinesHash } : {}),
         }),
         timeout: 15000,
       })
@@ -65,9 +67,9 @@ AppSideService(
       }
       const body = bodyOf(r.body)
       if (r.status !== 200 || !body) return { error: 'server' }
-      if (freshLink) put('syncedLinkId', linkId)
+      if (samePairing && freshLink) put('syncedLinkId', linkId)
       return {
-        accepted: Array.isArray(body.accepted) ? body.accepted : [],
+        accepted: samePairing && Array.isArray(body.accepted) ? body.accepted : [],
         json: typeof body.json === 'string' ? body.json : null,
         at: body.at || 0,
         ...(profileId ? { profileId } : {}),

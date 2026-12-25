@@ -48,20 +48,24 @@ test('the Side Service forwards the cached hash and returns only string routines
   assert.equal((await side.sync({})).routines, undefined)
   assert.deepEqual(requests, [{ events: [], routinesHash: 'previous' }, { events: [] }, { events: [], routinesHash: '' }])
   let redemption = { token: 'new-token', id: 'new-link', profile: 'profile-one' }
+  const eA = { id: 'eA', type: 'finish', wid: 'a', at: 1 }
+  const e1 = { id: 'e1', type: 'finish', wid: 'legacy', at: 1 }
   side.fetch = async request => {
     if (request.url.endsWith('/redeem')) return { status: 200, body: redemption }
-    assert.equal(request.headers.Authorization, 'Bearer new-token')
-    requests.push(JSON.parse(request.body))
-    return { status: 200, body: { json: null } }
+    assert.equal(request.headers.Authorization, 'Bearer ' + redemption.token)
+    const payload = JSON.parse(request.body)
+    requests.push(payload)
+    return { status: 200, body: { json: null, accepted: payload.events.map(e => e.id) } }
   }
   await side.pair('code')
   assert.equal(values.get('syncedLinkId'), '')
-  const first = await side.sync({ routinesHash: 'previous' })
+  const first = await side.sync({ routinesHash: 'previous', linkId: 'new-link', events: [e1] })
   assert.equal(first.linkId, 'new-link')
   assert.equal(first.profileId, 'https://gym.example.com|profile-one')
-  assert.deepEqual(requests.at(-1), { events: [], routinesHash: '' })
+  assert.deepEqual(requests.at(-1), { events: [e1], routinesHash: '' })
+  assert.deepEqual(first.accepted, ['e1'])
   assert.equal(values.get('syncedLinkId'), 'new-link')
-  await side.sync({ routinesHash: 'current' })
+  await side.sync({ routinesHash: 'current', profileId: first.profileId })
   assert.deepEqual(requests.at(-1), { events: [], routinesHash: 'current' })
   for (const [id, profile, server, expected] of [
     ['next-link', 'profile-one', 'gym.example.com', first.profileId],
@@ -69,13 +73,16 @@ test('the Side Service forwards the cached hash and returns only string routines
     ['other-server-link', 'profile-one', 'other.example.com', 'https://other.example.com|profile-one'],
     ['legacy-link', undefined, 'other.example.com', 'https://other.example.com|legacy-link'],
   ]) {
-    redemption = { token: 'new-token', id, profile }
+    redemption = { token: id + '-token', id, profile }
     values.set('server', server)
     await side.pair('code')
-    const reply = await side.sync({ routinesHash: 'previous' })
+    const reply = await side.sync({ routinesHash: 'h1', events: [eA], profileId: first.profileId, linkId: 'new-link' })
     assert.equal(reply.linkId, id)
     assert.equal(reply.profileId, expected)
-    assert.deepEqual(requests.at(-1), { events: [], routinesHash: '' })
+    const matching = expected === first.profileId
+    assert.deepEqual(requests.at(-1), { events: matching ? [eA] : [], routinesHash: '' })
+    assert.deepEqual(reply.accepted, matching ? ['eA'] : [])
+    assert.equal(values.get('syncedLinkId'), matching ? id : '')
   }
   side.fetch = async () => ({ status: 401 })
   assert.deepEqual(await side.sync({}), { unpaired: true })
