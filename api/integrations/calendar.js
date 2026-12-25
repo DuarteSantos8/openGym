@@ -11,12 +11,13 @@
  * What a day holds is the reminder's own rule (queue.js effectiveRoutineId): a per-date override,
  * then a coach week or rotation's next session, then the weekday plan with its combined routines.
  * A floating coach-week or rotation session has no day of its own past today, so after today
- * only pins, overrides and weekdays show. Planned days are all-day events (they have no time);
- * finished workouts are timed events in UTC.
+ * only pins, overrides and the weekdays of routines outside the loop show. Planned days are all-day
+ * events (they have no time); finished workouts are timed events in UTC.
  *
  * Pure, so the tests can feed it documents. docs/CALENDAR.md is the reference. */
-import { effectiveRoutineId, queueLiveOn } from '../queue.js';
+import { dayPick, effectiveRoutineId, loopIds, pinState, queueLiveOn } from '../queue.js';
 import { libraryName } from '../coach/core/library.js';
+import { routineEmoji } from '../push-messages.js';
 import { workoutTime } from './events.js';
 
 export const PAST_DAYS = 7;
@@ -78,17 +79,25 @@ export function dayRoutines(S, iso, today) {
   const known = new Set(routines.map(r => r.id));
   const ov = S?.dayPlan?.[iso];
   if (ov === 'rest') return [];
+  // A routine of the loop the app runs has no weekday of its own (#1913): only its pins show.
+  const loop = loopIds(S);
   // A floating session is "today's" on every future day; it has no day of its own there.
   if (iso > today && queueLiveOn(S, iso) && !ov) {
     const wd = new Date(iso + 'T12:00:00').getDay();
     const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
-    return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id));
+    return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id) && !loop.has(id));
+  }
+  // A date given several routines by hand (dayPick) trains them all, the fulfilled pins aside.
+  const pick = dayPick(S, iso);
+  if (pick.length > 1) {
+    const left = pick.filter(id => known.has(id) && pinState(S, id, today, iso) !== 'done');
+    if (left.length) return left;
   }
   const first = effectiveRoutineId(S, iso, today);
   if (!first) return [];
   // A plain weekday can combine routines; an override or a queue session is one.
   const wd = new Date(iso + 'T12:00:00').getDay();
-  const week = [].concat(S.week?.[wd] || []).filter(id => known.has(id));
+  const week = [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !loop.has(id));
   if (!ov && week.includes(first) && !queueLiveOn(S, iso)) return week;
   return [first];
 }
@@ -147,11 +156,12 @@ export function buildIcs(S, { uid = 'u', now = Date.now(), tz = S?.reminder?.tz,
       if (!r) continue;
       if (!planNames.has(r)) planNames.set(r, list(r.ex).slice(0, 40).map(e => exerciseName(e.id)));
       const exNames = planNames.get(r);
+      const icon = r.emoji ? routineEmoji(String(r.emoji).slice(0, ICON_MAX)).slice(0, ICON_MAX) : '';
       event([
         'UID:' + icsText(`plan-${iso}-${String(id).slice(0, 60)}-${uid}@opengym`),
         'DTSTAMP:' + stamp(now),
         'DTSTART;VALUE=DATE:' + dateValue(iso), 'DTEND;VALUE=DATE:' + dateValue(addDays(iso, 1)),
-        'SUMMARY:' + icsText([r.emoji && String(r.emoji).slice(0, ICON_MAX), String(r.name || 'Workout').slice(0, NAME_MAX)].filter(Boolean).join(' ')),
+        'SUMMARY:' + icsText([icon, String(r.name || 'Workout').slice(0, NAME_MAX)].filter(Boolean).join(' ')),
         ...(exNames.length ? ['DESCRIPTION:' + icsText(exNames.join('\n'))] : []),
         'CATEGORIES:openGym,Plan', 'TRANSP:TRANSPARENT',
       ]);

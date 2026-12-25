@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { exerciseAliases, normalizeAliases, shownNameOf } from '../lib/exercise-aliases.js'
-import { isCustomEx } from '../lib/exercises.js'
+import { isCustomEx } from '../lib/exercises.ts'
 import { t, exerciseOwnName, exerciseOwnNameClass } from '../lib/i18n.js'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'

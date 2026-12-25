@@ -6,7 +6,7 @@
 // protocol-2 watch is what docs/WATCH_SYNC.md asks of the native sides.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeWorld } from './watch-sim.js'
-import { _resetWatchSync } from './watch-sync.js'
+import { _resetWatchSync } from './watch-sync.ts'
 
 const T0 = 1_800_000_000_000
 const routines = {

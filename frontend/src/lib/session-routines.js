@@ -1,6 +1,6 @@
-import { uid } from './format.js'
-import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.js'
-import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.js'
+import { uid } from './format.ts'
+import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.ts'
+import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.
@@ -202,6 +202,12 @@ export function routineAdditions(active, routines = []) {
     routineId: routine.id, name: routine.name, ex: groupIds(entries.map(e => copiedEntry(e, routine))),
   }))
 }
+
+/**
+ * One session entry set up as a slot of `routine`, the way Save as routine and "New in this
+ * workout" copy it (copiedEntry): its own superset tag kept as it was, for the caller to tidy.
+ */
+export const slotFromEntry = (entry, routine) => copiedEntry(entry, routine)
 
 /** Append those exercises to the routine (a store draft), skipping any it has by now. Returns how many. */
 export function addToRoutine(routine, ex) {

@@ -7,6 +7,9 @@ msgstr "Kod parowania"
 msgid "how"
 msgstr "W openGym otwórz Ustawienia, Zegarek Zepp OS, Sparuj zegarek, i wpisz tutaj adres i kod."
 
+msgid "cf_how"
+msgstr "Tylko jeśli serwer jest za Cloudflare Access: token usługi, który ten telefon wysyła z każdym żądaniem."
+
 msgid "pair"
 msgstr "Sparuj"
 

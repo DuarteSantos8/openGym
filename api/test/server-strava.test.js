@@ -97,3 +97,17 @@ test('without the credentials Strava is not offered', async t => {
   const r = await go(h, '/api/integrations/oauth/start?provider=strava', page('u_t_1'));
   assert.match(r.headers.get('location'), /error=off$/);
 });
+
+test('under BASE_PATH: Strava callbackUrl and redirects back to Settings carry the prefix', async t => {
+  const h = await startServer(t, { ...STRAVA, BASE_PATH: '/gym' });
+  const r = await go(h, '/api/integrations/oauth/start?provider=strava', page('u_t_1'));
+  assert.equal(r.status, 302);
+  const to = new URL(r.headers.get('location'));
+  assert.equal(to.searchParams.get('redirect_uri'), 'https://gym.example.com/gym/api/integrations/oauth/callback');
+  const anon = await go(h, '/api/integrations/oauth/start?provider=strava');
+  assert.equal(anon.status, 302);
+  assert.equal(anon.headers.get('location'), 'https://gym.example.com/gym/#/settings/integrations?intg=strava&error=signin');
+  const bad = await go(h, '/api/integrations/oauth/callback?state=nope&code=x&scope=activity:write', page('u_t_1'));
+  assert.equal(bad.status, 302);
+  assert.equal(bad.headers.get('location'), 'https://gym.example.com/gym/#/settings/integrations?intg=strava&error=state');
+});

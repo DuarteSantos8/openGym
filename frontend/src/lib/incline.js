@@ -5,7 +5,7 @@
 // without it is a flat one, exactly what every set logged before this was, so nothing stored is
 // ever rewritten and an older app that does not know the key leaves it alone (the server puts a
 // key it never knew back from the stored copy, api/sync-stamps.js keepKeys).
-import { isCustomEx } from './exercises.js'
+import { isCustomEx } from './exercises.ts'
 
 // Treadmills top out around 15 %, incline trainers at 40 %. Half a percent is the finest step
 // any of them shows.

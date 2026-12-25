@@ -3,10 +3,10 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { uid, exerciseNameText } from '../lib/format.js'
-import { exOr } from '../lib/exercises.js'
+import { uid, exerciseNameText, capFirst } from '../lib/format.ts'
+import { exOr } from '../lib/exercises.ts'
 import { allLadders, reachedRung, saveLadder, deleteLadder, STEPS_MAX, NAME_MAX } from '../lib/ladders.js'
-import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.js'
+import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.ts'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.js'
@@ -59,7 +59,7 @@ function TrainIt ({ ladder, rung, close }) {
       {S.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
         <span className="grow"><span className="tt">{r.name}</span></span>
-        {r.ex.some(e => ladder.steps.includes(e.id)) && <span className="tag">{t('moves up')}</span>}
+        {r.ex.some(e => ladder.steps.includes(e.id)) && <span className="tag">{capFirst(t('moves up'))}</span>}
         <Icon name="plus" className="chev" />
       </button>)}
       <button type="button" className="item" onClick={() => put('_new')}>
