@@ -38,9 +38,17 @@ AppSideService(
       if (name) put('device', String(name).slice(0, 40))
       const server = cleanServer(get('server'))
       const token = get('token')
-      if (!server || !token) return { unpaired: true }
+      if (!token) return { unpaired: true }
       const linkId = get('linkId')
       const profileId = get('profileId')
+      let pairedServer = cleanServer(get('pairedServer'))
+      if (!pairedServer && profileId.includes('|')) pairedServer = cleanServer(profileId.slice(0, profileId.lastIndexOf('|')))
+      if (!pairedServer && !profileId && server) {
+        pairedServer = server
+        put('pairedServer', server)
+      }
+      if (pairedServer && server !== pairedServer) return { error: 'server changed' }
+      if (!server) return { unpaired: true }
       const freshLink = !!(linkId && get('syncedLinkId') !== linkId)
       const samePairing = !profileId || (typeof watchProfile === 'string' && watchProfile === profileId) ||
         (!watchProfile && !!linkId && typeof watchLink === 'string' && watchLink === linkId)
@@ -55,12 +63,15 @@ AppSideService(
         timeout: 15000,
       })
       // A pairing change while fetch was in flight invalidates this response.
-      if (get('token') !== token || get('linkId') !== linkId || get('profileId') !== profileId) return { error: 'pairing changed' }
+      const currentPairedServer = cleanServer(get('pairedServer'))
+      if (cleanServer(get('server')) !== server || (currentPairedServer && currentPairedServer !== server) ||
+          get('token') !== token || get('linkId') !== linkId || get('profileId') !== profileId) return { error: 'pairing changed' }
       if (r.status === 401) {
         // Unpaired on the server (Settings there, "sign out everywhere", 90 idle days).
         put('token', '')
         put('linkId', '')
         put('profileId', '')
+        put('pairedServer', '')
         put('syncedLinkId', '')
         status('none')
         return { unpaired: true }
@@ -97,6 +108,7 @@ AppSideService(
           put('token', body.token)
           put('linkId', linkId)
           put('profileId', profileId)
+          put('pairedServer', server)
           put('syncedLinkId', '')
           put('server', server)
           status('paired', { name: body.name || '' })
@@ -111,6 +123,7 @@ AppSideService(
         put('token', '')
         put('linkId', '')
         put('profileId', '')
+        put('pairedServer', '')
         put('syncedLinkId', '')
         put('unpair', '')
         status('none')

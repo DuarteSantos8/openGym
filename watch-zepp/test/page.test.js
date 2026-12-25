@@ -380,6 +380,53 @@ test('an offline tick only reaches its profile, even on the first sync after re-
   assert.equal(p.store.profileOf(tick.id), null)
 })
 
+for (const device of [{ width: 480, height: 480 }, { width: 466, height: 466 }, { width: 360, height: 360 }, { width: 390, height: 450 }, { width: 320, height: 380 }]) {
+  for (const action of ['allow', 'discard']) {
+    test(`unowned events can be recovered or discarded safely (${action}, ${device.width}x${device.height})`, async t => {
+      fresh(device)
+      const p = await load('page/index.js')
+      t.after(() => p.onDestroy())
+      const pending = { id: 'pending', type: 'finish', wid: 'legacy', at: 1 }
+      const other = { id: 'other', type: 'finish', wid: 'other', at: 1 }
+      Z().storage.set('og_outbox', JSON.stringify([pending, other]))
+      Z().storage.set('og_outbox_profiles', JSON.stringify({ other: 'server|other' }))
+      const link = { profileId: 'server|current', linkId: 'link' }
+      const sent = []
+      Z().request = async ({ params }) => {
+        const events = params.profileId === link.profileId ? params.events : []
+        sent.push(...events)
+        return { ...link, json: JSON.stringify(snapshot), accepted: events.map(e => e.id) }
+      }
+      p.onInit()
+      await p.syncNow()
+      const checkBounds = () => {
+        for (const w of Z().widgets) assert.ok(inside(w), `${w.type} "${w.props.text || ''}" leaves the screen`)
+      }
+      checkBounds()
+      assert.ok(texts().includes('Saved on the watch, syncs later'))
+      assert.ok(texts().includes('1'))
+      assert.deepEqual(sent, [])
+      if (action === 'allow') {
+        buttonOf('Allow').props.click_func()
+        await settle()
+        assert.deepEqual(sent, [pending])
+      } else {
+        buttonOf('Discard workout').props.click_func()
+        assert.deepEqual(p.store.unownedOutbox, [pending])
+        await p.syncNow()
+        checkBounds()
+        buttonOf('Tap again to discard').props.click_func()
+        assert.deepEqual(sent, [])
+      }
+      checkBounds()
+      assert.ok(buttonOf('Push day'))
+      assert.deepEqual(p.store.unownedOutbox, [])
+      assert.deepEqual(p.store.outbox, [other])
+      assert.equal(p.store.profileOf(other.id), 'server|other')
+    })
+  }
+}
+
 // Review 1.4.6: with the routines in pages, "phone out of reach" shows in the streak's caption.
 test('phone out of reach shows while the routines are paged', async () => {
   fresh({ width: 390, height: 450 })

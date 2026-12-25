@@ -196,7 +196,7 @@ Page(
         return this.go('start')
       }
       // What changed on the phone decides whether the screen does.
-      if (this.state.screen === 'start') return this.go('start')
+      if (this.state.screen === 'start') return this.go('start', this.state.discardArmed)
       if (before && !s.workout && ['set', 'rest', 'menu', 'finish'].includes(this.state.screen)) {
         // Finished or discarded on the phone while the watch had it.
         this.state.summary = S.summary(before, Date.now(), { endedOnPhone: true, hr: S.hrOf(this.hrAll) })
@@ -301,13 +301,13 @@ Page(
       return [n, null]
     },
 
-    go (screen) {
+    go (screen, discardArmed = false) {
       clearInterval(this.tickTm)
       this.unbindInputs()
       this.hrText = null
       clearAll()
       this.state.screen = screen
-      this.state.discardArmed = false
+      this.state.discardArmed = discardArmed
       add(widget.FILL_RECT, { x: 0, y: 0, w: W, h: H, color: C.bg })
       this.keepAwake(screen === 'set' || screen === 'rest')
       const draw = { start: this.drawStart, set: this.drawSet, rest: this.drawRest, menu: this.drawMenu, finish: this.drawFinish, summary: this.drawSummary }[screen]
@@ -332,6 +332,23 @@ Page(
         label(t('not_paired'), cy - u(60), { size: T.body, color: C.text, h: u(150), wrap: true })
         return
       }
+      const unowned = this.store.unownedOutbox
+      if (link.profileId && unowned.length) {
+        label(t('saved_later'), cy - u(144), { size: T.body, color: C.text, h: u(94), wrap: true })
+        label(String(unowned.length), cy - u(46), { size: T.title, color: C.text, h: u(58) })
+        button(t('allow'), cy + u(22), () => {
+          this.store.adoptUnowned()
+          this.syncNow()
+          this.go('start')
+        }, { primary: true })
+        button(t(this.state.discardArmed ? 'discard_confirm' : 'discard_workout'), cy + u(96), () => {
+          if (!this.state.discardArmed) return this.go('start', true)
+          this.store.discardUnowned()
+          this.go('start')
+        }, { danger: true, size: T.label })
+        return
+      }
+      this.state.discardArmed = false
       if (!s.synced) {
         lockup(cy - u(110))
         label(link.away ? t('phone_away') : t('syncing'), cy - u(50), { size: T.body, color: C.text, h: u(110), wrap: true })

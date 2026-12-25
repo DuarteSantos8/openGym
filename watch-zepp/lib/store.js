@@ -23,7 +23,9 @@ export function createStore (storage) {
   let routines = C.parseRoutinesFile(read(storage, KEY_ROUTINES, null))
   const savedOutbox = read(storage, KEY_OUTBOX, [])
   let outbox = Array.isArray(savedOutbox) ? savedOutbox : []
-  const outboxProfiles = Object.assign(Object.create(null), read(storage, KEY_OUTBOX_PROFILES, null))
+  const savedProfiles = read(storage, KEY_OUTBOX_PROFILES, null)
+  const outboxProfiles = Object.assign(Object.create(null),
+    savedProfiles && typeof savedProfiles === 'object' && !Array.isArray(savedProfiles) ? savedProfiles : null)
   let link = { paired: null, at: 0, away: false, ...read(storage, KEY_LINK, {}) }
   const save = () => { try { storage.setItem(KEY_STATE, JSON.stringify(state)) } catch (e) { /* full: kept in memory */ } }
   const saveRoutines = () => { try { storage.setItem(KEY_ROUTINES, JSON.stringify(routines)) } catch (e) { /* as above */ } }
@@ -60,15 +62,27 @@ export function createStore (storage) {
       saveRoutines()
     },
     get outbox () { return outbox },
+    get unownedOutbox () { return outbox.filter(e => !this.profileOf(e.id)) },
     get link () { return link },
     profileOf (eventId) {
       const owner = outboxProfiles[eventId]
       return typeof owner === 'string' && owner ? owner : null
     },
-    adoptOutbox (profileId) {
-      for (const ev of outbox) {
-        if (!this.profileOf(ev.id)) outboxProfiles[ev.id] = profileId
-      }
+    adoptOutbox (profileId) { this.adoptUnowned(profileId) },
+    adoptUnowned (profileId = link.profileId) {
+      if (typeof profileId !== 'string' || !profileId) return
+      for (const ev of this.unownedOutbox) outboxProfiles[ev.id] = profileId
+      saveOutbox()
+    },
+    adoptWorkoutEvents (profileId, wid) {
+      if (!profileId || !wid) return
+      const events = this.unownedOutbox.filter(ev => ev.wid === wid)
+      if (!events.length) return
+      for (const ev of events) outboxProfiles[ev.id] = profileId
+      saveOutbox()
+    },
+    discardUnowned () {
+      outbox = outbox.filter(ev => this.profileOf(ev.id))
       saveOutbox()
     },
     /** A new state, and the event it made (if any) queued for the phone. */
@@ -126,6 +140,7 @@ export async function syncOnce (store, request, { now = Date.now(), name = '' } 
     store.settle(eligible.filter(e => accepted.has(e.id) && store.profileOf(e.id) === owner).map(e => e.id))
   }
   const snap = r.json ? C.parseSnapshot(r.json) : null
+  if (profileId && snap?.active?.id) store.adoptWorkoutEvents(profileId, snap.active.id)
   if (snap) store.commit(C.applySnapshot(store.state, snap, now))
   const routines = r.routines ? C.parseRoutinesFile(r.routines) : null
   if (routines) store.setRoutines(routines)

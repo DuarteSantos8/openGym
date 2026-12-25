@@ -162,6 +162,50 @@ test('profiling the same legacy link sends and adopts its unlabelled events', as
   assert.equal(reopened.profileOf('e1'), null)
 })
 
+test('an upgraded watch recovers only events for the server active workout until the user allows the rest', async () => {
+  const storage = mem()
+  const active = { id: 'tick', type: 'setDone', wid: snapshot.active.id, at: 1 }
+  const unrelated = { id: 'finish', type: 'finish', wid: 'different-workout', at: 2 }
+  // An array left in the ownership key is not ownership metadata, even for a numeric ID.
+  const numeric = { id: '0', type: 'finish', wid: 'not-active', at: 3 }
+  storage.setItem('og_outbox', JSON.stringify([active, unrelated, numeric]))
+  storage.setItem('og_outbox_profiles', JSON.stringify(['wrong-owner']))
+  const link = { profileId: 'server|profile', linkId: 'L' }
+  const initial = createStore(storage)
+  await syncOnce(initial, async () => ({ ...link, json: JSON.stringify(snapshot) }))
+  const store = createStore(storage)
+  assert.equal(store.profileOf(active.id), link.profileId)
+  assert.deepEqual(store.unownedOutbox, [unrelated, numeric])
+  await syncOnce(store, async ({ params }) => {
+    assert.deepEqual(params.events, [active])
+    return { ...link, accepted: [active.id] }
+  })
+  store.adoptUnowned()
+  const reopened = createStore(storage)
+  assert.deepEqual(reopened.unownedOutbox, [])
+  await syncOnce(reopened, async ({ params }) => {
+    assert.deepEqual(params.events, [unrelated, numeric])
+    return { ...link, accepted: [unrelated.id, numeric.id] }
+  })
+  assert.deepEqual(reopened.outbox, [])
+})
+
+test('discarding unowned events keeps events owned by any profile', () => {
+  const storage = mem()
+  const store = createStore(storage)
+  store.commit(store.state, { id: 'unknown', type: 'finish', wid: 'w-1', at: 1 })
+  for (const profileId of ['server|A', 'server|B']) {
+    store.setLink({ profileId })
+    store.commit(store.state, { id: profileId, type: 'finish', wid: 'w-1', at: 1 })
+  }
+  store.discardUnowned()
+  const reopened = createStore(storage)
+  assert.deepEqual(reopened.unownedOutbox, [])
+  assert.deepEqual(reopened.outbox.map(e => e.id), ['server|A', 'server|B'])
+  assert.equal(reopened.profileOf('server|A'), 'server|A')
+  assert.equal(reopened.profileOf('server|B'), 'server|B')
+})
+
 test('ownership entries are pruned when the bounded outbox evicts an event', () => {
   const storage = mem()
   const store = createStore(storage)
