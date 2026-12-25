@@ -160,33 +160,79 @@ test('the shortcut card: the streak and today\'s plan', async () => {
   assert.ok(texts().includes('Heute: Legs'))
 })
 
-// #1479: with many routines every one of them can be started from the wrist, a page at a time,
-// with today's routine and without, and nothing drawn leaves the screen.
-for (const device of [{ width: 480, height: 480 }, { width: 360, height: 360 }, { width: 390, height: 450 }, { width: 320, height: 380 }]) {
-  for (const withToday of [true, false]) {
-    test(`every routine is reachable on the start screen (${device.width}x${device.height}, ${withToday ? 'today' : 'rest day'})`, async () => {
-      fresh(device)
-      const p = await load('page/index.js')
-      const names = Array.from({ length: 9 }, (_, i) => `Routine ${i + 1}`)
-      const many = JSON.parse(JSON.stringify(snapshot))
-      many.ready.others = names.map(name => ({ name, entries: snapshot.ready.today.entries }))
-      if (!withToday) many.ready.today = null
-      Z().request = async ({ params }) => ({ accepted: params.events.map(e => e.id), json: JSON.stringify(many) })
-      p.onInit(); p.build(); await settle()
-      const seen = new Set()
-      for (let i = 0; i < 12; i++) {
-        for (const w of Z().widgets) assert.ok(inside(w), `${w.type} "${w.props.text || ''}" leaves the screen`)
-        for (const n of names) if (texts().includes(n)) seen.add(n)
-        const next = buttonOf('›')
-        if (!next) break
-        next.props.click_func()
-      }
-      // On a rest day the first of the others is behind Quick start.
-      assert.deepEqual([...seen].sort(), (withToday ? names : names.slice(1)).sort())
-      p.onDestroy()
-    })
+// #1479: every name is reachable, including the first routine on a rest day.
+const options = names => names.map(name => ({ name, routineIds: [name], entries: snapshot.ready.today.entries }))
+function routineNames (names) {
+  const seen = new Set()
+  for (let page = 0; page < names.length; page++) {
+    for (const w of Z().widgets) assert.ok(inside(w), `${w.type} "${w.props.text || ''}" leaves the screen`)
+    for (const name of names) if (buttonOf(name)) seen.add(name)
+    const next = buttonOf('›')
+    if (!next) return [...seen]
+    next.props.click_func()
+    if (texts().some(text => /^1\/\d+$/.test(text))) return [...seen]
+  }
+  assert.fail('the pager did not wrap to the first page')
+}
+
+for (const device of [{ width: 480, height: 480 }, { width: 466, height: 466 }, { width: 360, height: 360 }, { width: 390, height: 450 }, { width: 320, height: 380 }]) {
+  for (const names of [['A', 'B', 'C', 'D'], Array.from({ length: 9 }, (_, i) => `Routine ${i + 1}`)]) {
+    for (const withToday of [true, false]) {
+      test(`all ${names.length} routine names are reachable (${device.width}x${device.height}, ${withToday ? 'today' : 'rest day'})`, async t => {
+        fresh(device)
+        const p = await load('page/index.js')
+        t.after(() => p.onDestroy())
+        const all = options(names)
+        const today = withToday ? all[0] : null
+        const others = withToday ? all.slice(1) : all
+        const events = []
+        Z().request = async ({ params }) => {
+          events.push(...params.events)
+          return { accepted: params.events.map(e => e.id), json: JSON.stringify({ ...snapshot, ready: { today, others } }) }
+        }
+        p.onInit(); p.build(); await settle()
+        assert.deepEqual(routineNames(names), names)
+        const quick = buttonOf('Quick start')
+        if (withToday) assert.equal(quick, undefined)
+        else {
+          assert.ok(quick)
+          quick.props.click_func()
+          await settle()
+          assert.deepEqual(events.find(e => e.type === 'start').routineIds, [names[0]])
+        }
+      })
+    }
   }
 }
+
+test('a matching routines file restores the fourth button, and a mismatch falls back to the snapshot', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  const names = ['A', 'B', 'C', 'D']
+  const others = options(names)
+  let hash = 'v1'
+  Z().request = async ({ params }) => ({
+    json: JSON.stringify({ ...snapshot, routinesHash: hash, ready: { today: { entries: [] }, others: others.slice(0, 3) } }),
+    ...(params.routinesHash === '' ? { routines: JSON.stringify({ h: 'v1', others }) } : {}),
+  })
+  p.onInit(); p.build(); await settle()
+  assert.ok(buttonOf('Quick start'))
+  assert.deepEqual(routineNames(names), names)
+  hash = 'v2'
+  await p.syncNow()
+  assert.deepEqual(routineNames(names), names.slice(0, 3))
+})
+
+test('an empty planned session with no routines shows the empty state', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  Z().request = async () => ({ json: JSON.stringify({ ...snapshot, ready: { today: { entries: [] }, others: [] } }) })
+  p.onInit(); p.build(); await settle()
+  assert.ok(texts().includes('Start one on your phone and it shows up here.'))
+  assert.equal(buttonOf('Quick start'), undefined)
+})
 
 // Review 1.4.6: with the routines in pages, "phone out of reach" shows in the streak's caption.
 test('phone out of reach shows while the routines are paged', async () => {
