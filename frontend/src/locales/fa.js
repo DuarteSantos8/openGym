@@ -6138,4 +6138,7 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  "Ask how hard every set was": "پرسیدن سختی هر ست",
+  "A set counts once you rate it. The watch asks too.": "یک ست وقتی شمرده می‌شود که آن را امتیاز بدهی. ساعت هم می‌پرسد.",
+  "Not done yet": "هنوز انجام نشده",
 }

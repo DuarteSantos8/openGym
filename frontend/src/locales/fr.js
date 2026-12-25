@@ -6172,4 +6172,7 @@ export default {
   "Hold each rep (s)": "Maintien par répétition (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "À chaque répétition : en position, tenir {0} s, retour au repos. Pendant la séance, un guide compte pour toi.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pour la rééducation et le travail contrôlé : tiens la position à chaque répétition. 0 = désactivé.",
+  "Ask how hard every set was": "Demander l’effort de chaque série",
+  "A set counts once you rate it. The watch asks too.": "Une série compte dès que tu la notes. La montre demande aussi.",
+  "Not done yet": "Pas encore faite",
 }

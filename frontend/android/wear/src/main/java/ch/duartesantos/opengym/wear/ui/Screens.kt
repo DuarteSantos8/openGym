@@ -775,17 +775,20 @@ fun SetPanel(onScreen: Boolean) {
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth().insideCircle(10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                ArrowButton(left = true, enabled = WearStore.canStep(-1)) { WearStore.step(-1) }
+            // The effort chips need the width: the arrows beside them are slim and bare.
+            val rate = !fixing && WearStore.mustRate(e, row)
+            Row(Modifier.fillMaxWidth().insideCircle(if (rate) 22.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(if (rate) 2.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                ArrowButton(left = true, enabled = WearStore.canStep(-1), slim = rate) { WearStore.step(-1) }
                 when {
                     fixing -> PrimaryButton(stringResource(R.string.save), Modifier.weight(1f), icon = G.CHECK, iconWhenTight = true, enabled = fix?.changed == true) { WearStore.saveFix() }
                     e.isTimed -> PrimaryButton(stringResource(R.string.start_hold), Modifier.weight(1f), icon = G.PLAY, iconWhenTight = true) { WearStore.startHold() }
                     e.isCardio -> RowButton(stringResource(R.string.skip_set), Modifier.weight(1f), lines = 1) { WearStore.skipSet() }
+                    rate -> AskEffort(Modifier.weight(1f)) { confirmSkip = true }
                     else -> PrimaryButton(stringResource(R.string.done), Modifier.weight(1f), icon = G.CHECK, iconWhenTight = true, onLongClick = { confirmSkip = true }) {
                         WearStore.completeSet()
                     }
                 }
-                ArrowButton(left = false, enabled = WearStore.canStep(1)) { WearStore.step(1) }
+                ArrowButton(left = false, enabled = WearStore.canStep(1), slim = rate) { WearStore.step(1) }
             }
         }
     }
@@ -1134,7 +1137,29 @@ private fun UpNext(roomy: Boolean) {
     }
 }
 
-/** "RIR · How hard was that set?" and four chips; once rated, the rating in a small capsule that opens the chips again. */
+/**
+ * A set that must be rated to count (settings.effortAsk): the effort chips in Done's place, and
+ * the set counts with the one picked. A long press offers to skip the set, as Done's does.
+ */
+@Composable
+private fun AskEffort(modifier: Modifier, onLongClick: () -> Unit) {
+    val s by WearStore.state.collectAsState()
+    val a = LocalAccent.current
+    val kind = s.settings.effort ?: "rir"
+    Row(modifier.height(Og.Tap), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (v in Effort.chips(kind)) {
+            val c = Og.effortColor(Effort.band(kind, v), a.accent)
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(c.copy(alpha = 0.22f))
+                    .combinedClickable(role = Role.Button, onLongClick = onLongClick) { WearStore.doneRated(v) }
+                    .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v)}" },
+                contentAlignment = Alignment.Center,
+            ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = Og.Number, maxLines = 1) }
+        }
+    }
+}
+
+/** "RIR · How hard was that set?" and the chips; once rated, the rating in a small capsule that opens the chips again. */
 @Composable
 private fun EffortChips(roomy: Boolean) {
     val s by WearStore.state.collectAsState()
