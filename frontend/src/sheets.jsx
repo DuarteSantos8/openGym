@@ -3954,6 +3954,7 @@ function LiveStartEdit({ close }) {
   })()
   const apply = at => {
     let why = 'gone'
+    useStore.getState().joinOtherTabs()   // a set ticked, or a workout started, in another tab counts
     update(s => { if (s.active?.id === id) why = setLiveStart(s.active, at, Date.now()) })
     if (why === 'future') { toast(t('That’s still in the future. Try an earlier start.')); return }
     if (why === 'afterSet') { toast(t('Your first set was at {0}. Pick that or earlier.', fmtClock(firstTickAt(S().active)))); return }

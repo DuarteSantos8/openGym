@@ -35,6 +35,7 @@ describe('Adjust start time sheet', () => {
     vi.setSystemTime(NOW)
     useUI.setState({ sheets: [], toasts: [], toast: vi.fn() })
     document.body.innerHTML = ''
+    localStorage.clear()
   })
   afterEach(() => {
     act(() => { mounted.splice(0).forEach(r => r.unmount()) })
@@ -85,5 +86,47 @@ describe('Adjust start time sheet', () => {
     expect(second.host.querySelector('.dw-read').textContent).toBe('18:11:00')
     act(() => { button(second.host, 'Save').click() })
     expect(active().start).toBe(NOW - 19 * MIN)
+  })
+
+  // Another tab of this browser saved, and its storage event has not reached this one yet.
+  const otherTab = active => {
+    const S = JSON.parse(JSON.stringify(useStore.getState().S))
+    localStorage.setItem('gym_state_v1', JSON.stringify({ ...S, active }))
+    localStorage.setItem('gym_state_wid', 'other-tab')
+  }
+  const saved = () => JSON.parse(localStorage.getItem('gym_state_v1')).active
+  const tickedAt = at => live('a', { tickedAt: at, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at }] }] })
+  const step = (host, wheel, key) => act(() => { host.querySelectorAll('[role="spinbutton"]')[wheel].dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })) })
+
+  it('keeps the set another tab ticked meanwhile, and moves the start', () => {
+    setActive(live('a'))
+    const { host } = open()
+    step(host, 1, 'ArrowDown')                                    // 18:09, a minute earlier
+    otherTab(tickedAt(NOW - 10 * MIN))
+    act(() => { button(host, 'Save').click() })
+    expect(active().start).toBe(NOW - 21 * MIN)
+    expect(saved().start).toBe(NOW - 21 * MIN)
+    expect(saved().entries[0].sets[0]).toMatchObject({ done: true, at: NOW - 10 * MIN })
+  })
+
+  it('refuses a start after the set another tab ticked meanwhile', () => {
+    setActive(live('a'))
+    const { host } = open()
+    otherTab(tickedAt(NOW - 10 * MIN))
+    act(() => { button(host, 'Start now').click() })
+    expect(active().start).toBe(NOW - 20 * MIN)
+    expect(saved().entries[0].sets[0].done).toBe(true)
+    expect(useUI.getState().toast).toHaveBeenCalledWith(expect.stringContaining('Your first set was at'))
+  })
+
+  it('leaves the workout another tab put in its place alone', () => {
+    setActive(live('a'))
+    const { host } = open()
+    step(host, 1, 'ArrowDown')
+    otherTab(live('b', { start: NOW - 5 * MIN }))
+    act(() => { button(host, 'Save').click() })
+    expect(saved()).toMatchObject({ id: 'b', start: NOW - 5 * MIN })
+    expect(active()).toMatchObject({ id: 'b', start: NOW - 5 * MIN })
+    expect(useUI.getState().toast).not.toHaveBeenCalledWith('Start time changed')
   })
 })

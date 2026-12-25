@@ -1619,6 +1619,10 @@ export const useStore = create((set, get) => {
     saveNow() {
       return MOBILE ? nativePersist(true) : Promise.resolve()
     },
+    // What another tab of this browser saved and this one has not heard of yet, taken in now: for a
+    // change to the running workout that is checked first (Adjust start time, sheets.jsx), since
+    // the one that changes it keeps its own copy of it (joinTabs).
+    joinOtherTabs() { syncFromSaved() },
     update(mut, push = true) {
       const prev = get().S
       // Under test, every change proves it left the previous state as it was: the draft shares
