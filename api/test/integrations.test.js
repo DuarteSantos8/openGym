@@ -471,6 +471,21 @@ test('a header of your own: checked, sealed, only its name shown, sent with ever
   r.hub.stop();
 });
 
+test('a header that was set but cannot be opened stops the delivery, never sent without it', async () => {
+  const calls = [];
+  const p = webhookProvider({ transport: async (url, req) => { calls.push(req); return { status: 200, headers: {} }; } });
+  const stored = { url: 'https://hooks.example.com/x', secret: 'ogwh_test' };
+  const job = { payload: { id: 'd1', type: 'workout.finished' } };
+  const res = await p.deliver(job, name => stored[name] ?? null, { info: { header: 'Authorization' } });
+  assert.equal(res.ok, false);
+  assert.equal(res.retry, false);
+  assert.equal(res.code, 'sealed');
+  assert.equal(calls.length, 0);
+  // A webhook that never had one still goes out.
+  assert.equal((await p.deliver(job, name => stored[name] ?? null, { info: {} })).ok, true);
+  assert.equal(calls.length, 1);
+});
+
 test('a stored header that is no longer allowed is refused before sending, never sent', async () => {
   const calls = [];
   const p = webhookProvider({ transport: async (url, req) => { calls.push(req); return { status: 200, headers: {} }; } });

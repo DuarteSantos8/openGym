@@ -194,10 +194,11 @@ export function webhookProvider({ allowLan = false, transport = null, version = 
       if (input?.paused != null) patch.paused = input.paused === true;
       return patch;
     },
-    async deliver(job, reveal) {
-      const url = reveal('url'), secret = reveal('secret');
-      if (!url || !secret) return { ok: false, retry: false, code: 'sealed', msg: 'Its settings cannot be read any more. Add it again.' };
-      return post(url, secret, job.payload, unpackHeader(reveal('header')));
+    async deliver(job, reveal, { info = {} } = {}) {
+      const url = reveal('url'), secret = reveal('secret'), header = unpackHeader(reveal('header'));
+      // A header that was set but cannot be opened stops the send: without it the receiver gets no key.
+      if (!url || !secret || (info.header && !header)) return { ok: false, retry: false, code: 'sealed', msg: 'Its settings cannot be read any more. Add it again.' };
+      return post(url, secret, job.payload, header);
     },
   };
 }
