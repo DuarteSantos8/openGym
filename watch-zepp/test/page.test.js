@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import * as C from '../lib/session.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const fake = join(root, 'test', 'fakes', 'zos.js')
@@ -294,6 +295,42 @@ test('same-profile re-pairing keeps the completed set visible after a stale snap
   assert.ok(texts().includes('1 of 1 sets'))
   assert.ok(buttonOf('Finish and save'))
   assert.equal(p.store.state.workout.entries[0].sets[0].done, true)
+})
+
+test('adding a profile ID to the saved link keeps the active set screen until the profile changes', async t => {
+  fresh()
+  const p = await load('page/index.js')
+  t.after(() => p.onDestroy())
+  const today = structuredClone(snapshot.ready.today)
+  const [row] = today.entries[0].sets
+  today.entries[0].sets = [row, { ...row }, { ...row }]
+  const [started] = C.start(C.applySnapshot(C.emptyState(), C.parseSnapshot(snapshot)), today, { wid: 'local', at: 10, id: 'start' })
+  const [ticked] = C.tick(started, { ei: 0, si: 0, w: 65, r: 8, at: 20, id: 'tick' })
+  const saved = C.skip(ticked, 0, 1)
+  Z().storage.set('og_link', JSON.stringify({ paired: true, id: 'L' }))
+  Z().storage.set('og_state', JSON.stringify(saved))
+  p.onInit()
+  p.go('set')
+  const draft = p.state.draft
+  assert.ok(texts().includes('Set 3 of 3'))
+
+  Z().request = async () => ({ linkId: 'L', profileId: 'profile-one', json: JSON.stringify(snapshot) })
+  await p.syncNow()
+  assert.equal(p.store.link.profileId, 'profile-one')
+  assert.equal(p.state.screen, 'set')
+  assert.equal(p.state.draft, draft)
+  assert.ok(texts().includes('Set 3 of 3'))
+  assert.ok(buttonOf('Done'))
+  assert.equal(p.store.state.workout.entries[0].sets[0].done, true)
+  assert.ok(C.isSkipped(p.store.state, 0, 1))
+
+  Z().request = async () => ({ linkId: 'new', profileId: 'profile-two', json: null })
+  await p.syncNow()
+  assert.equal(p.state.screen, 'start')
+  assert.equal(p.state.draft, null)
+  assert.equal(p.store.state.workout, null)
+  assert.deepEqual(p.store.state.skipped, [])
+  assert.equal(buttonOf('Done'), undefined)
 })
 
 // Review 1.4.6: with the routines in pages, "phone out of reach" shows in the streak's caption.

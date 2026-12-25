@@ -74,7 +74,9 @@ export async function syncOnce (store, request, { now = Date.now(), name = '' } 
   if (r.error) { store.setLink({ away: true }); return 'away' }
   const linkId = typeof r.linkId === 'string' && r.linkId ? r.linkId : null
   const profileId = typeof r.profileId === 'string' && r.profileId ? r.profileId : linkId
-  if (profileId && profileId !== store.link.profileId) store.reset()
+  // A saved link can gain a profile ID on its first sync after an update.
+  const sameLegacyLink = !store.link.profileId && linkId && linkId === store.link.id
+  if (profileId && profileId !== store.link.profileId && !sameLegacyLink) store.reset()
   store.settle(r.accepted)
   const snap = r.json ? C.parseSnapshot(r.json) : null
   if (snap) store.commit(C.applySnapshot(store.state, snap, now))

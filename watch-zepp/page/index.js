@@ -169,7 +169,8 @@ Page(
       this.syncing = true
       this.again = false
       const before = this.store.state.workout
-      const profileId = this.store.link.profileId
+      const prevProfile = this.store.link.profileId
+      const prevLink = this.store.link.id
       let deviceName = ''
       try { deviceName = getDeviceInfo().deviceName || '' } catch (e) { deviceName = '' }
       let r
@@ -183,7 +184,8 @@ Page(
       }
       const s = this.store.state
       if (s.settings && s.settings.lang) setLang(s.settings.lang)
-      if (profileId !== this.store.link.profileId) {
+      const sameLegacyLink = !prevProfile && prevLink && prevLink === this.store.link.id
+      if (this.store.link.profileId !== prevProfile && !sameLegacyLink) {
         this.state.summary = null
         this.state.draft = null
         this.state.rest = null

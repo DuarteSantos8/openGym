@@ -123,3 +123,27 @@ test('re-pairing the same profile preserves reconciliation and queued events acr
   assert.equal(reopened.state.workout.entries[0].sets[0].w, 110)
   assert.deepEqual(reopened.outbox.map(e => e.id), ['start', 'tick'])
 })
+
+for (const profileId of ['server|profile', undefined]) {
+  test(`a saved link gains ${profileId ? 'the profile ID' : 'a fallback profile ID'} without resetting reconciliation`, async () => {
+    const storage = mem()
+    storage.setItem('og_link', JSON.stringify({ paired: true, id: 'L' }))
+    const entry = snapshot.active.entries[0]
+    const session = { ...snapshot.active, routineIds: ['squat'], entries: [{ ...entry, sets: [entry.sets[0], { ...entry.sets[0] }] }] }
+    const [started] = C.start(C.emptyState(), session, { wid: 'local', at: 10, id: 'start' })
+    const [ticked, event] = C.tick(started, { ei: 0, si: 0, w: 110, r: 6, at: 20, id: 'tick' })
+    const saved = C.skip(ticked, 0, 1)
+    const store = createStore(storage)
+    store.commit(saved, event)
+    const reply = { linkId: 'L', json: JSON.stringify(snapshot), ...(profileId ? { profileId } : {}) }
+    assert.equal(await syncOnce(store, async () => reply), 'ok')
+    const restored = createStore(storage)
+    assert.equal(restored.link.profileId, profileId || 'L')
+    assert.equal(restored.link.id, 'L')
+    assert.equal(restored.state.startedHere, 'local')
+    assert.deepEqual(restored.state.pending, saved.pending)
+    assert.deepEqual(restored.state.skipped, saved.skipped)
+    assert.equal(restored.state.workout.entries[0].sets[0].done, true)
+    assert.deepEqual(restored.outbox.map(e => e.id), ['tick'])
+  })
+}
