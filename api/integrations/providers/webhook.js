@@ -50,9 +50,10 @@ export function headerError(name, value) {
 /** The form's { name, value }, checked: null when both are empty, { name, value } or a 400. */
 export function cleanHeader(raw) {
   if (raw == null) return null;
-  const name = typeof raw?.name === 'string' ? raw.name.trim() : '';
-  const value = typeof raw?.value === 'string' ? raw.value.trim() : '';
-  if (!name && !value) return null;
+  // Anything but two strings is refused: dropping it would add a webhook that sends no key.
+  const shaped = typeof raw.name === 'string' && typeof raw.value === 'string';
+  const name = shaped ? raw.name.trim() : '', value = shaped ? raw.value.trim() : '';
+  if (shaped && !name && !value) return null;
   const bad = headerError(name, value);
   if (bad) throw Object.assign(new Error(bad), { status: 400, code: 'header' });
   return { name, value };

@@ -442,6 +442,8 @@ test('a header of your own: checked, sealed, only its name shown, sent with ever
   refused({ name: 'X-Token', value: 'abc\r\nX-Other: 1' });
   refused({ name: 'X-Token', value: 'x'.repeat(2049) });
   for (const name of ['Content-Type', 'content-length', 'Host', 'User-Agent', 'X-OpenGym-Signature', 'x-opengym-event']) refused({ name, value: 'x' });
+  // Not a { name, value } of strings: refused, not taken as no header.
+  for (const header of ['Authorization: Bearer x', ['Authorization', 'x'], 5, {}, { Authorization: 'Bearer x' }, { name: 'X-Key' }, { name: 'X-Key', value: 5 }]) refused(header);
   assert.equal(r.hub.describe('u1').connections.length, 0, 'a refused header adds nothing');
 
   // Both fields empty is no header at all.
