@@ -52,6 +52,20 @@ describe('exercise sheet and the fields it does not know', () => {
     expect(out.lastToFailure).toBe(true)
   })
 
+  // "Edit for today" compares the saved slot with the routine's (lib/day-entry.ts dayDiff): a ceiling
+  // lost on the way read as another way of doing the exercise, and the session did not count.
+  it.each([
+    ['a loaded lift', { id: '0025', weight: 60 }],
+    ['a band', { id: '1503', weight: 0, bodyweight: false }],
+    ['a bodyweight lift with weight added', { id: '0652', weight: 10, bodyweight: true }],
+  ])('a rep ceiling it does not show is kept: %s', (_, own) => {
+    const slot = { sets: 3, reps: 5, repsMax: 8, mode: 'reps', ...own }
+    const onSave = vi.fn()
+    exConfigSheet(EXDB.find(e => e.id === own.id), slot, onSave)
+    save(render(useUI.getState().sheets.at(-1)))
+    expect(mergeSlotEdit(slot, onSave.mock.calls[0][0]).repsMax).toBe(8)
+  })
+
   it('a managed key cleared in the sheet is removed', () => {
     const slot = { id: '0009', sets: 3, reps: 5, weight: 40, mode: 'reps', lastToFailure: true, laterField: 2 }
     const onSave = vi.fn()
