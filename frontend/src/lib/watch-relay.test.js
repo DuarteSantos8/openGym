@@ -4,7 +4,7 @@
 // the watch's events come down and go through the same actions, acknowledged once applied.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { relayBridge, relayChanged, relayPairCode, relayUnlink, relayLinks } from './watch-relay.js'
-import { startLinkSync, bindWatchActions, _resetWatchSync } from './watch-sync.ts'
+import { SNAPSHOT_MAX_BYTES, startLinkSync, bindWatchActions, _resetWatchSync } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 afterEach(() => { _resetWatchSync(); vi.useRealTimers() })
@@ -21,7 +21,7 @@ function store(initial) {
 
 // The server, as lib/api.js api() answers for it.
 function server({ paired = 1, events = [] } = {}) {
-  const box = { snapshot: null, events: [...events], paired, seen: 0 }
+  const box = { snapshot: null, routines: null, routinesHash: null, events: [...events], paired, seen: 0 }
   const calls = []
   const call = vi.fn(async (path, opts = {}) => {
     const method = opts.method || 'GET'
@@ -29,6 +29,7 @@ function server({ paired = 1, events = [] } = {}) {
     calls.push(method + ' ' + path)
     if (path === '/api/watch/events') return { events: box.events, paired: box.paired, seen: box.seen }
     if (path === '/api/watch/snapshot') { box.snapshot = body.json; return { ok: true } }
+    if (path === '/api/watch/routines') { box.routines = body.json; box.routinesHash = body.hash; return { ok: true } }
     if (path === '/api/watch/ack') { box.events = box.events.filter(e => !body.ids.includes(e.id)); return { ok: true } }
     throw Object.assign(new Error('404'), { status: 404 })
   })
@@ -61,8 +62,18 @@ describe('the relay bridge', () => {
     const s = server()
     const b = relayBridge({ call: s.call })
     expect(await b.sendSnapshot({ json: '{"v":1}' })).toEqual({ sent: false })
+    expect(await b.sendRoutines({ json: '{"h":"v1","others":[]}', hash: 'v1' })).toEqual({ sent: false })
     expect(await b.drain()).toEqual({ events: [] })
     expect(s.call).not.toHaveBeenCalled()
+  })
+
+  it('uploads the routines file and its hash for a paired watch', async () => {
+    const s = server()
+    const b = relayBridge({ call: s.call })
+    await b.status()
+    const file = { json: '{"h":"v1","others":[]}', hash: 'v1' }
+    expect(await b.sendRoutines(file)).toEqual({ sent: true })
+    expect(s.call).toHaveBeenLastCalledWith('/api/watch/routines', { method: 'PUT', body: JSON.stringify(file) })
   })
 
   it('looks for events while the page is in front, not while it is hidden', async () => {
@@ -95,6 +106,29 @@ describe('the relay bridge', () => {
 })
 
 describe('the sync over the relay', () => {
+  it('sends all four routines in the file even when the snapshot only fits three', async () => {
+    vi.useFakeTimers()
+    const s = server()
+    const names = ['A', 'B', 'C', 'D']
+    const routines = names.map(name => ({
+      id: name, name, ex: Array.from({ length: 25 }, () => ({ id: '0025', sets: 8, reps: 8, weight: 60 })),
+    }))
+    const st = store({ S: { ...workout(), active: null, routines }, ready: true })
+    const stop = await startLinkSync(relayBridge({ call: s.call }), { useStore: st, useUI: store({ timer: null }) }, { health: false, clips: false })
+    try {
+      await vi.runOnlyPendingTimersAsync()
+      const snap = JSON.parse(s.box.snapshot)
+      const file = JSON.parse(s.box.routines)
+      expect(Buffer.byteLength(s.box.snapshot)).toBeLessThanOrEqual(SNAPSHOT_MAX_BYTES)
+      expect(Buffer.byteLength(s.box.routines)).toBeGreaterThan(SNAPSHOT_MAX_BYTES)
+      expect(snap.ready.others.map(r => r.name)).toEqual(names.slice(0, 3))
+      expect(file.others.map(r => r.name)).toEqual(names)
+      expect(snap.routinesHash).toBe(file.h)
+      expect(s.box.routinesHash).toBe(file.h)
+      expect(s.calls.filter(c => c === 'PUT /api/watch/routines')).toHaveLength(1)
+    } finally { stop() }
+  })
+
   it('puts the snapshot on the server and applies what the watch left there, once', async () => {
     vi.useFakeTimers()
     const ev = { id: 'z-1', type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 0, w: 62.5, r: 8, at: 1761743100000, hr: { avg: 128, max: 141 } }

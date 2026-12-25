@@ -50,3 +50,37 @@ test('an unpaired watch, and a phone out of reach, keep the outbox', async () =>
   assert.equal(await syncOnce(store, async () => ({ error: 'offline' })), 'away')
   assert.equal(store.outbox.length, 1)
 })
+
+test('a corrupt cached file is fetched again, survives restart, and merges only with its snapshot', async () => {
+  const storage = mem()
+  storage.setItem('og_routines', '{"h":"invalid","others":{}}')
+  const store = createStore(storage)
+  assert.equal(store.routines, null)
+  const others = ['A', 'B', 'C', 'D'].map(name => ({ name, entries: [{ id: 'sq' }] }))
+  const remote = { ...snapshot, ready: { today: null, others: others.slice(0, 3) }, routinesHash: 'v1' }
+  const file = JSON.stringify({ h: 'v1', others })
+  await syncOnce(store, async ({ params }) => {
+    assert.equal(params.routinesHash, '')
+    return { json: JSON.stringify(remote), routines: file }
+  })
+  const restored = createStore(storage)
+  assert.equal(restored.routinesHash, 'v1')
+  assert.equal(restored.state.ready.others.length, 3)
+  assert.deepEqual(restored.ready.others.map(r => r.name), ['A', 'B', 'C', 'D'])
+  await syncOnce(restored, async ({ params }) => {
+    assert.equal(params.routinesHash, 'v1')
+    return { json: JSON.stringify({ ...remote, routinesHash: 'v2' }), routines: 'broken' }
+  })
+  assert.equal(restored.routinesHash, 'v1')
+  assert.equal(restored.ready, restored.state.ready)
+})
+
+test('the full file stays usable in memory when storage is full', async () => {
+  const store = createStore({ getItem: () => null, setItem: () => { throw new Error('full') } })
+  await syncOnce(store, async () => ({
+    json: JSON.stringify({ ...snapshot, routinesHash: 'v1', ready: { others: [] } }),
+    routines: '{"h":"v1","others":[{"name":"Push"}]}',
+  }))
+  assert.equal(store.routinesHash, 'v1')
+  assert.equal(store.ready.others[0].name, 'Push')
+})

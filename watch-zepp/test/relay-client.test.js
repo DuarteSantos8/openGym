@@ -1,6 +1,8 @@
 // The Side Service's view of the server (lib/relay-client.js).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 import { cleanServer, boxUrl, redeemUrl, bodyOf } from '../lib/relay-client.js'
 
 test('the address as people type it', () => {
@@ -20,4 +22,29 @@ test('the body, parsed or as text', () => {
   assert.equal(bodyOf('<html>'), null)
   assert.equal(bodyOf(''), null)
   assert.equal(bodyOf('3'), null)
+})
+
+test('the Side Service forwards the cached hash and returns only string routines files', async () => {
+  const out = await build({
+    entryPoints: [fileURLToPath(new URL('../app-side/index.js', import.meta.url))],
+    bundle: true, format: 'iife', write: false,
+    plugins: [{ name: 'side-service', setup (b) {
+      b.onResolve({ filter: /^@zeppos\/zml\/base-side$/ }, args => ({ path: args.path, namespace: 'fake' }))
+      b.onLoad({ filter: /.*/, namespace: 'fake' }, () => ({ contents: 'export const BaseSideService = options => options' }))
+    } }],
+  })
+  const values = new Map([['server', 'gym.example.com'], ['token', 'watch-token']])
+  const settingsStorage = { getItem: key => values.get(key) }
+  let side
+  new Function('AppSideService', 'settings', out.outputFiles[0].text)(options => { side = options }, { settingsStorage })
+  const file = '{"h":"v1","others":[]}'
+  const requests = []
+  side.fetch = async request => {
+    requests.push(JSON.parse(request.body))
+    return { status: 200, body: JSON.stringify({ accepted: [], json: '{"v":1}', routines: requests.length === 1 ? file : {} }) }
+  }
+  assert.equal((await side.sync({ routinesHash: 'previous' })).routines, file)
+  assert.equal((await side.sync({ routinesHash: 123 })).routines, undefined)
+  assert.equal((await side.sync({})).routines, undefined)
+  assert.deepEqual(requests, [{ events: [], routinesHash: 'previous' }, { events: [] }, { events: [], routinesHash: '' }])
 })

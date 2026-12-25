@@ -3,9 +3,31 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
-  dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents,
+  dropWatchLinks, boxOf, putSnapshot, putRoutines, routinesText, ROUTINES_MAX_BYTES, pushEvents, queuedEvents, ackEvents,
   WATCH_CODE_TTL_MS, WATCH_IDLE_MS, WATCH_LINKS_MAX, SNAPSHOT_MAX_BYTES, QUEUE_MAX, EVENT_MAX_AGE_MS
 } from '../watch-relay.js';
+
+test('routines files validate shape, hash and UTF-8 byte size before replacing the previous file', () => {
+  const box = boxOf(null);
+  assert.deepEqual([box.routines, box.routinesHash, box.routinesAt], [null, null, 0]);
+  const json = '{"h":"v1","others":[]}';
+  const prefix = '{"h":"v1","others":["';
+  const suffix = '"]}';
+  const overhead = Buffer.byteLength(prefix + suffix);
+  const boundary = prefix + 'é'.repeat(Math.floor((ROUTINES_MAX_BYTES - overhead) / 2)) +
+    ' '.repeat((ROUTINES_MAX_BYTES - overhead) % 2) + suffix;
+  assert.equal(Buffer.byteLength(boundary), ROUTINES_MAX_BYTES);
+  assert.deepEqual(routinesText(boundary), { json: boundary, hash: 'v1' });
+  assert.equal(routinesText(boundary + ' '), null);
+  assert.equal(putRoutines(box, json, 'v1', 42), true);
+  for (const bad of [null, '', 'oops', '[]', '{"h":"","others":[]}', '{"h":3,"others":[]}', '{"h":"v2","others":{}}']) {
+    assert.equal(putRoutines(box, bad), false);
+  }
+  assert.equal(putRoutines(box, json, 'stale'), false);
+  assert.equal(putRoutines(box, json, 1), false);
+  assert.deepEqual(boxOf(JSON.parse(JSON.stringify(box))), box);
+  assert.deepEqual([box.routines, box.routinesHash, box.routinesAt], [json, 'v1', 42]);
+});
 
 test('a code is one-shot, ten minutes long, one per profile, and typed any which way', () => {
   const codes = new Map();
@@ -78,7 +100,7 @@ test('a profile keeps its newest few links, names are tidied', () => {
 
 test('the mailbox keeps the page\'s snapshot as it was sent, if it is one', () => {
   const box = boxOf(null);
-  assert.deepEqual(box, { snapshot: null, snapAt: 0, events: [] });
+  assert.deepEqual(box, { snapshot: null, snapAt: 0, routines: null, routinesHash: null, routinesAt: 0, events: [] });
   const snap = JSON.stringify({ v: 1, unit: 'kg', active: null, ready: null })
   assert.equal(putSnapshot(box, snap, 5), true);
   assert.equal(box.snapshot, snap);

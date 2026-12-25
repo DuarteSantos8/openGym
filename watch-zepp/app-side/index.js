@@ -34,7 +34,7 @@ AppSideService(
     },
 
     // The watch's events up, the snapshot down, in one request.
-    async sync ({ events = [], name = '' }) {
+    async sync ({ events = [], name = '', routinesHash = '' }) {
       if (name) put('device', String(name).slice(0, 40))
       const server = cleanServer(get('server'))
       const token = get('token')
@@ -43,7 +43,10 @@ AppSideService(
         url: boxUrl(server),
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, ...accessHeaders() },
-        body: JSON.stringify({ events: Array.isArray(events) ? events.slice(0, 50) : [] }),
+        body: JSON.stringify({
+          events: Array.isArray(events) ? events.slice(0, 50) : [],
+          ...(typeof routinesHash === 'string' ? { routinesHash } : {}),
+        }),
         timeout: 15000,
       })
       if (r.status === 401) {
@@ -54,7 +57,12 @@ AppSideService(
       }
       const body = bodyOf(r.body)
       if (r.status !== 200 || !body) return { error: 'server' }
-      return { accepted: Array.isArray(body.accepted) ? body.accepted : [], json: typeof body.json === 'string' ? body.json : null, at: body.at || 0 }
+      return {
+        accepted: Array.isArray(body.accepted) ? body.accepted : [],
+        json: typeof body.json === 'string' ? body.json : null,
+        at: body.at || 0,
+        ...(typeof body.routines === 'string' ? { routines: body.routines } : {}),
+      }
     },
 
     async pair (code) {

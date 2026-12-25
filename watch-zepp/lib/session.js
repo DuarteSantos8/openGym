@@ -81,6 +81,7 @@ export function parseSnapshot (json) {
     restSec: num(o.restSec),
     active: active(o.active, unit),
     ready,
+    routinesHash: typeof o.routinesHash === 'string' && o.routinesHash ? o.routinesHash : null,
     settings: {
       restHaptics: s.restHaptics !== false,
       lang: typeof s.lang === 'string' ? s.lang : null,
@@ -89,6 +90,18 @@ export function parseSnapshot (json) {
     discarded: Array.isArray(o.discarded) ? o.discarded.map(String) : [],
     streak: o.streak && typeof o.streak === 'object' ? { weeks: Math.max(0, Math.floor(num(o.streak.weeks) || 0)), thisWeekDone: o.streak.thisWeekDone === true } : null,
   }
+}
+
+export function parseRoutinesFile (json) {
+  let o = json
+  if (typeof json === 'string') { try { o = JSON.parse(json) } catch (e) { return null } }
+  if (!o || typeof o !== 'object' || Array.isArray(o) || typeof o.h !== 'string' || !o.h || !Array.isArray(o.others)) return null
+  return { h: o.h, others: o.others.map(readySession).filter(Boolean) }
+}
+
+export function mergedReady (ready, hash, file) {
+  if (!ready || !hash || !file || file.h !== hash) return ready
+  return { ...ready, others: file.others }
 }
 
 /* ---------- the exercise ---------- */
@@ -112,6 +125,7 @@ export const sideUp = row => (row && row.sides ? (!row.sides.L.done ? 'L' : !row
 export function emptyState () {
   return {
     workout: null, ready: null, settings: { restHaptics: true, lang: null, show: { hr: true, last: true, next: true } },
+    routinesHash: null,
     unit: 'kg', restSec: 90,
     startedHere: null, finishedHere: [], pending: {}, entryIndex: 0, skipped: [],
     streak: null, synced: false, syncedAt: 0,
@@ -141,7 +155,7 @@ const copyRow = r => ({ ...r, ...(r.sides ? { sides: { L: { ...r.sides.L }, R: {
 
 /** A snapshot from the phone (parsed), over what the watch has. */
 export function applySnapshot (s0, snap, now = 0) {
-  let s = { ...s0, ready: snap.ready, synced: true, syncedAt: now || s0.syncedAt }
+  let s = { ...s0, ready: snap.ready, routinesHash: snap.routinesHash || null, synced: true, syncedAt: now || s0.syncedAt }
   if (snap.unit) s.unit = snap.unit
   if (snap.restSec > 0) s.restSec = snap.restSec
   if (snap.settings) s.settings = snap.settings

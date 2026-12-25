@@ -1330,6 +1330,32 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409':
           description: No watch paired.
+  /api/watch/routines:
+    put:
+      tags: [watch]
+      operationId: watchRoutines
+      summary: Store the profile's full watch routine list
+      description: |
+        Stores a JSON file of at most 2 MiB with a non-empty string `h` and an `others` array.
+        If supplied, `hash` must match the file's `h`. Returns 409 `no-watch` while no watch is paired.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [json]
+              properties:
+                json: { type: string }
+                hash: { type: string }
+      responses:
+        '200':
+          description: Stored.
+        '400':
+          description: Not a routines file.
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: No watch paired.
   /api/watch/events:
     get:
       tags: [watch]
@@ -1395,7 +1421,8 @@ paths:
         With the watch token. At most 50 events a request, 4 KB each, of the types the page
         applies; a queue holds 500. `accepted` names the ids the watch may forget (queued now or
         before, or refused for good); the rest it sends again. The answer carries the snapshot
-        too, so one request does both.
+        too. A watch may send its cached `routinesHash` (empty when it has no file). If the
+        stored file has a different hash, the answer also carries the file as JSON text.
       security: []
       requestBody:
         required: true
@@ -1405,9 +1432,10 @@ paths:
               type: object
               properties:
                 events: { type: array, items: { type: object } }
+                routinesHash: { type: string }
       responses:
         '200':
-          description: Accepted ids, and the snapshot.
+          description: Accepted ids, the snapshot, and the routines file if the watch needs it.
           content:
             application/json:
               schema:
@@ -1416,6 +1444,7 @@ paths:
                   accepted: { type: array, items: { type: string } }
                   json: { type: string, nullable: true }
                   at: { type: integer }
+                  routines: { type: string }
         '401':
           description: No live watch token (`watch-unpaired`).
 

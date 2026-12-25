@@ -60,6 +60,11 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
       await call('/api/watch/snapshot', { method: 'PUT', body: JSON.stringify({ json }) })
       return { sent: true }
     },
+    async sendRoutines ({ json, hash }) {
+      if (!paired) return { sent: false }
+      await call('/api/watch/routines', { method: 'PUT', body: JSON.stringify({ json, hash }) })
+      return { sent: true }
+    },
     async drain () {
       if (!paired) return { events: [] }
       const r = await call('/api/watch/events')

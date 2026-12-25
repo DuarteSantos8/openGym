@@ -47,8 +47,12 @@ test('page and watch meet in the mailbox, and only there', async t => {
   };
   // The page, as a browser tab signed in (same-origin, as the app sends it).
   const page = { Cookie: `gymsid=${mintSession('u_w_1')}`, 'Sec-Fetch-Site': 'same-origin' };
+  const file = { json: '{"h":"v1","others":[]}', hash: 'v1' };
+  const putFile = (body, headers = page) => call('PUT', '/api/watch/routines', { headers, body });
 
   assert.equal((await call('POST', '/api/watch/pair')).status, 401);
+  assert.equal((await putFile(file, {})).status, 401);
+  assert.deepEqual(await putFile(file), { status: 409, body: { error: 'no watch paired', code: 'no-watch' } });
   assert.equal((await call('PUT', '/api/watch/snapshot', { headers: page, body: { json: '{"v":1}' } })).status, 409, 'nothing paired yet');
   assert.equal((await call('POST', '/api/watch/pair', { headers: { ...page, 'Sec-Fetch-Site': 'cross-site' } })).status, 403, 'another site cannot mint one');
 
@@ -74,6 +78,24 @@ test('page and watch meet in the mailbox, and only there', async t => {
   assert.equal((await call('PUT', '/api/watch/snapshot', { headers: page, body: { json: snap } })).status, 200);
   assert.equal((await call('PUT', '/api/watch/snapshot', { headers: page, body: { json: 'nope' } })).status, 400);
   assert.equal((await call('GET', '/api/watch/box', { headers: watch })).body.json, snap);
+  const postBox = async body => (await call('POST', '/api/watch/box', { headers: watch, body })).body;
+  assert.equal((await putFile(file, watch)).status, 401);
+  assert.equal((await putFile(file, { ...page, 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  assert.deepEqual(await putFile({ ...file, hash: 'mismatch' }), { status: 400, body: { error: 'not a routines file' } });
+  assert.ok(!Object.hasOwn(await postBox({ routinesHash: '' }), 'routines'));
+  assert.deepEqual(await putFile(file), { status: 200, body: { ok: true } });
+  const { at } = await postBox({ routinesHash: 'v1' });
+  const oldShape = { accepted: [], json: snap, at };
+  assert.deepEqual(await postBox({}), oldShape);
+  assert.deepEqual(await postBox({ routinesHash: 123 }), oldShape);
+  assert.deepEqual(await postBox({ routinesHash: 'v1' }), oldShape);
+  assert.deepEqual(await postBox({ routinesHash: '' }), { ...oldShape, routines: file.json });
+  assert.deepEqual(await postBox({ routinesHash: 'old' }), { ...oldShape, routines: file.json });
+  assert.deepEqual((await call('GET', '/api/watch/box', { headers: watch })).body, { json: snap, at });
+  const updated = '{"h":"v2","others":[{"name":"Pull"}]}';
+  assert.equal((await putFile({ json: updated })).status, 200);
+  assert.deepEqual(await postBox({ routinesHash: 'v1' }), { ...oldShape, routines: updated });
+  assert.deepEqual(await postBox({ routinesHash: 'v2' }), oldShape);
 
   const events = [
     { id: 'z-1', type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 0, w: 60, r: 8, at: 1, hr: { avg: 120, max: 130 } },

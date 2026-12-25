@@ -33,7 +33,7 @@ import {
 import { createDeviceLink, findDeviceLink, burnDeviceLink, dropDeviceLinks, recoveryLinkOf, RECOVERY_TTL_MS } from './device-link.js';
 import {
   createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
-  dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents
+  dropWatchLinks, boxOf, putSnapshot, putRoutines, pushEvents, queuedEvents, ackEvents
 } from './watch-relay.js';
 import { startAdminSocket } from './admin-socket.js';
 import { installShutdown } from './shutdown.js';
@@ -2971,6 +2971,16 @@ const routes = {
     writeBox(user.id, box);
     json(res, 200, { ok: true });
   },
+  'PUT /api/watch/routines': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const body = await readBody(req);
+    if (!listWatchLinks(db, user.id).length) return json(res, 409, { error: 'no watch paired', code: 'no-watch' });
+    const box = readBox(user.id);
+    if (!putRoutines(box, body.json, body.hash)) return json(res, 400, { error: 'not a routines file' });
+    writeBox(user.id, box);
+    json(res, 200, { ok: true });
+  },
   'GET /api/watch/events': async (req, res) => {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
@@ -3002,7 +3012,9 @@ const routes = {
     const box = readBox(link.userId);
     const accepted = pushEvents(box, body.events);
     if (accepted.length) writeBox(link.userId, box);
-    json(res, 200, { accepted, json: box.snapshot, at: box.snapAt });
+    const sendRoutines = typeof body.routinesHash === 'string' && box.routines && box.routinesHash &&
+      body.routinesHash !== box.routinesHash;
+    json(res, 200, { accepted, json: box.snapshot, at: box.snapAt, ...(sendRoutines ? { routines: box.routines } : {}) });
   },
 
   /* ---------- scoped tokens (tokens.js, docs/API_TOKENS.md) ---------- */
