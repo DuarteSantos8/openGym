@@ -273,7 +273,7 @@ describe('Dark animations', () => {
     expect(de.dataset.media).toBeUndefined()
   })
   it('index.css inverts only the catalogue’s pictures', () => {
-    expect(css).toMatch(/:root\[data-media="dark"\] \.exmedia\.cat>img,\s*:root\[data-media="dark"\] \.exmedia\.cat>video,\s*:root\[data-media="dark"\] img\.thumb\.cat\{filter:invert\(\.9\) hue-rotate\(180deg\)\}/)
+    expect(css).toMatch(/:root\[data-media="dark"\] \.exmedia\.cat>img,\s*:root\[data-media="dark"\] \.exmedia\.cat>video,\s*:root\[data-media="dark"\] \.exmedia\.cat>canvas\.catanim,\s*:root\[data-media="dark"\] img\.thumb\.cat\{filter:invert\(\.9\) hue-rotate\(180deg\)\}/)
     expect(css).not.toMatch(/data-media="dark"\][^{]*\.exmedia(?!\.cat)[ >{]/)
   })
 })

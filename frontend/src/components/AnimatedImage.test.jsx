@@ -363,4 +363,21 @@ describe('AnimatedImage & Media animated WebP pause-on-frame', () => {
     await flush(10)
     expect(canvas.dataset.frame).toBe('1')
   })
+
+  it('classifies a paused fallback still-image error as a still failure instead of an animation-source error', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: false, status: 403 }))
+    act(() => { root.render(<Media ex={WEBP_EX} />) })
+    await flush(0)
+
+    expect(host.querySelector('canvas.catanim')).toBeNull()
+    act(() => { host.querySelector('.exmedia').click() })
+    await flush(0)
+
+    const img = host.querySelector('.exmedia img')
+    expect(img.getAttribute('src')).toContain('exercise-media/still/bench.webp')
+    act(() => { img.dispatchEvent(new Event('error')) })
+
+    expect(host.querySelector('.exmedia.broken')).toBeTruthy()
+    expect(host.querySelector('.exmedia-x')).toBeTruthy()
+  })
 })

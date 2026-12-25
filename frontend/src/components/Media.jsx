@@ -119,7 +119,7 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs, expand }) {
   if (hidden) return null
   const toggleSize = e => { e.stopPropagation(); if (expand) expand.toggle(); else update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
   const showGif = playing && failed == null && !anim.still
-  const showingAnim = failed == null && !anim.still && (hasClip || hasAnimImage || playing)
+  const showingAnim = failed == null && !anim.still && (hasClip || playing)
   const onError = () => {
     if (showingAnim && at < anim.sources.length - 1) { setTried({ key: sourcesKey, i: at + 1 }); return }
     setFailed(showingAnim ? 'gif' : 'all')
