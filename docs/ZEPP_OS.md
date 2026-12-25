@@ -118,6 +118,9 @@ lime `#a3e635` accent and official five-rectangle `openGym` lockup.
   in capsules and bounded wrapping for exercise names and supporting text.
   [Zepp OS typography](https://docs.zepp.com/docs/designs/visual/font/)
 - **Quick access.** The crown, hardware Up and Down keys and arrow buttons page through routines.
+  The shortcut card uses the system-provided bounds and shows a streak or active set count with
+  its caption and a single plan or workout line. Tapping anywhere on the card opens the app.
+  [Zepp OS shortcut cards](https://docs.zepp.com/docs/designs/customization/shortcut-cards/)
 
 ## Building
 

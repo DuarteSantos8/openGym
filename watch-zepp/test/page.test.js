@@ -319,15 +319,39 @@ for (const device of [{ width: 480, height: 480 }, { width: 360, height: 360 }, 
   })
 }
 
-test('the shortcut card: the streak and today\'s plan', async () => {
-  fresh()
-  const card0 = await load('app-widget/index.js')
-  const state = { synced: true, streak: { weeks: 7, thisWeekDone: true }, ready: { today: { name: 'Legs', entries: [] }, others: [] }, settings: { lang: 'de' } }
-  Z().storage.set('og_state', JSON.stringify(state))
-  card0.build()
-  assert.ok(texts().includes('7'))
-  assert.ok(texts().includes('Heute: Legs'))
-})
+for (const card of [
+  { w: 416, h: 180, margin: 32, radius: 32 },
+  { w: 416, h: 200, margin: 32, radius: 32 },
+  { w: 350, h: 160, margin: 20, radius: 24 },
+  { w: 288, h: 120, margin: 16, radius: 24 },
+]) {
+  for (const active of [false, true]) {
+    test(`shortcut card fits and opens from every layer (${card.w}x${card.h}, ${active ? 'active' : 'today'})`, async () => {
+      fresh()
+      Z().cardSize = card
+      const app = await load('app-widget/index.js')
+      const state = { synced: true, streak: { weeks: 7, thisWeekDone: true }, ready: { today: { name: 'Legs', entries: [] } }, settings: { lang: 'de' } }
+      if (active) {
+        state.workout = structuredClone(snapshot.ready.today)
+        state.workout.entries[0].sets = Array.from({ length: 124 }, (_, i) => ({ done: i < 123 }))
+      }
+      Z().storage.set('og_state', JSON.stringify(state))
+      app.build()
+      assert.ok(textOf(active ? '123/124' : '7'))
+      assert.ok(textOf(active ? 'Push day' : 'Heute: Legs'))
+      const [bg, ...content] = Z().widgets
+      assert.deepEqual([bg.props.x, bg.props.y, bg.props.w, bg.props.h, bg.props.radius], [card.margin, 0, card.w, card.h, card.radius])
+      for (const [i, { props: p }] of content.entries()) {
+        assert.ok(p.w > 0 && p.h > 0)
+        assert.ok(p.x >= card.margin + 16 && p.x + p.w <= card.margin + card.w - 16)
+        assert.ok(p.y >= 16 && p.y + p.h <= card.h - 16)
+        for (const v of content.slice(i + 1)) assert.ok(Math.max(...separation(p, v.props)) >= 0)
+      }
+      for (const widget of [bg, ...content]) widget.listeners.up()
+      assert.deepEqual(Z().routes, Z().widgets.map(() => ({ url: 'page/index' })))
+    })
+  }
+}
 
 // #1479: with many routines every one of them can be started from the wrist, a page at a time,
 // with today's routine and without, and nothing drawn leaves the screen.
