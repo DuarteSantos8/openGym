@@ -54,12 +54,15 @@ export function runAction(a) {
         message: a.text,
         confirmText: t('Remember'),
         onConfirm: () => {
-          st.update(s => {
-            if (!s.coach?.profile) return
-            const cur = String(s.coach.profile.notes || '').trim()
-            s.coach.profile.notes = (cur ? cur + '\n' + a.text : a.text).slice(-NOTE_MAX)
-          })
-          toast(t('Saved to what the Coach knows about you'))
+          const profile = useStore.getState().S.coach?.profile
+          if (!profile) return toast(t('Finish setting up your Coach before saving a note.'))
+          const cur = String(profile.notes || '')
+          const next = cur ? cur + '\n' + a.text : a.text
+          if (next.length > NOTE_MAX) return toast(t('Coach notes are full. Edit your answers to make room.'))
+          st.update(s => { s.coach.profile.notes = next })
+          toast(useStore.getState().S.coach?.profile?.notes === next
+            ? t('Saved to what the Coach knows about you')
+            : t('Something went wrong. Try again.'))
         }
       })
     case 'exercise':

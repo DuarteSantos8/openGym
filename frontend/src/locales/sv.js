@@ -5757,6 +5757,8 @@ export default {
   "Pick your AI": "Välj din AI",
   "Remember": "Kom ihåg",
   "Remember this": "Kom ihåg det här",
+  "Finish setting up your Coach before saving a note.": "Slutför inställningen av Coachen innan du sparar en anteckning.",
+  "Coach notes are full. Edit your answers to make room.": "Coachens anteckningar är fulla. Redigera dina svar för att göra plats.",
   "Saved to what the Coach knows about you": "Sparat bland det Coachen vet om dig",
   "Search the web": "Sök på webben",
   "Should the Coach remember this?": "Ska Coachen komma ihåg det här?",

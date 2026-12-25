@@ -4117,6 +4117,8 @@ export const PT_BR_OVERRIDES = {
   "Pick your AI": "Escolha sua IA",
   "Remember": "Lembrar",
   "Remember this": "Lembre-se disto",
+  "Finish setting up your Coach before saving a note.": "Conclua a configuração do Coach antes de salvar uma nota.",
+  "Coach notes are full. Edit your answers to make room.": "As notas do Coach estão cheias. Edite suas respostas para liberar espaço.",
   "Saved to what the Coach knows about you": "Salvo no que o Coach sabe sobre você",
   "Search the web": "Pesquisar na web",
   "Should the Coach remember this?": "O Coach deve lembrar disto?",

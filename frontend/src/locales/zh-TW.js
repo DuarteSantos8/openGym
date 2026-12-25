@@ -5703,6 +5703,8 @@ export default {
   "Pick your AI": "選擇你的 AI",
   "Remember": "記住",
   "Remember this": "記住這個",
+  "Finish setting up your Coach before saving a note.": "請先完成教練設定，再儲存筆記。",
+  "Coach notes are full. Edit your answers to make room.": "教練筆記已滿。請編輯你的回答以騰出空間。",
   "Saved to what the Coach knows about you": "已存入教練對你的了解",
   "Search the web": "搜尋網頁",
   "Should the Coach remember this?": "要讓教練記住這一條嗎？",

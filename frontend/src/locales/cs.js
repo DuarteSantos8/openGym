@@ -5676,6 +5676,8 @@ export default {
   "Pick your AI": "Vyber si AI",
   "Remember": "Zapamatovat",
   "Remember this": "Zapamatuj si to",
+  "Finish setting up your Coach before saving a note.": "Před uložením poznámky dokonči nastavení Coache.",
+  "Coach notes are full. Edit your answers to make room.": "Poznámky Coache jsou plné. Uprav své odpovědi a uvolni místo.",
   "Saved to what the Coach knows about you": "Uloženo k tomu, co o tobě Coach ví",
   "Search the web": "Hledat na webu",
   "Should the Coach remember this?": "Má si to Coach zapamatovat?",

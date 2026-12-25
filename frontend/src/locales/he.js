@@ -5642,6 +5642,8 @@ export default {
   "Pick your AI": "בחירת ה-AI שלך",
   "Remember": "לזכור",
   "Remember this": "לזכור את זה",
+  "Finish setting up your Coach before saving a note.": "יש לסיים את הגדרת המאמן לפני שמירת הערה.",
+  "Coach notes are full. Edit your answers to make room.": "ההערות של המאמן מלאות. יש לערוך את התשובות שלך כדי לפנות מקום.",
   "Saved to what the Coach knows about you": "נשמר במה שהמאמן יודע עליך",
   "Search the web": "חיפוש ברשת",
   "Should the Coach remember this?": "שהמאמן יזכור את זה?",

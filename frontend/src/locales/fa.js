@@ -5676,6 +5676,8 @@ export default {
   "Pick your AI": "هوش مصنوعی‌ات را انتخاب کن",
   "Remember": "به خاطر بسپار",
   "Remember this": "این را به خاطر بسپار",
+  "Finish setting up your Coach before saving a note.": "پیش از ذخیره یادداشت، تنظیم مربی را کامل کنید.",
+  "Coach notes are full. Edit your answers to make room.": "یادداشت‌های مربی پر شده‌اند. پاسخ‌هایتان را ویرایش کنید تا جا باز شود.",
   "Saved to what the Coach knows about you": "در آنچه مربی دربارهٔ تو می‌داند ذخیره شد",
   "Search the web": "جست‌وجو در وب",
   "Should the Coach remember this?": "مربی این را به خاطر بسپارد؟",

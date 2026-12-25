@@ -5710,6 +5710,8 @@ export default {
   "Pick your AI": "AI 선택",
   "Remember": "기억하기",
   "Remember this": "이거 기억하기",
+  "Finish setting up your Coach before saving a note.": "메모를 저장하기 전에 코치 설정을 완료하세요.",
+  "Coach notes are full. Edit your answers to make room.": "코치 메모가 가득 찼어요. 답변을 편집해 공간을 확보하세요.",
   "Saved to what the Coach knows about you": "코치가 나에 대해 아는 내용에 저장했어요",
   "Search the web": "웹 검색",
   "Should the Coach remember this?": "코치가 이걸 기억할까요?",

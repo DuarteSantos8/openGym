@@ -5706,6 +5706,8 @@ export default {
   "Pick your AI": "Pasirink savo DI",
   "Remember": "Įsiminti",
   "Remember this": "Įsimink tai",
+  "Finish setting up your Coach before saving a note.": "Prieš išsaugodami pastabą užbaikite Trenerio nustatymą.",
+  "Coach notes are full. Edit your answers to make room.": "Trenerio pastabos užpildytos. Redaguokite savo atsakymus, kad atlaisvintumėte vietos.",
   "Saved to what the Coach knows about you": "Išsaugota tarp to, ką Treneris apie tave žino",
   "Search the web": "Ieškoti internete",
   "Should the Coach remember this?": "Ar Treneris turėtų tai įsiminti?",

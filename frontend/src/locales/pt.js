@@ -5710,6 +5710,8 @@ export default {
   "Pick your AI": "Escolhe a tua IA",
   "Remember": "Lembrar",
   "Remember this": "Lembra-te disto",
+  "Finish setting up your Coach before saving a note.": "Conclui a configuração do Coach antes de guardar uma nota.",
+  "Coach notes are full. Edit your answers to make room.": "As notas do Coach estão cheias. Edita as tuas respostas para libertar espaço.",
   "Saved to what the Coach knows about you": "Guardado no que o Coach sabe sobre ti",
   "Search the web": "Pesquisar na web",
   "Should the Coach remember this?": "O Coach deve lembrar-se disto?",

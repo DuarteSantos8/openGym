@@ -5676,6 +5676,8 @@ export default {
   "Pick your AI": "Chọn AI của bạn",
   "Remember": "Ghi nhớ",
   "Remember this": "Ghi nhớ điều này",
+  "Finish setting up your Coach before saving a note.": "Hoàn tất thiết lập Huấn luyện viên trước khi lưu ghi chú.",
+  "Coach notes are full. Edit your answers to make room.": "Ghi chú của Huấn luyện viên đã đầy. Chỉnh sửa câu trả lời của bạn để có thêm chỗ.",
   "Saved to what the Coach knows about you": "Đã lưu vào những gì Huấn luyện viên biết về bạn",
   "Search the web": "Tìm trên web",
   "Should the Coach remember this?": "Huấn luyện viên có nên nhớ điều này?",

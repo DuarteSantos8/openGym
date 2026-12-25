@@ -5647,6 +5647,8 @@ export default {
   "Pick your AI": "AIを選択",
   "Remember": "覚えておく",
   "Remember this": "これを覚えておく",
+  "Finish setting up your Coach before saving a note.": "メモを保存する前にコーチの設定を完了してください。",
+  "Coach notes are full. Edit your answers to make room.": "コーチのメモがいっぱいです。回答を編集して空きを作ってください。",
   "Saved to what the Coach knows about you": "コーチが把握しているあなたの情報に保存しました",
   "Search the web": "Webを検索",
   "Should the Coach remember this?": "コーチにこれを覚えてもらいますか？",

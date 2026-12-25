@@ -42,6 +42,38 @@ describe('what the Coach offers to do', () => {
     expect(useStore.getState().S.coach.profile.notes).toBe('likes squats\nLeft knee is sensitive.')
   })
 
+  it('does not claim a note was saved if the profile is gone at confirmation', () => {
+    runAction({ type: 'note', text: 'Keep this.' })
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, profile: null } } }))
+    const before = useStore.getState().S
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S).toBe(before)
+    expect(useUI.getState().toast).toHaveBeenCalledOnce()
+    expect(useUI.getState().toast).toHaveBeenCalledWith('Finish setting up your Coach before saving a note.')
+  })
+
+  it('keeps all existing notes and tells the user when an append would exceed 600 characters', () => {
+    const notes = 'Left knee is sensitive. ' + 'x'.repeat(575)
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, profile: { notes } } } }))
+    runAction({ type: 'note', text: 'New note' })
+    const before = useStore.getState().S
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S).toBe(before)
+    expect(useStore.getState().S.coach.profile.notes).toBe(notes)
+    expect(useUI.getState().toast).toHaveBeenCalledOnce()
+    expect(useUI.getState().toast).toHaveBeenCalledWith('Coach notes are full. Edit your answers to make room.')
+  })
+
+  it('allows an append that exactly fills the limit, including its separator', () => {
+    const notes = 'x'.repeat(595) + ' '
+    useStore.setState(s => ({ S: { ...s.S, coach: { ...s.S.coach, profile: { notes } } } }))
+    runAction({ type: 'note', text: 'abc' })
+    sheets.confirmSheet.mock.calls[0][0].onConfirm()
+    expect(useStore.getState().S.coach.profile.notes).toBe(notes + '\nabc')
+    expect(useStore.getState().S.coach.profile.notes).toHaveLength(600)
+    expect(useUI.getState().toast).toHaveBeenCalledWith('Saved to what the Coach knows about you')
+  })
+
   it('start, own exercise and exercise card open the app’s own screens', () => {
     runAction({ type: 'start', routineId: 'r1' })
     sheets.confirmSheet.mock.calls[0][0].onConfirm()
