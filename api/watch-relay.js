@@ -37,6 +37,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 12;
 const clean = code => (typeof code === 'string' ? code : '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const sha = (tag, v) => crypto.createHash('sha256').update(tag + v).digest('hex');
+export const watchProfileId = userId => sha('opengym-watch-profile:', String(userId)).slice(0, 32);
 const sameHash = (a, b) => {
   const x = Buffer.from(a, 'hex'), y = Buffer.from(b, 'hex');
   return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y);

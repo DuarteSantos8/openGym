@@ -20,20 +20,28 @@ function store(initial) {
 }
 
 // The server, as lib/api.js api() answers for it.
-function server({ paired = 1, events = [] } = {}) {
+function server({ paired = 1, events = [], routinesFailures = [] } = {}) {
   const box = { snapshot: null, routines: null, routinesHash: null, events: [...events], paired, seen: 0 }
   const calls = []
+  const uploads = []
   const call = vi.fn(async (path, opts = {}) => {
     const method = opts.method || 'GET'
     const body = opts.body ? JSON.parse(opts.body) : null
     calls.push(method + ' ' + path)
     if (path === '/api/watch/events') return { events: box.events, paired: box.paired, seen: box.seen, routinesHash: box.routinesHash }
     if (path === '/api/watch/snapshot') { box.snapshot = body.json; return { ok: true, routinesHash: box.routinesHash } }
-    if (path === '/api/watch/routines') { box.routines = body.json; box.routinesHash = body.hash; return { ok: true } }
+    if (path === '/api/watch/routines') {
+      uploads.push({ ...body, at: Date.now() })
+      const status = routinesFailures.shift()
+      if (status) throw Object.assign(new Error('upload failed'), { status })
+      box.routines = body.json
+      box.routinesHash = body.hash
+      return { ok: true }
+    }
     if (path === '/api/watch/ack') { box.events = box.events.filter(e => !body.ids.includes(e.id)); return { ok: true } }
     throw Object.assign(new Error('404'), { status: 404 })
   })
-  return { box, calls, call }
+  return { box, calls, call, uploads }
 }
 
 const workout = () => ({
@@ -106,6 +114,78 @@ describe('the relay bridge', () => {
 })
 
 describe('the sync over the relay', () => {
+  const plan = () => ({ ...workout(), routines: [{ id: 'push', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }] }] })
+  const startRelay = (s, st) => startLinkSync(
+    relayBridge({ call: s.call, doc: { visibilityState: 'visible' }, pollMs: 1000 }),
+    { useStore: st, useUI: store({ timer: null }) }, { health: false, clips: false },
+  )
+
+  it('retries failed uploads from drain with doubling delays capped at five minutes', async () => {
+    vi.useFakeTimers()
+    const s = server({ routinesFailures: [503, 409, 503, 503, 503, 503, 503] })
+    const stop = await startRelay(s, store({ S: plan(), ready: true }))
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      expect(s.uploads).toHaveLength(1)
+      for (const delay of [15_000, 30_000, 60_000, 120_000, 240_000, 300_000, 300_000]) {
+        const count = s.uploads.length
+        const last = s.uploads.at(-1).at
+        await vi.advanceTimersByTimeAsync(last + delay - Date.now() - 1)
+        expect(s.uploads).toHaveLength(count)
+        s.calls.length = 0
+        await vi.advanceTimersByTimeAsync(1001)
+        expect(s.calls.filter(c => c.startsWith('PUT'))).toEqual(['PUT /api/watch/snapshot', 'PUT /api/watch/routines'])
+        expect(s.uploads).toHaveLength(count + 1)
+        expect(s.uploads.at(-1).at - last).toBeGreaterThanOrEqual(delay)
+      }
+      expect(s.box.routinesHash).toBe(s.uploads[0].hash)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(s.uploads).toHaveLength(8)
+    } finally { stop() }
+  })
+
+  it('invalidates the snapshot on conflict and gives a changed file its own retry budget', async () => {
+    vi.useFakeTimers()
+    const s = server({ routinesFailures: [409] })
+    const S = plan()
+    const st = store({ S, ready: true })
+    const stop = await startRelay(s, st)
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      expect(s.uploads).toHaveLength(1)
+      s.calls.length = 0
+      st.setState({ S: { ...S } })
+      await vi.advanceTimersByTimeAsync(500)
+      expect(s.calls).toEqual(['PUT /api/watch/snapshot'])
+      st.setState({ S: { ...S, routines: [{ ...S.routines[0], name: 'New file' }] } })
+      await vi.advanceTimersByTimeAsync(500)
+      expect(s.uploads).toHaveLength(2)
+      expect(s.box.routinesHash).toBe(s.uploads[1].hash)
+      expect(s.box.routinesHash).not.toBe(s.uploads[0].hash)
+    } finally { stop() }
+  })
+
+  it.each([400, 413, 422])('blocks a rejected hash (%i) until the routines change', async status => {
+    vi.useFakeTimers()
+    const s = server({ routinesFailures: [status] })
+    const S = plan()
+    const st = store({ S, ready: true })
+    const stop = await startRelay(s, st)
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      expect(s.uploads).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(600_000)
+      st.setState({ S: { ...S, restSec: 120 } })
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(s.uploads).toHaveLength(1)
+      st.setState({ S: { ...S, routines: [{ ...S.routines[0], name: 'Edited' }] } })
+      await vi.advanceTimersByTimeAsync(500)
+      expect(s.uploads).toHaveLength(2)
+      expect(s.box.routinesHash).not.toBe(s.uploads[0].hash)
+      expect(s.box.routinesHash).toBe(s.uploads[1].hash)
+    } finally { stop() }
+  })
+
   it.each(['poll after re-pairing', 'snapshot response with a different hash'])('repairs the routines file after %s', async trigger => {
     vi.useFakeTimers()
     const s = server()

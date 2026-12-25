@@ -73,12 +73,13 @@ export async function syncOnce (store, request, { now = Date.now(), name = '' } 
   if (!r || r.unpaired) { store.setLink({ paired: false, away: false }); return 'unpaired' }
   if (r.error) { store.setLink({ away: true }); return 'away' }
   const linkId = typeof r.linkId === 'string' && r.linkId ? r.linkId : null
-  if (linkId && linkId !== store.link.id) store.reset()
+  const profileId = typeof r.profileId === 'string' && r.profileId ? r.profileId : linkId
+  if (profileId && profileId !== store.link.profileId) store.reset()
   store.settle(r.accepted)
   const snap = r.json ? C.parseSnapshot(r.json) : null
   if (snap) store.commit(C.applySnapshot(store.state, snap, now))
   const routines = r.routines ? C.parseRoutinesFile(r.routines) : null
   if (routines) store.setRoutines(routines)
-  store.setLink({ paired: true, away: false, at: now, ...(linkId ? { id: linkId } : {}) })
+  store.setLink({ paired: true, away: false, at: now, ...(profileId ? { profileId } : {}), ...(linkId ? { id: linkId } : {}) })
   return 'ok'
 }

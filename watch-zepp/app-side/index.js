@@ -40,6 +40,7 @@ AppSideService(
       const token = get('token')
       if (!server || !token) return { unpaired: true }
       const linkId = get('linkId')
+      const profileId = get('profileId')
       const freshLink = !!(linkId && get('syncedLinkId') !== linkId)
       const r = await this.fetch({
         url: boxUrl(server),
@@ -52,11 +53,12 @@ AppSideService(
         timeout: 15000,
       })
       // A pairing change while fetch was in flight invalidates this response.
-      if (get('token') !== token || get('linkId') !== linkId) return { error: 'pairing changed' }
+      if (get('token') !== token || get('linkId') !== linkId || get('profileId') !== profileId) return { error: 'pairing changed' }
       if (r.status === 401) {
         // Unpaired on the server (Settings there, "sign out everywhere", 90 idle days).
         put('token', '')
         put('linkId', '')
+        put('profileId', '')
         put('syncedLinkId', '')
         status('none')
         return { unpaired: true }
@@ -68,6 +70,7 @@ AppSideService(
         accepted: Array.isArray(body.accepted) ? body.accepted : [],
         json: typeof body.json === 'string' ? body.json : null,
         at: body.at || 0,
+        ...(profileId ? { profileId } : {}),
         ...(linkId ? { linkId } : {}),
         ...(typeof body.routines === 'string' ? { routines: body.routines } : {}),
       }
@@ -88,8 +91,10 @@ AppSideService(
         const body = bodyOf(r.body)
         if (r.status === 200 && body && body.token) {
           const linkId = typeof body.id === 'string' && body.id ? body.id : String(Date.now())
+          const profileId = server + '|' + (typeof body.profile === 'string' && body.profile ? body.profile : linkId)
           put('token', body.token)
           put('linkId', linkId)
+          put('profileId', profileId)
           put('syncedLinkId', '')
           put('server', server)
           status('paired', { name: body.name || '' })
@@ -103,6 +108,7 @@ AppSideService(
       if (key === 'unpair' && newValue) {
         put('token', '')
         put('linkId', '')
+        put('profileId', '')
         put('syncedLinkId', '')
         put('unpair', '')
         status('none')

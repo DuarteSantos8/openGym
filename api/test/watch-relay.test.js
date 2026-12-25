@@ -3,9 +3,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
-  dropWatchLinks, boxOf, putSnapshot, snapshotRoutinesHash, putRoutines, routinesText, ROUTINES_MAX_BYTES, pushEvents, queuedEvents, ackEvents,
+  dropWatchLinks, boxOf, putSnapshot, snapshotRoutinesHash, putRoutines, routinesText, ROUTINES_MAX_BYTES, pushEvents, queuedEvents, ackEvents, watchProfileId,
   WATCH_CODE_TTL_MS, WATCH_IDLE_MS, WATCH_LINKS_MAX, SNAPSHOT_MAX_BYTES, QUEUE_MAX, EVENT_MAX_AGE_MS
 } from '../watch-relay.js';
+
+test('watch profile identifiers are stable, distinct and opaque', () => {
+  const id = 'profile-user-42';
+  const profile = watchProfileId(id);
+  assert.match(profile, /^[0-9a-f]{32}$/);
+  assert.equal(watchProfileId(id), profile);
+  assert.notEqual(watchProfileId('profile-user-43'), profile);
+  assert.ok(!profile.includes(id));
+});
 
 test('a paused snapshot clears the file but a snapshot naming a file preserves it', () => {
   const box = boxOf(null);

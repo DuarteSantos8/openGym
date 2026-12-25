@@ -130,6 +130,20 @@ test('page and watch meet in the mailbox, and only there', async t => {
   const links = (await call('GET', '/api/watch/links', { headers: page })).body.links;
   assert.equal(links.length, 1);
   assert.equal(links[0].name, 'Amazfit Balance');
+  async function pairAgain(headers) {
+    const { body: { code } } = await call('POST', '/api/watch/pair', { headers });
+    const result = await call('POST', '/api/watch/redeem', { body: { code } });
+    assert.equal(result.status, 200);
+    return result.body;
+  }
+  const sameProfile = await pairAgain(page);
+  const differentProfile = await pairAgain(other);
+  assert.notEqual(sameProfile.id, redeemed.body.id);
+  assert.match(redeemed.body.profile, /^[0-9a-f]{32}$/);
+  assert.equal(sameProfile.profile, redeemed.body.profile);
+  assert.notEqual(differentProfile.profile, redeemed.body.profile);
+  assert.ok(!JSON.stringify(sameProfile).includes('u_w_1'));
+  assert.ok(!JSON.stringify(differentProfile).includes('u_w_2'));
 
   // HTTP 100 Continue lets the PUT enter its handler with the body still pending.
   await putSnapshot(snap);

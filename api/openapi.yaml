@@ -1015,6 +1015,7 @@ paths:
                 properties:
                   token: { type: string }
                   id: { type: string }
+                  profile: { type: string, description: Opaque profile identifier shared by the profile's watch links. }
                   name: { type: string, description: The profile's name. }
         '400':
           description: Code unknown, used or expired.

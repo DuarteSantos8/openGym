@@ -32,7 +32,7 @@ import {
 } from './passkeys-store.js';
 import { createDeviceLink, findDeviceLink, burnDeviceLink, dropDeviceLinks, recoveryLinkOf, RECOVERY_TTL_MS } from './device-link.js';
 import {
-  createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
+  createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks, watchProfileId,
   dropWatchLinks, boxOf, putSnapshot, snapshotRoutinesHash, routinesText, putRoutines, pushEvents, queuedEvents, ackEvents
 } from './watch-relay.js';
 import { startAdminSocket } from './admin-socket.js';
@@ -2942,7 +2942,7 @@ const routes = {
     const { token, link } = createWatchLink(db, user.id, sessionVersion(user), text(body.name));
     saveDb();
     audit(req, 'auth.watch.ok', { user, msg: link.name });
-    json(res, 200, { token, id: link.id, name: user.name || '' });
+    json(res, 200, { token, id: link.id, profile: watchProfileId(user.id), name: user.name || '' });
   },
   'GET /api/watch/links': async (req, res) => {
     const user = readSession(req);

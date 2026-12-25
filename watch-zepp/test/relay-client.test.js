@@ -47,26 +47,46 @@ test('the Side Service forwards the cached hash and returns only string routines
   assert.equal((await side.sync({ routinesHash: 123 })).routines, undefined)
   assert.equal((await side.sync({})).routines, undefined)
   assert.deepEqual(requests, [{ events: [], routinesHash: 'previous' }, { events: [] }, { events: [], routinesHash: '' }])
+  let redemption = { token: 'new-token', id: 'new-link', profile: 'profile-one' }
   side.fetch = async request => {
-    if (request.url.endsWith('/redeem')) return { status: 200, body: { token: 'new-token', id: 'new-link' } }
+    if (request.url.endsWith('/redeem')) return { status: 200, body: redemption }
     assert.equal(request.headers.Authorization, 'Bearer new-token')
     requests.push(JSON.parse(request.body))
     return { status: 200, body: { json: null } }
   }
   await side.pair('code')
   assert.equal(values.get('syncedLinkId'), '')
-  assert.equal((await side.sync({ routinesHash: 'previous' })).linkId, 'new-link')
+  const first = await side.sync({ routinesHash: 'previous' })
+  assert.equal(first.linkId, 'new-link')
+  assert.equal(first.profileId, 'https://gym.example.com|profile-one')
   assert.deepEqual(requests.at(-1), { events: [], routinesHash: '' })
   assert.equal(values.get('syncedLinkId'), 'new-link')
   await side.sync({ routinesHash: 'current' })
   assert.deepEqual(requests.at(-1), { events: [], routinesHash: 'current' })
+  for (const [id, profile, server, expected] of [
+    ['next-link', 'profile-one', 'gym.example.com', first.profileId],
+    ['other-link', 'profile-two', 'gym.example.com', 'https://gym.example.com|profile-two'],
+    ['other-server-link', 'profile-one', 'other.example.com', 'https://other.example.com|profile-one'],
+    ['legacy-link', undefined, 'other.example.com', 'https://other.example.com|legacy-link'],
+  ]) {
+    redemption = { token: 'new-token', id, profile }
+    values.set('server', server)
+    await side.pair('code')
+    const reply = await side.sync({ routinesHash: 'previous' })
+    assert.equal(reply.linkId, id)
+    assert.equal(reply.profileId, expected)
+    assert.deepEqual(requests.at(-1), { events: [], routinesHash: '' })
+  }
   side.fetch = async () => ({ status: 401 })
   assert.deepEqual(await side.sync({}), { unpaired: true })
   assert.equal(values.get('linkId'), '')
+  assert.equal(values.get('profileId'), '')
   assert.equal(values.get('syncedLinkId'), '')
   values.set('linkId', 'paired-again')
+  values.set('profileId', 'profile-again')
   values.set('syncedLinkId', 'paired-again')
   side.onSettingsChange({ key: 'unpair', newValue: 'yes' })
   assert.equal(values.get('linkId'), '')
+  assert.equal(values.get('profileId'), '')
   assert.equal(values.get('syncedLinkId'), '')
 })

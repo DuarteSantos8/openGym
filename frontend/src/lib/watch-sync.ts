@@ -1287,6 +1287,11 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // The routines file: made once per ready list, sent once per change (lastRoutines).
   // `routinesAt`: when it went; `retriedAt`: the watch's report that last had it sent again.
   let fileOf: WatchReady | null | undefined = null, file: { hash: string; json: string } | null = null, lastRoutines: string | null = null, routinesAt = 0, retriedAt: unknown = null
+  let wantRoutines: string | null = null
+  let routinesFailedHash: string | null = null
+  let routinesBackoff = 0
+  let routinesRetryAt = 0
+  const uploadingRoutines = new Set<string>()
   // The ready sessions only change with the plan, the log or the day: built again only then.
   let readyKey: unknown[] | null = null, ready: WatchReady | null = null
   const readyFor = (S: WatchProfile): WatchReady | null => {
@@ -1353,6 +1358,14 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       snap.now = Date.now()
       // Every routine goes as a file; the snapshot's own (fitted) list stays for a watch that has no file yet.
       if (snap.ready !== fileOf) { fileOf = snap.ready; file = routinesFile(snap.ready) }
+      const f = file
+      const wantedHash = f?.hash ?? null
+      if (wantedHash !== wantRoutines) {
+        wantRoutines = wantedHash
+        routinesBackoff = 0
+        routinesRetryAt = 0
+      }
+      if (wantRoutines !== routinesFailedHash) routinesFailedHash = null
       if (file) snap.routinesHash = file.hash
       // What Settings → Apple Watch compares with the watch's report: today's routines and the others.
       // a file is made only from a ready list with routines in it
@@ -1405,11 +1418,32 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       const ws = readWatchStatus()
       if (lastRoutines && typeof ws?.routinesHash === 'string' && ws.routinesHash !== lastRoutines &&
         (ws.at as number) > routinesAt + ROUTINES_GRACE_MS && ws.at !== retriedAt) { retriedAt = ws.at; lastRoutines = null }
-      // Held here: a send that overlaps this one may replace `file` while this upload is on its way.
-      const f = file
-      if (f && f.hash !== lastRoutines) {
-        // An older or F-Droid build has no such call: the snapshot's list is all it gets.
-        try { const r = await p.WatchBridge.sendRoutines?.({ json: f.json, hash: f.hash }); if (r?.sent) { lastRoutines = f.hash; routinesAt = Date.now() } } catch { /* tried again with the next snapshot */ }
+      // Older bridges have no file route. Each hash has at most one upload in flight.
+      if (p.WatchBridge.sendRoutines && f && f.hash === wantRoutines && f.hash !== lastRoutines && f.hash !== routinesFailedHash &&
+          Date.now() >= routinesRetryAt && !uploadingRoutines.has(f.hash)) {
+        uploadingRoutines.add(f.hash)
+        try {
+          const r = await p.WatchBridge.sendRoutines({ json: f.json, hash: f.hash })
+          if (r?.sent && wantRoutines === f.hash) {
+            lastRoutines = f.hash
+            routinesAt = Date.now()
+            routinesBackoff = 0
+            routinesRetryAt = 0
+            routinesFailedHash = null
+          }
+        } catch (e) {
+          if (wantRoutines === f.hash) {
+            const status = Number((e as { status?: unknown })?.status)
+            if (status === 400 || status === 413 || status === 422) routinesFailedHash = f.hash
+            else {
+              routinesBackoff = Math.min(routinesBackoff ? routinesBackoff * 2 : 15_000, 5 * 60_000)
+              routinesRetryAt = Date.now() + routinesBackoff
+              if (status === 409) lastSent = null
+            }
+          }
+        } finally {
+          uploadingRoutines.delete(f.hash)
+        }
       }
       // The workout's animations, once per workout and exercise (the native side remembers).
       // Not with the watch's Animation switch off: nothing on the watch would draw them (Wear OS hides them too).
@@ -1494,7 +1528,8 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   let offLang = () => {}
   try { offLang = onLangChange(() => schedule()) } catch { /* a test without i18n */ }
   relayFileListeners.set(p.WatchBridge, hash => {
-    if (!lastRoutines || hash === lastRoutines) return
+    if (!wantRoutines || hash === wantRoutines || wantRoutines === routinesFailedHash ||
+        Date.now() < routinesRetryAt || uploadingRoutines.has(wantRoutines)) return
     lastRoutines = null
     lastSent = null
     schedule()
