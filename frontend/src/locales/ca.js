@@ -1495,6 +1495,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Crea una rutina independent a partir d\'aquests objectius d\'exercici. Es conserva l\'historial d\'entrenaments.',
   'Pause': 'Pausa',
   'Keep timing after target': 'Continua cronometrant després de l\'objectiu',
+  'Rest ends with your heart rate': 'El descans acaba amb la freqüència cardíaca',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'L\'Apple Watch acaba cada descans quan la freqüència cardíaca es calma, no abans d\'1 minut i mai després de 5.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'Les sèries cronometrades continuen fins a 15 minuts addicionals. Toca «Fet» per registrar la durada real.',
   'Edit workout': 'Edita l\'entrenament',
   'Workout updated': 'S\'ha actualitzat l\'entrenament',
