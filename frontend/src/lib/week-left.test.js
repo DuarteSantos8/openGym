@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { workoutsLeft, weekTargetOf } from './week-left.js'
+import { workoutsLeft, weekTargetOf, weekDoneBy } from './week-left.js'
 
 // 2026-10-28 is a Wednesday; the week (Monday start) runs 26 Oct to 1 Nov.
 const TODAY = '2026-10-28'
@@ -107,5 +107,24 @@ describe('a plan that starts mid-week', () => {
   test('the next week is a whole one, and a weekday without a note counts as ever', () => {
     expect(workoutsLeft(base({ week, weekFrom }), '2026-11-02').of).toBe(3)
     expect(workoutsLeft(base({ week, weekFrom: { 1: TODAY } }), TODAY).of).toBe(2)
+  })
+})
+
+describe('the workout that finished the week (finish screen)', () => {
+  const S = base({ week: { 1: ['A'], 2: ['B'], 3: ['C'] }, workouts: [wk('2026-10-26'), wk('2026-10-27', 'B')] })
+  const last = wk(TODAY, 'C'), after = { ...S, workouts: [...S.workouts, last] }
+  test('says how many days the plan had, whether or not the workout is saved yet', () => {
+    expect(weekDoneBy(after, last, TODAY)).toBe(3)
+    expect(weekDoneBy(S, last, TODAY)).toBe(3)
+  })
+  test('not before the last one, not again for an extra, not for a workout logged for another day', () => {
+    expect(weekDoneBy({ ...after, week: { ...S.week, 5: ['A'] } }, last, TODAY)).toBe(0)
+    const extra = { ...wk(TODAY, 'A'), id: 'extra' }
+    expect(weekDoneBy({ ...after, workouts: [...after.workouts, extra] }, extra, TODAY)).toBe(0)
+    expect(weekDoneBy(after, last, '2026-10-29')).toBe(0)
+  })
+  test('a week of one planned day, or no plan at all, is no feat', () => {
+    expect(weekDoneBy(base({ week: { 3: ['C'] } }), last, TODAY)).toBe(0)
+    expect(weekDoneBy(base(), last, TODAY)).toBe(0)
   })
 })

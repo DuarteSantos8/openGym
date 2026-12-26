@@ -1,5 +1,7 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "هفته تمام شد. کاناپه مال شماست.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "عددهای شما اینجا جا می‌گیرند",
   "Empty charts are dull, so they wait until you have trained.": "نمودار خالی خسته‌کننده است، پس تا تمرین کنید صبر می‌کنند.",

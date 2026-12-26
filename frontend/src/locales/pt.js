@@ -1,5 +1,7 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Semana feita. O sofá é teu.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Os teus números vão morar aqui",
   "Empty charts are dull, so they wait until you have trained.": "Gráficos vazios são aborrecidos, por isso esperam até treinares.",

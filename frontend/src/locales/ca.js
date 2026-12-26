@@ -1,5 +1,7 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Setmana feta. El sofà és teu.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Aquí viuran els teus números",
   "Empty charts are dull, so they wait until you have trained.": "Els gràfics buits avorreixen, així que esperen que entrenis.",

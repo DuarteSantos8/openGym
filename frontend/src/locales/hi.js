@@ -1,5 +1,7 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "हफ़्ता पूरा। सोफ़ा आपका है।",
   // --- Stats before the first workout ---
   "Your numbers will live here": "आपके आँकड़े यहीं रहेंगे",
   "Empty charts are dull, so they wait until you have trained.": "खाली चार्ट उबाऊ होते हैं, इसलिए वे आपके ट्रेनिंग करने का इंतज़ार कर रहे हैं।",

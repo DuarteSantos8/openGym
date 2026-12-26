@@ -1,5 +1,7 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "이번 주 끝. 소파는 당신 거예요.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "내 기록이 여기에 모여요",
   "Empty charts are dull, so they wait until you have trained.": "빈 차트는 지루하니까, 운동할 때까지 기다리고 있을게요.",

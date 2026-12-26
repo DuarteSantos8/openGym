@@ -1,5 +1,7 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Týden hotový. Gauč je tvůj.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Tady budou bydlet tvoje čísla",
   "Empty charts are dull, so they wait until you have trained.": "Prázdné grafy jsou nuda, tak čekají, až si zacvičíš.",

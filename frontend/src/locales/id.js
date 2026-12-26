@@ -1,5 +1,7 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Minggu ini beres. Sofanya milikmu.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Angka-angkamu akan tinggal di sini",
   "Empty charts are dull, so they wait until you have trained.": "Grafik kosong itu membosankan, jadi mereka menunggu kamu latihan.",

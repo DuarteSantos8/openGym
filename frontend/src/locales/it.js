@@ -2,6 +2,8 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Settimana finita. Il divano è tuo.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Qui abiteranno i tuoi numeri",
   "Empty charts are dull, so they wait until you have trained.": "I grafici vuoti annoiano, quindi aspettano che ti alleni.",

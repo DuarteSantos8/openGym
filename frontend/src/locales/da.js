@@ -1,6 +1,8 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Ugen er klaret. Sofaen er din.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Her flytter dine tal ind",
   "Empty charts are dull, so they wait until you have trained.": "Tomme grafer er kedelige, så de venter, til du har trænet.",

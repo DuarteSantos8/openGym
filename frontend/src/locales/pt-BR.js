@@ -4,6 +4,8 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Semana feita. O sofá é seu.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Seus números vão morar aqui",
   "Empty charts are dull, so they wait until you have trained.": "Gráfico vazio é chato, então eles esperam você treinar.",

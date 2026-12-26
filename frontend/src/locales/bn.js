@@ -1,5 +1,7 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "সপ্তাহ শেষ। সোফাটা এবার আপনার।",
   // --- Stats before the first workout ---
   "Your numbers will live here": "আপনার সংখ্যাগুলো এখানেই থাকবে",
   "Empty charts are dull, so they wait until you have trained.": "খালি চার্ট একঘেয়ে, তাই আপনি ট্রেনিং করা পর্যন্ত এগুলো অপেক্ষা করছে।",

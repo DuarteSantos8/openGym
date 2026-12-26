@@ -1,5 +1,7 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Xong tuần này. Ghế sofa là của bạn.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Các con số của bạn sẽ ở đây",
   "Empty charts are dull, so they wait until you have trained.": "Biểu đồ trống thì chán, nên chúng đợi bạn tập xong.",

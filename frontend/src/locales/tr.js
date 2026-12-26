@@ -1,5 +1,7 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Hafta tamam. Kanepe senin.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Rakamların burada yaşayacak",
   "Empty charts are dull, so they wait until you have trained.": "Boş grafikler sıkıcıdır, o yüzden antrenman yapmanı bekliyorlar.",

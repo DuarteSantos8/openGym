@@ -1,4 +1,6 @@
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "本週完成。沙發歸你了。",
   // --- Stats before the first workout ---
   "Your numbers will live here": "你的數據會住在這裡",
   "Empty charts are dull, so they wait until you have trained.": "空圖表太無聊，所以它們等你練完再出現。",

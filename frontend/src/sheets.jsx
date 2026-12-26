@@ -129,6 +129,7 @@ import { useTourRunning } from './lib/tour.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, startsFromLast } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
 import { nextUpAfter } from './lib/next-up.ts'
+import { weekDoneBy } from './lib/week-left.js'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
 import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
@@ -5061,8 +5062,17 @@ function NextUp({ st, w }) {
   return <p className="fin-next small">{n.today ? t('Next: {0}, today', n.name) : n.weekday == null ? t('Next: {0}', n.name) : t('Next up: {0} on {1}', n.name, weekdayInText(n.weekday))}</p>
 }
 
+// The last planned workout of the week (lib/week-left.js weekDoneBy): its dots fill one after another,
+// once, with one line. Records have their own moment, so with one of those this stays quiet.
+function WeekDone({ of }) {
+  return <div className="fin-week">
+    <span className="fin-dots" aria-hidden="true">{Array.from({ length: of }, (_, i) => <i key={i} style={{ '--i': i }} />)}</span>
+    <p>{t('Week done. The couch is yours.')}</p>
+  </div>
+}
 function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], first = false, close }) {
   const st = useStore(s => s.S)
+  const [weekOf] = useState(() => !first && !prs.length && !e1prs.length && isOn(st, 'motivation') ? weekDoneBy(st, w) : 0)
   const trained = loadOfWorkouts([w])
   const vol = sessionVolume(w, st)
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
@@ -5084,6 +5094,7 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], first 
       {e1prs.map(p => <div key={p.id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('Best estimated 1RM:')} <span className={exerciseNameClass(EXIDX[p.id])}>{EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id}</span> · {fmtNum(p.est)} {st.unit}</span></div>)}
     </div>}
     <CircuitResults w={w} />
+    {weekOf > 0 && <WeekDone of={weekOf} />}
     <NextUp st={st} w={w} />
     {/* Done is one tap away right under the numbers: the body map, what's next and the photo
         corner sit below it for whoever wants them, nobody has to scroll to leave (Discord). */}

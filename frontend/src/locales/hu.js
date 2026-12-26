@@ -1,5 +1,7 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Kész a hét. Tiéd a kanapé.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Itt fognak lakni a számaid",
   "Empty charts are dull, so they wait until you have trained.": "Az üres grafikon unalmas, ezért megvárják, míg edzel.",

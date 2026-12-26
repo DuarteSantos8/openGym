@@ -1,5 +1,7 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "今週は完了。ソファはあなたのものです。",
   // --- Stats before the first workout ---
   "Your numbers will live here": "あなたの記録がここに並びます",
   "Empty charts are dull, so they wait until you have trained.": "空のグラフは退屈なので、トレーニングが終わるまで待っています。",

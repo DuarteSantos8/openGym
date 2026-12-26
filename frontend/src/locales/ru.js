@@ -1,5 +1,7 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Неделя закрыта. Диван твой.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Здесь поселятся твои цифры",
   "Empty charts are dull, so they wait until you have trained.": "Пустые графики скучны, поэтому они подождут твоей тренировки.",

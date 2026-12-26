@@ -3078,6 +3078,15 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 @media (prefers-reduced-motion:reduce){.sharew-thumb,.sharew-add{transition:none}}
 /* The finish summary's way out and its Share, side by side right under the numbers. */
 .fin-first{margin:0 0 14px;color:var(--label-2);font-size:var(--fs-subhead);text-wrap:balance}
+/* The week is done (sheets.jsx WeekDone): filled dots, each popping in after the one before it, seven
+   of them within 0.9 s. Without motion they are simply filled. */
+.fin-week{margin:0 0 12px;text-align:center}
+.fin-week p{margin:8px 0 0;font-weight:600;text-wrap:balance}
+.fin-dots{display:inline-flex;gap:8px}
+.fin-dots i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label-3)}
+.fin-dots i::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--acc-ink);animation:fin-dot .24s cubic-bezier(.23,1,.32,1) calc(.12s + var(--i)*.09s) backwards}
+.reduce-motion .fin-dots i::after{animation:none}
+@keyframes fin-dot{from{opacity:0;transform:scale(.4)}}
 .fin-next{margin:0 0 14px;color:var(--label-2);text-align:center;text-wrap:balance}
 .fin-actions{display:flex;gap:10px}
 .fin-actions .btn{width:auto;flex:none}

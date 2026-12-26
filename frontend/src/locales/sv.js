@@ -1,5 +1,7 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Veckan är klar. Soffan är din.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Här flyttar dina siffror in",
   "Empty charts are dull, so they wait until you have trained.": "Tomma diagram är tråkiga, så de väntar tills du har tränat.",

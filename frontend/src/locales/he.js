@@ -1,5 +1,7 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "השבוע הושלם. הספה שלך.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "המספרים שלך יגורו כאן",
   "Empty charts are dull, so they wait until you have trained.": "גרפים ריקים הם משעממים, אז הם מחכים לאימון שלך.",

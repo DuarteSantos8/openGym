@@ -1,5 +1,7 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "本周完成。沙发归你了。",
   // --- Stats before the first workout ---
   "Your numbers will live here": "你的数据会住在这里",
   "Empty charts are dull, so they wait until you have trained.": "空图表太无聊，所以它们等你练完再出现。",

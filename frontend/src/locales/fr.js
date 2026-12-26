@@ -1,5 +1,7 @@
 // French UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Semaine bouclée. Le canapé est à toi.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Tes chiffres habiteront ici",
   "Empty charts are dull, so they wait until you have trained.": "Un graphique vide, c’est ennuyeux. Ils attendent donc ta première séance.",

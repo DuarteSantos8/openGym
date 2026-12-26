@@ -1,5 +1,7 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Viikko valmis. Sohva on sinun.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Lukusi muuttavat tänne",
   "Empty charts are dull, so they wait until you have trained.": "Tyhjät kaaviot ovat tylsiä, joten ne odottavat ensimmäistä treeniäsi.",

@@ -1,5 +1,7 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "انتهى الأسبوع. الأريكة لك.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "أرقامك ستسكن هنا",
   "Empty charts are dull, so they wait until you have trained.": "الرسوم الفارغة مملة، لذلك تنتظر حتى تتمرّن.",

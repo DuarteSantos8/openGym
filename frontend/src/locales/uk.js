@@ -1,5 +1,7 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Тиждень закрито. Диван твій.",
   // --- Stats before the first workout ---
   "Your numbers will live here": "Тут оселяться твої цифри",
   "Empty charts are dull, so they wait until you have trained.": "Порожні графіки нудні, тож вони почекають на твоє тренування.",
