@@ -653,8 +653,8 @@ test('validateBaseUrl: an Azure OpenAI Responses or deployment URL is answered w
 });
 
 test('isPrivateHost / phoneMayCall: http:// from the phone only to the home network (#913)', () => {
-  for (const u of ['http://192.168.0.10:8080', 'http://10.1.2.3', 'http://172.20.0.1', 'http://100.88.1.2', 'http://nas.local', 'http://localhost:11434', 'http://[fd00::5]', 'http://[fe80::1]', 'http://ollama:11434']) assert.equal(phoneMayCall(u), true, u);
-  for (const u of ['http://example.com', 'http://1.1.1.1', 'http://172.40.0.1', 'http://100.200.0.1', 'http://[2606:4700::1111]', 'http://ollama.example.com']) assert.equal(phoneMayCall(u), false, u);
+  for (const u of ['http://192.168.0.10:8080', 'http://10.1.2.3', 'http://172.20.0.1', 'http://100.88.1.2', 'http://nas.local', 'http://nas.internal', 'http://nas.home.arpa', 'http://localhost:11434', 'http://[fd00::5]', 'http://[fe80::1]', 'http://ollama:11434']) assert.equal(phoneMayCall(u), true, u);
+  for (const u of ['http://example.com', 'http://1.1.1.1', 'http://172.40.0.1', 'http://100.200.0.1', 'http://[2606:4700::1111]', 'http://ollama.example.com', 'http://nas.internal.example.com', 'http://nas.arpa']) assert.equal(phoneMayCall(u), false, u);
   assert.equal(phoneMayCall('https://example.com'), true);
   assert.equal(isPrivateHost('[fd12:3456::1]'), true);
 });
