@@ -4,7 +4,7 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
-## v1.4.9 (unreleased)
+## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**
 - Tap a starter plan and you see its days and exercises first. One button, "Use this plan", loads it.
@@ -97,7 +97,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Back on the check-in screen returns to where you opened it.
 - In Arabic, Hebrew and Persian plus and minus stand in front of the number, and a chosen filter chip stays in view.
 
-## v1.4.8 (unreleased)
+### Also new since 1.4.7 (tested as 1.4.8)
 
 **Security: if you run your own server, update it**
 - The server now runs on Node 26.15.1 or newer. Older Node 26 versions have a critical security hole (CVE-2026-143945) that a request can use without signing in. Building the image yourself? A cached older Node now stops the build and tells you to use `--pull` (thanks @Drawmonster for #2265).
