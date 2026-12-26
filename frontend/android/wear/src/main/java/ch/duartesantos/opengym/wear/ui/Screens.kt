@@ -58,7 +58,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -71,7 +70,6 @@ import androidx.wear.compose.foundation.pager.VerticalPager
 import androidx.wear.compose.material3.VerticalPageIndicator
 import androidx.wear.compose.material3.VerticalPagerScaffold
 import ch.duartesantos.opengym.wear.Metrics
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.draw.clip
@@ -583,7 +581,7 @@ fun SessionScreen() {
                 when (Page.entries[i]) {
                     Page.OVERVIEW -> OverviewPage(pager.currentPage == i)
                     Page.SET -> LivePage(pager.currentPage == i)
-                    Page.METRICS -> MetricsStack(pager.currentPage == i)
+                    Page.METRICS -> MetricsStack()
                     Page.MEDIA -> MediaPage()
                 }
             }
@@ -1396,7 +1394,7 @@ private fun Confirm(question: String, yes: String, danger: Boolean, onYes: () ->
  * swipe up and down moves it; sideways still goes to the next pages. Always On: back to the numbers.
  */
 @Composable
-fun MetricsStack(onScreen: Boolean) {
+fun MetricsStack() {
     val s by WearStore.state.collectAsState()
     // Only whether there is a heart rate, not each reading: the stack is not drawn again every second.
     // Read only through derivedStateOf: the page recomposes when a heart rate comes or goes, not at every reading.
@@ -1408,18 +1406,16 @@ fun MetricsStack(onScreen: Boolean) {
     val hasZones = hasPulse && s.settings.show?.showZones != false
     val parts = (if (!hasPulse) 2 else if (hasZones) 4 else 3) + 1   // Muscles is always there during a workout
     val pager = rememberPagerState { parts }
-    val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(onScreen, ambient) { if (onScreen && !ambient) try { focus.requestFocus() } catch (_: Exception) {} }
     LaunchedEffect(ambient) { if (ambient) pager.scrollToPage(0) }
     // Pulse comes or goes under you: back to the numbers, as on the Apple Watch, not onto another page.
     LaunchedEffect(hasPulse, hasZones) { if (pager.currentPage != 0) pager.scrollToPage(0) }
     VerticalPagerScaffold(pagerState = pager, pageIndicator = { VerticalPageIndicator(pagerState = pager) }) {
         // A quarter of the screen turns the page, as on the Apple Watch: at the default half, an
         // unhurried swipe on a small watch sprang back to the numbers every time.
-        VerticalPager(state = pager, userScrollEnabled = !ambient, rotaryScrollableBehavior = null,
+        // The crown is the pager's own (its default): without it the library takes the focus away on
+        // every page it shows, and a crown handler of ours went dead with it (#2268).
+        VerticalPager(state = pager, userScrollEnabled = !ambient,
             flingBehavior = PagerDefaults.snapFlingBehavior(state = pager, snapPositionalThreshold = 0.25f),
-            modifier = Modifier.crown(focus) { d -> scope.launch { pager.animateScrollToPage((pager.targetPage + d).coerceIn(0, parts - 1)) } },
         ) { i ->
             when {
                 i == 0 -> MetricsPage()

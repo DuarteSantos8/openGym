@@ -1,6 +1,6 @@
 import { isFavRoutine, toggleFavRoutine } from '../lib/routine-favs.js'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -8,6 +8,7 @@ import { exOr } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { uid, exerciseNameText, fmtDate, todayISO } from '../lib/format.ts'
 import { dayEditOf, dayEditBase, setDayEdit, clearDayEdit } from '../lib/day-edit.ts'
+import { comingUpSlots } from '../lib/session-start.js'
 import { pathBefore } from '../lib/nav.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
@@ -419,6 +420,10 @@ export default function RoutineEdit() {
     const e = dayEditOf(S, day, id)
     return e ? { ...saved, ex: e.ex } : saved
   }, [saved, day, rawDay, S.unit]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The rows show the weight Start opens at, not the one the slot was made with (#1985). Deferred:
+  // it reads the whole history once per exercise, and typing the routine's name must not wait for that.
+  const late = useDeferredValue(S)
+  const lines = useMemo(() => comingUpSlots(late, late.routines.find(x => x.id === id), day), [late, id, day])
   // "Routine settings" open, for the routine it was opened on (a copy opens with it closed), and
   // whether the note's line was under the name when its field was entered: the line comes or goes
   // once the row is closed, so the page never moves under your finger while you type.
@@ -642,14 +647,14 @@ export default function RoutineEdit() {
       // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
-      const openEx = () => exConfigSheet(ex, e, (cfg, opened) => edit(x => { x[i] = { ...mergeSlotEdit(x[i], keepUntouched(x[i], cfg, opened)), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true, ...(day ? { removeLabel: t('Remove for this day') } : {}) })
+      const openEx = () => exConfigSheet(ex, e, (cfg, opened) => edit(x => { x[i] = { ...mergeSlotEdit(x[i], keepUntouched(x[i], cfg, opened)), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true, ...(day ? { removeLabel: t('Remove for this day') } : { comingUp: true }) })
       const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
               long press stay the way in for a keyboard and a finger. */}
           <span className="routine-grip" data-drag-handle aria-hidden="true" title={t('Reorder exercises')}><Icon name="grip" /></span>
           {ssPos.has(i) && <span className="ss-pos" aria-label={t('Superset position {0}', ssPos.get(i))}>{ssPos.get(i)}</span>}
           <Thumb ex={ex} />
-          <button type="button" className="grow item-open tap-main" data-row-open aria-haspopup="dialog" onClick={openEx}><span className={`tt ${exerciseNameClass(ex)}`}>{exerciseNameFor(ex)}</span><span className="ss">{exLine(viewTarget(S, e.id, e), exUnitOf(S, e.id), speedUnitOf(S), tmAtFor(S, e, r))}</span>
+          <button type="button" className="grow item-open tap-main" data-row-open aria-haspopup="dialog" onClick={openEx}><span className={`tt ${exerciseNameClass(ex)}`}>{exerciseNameFor(ex)}</span><span className="ss">{exLine(viewTarget(S, e.id, lines[i]?.id === e.id ? lines[i] : e), exUnitOf(S, e.id), speedUnitOf(S), tmAtFor(S, e, r))}</span>
             {e.note && <span className="small dim" dir="auto" style={{ marginTop: 2 }}>{e.note}</span>}</button>
           {noEquip && <span className="tag" style={{ color: 'var(--orange-ink)', borderColor: 'var(--orange)' }} title={t('Needs {0}, which isn’t in your active profile', t(ex.eq))}><Icon name="warning" /></span>}
           {/* One rail (P4): the superset link beside the two move buttons, each a finger-sized

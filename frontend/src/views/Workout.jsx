@@ -1345,6 +1345,47 @@ export function copyActiveSet(idx, i) {
 }
 
 /* ---------- active workout ---------- */
+// A key per unit that survives a move (a reorder measures rows by it): its exercises' ids, and a
+// count when the same ones come twice.
+const keysOfUnits = (entries, units) => {
+  const seen = new Map()
+  return units.map(u => {
+    const k = u.map(i => entries[i].occurrenceId || entries[i].id).join('+')
+    const n = (seen.get(k) || 0) + 1
+    seen.set(k, n)
+    return n > 1 ? k + '#' + n : k
+  })
+}
+
+/** The whole workout as a short list to put in order (#1957), from any layout. `move(at, toUnit)`
+ *  takes the unit holding entry `at` to that place. The rows and their look are Customize's. */
+function ReorderSheet({ move, close }) {
+  const A = useStore(s => s.S.active)
+  const units = supersetUnits(A?.entries || [])
+  const r = useListReorder(units.length, (from, to) => move(units[from][0], to))
+  if (!A) return null
+  const keys = keysOfUnits(A.entries, units)
+  return <>
+    <h3>{t('Reorder exercises')}</h3>
+    <div className="sect-b lay-list" ref={r.listRef} style={{ marginBottom: 12 }}>
+      {units.map((u, i) => {
+        const name = u.map(idx => exerciseNameText(exOr(A.entries[idx].id))).join(' + ')
+        return <div key={keys[i]} data-reorder-row data-reorder-key={keys[i]} style={r.rowStyle(i)} {...r.press(i)}
+          className={'lay-row' + (r.held(i) ? ' held' : '')}>
+          <div className="lay-top">
+            <button type="button" className="lay-grip" aria-label={t('Move {0}', name)} title={t('Drag to reorder')} {...r.handle(i)}><Icon name="grip" /></button>
+            <span className="lay-name" dir="auto">{name}</span>
+            {u.includes(A.cur) && <span className="tag acc">{t('Current')}</span>}
+            <button type="button" className="vh" aria-label={t('Move {0} up', name)} disabled={i === 0} onClick={() => move(u[0], i - 1)}><Icon name="chevronUp" /></button>
+            <button type="button" className="vh" aria-label={t('Move {0} down', name)} disabled={i === units.length - 1} onClick={() => move(u[0], i + 1)}><Icon name="chevronDown" /></button>
+          </div>
+        </div>
+      })}
+    </div>
+    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+  </>
+}
+
 export function removeActiveExercise(idx) {
   // Clear the work callback before indexes can shift. This also protects a confirmation sheet
   // that was opened first and confirmed after a timed hold started.
@@ -1422,17 +1463,7 @@ function ActiveWorkout() {
   // timed sets stays, since counting a hold is how its duration gets entered.
   const startRest = (A.backfill || editing) ? () => {} : liveRest
   const units = supersetUnits(A.entries)
-  // A key per unit that survives a move (the list's reorder measures rows by it): its exercises'
-  // ids, and a count when the same ones come twice.
-  const unitKeys = (() => {
-    const seen = new Map()
-    return units.map(u => {
-      const k = u.map(i => A.entries[i].occurrenceId || A.entries[i].id).join('+')
-      const n = (seen.get(k) || 0) + 1
-      seen.set(k, n)
-      return n > 1 ? k + '#' + n : k
-    })
-  })()
+  const unitKeys = keysOfUnits(A.entries, units)
   const cur = Number.isInteger(A.cur)
     ? Math.min(Math.max(A.cur, 0), Math.max(0, A.entries.length - 1))
     : 0
@@ -1893,15 +1924,14 @@ function ActiveWorkout() {
   // rotation and Customize): hold an exercise's header line, or press its grip, and drag the
   // whole exercise or superset to its new place (Discord 2026-11-21). `to` is the unit's index
   // after the move. Not while a timed set runs: it writes by index.
-  const moveUnitTo = (fromUnit, toUnit) => {
+  const moveUnitTo = (at, toUnit) => {
     const ui = useUI.getState()
-    const at = units[fromUnit]?.[0]
     if (ui.work || at == null) return
     ui.stopWork()
     focusPointerEpoch.current++
     update(s => { remapMoved(s, moveActiveWorkoutUnitTo(s.active, at, toUnit)) }, true)
   }
-  const unitReorder = useListReorder(units.length, moveUnitTo)
+  const unitReorder = useListReorder(units.length, (from, to) => moveUnitTo(units[from]?.[0], to))
 
   const moveCurrentUnit = direction => moveUnitAt(cur, direction)
 
@@ -2235,6 +2265,8 @@ function ActiveWorkout() {
           sub: paused ? undefined : t('The clock and the rest wait for you'), onClick: togglePause },
         A.backfill && A.entries.length > 0 && { icon: 'checkCircle', label: t('Mark all sets done'), onClick: markAllDone },
         { icon: 'plusCircle', label: t('Add exercise'), onClick: addExercise },
+        units.length > 1 && !working && { icon: 'chevronsUpDown', label: t('Reorder exercises'),
+          onClick: () => useUI.getState().openSheet(close => <ReorderSheet move={moveUnitTo} close={close} />) },
         { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
         { icon: 'layout', label: t('Layout'), sub: LAYOUT_LABEL[workoutView] || LAYOUT_LABEL.cards, onClick: openLayoutMenu },
       ] },

@@ -18,6 +18,10 @@
 
 /* ---------------------------------------------------------------- tokens -- */
 :root {
+  /* The visible height. Not a bare 100dvh beside a var(): an Android WebView before 108 has no dvh,
+     reads the line anyway and then throws the whole value away, its fallback line included. A sheet
+     lost its max-height that way, grew past the top of the screen and could not scroll (#2208). */
+  --dvh100:100vh;
   /* surfaces — dark is the default */
   --bg:        #000000;
   --bg-el:     #0e0e10;   /* elevated backdrop (sheets, bars) */
@@ -122,6 +126,7 @@
      components/SyncBanner.jsx. Whatever starts at the top of the screen starts below it. */
   --conn:0px;
 }
+@supports (height:100dvh){:root{--dvh100:100dvh}}
 
 :root[data-theme="light"] {
   --bg:        #f2f2f7;
@@ -587,6 +592,8 @@ h4.sec{
    segments per card ran into each other in German and made the sheet twice as long. */
 .lay-pick{flex:1;min-width:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;text-align:start;color:inherit}
 .lay-pick .lay-name{flex:1 1 9rem}
+/* Workout > Reorder exercises: a superset's names take two or three lines. */
+.lay-top>.lay-name{padding-block:8px}
 .lay-pick .lay-val{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--label-2);font-size:var(--fs-body)}
 .lay-pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
@@ -2764,7 +2771,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   padding:8px 18px calc(20px + var(--sab));
   /* A tall sheet stops short of the status bar / Dynamic Island: every cap carries the top
      safe-area inset, which the layout viewport does not (viewport-fit=cover). */
-  max-height:90vh;max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)));
+  max-height:min(90vh,calc(var(--dvh100) - var(--sat) - 8px - var(--native-kb,0px)));
   /* overflow-y:auto alone makes overflow-x auto as well, so one child wider than the sheet (the
      iOS 27 date input, #809) turned into a sideways scrollbar. A sheet only ever scrolls down. */
   overflow-y:auto;overflow-x:hidden;scroll-padding-bottom:calc(20px + var(--sab));
@@ -2778,7 +2785,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   bottom:max(var(--picker-keyboard-bottom,0px),var(--native-kb,0px));
   /* with the keyboard up the sheet is capped by the visual viewport — which still starts
      under the notch, hence the inset here too */
-  max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px));
+  max-height:min(90vh,calc(var(--dvh100) - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px));
 }
 /* Android 15: the window is not resized for the soft keyboard, the app passes the height it
    covers as --native-kb instead (MainActivity.keyboardScript, lib/native-keyboard.js). Every
@@ -2830,7 +2837,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 .center{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   width:min(84vw,300px);background:var(--surface-raised);border-radius:var(--r-lg);padding:20px;
-  max-height:calc(100dvh - 2*var(--sat) - 24px);overflow-y:auto;
+  max-height:calc(var(--dvh100) - 2*var(--sat) - 24px);overflow-y:auto;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 20px 60px -12px rgba(0,0,0,.5);
   animation:pop .28s var(--ease);
 }
@@ -2842,7 +2849,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 /* a dialog with a field centres in what the Android 15 keyboard leaves */
 :root[data-native-kb] .center{
   top:calc((100% - var(--native-kb)) / 2);
-  max-height:calc(100dvh - var(--native-kb) - 2*var(--sat) - 24px);
+  max-height:calc(var(--dvh100) - var(--native-kb) - 2*var(--sat) - 24px);
 }
 @keyframes pop{from{transform:translate(-50%,-50%) scale(.94);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 
@@ -4456,7 +4463,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gym-hit-none .lrow-t{font-size:var(--fs-subhead);color:var(--label-2)}
 /* The editor's map: a rounded card about 40% of the screen, the pin fixed in the middle while the
    map moves under it. The pin lifts a little while you drag. */
-.gmap{position:relative;height:clamp(200px,40dvh,380px);border-radius:var(--r-card);overflow:hidden;background:var(--surface-2);isolation:isolate}
+.gmap{position:relative;height:clamp(200px,calc(var(--dvh100)*.4),380px);border-radius:var(--r-card);overflow:hidden;background:var(--surface-2);isolation:isolate}
 .gym-map{position:absolute;inset:0;z-index:0;background:var(--surface-2)}
 :root:not([data-theme="light"]) .gym-map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7)}
 .gym-map.leaflet-container{font:inherit}
@@ -4713,7 +4720,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    quiet on the app's own grouped surfaces. On a wide screen the list and the person sit side by side. */
 @media (min-width:1000px){#app:has(.tr-dash.wide){max-width:1180px}}
 .tr-dash.wide{display:grid;grid-template-columns:minmax(340px,400px) 1fr;gap:28px;align-items:start}
-.tr-dash.wide .tr-col-r{position:sticky;top:calc(var(--sat) + 12px);max-height:calc(100dvh - var(--sat) - 24px);overflow:auto;padding-bottom:24px;scrollbar-width:thin}
+.tr-dash.wide .tr-col-r{position:sticky;top:calc(var(--sat) + 12px);max-height:calc(var(--dvh100) - var(--sat) - 24px);overflow:auto;padding-bottom:24px;scrollbar-width:thin}
 .tr-switch{margin:4px 0 14px}
 .tr-pad{padding:12px 4px}
 .tr-controls{display:flex;gap:10px;align-items:center;margin:10px 0 14px}
