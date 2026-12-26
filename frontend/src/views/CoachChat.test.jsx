@@ -290,4 +290,18 @@ describe('the Coach chat', () => {
     expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'coach', kind: 'error', text: 'Provider setup error' })
     expect(container.querySelector('.pcard')).toBeTruthy()
   })
+
+  it('posts "nothing to change" into chat when a previous suggestion card is still pending (#2288)', async () => {
+    const pending = {
+      id: 'r1', kind: 'review', summary: 's',
+      changes: [{ id: 'a', type: 'week', target: { weekday: 1 }, before: null, after: null, why: 'rest' }]
+    }
+    mocks.last = { id: 'r1', kind: 'review', outcome: 'ready' }
+    await mount(pending, { id: 'j2', kind: 'adapt', state: 'running', startedAt: Date.now() })
+    mocks.job = null
+    mocks.last = { id: 'j2', kind: 'adapt', outcome: 'nochange', reading: 'Carry on as planned.' }
+    await act(async () => { root.render(React.createElement(CoachChat)) })
+    expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'coach', kind: 'nochange', text: 'Carry on as planned.' })
+    expect(container.querySelector('.pcard')).toBeTruthy()
+  })
 })
