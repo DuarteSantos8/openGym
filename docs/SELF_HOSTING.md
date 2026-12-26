@@ -53,6 +53,33 @@ curl http://localhost:8080/api/health      # {"ok":true,...}
 
 Logs: `docker compose logs -f`. Stop: `docker compose down`.
 
+### Without Docker, to try it out
+
+With [Node.js](https://nodejs.org) 22 or newer you can look at openGym without installing Docker. This
+runs the frontend's development server, which is fine for trying things on your own computer. For
+an install you keep, use Docker as above.
+
+```bash
+git clone https://github.com/DuarteSantos8/openGym
+cd openGym
+npm --prefix api ci
+npm --prefix frontend ci
+mkdir -p data
+DATA_DIR="$PWD/data" npm --prefix api start
+```
+
+`DATA_DIR` has to be a full path: npm starts the API inside `api/`, so `./data` would end up there.
+Leave that terminal open. In a second one, go to the same `openGym` folder and start the frontend:
+
+```bash
+cd openGym      # the folder you cloned, wherever it is
+npm --prefix frontend run dev -- --port 8080 --strictPort
+```
+
+Open **http://localhost:8080** and create a profile with a passkey. Ctrl+C in both terminals stops
+it, and your data stays in `data/`. On another port, give the API `ORIGIN=http://localhost:<port>`
+and the frontend `API_ORIGIN` with the same value, or sign-in is refused.
+
 ## 2. Understand the passkey requirement (important)
 
 openGym signs you in with **passkeys** (WebAuthn). Browsers enforce two rules:

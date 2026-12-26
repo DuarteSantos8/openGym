@@ -22,6 +22,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Languages**
 - Catalan: toe and foot touches, tiptoe squats and getting up from your knees are named right, they said "standing" before (#2261, thanks @crazyserver).
 
+**Self-hosting**
+- The guide shows how to try openGym on your own computer without Docker (#2298, thanks @sharmao07).
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**
