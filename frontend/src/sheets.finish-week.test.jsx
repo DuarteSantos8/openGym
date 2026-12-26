@@ -60,4 +60,5 @@ it('is over in under a second for seven days, and simply filled without motion',
   const [, dur, wait, step] = css.match(/fin-dot (\.\d+)s cubic-bezier\([^)]*\) calc\((\.\d+)s \+ var\(--i\)\*(\.\d+)s\) backwards/).map(Number)
   expect(wait + 6 * step + dur).toBeLessThan(1)
   expect(css).toContain('.reduce-motion .fin-dots i::after{animation:none}')
+  expect(css).toContain('@media (prefers-reduced-motion:reduce){.fin-dots i::after{animation:none}}')
 })
