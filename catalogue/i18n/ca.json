@@ -11166,7 +11166,7 @@
     "name": "al voltant del món pla amb manuelles"
   },
   "3969": {
-    "name": "abdominal encongit de peus"
+    "name": "abdominal encongit"
   },
   "3970": {
     "name": "burpee amb salt de tisora i flexió"
@@ -15910,10 +15910,10 @@
     "name": "esquat amb pas lateral i banda elàstica"
   },
   "6745": {
-    "name": "eversió dempeus assegut en politja"
+    "name": "eversió de peu assegut en politja"
   },
   "6746": {
-    "name": "inversió dempeus assegut en politja"
+    "name": "inversió de peu assegut en politja"
   },
   "6747": {
     "name": "press de glutis de genolls"
@@ -16828,10 +16828,10 @@
     "name": "planxa xinesa"
   },
   "8611": {
-    "name": "eversió dempeus assegut amb banda elàstica"
+    "name": "eversió de peu assegut amb banda elàstica"
   },
   "8612": {
-    "name": "inversió dempeus assegut amb banda elàstica"
+    "name": "inversió de peu assegut amb banda elàstica"
   },
   "8613": {
     "name": "curl predicador amb balanceig i manuelles"
@@ -18187,13 +18187,13 @@
     "name": "manteniment de mig esquat dividit amb pes corporal"
   },
   "10908": {
-    "name": "cercle dempeus assegut a una cama"
+    "name": "cercle de peu assegut a una cama"
   },
   "10909": {
     "name": "cercle de peus assegut"
   },
   "10910": {
-    "name": "moviment dempeus de costat a costat assegut a una cama"
+    "name": "moviment de peu de costat a costat assegut a una cama"
   },
   "10911": {
     "name": "apretar els dits dels peus assegut"
@@ -18220,7 +18220,7 @@
     "name": "apretar els dits dels peus assegut a una cama v2"
   },
   "10919": {
-    "name": "moviment dempeus de costat a costat assegut a una cama v2"
+    "name": "moviment de peu de costat a costat assegut a una cama v2"
   },
   "10920": {
     "name": "press de dits dels peus assegut a una cama"

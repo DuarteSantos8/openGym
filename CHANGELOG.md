@@ -21,7 +21,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Amazfit and other Zepp OS watches: on a rest day every routine is in the list by its name, also the one Quick start would start (#2299, thanks @or1is1).
 
 **Languages**
-- Catalan: toe and foot touches, tiptoe squats and getting up from your knees are named right, they said "standing" before (#2261, thanks @crazyserver).
+- Catalan: toe and foot touches, tiptoe squats, seated ankle work and getting up from your knees are named right, they said "standing" before (#2261, thanks @crazyserver).
 
 **Self-hosting**
 - The guide shows how to try openGym on your own computer without Docker (#2298, thanks @sharmao07).
