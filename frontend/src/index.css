@@ -1889,6 +1889,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    grid cut into months, each photo with its date on it. */
 .pp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
 .pp-actions .btn{min-width:0}
+/* large text: one under the other, "aufnehmen" does not fit half a phone */
+.text-big .pp-actions:not(.stick){grid-template-columns:minmax(0,1fr)}
 .pp-actions .pp-wide{grid-column:1/-1}
 /* While picking photos to compare, Confirm and Cancel stay pinned under the top edge, at the offsets
    of the pinned workout header (.whdr.stick). The strip above them, under the status bar, is covered
