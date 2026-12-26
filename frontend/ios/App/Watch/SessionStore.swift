@@ -153,8 +153,11 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     var touchAllowed: Bool { touchLock.allows(at: Date()) }
     /// When this watch first had the running workout (its start, for a phone that sends none).
     private var workoutSeenAt: Date?
-    /// The rest running after a set, for that rest's heart rate once it is over.
-    private var restAfter: (exId: String, entryIdx: Int, setIdx: Int, wid: String, from: Date, sid: String?)?
+    /// The rest running after a set, for that rest's heart rate once it is over. What the saved
+    /// state must remember of it across a relaunch is kept in step by `syncRunningRest`.
+    private var restAfter: (exId: String, entryIdx: Int, setIdx: Int, wid: String, from: Date, sid: String?)? {
+        didSet { syncRunningRest() }
+    }
     private var restTimer: Timer?
     /// Counts each arming of a rest: the 3-2-1 taps of one armed before stay quiet, even at the same end (+15 then −15).
     private var restArm = 0
@@ -177,21 +180,56 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         var run: [Date] = []
         var lastProcessedSampleAt: Date? = nil
     }
-    private var dyn: DynRest?
+    private var dyn: DynRest? { didSet { syncRunningRest() } }
     /// Anchors by exercise id: captured once, after that exercise's first working set.
     private var dynAnchors: [String: Double] = [:]
     /// Exercises whose anchor capture is already scheduled in this workout.
     private var dynAnchorScheduled: Set<String> = []
     private var dynTick: Timer?
     /// How the last rest ended, for the set's `restEnd` field when the rest's setHr goes out.
-    private var dynHow: DynamicRest.RestEnd.How?
-    private var dynAnchor: Double?
+    private var dynHow: DynamicRest.RestEnd.How? { didSet { syncRunningRest() } }
+    private var dynAnchor: Double? { didSet { syncRunningRest() } }
+
+    /// The running rest as the saved state carries it (RunningRest), kept in step with the
+    /// store's own copies above, so a relaunch mid-rest still records the rest's ending.
+    private func syncRunningRest() {
+        guard let r = restAfter else {
+            if state.restRunning != nil { state.restRunning = nil }
+            return
+        }
+        let next = RunningRest(exId: r.exId, entryIdx: r.entryIdx, setIdx: r.setIdx, wid: r.wid,
+                               from: r.from.timeIntervalSince1970 * 1000, sid: r.sid,
+                               how: dynHow, anchor: dynAnchor, dyn: dyn != nil)
+        if state.restRunning != next { state.restRunning = next }
+    }
     /// Age for the fallback threshold: the phone's birth year when it sent one, else Apple Health's.
     private var dynAge: Int? {
         if let y = state.settings.birthYear, (10...100).contains(Calendar.current.component(.year, from: Date()) - y) {
             return Calendar.current.component(.year, from: Date()) - y
         }
         return health.age
+    }
+
+    /// Anchor capture for an exercise: the reading +45 s after its first working set (never a
+    /// warm-up), taken once. Scheduled when that set completes, whether or not it starts a rest:
+    /// a first working set with no rest after it anchors the exercise just the same, or a later
+    /// set's rest would follow that later set's reading instead of the first one's.
+    private func scheduleAnchorCapture(entry e: Entry, setIdx si: Int, at now: Date, setFrom: Date, wid: String) {
+        guard state.settings.dynamicRest == true,
+              DynamicRest.anchorCaptureDue(warmup: e.sets[si].warmup, anchored: dynAnchors[e.id] != nil,
+                                           scheduled: dynAnchorScheduled.contains(e.id)) else { return }
+        dynAnchorScheduled.insert(e.id)
+        let peak = health.stats(from: setFrom, to: now)?["max"]
+        DispatchQueue.main.asyncAfter(deadline: .now() + DynamicRest.anchorCaptureDelay) { [weak self] in
+            guard let self = self, self.workout?.id == wid else { return }
+            guard let raw = DynamicRest.anchor(from: self.health.heartSamples, setDone: now),
+                  let ok = DynamicRest.validAnchor(bpm: raw, setPeak: peak) else { return }
+            self.dynAnchors[e.id] = ok
+            guard let d = self.dyn, d.anchor == nil, d.exId == e.id else { return }
+            self.dyn = DynRest(exId: d.exId, start: d.start, fixed: d.fixed, floor: d.floor, capEnd: d.capEnd,
+                               anchor: ok, threshold: ok, run: [], lastProcessedSampleAt: d.lastProcessedSampleAt)
+            self.dynAnchor = ok
+        }
     }
 
     /// The set done here opened a rest: dynamic rest follows it if on, else the plain rest stands.
@@ -206,22 +244,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             return
         }
         let anchor = dynAnchors[e.id]
-        // Anchor: +45 s after this working set of an exercise that has no anchor yet. A warm-up
-        // never anchors; a swapped-in exercise has its own id and starts anchorless.
-        if !e.sets[si].warmup, anchor == nil, !dynAnchorScheduled.contains(e.id) {
-            dynAnchorScheduled.insert(e.id)
-            let peak = health.stats(from: setFrom, to: now)?["max"]
-            DispatchQueue.main.asyncAfter(deadline: .now() + DynamicRest.anchorCaptureDelay) { [weak self] in
-                guard let self = self, self.workout?.id == wid else { return }
-                guard let raw = DynamicRest.anchor(from: self.health.heartSamples, setDone: now),
-                      let ok = DynamicRest.validAnchor(bpm: raw, setPeak: peak) else { return }
-                self.dynAnchors[e.id] = ok
-                guard let d = self.dyn, d.anchor == nil, d.exId == e.id else { return }
-                self.dyn = DynRest(exId: d.exId, start: d.start, fixed: d.fixed, floor: d.floor, capEnd: d.capEnd,
-                                   anchor: ok, threshold: ok, run: [], lastProcessedSampleAt: d.lastProcessedSampleAt)
-                self.dynAnchor = ok
-            }
-        }
         let threshold = anchor ?? DynamicRest.fallbackThreshold(age: dynAge)
         guard dynamic, threshold != nil else {
             dynHow = .fixed
@@ -263,13 +285,19 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         dynTick = t
     }
 
-    /// The lifter's own change (±15, Skip, a phone rest, a pause): HR no longer ends this rest.
+    /// The lifter's own change (±15, Skip, a phone rest, a pause): HR no longer ends this rest,
+    /// and its ending is a manual one (rule 4) — also for a rest with no HR trigger left, which
+    /// already fell back to its fixed timer or hit the cap and was given that ending when it
+    /// began: the lifter's change replaces it.
     private func dynManual() {
-        guard let d = dyn else { return }
-        dyn = nil
-        dynHow = .manual
-        dynAnchor = d.anchor
-        stopDynamicTick()
+        if let d = dyn {
+            dyn = nil
+            dynHow = .manual
+            dynAnchor = d.anchor
+            stopDynamicTick()
+            return
+        }
+        dynHow = DynamicRest.manualEnding(dynHow)
     }
 
     /// The dynamic rest is off on the phone: back on the fixed timer from its original start.
@@ -394,11 +422,21 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     // Decided here, not before: the rest can run out while this waits its turn.
                     guard let self = self, self.restEndsAt == nil, self.state.workout?.id == w.id,
                           self.state.restAt == saved.restAt else { return }
+                    // The rest's set and its recording, back from the saved state: without them
+                    // the rest below would end (or have ended) with nothing sent for its set.
+                    if let rr = saved.restRunning, rr.wid == w.id {
+                        self.restAfter = (rr.exId, rr.entryIdx, rr.setIdx, rr.wid,
+                                          Date(timeIntervalSince1970: rr.from / 1000), rr.sid)
+                        self.dynHow = rr.restoredHow
+                        self.dynAnchor = rr.anchor
+                    }
                     guard until > Date() else {
                         // The plain rest ran out while the app was gone: over here, so over on the phone too.
                         if let r = SessionCore.restRanOut(self.state, off: self.off, id: UUID().uuidString) {
                             self.state = r.0
                             self.send(event: r.1)
+                            // And its ending, for the set it followed, as had it run out in the app.
+                            self.closeRest(at: until)
                         }
                         return
                     }
@@ -1021,6 +1059,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         } else {
             Haptics.done()
         }
+        // The exercise's anchor capture is due from this set if it is its first working one,
+        // rest or no rest (scheduleAnchorCapture).
+        scheduleAnchorCapture(entry: e, setIdx: si, at: now, setFrom: setFrom, wid: w.id ?? "")
         var rested = false
         if rests {
             restAfter = (e.id, ei, si, w.id ?? "", now, e.sets[si].sid)
@@ -1063,6 +1104,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             send(event: ev)
         }
         setStartedAt = at
+        // A set ticked on the phone is a completed set here too: its exercise's anchor capture
+        // is due from it as from a tick on the wrist.
+        if let w = state.workout, w.entries.indices.contains(t.entryIdx), w.entries[t.entryIdx].id == t.exId,
+           w.entries[t.entryIdx].sets.indices.contains(t.setIdx) {
+            scheduleAnchorCapture(entry: w.entries[t.entryIdx], setIdx: t.setIdx, at: at, setFrom: setFrom, wid: wid)
+        }
         if resting { restAfter = (t.exId, t.entryIdx, t.setIdx, wid, at, t.sid) }
     }
 

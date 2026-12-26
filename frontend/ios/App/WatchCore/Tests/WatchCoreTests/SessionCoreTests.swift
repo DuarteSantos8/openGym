@@ -15,6 +15,35 @@ final class SessionCoreTests: XCTestCase {
 
     func snap(_ w: ActiveWorkout?) -> Snapshot { Snapshot(v: 1, unit: "kg", restSec: 90, active: w, ready: nil, settings: nil) }
 
+    func testARunningRestIsRememberedWithTheState() throws {
+        var s = SessionState()
+        let rr = RunningRest(exId: "0025", entryIdx: 0, setIdx: 1, wid: "w1", from: 1_700_000_000_000,
+                             sid: "s1", how: nil, anchor: 118, dyn: true)
+        s.restRunning = rr
+        let back = try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back.restRunning, rr)
+    }
+
+    func testARestoredRestsEnding() {
+        func restored(_ how: DynamicRest.RestEnd.How?, _ dyn: Bool) -> DynamicRest.RestEnd.How? {
+            RunningRest(exId: "e", entryIdx: 0, setIdx: 0, wid: "w", from: 0, sid: nil, how: how, anchor: nil, dyn: dyn).restoredHow
+        }
+        XCTAssertEqual(restored(.cap, true), .cap, "an ending already given is kept")
+        XCTAssertEqual(restored(.fixed, false), .fixed)
+        XCTAssertEqual(restored(.manual, false), .manual)
+        XCTAssertEqual(restored(nil, true), .fixed, "an HR-led rest resumes on the plain timer")
+        XCTAssertNil(restored(nil, false), "a plain rest has no ending to record")
+    }
+
+    func testAStateSavedBeforeRunningRestsStillLoads() throws {
+        var s = SessionState()
+        s.restRunning = RunningRest(exId: "0025", entryIdx: 0, setIdx: 0, wid: "w1", from: 5, sid: nil, how: .fixed, anchor: nil, dyn: false)
+        var obj = try JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as! [String: Any]
+        obj.removeValue(forKey: "restRunning")
+        let back = try JSONDecoder().decode(SessionState.self, from: JSONSerialization.data(withJSONObject: obj))
+        XCTAssertNil(back.restRunning)
+    }
+
     func testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {
         let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)], cur: 1)))
         XCTAssertEqual(s.workout?.id, "p1")

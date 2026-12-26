@@ -52,6 +52,31 @@ struct PendingTick: Codable, Equatable {
     var off: Double? = nil
 }
 
+/// A rest in progress, as the state remembers it across a relaunch: the set it follows (its
+/// exercise, its place, its workout, when the set ended, its id) and its ending as far as that
+/// is already decided.
+struct RunningRest: Codable, Equatable {
+    var exId: String
+    var entryIdx: Int
+    var setIdx: Int
+    var wid: String
+    /// When the set ended (ms, the watch's clock): the rest's heart rate is measured from here.
+    var from: Double
+    var sid: String?
+    /// The ending given when the rest began (a fixed rest's, a capped rest's), if any. An HR-led
+    /// rest has none: its ending is decided when it ends.
+    var how: DynamicRest.RestEnd.How?
+    /// The anchor the rest follows, if it has one.
+    var anchor: Double?
+    /// The HR trigger is live for this rest.
+    var dyn: Bool
+
+    /// The ending to record for a rest picked up after a relaunch. It resumes as a plain timer
+    /// to its saved end, so an HR-led rest whose ending was never decided ends as a fixed one;
+    /// a rest with an ending already given keeps it.
+    var restoredHow: DynamicRest.RestEnd.How? { how ?? (dyn ? .fixed : nil) }
+}
+
 struct SessionState: Codable, Equatable {
     var workout: ActiveWorkout?
     var ready: Ready?
@@ -84,6 +109,11 @@ struct SessionState: Codable, Equatable {
     /// picks the countdown up instead of losing it (a snapshot does not bring back an older rest).
     var restEnd: Double?
     var restFrom: Double?
+    /// The rest now running, remembered with the state: which set it follows and how it is to be
+    /// recorded when it ends. The store's own copies of these do not survive a relaunch, and
+    /// without them a rest picked up again (or one that ran out while the app was gone) sends no
+    /// record of its ending. Optional, like every field added later.
+    var restRunning: RunningRest?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
 }
