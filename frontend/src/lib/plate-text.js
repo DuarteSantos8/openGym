@@ -10,6 +10,11 @@ export function plateText(L, { unit, base = 0, first = false, bar = true } = {})
   if (!L) return ''
   if (L.underBar && bar) return t('Lighter than the {0} bar', fmtPlate(L.bar) + ' ' + unit)
   if (L.barOnly) return t('Bar only')
+  const varied = L.stacks?.some(mix => JSON.stringify(mix) !== JSON.stringify(L.stacks[0]))
+  if (varied) {
+    const allocations = L.stacks.map(mix => mix.map(w => fmtPlate(w)).join(' + ') || '–').join(' / ')
+    return t('Load {0}', allocations)
+  }
   const stack = L.plates.map(w => fmtPlate(w)).join(' + ') || '–'
   if (L.kind !== 'pairs') return t('Load {0}', stack)
   return first && bar && base > 0 ? t('{0} per side on a {1} bar', stack, fmtPlate(base) + ' ' + unit) : t('{0} per side', stack)

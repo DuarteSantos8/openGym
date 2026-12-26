@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from './plates.ts'
 import { EXDB } from './exercises-data.js'
+import { plateStackShared } from './plate-math.ts'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id
 // A home gym: one pair of each size (the coach's inventory, 2026-09-01).
@@ -116,6 +117,12 @@ describe('plateStack', () => {
     for (let i = 0; i < 5; i++) expect(plateStack(999999.75, homeInv).missing).toBe(999999.75 - 137.5)
     expect(performance.now() - t0).toBeLessThan(200)
   })
+
+  test('an empty shared inventory returns without scanning every possible weight', () => {
+    const t0 = performance.now()
+    expect(plateStackShared(999999.75, [], 2)).toEqual({ plates: [], missing: 999999.75 })
+    expect(performance.now() - t0).toBeLessThan(200)
+  })
 })
 
 describe('plateDelta', () => {
@@ -178,7 +185,7 @@ describe('baseWeightFor', () => {
 
 describe('rowLoad', () => {
   test('a bar row: per side beyond the bar, as plates', () => {
-    expect(rowLoad('pairs', 145, 45, homeInv)).toEqual({ kind: 'pairs', barOnly: false, perSide: 50, plates: [45, 5], missing: 0 })
+    expect(rowLoad('pairs', 145, 45, homeInv)).toMatchObject({ kind: 'pairs', barOnly: false, perSide: 50, plates: [45, 5], missing: 0 })
     expect(rowLoad('pairs', 70, 45, homeInv).plates).toEqual([10, 2.5])
   })
 
@@ -191,6 +198,11 @@ describe('rowLoad', () => {
 
   test('no bar (issue #138): the whole total is plates', () => {
     expect(rowLoad('pairs', 90, 0, homeInv)).toMatchObject({ perSide: 45, plates: [45] })
+  })
+
+  test('bodyweight added weight is one stack even on a dumbbell', () => {
+    const load = rowLoad('single', 50, 0, [{ w: 25, n: 1 }], { id: '0289', bodyweight: true })
+    expect(load).toMatchObject({ perSide: 50, plates: [25, 25], missing: 0 })
   })
 
   test('a single stack takes all of it beyond the base: a belt, a sled', () => {
@@ -211,6 +223,36 @@ describe('rowLoad', () => {
   test('kind none never loads', () => {
     expect(rowLoad('none', 100, 20, homeInv)).toBe(null)
     expect(rowLoad(undefined, 100, 20, homeInv)).toBe(null)
+  })
+
+  test('two dumbbells share plate stock while a one-bell lift keeps its own stack', () => {
+    const inv = [{ w: 2.5, n: 4 }, { w: 1.25, n: 2 }]
+    const bilateral = { id: '0289' }
+    const oneArm = { id: '0292' }
+    expect(rowLoad('pairs', 17, 2, inv, bilateral).missing).toBeGreaterThan(0)
+    expect(rowLoad('pairs', 17, 2, inv, oneArm).missing).toBe(0)
+    expect(rowLoad('pairs', 7, 2, inv, bilateral).missing).toBe(0)
+  })
+
+  test('total dumbbell weights are normalized per bell before plate math', () => {
+    const inv = [{ w: 2.5, n: 4 }, { w: 1.25, n: 2 }]
+    const load = rowLoad('pairs', 14, 2, inv, { id: '0289' }, 'total')
+    expect(load.perSide).toBe(2.5)
+    expect(load.missing).toBe(0)
+  })
+
+  test('dropGrid returns total weight when the dumbbell meaning is total', () => {
+    const S = {
+      unit: 'kg',
+      dumbbells: { kg: { weights: [17], _ts: 1 } },
+      plates: { kg: { 2.5: 4, 1.25: 2, _ts: 1 } },
+      barWeights: { '0289': 2 },
+      loadKind: { '0289': { kind: 'pairs' } },
+      dbLoad: { '0289': { mode: 'total' } },
+    }
+    const grid = dropGrid(S, { id: '0289' })
+    expect(typeof grid).toBe('function')
+    expect(grid(34)).toBe(29)
   })
 
   test('sameLoad compares stacks, so a run of equal weights shows its plates once', () => {
@@ -252,6 +294,41 @@ describe('dropGrid', () => {
   test('a dumbbell is not plate-loaded, so plates do not decide its drop', () => {
     const S = { unit: 'kg', plates: { kg: { 10: 2, _ts: 1 } } }
     expect(dropGrid(S, { id: db, inc: 2 })).toBe(2)
+  })
+
+  test('bodyweight added weight drops on one stack, not two bells', () => {
+    const S = {
+      unit: 'kg', plates: { kg: { 25: 1, _ts: 1 } },
+      barWeights: { '0289': 0 }, loadKind: { '0289': { kind: 'single' } },
+    }
+    const grid = dropGrid(S, { id: '0289', bodyweight: true })
+    expect(typeof grid).toBe('function')
+    expect(grid(50)).toBe(50)
+  })
+
+  test('keeps the non-dumbbell zero when its plate rack cannot make a load', () => {
+    const S = {
+      unit: 'kg',
+      plates: { kg: { 25: 0, _ts: 1 } },
+      barWeights: { [barbell]: 0 },
+      loadKind: { [barbell]: { kind: 'pairs' } },
+    }
+    const grid = dropGrid(S, { id: barbell, inc: 2.5 })
+    expect(typeof grid).toBe('function')
+    expect(grid(10)).toBe(0)
+  })
+
+  test('uses the highest shared-stack load below the requested drop', () => {
+    const S = {
+      unit: 'kg',
+      plates: { kg: { 5: 1, 2: 3, _ts: 1 } },
+      barWeights: { [barbell]: 0 },
+      loadKind: { [barbell]: { kind: 'pairs' } },
+    }
+    const grid = dropGrid(S, { id: barbell })
+    expect(typeof grid).toBe('function')
+    // [5, 5] and five 2 kg plates make 10 kg on each side, hence 20 kg total.
+    expect(grid(21)).toBe(20)
   })
 })
 

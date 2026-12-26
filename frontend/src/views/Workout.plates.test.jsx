@@ -129,6 +129,35 @@ describe('plate line under set rows', () => {
     expect(lines()).toEqual([{ text: 'Load 25', moves: null }])
   })
 
+  it('uses every stack when a barbell allocation changes', () => {
+    mount([entry(SQUAT, [work(18), work(20)])], {
+      unit: 'kg', dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 5: 1, 2: 3 } }, barWeights: { [SQUAT]: 0 },
+      loadKind: { [SQUAT]: { kind: 'pairs' } },
+    })
+    expect(lines().at(-1).moves).toBe('+2')
+  })
+
+  it('compares both stacks when barbell allocations differ between rows', () => {
+    mount([entry(SQUAT, [work(60), work(70)])], {
+      unit: 'kg', dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 25: 1, 10: 1, 5: 1 } }, barWeights: { [SQUAT]: 0 },
+      loadKind: { [SQUAT]: { kind: 'pairs' } },
+    })
+    expect(lines().at(-1).moves).toBe('−5 −5 +10 +10')
+  })
+
+  it('counts every stack for a two-bell plate allocation', () => {
+    mount([entry(DB_BENCH, [work(5), work(10)])], {
+      unit: 'kg', dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 5: 1, 2.5: 2 } }, barWeights: { [DB_BENCH]: 0 },
+      loadKind: { [DB_BENCH]: { kind: 'pairs' } },
+    })
+    const last = lines().at(-1)
+    expect(last.text).toContain('Load')
+    expect(last.moves).toBe('+5 +5')
+  })
+
   it('a body-weight exercise without added weight has no line at all', () => {
     mount([entry(COCOONS, [work(0), work(0)])])
     expect(lines()).toEqual([])

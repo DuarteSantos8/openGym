@@ -88,12 +88,12 @@ import { setTagOf, setTagName } from './lib/set-tags.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
-import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, stepOwned } from './lib/dumbbells.ts'
+import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, isGoblet, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList, ownedWeightsFor, rowsOnOwned, stepOwned } from './lib/dumbbells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
 import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.js'
-import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
+import { isBackoff, applyBackoff, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
 import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
 import { failureSetsOf, failureFieldsOf } from './lib/failure-selection.ts'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
@@ -2491,6 +2491,7 @@ const setsMaxOf = c => Math.max(Math.max(1, Math.round(c.sets) || 1), Math.min(M
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle }) {
   const live = useStore(st => st.S)
+  const view = exView(live, ex.id)
   // The accumulation / intensification numbers sit behind "More".
   const [moreTm, setMoreTm] = useState(false)
   // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
@@ -2530,11 +2531,13 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const setCount = Math.max(1, Math.round(c.sets) || 1)
   // The gym's plates or rack, as the session will build the % back-off rows (session-start.js);
   // only when the sheet shows the profile's unit, which is the one those are counted in.
-  const pctGrid = pctMode && unit === (live.unit === 'lb' ? 'lb' : 'kg') ? dropGrid(live, { ...c, id: ex.id }) : null
+  const loadGrid = dropGrid(view, { ...c, id: ex.id })
+  const owned = ownedWeightsFor(view, { ...c, id: ex.id })
+  const topRow = rowsOnOwned([{ w: c.weight, r: 1 }], owned, loadGrid)
+  const top = topRow?.[0]?.w || c.weight
   const preview = backoff && c.weight > 0 && inc > 0
-    ? (pctMode
-      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc, pctGrid)))
-      : backoffWeights(c.weight, setCount, inc)).map(fmtNum).join(' → ') + ' ' + unit
+    ? applyBackoff(Array.from({ length: setCount }, () => ({ w: top, r: 1 })), inc,
+      pctMode ? Number(c.backoffPct) || BACKOFF_PCT_DEFAULT : 0, loadGrid).map(row => row.w).map(fmtNum).join(' → ') + ' ' + unit
     : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
   const range = climbsRange(active) ? normalizeRepRange(c.reps, c.repsMin, stride) : null
@@ -2753,7 +2756,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
 // anyway (lib/log-workout.js LOG_LIMITS). Typing more settles on the limit when the field is left.
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
-function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose }) {
+function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose, entryMeaning }) {
   // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.js); the
   // config it opened with and the one it saves are in the profile's.
   const live = useStore(s => s.S)
@@ -2779,7 +2782,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     const cfg = { ...seed }
     // A session's target carries the meaning of its dumbbell weight as a stamp (lib/dumbbells.js);
     // one that only repeats the exercise's own default is not the slot's choice, so it is not kept.
-    if (cfg.dbLoad != null && dbLoadOf(cfg.dbLoad) === dbLoadFor(st, ex.id)) delete cfg.dbLoad
+    if (cfg.dbLoad != null && entryMeaning == null && dbLoadOf(cfg.dbLoad) === dbLoadFor(st, ex.id)) delete cfg.dbLoad
     return climbsRange(policyFor({ ...cfg, id: ex.id }, routine, modeOf({ ...cfg, id: ex.id }), profileRule(st)))
       ? { ...cfg, ...normalizeRepRange(cfg.reps, cfg.repsMin, isPerSide(cfg) ? 2 : 1) }
       : cfg
@@ -2834,7 +2837,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // With no list a tap adds 2.5 at most, as it always did here: a heavy lift's 5 kg default would
   // skip the weights between (#1284). A finer step, the exercise's own or the profile's, is kept.
   // Holds and carries keep the plain 2.5 their rows have in a workout: a hold's Step counts seconds.
-  const loadCfg = { ...c, id: ex.id }
+  const loadCfg = { ...c, id: ex.id, ...(entryMeaning != null && c.dbLoad == null ? { dbLoad: entryMeaning } : {}) }
   const owned = mode === 'reps' ? ownedWeightsFor(st, loadCfg) : null
   // The field holds two places (components/ui.jsx Stepper) and shows a hair off a half as the half
   // (lib/format.js cleanNum), so a listed 12.345 comes back as 12.35. A tap goes on from the listed
@@ -3157,7 +3160,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         warm-up by hand, every time. Cardio is excluded because an interval plan has no load to
         ramp. Rest-pause gets them too: its activation set is the work set now (#1252), so it has
         no warm-up of its own any more. */}
-    {!cardio && <WarmupConfig st={st} ex={ex} c={c} setC={setC} />}
+    {!cardio && <WarmupConfig st={st} ex={ex} c={loadCfg} setC={setC} />}
     {mode === 'time' && !bw && <div className="small dim" style={{ marginBottom: 18 }}>
       {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
     </div>}
@@ -3454,8 +3457,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         exercise already means drops the key, so the slot follows the exercise's default again. */}
     {isBellEx(ex) && !bw && mode !== 'cardio' && <>
       <h4 className="sec">{t('Weight means')}</h4>
-      <DbLoadPicker ex={ex} cfg={c} value={dbLoadFor(st, { ...c, id: ex.id })}
-        onChange={v => setC(x => ({ ...x, dbLoad: v === dbLoadFor(st, ex.id) ? undefined : v }))} />
+      <DbLoadPicker ex={ex} cfg={c} value={dbLoadFor(st, loadCfg)}
+        onChange={v => setC(x => ({ ...x, dbLoad: entryMeaning != null ? v : (v === dbLoadFor(st, ex.id) ? undefined : v) }))} />
     </>}
     {/* How the weight is plate-loaded and what the bar weighs — per exercise, not per plan, so
         it sits apart from the config fields above and writes straight to S.barWeights/S.loadKind. */}
@@ -3472,7 +3475,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     </>}
     {pyramid
       ? <div className="small dim" style={{ marginBottom: 18 }}>{t('Weight is up to you: pyramid sets are not progressed automatically.')}</div>
-      : <ProgressionFields ex={ex} mode={mode} c={c} setC={setC} routine={routine} unit={st.unit} perSide={perSide} bw={bw} fallback={profileRule(st)} freestyle={routine ? false : freestyle} />}
+      : <ProgressionFields ex={ex} mode={mode} c={loadCfg} setC={setC} routine={routine} unit={st.unit} perSide={perSide} bw={bw} fallback={profileRule(st)} freestyle={routine ? false : freestyle} />}
     <textarea className="input" rows={3} maxLength={500} style={{ marginBottom: 18 }}
       placeholder={t('Note (optional): loading cues, "bar only, then +1 plate/side each set", anything worth remembering')}
       value={c.note || ''} onChange={e => setC(x => ({ ...x, note: e.target.value }))} />
@@ -3490,7 +3493,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
 }
 // `opts.backups`: the routine editor's sheet, where the slot's planned substitutes are picked.
 // `opts.keepOnClose`: the live workout's, which saves a changed draft however it is closed (#1079).
-export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts = {}) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} onReplace={onReplace} routine={routine} saveLabel={saveLabel} backupsEditable={!!opts.backups} freestyle={opts.freestyle === 'add' || opts.freestyle === 'edit' ? opts.freestyle : false} keepOnClose={!!opts.keepOnClose} close={close} />)
+// `opts.entryMeaning`: a logged entry's own weight meaning, for its progression-settings sheet.
+export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts = {}) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} onReplace={onReplace} routine={routine} saveLabel={saveLabel} backupsEditable={!!opts.backups} freestyle={opts.freestyle === 'add' || opts.freestyle === 'edit' ? opts.freestyle : false} keepOnClose={!!opts.keepOnClose} entryMeaning={opts.entryMeaning} close={close} />)
 
 /* ============================ glyph picker ============================ */
 // Grouped by what the glyph means for a training day, so picking one is a scan

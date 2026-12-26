@@ -391,9 +391,9 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // built with back-off sets carries the step; every other session reads exactly as before.
   const step = entry && entry.target ? Number(entry.target.backoffStep) || 0 : 0
   const top = step > 0 && sets.length ? Number(sets[0]!.w) || 0 : 0
-  // A training-max session (lib/training-max.ts) planned each row's weight: a row taken lighter than
-  // planned is not the row done. Only a session built under such a rule carries both stamps.
-  const rowW = entry && entry.target && Number(target.tm) > 0 && Array.isArray(target.rowWeights) && !isAssisted({ id: entry.id })
+  // A training-max or grid-backoff session planned each row's weight: a row taken lighter than
+  // planned is not the row done. Only a session built under such a rule carries the stamps.
+  const rowW = entry && entry.target && (Number(target.tm) > 0 || step > 0) && Array.isArray(target.rowWeights) && !isAssisted({ id: entry.id })
     ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
   // Top set then % back-off (lib/backoff.js): only the top set decides, and each back-off set is
   // held to its share of the top set as logged, at its planned weight when the top went as planned.
@@ -621,7 +621,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   // to the owned bell nearest the deload target, and at the heaviest bell the weight holds.
   // Without a list, null, and the increment's grid decides as it always did. A machine with its
   // own stack listed (#688) walks that list the same way.
-  const owned = mode === 'reps' && !assisted ? ownedWeightsFor(S, cfg) : null
+  const owned = mode === 'reps' && !assisted ? (ownedWeightsFor(S, cfg) ?? null) : null
   const harder = (weight: number, step: number): number => (assisted ? Math.max(0, addStep(weight, -step, inc))
     : owned ? ownedUp(owned, weight, step > inc ? 2 : 1) ?? weight
       : addStep(weight, step, inc))

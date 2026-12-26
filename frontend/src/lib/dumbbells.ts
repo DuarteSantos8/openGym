@@ -34,6 +34,7 @@
 // this file without a cycle.
 
 import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
+import { inventoryFor, loadKindOf, ownsPlates, plateStackShared, plateTarget } from './plate-math.ts'
 import type { Entry, Millis, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 import type { DbLoad, ExOrId } from '../types/library.ts'
@@ -177,8 +178,11 @@ export function historyAs<T extends Pick<State, 'workouts'> | null | undefined>(
  * default, else the meaning it was last logged with, else 'as'.
  */
 export function currentDbLoad(S: DbState, exId: string): DbLoad {
-  const own = dbLoadOf(S?.dbLoad?.[exId])
+  const stored = S?.dbLoad?.[exId]
+  const own = dbLoadOf(stored)
   if (own) return own
+  // A stamped null is the explicit "as entered" choice, not a missing setting.
+  if (stored && typeof stored === 'object' && Object.hasOwn(stored, 'mode')) return 'as'
   const ws = Array.isArray(S?.workouts) ? S.workouts : []
   for (let i = ws.length - 1; i >= 0; i--) {
     const list = Array.isArray(ws[i]?.entries) ? ws[i]!.entries : []
@@ -225,14 +229,35 @@ export const ownsNoDumbbells = (S: DbState): boolean => S?.dumbbells?.none?.on =
 export const withNoDumbbells = (S: DbState, on: unknown, now: Millis = Date.now()): Record<string, unknown> =>
   ({ ...(isMap(S?.dumbbells) ? S.dumbbells : {}), none: { on: !!on, _ts: now } })
 
+/** Plate loading is only constrained when the exercise explicitly opts into it. */
+const plateWeightsFor = (S: DbState, cfg: ExerciseCfg | null | undefined, ws: number[]): number[] => {
+  const id = cfg?.id
+  if (!id || !ownsPlates(S)) return ws
+  const kind = loadKindOf(S?.loadKind?.[id])
+  if (kind !== 'pairs' && kind !== 'single') return ws
+  const ownBase = S?.barWeights?.[id]
+  const base = typeof ownBase === 'number' && ownBase >= 0 ? ownBase : 0
+  const bells = bellsIn(cfg)
+  const stacks = kind === 'single' ? bells : bells * 2
+  const inv = inventoryFor(S)
+  return ws.filter(w => {
+    const target = plateTarget(w, base, kind)
+    return target === 0 || plateStackShared(target, inv, stacks).missing === 0
+  })
+}
+
 /**
  * The loads this exercise can be done at with the bells you own, lightest first, in the unit and
  * meaning the sets are logged in; null when the inventory does not apply and the increment's grid
  * stays in charge. Only dumbbell exercises with a load of their own: an added-weight (bodyweight)
  * entry or a kettlebell keeps its grid. An exercise logged as both bells together on two bells
- * moves in pairs (2 × each weight); every other meaning moves one bell at a time.
+ * moves in pairs (2 × each weight); every other meaning moves one bell at a time. When plate
+ * loading is enabled, weights that cannot be built from the shared plate stock are left out.
+ * If no listed weight remains, undefined means the inventory applies but no listed load is
+ * feasible; null is reserved for no applicable inventory. The falsy sentinel keeps ordinary
+ * progression and steppers safe, while session construction can still choose a plate fallback.
  */
-export function ownedWeightsFor(S: DbState, cfg: ExerciseCfg | null | undefined): number[] | null {
+export function ownedWeightsFor(S: DbState, cfg: ExerciseCfg | null | undefined): number[] | null | undefined {
   const bw = cfg?.bodyweight != null ? !!cfg.bodyweight : isBodyweightEq(cfg?.id)
   if (bw) return null
   // An assistance machine's stack is help, not load, and its progression runs the other way.
@@ -242,7 +267,9 @@ export function ownedWeightsFor(S: DbState, cfg: ExerciseCfg | null | undefined)
   if (ex?.eq !== 'dumbbell') return null
   const ws = dumbbellsOf(S)
   if (!ws.length) return null
-  return dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2 ? ws.map(w => tidy(w * 2)) : ws
+  const feasible = plateWeightsFor(S, cfg, ws)
+  if (!feasible.length) return undefined
+  return dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2 ? feasible.map(w => tidy(w * 2)) : feasible
 }
 
 /** Which list ownedWeightsFor answers from: 'stack', 'dumbbells', or null for the increment. */
@@ -374,12 +401,29 @@ export function ownedAround(ideal: number, ws: number[] | null | undefined, max:
  * owned load at or under it, the rule a gym switch mid-workout uses (gym-inventory.js
  * reRoundOpenSets). Without it a start seeded from the confirmed working weight or last time
  * could open at 30 kg total on a rack of 14s and 16s, and only a gym switch fixed it (Discord).
- * `owned` is ownedWeightsFor's list; null leaves the rows as they are. Warm-ups, done rows and
- * rows without a load stay untouched; a per-side row moves both sides.
+ * `owned` is ownedWeightsFor's list; null leaves the rows as they are. An empty list means no
+ * listed load is feasible, so an optional plate/step `fallback` can snap the open rows instead.
+ * Warm-ups, done rows and rows without a load stay untouched; a per-side row moves both sides.
  */
-export function rowsOnOwned(rows: SetRow[] | null | undefined, owned: number[] | null | undefined): SetRow[] | null | undefined {
-  if (!Array.isArray(owned) || !owned.length || !Array.isArray(rows)) return rows
-  const snap = (w: number | null | undefined) => (Number(w) > 0 ? ownedFloor(owned, Number(w)) : w)
+export function rowsOnOwned(
+  rows: SetRow[] | null | undefined,
+  owned: number[] | null | undefined,
+  fallback?: number | number[] | ((x: number) => number) | null,
+): SetRow[] | null | undefined {
+  const useFallback = (owned === undefined || (Array.isArray(owned) && owned.length === 0)) && fallback != null
+  const grid = owned?.length ? owned : useFallback ? fallback : null
+  if (!grid || !Array.isArray(rows)) return rows
+  const snap = (w: number | null | undefined) => {
+    if (!(Number(w) > 0)) return w
+    if (typeof grid === 'function') {
+      const n = Number(grid(Number(w)))
+      return Number.isFinite(n) && n > 0 ? n : w
+    }
+    if (Array.isArray(grid)) return ownedFloor(grid, Number(w))
+    const step = Number(grid) > 0 ? Number(grid) : 2.5
+    const n = Math.round(Math.floor(Number(w) / step + 1e-9) * step * 1000) / 1000
+    return n > 0 ? n : step
+  }
   const warm = (s: SetRow) => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === true)
   return rows.map(s => {
     if (!s || typeof s !== 'object' || s.done || warm(s)) return s

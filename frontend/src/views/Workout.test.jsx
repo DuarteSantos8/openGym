@@ -1132,6 +1132,44 @@ describe('progression guidance', () => {
     expect(container.querySelector('.progline')?.textContent).toBe('5/3/1 starts at week 1 on a training max of 100 kg, from your plan.')
   })
 
+  it('keeps the legacy entry meaning when progression settings are saved unchanged', async () => {
+    const entry = exercise('0289', [false], {
+      plan: { policy: 'linear', kind: 'up', weight: 34, why: ['Every rep last time. 2.5 kg more.'] },
+      target: { mode: 'reps', reps: 5, weight: 34, bodyweight: false },
+    })
+    await mount([entry], 0, { dbLoad: { '0289': { mode: 'total' } } })
+    await pressProgression()
+    const [, opened, save, , , , , , opts] = mocks.exConfigSheet.mock.calls.at(-1)
+    expect(opts.entryMeaning).toBe('as')
+    await act(async () => save(opened))
+    expect(mocks.S.active.entries[0].target.dbLoad).toBeUndefined()
+  })
+
+  it('keeps an explicit As entered selection on a legacy entry', async () => {
+    const entry = exercise('0289', [false], {
+      plan: { policy: 'linear', kind: 'up', weight: 34, why: ['Every rep last time. 2.5 kg more.'] },
+      target: { mode: 'reps', reps: 5, weight: 34, bodyweight: false },
+    })
+    await mount([entry], 0, { dbLoad: { '0289': { mode: 'total' } } })
+    await pressProgression()
+    const [, opened, save] = mocks.exConfigSheet.mock.calls.at(-1)
+    // Both and then As entered in the draft is the final cfg.dbLoad: 'as'.
+    await act(async () => save({ ...opened, dbLoad: 'as' }))
+    expect(mocks.S.active.entries[0].target.dbLoad).toBe('as')
+  })
+
+  it('keeps an explicit new meaning when progression settings are saved', async () => {
+    const entry = exercise('0289', [false], {
+      plan: { policy: 'linear', kind: 'up', weight: 34, why: ['Every rep last time. 2.5 kg more.'] },
+      target: { mode: 'reps', reps: 5, weight: 34, bodyweight: false },
+    })
+    await mount([entry], 0, { dbLoad: { '0289': { mode: 'total' } } })
+    await pressProgression()
+    const [, opened, save] = mocks.exConfigSheet.mock.calls.at(-1)
+    await act(async () => save({ ...opened, dbLoad: 'total' }))
+    expect(mocks.S.active.entries[0].target.dbLoad).toBe('total')
+  })
+
   it('is a keyboard-accessible button that opens settings for the pressed grouped entry', async () => {
     const plan = {
       policy: 'linear', kind: 'up', weight: 62.5,

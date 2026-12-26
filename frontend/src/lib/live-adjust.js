@@ -10,7 +10,7 @@
 import { fmtNum, cleanNum } from './format.ts'
 import { modeOf, repStep, EFFORT, effortOf } from './history.ts'
 import { weightIncrement, stepWeight } from './progression.ts'
-import { ownedWeightsFor, stepOwned } from './dumbbells.ts'
+import { ownedWeightsFor, stepOwned, entryDbLoad } from './dumbbells.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 
@@ -67,7 +67,7 @@ export function adjustFor (S, A, entryIdx, setIdx, fields, steps = LIVE_STEPS) {
   const unit = exUnitOf(S, e.id)
   try {
     if (fields.includes('w') && mode === 'reps') {
-      const lad = weightLadder(S, cfg, row.w, steps)
+      const lad = weightLadder(S, { ...cfg, dbLoad: entryDbLoad(e) }, row.w, steps)
       out.w = { v: lad.v, t: lad.v.map(x => `${fmtNum(shownWeight(S, e.id, x))} ${unit}`), i: lad.i }
     }
     if (fields.includes('r') && mode === 'reps') {

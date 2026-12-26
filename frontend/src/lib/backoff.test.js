@@ -56,6 +56,16 @@ describe('applyBackoff', () => {
     ]
     expect(applyBackoff(rows, 2).map(r => r.w)).toEqual([10, 26, 26, 22])
   })
+  it('never snaps a back-off row above its planned weight', () => {
+    const rows = [{ w: 10, r: 5 }, { w: 10, r: 5 }, { w: 10, r: 5 }]
+    expect(applyBackoff(rows, 2.5, 0, () => 20).map(r => r.w)).toEqual([10, 7.5, 5])
+  })
+
+  it('keeps the off-grid sequence for a numeric increment fallback', () => {
+    const rows = [{ w: 27, r: 5 }, { w: 27, r: 5 }, { w: 27, r: 5 }]
+    expect(applyBackoff(rows, 2, 0, 2).map(r => r.w)).toEqual([27, 25, 23])
+  })
+
   it('steps both sides of a per-side row', () => {
     const rows = [makeSideSet({ w: 20, r: 12 }), makeSideSet({ w: 20, r: 12 })]
     const out = applyBackoff(rows, 2)

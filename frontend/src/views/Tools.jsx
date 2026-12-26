@@ -87,7 +87,7 @@ function useLift(S, lifts) {
   const oneRm = typed ?? (best?.est || 100)
   const pick = next => { setId(next); setTyped(null) }
   const other = () => { const p = exercisePicker(ex => { pick(ex.id); p.close() }, { title: t('Pick a lift') }) }
-  const grid = dropGrid(S, id ? { id } : {})
+  const grid = dropGrid(S, id ? { id, dbLoad: currentDbLoad(S, id) } : {})
   return { id, best, oneRm, setOneRm: setTyped, pick, other, grid, typed: typed != null }
 }
 

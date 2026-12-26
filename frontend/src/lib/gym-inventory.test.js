@@ -220,6 +220,17 @@ describe('mid-workout', () => {
     },
   })
 
+  it('uses the entry meaning for legacy entries without a dbLoad stamp', () => {
+    const S = {
+      unit: 'kg',
+      dumbbells: { kg: { weights: [7, 14], _ts: 1 } },
+      dbLoad: { [CURL]: { mode: 'total' } },
+      active: { entries: [{ id: CURL, target: { sets: 1, reps: 5, mode: 'reps' }, sets: [{ w: 28, r: 5, done: false }] }] },
+    }
+    expect(reRoundOpenSets(S)).toBe(1)
+    expect(S.active.entries[0].sets[0].w).toBe(14)
+  })
+
   it('moves the open sets onto the new gym’s plates and dumbbells, leaves the done ones', () => {
     let S = migrated()
     switchGym(S, 'big', 2000)

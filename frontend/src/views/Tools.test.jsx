@@ -8,6 +8,7 @@ import Tools from './Tools.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { estimate1RM, estimate1RMRange } from '../lib/onerm.ts'
 import { dots } from '../lib/calculators.js'
+import { withDbLoad } from '../lib/dumbbells.ts'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -18,10 +19,11 @@ afterEach(() => { if (root) act(() => root.unmount()); container?.remove(); root
 
 function mount(patch = {}) {
   const S = clone(DEF)
-  Object.assign(S, { unit: 'kg', sex: 'male' }, patch)
+  Object.assign(S, { unit: 'kg', sex: 'male' })
   const wo = (d, id, w, r) => ({ id: d + id, d, start: new Date(d + 'T17:00:00').getTime(), entries: [{ id, target: { mode: 'reps', sets: 1, reps: r }, sets: [{ w, r, done: true }] }] })
   S.workouts = [wo('2026-10-01', '0043', 140, 5), wo('2026-10-02', '0025', 100, 5), wo('2026-10-03', '0032', 180, 5), wo('2026-10-04', '0025', 100, 3)]
   S.bodyweight = [{ d: '2026-10-04', w: 90 }]
+  Object.assign(S, patch)
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -59,6 +61,32 @@ describe('Tools page', () => {
     expect(range.high).toBeGreaterThan(range.mid)
     expect(pct.textContent).toContain(`The formulas say ${range.low}–${range.high} kg.`)
   })
+  it('uses the last entry weight meaning for the plate grid', () => {
+    const entry = {
+      id: 'last', d: '2026-10-05', start: Date.parse('2026-10-05T17:00:00'),
+      entries: [{ id: '0289', target: { mode: 'reps', sets: 1, reps: 1, weight: 20, dbLoad: 'total' }, sets: [{ w: 20, r: 1, done: true }] }],
+    }
+    mount({
+      workouts: [entry], dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 5: 2, 2.5: 2 } }, barWeights: { '0289': 0 }, loadKind: { '0289': { kind: 'pairs' } },
+    })
+    const first = container.querySelector('[aria-labelledby="tools-pct"] tbody tr')
+    expect(first.querySelector('td b').textContent).toBe('20 kg')
+  })
+
+  it('does not let history override an explicit As entered default', () => {
+    const entry = {
+      id: 'last', d: '2026-10-05', start: Date.parse('2026-10-05T17:00:00'),
+      entries: [{ id: '0289', target: { mode: 'reps', sets: 1, reps: 1, weight: 20, dbLoad: 'total' }, sets: [{ w: 20, r: 1, done: true }] }],
+    }
+    mount({
+      workouts: [entry], dbLoad: withDbLoad({}, '0289', 'as', 1), dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 5: 2, 2.5: 2 } }, barWeights: { '0289': 0 }, loadKind: { '0289': { kind: 'pairs' } },
+    })
+    const first = container.querySelector('[aria-labelledby="tools-pct"] tbody tr')
+    expect(first.querySelector('td b').textContent).toBe('15 kg')
+  })
+
   it('works out a pace', () => {
     mount()
     expect(container.querySelector('[aria-labelledby="tools-pace"] .tools-big').textContent).toBe('5:00 /km')

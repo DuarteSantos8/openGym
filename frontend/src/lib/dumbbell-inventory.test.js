@@ -76,6 +76,80 @@ describe('the inventory', () => {
     // One arm holds one bell, whatever the meaning.
     expect(ownedWeightsFor(S, { id: ROW, dbLoad: 'total' })).toEqual(RACK)
   })
+
+  it('shares plate stock between two bells without rejecting a one-bell lift', () => {
+    const S = state([], {
+      dumbbells: { kg: { weights: [7, 17], _ts: 1 } },
+      plates: { kg: { 2.5: 4, 1.25: 2, _ts: 1 } },
+      barWeights: { [BENCH]: 2, [ROW]: 2 },
+      loadKind: { [BENCH]: { kind: 'pairs' }, [ROW]: { kind: 'pairs' } },
+    })
+    expect(ownedWeightsFor(S, { id: BENCH })).toEqual([7])
+    expect(ownedWeightsFor(S, { id: ROW })).toEqual([7, 17])
+  })
+
+  it('returns no owned grid when plate loading makes every listed weight impossible', () => {
+    const S = state([], {
+      dumbbells: { kg: { weights: [17], _ts: 1 } },
+      plates: { kg: { 2.5: 1, _ts: 1 } },
+      barWeights: { [BENCH]: 0 },
+      loadKind: { [BENCH]: { kind: 'pairs' } },
+    })
+    expect(ownedWeightsFor(S, { id: BENCH })).toBeUndefined()
+  })
+
+  it('allows different plate stacks to share the inventory exactly', () => {
+    const S = state([], {
+      dumbbells: { kg: { weights: [5], _ts: 1 } },
+      plates: { kg: { 2.5: 1, 1.25: 2, _ts: 1 } },
+      barWeights: { [BENCH]: 0 },
+      loadKind: { [BENCH]: { kind: 'pairs' } },
+    })
+    expect(ownedWeightsFor(S, { id: BENCH })).toEqual([5])
+  })
+
+  it('finds different plate mixes across two stacks', () => {
+    const S = state([], {
+      dumbbells: { kg: { weights: [12], _ts: 1 } },
+      plates: { kg: { 5: 1, 3: 1, 2: 2, _ts: 1 } },
+      barWeights: { [ROW]: 0 },
+      loadKind: { [ROW]: { kind: 'pairs' } },
+    })
+    // One stack takes both 3 kg plates; the other takes three 2 kg plates.
+    expect(ownedWeightsFor(S, { id: ROW })).toEqual([12])
+  })
+
+  it('does not turn an empty feasible rack into an undefined undulating prescription', () => {
+    const S = state([session('2026-11-20', CURL, 17, [8, 8])], {
+      dumbbells: { kg: { weights: [17], _ts: 1 } },
+      plates: { kg: { 2.5: 1, _ts: 1 } },
+      barWeights: { [CURL]: 0 },
+      loadKind: { [CURL]: { kind: 'pairs' } },
+    })
+    const result = nextPrescription(S, cfg(CURL, { prog: 'undulating', weight: 17, inc: 2.5 }))
+    expect(Number.isFinite(result.weight)).toBe(true)
+  })
+
+  it('does not report the rack end when no listed weight is feasible', () => {
+    const S = state([session('2026-11-20', CURL, 17, [8, 8])], {
+      dumbbells: { kg: { weights: [17], _ts: 1 } },
+      plates: { kg: { 2.5: 1, _ts: 1 } },
+      barWeights: { [CURL]: 0 },
+      loadKind: { [CURL]: { kind: 'pairs' } },
+    })
+    const result = nextPrescription(S, cfg(CURL, { prog: 'linear', weight: 17, inc: 2.5 }))
+    expect(result.why?.join(' ')).not.toContain('outgrown the rack')
+  })
+
+  it('uses the same rounded target as the plate row', () => {
+    const S = state([], {
+      dumbbells: { kg: { weights: [7.001], _ts: 1 } },
+      plates: { kg: { 2.5: 4, 1.25: 2, _ts: 1 } },
+      barWeights: { [BENCH]: 2 },
+      loadKind: { [BENCH]: { kind: 'pairs' } },
+    })
+    expect(ownedWeightsFor(S, { id: BENCH })).toEqual([7.001])
+  })
 })
 
 describe('walking the list', () => {
@@ -179,6 +253,31 @@ describe('warm-ups and drops over owned dumbbells', () => {
     expect(nextDropWeight(21, 20, grid)).toBe(15)
     // A barbell keeps its own rule.
     expect(typeof dropGrid(state(), cfg(SQUAT))).not.toBe('function')
+  })
+
+  it('keeps a positive drop when no listed weight is plate-feasible', () => {
+    const S = state([], {
+      dumbbells: { kg: { weights: [17], _ts: 1 } },
+      plates: { kg: { 2.5: 1, _ts: 1 } },
+      barWeights: { [BENCH]: 0 },
+      loadKind: { [BENCH]: { kind: 'pairs' } },
+    })
+    const grid = dropGrid(S, { id: BENCH })
+    expect(grid(13.6)).toBeGreaterThan(0)
+    expect(nextDropWeight(17, 20, grid)).toBeGreaterThan(0)
+  })
+
+  it('does not turn a below-handle total drop back into the handle weight', () => {
+    const S = state([], {
+      dumbbells: {},
+      plates: { kg: { 2.5: 1, _ts: 1 } },
+      barWeights: { [BENCH]: 8 },
+      loadKind: { [BENCH]: { kind: 'pairs' } },
+      dbLoad: withDbLoad({}, BENCH, 'total', 1),
+    })
+    const grid = dropGrid(S, { id: BENCH })
+    expect(grid(8)).toBe(8)
+    expect(nextDropWeight(16, 50, grid)).toBe(8)
   })
 })
 

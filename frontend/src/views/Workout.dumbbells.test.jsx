@@ -80,6 +80,15 @@ describe('stepper over owned dumbbells', () => {
     expect(weightOf()).toBe('8')
   })
 
+  it('uses the entry meaning for legacy entries without a dbLoad stamp', () => {
+    mount([entry(BENCH, [work(14)], { inc: 2 })], {
+      dbLoad: { [BENCH]: { mode: 'total' } },
+      dumbbells: { kg: { weights: [7, 14], _ts: 1 } },
+    })
+    tap('Increase')
+    expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(14)
+  })
+
   it('keeps the increment without a list', () => {
     mount([entry('0294', [work(9)], { inc: 2 })], {})
     tap('Increase')

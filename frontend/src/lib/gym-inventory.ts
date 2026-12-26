@@ -31,6 +31,7 @@
 // With no profile at all nothing here does anything: the top-level fields are the inventory.
 import { t } from './i18n-core.ts'
 import { dropGrid } from './plates.ts'
+import { entryDbLoad } from './dumbbells.ts'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.ts'
 import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
@@ -397,7 +398,7 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
     if (!e || !Array.isArray(e.sets)) return e
     const cfg = { ...(e.target || {}), id: e.id }
     if (modeOf(cfg) !== 'reps' || exConverted(S, e.id)) return e
-    const grid = dropGrid(S as Partial<State>, cfg)
+    const grid = dropGrid(S as Partial<State>, { ...cfg, dbLoad: entryDbLoad(e) })
     if (typeof grid !== 'function') return e
     const snap = <T>(w: T): T | number => {
       const v = Number(w)

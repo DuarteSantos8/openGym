@@ -82,7 +82,7 @@ import FocusView from './FocusView.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
-import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
+import { entryDbLoad, bellsIn, isBellEx, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
@@ -171,7 +171,7 @@ function rerampOpen(s, e, i) {
   const cfg = { ...(e.target || {}), id: e.id }
   if (modeOf(cfg) !== 'reps') return
   const V = exView(s, e.id)
-  e.sets = liveReramp(e.sets, dropGrid(V, cfg), barFloor(V, e.id), isAssisted(cfg))
+  e.sets = liveReramp(e.sets, dropGrid(V, { ...cfg, dbLoad: entryDbLoad(e) }), barFloor(V, e.id), isAssisted(cfg))
 }
 
 // A set-row column's number as it is shown. Most columns show what is stored; one with a `view`
@@ -286,16 +286,17 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     }, true)
   }
   const addDropRow = i => mutSet(i, row => {
+    const dropCfg = { ...entry.target, id: entry.id, dbLoad: entryDbLoad(entry) }
     // A unilateral set drops per side (issue #60): addSideDrop seeds each side from its own weight.
     if (isSideSet(row)) {
       const pct = entry.target?.intensifier?.type === 'dropset' ? entry.target.intensifier.pct : undefined
-      return addSideDrop(row, pct, dropGrid(S, { ...entry.target, id: entry.id }))
+      return addSideDrop(row, pct, dropGrid(S, dropCfg))
     }
     const drops = dropsOf(row)
     const base = drops.length ? drops[drops.length - 1].w : (row.w || 0)
     const pct = entry.target?.intensifier?.type === 'dropset' ? entry.target.intensifier.pct : undefined
     // On a weight you can load: the plates you own, else the exercise's step (lib/plates.js).
-    return addDrop(row, { w: nextDropWeight(base, pct, dropGrid(S, { ...entry.target, id: entry.id })), r: row.r })
+    return addDrop(row, { w: nextDropWeight(base, pct, dropGrid(S, dropCfg)), r: row.r })
   })
   // A rest-pause row's own reps are always the total across every burst (see
   // applyIntensifierPlan/history.js) — clusters are the breakdown of that total, not extra on
@@ -481,7 +482,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // With the dumbbells you own listed (issue #376), + and − walk from bell to bell — 9, 11, 13 —
   // instead of along the increment's grid; an off-list weight goes to the nearest bell that way.
   // A machine's own stack (#688) is walked the same way: 5, 11.3, 18.1.
-  const owned = mode === 'reps' ? ownedWeightsFor(S, cfg) : null
+  const entryCfg = { ...cfg, dbLoad: meaning }
+  const owned = mode === 'reps' ? ownedWeightsFor(S, entryCfg) : null
   // From the weight on screen: a stored 44.996 lb steps as the 45 it shows.
   const stepLoad = (v, step, dir) => { const c = cleanNum(v, step); return owned ? stepOwned(owned, c, dir) : stepWeight(c, step, dir) }
   // The weight column says what a dumbbell weight means when the exercise has said (#474): one
@@ -567,7 +569,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // `i` for a set and `i:dN` for its N-th drop; a rest-pause burst keeps the set's weight, so it
   // is not in the sequence.
   const plateLoading = mode === 'reps' && !editing
-  const loadKind = plateLoading ? loadKindFor(S, cfg) : 'none'
+  const loadKind = plateLoading ? loadKindFor(S, entryCfg) : 'none'
   const base = baseWeightFor(S, entry.id)
   const loadSeq = loadKind === 'none' ? [] : (() => {
     const inv = inventoryFor(S)
@@ -579,8 +581,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         if (L && R && L !== R) return
         w = L || R
       }
-      out.push({ key: String(i), load: rowLoad(loadKind, w, base, inv) })
-      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: rowLoad(loadKind, d.w, base, inv) }))
+      out.push({ key: String(i), load: rowLoad(loadKind, w, base, inv, entryCfg, meaning) })
+      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: rowLoad(loadKind, d.w, base, inv, entryCfg, meaning) }))
     })
     return out
   })()
@@ -605,7 +607,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     // "+" between plates: "45 + 5 per side" reads as a sum, a dot did not (Boris, 2026-09-13).
     // The first line names the bar it counts with (lib/plate-text.js).
     const text = plateText(L, { unit: S.unit, base, first: !prev, bar: usesBar(ex) })
-    const d = prev && !dense ? plateDelta(prev.plates, L.plates) : null
+    const bilateral = isBellEx(ex) && bellsIn(cfg) === 2
+    const crossStack = prev?.crossStack || L.crossStack
+    const different = prev?.stacks && L.stacks && JSON.stringify(prev.stacks) !== JSON.stringify(L.stacks)
+    const allStacks = bilateral || (prev?.stacks && L.stacks && (crossStack || (base === 0 && different)))
+    const platesOf = load => load.stacks && allStacks ? load.stacks.flat() : load.plates
+    const d = prev && !dense ? plateDelta(platesOf(prev), platesOf(L)) : null
     const moves = d ? [...d.strip.map(w => '−' + fmtPlate(w)), ...d.add.map(w => '+' + fmtPlate(w))] : []
     return <div className="plateline">
       <Icon name="plate" />
@@ -1748,7 +1755,11 @@ function ActiveWorkout() {
     const m = modeOf({ ...(e.target || {}), id: e.id })
     const V = exView(S, e.id)
     // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
-    const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
+    const warmCfg = { ...(e.target || {}), id: e.id, dbLoad: entryDbLoad(e) }
+    const owned = m === 'reps' ? ownedWeightsFor(V, warmCfg) : null
+    const ramp = m === 'reps'
+      ? (owned?.length ? owned : owned === undefined ? dropGrid(V, warmCfg) : defaultIncrement(e.id, V.unit))
+      : defaultIncrement(e.id, V.unit)
     const at = e.sets.findIndex(x => !isWarmupRow(x))
     e.sets = insertWarmupRow(e.sets, m, { ...(e.target || {}), id: e.id }, ramp, barFloor(V, e.id))
     // A warm-up added by hand is part of your setup, so the block keeps its length next time.
@@ -2175,6 +2186,7 @@ function ActiveWorkout() {
     // The sheet opens at the plan's sets and reps rather than today's prescription (see
     // plannedConfigOf), so saving it unchanged rebuilds the rows the entry already has.
     const opened = plannedConfigOf(entry)
+    const entryMeaning = entryDbLoad(entry)
     exConfigSheet(exOr(entryId), opened, cfg => {
       // Store updates clone the state tree. If this exact object is no longer at the captured
       // index, the list changed while the sheet was open; an id check alone cannot distinguish
@@ -2190,6 +2202,12 @@ function ActiveWorkout() {
         // happens to occupy the same index.
         if (!activeEntry || activeEntry.id !== entryId) return
         const full = { ...cfg, id: activeEntry.id }
+        // A legacy entry has no dbLoad stamp. Only an omitted value is an unchanged save;
+        // an explicit selection, including "as entered" after another pick, is a new choice.
+        const legacyEntry = activeEntry.target?.dbLoad == null
+        const preserveLegacyMeaning = legacyEntry && cfg.dbLoad == null
+        const explicitLegacyAs = legacyEntry && cfg.dbLoad === 'as'
+        if (preserveLegacyMeaning) full.dbLoad = entryMeaning
         // The group's own settings (name, rests, how it runs) ride on its members' targets and are
         // not the exercise sheet's to drop: edited on both members, the group lost them (#1656).
         if (activeEntry.sg) {
@@ -2212,6 +2230,8 @@ function ActiveWorkout() {
         // A freestyle exercise (no routine) follows only a rule picked on it: without one it is
         // rebuilt at the numbers the sheet was saved with, never at a linear step nobody picked (#910).
         const built = buildPlannedEntry(sessionHistory(s), full, activeRoutine, { noProg: (!activeRoutine && !full.prog) || builtOutOfProgression(activeEntry, activeRoutine) })
+        if (preserveLegacyMeaning && built.target.dbLoad === 'as') delete built.target.dbLoad
+        if (explicitLegacyAs) built.target.dbLoad = 'as'
         const fresh = built.sets
         // A per-side set with one side ticked is logged work too, not a row to rebuild.
         const logged = x => x.done || x.sides?.L?.done || x.sides?.R?.done
@@ -2226,7 +2246,7 @@ function ActiveWorkout() {
         else delete activeEntry.carried
         activeEntry.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...freshWork.slice(doneWork.length)]
       })
-    }, null, routine, null, null, undefined, { freestyle: routine ? false : 'edit', keepOnClose: true })
+    }, null, routine, null, null, undefined, { freestyle: routine ? false : 'edit', keepOnClose: true, entryMeaning })
   }
 
   // Remove a whole exercise from the session. The confirmation always asks first; in a

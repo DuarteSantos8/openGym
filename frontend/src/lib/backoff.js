@@ -118,7 +118,10 @@ export function applyBackoff(rows, step, pct = 0, grid = null) {
     if (isWarmupRow(row)) return row
     k++
     if (k === 0) return row
-    const w = pct > 0 ? backoffPctAt(top, pct, step, grid) : backoffAt(top, k, step)
+    const planned = pct > 0 ? backoffPctAt(top, pct, step, grid) : backoffAt(top, k, step)
+    const canSnap = typeof grid === 'function' || (Array.isArray(grid) && grid.length > 0)
+    const snapped = pct === 0 && canSnap ? snapDown(planned, grid) : planned
+    const w = snapped > 0 && snapped <= planned && snapped <= top ? snapped : planned
     if (isSideSet(row)) {
       const side = s => (s.done ? s : { ...s, w })
       return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
