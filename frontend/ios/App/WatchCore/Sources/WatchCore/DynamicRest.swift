@@ -53,11 +53,26 @@ enum DynamicRest {
         return (220 - Double(age)) * 0.60
     }
 
-    /// An anchor below the set's peak and above resting range, else nil.
+    /// An anchor below the set's measured peak and above resting range, else nil. Without a
+    /// measured peak (the set had no readings) there is nothing to be below: no anchor.
     static func validAnchor(bpm: Double, setPeak: Double?) -> Double? {
         guard bpm.isFinite, bpm > restingFloorBpm, bpm <= maxBpm else { return nil }
-        if let peak = setPeak, bpm >= peak { return nil }
+        guard let peak = setPeak, peak.isFinite, bpm < peak else { return nil }
         return bpm
+    }
+
+    /// Whether a completed set's anchor capture is due: a working set (never a warm-up) of an
+    /// exercise with no anchor yet and none already scheduled. Due whether or not the set
+    /// starts a rest: the anchor belongs to the exercise from its first working set (rule 1).
+    static func anchorCaptureDue(warmup: Bool, anchored: Bool, scheduled: Bool) -> Bool {
+        !warmup && !anchored && !scheduled
+    }
+
+    /// The ending a lifter's own change to a rest records (rule 4): manual, whatever path the
+    /// rest was on — the fixed timer it fell back to, or the cap. A rest with no ending given
+    /// yet (nil) stays without one.
+    static func manualEnding(_ how: RestEnd.How?) -> RestEnd.How? {
+        how == nil ? nil : .manual
     }
 
     /// The newest reading within ±5 s of setDone + 45 s, else nil. No backfill from later samples.
@@ -91,10 +106,11 @@ enum DynamicRest {
         return now.timeIntervalSince(reference) > staleAfter
     }
 
-    /// End time when HR goes stale: finishes on the fixed timer from `startedAt`, never instantly
-    /// (at least `staleGrace` from `now`), and never past `capEnd`.
+    /// End time when HR goes stale: finishes on the fixed timer from `startedAt`, never before
+    /// the floor (the fixed rest or 60 s, whichever is longer), never instantly (at least
+    /// `staleGrace` from `now`), and never past `capEnd`.
     static func staleFallbackEnd(startedAt: Date, fixedRest: TimeInterval, capEnd: Date, now: Date) -> Date {
-        let fixedEnd = startedAt.addingTimeInterval(fixedRest)
+        let fixedEnd = startedAt.addingTimeInterval(floorSeconds(fixedRest: fixedRest))
         let graceEnd = now.addingTimeInterval(staleGrace)
         return min(max(fixedEnd, graceEnd), capEnd)
     }

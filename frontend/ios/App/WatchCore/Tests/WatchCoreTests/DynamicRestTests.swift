@@ -49,11 +49,11 @@ final class DynamicRestTests: XCTestCase {
 
     func testAnchorSanity() {
         XCTAssertEqual(DynamicRest.validAnchor(bpm: 120, setPeak: 170), 120)
-        XCTAssertEqual(DynamicRest.validAnchor(bpm: 200, setPeak: nil), 200)
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 200, setPeak: nil), "no measured peak: nothing to be below")
         XCTAssertNil(DynamicRest.validAnchor(bpm: 51, setPeak: 170))
         XCTAssertNotNil(DynamicRest.validAnchor(bpm: 55.1, setPeak: 170))
         XCTAssertNil(DynamicRest.validAnchor(bpm: 50.9, setPeak: 170))
-        XCTAssertNotNil(DynamicRest.validAnchor(bpm: 200, setPeak: nil))
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 120, setPeak: .nan), "a peak that is not a number")
         XCTAssertNil(DynamicRest.validAnchor(bpm: 200.1, setPeak: nil))
         XCTAssertNil(DynamicRest.validAnchor(bpm: 170, setPeak: 170), "at the set's peak")
         XCTAssertNil(DynamicRest.validAnchor(bpm: 180, setPeak: 170), "above the set's peak")
@@ -62,7 +62,25 @@ final class DynamicRestTests: XCTestCase {
         XCTAssertNil(DynamicRest.validAnchor(bpm: .nan, setPeak: 170), "NaN")
         XCTAssertNil(DynamicRest.validAnchor(bpm: .infinity, setPeak: 170), "Infinity")
         XCTAssertNil(DynamicRest.validAnchor(bpm: -.infinity, setPeak: 170), "-Infinity")
-        XCTAssertEqual(DynamicRest.validAnchor(bpm: 56, setPeak: nil), 56)
+        XCTAssertNil(DynamicRest.validAnchor(bpm: 56, setPeak: nil), "no measured peak")
+    }
+
+    func testAnchorCaptureDue() {
+        XCTAssertTrue(DynamicRest.anchorCaptureDue(warmup: false, anchored: false, scheduled: false),
+                      "the first working set, nothing captured or on its way")
+        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: true, anchored: false, scheduled: false),
+                       "a warm-up never anchors")
+        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: false, anchored: true, scheduled: false),
+                       "an exercise with its anchor keeps it")
+        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: false, anchored: false, scheduled: true),
+                       "a capture already scheduled is not scheduled twice")
+    }
+
+    func testManualEnding() {
+        XCTAssertNil(DynamicRest.manualEnding(nil), "no ending given yet stays without one")
+        XCTAssertEqual(DynamicRest.manualEnding(.fixed), .manual, "a fixed rest the lifter changed")
+        XCTAssertEqual(DynamicRest.manualEnding(.cap), .manual, "a capped rest the lifter changed")
+        XCTAssertEqual(DynamicRest.manualEnding(.manual), .manual)
     }
 
     func testFloorBounds() {
@@ -143,6 +161,17 @@ final class DynamicRestTests: XCTestCase {
         XCTAssertEqual(
             DynamicRest.staleFallbackEnd(startedAt: t0, fixedRest: 90, capEnd: capEnd, now: nearCapNow),
             capEnd
+        )
+        // A fixed rest shorter than the floor: the stale end honors the floor, not the 30 s
+        // (the Settings promise: not before 1 minute).
+        XCTAssertEqual(
+            DynamicRest.staleFallbackEnd(startedAt: t0, fixedRest: 30, capEnd: capEnd, now: t0.addingTimeInterval(1)),
+            t0.addingTimeInterval(60)
+        )
+        // Never instantly even then: a "now" past the floor still gets the grace.
+        XCTAssertEqual(
+            DynamicRest.staleFallbackEnd(startedAt: t0, fixedRest: 30, capEnd: capEnd, now: t0.addingTimeInterval(75)),
+            t0.addingTimeInterval(85)
         )
     }
 
