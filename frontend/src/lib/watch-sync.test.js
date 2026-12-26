@@ -1085,6 +1085,13 @@ describe('session heart rate from the watch (#1370)', () => {
     expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming, { samples: combined, n: 12, avg: 133, max: 200 })).toBe(false)
     expect(sReopen.active.hr).toEqual({ avg: 133, max: 200, src: 'watch', n: 12 })
 
+    // Reopen after restart with no saved w.hr and lower incoming peak (165) preserves durable prior avg/max (120, 185).
+    _resetWatchSync()
+    const sNoHr = { active: { id: 'w-nohr', start: T, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sNoHr, 'w-nohr', { avg: 160, max: 165, n: 4 }, null, incoming)).toBe(true)
+    expect(patchWorkoutHrIn(sNoHr, 'w-nohr', { avg: 160, max: 165, n: 4 }, null, incoming, prior)).toBe(true)
+    expect(sNoHr.active.hr).toEqual({ avg: 133, max: 185, src: 'watch', n: 12 })
+
     // 2. Same-session complete-interval merge weights by reading count and preserves earlier interval peak.
     _resetWatchSync()
     const sPeak = { active: { id: 'w-peak', start: T, entries: [] }, workouts: [] }

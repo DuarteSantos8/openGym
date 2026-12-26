@@ -3932,24 +3932,29 @@ function WorkoutDurationEdit({ w, onDone, close }) {
   const save = () => {
     if (durInvalid) { toast(t('Enter how long it took (at least 1 minute).')); return }
     if (durTooLong) { toast(t('That’s more than a day. Keep it to 24 hours or less.')); return }
-    const shortened = dur < durationMinOf(w)
-    const hadWatchHr = Boolean(shortened && w?.id && w?.hr?.src === 'watch')
     let changed = false
+    let reconcileId = null
     update(s => {
+      const current = Array.isArray(s.workouts) ? s.workouts.find(x => sameWorkout(x, w)) : null
+      const shortened = Boolean(current && dur < durationMinOf(current))
+      const hadWatchHr = Boolean(shortened && current?.id && current?.hr?.src === 'watch')
       const next = setWorkoutDuration(s.workouts, w, dur)   // at least a minute, however the field was left
       if (next) {
         s.workouts = next
         changed = true
-        if (hadWatchHr) reconcileWatchHrBounds(s, w.id, stampWorkout)
+        if (hadWatchHr) {
+          reconcileId = current.id
+          reconcileWatchHrBounds(s, current.id, stampWorkout)
+        }
       }
     })
     close()
     if (!changed) return
-    if (hadWatchHr && MOBILE) {
+    if (reconcileId && MOBILE) {
       import('./lib/health-sync.js').then(async m => {
         const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
-        const entry = h0?.hrSamples?.[w.id]?.src === 'watch' ? h0.hrSamples[w.id] : null
-        if (entry?.samples?.length) update(s => { reconcileWatchHrBounds(s, w.id, stampWorkout, entry.samples) })
+        const entry = h0?.hrSamples?.[reconcileId]?.src === 'watch' ? h0.hrSamples[reconcileId] : null
+        if (entry?.samples?.length) update(s => { reconcileWatchHrBounds(s, reconcileId, stampWorkout, entry.samples) })
       }).catch(() => {})
     }
     onDone && onDone()

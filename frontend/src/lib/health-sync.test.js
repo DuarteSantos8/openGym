@@ -1624,5 +1624,37 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     expect(await hs.recordWorkoutHrSamples('w-cnt', buckets, { src: 'watch', n: 60, now: 4 })).toBe(false)
     expect(file().hrSamples['w-cnt'].n).toBe(90)
   })
+
+  it('persists watch avg and max with cached samples and preserves weighted summary after restart without w.hr', async () => {
+    const { patchWorkoutHrIn, _resetWatchSync } = await import('./watch-sync.ts')
+    _resetWatchSync()
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, written: {}, hrSamples: {} }))
+    await hs.loadHealth()
+    const t0 = at(17, 18)
+    const first = [[t0, 120], [t0 + 5000, 120]]
+    const second = [[t0 + 60_000, 160], [t0 + 65_000, 160]]
+    expect(await hs.recordWorkoutHrSamples('w-restart', first, { src: 'watch', n: 8, hr: { avg: 120, max: 185 }, now: 1 })).toBe(true)
+    expect(file().hrSamples['w-restart']).toMatchObject({ src: 'watch', n: 8, avg: 120, max: 185 })
+
+    // Simulate restart before debounced workout save: workout in memory has NO w.hr.
+    _resetWatchSync()
+    const priorEntry = (await hs.loadHealth()).hrSamples['w-restart']
+    const sRestart = { active: { id: 'w-restart', start: t0, entries: [] }, workouts: [] }
+    // Interval 2 has lower peak (165) than durable prior (185) and fewer readings (4 vs 8).
+    expect(patchWorkoutHrIn(sRestart, 'w-restart', { avg: 160, max: 165, n: 4 }, null, second)).toBe(true)
+    expect(patchWorkoutHrIn(sRestart, 'w-restart', { avg: 160, max: 165, n: 4 }, null, second, priorEntry)).toBe(true)
+    expect(sRestart.active.hr).toEqual({ avg: 133, max: 185, src: 'watch', n: 12 })
+
+    // Recording interval 2 in health file also persists weighted avg (133) and higher peak (200).
+    expect(await hs.recordWorkoutHrSamples('w-restart', second, { src: 'watch', n: 4, hr: { avg: 160, max: 200 }, now: 2 })).toBe(true)
+    expect(file().hrSamples['w-restart']).toMatchObject({ src: 'watch', n: 12, avg: 133, max: 200 })
+
+    // Missing summary on existing cached entry is backfilled without duplicating samples.
+    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, now: 3 })).toBe(true)
+    expect(file().hrSamples['w-backfill'].avg).toBeUndefined()
+    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, hr: { avg: 120, max: 185 }, now: 4 })).toBe(true)
+    expect(file().hrSamples['w-backfill']).toMatchObject({ src: 'watch', n: 8, avg: 120, max: 185 })
+    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, hr: { avg: 120, max: 185 }, now: 5 })).toBe(false)
+  })
 })
 

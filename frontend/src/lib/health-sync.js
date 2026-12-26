@@ -19,7 +19,7 @@
 //
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
-import { bucketHrSamples, cleanSamples, mergeHrSamples } from './heart-rate.js'
+import { bucketHrSamples, cleanSamples, mergeHrSamples, sanitizeHr } from './heart-rate.js'
 import { mergeVitals } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.ts'
@@ -281,7 +281,46 @@ const hasPendingHrDrops = () => pendingHrDrops.size > 0 || readPendingHrDrops().
  * workout (#1370). A watch recording always beats one read back from Health Connect. Triggers a
  * Health Connect sync when writing is on and state is given.
  */
-export function recordWorkoutHrSamples(wid, samples, { src = 'watch', n = 0, S = null, now = Date.now(), accept = null } = {}) {
+const hrSummaryFrom = v => {
+  if (!v || typeof v !== 'object') return { avg: null, max: null }
+  const rawAvg = Number(v.avg), rawMax = Number(v.max)
+  const avg = Number.isFinite(rawAvg) ? (sanitizeHr({ avg: rawAvg, max: rawAvg })?.avg ?? null) : null
+  const max = Number.isFinite(rawMax) ? (sanitizeHr({ avg: rawMax, max: rawMax })?.max ?? null) : null
+  return { avg, max }
+}
+
+const samePairs = (a, b) => a.length === b.length && a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1])
+
+function mergeHrEntrySummary(prev, prevSamples, nextSamples, merged, incN, cleanHr, src) {
+  if (!prev || prev.src !== src) return cleanHr ? { avg: cleanHr.avg, max: cleanHr.max } : {}
+  const { avg: prevAvg, max: prevMax } = hrSummaryFrom(prev)
+  const prevN = Math.max(Math.round(Number(prev.n) || 0), prevSamples.length)
+  const disjoint = !prevSamples.length || !nextSamples.length
+    || prevSamples[prevSamples.length - 1][0] < nextSamples[0][0]
+    || nextSamples[nextSamples.length - 1][0] < prevSamples[0][0]
+  if (merged.combined) {
+    const peak = Math.max(prevMax || 0, cleanHr?.max || 0) || null
+    if (disjoint && prevAvg != null && cleanHr != null && prevN > 0 && incN > 0 && merged.n > 0) {
+      const weighted = sanitizeHr({ avg: (prevAvg * prevN + cleanHr.avg * incN) / merged.n, max: peak || cleanHr.max })
+      if (weighted) return { avg: weighted.avg, max: weighted.max }
+    } else if (!merged.changed && prevAvg != null) {
+      return { avg: prevAvg, ...(peak ? { max: peak } : prevMax != null ? { max: prevMax } : {}) }
+    }
+    return peak ? { max: peak } : {}
+  }
+  if (merged.changed) {
+    if (cleanHr) return { avg: cleanHr.avg, max: cleanHr.max }
+    if ((prevAvg != null || prevMax != null) && samePairs(merged.samples, prevSamples)) {
+      return { ...(prevAvg != null ? { avg: prevAvg } : {}), ...(prevMax != null ? { max: prevMax } : {}) }
+    }
+    return {}
+  }
+  const avg = prevAvg ?? cleanHr?.avg ?? null
+  const max = prevMax ?? cleanHr?.max ?? null
+  return { ...(avg != null ? { avg } : {}), ...(max != null ? { max } : {}) }
+}
+
+export function recordWorkoutHrSamples(wid, samples, { src = 'watch', n = 0, hr = null, S = null, now = Date.now(), accept = null } = {}) {
   if (!MOBILE || typeof wid !== 'string' || !wid) return Promise.resolve(false)
   const p = (async () => {
     const readState = () => (typeof S === 'function' ? S() : S)
@@ -292,6 +331,7 @@ export function recordWorkoutHrSamples(wid, samples, { src = 'watch', n = 0, S =
     if (!clean.length) return false
     const list = bucketHrSamples(clean, clean[0][0], Math.max(clean[clean.length - 1][0], clean[0][0] + 1))
     if (!list.length) return false
+    const cleanHr = sanitizeHr(hr)
     const probed = await probeHealthFile()
     if (probed.status === 'error') throw probed.error || new Error('unreadable health file')
     const h = probed.health
@@ -309,14 +349,18 @@ export function recordWorkoutHrSamples(wid, samples, { src = 'watch', n = 0, S =
       if ((dur?.src === 'watch' || cur?.src === 'watch') && src !== 'watch') return null
       if (dur?.src === src && Array.isArray(dur.samples)) {
         const durM = mergeHrSamples(dur.samples, list, dur.n, count)
-        if (!durM.changed) return null
+        const needsSummary = Boolean(!durM.combined && cleanHr && (dur.avg == null || dur.max == null))
+        if (!durM.changed && !needsSummary) return null
       }
       let entry
       if (cur?.src === src && Array.isArray(cur.samples)) {
+        const prevSamples = cleanSamples(cur.samples)
         const curM = mergeHrSamples(cur.samples, list, cur.n, count)
-        entry = curM.changed ? { src, n: curM.n, samples: curM.samples, at: now } : cur
+        const summary = mergeHrEntrySummary(cur, prevSamples, list, curM, count, cleanHr, src)
+        const needsSummary = Boolean(!curM.combined && cleanHr && (cur.avg == null || cur.max == null))
+        entry = (curM.changed || needsSummary) ? { src, n: curM.n, samples: curM.samples, ...summary, at: now } : cur
       } else {
-        entry = { src, n: count, samples: list, at: now }
+        entry = { src, n: count, samples: list, ...(cleanHr ? { avg: cleanHr.avg, max: cleanHr.max } : {}), at: now }
       }
       const baseMap = { ...(source.hrSamples || {}) }
       const gone = sampleGoneIds(curState, now)

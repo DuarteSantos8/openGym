@@ -561,17 +561,19 @@ export default function App() {
             if (!findWorkout(useStore.getState().S)) return false
             const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
             const priorEntry = h0?.hrSamples?.[wid]?.src === 'watch' ? h0.hrSamples[wid] : null
+            const priorAvg = Number.isFinite(Number(priorEntry?.avg)) ? Number(priorEntry.avg) : prevWatchAvg
+            const priorMax = Number.isFinite(Number(priorEntry?.max)) ? Number(priorEntry.max) : prevWatchMax
             const prior = priorEntry?.samples?.length
               ? {
                 samples: priorEntry.samples,
                 n: priorEntry.n,
-                ...(prevWatchAvg != null ? { avg: prevWatchAvg } : {}),
-                ...(prevWatchMax != null ? { max: prevWatchMax } : {}),
+                ...(priorAvg != null ? { avg: priorAvg } : {}),
+                ...(priorMax != null ? { max: priorMax } : {}),
               }
               : null
             if (!findWorkout(useStore.getState().S)) return false
             const wrote = await m.recordWorkoutHrSamples(wid, samples, {
-              src: 'watch', n,
+              src: 'watch', n, hr,
               S: () => useStore.getState().S,
               accept: () => Boolean(findWorkout(useStore.getState().S)),
             })
