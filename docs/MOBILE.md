@@ -1,7 +1,7 @@
 # The phone app (Android and iOS)
 
 **Just want the app?** See [getting the app](#getting-the-app): the App Store (and the public
-TestFlight beta) on an iPhone, the APK on Android. Then read
+TestFlight beta) on an iPhone, Google Play or the APK on Android. Then read
 [how the phone app works](#how-the-phone-app-works) and
 [connecting it to your server](#connecting-the-app-to-your-own-server). Everything from
 [Prerequisites](#prerequisites) on is for building the app yourself.
@@ -13,7 +13,7 @@ TestFlight beta) on an iPhone, the APK on Android. Then read
 | **iPhone and iPad** | The [App Store](https://apps.apple.com/app/id6822275400). To test the next version early: the [public TestFlight beta](https://testflight.apple.com/join/RKATb61k) | the App Store or TestFlight |
 | **Apple Watch** | Comes with the iPhone app | with the iPhone app |
 | **Android, APK** | [GitHub release](https://github.com/DuarteSantos8/openGym/releases/latest) or [opengym.ch](https://opengym.ch). From v1.4.2 in three sizes: Standard (animations at 180 px), Plus (240 px) and HD (360 px, the biggest download) | the app itself, each size to its own kind |
-| **Android, Google Play** | Coming: the account has to run a closed test first | Google Play, sharper animations as downloads |
+| **Android, Google Play** | [openGym on Google Play](https://play.google.com/store/apps/details?id=ch.duartesantos.opengym) | Google Play, sharper animations as downloads |
 
 The APK and the Google Play app are signed with the same key, so a phone can move from one to
 the other, or between Standard, Plus and HD, without losing its data. How the store builds are made and

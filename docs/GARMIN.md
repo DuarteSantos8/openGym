@@ -20,7 +20,7 @@ behind the same `WatchBridge` plugin as the other watches, with Settings → Gar
 status. Both compile in CI; none of it has met a real Garmin yet. The watch app is in the
 [Connect IQ Store](https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08) since
 November 2026; each release's `openGym.iq` goes up there by hand, together with the phone release
-(see "What the owner does" and `/root/uploads/opengym-146/garmin-store/`). It needs openGym 1.4.5
+(see "What the owner does"). It needs openGym 1.4.5
 or later on the phone, and the F-Droid build has no Garmin link at all.
 
 ## What it does
@@ -460,8 +460,7 @@ You need the Connect IQ SDK and the device files:
    openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key.der -nocrypt
    ```
 
-   Keep it next to the Android keystore (`/root/.config/opengym` on the release machine), never in
-   the repository.
+   Keep it with the Android keystore, never in the repository.
 3. Build and run (`SDK=…/connectiq-sdk-lin-<version>`):
 
    ```bash
@@ -567,8 +566,7 @@ Hindi, Bengali or Persian, and one Portuguese (pt).
    it, usually within a few days (done: approved in November 2026). The app id in `manifest.xml`
    stays the same forever.
    Its store id (62e66310-66de-4bdd-8e40-5d2c0d853a08, https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08)
-   is in `GarminLink.STORE_ID` (Android) and `GarminLink.storeId` (iPhone), so "Get openGym for Garmin" opens its store page. The listing text and a checklist are in
-   `/root/uploads/opengym-146/garmin-store/` on the release machine.
+   is in `GarminLink.STORE_ID` (Android) and `GarminLink.storeId` (iPhone), so "Get openGym for Garmin" opens its store page.
 7. Each release after that: `monkeyc … -e` with the same key and the new `version` in
    `manifest.xml`, uploaded as a new version of the same app.
 

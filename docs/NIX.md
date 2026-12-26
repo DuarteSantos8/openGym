@@ -118,7 +118,7 @@ always on a **single origin** — at the store paths the module exposes:
 | `config.services.opengym.web.root` | `…-opengym-frontend/share/opengym` | the built SPA, exercise media included |
 | `config.services.opengym.media.root` | `${web.root}/exercise-media` | `still/<id>.webp` and `clip/<id>.mp4`, 180 px |
 
-The URL contract the frontend expects ([`frontend/src/lib/exercises.js`](../frontend/src/lib/exercises.js)):
+The URL contract the frontend expects ([`frontend/src/lib/exercises.ts`](../frontend/src/lib/exercises.ts)):
 
 | URL path | Served from | Notes |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ services.opengym = {
 Changing `rpId` later invalidates every registered passkey. On a LAN without certificates,
 plain `http://<ip>` can't do passkeys — use guest mode or put a certificate in front of it.
 The full `RP_ID`/`ORIGIN` troubleshooting guide in
-[`docs/SELF_HOSTING.md`](SELF_HOSTING.md#passkeys-fail-even-though-rpid-looks-right) applies
+[`docs/SELF_HOSTING.md`](SELF_HOSTING.md#passkeys-fail-even-though-rp_id-looks-right) applies
 word-for-word.
 
 ## 5. Using the NixOS module

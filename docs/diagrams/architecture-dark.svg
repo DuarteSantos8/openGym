@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 736 560" role="img" aria-labelledby="architecture-title architecture-desc">
+<title id="architecture-title">How openGym fits together</title>
+<desc id="architecture-desc">The phone app, the browser and an optional AI assistant reach your server over HTTPS. The web container passes requests to the api, which stores everything in the data folder. A watch talks to the phone app. The api calls an AI provider only for the optional Coach.</desc>
+<style>
+  text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; text-anchor: middle; }
+  .n { font-size: 18px; font-weight: 600; fill: #EEF1F6; }
+  .s { font-size: 14px; fill: #A7AEBB; }
+  .z { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; fill: #A7AEBB; }
+  .b { fill: #1B1F26; stroke: #5C6472; }
+  .o { stroke-dasharray: 5 4; }
+  .f { fill: #A3E635; stroke: #4D7C0F; }
+  .fn { fill: #0c0e12; }
+  .l { fill: none; stroke: #8B919C; stroke-width: 1.5; }
+</style>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8B919C"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="735" height="559" rx="10" fill="#0c0e12" stroke="#2A303A"/>
+<!-- your server -->
+<rect x="188" y="180" width="528" height="360" rx="8" fill="#12151B" stroke="#5C6472"/>
+<text class="z" x="364" y="205">YOUR SERVER</text>
+<!-- connections -->
+<path class="l" d="M168 68H204" marker-start="url(#a)" marker-end="url(#a)"/>
+<path class="l" d="M276 112V220" marker-end="url(#a)"/>
+<path class="l" d="M452 112V220" marker-end="url(#a)"/>
+<path class="l o" d="M628 112V220" marker-end="url(#a)"/>
+<path class="l" d="M308 288V340" marker-end="url(#a)"/>
+<path class="l o" d="M628 288V340" marker-end="url(#a)"/>
+<path class="l o" d="M556 374H412" marker-end="url(#a)"/>
+<path class="l" d="M308 408V460" marker-end="url(#a)"/>
+<path class="l o" d="M204 374H152" marker-end="url(#a)"/>
+<text class="s" x="306" y="152">HTTPS</text>
+<text class="s" x="482" y="152">HTTPS</text>
+<text class="s" x="658" y="152">HTTPS</text>
+<text class="s" x="332" y="320">/api</text>
+<text class="s" x="656" y="320">/mcp</text>
+<text class="s" x="484" y="364">scoped token</text>
+<!-- devices -->
+<rect class="b" x="24" y="24" width="144" height="88" rx="6"/>
+<text class="n" x="96" y="53">Watch</text><text class="s" x="96" y="75">Apple Watch,</text><text class="s" x="96" y="94">Wear OS, Garmin</text>
+<rect class="b" x="204" y="24" width="144" height="88" rx="6"/>
+<text class="n" x="276" y="53">Phone app</text><text class="s" x="276" y="75">iPhone, Android,</text><text class="s" x="276" y="94">works alone too</text>
+<rect class="b" x="380" y="24" width="144" height="88" rx="6"/>
+<text class="n" x="452" y="53">Browser</text><text class="s" x="452" y="75">laptop, tablet,</text><text class="s" x="452" y="94">home screen</text>
+<rect class="b o" x="556" y="24" width="144" height="88" rx="6"/>
+<text class="n" x="628" y="53">AI assistant</text><text class="s" x="628" y="75">Claude, ChatGPT,</text><text class="s" x="628" y="94">optional</text>
+<!-- server -->
+<rect class="b" x="204" y="220" width="496" height="68" rx="6"/>
+<text class="n" x="452" y="249">web</text><text class="s" x="452" y="271">nginx: the app and the exercise animations</text>
+<rect class="b" x="204" y="340" width="208" height="68" rx="6"/>
+<text class="n" x="308" y="369">api</text><text class="s" x="308" y="391">sign-in, sync, reminders</text>
+<rect class="b o" x="556" y="340" width="144" height="68" rx="6"/>
+<text class="n" x="628" y="369">mcp</text><text class="s" x="628" y="391">optional</text>
+<rect class="f" x="204" y="460" width="496" height="64" rx="6"/>
+<text class="n fn" x="452" y="487">./data</text><text class="s fn" x="452" y="509">your folder of JSON files: back this up</text>
+<!-- outside -->
+<rect class="b o" x="24" y="340" width="128" height="68" rx="6"/>
+<text class="n" x="88" y="369">AI provider</text><text class="s" x="88" y="391">optional Coach</text>
+</svg>

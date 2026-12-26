@@ -2,6 +2,11 @@ name: Bug report
 description: Something in openGym is broken or not working as expected
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Please don't post it here:
+        [report it privately](https://github.com/DuarteSantos8/openGym/security/advisories/new).
   - type: textarea
     id: what-happened
     attributes:
@@ -38,6 +43,7 @@ body:
       options:
         - iPhone app (App Store or TestFlight)
         - Apple Watch app
+        - Wear OS, Garmin or Zepp OS watch app
         - Android app (APK from GitHub or opengym.ch)
         - Android app (Google Play)
         - Phone app on its own, no server
@@ -54,8 +60,8 @@ body:
     id: version
     attributes:
       label: openGym version
-      description: In the app under Settings → About. For the server, the image tag you run.
-      placeholder: e.g. 1.4.2 (App Store), server 1.4.2
+      description: In the app under Settings → About & updates. For the server, the image tag you run.
+      placeholder: e.g. 1.4.7 (App Store), server 1.4.7
     validations:
       required: false
 
@@ -72,8 +78,8 @@ body:
     attributes:
       label: Is this about login / passkeys?
       description: >
-        Most login issues are an `RP_ID`/`ORIGIN` mismatch — check your `.env` against the
-        domain you're accessing openGym from before reporting. See the
-        [self-hosting guide](../../docs/SELF_HOSTING.md).
+        Most login issues are an `RP_ID`/`ORIGIN` mismatch. Check your `.env` against the
+        address you open openGym at before reporting. See the
+        [self-hosting guide](https://github.com/DuarteSantos8/openGym/blob/main/docs/SELF_HOSTING.md#passkeys-fail-even-though-rp_id-looks-right).
       options:
         - label: Yes, this is a login/passkey issue and I've already checked RP_ID/ORIGIN
