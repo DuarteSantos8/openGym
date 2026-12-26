@@ -431,7 +431,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Instance flags, plus the Coach block for a signed-in caller.<span class="r-sig">{ invite_only: boolean, allow_guest: boolean, signed_in: boolean, gzip_body: boolean, coach: object | null, password_login: always true, oidc: object, default_lang: string, media: <a href="#schema-MediaConfig">MediaConfig</a>, integrations: object }</span></span>
+    <span class="p-desc">Instance flags, plus the Coach block for a signed-in caller.<span class="r-sig">{ invite_only: boolean, allow_guest: boolean, signed_in: boolean, gzip_body: boolean, raw_body: boolean, coach: object | null, password_login: always true, oidc: object, default_lang: string, media: <a href="#schema-MediaConfig">MediaConfig</a>, integrations: object }</span></span>
   </div>
     </div>
   </div>
@@ -1109,7 +1109,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Id, name, when paired and when last used.<span class="r-sig">{ links: object[] }</span></span>
+    <span class="p-desc">Id, name, when paired and when last used.<span class="r-sig">{ links: object[], snapAt: integer }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -1159,7 +1159,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">The page's snapshot for the profile's watches</span>
   </summary>
   <div class="ep-body">
-<p>The JSON text the page sends any watch (<code>frontend/src/lib/watch-sync.js</code> buildSnapshot), 64 KB at most. 409 <code>no-watch</code> while no watch is paired.</p>
+<p>The JSON text the page sends any watch (<code>frontend/src/lib/watch-sync.js</code> buildSnapshot), 64 KB at most. 409 <code>no-watch</code> while no watch is paired. <code>from</code> is the page's device id: while one device runs a workout, another device's snapshot without one is not stored (<code>kept</code>), so it does not end the workout on the watch.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -1168,12 +1168,17 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-type">string</span>
     <span class="p-desc"></span>
   </div>
+  <div class="prow">
+    <span class="p-name">from</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
 </div>
     <p class="ep-h">Responses</p>
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc">Stored.</span>
+    <span class="p-desc">Stored, or <code>kept</code> when the snapshot already there stays.<span class="r-sig">{ ok: boolean, kept: boolean }</span></span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
@@ -1199,9 +1204,15 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">What the watches sent, oldest first</span>
   </summary>
   <div class="ep-body">
-<p>The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged (<code>POST /api/watch/ack</code>), for two weeks at most. <code>paired</code> counts the watches, <code>seen</code> is when one last checked in.</p>
+<p>The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged (<code>POST /api/watch/ack</code>), for two weeks at most. <code>paired</code> counts the watches, <code>seen</code> is when one last checked in. With <code>from</code>, the page's device id, the events of a workout that runs on another device are left for that device; without it they are left out as well.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
-
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">from</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
 
     <p class="ep-h">Responses</p>
     <div class="ptab">
@@ -2144,6 +2155,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
 <p>Such a writer also cannot delete what it does not know: a field of the stored document, of a stored routine, workout, custom exercise, card or profile, of a routine's exercise, or of a logged exercise or set that its copy leaves out comes back from the stored copy (an older app rebuilds an exercise from the fields it knows, which dropped pyramid sets made on an updated device). Only the fields v1.3.9 itself removes (a superset link, a note, a cleared set value, …) can be removed this way. Send <code>stamped: true</code> to remove anything else.</p>
 <p>Every accepted write also starts the grace period of each stored file (tag <code>media</code>) the new state no longer references, and stops it for each one it references again. That bookkeeping never changes the answer.</p>
 <p>The body may be gzipped, sent with <code>Content-Encoding: gzip</code> (<code>GET /api/config</code> says so with <code>gzip_body</code>; since v1.4.6). The 5 MiB limit then applies to the unzipped body as well. A plain body works as it always did. Only this route unzips: anywhere else a gzipped body is <code>invalid json</code>.</p>
+<p>The same JSON may also be sent as <code>application/octet-stream</code> (<code>raw_body</code> in <code>GET /api/config</code>; since v1.4.8), for a web application firewall that counts every value of a JSON body as an argument and refuses a long training log. The session and the origin check are the same.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 <p class="ep-h">Query parameters</p><div class="ptab">
   <div class="prow">

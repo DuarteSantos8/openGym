@@ -2976,7 +2976,10 @@ const routes = {
     const body = await readBody(req);
     if (!listWatchLinks(db, user.id).length) return json(res, 409, { error: 'no watch paired', code: 'no-watch' });
     const box = readBox(user.id);
-    if (!putSnapshot(box, body.json)) return json(res, 400, { error: 'not a snapshot' });
+    const put = putSnapshot(box, body.json, Date.now(), deviceIdOf(body.from));
+    if (!put) return json(res, 400, { error: 'not a snapshot' });
+    // 'kept': another device runs a workout this page knows nothing of (watch-relay.js putSnapshot).
+    if (put === 'kept') return json(res, 200, { ok: true, kept: true });
     writeBox(user.id, box);
     json(res, 200, { ok: true });
   },
@@ -2985,7 +2988,8 @@ const routes = {
     if (!user) return json(res, 401, { error: 'not signed in' });
     const links = listWatchLinks(db, user.id);
     const seen = links.reduce((m, l) => Math.max(m, l.seen || 0), 0);
-    json(res, 200, { events: links.length ? queuedEvents(readBox(user.id)) : [], paired: links.length, seen });
+    const from = deviceIdOf(new URL(req.url, 'http://x').searchParams.get('from'));
+    json(res, 200, { events: links.length ? queuedEvents(readBox(user.id), Date.now(), from) : [], paired: links.length, seen });
   },
   'POST /api/watch/ack': async (req, res) => {
     const user = readSession(req);

@@ -15,6 +15,10 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - When the Coach finds nothing to change, a plan or suggestion that still waits for your answer stays where it is, and the reply shows up next to it (#2288, thanks @Amantux and @S0CloseYetS0Far).
 - "Remember" only says saved when the note really was saved. When the notes are full, it tells you and opens your answers instead of quietly dropping the oldest ones (#2289, thanks @Amantux and @bettercallcaleb).
 
+**Watches**
+- Amazfit and other Zepp OS watches: opening openGym on a second device (the web app at home, say) no longer tells the watch that the phone ended your workout, and the sets from the wrist go to the device the workout runs on. Your server needs this version for it (reported by thedeadhead on Discord).
+- Training by the watch with the phone in your pocket: the phone looks for sets waiting from the wrist before it wraps up a workout it thinks you forgot (reported by thedeadhead on Discord).
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**

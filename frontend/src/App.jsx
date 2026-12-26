@@ -31,7 +31,7 @@ import { applyOrientation } from './lib/orientation.js'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 import { pageMotion } from './lib/page-motion.js'
-import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.ts'
+import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet, waitingFromWatch } from './lib/watch-sync.ts'
 import { buildSessionEntry } from './lib/session-start.js'
 import { EXIDX } from './lib/exercises.ts'
 import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
@@ -619,6 +619,8 @@ export default function App() {
       gymOn: () => readGymConfig().on,
       // Keep going here counts as the phone used in the workout: the watches' clocks start again too.
       noteUse: (wid, at) => notePhoneOpen(wid, at),
+      // Sets from the wrist the page slept through: the workout is not forgotten.
+      waiting: wid => waitingFromWatch(wid),
       readLeft: readGymLeft,
       onLeft: onGymLeft,
       sessionDeadline: setSessionDeadline,
