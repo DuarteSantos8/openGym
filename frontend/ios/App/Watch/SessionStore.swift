@@ -400,13 +400,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                         self.sendRest(self.restEndsAt, at: stamp + self.off + 1)
                     }
                 }
-            } else if saved.workout != nil, saved.restEnd != nil, saved.settings.dynamicRest == true, let stamp = saved.restAt {
+            } else if saved.workout != nil, saved.restEnd != nil {
                 // The plain rest ran out while the app was gone: over here, so over on the phone too.
                 DispatchQueue.main.async { [weak self] in
-                    guard let self = self, self.restEndsAt == nil, self.state.restAt == stamp else { return }
-                    self.state.restEnd = nil
-                    self.state.restFrom = nil
-                    self.sendRest(nil, at: stamp + self.off + 1)
+                    guard let self = self, self.restEndsAt == nil, self.state.restAt == saved.restAt,
+                          let r = SessionCore.restRanOut(self.state, off: self.off, id: UUID().uuidString) else { return }
+                    self.state = r.0
+                    self.send(event: r.1)
                 }
             }
             // The Apple Health session of a workout that was running when the app was killed is

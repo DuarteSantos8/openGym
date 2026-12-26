@@ -310,6 +310,16 @@ enum SessionCore {
         return (s, event)
     }
 
+    /// The rest of a relaunched app that ended while it was gone. The phone may still count it to the
+    /// cap, so it hears the passed end: nil would be a Skip, which counts the next hold in there.
+    static func restRanOut(_ s0: SessionState, off: Double, id: String) -> (SessionState, Event)? {
+        guard s0.settings.dynamicRest == true, let end = s0.restEnd, let at = s0.restAt else { return nil }
+        var s = s0
+        s.restEnd = nil
+        s.restFrom = nil
+        return rest(s, endsAt: end, at: at + off + 1, off: off, id: id)
+    }
+
     /// A set passed over here: not done, the next one comes up (a tap on its dot brings it back).
     static func skip(_ s0: SessionState, entry ei: Int, set si: Int) -> SessionState {
         guard let w = s0.workout, w.entries.indices.contains(ei), w.entries[ei].sets.indices.contains(si) else { return s0 }

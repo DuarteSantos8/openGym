@@ -189,4 +189,20 @@ final class DynamicRestTests: XCTestCase {
         XCTAssertFalse(applies(on: false, age: 0))
     }
 
+    func testRestThatEndedWhileTheAppWasGoneIsSentAsItsPastEndNotAsASkip() throws {
+        let now = 1_800_000_000_000.0
+        var s = SessionState()
+        s.workout = ActiveWorkout(id: "w", name: "", unit: "kg", cur: 0, restSec: 90, entries: [])
+        s.restEnd = now - 30000
+        s.restFrom = now - 120000
+        s.restAt = now - 120000
+        XCTAssertNil(SessionCore.restRanOut(s, off: 5000, id: "a"), "fixed rests end on the phone by themselves")
+        s.settings.dynamicRest = true
+        let r = try XCTUnwrap(SessionCore.restRanOut(s, off: 5000, id: "a"))
+        XCTAssertNil(r.0.restEnd)
+        XCTAssertNil(r.0.restFrom)
+        XCTAssertEqual(r.1["endsAt"] as? Double, now - 30000)
+        XCTAssertEqual(r.0.restAt, now - 119999, "just after the watch's last change, so a later one on the phone stands")
+        XCTAssertNil(SessionCore.restRanOut(r.0, off: 5000, id: "b"))
+    }
 }
