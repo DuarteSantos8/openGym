@@ -274,7 +274,7 @@ export default {
   "This week": "Aquesta setmana",
   "Welcome!": "Et donem la benvinguda!",
   "Take a ready-made plan and get going, or build your own week.": "Agafa un pla ja fet i comença, o munta't la setmana al teu gust.",
-  "Good first plan": "Bon primer pla",
+  "Good first plan": "Ideal per començar",
   "Pick a starter plan": "Tria un pla d'inici",
   "What do you have?": "Què tens?",
   "Nothing": "Res",

@@ -613,7 +613,7 @@ export default {
   'Hi {0}': 'Hola {0}',
   'This week': 'Esta semana',
   'Welcome!': '¡Bienvenido!',
-  "Take a ready-made plan and get going, or build your own week.": "Coge un plan ya hecho y empieza, o monta tu propia semana.",
+  "Take a ready-made plan and get going, or build your own week.": "Elige un plan ya hecho y empieza, o monta tu propia semana.",
   "Good first plan": "Buen primer plan",
   "Pick a starter plan": "Elige un plan inicial",
   "What do you have?": "¿Qué tienes?",

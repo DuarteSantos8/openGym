@@ -616,7 +616,7 @@ export default {
   'This week': 'Questa settimana',
   'Welcome!': 'Benvenuto!',
   "Take a ready-made plan and get going, or build your own week.": "Prendi un piano già pronto e parti, o costruisci la tua settimana.",
-  "Good first plan": "Buon primo piano",
+  "Good first plan": "Ideale per iniziare",
   "Pick a starter plan": "Scegli un piano iniziale",
   "What do you have?": "Che cosa hai?",
   "Nothing": "Niente",
