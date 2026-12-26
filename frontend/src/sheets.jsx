@@ -5072,7 +5072,7 @@ function WeekDone({ of }) {
 }
 function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], first = false, close }) {
   const st = useStore(s => s.S)
-  const [weekOf] = useState(() => !first && !prs.length && !e1prs.length && isOn(st, 'motivation') ? weekDoneBy(st, w) : 0)
+  const [weekOf] = useState(() => !prs.length && !e1prs.length && isOn(st, 'motivation') ? weekDoneBy(st, w) : 0)
   const trained = loadOfWorkouts([w])
   const vol = sessionVolume(w, st)
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>

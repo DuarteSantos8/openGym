@@ -72,6 +72,13 @@ describe('ShareWorkout', () => {
     expect(button(el, 'Heart rate')).toBeFalsy()   // nothing measured, nothing to switch
   })
 
+  it('offers no Volume switch for a run, which has none', () => {
+    const run = { ...w, media: [], entries: [{ id: 'run', target: { mode: 'cardio' }, sets: [{ min: 30, speed: 10, done: true }] }] }
+    act(() => root.render(<ShareWorkout w={run} close={() => {}} />))
+    expect(button(host, 'Sets')).toBeTruthy()
+    expect(button(host, 'Volume')).toBeFalsy()
+  })
+
   it('offers the workout photos and the gallery, nothing else', () => {
     const el = render()
     act(() => button(el, 'Photo').click())

@@ -11,13 +11,13 @@ import { finishWorkoutNow } from './sheets.jsx'
 
 let root, host
 const WED = '2026-10-28'
-const lift = w => [{ id: '0025', rid: 'r1', target: { sets: 1, reps: 5, weight: w }, sets: [{ w, r: 5, done: true }] }]
-const finish = (over = {}, w = 60) => {
+const lift = (w, r = 5) => [{ id: '0025', rid: 'r1', target: { sets: 1, reps: 5, weight: w }, sets: [{ w, r, done: true }] }]
+const finish = (over = {}, w = 60, r) => {
   const st = JSON.parse(JSON.stringify(DEF))
   st.routines = [{ id: 'r1', name: 'Push A', ex: [{ id: '0025', sets: 1, reps: 5, weight: 60 }] }]
   st.week = { 1: ['r1'], 3: ['r1'] }
   st.workouts = [{ id: 'w0', d: '2026-10-26', start: 1, end: 2, name: 'Push A', routineIds: ['r1'], entries: lift(80), prs: [] }]
-  st.active = { id: 'fin', d: WED, start: Date.now() - 20 * 60000, routineIds: ['r1'], routineId: 'r1', name: 'Push A', bw: null, cur: 0, entries: lift(w) }
+  st.active = { id: 'fin', d: WED, start: Date.now() - 20 * 60000, routineIds: ['r1'], routineId: 'r1', name: 'Push A', bw: null, cur: 0, entries: lift(w, r) }
   useStore.setState({ S: { ...st, ...over }, user: null })
   act(() => finishWorkoutNow())
   host = document.createElement('div')
@@ -45,6 +45,11 @@ it('says nothing while a planned day is left, on a record, or with Motivation of
   act(() => root.unmount()); useUI.setState({ sheets: [] })
   finish({}, 100)
   expect(host.textContent).toContain('New PR')
+  expect(week()).toBeNull()
+  act(() => root.unmount()); useUI.setState({ sheets: [] })
+  finish({}, 75, 10)
+  expect(host.textContent).toContain('Best estimated 1RM')
+  expect(host.textContent).not.toContain('New PR')
   expect(week()).toBeNull()
   act(() => root.unmount()); useUI.setState({ sheets: [] })
   finish({ modules: { motivation: false } })
