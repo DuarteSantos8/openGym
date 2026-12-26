@@ -182,9 +182,18 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
     private var dyn: DynRest? { didSet { syncRunningRest() } }
     /// Anchors by exercise id: captured once, after that exercise's first working set.
-    private var dynAnchors: [String: Double] = [:]
+    private var dynAnchors: [String: Double] = [:] { didSet { syncAnchors() } }
     /// Exercises whose anchor capture is already scheduled in this workout.
-    private var dynAnchorScheduled: Set<String> = []
+    private var dynAnchorScheduled: Set<String> = [] { didSet { syncAnchors() } }
+
+    /// Keep the saved state holding the workout's anchors, so a relaunch restores them and the
+    /// first working set stays the anchor's source. Cleared with the workout.
+    private func syncAnchors() {
+        let a = dynAnchors.isEmpty ? nil : dynAnchors
+        if state.dynAnchors != a { state.dynAnchors = a }
+        let s = dynAnchorScheduled.isEmpty ? nil : dynAnchorScheduled.sorted()
+        if state.dynAnchorScheduled != s { state.dynAnchorScheduled = s }
+    }
     private var dynTick: Timer?
     /// How the last rest ended, for the set's `restEnd` field when the rest's setHr goes out.
     private var dynHow: DynamicRest.RestEnd.How? { didSet { syncRunningRest() } }
@@ -297,7 +306,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             stopDynamicTick()
             return
         }
-        dynHow = DynamicRest.manualEnding(dynHow)
+        if restAfter != nil { dynHow = DynamicRest.manualEnding(dynHow) }
     }
 
     /// The dynamic rest is off on the phone: back on the fixed timer from its original start.
@@ -413,6 +422,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                   let saved = try? JSONDecoder().decode(SessionState.self, from: data) {
             // Relaunched (mid-workout or not): the session as it was, then the latest from the phone.
             state = SessionCore.upgraded(saved)   // 1.4.5 keyed skips and ratings by exercise only (#1455)
+            // The workout's anchors with it, so the relaunch cannot re-anchor an exercise on a
+            // later set. (Assignments here run in init, where the observers do not fire.)
+            dynAnchors = saved.dynAnchors ?? [:]
+            dynAnchorScheduled = Set(saved.dynAnchorScheduled ?? [])
             loadTargets()
             // A rest that was running: its countdown goes on (a snapshot no longer brings back a rest
             // this watch already knows of, protocol 2).
@@ -425,10 +438,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     // The rest's set and its recording, back from the saved state: without them
                     // the rest below would end (or have ended) with nothing sent for its set.
                     if let rr = saved.restRunning, rr.wid == w.id {
-                        self.restAfter = (rr.exId, rr.entryIdx, rr.setIdx, rr.wid,
-                                          Date(timeIntervalSince1970: rr.from / 1000), rr.sid)
                         self.dynHow = rr.restoredHow
                         self.dynAnchor = rr.anchor
+                        self.restAfter = (rr.exId, rr.entryIdx, rr.setIdx, rr.wid,
+                                          Date(timeIntervalSince1970: rr.from / 1000), rr.sid)
                     }
                     guard until > Date() else {
                         // The plain rest ran out while the app was gone: over here, so over on the phone too.

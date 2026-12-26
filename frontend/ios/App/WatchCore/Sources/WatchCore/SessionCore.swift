@@ -114,6 +114,11 @@ struct SessionState: Codable, Equatable {
     /// without them a rest picked up again (or one that ran out while the app was gone) sends no
     /// record of its ending. Optional, like every field added later.
     var restRunning: RunningRest?
+    /// Each exercise's heart-rate anchor for the running workout, and the exercises whose anchor
+    /// capture is already scheduled, so a relaunch cannot re-anchor an exercise on a later set.
+    /// Optional, like every field added later.
+    var dynAnchors: [String: Double]?
+    var dynAnchorScheduled: [String]?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
 }
