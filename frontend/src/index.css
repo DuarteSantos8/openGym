@@ -148,7 +148,6 @@
   --yellow:#ffcc00; --teal:#30b0c7; --indigo:#5856d6; --pink:#ff2d55;
   --purple:#af52de; --mint:#00c7be; --brown:#a2845e; --grey:#8e8e93;
   --acc-2:#248a3d;
-  --on-acc:#ffffff;
 }
 
 /* The brand's own green, the logo's #a3e635 (1.4.5, the default for a new profile). Far lighter than
@@ -161,14 +160,14 @@
 :root[data-accent="brand"] { --acc:#a3e635; --acc-2:#84cc16; --on-acc:#0c0e12; --knob-ring:rgba(0,0,0,.28); --green:#a3e635; --on-green:#0c0e12 }
 :root[data-theme="light"][data-accent="brand"] { --acc:#84cc16; --acc-2:#65a30d; --green:#84cc16; --green-ink:#4a7a0e; --win-ink:#4a7a0e }
 /* the other accents: Apple's system colours, so a recolour never looks off-system */
-:root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d; --on-acc:#000 }
-:root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df; --on-acc:#fff }
-:root[data-accent="orange"]{ --acc:var(--orange); --acc-2:#c76b00; --on-acc:#000 }
-:root[data-accent="violet"]{ --acc:var(--purple); --acc-2:#8944ab; --on-acc:#fff }
-:root[data-accent="pink"]  { --acc:var(--pink);   --acc-2:#d70036; --on-acc:#fff }
-:root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015; --on-acc:#fff }
-:root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
-:root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
+:root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d }
+:root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df }
+:root[data-accent="orange"]{ --acc:var(--orange); --acc-2:#c76b00 }
+:root[data-accent="violet"]{ --acc:var(--purple); --acc-2:#8944ab }
+:root[data-accent="pink"]  { --acc:var(--pink);   --acc-2:#d70036 }
+:root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015 }
+:root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4 }
+:root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --knob-ring:rgba(0,0,0,.28) }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
    colour of the user's own gets its --acc-ink inline from lib/accent.js (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
@@ -181,19 +180,11 @@
 :root[data-theme="light"][data-accent="red"]   { --acc-ink:#d70015 }
 :root[data-theme="light"][data-accent="teal"]  { --acc-ink:#0071a4 }
 :root[data-theme="light"][data-accent="gold"]  { --acc-ink:#8f5e00 }
-/* Label colour on a filled accent button is picked per accent by measured contrast,
-   not by taste. Button text is 17px/600, so the AA bar is 3:1 (large text). White on
-   the light-theme green is 2.22:1 and on teal 2.57:1 — both fail, and green is the
-   DEFAULT accent, so every primary button in light mode was failing. Black scores
-   9.46 / 8.16 there. Blue, purple, pink and red keep white (3.5–4.1:1), which both
-   passes and matches the platform convention. */
-:root[data-theme="light"][data-accent="lime"],
-:root[data-theme="light"][data-accent="teal"]  { --on-acc:#000 }
-:root[data-theme="light"][data-accent="brand"] { --on-acc:#0c0e12 }
-:root[data-theme="light"][data-accent="sky"],
-:root[data-theme="light"][data-accent="violet"],
-:root[data-theme="light"][data-accent="pink"],
-:root[data-theme="light"][data-accent="red"]   { --on-acc:#fff }
+/* The label on a filled accent (--on-acc) is black everywhere, by measured contrast: 5.1:1 or better
+   on every preset in both themes, where white had 3.4 to 4.1 on sky, violet, pink and red. The fills
+   stay as picked. Brand wears its own near-black (above), Increase Contrast has one exception (below),
+   and a colour of the user's own gets black or white from lib/accent.js inkOn.
+   a11y-contrast-transparency.test.js works all of them out. */
 /* Selected text and the text caret wear the accent too (#980), in both themes. The highlight is the
    38 % accent line, so the text on it stays the text colour and reads in light and dark alike;
    old Safari without color-mix() gets --acc-line's own stand-in (the @supports block below). The
@@ -205,9 +196,8 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
 /* Increase Contrast (iOS, macOS) and the other platforms' high-contrast settings. Apple's HIG
    asks custom colours to supply a "significantly more differentiated increased contrast option";
    the system colours below are the increased-contrast values from its colour table. Secondary
-   text and hairlines get firmer too, since those are what fade first. The brighter dark-theme
-   accents fall under 3:1 with white on a filled button (blue 2.2:1, red 2.9:1), so every accent
-   takes black text there; the darker light-theme ones keep the inks chosen above. */
+   text and hairlines get firmer too, since those are what fade first. The fills change
+   with them, so the label on a filled button is measured again. */
 @media (prefers-contrast: more){
   :root{
     --blue:#5cb8ff; --green:#4ad968; --red:#ff6165; --orange:#ffa056;
@@ -217,7 +207,6 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
     --label-dim:rgba(235,235,245,.66);
     --sep:rgba(84,84,88,.95); --sep-op:rgba(84,84,88,.8);
   }
-  :root:not([data-theme="light"]){ --on-acc:#000 }
   :root[data-theme="light"]{
     --blue:#1e6ef4; --green:#008932; --red:#e9152d; --orange:#c55300; --on-orange:#fff;
     --yellow:#a16a00; --teal:#008198; --indigo:#564ade; --pink:#e7124d;
@@ -226,6 +215,8 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
     --label-dim:var(--label-2);
     --sep:rgba(60,60,67,.6); --sep-op:rgba(60,60,67,.5);
   }
+  /* The one fill dark enough for white: 5.2:1, black has 4.0. */
+  :root[data-theme="light"][data-accent="violet"]{ --on-acc:#fff }
   /* The brand's green keeps its own shades; its words go one step deeper (7:1 on white). */
   :root[data-theme="light"][data-accent="brand"]{ --green-ink:#3f6212; --acc-ink:#3f6212; --win-ink:#3f6212 }
 }

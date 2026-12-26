@@ -29,6 +29,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A run or a plank session no longer brags about its 0 kg, in the lists or on the finish screen.
 - A new routine has its Add exercise button in the empty list, and explains supersets once there are two exercises to link.
 - The Journal shows its search and filters once there is a note to find.
+- Buttons in blue, purple, pink or red have black lettering now, which is much easier to read. The colour you picked stays exactly that colour, and one of your own gets black or white, whichever reads better. Watches, widgets and the rest timer follow.
 - Settings: "Use your subscription" says which ones (Claude, ChatGPT, Gemini).
 - Undo and the × on a message are easier to hit, and with large text the message no longer gets squeezed to four letters a line.
 

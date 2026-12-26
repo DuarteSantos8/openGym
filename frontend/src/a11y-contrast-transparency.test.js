@@ -47,17 +47,14 @@ describe('Increase Contrast (#707)', () => {
     }
   })
 
-  it('every accent keeps a 4.5:1 label on its filled button in both themes', () => {
-    const accents = [...css.matchAll(/:root\[data-accent="(\w+)"\]\s*\{\s*--acc:var\(--(\w+)\)[^}]*--on-acc:(#\w+)/g)]
+  it('every accent keeps a 4.5:1 label on its filled button, in both themes, with and without it', () => {
+    const accents = [...css.matchAll(/:root\[data-accent="(\w+)"\]\s*\{\s*--acc:var\(--(\w+)\)/g)]
     expect(accents.length).toBeGreaterThanOrEqual(8)
-    const darkInk = token(rule(hc, ':root:not([data-theme="light"])'), '--on-acc')
-    const lightInks = Object.fromEntries([...css.matchAll(/((?::root\[data-theme="light"\]\[data-accent="\w+"\],?\s*)+)\{\s*--on-acc:(#\w+)/g)]
-      .flatMap((m) => [...m[1].matchAll(/data-accent="(\w+)"/g)].map((a) => [a[1], m[2]])))
-    for (const [, name, colour, ink] of accents) {
-      const dark = hex(token(rule(hc, ':root'), `--${colour}`))
-      const light = hex(token(rule(hc, ':root[data-theme="light"]'), `--${colour}`))
-      expect(ratio(hex(darkInk || ink), dark), `${name} dark`).toBeGreaterThanOrEqual(4.5)
-      expect(ratio(hex(lightInks[name] || ink), light), `${name} light`).toBeGreaterThanOrEqual(4.5)
+    const ink = token(rule(css, ':root'), '--on-acc')
+    for (const [, name, colour] of accents) for (const [theme, base, more] of themes) {
+      const own = token(rule(hc, `:root[data-theme="${theme}"][data-accent="${name}"]`), '--on-acc')
+      expect(ratio(hex(ink), hex(token(base, `--${colour}`))), `${name} ${theme}`).toBeGreaterThanOrEqual(4.5)
+      expect(ratio(hex(own || ink), hex(token(more, `--${colour}`))), `${name} ${theme}, more contrast`).toBeGreaterThanOrEqual(4.5)
     }
   })
 })
