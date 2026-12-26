@@ -1,5 +1,14 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Các con số của bạn sẽ ở đây",
+  "Empty charts are dull, so they wait until you have trained.": "Biểu đồ trống thì chán, nên chúng đợi bạn tập xong.",
+  "After your first workout": "Sau buổi tập đầu tiên",
+  "Totals, your activity and the muscles you trained": "Tổng số, hoạt động của bạn và các nhóm cơ đã tập",
+  "From the second one on": "Từ buổi thứ hai trở đi",
+  "A curve for every lift you repeat": "Một đường biểu đồ cho mỗi bài tập bạn lặp lại",
+  "Once you step on the scale": "Khi bạn bước lên cân",
+  "Your body weight over time": "Cân nặng của bạn theo thời gian",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Sửa cho hôm nay",
   "Edit for this day": "Sửa cho ngày này",

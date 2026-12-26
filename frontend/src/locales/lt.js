@@ -1,5 +1,14 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Čia apsigyvens tavo skaičiai",
+  "Empty charts are dull, so they wait until you have trained.": "Tušti grafikai nuobodūs, todėl jie palauks, kol pasitreniruosi.",
+  "After your first workout": "Po pirmos treniruotės",
+  "Totals, your activity and the muscles you trained": "Sumos, tavo aktyvumas ir treniruoti raumenys",
+  "From the second one on": "Nuo antros treniruotės",
+  "A curve for every lift you repeat": "Kreivė kiekvienam pratimui, kurį pakartosi",
+  "Once you step on the scale": "Kai užlipsi ant svarstyklių",
+  "Your body weight over time": "Tavo kūno svoris laikui bėgant",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Redaguoti šiandienai",
   "Edit for this day": "Redaguoti šiai dienai",

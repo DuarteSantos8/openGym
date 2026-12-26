@@ -1,5 +1,14 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Lukusi muuttavat tänne",
+  "Empty charts are dull, so they wait until you have trained.": "Tyhjät kaaviot ovat tylsiä, joten ne odottavat ensimmäistä treeniäsi.",
+  "After your first workout": "Ensimmäisen treenisi jälkeen",
+  "Totals, your activity and the muscles you trained": "Yhteismäärät, aktiivisuutesi ja treenatut lihakset",
+  "From the second one on": "Toisesta treenistä alkaen",
+  "A curve for every lift you repeat": "Käyrä jokaiselle liikkeelle, jonka toistat",
+  "Once you step on the scale": "Kun astut vaa’alle",
+  "Your body weight over time": "Kehonpainosi ajan mittaan",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Muokkaa tänään",
   "Edit for this day": "Muokkaa tälle päivälle",

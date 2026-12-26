@@ -1,6 +1,15 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Her flytter dine tal ind",
+  "Empty charts are dull, so they wait until you have trained.": "Tomme grafer er kedelige, så de venter, til du har trænet.",
+  "After your first workout": "Efter din første træning",
+  "Totals, your activity and the muscles you trained": "Totaler, din aktivitet og de muskler, du trænede",
+  "From the second one on": "Fra den anden og frem",
+  "A curve for every lift you repeat": "En kurve for hver øvelse, du gentager",
+  "Once you step on the scale": "Når du stiller dig på vægten",
+  "Your body weight over time": "Din kropsvægt over tid",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Ret for i dag",
   "Edit for this day": "Ret for denne dag",

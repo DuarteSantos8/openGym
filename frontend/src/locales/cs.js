@@ -1,5 +1,14 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Tady budou bydlet tvoje čísla",
+  "Empty charts are dull, so they wait until you have trained.": "Prázdné grafy jsou nuda, tak čekají, až si zacvičíš.",
+  "After your first workout": "Po prvním tréninku",
+  "Totals, your activity and the muscles you trained": "Součty, tvoje aktivita a procvičené svaly",
+  "From the second one on": "Od druhého dál",
+  "A curve for every lift you repeat": "Křivka pro každý cvik, který zopakuješ",
+  "Once you step on the scale": "Až si stoupneš na váhu",
+  "Your body weight over time": "Tvoje tělesná váha v čase",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Upravit na dnešek",
   "Edit for this day": "Upravit pro tento den",

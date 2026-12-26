@@ -1,5 +1,14 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "আপনার সংখ্যাগুলো এখানেই থাকবে",
+  "Empty charts are dull, so they wait until you have trained.": "খালি চার্ট একঘেয়ে, তাই আপনি ট্রেনিং করা পর্যন্ত এগুলো অপেক্ষা করছে।",
+  "After your first workout": "আপনার প্রথম ওয়ার্কআউটের পর",
+  "Totals, your activity and the muscles you trained": "মোট হিসাব, আপনার অ্যাক্টিভিটি আর যে পেশিগুলো ট্রেন করেছেন",
+  "From the second one on": "দ্বিতীয়টি থেকে",
+  "A curve for every lift you repeat": "বারবার করা প্রতিটি ব্যায়ামের জন্য একটি কার্ভ",
+  "Once you step on the scale": "ওজন মাপার যন্ত্রে উঠলে",
+  "Your body weight over time": "সময়ের সাথে আপনার শরীরের ওজন",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "আজকের জন্য বদলান",
   "Edit for this day": "এই দিনের জন্য বদলান",

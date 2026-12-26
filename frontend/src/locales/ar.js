@@ -1,5 +1,14 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "أرقامك ستسكن هنا",
+  "Empty charts are dull, so they wait until you have trained.": "الرسوم الفارغة مملة، لذلك تنتظر حتى تتمرّن.",
+  "After your first workout": "بعد تمرينك الأول",
+  "Totals, your activity and the muscles you trained": "المجاميع ونشاطك والعضلات التي درّبتها",
+  "From the second one on": "ابتداءً من التمرين الثاني",
+  "A curve for every lift you repeat": "منحنى لكل تمرين تكرّره",
+  "Once you step on the scale": "عندما تقف على الميزان",
+  "Your body weight over time": "وزن جسمك مع مرور الوقت",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "تعديل لليوم",
   "Edit for this day": "تعديل لهذا اليوم",

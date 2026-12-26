@@ -30,6 +30,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - A new routine has its Add exercise button in the empty list, and explains supersets once there are two exercises to link.
 - The Journal shows its search and filters once there is a note to find.
 - Buttons in blue, purple, pink or red have black lettering now, which is much easier to read. The colour you picked stays exactly that colour, and one of your own gets black or white, whichever reads better. Watches, widgets and the rest timer follow.
+- Stats on a new profile is one friendly card instead of a column of empty ones: what will be there, when it comes, and the button to get going. The real cards move in after your first workout, and your body weight as soon as you log it. If you already have workouts, or arranged the page yourself, nothing changes.
 - Settings: "Use your subscription" says which ones (Claude, ChatGPT, Gemini).
 - Undo and the × on a message are easier to hit, and with large text the message no longer gets squeezed to four letters a line.
 

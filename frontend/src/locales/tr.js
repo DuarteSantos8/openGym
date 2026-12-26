@@ -1,5 +1,14 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Rakamların burada yaşayacak",
+  "Empty charts are dull, so they wait until you have trained.": "Boş grafikler sıkıcıdır, o yüzden antrenman yapmanı bekliyorlar.",
+  "After your first workout": "İlk antrenmanından sonra",
+  "Totals, your activity and the muscles you trained": "Toplamlar, aktiviten ve çalıştırdığın kaslar",
+  "From the second one on": "İkincisinden itibaren",
+  "A curve for every lift you repeat": "Tekrarladığın her egzersiz için bir eğri",
+  "Once you step on the scale": "Tartıya çıktığında",
+  "Your body weight over time": "Zaman içinde vücut ağırlığın",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Bugün için düzenle",
   "Edit for this day": "Bu gün için düzenle",

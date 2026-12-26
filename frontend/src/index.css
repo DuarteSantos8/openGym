@@ -4674,6 +4674,12 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card h2 .dim{text-transform:none;letter-spacing:0}
 .stats-list-h{margin-bottom:10px}
 /* a list among the cards keeps their distance, wherever it was moved to (#2027) */
+/* Stats before the first workout (Stats.jsx StatsWelcome): what will be here, one line each. */
+.stats-soon ul{list-style:none;margin:16px 0 18px;padding:0;display:grid;gap:14px}
+.stats-soon li{display:flex;align-items:center;gap:10px;font-size:var(--fs-subhead);line-height:1.35;color:var(--label-2)}
+.stats-soon li>.icn{flex:none;width:29px;font-size:1.25rem}
+.stats-soon li>span{flex:1;min-width:0}
+.stats-soon li b{display:block;font-weight:500;color:var(--label)}
 .stats-recent{margin-bottom:12px}
 .stats-links{margin-bottom:12px}
 /* Records: the heaviest set and the estimated 1RM on a line each, the figure ahead of its date */

@@ -1,5 +1,14 @@
 // Russian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Здесь поселятся твои цифры",
+  "Empty charts are dull, so they wait until you have trained.": "Пустые графики скучны, поэтому они подождут твоей тренировки.",
+  "After your first workout": "После первой тренировки",
+  "Totals, your activity and the muscles you trained": "Итоги, твоя активность и проработанные мышцы",
+  "From the second one on": "Начиная со второй",
+  "A curve for every lift you repeat": "Кривая для каждого упражнения, которое ты повторишь",
+  "Once you step on the scale": "Когда встанешь на весы",
+  "Your body weight over time": "Твой вес с течением времени",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Изменить на сегодня",
   "Edit for this day": "Изменить на этот день",

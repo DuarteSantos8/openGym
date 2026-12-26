@@ -1,5 +1,14 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Här flyttar dina siffror in",
+  "Empty charts are dull, so they wait until you have trained.": "Tomma diagram är tråkiga, så de väntar tills du har tränat.",
+  "After your first workout": "Efter ditt första pass",
+  "Totals, your activity and the muscles you trained": "Totaler, din aktivitet och musklerna du tränade",
+  "From the second one on": "Från och med det andra",
+  "A curve for every lift you repeat": "En kurva för varje övning du upprepar",
+  "Once you step on the scale": "När du ställer dig på vågen",
+  "Your body weight over time": "Din kroppsvikt över tid",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Ändra för i dag",
   "Edit for this day": "Ändra för den här dagen",

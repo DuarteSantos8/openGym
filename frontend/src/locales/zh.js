@@ -1,5 +1,14 @@
 // Simplified Chinese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "你的数据会住在这里",
+  "Empty charts are dull, so they wait until you have trained.": "空图表太无聊，所以它们等你练完再出现。",
+  "After your first workout": "第一次训练之后",
+  "Totals, your activity and the muscles you trained": "总量、你的活动和练到的肌肉",
+  "From the second one on": "从第二次开始",
+  "A curve for every lift you repeat": "每个重复练的动作都有一条曲线",
+  "Once you step on the scale": "站上体重秤之后",
+  "Your body weight over time": "你的体重变化",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "仅修改今天",
   "Edit for this day": "仅修改这一天",

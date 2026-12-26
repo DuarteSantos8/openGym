@@ -1,5 +1,14 @@
 // Spanish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Aquí vivirán tus números",
+  "Empty charts are dull, so they wait until you have trained.": "Los gráficos vacíos aburren, así que esperan a que entrenes.",
+  "After your first workout": "Después de tu primer entrenamiento",
+  "Totals, your activity and the muscles you trained": "Totales, tu actividad y los músculos que has trabajado",
+  "From the second one on": "A partir del segundo",
+  "A curve for every lift you repeat": "Una curva por cada ejercicio que repitas",
+  "Once you step on the scale": "Cuando te subas a la báscula",
+  "Your body weight over time": "Tu peso corporal a lo largo del tiempo",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Editar para hoy",
   "Edit for this day": "Editar para este día",

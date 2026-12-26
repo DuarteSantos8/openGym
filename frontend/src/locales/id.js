@@ -1,5 +1,14 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Angka-angkamu akan tinggal di sini",
+  "Empty charts are dull, so they wait until you have trained.": "Grafik kosong itu membosankan, jadi mereka menunggu kamu latihan.",
+  "After your first workout": "Setelah latihan pertamamu",
+  "Totals, your activity and the muscles you trained": "Total, aktivitasmu, dan otot yang kamu latih",
+  "From the second one on": "Mulai latihan kedua",
+  "A curve for every lift you repeat": "Kurva untuk setiap latihan yang kamu ulangi",
+  "Once you step on the scale": "Begitu kamu naik timbangan",
+  "Your body weight over time": "Berat badanmu dari waktu ke waktu",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Ubah untuk hari ini",
   "Edit for this day": "Ubah untuk hari itu",

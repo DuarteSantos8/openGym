@@ -4,6 +4,15 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Seus números vão morar aqui",
+  "Empty charts are dull, so they wait until you have trained.": "Gráfico vazio é chato, então eles esperam você treinar.",
+  "After your first workout": "Depois do seu primeiro treino",
+  "Totals, your activity and the muscles you trained": "Totais, sua atividade e os músculos que você treinou",
+  "From the second one on": "A partir do segundo",
+  "A curve for every lift you repeat": "Uma curva para cada exercício que você repetir",
+  "Once you step on the scale": "Quando você subir na balança",
+  "Your body weight over time": "Seu peso corporal ao longo do tempo",
   // --- One English word, two meanings: a key for each (#2042) ---
   "More to explore": "Mais para explorar",
   "Deeper": "Mais grave",
