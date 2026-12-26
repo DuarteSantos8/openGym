@@ -18,6 +18,22 @@ export function youtubeId(value) {
   } catch { return null }
 }
 
+// "620", "620s", "1m30s" or "1h2m3s" as whole seconds; anything else, or more than a day, is 0.
+const secondsOf = v => {
+  const m = /^(?:(\d{1,5})|(?:(\d{1,2})h)?(?:(\d{1,4})m)?(?:(\d{1,5})s)?)$/.exec(v || '')
+  const sec = m ? Number(m[1] || 0) + Number(m[2] || 0) * 3600 + Number(m[3] || 0) * 60 + Number(m[4] || 0) : 0
+  return sec <= 86400 ? sec : 0
+}
+/** Where a YouTube link says to start and stop (discussion #1430: `t` or `start`, and `end`), as
+ *  { start?, end? } in seconds. Only numbers come out, so nothing else of the link reaches the
+ *  player; an end that is not after the start is dropped. */
+export function youtubeTimes(value) {
+  if (!youtubeId(value)) return {}
+  const q = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value).searchParams
+  const start = secondsOf(q.get('t')) || secondsOf(q.get('start')), end = secondsOf(q.get('end'))
+  return { ...(start ? { start } : {}), ...(end > start ? { end } : {}) }
+}
+
 export function youtubeLinks(notes = '') {
   return [...new Map((String(notes).match(/https?:\/\/[^\s<>";]+/g) || [])
     .map(url => [youtubeId(url), url]).filter(([id]) => id)).values()]
