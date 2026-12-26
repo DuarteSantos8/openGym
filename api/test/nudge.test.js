@@ -119,9 +119,11 @@ test('push text: by tone, one line per date, routine name filled in, localized',
 test('nudge: a crafted state costs one pass, not one per day looked back on', () => {
   const today = '2026-10-23';
   const within = state => {
-    const t = Date.now();
+    // computing time, not the clock: a busy machine must not fail this
+    const t = process.cpuUsage();
     nudgeFor(state, today);
-    return Date.now() - t;
+    const { user, system } = process.cpuUsage(t);
+    return (user + system) / 1000;
   };
   const long = [...Array.from({ length: 400000 }, (_, i) => 'x' + i), 'push'];
   // a long queue of ids that name no routine, its one real session due from today and never done,
