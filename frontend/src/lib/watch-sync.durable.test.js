@@ -436,4 +436,57 @@ describe('watch-sync mobile durability and verified provenance', () => {
     expect(workoutHr).toHaveBeenCalledTimes(1)
     expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-reloaded' }))
   })
+
+  it('confirms saveNow for the finished workout before publishing finish-linked workoutHr in drainWatchEvents', async () => {
+    const T = 1_700_000_000_000
+    let S = {
+      unit: 'kg',
+      active: { id: 'w-commit-first', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [],
+    }
+    let allowSave = false
+    let queue = [
+      { id: 'whr-commit-first', type: 'workoutHr', _src: 'wear', wid: 'w-commit-first', finishId: 'fin-commit-first', at: T + 60e3, hr: { avg: 144, max: 164, n: 1 }, samples: [[T + 15e3, 144]] },
+      { id: 'fin-commit-first', type: 'finish', wid: 'w-commit-first', at: T + 60e3 },
+    ]
+    const ack = vi.fn(async ({ ids }) => {
+      queue = queue.filter(ev => !ids.includes(ev.id))
+    })
+    const plugin = {
+      status: async () => ({ paired: true, installed: true }),
+      sendSnapshot: async () => ({ sent: true }),
+      sendClips: async () => {},
+      drain: async () => ({ events: [...queue] }),
+      ack,
+      openOnWatch: async () => {},
+      addListener: () => ({ remove: () => {} }),
+    }
+    const finishSpy = vi.fn(() => {
+      S = { ...S, active: null, workouts: [{ id: 'w-commit-first', start: T, end: T + 60e3, entries: [] }] }
+      return true
+    })
+    const workoutHr = vi.fn()
+    const edit = fn => {
+      const next = JSON.parse(JSON.stringify(S))
+      const ok = !!fn(next)
+      if (ok) S = next
+      return ok
+    }
+    _setWatchPluginForTest(plugin, () => ({ S, ready: true, saveNow: async () => allowSave }))
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr, edit })
+    bindWatchActions({ setDone: vi.fn(), finish: finishSpy })
+
+    await drainWatchEvents()
+    expect(finishSpy).toHaveBeenCalledTimes(1)
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ack).not.toHaveBeenCalled()
+
+    // Once saveNow confirms the finished workout mirror, finish acks and paired HR publishes cleanly.
+    allowSave = true
+    await drainWatchEvents()
+    expect(finishSpy).toHaveBeenCalledTimes(1)
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(ack).toHaveBeenCalledWith({ ids: ['fin-commit-first'] })
+    expect(ack).toHaveBeenCalledWith({ ids: ['whr-commit-first'] })
+  })
 })

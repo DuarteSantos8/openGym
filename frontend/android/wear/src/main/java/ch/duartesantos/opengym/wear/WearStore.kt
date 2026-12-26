@@ -684,7 +684,11 @@ object WearStore {
         // An idle end is saved at the last set plus rest, but the count runs to now: none sent, the phone estimates.
         val kcal = if (idle) null else _calories.value
         val (s1, event) = SessionCore.finish(before, at.toDouble(), finishId, idle = idle, left = left, kcal = kcal)
-        if (!PhoneLink.sendBatch(app, listOfNotNull(hrEvent, event))) return
+        if (hrEvent != null) {
+            if (!PhoneLink.sendBatch(app, listOfNotNull(hrEvent, event))) return
+        } else {
+            event?.let { PhoneLink.send(app, it) }
+        }
         _summary.value = SessionCore.summary(w, at.toDouble(), hr = hrOf(0, end), kcal = kcal)
         endAll()
         commit(s1)

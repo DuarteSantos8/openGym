@@ -509,20 +509,21 @@ describe('session heart rate from the watch (#1370)', () => {
 
     const drainP = drainWatchEvents()
     try {
+      await saveStarted
+      expect(order).toEqual(['finish', 'startSave'])
+      expect(p.ack).not.toHaveBeenCalled()
+      expect(ackedIds()).toEqual([])
+
+      releaseSave()
       await hrStarted
-      expect(order).toEqual(['finish', 'startHr'])
+      expect(order).toEqual(['finish', 'startSave', 'savedNow', 'startHr'])
       expect(p.ack).not.toHaveBeenCalled()
       expect(ackedIds()).toEqual([])
 
       releaseHr()
-      await saveStarted
-      expect(order).toEqual(['finish', 'startHr', 'persistedHr', 'startSave'])
-      expect(p.ack).not.toHaveBeenCalled()
-
-      releaseSave()
       expect(await drainP).toEqual(['f1', 'whr1'])
       expect(ackedIds()).toEqual(['f1', 'whr1'])
-      expect(order).toEqual(['finish', 'startHr', 'persistedHr', 'startSave', 'savedNow', ['ack', 'f1', 'whr1']])
+      expect(order).toEqual(['finish', 'startSave', 'savedNow', 'startHr', 'persistedHr', 'startSave', 'savedNow', ['ack', 'f1', 'whr1']])
       expect(queue).toEqual([])
     } finally {
       releaseHr()

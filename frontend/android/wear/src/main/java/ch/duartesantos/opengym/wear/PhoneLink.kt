@@ -44,9 +44,17 @@ object PhoneLink {
     }
 
     private fun save(ctx: Context, o: Outbox): Boolean {
+        val p = prefs(ctx)
+        val prevJson = p.getString(OUTBOX, null)
+        val prevSeq = p.getLong("seq", 0)
         // commit, not apply: the outbox is the event's only copy until the Data Layer has it.
-        val ok = prefs(ctx).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
-        if (!ok) return false
+        val ok = p.edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+        if (!ok) {
+            val restore = p.edit()
+            if (prevJson != null) restore.putString(OUTBOX, prevJson) else restore.remove(OUTBOX)
+            restore.putLong("seq", prevSeq).apply()
+            return false
+        }
         waiting.value = OutboxCore.waiting(o)
         val sets = OutboxCore.waitingSets(o)
         val changed = sets != waitingSets.value

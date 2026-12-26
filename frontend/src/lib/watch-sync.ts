@@ -1549,6 +1549,7 @@ async function applyEventsAsyncInner (
   getState: () => { S?: WatchProfile | null } | null | undefined,
   now: number = Date.now(),
   commitApplied: boolean = true,
+  persistBeforeHr: boolean = false,
 ): Promise<string[]> {
   if (!Array.isArray(events)) return []
   const finishesLoadedOk = await ensureWatchFinishesLoaded()
@@ -1641,6 +1642,10 @@ async function applyEventsAsyncInner (
           else if (res.hrEvents.length) for (const hrEv of res.hrEvents) finishEvent(hrEv, applied, done, now)
         }
         if (!stopped && !deferFinishHr && canPublishHr) {
+          if (persistBeforeHr && res.hrEvents.length && !(await saveStoreNow())) {
+            rerunDelayMs = rerunDelayMs == null ? STORAGE_RETRY_BASE_MS : Math.min(rerunDelayMs, STORAGE_RETRY_BASE_MS)
+            continue
+          }
           applyingWatch = true
           const target = targetWorkoutForHr(getState()?.S, res.targetWid)
           for (const hrEv of res.hrEvents) {
@@ -1808,7 +1813,7 @@ export function drainWatchEvents (): Promise<string[]> {
                 ? { ...ev, _src: typeof ev._src === 'string' && ev._src !== 'wear' ? ev._src : 'relay' }
                 : ev))
               : [])
-          const done = await applyEventsAsyncInner(drained, getStateRef, Date.now(), false)
+          const done = await applyEventsAsyncInner(drained, getStateRef, Date.now(), false, true)
           if (done.length) {
             if (!(await saveStoreNow())) {
               pendingPersistByLink.set(p.WatchBridge, done)
