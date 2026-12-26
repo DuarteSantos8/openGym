@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildSnapshot, buildReady, applyEvents, applyEventsAsync, phoneClock, bindWatchActions, bindWatchAppActions, drainWatchEvents, _setWatchPluginForTest, _resetWatchSync, SNAPSHOT_VERSION, watchExtras, POISON_TRIES, STORAGE_RETRY_BASE_MS, ackedIds } from './watch-sync.ts'
 import { readWatchPrefs } from './watch-settings.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 
 const state = (over = {}) => ({
   unit: 'kg', restSec: 90, workouts: [], routines: [],
@@ -1155,6 +1156,92 @@ describe('session heart rate from the watch (#1370)', () => {
         { id: 'whr-rej-p-late', type: 'workoutHr', wid: 'w-rej-p', finishId: 'fin-rej-p', at: T + 60e3, samples: [[T + 10e3, 130]] },
       ], () => ({ S: sRej }), Date.now())).toEqual(['whr-rej-p-late'])
       expect(workoutHrRejLate).not.toHaveBeenCalled()
+    } finally {
+      setItemSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('stamps watchFinishIds so it survives sync merges before restart and delayed HR delivery', async () => {
+    const T = 1_700_000_000_000
+    vi.useFakeTimers({ now: T + 60e3 })
+    const origSetItem = localStorage.setItem.bind(localStorage)
+    const setItemSpy = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (k === 'gym_watch_accepted_finishes') throw new Error('quota exceeded')
+      return origSetItem(k, v)
+    })
+    try {
+      const baseWorkout = { id: 'w-merge', d: '2026-10-13', start: T, end: T + 60e3, entries: [], _ts: T + 60e3 }
+      let S = {
+        unit: 'kg',
+        _ts: T + 60e3,
+        active: { id: 'w-merge', d: '2026-10-13', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+        workouts: [],
+      }
+      const finishSpy = vi.fn(() => {
+        S = { ...S, active: null, workouts: [JSON.parse(JSON.stringify(baseWorkout))] }
+        return true
+      })
+      const edit = fn => {
+        const next = JSON.parse(JSON.stringify(S))
+        const ok = !!fn(next)
+        if (ok) {
+          next._ts = stampChange(S, next, Date.now())
+          S = next
+        }
+        return ok
+      }
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn(), edit })
+      bindWatchActions({ setDone: vi.fn(), finish: finishSpy })
+
+      // Finish runs in the same millisecond as baseWorkout._ts; recordWorkoutFinishIn must still bump _ts so stampChange records _f.watchFinishIds.
+      expect(await applyEventsAsync([
+        { id: 'fin-merge', type: 'finish', wid: 'w-merge', at: T + 60e3 },
+      ], () => ({ S }), Date.now())).toEqual(['fin-merge'])
+      expect(S.workouts[0].watchFinishIds).toEqual(['fin-merge'])
+      expect(S.workouts[0]._ts).toBeGreaterThan(baseWorkout._ts)
+      expect(S.workouts[0]._f?.watchFinishIds).toBe(S.workouts[0]._ts)
+
+      // Merge a newer remote profile that has the pre-watchFinishIds workout plus an unrelated remote update.
+      const remoteUnrelated = {
+        unit: 'kg',
+        _ts: T + 120e3,
+        restSec: 120,
+        edited: { restSec: T + 120e3 },
+        workouts: [JSON.parse(JSON.stringify(baseWorkout))],
+      }
+      S = mergeStates(S, remoteUnrelated)
+      expect(S.workouts[0].watchFinishIds).toEqual(['fin-merge'])
+
+      // Also merge a remote profile with a newer unrelated field edit on the same workout (note).
+      const remoteNoteAt = T + 180e3
+      const remoteSameWorkout = {
+        unit: 'kg',
+        _ts: remoteNoteAt,
+        workouts: [{
+          ...JSON.parse(JSON.stringify(baseWorkout)),
+          note: 'remote note',
+          _ts: remoteNoteAt,
+          _f: { note: remoteNoteAt },
+        }],
+      }
+      S = mergeStates(S, remoteSameWorkout)
+      expect(S.workouts[0].note).toBe('remote note')
+      expect(S.workouts[0].watchFinishIds).toEqual(['fin-merge'])
+
+      // Simulate restart with gym_watch_accepted_finishes still absent/refused; delayed HR still applies and saves.
+      const savedApplied = localStorage.getItem('gym_watch_applied')
+      _resetWatchSync()
+      if (savedApplied) origSetItem('gym_watch_applied', savedApplied)
+      expect(localStorage.getItem('gym_watch_accepted_finishes')).toBeNull()
+      const workoutHrLate = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrLate, edit })
+      const samples = [[T + 10e3, 138], [T + 40e3, 154]]
+      expect(await applyEventsAsync([
+        { id: 'whr-merge-late', type: 'workoutHr', wid: 'w-merge', finishId: 'fin-merge', at: T + 60e3, hr: { avg: 146, max: 154, n: 2 }, samples },
+      ], () => ({ S }), T + 200e3)).toEqual(['whr-merge-late'])
+      expect(workoutHrLate).toHaveBeenCalledTimes(1)
+      expect(workoutHrLate).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-merge', samples }))
     } finally {
       setItemSpy.mockRestore()
       vi.useRealTimers()

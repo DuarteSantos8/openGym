@@ -49,6 +49,7 @@ import { bestSetFor } from './exercise-history.js'
 import { weightIncrement } from './progression.ts'
 import { sessionHistory } from './backfill.js'
 import { buildCombinedEntries, deriveSessionName } from './session-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 import { todayISO, exerciseNameText } from './format.ts'
 import { sanitizeHr, cleanSamples, mergeHrSamples } from './heart-rate.js'
 import { noteHeard } from './device-link-live.js'
@@ -691,6 +692,7 @@ const recordWorkoutFinishIn = (s: WatchProfile, wid: string | null | undefined, 
   const cur = Array.isArray(w.watchFinishIds) ? w.watchFinishIds.filter((x): x is string => typeof x === 'string' && !!x) : []
   if (cur.includes(finishId)) return false
   w.watchFinishIds = [...cur, finishId].slice(-WATCH_FINISH_IDS_MAX)
+  stampWorkout(w, Math.max(Date.now(), (Number(w._ts) || 0) + 1))
   return true
 }
 const linkAcceptedFinishInWorkout = (
