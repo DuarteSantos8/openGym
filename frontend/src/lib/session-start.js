@@ -216,7 +216,10 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // (progression.js readSession) holds each set to its own weight even after the plan changes.
   // A % back-off session stamps its share instead: an app that knows only the step then reads its
   // rows against the plain target, not against a step-down they were never built from.
-  if (backoffStep && !backoffPct) target.backoffStep = backoffStep
+  // Grid-backed step back-off keeps its actual row thresholds without an arithmetic
+  // backoffStep. Older readers then ignore those rows instead of grading them against
+  // weights the rack could never load; current readers recognize the rowWeights below.
+  if (backoffStep && !backoffPct && !gridBackoff) target.backoffStep = backoffStep
   else delete target.backoffStep
   if (backoffPct) target.backoffPct = backoffPct
   // A training-max rule's TM, the unit it is in, its 5/3/1 week or phase and each row's weight

@@ -77,8 +77,13 @@ describe('a session opens on the bells the gym has', () => {
     expect(e.target.weight).toBe(15)
     expect(work(e).map(s => s.w)).toEqual([15, 10, 10])
     expect(e.target.rowWeights).toEqual([15, 10, 10])
+    expect(e.target.backoffStep).toBeUndefined()
     const read = readSession({ ...e, sets: e.sets.map(s => ({ ...s, done: true })) }, off)
     expect(read.ok).toBe(true)
+    // A reader from the merge base ignores rowWeights, but must not apply the old arithmetic
+    // step to these grid-snapped rows and report a prescribed session as short.
+    const oldReader = { ...e, target: { ...e.target, rowWeights: undefined }, sets: e.sets.map(s => ({ ...s, done: true })) }
+    expect(readSession(oldReader, off).ok).toBe(true)
   })
 
   it('snaps freestyle and repeated targets to the same plate fallback', () => {

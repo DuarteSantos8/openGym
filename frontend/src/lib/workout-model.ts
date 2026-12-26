@@ -144,7 +144,8 @@ export function setClusterAt(set: MaybeRow, i: number, patch: Cluster): MaybeRow
  * Suggested weight for the next drop: pct% lighter than the previous weight, on a weight you can
  * actually load. `grid` is the exercise's weight step (5 → 80 kg, not 80.5) or a function that
  * snaps a weight onto the plates you own (lib/plates.js dropGrid); without one it rounds to .5,
- * the way it always did. A drop never comes out at or above the weight it drops from.
+ * the way it always did. A drop never comes out at or above the weight it drops from; zero means
+ * that the grid cannot provide a real lighter load.
  */
 export function nextDropWeight(prevWeight: unknown, pct: unknown = 20, grid?: DropGrid): number {
   const p = Math.min(90, Math.max(1, Number(pct) || 20))
@@ -153,7 +154,7 @@ export function nextDropWeight(prevWeight: unknown, pct: unknown = 20, grid?: Dr
   const tidy = (w: number) => Math.round(w * 1000) / 1000
   if (typeof grid === 'function') {
     const w = Number(grid(raw))
-    if (Number.isFinite(w) && w >= 0) return tidy(w)
+    if (Number.isFinite(w) && w >= 0) return w >= prev ? 0 : tidy(w)
   } else if (Number(grid) > 0) {
     const step = Number(grid)
     let w = Math.round(raw / step) * step

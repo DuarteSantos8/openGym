@@ -11,6 +11,14 @@ export const CM_PER_IN = 2.54
 const num = v => Number(v)
 const ok = v => Number.isFinite(num(v)) && num(v) > 0
 
+// A function or non-empty owned list can report that no positive load is feasible. Keep
+// that zero instead of turning it back into the unrounded, potentially impossible weight.
+const snapLoad = (raw, grid) => {
+  const snapped = snapDown(raw, grid)
+  const loadableGrid = typeof grid === 'function' || (Array.isArray(grid) && grid.length > 0)
+  return loadableGrid && snapped === 0 ? 0 : snapped || raw
+}
+
 // ── % of 1RM ───────────────────────────────────────────────────────────────────
 
 export const PCT_STEPS = [100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 40]
@@ -28,7 +36,7 @@ export function percentTable(oneRm, { grid = 2.5, formula = DEFAULT_FORMULA, ste
     for (let r = 1; r <= 12; r++) { const f = repFactor(r, formula); if (f && oneRm / f >= raw - 1e-9) reps = r }
     // Lighter than 12 reps' worth: more than the formulas honestly say (onerm.js REP_CAP).
     if (reps === 12 && oneRm / repFactor(12, formula) > raw * 1.02) reps = null
-    return { pct, raw, w: snapDown(raw, grid) || raw, reps: pct === 100 ? 1 : reps }
+    return { pct, raw, w: snapLoad(raw, grid), reps: pct === 100 ? 1 : reps }
   })
 }
 
@@ -53,7 +61,7 @@ export function rpeLoad(oneRm, reps, rpe, grid = 2.5) {
   const pct = rpePercent(reps, rpe)
   if (pct == null || !ok(oneRm)) return null
   const raw = oneRm * pct / 100
-  return { pct, raw, w: snapDown(raw, grid) || raw }
+  return { pct, raw, w: snapLoad(raw, grid) }
 }
 
 /** The 1RM a set says, from weight, reps and RPE: the RTS chart read backwards. */

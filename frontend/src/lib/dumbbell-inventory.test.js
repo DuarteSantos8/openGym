@@ -255,7 +255,7 @@ describe('warm-ups and drops over owned dumbbells', () => {
     expect(typeof dropGrid(state(), cfg(SQUAT))).not.toBe('function')
   })
 
-  it('keeps a positive drop when no listed weight is plate-feasible', () => {
+  it('returns zero when no positive shared load is plate-feasible', () => {
     const S = state([], {
       dumbbells: { kg: { weights: [17], _ts: 1 } },
       plates: { kg: { 2.5: 1, _ts: 1 } },
@@ -263,11 +263,11 @@ describe('warm-ups and drops over owned dumbbells', () => {
       loadKind: { [BENCH]: { kind: 'pairs' } },
     })
     const grid = dropGrid(S, { id: BENCH })
-    expect(grid(13.6)).toBeGreaterThan(0)
-    expect(nextDropWeight(17, 20, grid)).toBeGreaterThan(0)
+    expect(grid(13.6)).toBe(0)
+    expect(nextDropWeight(17, 20, grid)).toBe(0)
   })
 
-  it('does not turn a below-handle total drop back into the handle weight', () => {
+  it('keeps the handle as the minimum and returns zero when no drop is possible', () => {
     const S = state([], {
       dumbbells: {},
       plates: { kg: { 2.5: 1, _ts: 1 } },
@@ -276,8 +276,9 @@ describe('warm-ups and drops over owned dumbbells', () => {
       dbLoad: withDbLoad({}, BENCH, 'total', 1),
     })
     const grid = dropGrid(S, { id: BENCH })
-    expect(grid(8)).toBe(8)
-    expect(nextDropWeight(16, 50, grid)).toBe(8)
+    expect(grid(8)).toBe(16)
+    expect(nextDropWeight(17, 20, grid)).toBe(16)
+    expect(nextDropWeight(16, 50, grid)).toBe(0)
   })
 })
 

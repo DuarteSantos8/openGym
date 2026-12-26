@@ -139,7 +139,9 @@ export function entryAs(entry: Entry, to: string): Entry {
   const from = entryDbLoad(entry)
   const f = meaningFactor(from, to, cfgOfEntry(entry))
   if (f === 1) return entry
-  const out: Entry = { ...entry, target: { ...(entry.target || {}), dbLoad: to }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
+  const target: Record<string, unknown> = { ...(entry.target || {}), dbLoad: to }
+  if (Array.isArray(target.rowWeights)) target.rowWeights = target.rowWeights.map((w: unknown) => tidy((Number(w) || 0) * f))
+  const out: Entry = { ...entry, target, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy((entry.topW as number) * f)
   return out
 }

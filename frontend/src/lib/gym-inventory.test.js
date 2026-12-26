@@ -247,6 +247,24 @@ describe('mid-workout', () => {
     expect(S.active.gym).toEqual({ id: 'home', name: 'Home gym' })
   })
 
+  it('updates grid back-off targets for open rows without rewriting done rows', () => {
+    let S = migrated()
+    switchGym(S, 'big', 2000)
+    S = session(S)
+    const entry = S.active.entries[1]
+    entry.target = { ...entry.target, mode: 'reps', backoff: true, rowWeights: [12, 13, 14] }
+    entry.sets = [
+      { w: 12, r: 10, done: true },
+      { w: 13, r: 10, done: false },
+      { w: 14, r: 10, done: false },
+    ]
+    switchGym(S, 'home', 3000)
+    reRoundOpenSets(S)
+    const updated = S.active.entries[1]
+    expect(updated.sets.map(s => s.w)).toEqual([12, 10, 10])
+    expect(updated.target.rowWeights).toEqual([12, 10, 10])
+  })
+
   it('the watch is handed the moved weights', () => {
     let S = migrated()
     S = session(S)

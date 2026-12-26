@@ -13,6 +13,7 @@ import { buildPlannedEntry } from './session-start.js'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { EXIDX } from './exercises.ts'
+import { readSession } from './progression.ts'
 
 const BENCH = '0289'     // dumbbell bench press: two bells
 const ROW = '0292'       // dumbbell one arm bent-over row: one bell
@@ -158,6 +159,13 @@ describe('like with like', () => {
     // The stored entry is untouched.
     expect(e.sets[0].w).toBe(40)
     expect(entryAs(e, 'total')).toBe(e)
+  })
+
+  it('converts back-off row targets with the entry weights', () => {
+    const e = entry(BENCH, [set(40, 8), set(30, 8), set(20, 8)], { dbLoad: 'total', backoffStep: 10, rowWeights: [40, 30, 20] })
+    const as = entryAs(e, 'each')
+    expect(as.target.rowWeights).toEqual([20, 15, 10])
+    expect(readSession(as).ok).toBe(true)
   })
 
   it('leaves the state alone when nothing converts', () => {

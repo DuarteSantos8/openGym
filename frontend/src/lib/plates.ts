@@ -103,6 +103,8 @@ export const sameLoad = (a: RowLoad | null | undefined, b: RowLoad | null | unde
  * Where a drop-set's next weight may land: on the dumbbells this profile owns for a dumbbell lift,
  * on the plates this profile owns when it has counted them and the exercise is plate-loaded — the
  * heaviest load at or below the drop that those plates make — else on the exercise's own weight step.
+ * A dumbbell handle is the minimum feasible load; zero means that no positive shared load fits.
+ * `nextDropWeight` turns a handle that cannot make a reduction into zero as well.
  */
 export function dropGrid(S: PlateState, cfg: ExerciseCfg | null | undefined): DropGrid {
   const owned = ownedWeightsFor(S, cfg)
@@ -115,23 +117,20 @@ export function dropGrid(S: PlateState, cfg: ExerciseCfg | null | undefined): Dr
     const meaning = dbLoadFor(S, cfg)
     const bells = isBellEx(cfg?.id) && !isBw(cfg) ? bellsIn(cfg) : 1
     const factor = meaning === 'total' ? bells : 1
-    const fallback = Math.max(0.5, weightIncrement(cfg, S?.unit === 'lb' ? 'lb' : 'kg') * factor)
     return (w: number) => {
       const perBellW = factor > 1 ? w / factor : w
       if (perBellW <= base) {
-        const perBellBase = base > 0 ? base : perBellW
-        const handle = Math.round(perBellBase * factor * 100) / 100
-        // A total dumbbell drop must not return the same two handles as its starting weight.
-        // The bar's lightest-load behaviour below the bar stays unchanged.
-        return isBellEx(cfg?.id) ? Math.round(Math.min(handle, Math.max(0, w)) * 1000) / 1000 : handle
+        const handle = Math.round(base * factor * 100) / 100
+        // The handle is the lightest feasible dumbbell load. The drop caller turns a
+        // handle that cannot make a reduction into zero instead of inventing a load.
+        return handle
       }
       const { perSide, missing } = rowLoad(kind, w, base, inv, cfg, meaning)!
       const perBell = base + per * Math.max(0, perSide - missing)
       const candidate = perBell * factor
-      if (candidate > 0) return Math.round(candidate * 1000) / 1000
-      return isBellEx(cfg?.id)
-        ? Math.round(Math.min(fallback, Math.max(0, w)) * 1000) / 1000
-        : Math.round(candidate * 1000) / 1000
+      // Zero means that the shared inventory cannot make a positive load. Do not
+      // replace it with an increment that the plates cannot build either.
+      return Math.round(candidate * 1000) / 1000
     }
   }
   return weightIncrement(cfg, S?.unit === 'lb' ? 'lb' : 'kg')

@@ -34,6 +34,7 @@ import { dropGrid } from './plates.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.ts'
+import { gridBackoffRowWeights } from './backoff.js'
 import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
 import type { Bag, Gym, GymDoc, GymSlot, MarkedEntry, SidedSet } from '../types/sync.ts'
 import type { State } from '../types/model.ts'
@@ -394,6 +395,7 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
   const a = S?.active
   if (!isMap(a) || !Array.isArray(a.entries)) return 0
   let moved = 0
+  let changed = false
   const entries = a.entries.map(e => {
     if (!e || !Array.isArray(e.sets)) return e
     const cfg = { ...(e.target || {}), id: e.id }
@@ -422,9 +424,13 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
       touched = true; moved++
       return { ...s, w }
     })
-    return touched ? { ...e, sets } : e
+    const rowWeights = gridBackoffRowWeights(e, sets)
+    if (touched || rowWeights) changed = true
+    return touched || rowWeights
+      ? { ...e, sets, ...(rowWeights ? { target: { ...e.target, rowWeights } } : {}) }
+      : e
   })
-  if (moved) S!.active = { ...a, entries }
+  if (changed) S!.active = { ...a, entries }
   return moved
 }
 

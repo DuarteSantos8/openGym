@@ -176,6 +176,14 @@ describe('nextDropWeight / nextBurstReps', () => {
     expect(nextDropWeight(100, 25, w => Math.floor(w / 10) * 10)).toBe(70)
   })
 
+  it('returns zero when a function grid cannot make a real drop', () => {
+    expect(nextDropWeight(10, 20, () => 10)).toBe(0)
+    expect(nextDropWeight(10, 20, () => 12)).toBe(0)
+    expect(nextDropWeight(10, 20, () => 0)).toBe(0)
+    expect(nextDropWeight(0, 20, () => 5)).toBe(0)
+    expect(nextDropWeight(10, 20, () => 8)).toBe(8)
+  })
+
   it('roughly halves the previous rep count, floored at 1', () => {
     expect(nextBurstReps(8)).toBe(4)
     expect(nextBurstReps(1)).toBe(1)

@@ -55,6 +55,7 @@ import LiveCard from '../components/LiveCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
+import { backoffPctOf, backoffStepOf, gridBackoffRowWeights } from '../lib/backoff.js'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { rpeAs } from '../lib/programmes.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
@@ -322,7 +323,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       const row = setSideField(e.sets[i], side, field, v)
       row.sides[side].weightOrigin = WEIGHT_ORIGIN_MANUAL
       e.sets[i] = markWarmupEdited(row, field)
-      e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, { prev })
+      const next = cascadeEntryWeight(useStore.getState().S, e, i, v, side, prev)
+      e.sets = next.sets
+      if (next.target) e.target = next.target
       rerampOpen(s, e, i)
     }), true)
   }
@@ -1687,7 +1690,9 @@ function ActiveWorkout() {
       e.sets[i].weightOrigin = WEIGHT_ORIGIN_MANUAL
       // Only the later sets that still held this set's old weight follow (#1166): a pyramid's
       // or last time's per-set loads stay their own.
-      e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, { prev })
+      const next = cascadeEntryWeight(useStore.getState().S, e, i, v, undefined, prev)
+      e.sets = next.sets
+      if (next.target) e.target = next.target
       rerampOpen(useStore.getState().S, e, i)
     }
     // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
@@ -3187,6 +3192,20 @@ function RoutineNoteCard({ name, note }) {
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { lastTouchAt = Date.now() }, true)
 // Test seam: a fresh launch, nobody has touched anything yet.
 export function _resetHintQuiet() { lastTouchAt = 0 }
+
+function cascadeEntryWeight(S, entry, i, value, side, prev) {
+  const target = entry?.target || {}
+  const gridBackoff = target.backoff === true && Array.isArray(target.rowWeights)
+    && !(Number(target.tm) > 0) && !backoffPctOf(target)
+  const view = exView(S, entry.id)
+  const backoff = gridBackoff ? {
+    step: Number(target.backoffStep) || backoffStepOf(target, view.unit),
+    grid: dropGrid(view, { ...target, id: entry.id, dbLoad: entryDbLoad(entry) }),
+  } : null
+  const sets = cascadeWeight(entry.sets, i, value, side, backoff ? backoff.step : target.backoffStep, { prev, grid: backoff?.grid })
+  const rowWeights = gridBackoffRowWeights(entry, sets)
+  return { sets, ...(rowWeights ? { target: { ...target, rowWeights } } : {}) }
+}
 
 export default function Workout() {
   const active = useStore(s => s.S.active)

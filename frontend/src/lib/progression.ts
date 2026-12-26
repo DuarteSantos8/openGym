@@ -392,9 +392,22 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   const step = entry && entry.target ? Number(entry.target.backoffStep) || 0 : 0
   const top = step > 0 && sets.length ? Number(sets[0]!.w) || 0 : 0
   // A training-max or grid-backoff session planned each row's weight: a row taken lighter than
-  // planned is not the row done. Only a session built under such a rule carries the stamps.
-  const rowW = entry && entry.target && (Number(target.tm) > 0 || step > 0) && Array.isArray(target.rowWeights) && !isAssisted({ id: entry.id })
+  // planned is not the row done. Grid step back-off has no arithmetic backoffStep: older readers
+  // ignore its rowWeights, while current readers use them. A stamped step plus rowWeights is the
+  // legacy shape of the same session and is understood here too.
+  const plannedRowW = entry && entry.target && Array.isArray(target.rowWeights)
     ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
+  const gridStep = !!entry && entry.target?.backoff === true && !(Number(target.tm) > 0)
+    && !backoffPctOf(target) && !!plannedRowW
+  const rowW = plannedRowW && (Number(target.tm) > 0 || step > 0 || gridStep) && !isAssisted({ id: entry?.id })
+    ? plannedRowW : null
+  // A top-set edit changes the reference for a grid step back-off. Keep the planned row-to-row
+  // differences, but do not impose the old top weight as a floor; each later row still has its
+  // own threshold and a lighter row remains short.
+  const loggedTop = gridStep && sets.length ? Number(sets[0]!.w) || 0 : 0
+  const alignedRowW = gridStep && rowW && loggedTop > 0
+    ? rowW.map((w, k) => k === 0 ? loggedTop : Math.max(0, w + loggedTop - (rowW[0] || 0)))
+    : rowW
   // Top set then % back-off (lib/backoff.js): only the top set decides, and each back-off set is
   // held to its share of the top set as logged, at its planned weight when the top went as planned.
   const pct = entry && entry.target && !(step > 0) && !rowW ? backoffPctOf(target) : 0
@@ -402,7 +415,7 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   const planW = pct && Array.isArray(target.rowWeights) ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
   const pctFloor = (k: number): number => (planW && planW[k]! > 0 && Math.abs(topW - (planW[0] ?? 0)) < 0.05
     ? planW[k]! - 0.05 : (topW * pct) / 100 - weightIncrement(target) / 2)
-  const heavyEnough = (s: SetRow, k: number) => (rowW ? (Number(s.w) || 0) >= (rowW[k] ?? 0) - 0.05
+  const heavyEnough = (s: SetRow, k: number) => (alignedRowW ? (Number(s.w) || 0) >= (alignedRowW[k] ?? 0) - 0.05
     : pct ? k === 0 || !(topW > 0) || (Number(s.w) || 0) >= pctFloor(k)
       : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
   const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))

@@ -1,7 +1,7 @@
 // Back-off sets (lib/backoff.js): the top set is planned and progressed, every set after it is
 // one step lighter, and the sequence only moves up when every planned set reached its target.
 import { describe, it, expect } from 'vitest'
-import { isBackoff, backoffAt, backoffWeights, applyBackoff, backoffPctAt, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
+import { isBackoff, backoffAt, backoffWeights, applyBackoff, backoffPctAt, backoffPctOf, backoffRepsOf, applyBackoffReps, gridBackoffRowWeights } from './backoff.js'
 import { buildSessionEntries } from './session-start.js'
 import { readSession, nextPrescription } from './progression.ts'
 import { cascadeWeight } from './history.ts'
@@ -61,6 +61,12 @@ describe('applyBackoff', () => {
     expect(applyBackoff(rows, 2.5, 0, () => 20).map(r => r.w)).toEqual([10, 7.5, 5])
   })
 
+  it('leaves rows alone when the loadable grid has no positive weight', () => {
+    const rows = [{ w: 100, r: 5 }, { w: 100, r: 5 }, { w: 100, r: 5 }]
+    expect(applyBackoff(rows, 10, 0, () => 0).map(r => r.w)).toEqual([100, 100, 100])
+    expect(applyBackoff(rows, 10, 90, () => 0).map(r => r.w)).toEqual([100, 100, 100])
+  })
+
   it('keeps the off-grid sequence for a numeric increment fallback', () => {
     const rows = [{ w: 27, r: 5 }, { w: 27, r: 5 }, { w: 27, r: 5 }]
     expect(applyBackoff(rows, 2, 0, 2).map(r => r.w)).toEqual([27, 25, 23])
@@ -72,6 +78,19 @@ describe('applyBackoff', () => {
     expect(out[1].sides.L.w).toBe(18)
     expect(out[1].sides.R.w).toBe(18)
     expect(out[1].w).toBe(18)
+  })
+
+  it('snaps a cascaded grid back-off onto the loadable weights', () => {
+    const rows = [{ w: 17, r: 5 }, { w: 10, r: 5 }, { w: 10, r: 5 }]
+    const out = cascadeWeight(rows, 0, 17, undefined, 2.5, { grid: w => Math.floor(w / 5) * 5 })
+    expect(out.map(r => r.w)).toEqual([17, 10, 10])
+    expect(cascadeWeight(rows, 0, 17, undefined, 2.5, { grid: () => 0 }).map(r => r.w)).toEqual([17, 10, 10])
+  })
+
+  it('keeps done row thresholds while updating open grid targets', () => {
+    const entry = { target: { backoff: true, rowWeights: [15, 10, 10] } }
+    const rows = [{ w: 17, done: true }, { w: 12 }, { w: 10 }]
+    expect(gridBackoffRowWeights(entry, rows)).toEqual([15, 12, 10])
   })
 })
 
@@ -214,6 +233,20 @@ describe('editing a weight mid-session', () => {
   })
 })
 
+describe('grid back-off targets follow the logged top set', () => {
+  const entry = weights => ({
+    id: LIFT,
+    target: { sets: 3, reps: 6, weight: 15, backoff: true, rowWeights: [15, 10, 10] },
+    sets: weights.map(w => ({ w, r: 6, done: true })),
+  })
+
+  it('keeps individual back-off rows aligned when the top set was edited', () => {
+    expect(readSession(entry([17, 12, 12])).ok).toBe(true)
+    expect(readSession(entry([17, 10, 12])).ok).toBe(false)
+    expect(readSession(entry([17, 12, 10])).ok).toBe(false)
+  })
+})
+
 describe('nextPrescription with back-off', () => {
   it('decides only the top set; the rows derive the rest', () => {
     const cfg = { id: LIFT, sets: 3, reps: 6, weight: 26, inc: 2, backoff: true, prog: 'linear' }
@@ -236,6 +269,10 @@ describe('backoffPctAt / backoffPctOf', () => {
     expect(backoffPctAt(0, 90, 2.5)).toBe(0)
   })
   // QA 1.4.7 (build 86): 90 % of a 77.5 kg top set opened at 69.8 kg, "1.15 kg short".
+  it('preserves zero when the loadable grid cannot make a back-off weight', () => {
+    expect(backoffPctAt(100, 90, 2.5, () => 0)).toBe(0)
+  })
+
   it('lands on a weight you can load, never on a tenth', () => {
     expect(backoffPctAt(77.5, 90, 5)).toBe(70)
     expect(backoffPctAt(82.5, 90, 5)).toBe(75)

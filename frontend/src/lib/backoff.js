@@ -88,6 +88,7 @@ export function backoffPctAt(top, pct, step, grid = null) {
     // The nearer of the load at or under the share and the next one up (one step further on).
     const down = snapDown(raw, grid)
     const up = s > 0 ? snapDown(raw + s, grid) : down
+    if (down === 0 && up === 0) return 0
     v = up > raw && up - raw < raw - down ? up : down
   }
   else if (s > 0) {
@@ -106,7 +107,8 @@ export function backoffWeights(top, n, step) {
 /**
  * Step the open work rows of a freshly built entry down from its first work row. Warm-ups are
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
- * row steps both limbs. `grid` is the loadable grid a % back-off lands on (backoffPctAt).
+ * row steps both limbs. `grid` is the loadable grid a % back-off lands on (backoffPctAt). If a
+ * function grid has no positive load, the existing row is kept rather than inventing a fallback.
  */
 export function applyBackoff(rows, step, pct = 0, grid = null) {
   if (!(step > 0)) return rows
@@ -121,13 +123,34 @@ export function applyBackoff(rows, step, pct = 0, grid = null) {
     const planned = pct > 0 ? backoffPctAt(top, pct, step, grid) : backoffAt(top, k, step)
     const canSnap = typeof grid === 'function' || (Array.isArray(grid) && grid.length > 0)
     const snapped = pct === 0 && canSnap ? snapDown(planned, grid) : planned
-    const w = snapped > 0 && snapped <= planned && snapped <= top ? snapped : planned
+    const w = snapped > 0 && snapped <= planned && snapped <= top ? snapped
+      : canSnap && snapped === 0 ? Number(row.w) || 0 : planned
     if (isSideSet(row)) {
       const side = s => (s.done ? s : { ...s, w })
       return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
     }
     return row.done ? row : { ...row, w }
   })
+}
+
+/**
+ * Actual row thresholds for a grid step back-off after open rows are edited or moved.
+ * Done rows keep their original threshold; open rows use the weight now on screen.
+ * Returns null for other back-off kinds or when the thresholds already match.
+ */
+export function gridBackoffRowWeights(entry, sets) {
+  const target = entry?.target
+  if (!target || target.backoff !== true || !Array.isArray(target.rowWeights)
+    || Number(target.tm) > 0 || backoffPctOf(target)) return null
+  const work = (sets || []).filter(s => s && typeof s === 'object' && !isWarmupRow(s))
+  if (!work.length) return null
+  const next = work.map((row, k) => {
+    const done = row.done === true || !!row.sides?.L?.done || !!row.sides?.R?.done
+    return done
+      ? (target.rowWeights[k] != null ? Number(target.rowWeights[k]) || 0 : Number(row.w) || 0)
+      : Number(row.w) || 0
+  })
+  return JSON.stringify(next) === JSON.stringify(target.rowWeights) ? null : next
 }
 
 /** The open back-off rows (every work row after the first) at `reps`; a per-side row splits them. */

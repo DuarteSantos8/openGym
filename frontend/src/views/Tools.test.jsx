@@ -7,8 +7,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Tools from './Tools.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { estimate1RM, estimate1RMRange } from '../lib/onerm.ts'
-import { dots } from '../lib/calculators.js'
+import { dots, percentTable } from '../lib/calculators.js'
 import { withDbLoad } from '../lib/dumbbells.ts'
+import { dropGrid } from '../lib/plates.ts'
 
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -72,6 +73,34 @@ describe('Tools page', () => {
     })
     const first = container.querySelector('[aria-labelledby="tools-pct"] tbody tr')
     expect(first.querySelector('td b').textContent).toBe('20 kg')
+  })
+
+  it('uses the per-side history configuration for the plate grid', () => {
+    const entry = {
+      id: 'last', d: '2026-10-05', start: Date.parse('2026-10-05T17:00:00'),
+      entries: [{ id: '0289', target: { mode: 'reps', sets: 1, reps: 1, weight: 20, dbLoad: 'total', side: true }, sets: [{ w: 20, r: 1, done: true }] }],
+    }
+    mount({
+      workouts: [entry], dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 5: 1, 2.5: 1 } }, barWeights: { '0289': 0 }, loadKind: { '0289': { kind: 'pairs' } },
+    })
+    const cfg = { ...entry.entries[0].target, id: '0289', dbLoad: 'total' }
+    const expected = percentTable(20, { grid: dropGrid(useStore.getState().S, cfg) })[0].w
+    const first = container.querySelector('[aria-labelledby="tools-pct"] tbody tr')
+    expect(first.querySelector('td b').textContent).toBe(`${expected} kg`)
+  })
+
+  it('shows no recommendation when the plate grid cannot make a load', () => {
+    const entry = {
+      id: 'last', d: '2026-10-05', start: Date.parse('2026-10-05T17:00:00'),
+      entries: [{ id: '0289', target: { mode: 'reps', sets: 1, reps: 1, weight: 20, dbLoad: 'total' }, sets: [{ w: 20, r: 1, done: true }] }],
+    }
+    mount({
+      workouts: [entry], dbLoad: {}, dumbbells: { kg: { weights: [] } },
+      plates: { kg: { 5: 0 } }, barWeights: { '0289': 0 }, loadKind: { '0289': { kind: 'pairs' } },
+    })
+    const first = container.querySelector('[aria-labelledby="tools-pct"] tbody tr')
+    expect(first.querySelector('td b').textContent).toBe('–')
   })
 
   it('does not let history override an explicit As entered default', () => {
