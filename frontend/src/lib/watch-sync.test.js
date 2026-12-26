@@ -1061,6 +1061,42 @@ describe('session heart rate from the watch (#1370)', () => {
     // Replaying the second interval is a no-op.
     expect(patchWorkoutHrIn(s, 'w-resume', { avg: 160, max: 160, n: 2 }, null, second)).toBe(false)
   })
+
+  it('patchWorkoutHrIn preserves prior raw count across reopen reconciliation and keeps unclipped raw peaks', async () => {
+    const { patchWorkoutHrIn, _resetWatchSync } = await import('./watch-sync.ts')
+    const T = 1_700_000_000_000
+    // 1. Reopen after restart: prior cache holds 8 raw readings in 2 buckets (peak 185).
+    // Incoming interval holds 4 raw readings in 2 buckets (avg 160, peak 200, bucket values 160).
+    const prior = { samples: [[T, 120], [T + 5000, 120]], n: 8, max: 185 }
+    const incoming = [[T + 60_000, 160], [T + 65_000, 160]]
+    const sReopen = { active: { id: 'w-reopen', start: T, entries: [] }, workouts: [] }
+    // First App patch writes incoming interval into memory (no watchHrSeries entry for prior yet).
+    expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming)).toBe(true)
+    // Second App patch reconciles prior cache entry with incoming interval.
+    expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming, prior)).toBe(true)
+    expect(sReopen.active.hr).toEqual({ avg: 140, max: 200, src: 'watch', n: 12 })
+    // Replaying with matching prior/in-memory series must not reduce n to bucket count.
+    const combined = [...prior.samples, ...incoming]
+    expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming, { samples: combined, n: 12, max: 200 })).toBe(false)
+    expect(sReopen.active.hr.n).toBe(12)
+    expect(sReopen.active.hr.max).toBe(200)
+
+    // 2. Same-session complete-interval merge preserves earlier interval peak even when second interval is lower.
+    _resetWatchSync()
+    const sPeak = { active: { id: 'w-peak', start: T, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sPeak, 'w-peak', { avg: 120, max: 185, n: 4 }, null, prior.samples)).toBe(true)
+    expect(patchWorkoutHrIn(sPeak, 'w-peak', { avg: 150, max: 165, n: 2 }, null, incoming)).toBe(true)
+    expect(sPeak.active.hr).toEqual({ avg: 140, max: 185, src: 'watch', n: 6 })
+
+    // 3. Clipping invalidates aggregate peak so sample-based recomputation applies.
+    _resetWatchSync()
+    const end = T + 120_000
+    const sClip = { active: null, workouts: [{ id: 'w-clip', start: T, end, entries: [] }] }
+    expect(patchWorkoutHrIn(sClip, 'w-clip', { avg: 120, max: 150, n: 4 }, null, prior.samples)).toBe(true)
+    const clippedIncoming = [[T + 60_000, 160], [end + 30_000, 210]]
+    expect(patchWorkoutHrIn(sClip, 'w-clip', { avg: 185, max: 210, n: 2 }, null, clippedIncoming)).toBe(true)
+    expect(sClip.workouts[0].hr).toEqual({ avg: 133, max: 160, src: 'watch', n: 5 })
+  })
 })
 
 describe('routines on the watch, by folder', () => {

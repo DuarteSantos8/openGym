@@ -185,6 +185,9 @@ export function mergeHrSamples(existingSamples, incomingSamples, prevN = 0, inco
   const exInside = ex.filter(([t]) => t >= iMin && t <= iMax)
   const incOutside = inc.filter(([t]) => t < eMin || t > eMax)
   if (sameHrSamples(exInside, inc)) {
+    if (exOutside.length === 0 && incN > exN) {
+      return { samples: ex, n: incN, changed: true, combined: false }
+    }
     return { samples: ex, n: exN, changed: false, combined: exOutside.length > 0 }
   }
   if (incOutside.length === 0 && exInside.length > inc.length) {

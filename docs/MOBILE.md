@@ -269,10 +269,12 @@ that.
   replaces it. An edited workout or weigh-in is written again; a deleted one is removed from Health
   Connect along with its companion records when their write permissions remain granted — if
   `WRITE_ACTIVE_CALORIES_BURNED` was revoked after export, deletion skips the active-calorie record
-  without keeping it pending, so users must remove that record manually in Health Connect; if
-  `WRITE_TOTAL_CALORIES_BURNED` or `WRITE_HEART_RATE` was revoked after export, the total-calorie
-  or heart-rate record stays in Health Connect with removal kept pending until permission is
-  granted again.
+  without keeping it pending on its own, so users must remove that record manually in Health Connect
+  unless another pending companion removal (for example, a pending heart-rate or total-calorie
+  removal) keeps the session eligible for retry and active-calorie permission is restored before
+  that retry; if `WRITE_TOTAL_CALORIES_BURNED` or `WRITE_HEART_RATE` was revoked after export, the
+  total-calorie or heart-rate record stays in Health Connect with removal kept pending until
+  permission is granted again.
 - **This phone only.** Whether it is on, and a fingerprint of each record already written, live in
   `opengym-health.json` in the app's data directory, never in the synced state: it does not travel
   to a server, into a backup export, or to a second phone. It works the same in local mode and

@@ -548,21 +548,28 @@ export default function App() {
       // Session heart rate and 5-second averaged samples from the watch (#1370): kept on the workout
       // and cached in this phone's health file so Health Connect gets a HeartRateRecord beside it.
       workoutHr: ({ wid, hr, samples, n }) => {
-        const hasWorkout = s => Boolean(wid && ((s?.active && s.active.editingWorkoutId == null && s.active.id === wid) || (Array.isArray(s?.workouts) && s.workouts.some(w => w && w.id === wid))))
-        if (!hasWorkout(useStore.getState().S)) return
+        const findWorkout = s => (wid && s?.active && s.active.editingWorkoutId == null && s.active.id === wid)
+          ? s.active
+          : (wid && Array.isArray(s?.workouts) ? s.workouts.find(w => w && w.id === wid) || null : null)
+        const prevW = findWorkout(useStore.getState().S)
+        if (!prevW) return
+        const prevWatchMax = prevW.hr?.src === 'watch' && Number.isFinite(Number(prevW.hr.max)) ? Number(prevW.hr.max) : null
         if (hr || samples?.length) useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples) })
         if (MOBILE && samples?.length) {
           return import('./lib/health-sync.js').then(async m => {
-            if (!hasWorkout(useStore.getState().S)) return false
+            if (!findWorkout(useStore.getState().S)) return false
             const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
-            const prior = h0?.hrSamples?.[wid]?.src === 'watch' ? h0.hrSamples[wid].samples : null
-            if (!hasWorkout(useStore.getState().S)) return false
+            const priorEntry = h0?.hrSamples?.[wid]?.src === 'watch' ? h0.hrSamples[wid] : null
+            const prior = priorEntry?.samples?.length
+              ? { samples: priorEntry.samples, n: priorEntry.n, ...(prevWatchMax != null ? { max: prevWatchMax } : {}) }
+              : null
+            if (!findWorkout(useStore.getState().S)) return false
             const wrote = await m.recordWorkoutHrSamples(wid, samples, {
               src: 'watch', n,
               S: () => useStore.getState().S,
-              accept: () => hasWorkout(useStore.getState().S),
+              accept: () => Boolean(findWorkout(useStore.getState().S)),
             })
-            if (prior?.length && hasWorkout(useStore.getState().S)) {
+            if (prior && findWorkout(useStore.getState().S)) {
               useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples, prior) })
             }
             return wrote

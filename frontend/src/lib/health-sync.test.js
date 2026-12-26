@@ -1608,5 +1608,21 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     expect(await hs.recordWorkoutHrSamples('w-multi', second, { src: 'watch', n: 2, now: 3 })).toBe(false)
     expect(file().hrSamples['w-multi'].samples).toHaveLength(6)
   })
+
+  it('persists increased raw source count when averaged samples match, and skips unchanged or smaller counts', async () => {
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, written: {}, hrSamples: {} }))
+    await hs.loadHealth()
+    const t0 = at(17, 18)
+    const buckets = [[t0, 130], [t0 + 5000, 140]]
+    expect(await hs.recordWorkoutHrSamples('w-cnt', buckets, { src: 'watch', n: 60, now: 1 })).toBe(true)
+    expect(file().hrSamples['w-cnt'].n).toBe(60)
+    // Same averaged buckets with larger raw reading count must persist.
+    expect(await hs.recordWorkoutHrSamples('w-cnt', buckets, { src: 'watch', n: 90, now: 2 })).toBe(true)
+    expect(file().hrSamples['w-cnt'].n).toBe(90)
+    // Same or smaller raw reading count with identical buckets stays a no-op.
+    expect(await hs.recordWorkoutHrSamples('w-cnt', buckets, { src: 'watch', n: 90, now: 3 })).toBe(false)
+    expect(await hs.recordWorkoutHrSamples('w-cnt', buckets, { src: 'watch', n: 60, now: 4 })).toBe(false)
+    expect(file().hrSamples['w-cnt'].n).toBe(90)
+  })
 })
 
