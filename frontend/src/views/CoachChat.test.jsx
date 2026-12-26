@@ -228,6 +228,20 @@ describe('the Coach chat', () => {
     }
   })
 
+  it('says "nothing to change" beside a card that is still waiting (#2288)', async () => {
+    mocks.S = state()
+    const card = { id: 'r1', kind: 'review', summary: 's', changes: [{ id: 'a', type: 'week', target: { weekday: 1 }, before: null, after: null, why: 'rest' }] }
+    await mount(card, { id: 'j2', kind: 'adapt', state: 'running', startedAt: Date.now() })
+    const before = mocks.last
+    try {
+      mocks.job = null
+      mocks.last = { id: 'j2', kind: 'adapt', outcome: 'nochange', reading: 'Carry on as planned.' }
+      await act(async () => { root.render(React.createElement(CoachChat)) })
+      expect(mocks.S.coach.chat.at(-1)).toMatchObject({ role: 'coach', kind: 'nochange', text: 'Carry on as planned.' })
+      expect(container.querySelector('.pcard')).toBeTruthy()
+    } finally { mocks.last = before }
+  })
+
   it('applies the accepted subset of a review and logs it', async () => {
     mocks.S = state()
     await mount({ id: 'r1', kind: 'review', summary: 's', changes: [

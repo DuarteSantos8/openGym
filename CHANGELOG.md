@@ -6,9 +6,14 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 ## Unreleased
 
+**Weights and today's plan**
 - Loadable dumbbells: a lift with two of them now counts your plates for both. A weight on your dumbbell list that there are plates for only once is no longer suggested or stepped to, and the plate line says what is short. A one-arm row still gets it. Works on exercises with Plate loading set to "Per side" and the handle as the base weight (#2304, thanks @Adventurousdonut).
 - A programme's %1RM shows the weight you will really get when you listed your dumbbells or the machine's stack.
 - "Edit for today": changing only the rest, the sets or a note no longer makes the day count as another plan, so the session moves your progression on. A rep ceiling from the Coach also survives any edit of the exercise (#2287, thanks @kurktchiev).
+
+**Coach**
+- When the Coach finds nothing to change, a plan or suggestion that still waits for your answer stays where it is, and the reply shows up next to it (#2288, thanks @Amantux and @S0CloseYetS0Far).
+- "Remember" only says saved when the note really was saved. When the notes are full, it tells you and opens your answers instead of quietly dropping the oldest ones (#2289, thanks @Amantux and @bettercallcaleb).
 
 ## v1.4.9 (2026-12-26)
 
