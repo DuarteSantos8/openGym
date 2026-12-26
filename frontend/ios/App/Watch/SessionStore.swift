@@ -186,8 +186,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// How the last rest ended, for the set's `restEnd` field when the rest's setHr goes out.
     private var dynHow: DynamicRest.RestEnd.How?
     private var dynAnchor: Double?
-    /// What a paused dynamic rest here is shorter than the phone's, which counts to the cap.
-    private var dynSlack: TimeInterval = 0
     /// Age for the fallback threshold: the phone's birth year when it sent one, else Apple Health's.
     private var dynAge: Int? {
         if let y = state.settings.birthYear, (10...100).contains(Calendar.current.component(.year, from: Date()) - y) {
@@ -201,7 +199,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                                   dynamic: Bool, restFor: TimeInterval, setFrom: Date, wid: String) {
         dynHow = nil
         dynAnchor = nil
-        dynSlack = 0
         let fixed = max(0, restFor)
         guard fixed > 0 else { return }
         guard state.settings.dynamicRest == true else {
@@ -402,6 +399,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     if self.state.settings.dynamicRest == true, let stamp = self.state.restAt {
                         self.sendRest(self.restEndsAt, at: stamp + self.off + 1)
                     }
+                }
+            } else if saved.workout != nil, saved.restEnd != nil, saved.settings.dynamicRest == true, let stamp = saved.restAt {
+                // The plain rest ran out while the app was gone: over here, so over on the phone too.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self, self.restEndsAt == nil, self.state.restAt == stamp else { return }
+                    self.state.restEnd = nil
+                    self.state.restFrom = nil
+                    self.sendRest(nil, at: stamp + self.off + 1)
                 }
             }
             // The Apple Health session of a workout that was running when the app was killed is
@@ -1127,26 +1132,16 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         autoHoldIfDue()
     }
 
-    /// Where a change by hand starts from: the end and shift on the screen; for a dynamic rest the
-    /// plain rest's own end, as its countdown runs to the cap.
-    private func manualRest(end: Date, now: Date) -> (end: Date, shift: TimeInterval) {
-        guard let d = dyn else { return (end, restShift) }
-        let base = DynamicRest.manualBase(startedAt: d.start, fixedRest: d.fixed, capEnd: d.capEnd, now: now)
-        return (base, base.timeIntervalSince(d.start.addingTimeInterval(d.fixed)))
-    }
-
     /// −15 s on the rest; with 15 s or less left, a Skip (as on the phone).
     func minusRest() {
         guard touchAllowed, let end = restEndsAt, restPausedAt == nil else { return }
         ackRestOver()
-        let now = Date()
-        let base = manualRest(end: end, now: now)
         dynManual()
-        guard let to = RestMath.minus(end: base.end, now: now) else { skipRestAndGo(); return }
-        let start = restStartedAt
+        guard let to = RestMath.minus(end: end, now: Date()) else { skipRestAndGo(); return }
+        let start = restStartedAt, shift = restShift
         startRest(until: to, notify: true)
         restStartedAt = start
-        restShift = base.shift + to.timeIntervalSince(base.end) // what it really moved: a short rest can't lose a full 15 s
+        restShift = shift + to.timeIntervalSince(end) // what it really moved: a short rest can't lose a full 15 s
         sendRest(to)
     }
 
@@ -1163,73 +1158,40 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// What the phone did to the rest, newer than the watch's own last change (RestMath.follow).
     /// `newRest`: the same snapshot ticked a set there, so a running rest here is not moved, it is over.
-    /// True when a dynamic rest was moved from its plain end instead of the phone's, which is told.
-    @discardableResult
-    private func followPhoneRest(_ action: RestMath.Follow, newRest: Bool) -> Bool {
+    private func followPhoneRest(_ action: RestMath.Follow, newRest: Bool) {
         switch action {
         case .ignore, .keep:
             break
         case .run(let endMs):
-            let now = Date()
-            var end = Date(timeIntervalSince1970: endMs / 1000)
-            var shift = restShift
-            var rebased = false
-            if !newRest, let d = dyn, restEndsAt != nil {
-                let base = manualRest(end: d.capEnd, now: now)
-                let to = min(base.end.addingTimeInterval(end.timeIntervalSince(d.capEnd)), d.capEnd)
-                shift = base.shift + to.timeIntervalSince(base.end)
-                end = to
-                rebased = true
-            } else if !newRest, dynSlack > 0, restPausedAt != nil {
-                end = max(end.addingTimeInterval(-dynSlack), now.addingTimeInterval(DynamicRest.staleGrace))
-                rebased = true
-            }
             dynManual()
-            dynSlack = 0
-            if rebased, end.timeIntervalSince(now) < 1 {
-                skipRest()
-                sendRest(nil)
-                touchLock.lock(at: now)
-                autoHoldIfDue()
-                return true
-            }
-            let start = restEndsAt != nil && !newRest ? restStartedAt : nil
+            let end = Date(timeIntervalSince1970: endMs / 1000)
+            let start = restEndsAt != nil && !newRest ? restStartedAt : nil, shift = restShift
             startRest(until: end, notify: true)
             if start != nil { restShift = shift } // the same rest, moved or resumed on the phone
             // Moved there (±15 on the phone): the bar keeps its start; a new rest starts now.
             if let start = start { restStartedAt = start; state.restFrom = start.timeIntervalSince1970 * 1000 }
-            if rebased { sendRest(end) }
-            return rebased
         case .pause(let left):
             // Seconds already (the phone timer's `left`): a 47 s pause is 47 s here, not 0.047.
             pauseRest(left: left)
         case .end:
             // As this watch's own Skip, without telling the phone what it told the watch.
-            guard restEndsAt != nil else { return false }
+            guard restEndsAt != nil else { return }
             dynManual()
             skipRest()
             touchLock.lock(at: Date())
             autoHoldIfDue()
         }
-        return false
     }
 
     /// The phone paused its rest: the countdown stands at what is left, no alarm, until the phone
     /// resumes it (a newer stamp with a running rest) or ends it.
     private func pauseRest(left: TimeInterval) {
         restTimer?.invalidate()
-        let now = Date()
-        var left = left
-        if let d = dyn {
-            let plain = manualRest(end: d.capEnd, now: now).end.timeIntervalSince(now)
-            dynSlack = max(0, left - max(plain, DynamicRest.staleGrace))
-        }
-        // The phone goes on counting to the cap while paused; it hears the real end on the resume.
-        if dynSlack > 0 { left = max(left - dynSlack, DynamicRest.staleGrace) }
         dynManual()
         stopDynamicTick()
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [SessionStore.restNotificationId])
         guard left > 0 else { skipRest(); return }
+        let now = Date()
         if restStartedAt == nil { restStartedAt = now }
         restEndsAt = now.addingTimeInterval(left)
         restPausedAt = now
@@ -1702,7 +1664,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     func skipRest() {
         ackRestOver()
         dynManual()
-        dynSlack = 0
         closeRest(at: Date())
         restTimer?.invalidate()
         restEndsAt = nil
@@ -1742,15 +1703,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     func addRest(_ seconds: TimeInterval) {
         guard touchAllowed, let end = restEndsAt, restPausedAt == nil else { return }
         ackRestOver()
-        let now = Date()
-        let base = manualRest(end: end, now: now), capEnd = dyn?.capEnd
         dynManual()
-        let start = restStartedAt
-        let moved = base.end.addingTimeInterval(seconds)
-        let to = capEnd.map { min(moved, $0) } ?? moved
+        let start = restStartedAt, shift = restShift
+        let to = end.addingTimeInterval(seconds)
         startRest(until: to, notify: true)
         restStartedAt = start
-        restShift = base.shift + to.timeIntervalSince(base.end)
+        restShift = shift + seconds
         if let start = start { state.restFrom = start.timeIntervalSince1970 * 1000 }
         sendRest(to)
     }

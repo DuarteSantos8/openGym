@@ -189,13 +189,4 @@ final class DynamicRestTests: XCTestCase {
         XCTAssertFalse(applies(on: false, age: 0))
     }
 
-    func testManualBase() {
-        let capEnd = t0.addingTimeInterval(DynamicRest.cap)
-        func base(_ at: TimeInterval) -> TimeInterval {
-            DynamicRest.manualBase(startedAt: t0, fixedRest: 90, capEnd: capEnd, now: t0.addingTimeInterval(at)).timeIntervalSince(t0)
-        }
-        XCTAssertEqual(base(20), 90, "the plain rest's end, not the cap's")
-        XCTAssertEqual(base(120), 120, "past it: from now")
-        XCTAssertEqual(base(400), 300, "never past the cap")
-    }
 }

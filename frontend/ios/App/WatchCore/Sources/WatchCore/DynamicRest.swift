@@ -9,7 +9,8 @@ import Foundation
  *  2. The anchor belongs to that exercise; a swapped-in exercise starts anchorless until its own
  *     first working set completes. Paired/superset entries keep the exercise whose set just ended.
  *  3. Anchor sanity: below the set's peak and above resting range, else fallback.
- *  4. Manual (adjust, add, skip) always wins and cancels the HR trigger for that rest.
+ *  4. Manual (adjust, add, skip) always wins and cancels the HR trigger for that rest. ±15 moves
+ *     the countdown on the screen, which runs to the cap, and may pass it.
  *  5. Stale HR (>60 s): the rest finishes on the fixed timer from its original start, never
  *     instantly, never past the cap.
  *  6. Each rest ends once, whichever path ends it.
@@ -81,11 +82,6 @@ enum DynamicRest {
 
     static func restWindow(applies: Bool, fixedRest: TimeInterval) -> TimeInterval {
         applies ? cap : fixedRest
-    }
-
-    /// The end a ±15 or a pause works from: the plain rest's own, not the cap's; now once that is past.
-    static func manualBase(startedAt: Date, fixedRest: TimeInterval, capEnd: Date, now: Date) -> Date {
-        min(max(startedAt.addingTimeInterval(fixedRest), now), capEnd)
     }
 
     /// True once no HR reading has arrived for more than `staleAfter` (60 s).
