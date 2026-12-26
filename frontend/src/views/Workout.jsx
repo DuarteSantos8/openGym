@@ -1578,10 +1578,12 @@ function ActiveWorkout() {
   // It waits for a quiet moment: the nudge moves the row, and a tick tapped while it moves lands
   // where the circle was a moment ago, so the tap is lost (iOS UI test, CI 10-13: the first set
   // ticked a second after the workout opened never ticked). HINT_QUIET_MS without a touch first.
+  // The very first workout is for learning the tick, and has its own line on picking a weight.
   const hintSeen = !!(S.hints && S.hints.swipeSets)
+  const hintHeld = !(S.workouts || []).length
   const hintTm = useRef(null)
   useEffect(() => {
-    if (!wc.swipeSets || hintSeen || !A.entries.length) return
+    if (!wc.swipeSets || hintSeen || hintHeld || !A.entries.length) return
     const startedAt = Date.now()
     let tm = null
     const quietIn = () => Math.max(HINT_DELAY_MS - (Date.now() - startedAt), lastTouchAt + HINT_QUIET_MS - Date.now())
@@ -1610,7 +1612,7 @@ function ActiveWorkout() {
     }
     later()
     return () => clearTimeout(tm)
-  }, [wc.swipeSets, hintSeen, A.entries.length, cur, listMode])
+  }, [wc.swipeSets, hintSeen, hintHeld, A.entries.length, cur, listMode])
   useEffect(() => () => { clearTimeout(hintTm.current); setUI({ swipeHint: null, setFlash: null }) }, [])
   useEffect(() => {
     const liveEntries = new Set(A.entries)

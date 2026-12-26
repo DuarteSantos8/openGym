@@ -611,9 +611,9 @@ export default {
   // --- home ---
   'Hi {0}': 'สวัสดี {0}',
   'This week': 'สัปดาห์นี้',
-  '{0} (in progress)': '{0} (กำลังทำอยู่)',
   'Welcome!': 'ยินดีต้อนรับ!',
-  'Set up your weekly routine to get going, or grab a ready-made starter plan.': 'ตั้งค่ารูทีนรายสัปดาห์เพื่อเริ่มต้น หรือหยิบแผนเริ่มต้นสำเร็จรูปไปใช้ก็ได้',
+  "Take a ready-made plan and get going, or build your own week.": "หยิบแผนสำเร็จรูปแล้วเริ่มเลย หรือจัดสัปดาห์ของตัวเองก็ได้",
+  "Good first plan": "เหมาะเป็นแผนแรก",
   "Pick a starter plan": "เลือกแผนเริ่มต้น",
   "What do you have?": "คุณมีอุปกรณ์อะไรบ้าง",
   "Nothing": "ไม่มีเลย",

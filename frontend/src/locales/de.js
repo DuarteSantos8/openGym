@@ -621,9 +621,9 @@ export default {
   // --- home ---
   'Hi {0}': 'Hi {0}',
   'This week': 'Diese Woche',
-  '{0} (in progress)': '{0} (läuft)',
   'Welcome!': 'Willkommen!',
-  'Set up your weekly routine to get going, or grab a ready-made starter plan.': 'Richte deinen Wochenplan ein, um loszulegen, oder schnapp dir einen fertigen Starterplan.',
+  "Take a ready-made plan and get going, or build your own week.": "Nimm einen fertigen Plan und leg los, oder bau dir deine eigene Woche.",
+  "Good first plan": "Guter erster Plan",
   "Pick a starter plan": "Starterplan aussuchen",
   "What do you have?": "Was hast du da?",
   "Nothing": "Nichts",

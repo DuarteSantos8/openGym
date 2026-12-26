@@ -52,3 +52,16 @@ it('and nothing without a plan', () => {
   start(older())
   expect(host.querySelector('.fin-next')).toBeNull()
 })
+
+it('leaves the volume tile out when no weight was moved', () => {
+  const tiles = () => [...host.querySelectorAll('.tiles.fin .l')].map(e => e.textContent)
+  start()
+  expect(tiles()).toEqual(['Duration', 'Volume', 'Sets'])
+  act(() => root.unmount()); document.body.innerHTML = ''
+  const run = { id: '3666', target: { mode: 'cardio', min: 20 }, sets: [{ min: 20, speed: 9, done: true }] }
+  start([], { active: { id: 'run', d: todayISO(), start: Date.now() - 20 * 60000, routineIds: [], routineId: null, name: 'Run', bw: null, cur: 0, entries: [run] } })
+  expect(tiles()).toEqual(['Duration', 'Sets'])
+  act(() => root.unmount()); document.body.innerHTML = ''
+  start(older(), { active: { id: 'run2', d: todayISO(), start: Date.now() - 20 * 60000, routineIds: [], routineId: null, name: 'Run', bw: null, cur: 0, entries: [run] } })
+  expect(tiles()).toEqual(['Duration', 'Sets'])   // and no empty records tile either
+})

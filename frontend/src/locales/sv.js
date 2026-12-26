@@ -621,9 +621,9 @@ export default {
   // --- home ---
   'Hi {0}': 'Hej {0}',
   'This week': 'Den här veckan',
-  '{0} (in progress)': '{0} (pågår)',
   'Welcome!': 'Välkommen!',
-  'Set up your weekly routine to get going, or grab a ready-made starter plan.': 'Lägg upp din veckorutin för att komma igång, eller välj en färdig startplan.',
+  "Take a ready-made plan and get going, or build your own week.": "Ta en färdig plan och kör igång, eller bygg din egen vecka.",
+  "Good first plan": "Bra första plan",
   "Pick a starter plan": "Välj en startplan",
   "What do you have?": "Vad har du?",
   "Nothing": "Ingenting",
