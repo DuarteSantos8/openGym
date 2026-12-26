@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB, EXIDX } from './lib/exercises.ts'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { exConfigSheet, exercisePicker, swapActiveWorkoutToBackup } from './sheets.jsx'
+import { exConfigSheet, exercisePicker, swapActiveWorkoutToBackup, swapActiveWorkoutQuick } from './sheets.jsx'
 import { exerciseNameFor } from './lib/i18n.js'
 import { exerciseNameText } from './lib/format.ts'
 
@@ -171,5 +171,28 @@ describe('one tap from the exercise menu (#649)', () => {
     swapActiveWorkoutToBackup(0, '0047')
     expect(useStore.getState().S.active.entries[0].id).toBe('0025')
     expect(useUI.getState().sheets.length).toBe(1)
+  })
+
+  it('shows an Undo toast on an unlogged swap that restores the previous entry and timer', () => {
+    install(false)
+    const timer = { endsAt: Date.now() + 60_000, total: 60, forIdx: 0, forSet: 0 }
+    useUI.setState({ timer })
+    swapActiveWorkoutToBackup(0, '0047')
+    expect(useStore.getState().S.active.entries[0].id).toBe('0047')
+    const toastAction = useUI.getState().toastAction
+    expect(toastAction?.label).toBe('Undo')
+    toastAction.run()
+    expect(useStore.getState().S.active.entries[0].id).toBe('0025')
+    expect(useUI.getState().timer).toEqual(timer)
+  })
+
+  it('does not undo onto a different workout', () => {
+    install(false)
+    swapActiveWorkoutQuick(0, '0289')
+    expect(useStore.getState().S.active.entries[0].id).toBe('0289')
+    const undo = useUI.getState().toastAction.run
+    useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, id: 'other-session' } } }))
+    undo()
+    expect(useStore.getState().S.active.entries[0].id).toBe('0289')
   })
 })

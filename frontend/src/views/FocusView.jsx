@@ -4,7 +4,10 @@ import { tempoOf, guideReps } from '../lib/tempo.js'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.ts'
+import { EXIDX, allExercises, exOr } from '../lib/exercises.ts'
+import { exAvailable } from '../lib/equipment.js'
+import { backupSuggestions } from '../lib/backup-suggestions.js'
+import { buildSwapMenu } from '../lib/swap-menu.ts'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/format.ts'
@@ -134,7 +137,7 @@ function PlateBadge({ S, entry, set }) {
 
 export default function FocusView({
   entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
-  onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
+  onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onSwapBackup, onSwapQuick, onRemoveExercise,
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
@@ -262,6 +265,11 @@ export default function FocusView({
   const addRow = add => () => { add(); clearPointer(entryIdx) }
   // Laid out like the Cards layout's menu (Workout.jsx): what you do mid-set first, the rest under
   // More, Remove last. Details is the ⓘ beside the ⋯ in the card's header, so it is not here twice.
+  const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
+  const openSwapMenu = () => {
+    const suggested = backups.length ? [] : backupSuggestions(allExercises(S), ex, { taken: [entry.id], available: e => exAvailable(S, e), n: 3 })
+    menuSheet(buildSwapMenu({ S, entry, ex, backups, suggested, speedUnit, onSwap, onSwapBackup, onSwapQuick, busy }))
+  }
   const openExerciseMenu = () => menuSheet({
     title: exerciseNameFor(exOr(entry.id)),
     // Title-cased like the card's own heading and the Cards layout's menu, not the stored lower case.
@@ -272,6 +280,7 @@ export default function FocusView({
         { icon: 'sunrise', label: t('Add warm-up set'), onClick: addRow(onAddWarmup) },
         { icon: 'note', label: entry.note ? t('Edit note') : t('Add note'), onClick: () => exerciseNoteSheet(entryIdx) },
         { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: busy },
+        ...(onSwapBackup ? backups.map(b => ({ icon: 'swap', label: t('Swap to {0}', exerciseNameText(b)), sub: entry.target?.subCfg?.[b.id] ? t('Planned backup, with its own plan') : t('Planned backup, same sets and reps'), onClick: () => onSwapBackup(b.id), disabled: busy })) : []),
         { icon: 'history', label: t('History'), onClick: () => exerciseHistorySheet(entry.id) },
       ] },
       { more: [
@@ -335,6 +344,11 @@ export default function FocusView({
         <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
         {set && isWarmupRow(set) && <Glyph icon="flame" emoji="🔥" className="focus-warmup" label={t('Warm-up')} />}
         {set && isFailureSet(set) && <span className="focus-failure" role="img" aria-label={t('Taken to failure')}>{t('F')}</span>}
+        {onSwap && <button type="button" className={'iconbtn exhd-swap' + (backups.length ? ' has-backups' : '')}
+          aria-label={t('Swap exercise')} title={t('Swap exercise')} disabled={busy} onClick={openSwapMenu}>
+          <Icon name="swap" />
+          {backups.length > 1 && <span className="swap-count" aria-hidden="true">{backups.length}</span>}
+        </button>}
         <button className="iconbtn" aria-label={t('More')} onClick={openExerciseMenu}><Icon name="more" /></button>
       </header>
 

@@ -866,6 +866,8 @@ h4.sec{
 .re-rail .re-link::before{inset:-2px}
 .re-rail span.re-link{display:block}
 .re-rail .iconbtn.on-ss{background:var(--acc-soft);color:var(--acc-ink)}
+.re-backup{flex:none;width:40px;height:40px;border-radius:9px;font-size:var(--fs-subhead);background:var(--acc-soft);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-line)}
+.re-backup .swap-count{box-shadow:0 0 0 2px var(--surface)}
 /* the routine's actions (P4): a grouped list, then Delete apart, red, saying what it removes */
 .re-acts{margin-top:14px}
 .re-acts+.re-acts{margin-top:22px}
@@ -1486,6 +1488,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   background:rgba(0,0,0,.55);color:#fff;--icon-stroke:2.4;
 }
 .exhd{align-items:center}
+.iconbtn.exhd-swap.has-backups{background:var(--acc-soft);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc-line)}
+.iconbtn.exhd-swap:disabled{opacity:.4;pointer-events:none}
+.swap-count{position:absolute;top:-2px;inset-inline-end:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--acc);color:var(--on-acc);font-size:.625rem;font-weight:700;line-height:16px;text-align:center;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
 .wprog{height:4px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-bottom:16px}
 .wprog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width var(--med) var(--ease)}
 /* The bar with the session's volume at its end (#774): 12 px tall where the bar is 4, so it takes

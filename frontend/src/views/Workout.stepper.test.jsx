@@ -62,6 +62,7 @@ vi.mock('../sheets.jsx', () => ({
   workoutCompleteSheet: vi.fn(),
   confirmSheet: vi.fn(),
   swapActiveWorkoutExercise: vi.fn(),
+  swapActiveWorkoutQuick: vi.fn(),
   barWeightSheet: vi.fn(),
   exerciseNoteSheet: vi.fn(),
   sessionNoteSheet: vi.fn(),
