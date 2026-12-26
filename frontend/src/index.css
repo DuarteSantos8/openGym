@@ -4245,9 +4245,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (max-width:359px){
   .sp-back{min-width:44px}
   .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}
 }
-/* A worded action ("Share yours") would squeeze the title there, so it takes a line of its own. */
+/* A worded action ("Share yours") beside the back label breaks the title on a phone ("Communi / ty"),
+   so there it takes a line of its own. */
+@media (max-width:479px){.sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}}
 .text-big .sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}
 /* A long title ("Alertas do temporizador", "Megjelenés és Kezdőlap") takes a second line rather
    than lose its end to an ellipsis next to a whole back label. */

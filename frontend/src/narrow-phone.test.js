@@ -22,6 +22,8 @@ it('the calendar legend wraps and is as dark as other small text', () => {
 it('a page bar gives its back button and its actions their width; the title takes a second line', () => {
   expect(rule('.sp-nav')).toContain('grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(max-content,1fr)')
   expect(rule('.sp-title')).toContain('line-clamp:2')
+  // "Share yours" (Community) next to the back label left "Communi / ty"
+  expect(css).toContain('@media (max-width:479px){.sp-acts:has(.btn){grid-area:3/1/auto/-1')
 })
 it('a long one-word name breaks inside its row', () => {
   expect(rule('.item .tt')).toContain('overflow-wrap:break-word')
