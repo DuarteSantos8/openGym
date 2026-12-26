@@ -58,6 +58,8 @@ export interface LiveWorkout extends Workout {
   editingWorkoutId?: string | null
   /** Logged into the past, not live. */
   backfill?: unknown
+  /** Accepted watch finish event IDs for this workout, keeping delayed finish-paired HR authorized across restarts. */
+  watchFinishIds?: string[]
 }
 
 /** The profile document, with what the watch link reads from it. */

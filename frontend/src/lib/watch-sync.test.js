@@ -1056,46 +1056,279 @@ describe('session heart rate from the watch (#1370)', () => {
     expect(capped.length).toBeLessThanOrEqual(1000)
   })
 
-  it('acknowledges finish after persistent outcome-storage refusal without blocking unrelated events or double-finishing', async () => {
+  it('keeps accepted finish durable via watchFinishIds under localStorage refusal and never acks memory-only acceptance', async () => {
     const T = 1_700_000_000_000
     vi.useFakeTimers({ now: T + 60e3 })
-    let S = { unit: 'kg', active: { id: 'w-persist', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
-    const finishSpy = vi.fn(() => {
-      S = { ...S, active: null, workouts: [{ id: 'w-persist', start: T, end: T + 60e3, entries: [] }] }
-      return true
-    })
-    const workoutHr = vi.fn()
-    const weighIn = vi.fn()
-    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr, weighIn })
-    bindWatchActions({ setDone: vi.fn(), finish: finishSpy })
-
     const origSetItem = localStorage.setItem.bind(localStorage)
     const setItemSpy = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
-      if (k === 'gym_watch_accepted_finishes') throw new Error('quota exceeded')
+      if (k === 'gym_watch_accepted_finishes' || k === 'gym_watch_rejected_finishes') throw new Error('quota exceeded')
       return origSetItem(k, v)
     })
     try {
+      // 1. With edit bound (App.jsx), finish persists acceptance into S.workouts[0].watchFinishIds and acks immediately.
+      let S = { unit: 'kg', active: { id: 'w-persist', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
+      const finishSpy = vi.fn(() => {
+        S = { ...S, active: null, workouts: [{ id: 'w-persist', start: T, end: T + 60e3, entries: [] }] }
+        return true
+      })
+      const workoutHr = vi.fn()
+      const weighIn = vi.fn()
+      const edit = fn => {
+        const next = JSON.parse(JSON.stringify(S))
+        const ok = !!fn(next)
+        if (ok) S = next
+        return ok
+      }
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr, weighIn, edit })
+      bindWatchActions({ setDone: vi.fn(), finish: finishSpy })
+
       const finEv = { id: 'fin-persist', type: 'finish', wid: 'w-persist', at: T + 60e3 }
       const hrEv = { id: 'whr-persist', type: 'workoutHr', wid: 'w-persist', finishId: 'fin-persist', at: T + 60e3, hr: { avg: 140, max: 160, n: 2 }, samples: [[T, 130], [T + 30e3, 150]] }
       const unrelated = { id: 'bw-1', type: 'weighIn', w: 80, at: T + 61e3 }
-      // Attempt 1 retries finish without blocking unrelated events.
-      expect(await applyEventsAsync([hrEv, finEv, unrelated], () => ({ S }), T + 60e3)).toEqual(['bw-1'])
-      expect(finishSpy).toHaveBeenCalledTimes(1)
-      expect(weighIn).toHaveBeenCalledTimes(1)
-      // Attempt 2 still retries.
-      await vi.advanceTimersByTimeAsync(5000)
-      expect(await applyEventsAsync([hrEv, finEv], () => ({ S }), T + 65e3)).toEqual([])
-      expect(finishSpy).toHaveBeenCalledTimes(1)
-      // Attempt 3 hits persistent-refusal cap: falls back to in-memory acceptance, acks finish and paired HR.
-      await vi.advanceTimersByTimeAsync(5000)
-      expect(await applyEventsAsync([hrEv, finEv], () => ({ S }), T + 70e3)).toEqual(['fin-persist', 'whr-persist'])
+      expect(await applyEventsAsync([hrEv, finEv, unrelated], () => ({ S }), T + 60e3)).toEqual(['fin-persist', 'whr-persist', 'bw-1'])
       expect(finishSpy).toHaveBeenCalledTimes(1)
       expect(workoutHr).toHaveBeenCalledTimes(1)
-      // Delayed HR still finds the in-memory acceptance decision.
+      expect(weighIn).toHaveBeenCalledTimes(1)
+      expect(S.workouts[0].watchFinishIds).toEqual(['fin-persist'])
+
+      // Simulate restart: wipe in-memory state while keeping S and gym_watch_applied (accepted key still absent/refused).
+      const savedApplied = localStorage.getItem('gym_watch_applied')
+      _resetWatchSync()
+      if (savedApplied) origSetItem('gym_watch_applied', savedApplied)
+      expect(localStorage.getItem('gym_watch_accepted_finishes')).toBeNull()
+      const workoutHrLate = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrLate, edit })
       expect(await applyEventsAsync([
         { id: 'whr-persist-late', type: 'workoutHr', wid: 'w-persist', finishId: 'fin-persist', at: T + 60e3, hr: { avg: 142, max: 162, n: 1 }, samples: [[T + 15e3, 142]] },
       ], () => ({ S }), T + 80e3)).toEqual(['whr-persist-late'])
-      expect(workoutHr).toHaveBeenCalledTimes(2)
+      expect(workoutHrLate).toHaveBeenCalledTimes(1)
+
+      // 2. Without edit bound and localStorage refusing accepted writes, finish stays unacknowledged (never memory-only).
+      _resetWatchSync()
+      let sNoEdit = { unit: 'kg', active: { id: 'w-noedit', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
+      const finishNoEdit = vi.fn(() => {
+        sNoEdit = { ...sNoEdit, active: null, workouts: [{ id: 'w-noedit', start: T, end: T + 60e3, entries: [] }] }
+        return true
+      })
+      const workoutHrNoEdit = vi.fn()
+      const weighInNoEdit = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrNoEdit, weighIn: weighInNoEdit })
+      bindWatchActions({ setDone: vi.fn(), finish: finishNoEdit })
+      const finNoEdit = { id: 'fin-noedit', type: 'finish', wid: 'w-noedit', at: T + 60e3 }
+      const hrNoEdit = { id: 'whr-noedit', type: 'workoutHr', wid: 'w-noedit', finishId: 'fin-noedit', at: T + 60e3, hr: { avg: 140, max: 160, n: 1 }, samples: [[T + 10e3, 140]] }
+      const bwNoEdit = { id: 'bw-2', type: 'weighIn', w: 81, at: T + 61e3 }
+      expect(await applyEventsAsync([hrNoEdit, finNoEdit, bwNoEdit], () => ({ S: sNoEdit }), T + 60e3)).toEqual(['bw-2'])
+      expect(finishNoEdit).toHaveBeenCalledTimes(1)
+      expect(workoutHrNoEdit).not.toHaveBeenCalled()
+      expect(weighInNoEdit).toHaveBeenCalledTimes(1)
+      for (let i = 0; i < 4; i++) {
+        await vi.advanceTimersByTimeAsync(10_000)
+        expect(await applyEventsAsync([hrNoEdit, finNoEdit], () => ({ S: sNoEdit }), T + 70e3 + i * 10e3)).toEqual([])
+      }
+      expect(finishNoEdit).toHaveBeenCalledTimes(1)
+      expect(workoutHrNoEdit).not.toHaveBeenCalled()
+
+      // 3. Rejected finish under persistent refusal acks after 3 attempts without watchFinishIds; after restart late HR is dropped.
+      _resetWatchSync()
+      let sRej = { unit: 'kg', active: { id: 'w-rej-p', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
+      const finishRej = vi.fn(() => false)
+      const workoutHrRej = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrRej, edit: fn => { const n = JSON.parse(JSON.stringify(sRej)); const ok = !!fn(n); if (ok) sRej = n; return ok } })
+      bindWatchActions({ setDone: vi.fn(), finish: finishRej })
+      const finRej = { id: 'fin-rej-p', type: 'finish', wid: 'w-rej-p', at: T + 60e3 }
+      const hrRej = { id: 'whr-rej-p', type: 'workoutHr', wid: 'w-rej-p', finishId: 'fin-rej-p', at: T + 60e3, samples: [[T + 10e3, 130]] }
+      expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual([])
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual([])
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual(['whr-rej-p', 'fin-rej-p'])
+      expect(finishRej).toHaveBeenCalledTimes(1)
+      expect(workoutHrRej).not.toHaveBeenCalled()
+      // Even if the phone later saves w-rej-p manually and restarts with rejected key missing, late HR is still dropped.
+      const rejApplied = localStorage.getItem('gym_watch_applied')
+      _resetWatchSync()
+      if (rejApplied) origSetItem('gym_watch_applied', rejApplied)
+      sRej = { unit: 'kg', active: null, workouts: [{ id: 'w-rej-p', start: T, end: T + 90e3, entries: [] }] }
+      const workoutHrRejLate = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrRejLate })
+      expect(await applyEventsAsync([
+        { id: 'whr-rej-p-late', type: 'workoutHr', wid: 'w-rej-p', finishId: 'fin-rej-p', at: T + 60e3, samples: [[T + 10e3, 130]] },
+      ], () => ({ S: sRej }), Date.now())).toEqual(['whr-rej-p-late'])
+      expect(workoutHrRejLate).not.toHaveBeenCalled()
+    } finally {
+      setItemSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('preserves stale-finish idleKept notice across rejected-finish storage retries and keeps other rejections silent', async () => {
+    const T = 1_700_000_000_000
+    vi.useFakeTimers({ now: T + 120e3 })
+    const origSetItem = localStorage.setItem.bind(localStorage)
+    let blockRejected = true
+    const setItemSpy = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (blockRejected && k === 'gym_watch_rejected_finishes') throw new Error('quota exceeded')
+      return origSetItem(k, v)
+    })
+    try {
+      // 1. Bound on attempt 1: idleKept fires once immediately and does not repeat on retry.
+      const sStale1 = { unit: 'kg', active: { id: 'w-s1', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 90e3 }] }] }, workouts: [] }
+      const idleKept1 = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn() })
+      bindWatchActions({ setDone: vi.fn(), finish: vi.fn(() => true), idleKept: idleKept1 })
+      const staleEv1 = { id: 'fin-s1', type: 'finish', wid: 'w-s1', at: T + 10e3, idle: true }
+      expect(await applyEventsAsync([staleEv1], () => ({ S: sStale1 }), Date.now())).toEqual([])
+      expect(idleKept1).toHaveBeenCalledTimes(1)
+      blockRejected = false
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([staleEv1], () => ({ S: sStale1 }), Date.now())).toEqual(['fin-s1'])
+      expect(idleKept1).toHaveBeenCalledTimes(1)
+
+      // 2. Unbound on attempt 1: pending decision retains idleKept and delivers it once when bound on retry.
+      _resetWatchSync()
+      blockRejected = true
+      const sStale2 = { unit: 'kg', active: { id: 'w-s2', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 90e3 }] }] }, workouts: [] }
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn() })
+      bindWatchActions({ setDone: vi.fn(), finish: vi.fn(() => true) })
+      const staleEv2 = { id: 'fin-s2', type: 'finish', wid: 'w-s2', at: T + 10e3, idle: true }
+      expect(await applyEventsAsync([staleEv2], () => ({ S: sStale2 }), Date.now())).toEqual([])
+      const idleKept2 = vi.fn()
+      bindWatchActions({ setDone: vi.fn(), finish: vi.fn(() => true), idleKept: idleKept2 })
+      blockRejected = false
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([staleEv2], () => ({ S: sStale2 }), Date.now())).toEqual(['fin-s2'])
+      expect(idleKept2).toHaveBeenCalledTimes(1)
+
+      // 3. staleSavedWatchFinish and finish() === false stay silent across retries.
+      _resetWatchSync()
+      blockRejected = true
+      const idleKeptSilent = vi.fn()
+      const sSaved = { unit: 'kg', active: null, workouts: [{ id: 'w-sv', start: T, end: T + 120e3, entries: [{ id: '0025', sets: [{ done: true, at: T + 90e3 }] }] }] }
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn() })
+      bindWatchActions({ setDone: vi.fn(), finish: vi.fn(() => false), idleKept: idleKeptSilent })
+      const savedStaleEv = { id: 'fin-sv', type: 'finish', wid: 'w-sv', at: T + 10e3, idle: true }
+      expect(await applyEventsAsync([savedStaleEv], () => ({ S: sSaved }), Date.now())).toEqual([])
+      blockRejected = false
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([savedStaleEv], () => ({ S: sSaved }), Date.now())).toEqual(['fin-sv'])
+      expect(idleKeptSilent).not.toHaveBeenCalled()
+
+      _resetWatchSync()
+      blockRejected = true
+      const sFalse = { unit: 'kg', active: { id: 'w-f', start: T, entries: [{ id: '0025', sets: [] }] }, workouts: [] }
+      const idleKeptFalse = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn() })
+      bindWatchActions({ setDone: vi.fn(), finish: vi.fn(() => false), idleKept: idleKeptFalse })
+      const falseEv = { id: 'fin-f', type: 'finish', wid: 'w-f', at: T + 60e3 }
+      expect(await applyEventsAsync([falseEv], () => ({ S: sFalse }), Date.now())).toEqual([])
+      blockRejected = false
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([falseEv], () => ({ S: sFalse }), Date.now())).toEqual(['fin-f'])
+      expect(idleKeptFalse).not.toHaveBeenCalled()
+    } finally {
+      setItemSpy.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('binds finish acceptance strictly to its workout ID across persisted, same-batch, and retried paths', async () => {
+    const T = 1_700_000_000_000
+    vi.useFakeTimers({ now: T + 60e3 })
+    const origSetItem = localStorage.setItem.bind(localStorage)
+    let blockAccepted = false
+    const setItemSpy = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (blockAccepted && k === 'gym_watch_accepted_finishes') throw new Error('quota exceeded')
+      return origSetItem(k, v)
+    })
+    try {
+      let S = {
+        unit: 'kg',
+        active: null,
+        workouts: [
+          { id: 'w-A', start: T, end: T + 60e3, entries: [], watchFinishIds: ['fin-A'] },
+          { id: 'w-B', start: T, end: T + 60e3, entries: [] },
+        ],
+      }
+      const workoutHr = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+      bindWatchActions({ setDone: vi.fn(), finish: vi.fn(() => true) })
+
+      // Persisted via watchFinishIds and gym_watch_accepted_finishes for w-A: w-B is rejected, w-A is accepted.
+      origSetItem('gym_watch_accepted_finishes', JSON.stringify([['fin-A', 'w-A'], 'fin-legacy']))
+      expect(await applyEventsAsync([
+        { id: 'whr-cross-1', type: 'workoutHr', wid: 'w-B', finishId: 'fin-A', at: T + 60e3, samples: [[T + 10e3, 140]] },
+        { id: 'whr-legacy', type: 'workoutHr', wid: 'w-B', finishId: 'fin-legacy', at: T + 60e3, samples: [[T + 10e3, 140]] },
+        { id: 'whr-ok-A', type: 'workoutHr', wid: 'w-A', finishId: 'fin-A', at: T + 60e3, samples: [[T + 10e3, 140]] },
+      ], () => ({ S }), T + 120e3)).toEqual(['whr-ok-A'])
+      expect(workoutHr).toHaveBeenCalledTimes(1)
+      expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-A' }))
+
+      // Same-batch finish with wid = 'w-A' or without wid cannot authorize workoutHr targeting w-B.
+      _resetWatchSync()
+      workoutHr.mockClear()
+      let S2 = {
+        unit: 'kg',
+        active: { id: 'w-A', start: T, entries: [{ id: '0025', sets: [] }] },
+        workouts: [{ id: 'w-B', start: T, end: T + 60e3, entries: [] }],
+      }
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+      bindWatchActions({
+        setDone: vi.fn(),
+        finish: () => {
+          S2 = { ...S2, active: null, workouts: [...S2.workouts, { id: 'w-A', start: T, end: T + 60e3, entries: [] }] }
+          return true
+        },
+      })
+      expect(await applyEventsAsync([
+        { id: 'whr-cross-batch', type: 'workoutHr', wid: 'w-B', finishId: 'fin-batch', at: T + 60e3, samples: [[T + 10e3, 140]] },
+        { id: 'fin-batch', type: 'finish', wid: 'w-A', at: T + 60e3 },
+      ], () => ({ S: S2 }), T + 60e3)).toEqual(['whr-cross-batch', 'fin-batch'])
+      expect(workoutHr).not.toHaveBeenCalled()
+
+      // Finish without f.wid running on active w-A still drops paired workoutHr targeting w-B.
+      _resetWatchSync()
+      let S3 = {
+        unit: 'kg',
+        active: { id: 'w-A', start: T, entries: [{ id: '0025', sets: [] }] },
+        workouts: [{ id: 'w-B', start: T, end: T + 60e3, entries: [] }],
+      }
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+      bindWatchActions({
+        setDone: vi.fn(),
+        finish: () => {
+          S3 = { ...S3, active: null, workouts: [...S3.workouts, { id: 'w-A', start: T, end: T + 60e3, entries: [] }] }
+          return true
+        },
+      })
+      expect(await applyEventsAsync([
+        { id: 'whr-cross-nowid', type: 'workoutHr', wid: 'w-B', finishId: 'fin-nowid', at: T + 60e3, samples: [[T + 10e3, 140]] },
+        { id: 'fin-nowid', type: 'finish', at: T + 60e3 },
+      ], () => ({ S: S3 }), T + 60e3)).toEqual(['fin-nowid', 'whr-cross-nowid'])
+      expect(workoutHr).not.toHaveBeenCalled()
+
+      // Pending retry decision for w-A drops mismatched workoutHr targeting w-B immediately.
+      _resetWatchSync()
+      blockAccepted = true
+      let S4 = {
+        unit: 'kg',
+        active: { id: 'w-A', start: T, entries: [{ id: '0025', sets: [] }] },
+        workouts: [{ id: 'w-B', start: T, end: T + 60e3, entries: [] }],
+      }
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+      bindWatchActions({
+        setDone: vi.fn(),
+        finish: () => {
+          S4 = { ...S4, active: null, workouts: [...S4.workouts, { id: 'w-A', start: T, end: T + 60e3, entries: [] }] }
+          return true
+        },
+      })
+      expect(await applyEventsAsync([
+        { id: 'fin-retry', type: 'finish', wid: 'w-A', at: T + 60e3 },
+      ], () => ({ S: S4 }), T + 60e3)).toEqual([])
+      expect(await applyEventsAsync([
+        { id: 'whr-cross-retry', type: 'workoutHr', wid: 'w-B', finishId: 'fin-retry', at: T + 60e3, samples: [[T + 10e3, 140]] },
+      ], () => ({ S: S4 }), T + 61e3)).toEqual(['whr-cross-retry'])
+      expect(workoutHr).not.toHaveBeenCalled()
     } finally {
       setItemSpy.mockRestore()
       vi.useRealTimers()
