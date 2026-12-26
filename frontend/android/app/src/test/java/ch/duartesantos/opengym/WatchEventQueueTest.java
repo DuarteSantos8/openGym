@@ -179,13 +179,18 @@ public class WatchEventQueueTest {
         assertNull(WatchEventQueue.add(new JSONArray(), hrSpoof, 1, "notification"));
 
         JSONArray q = WatchEventQueue.add(new JSONArray(), hrSpoof, 1, "wear");
+        assertEquals("wear", q.optJSONObject(0).optString("source"));
+        assertEquals(false, q.optJSONObject(0).optJSONObject("event").has("_src"));
         assertEquals("wear", WatchEventQueue.events(q).optJSONObject(0).optString("_src"));
 
         String setEvent = "{\"id\":\"s-g\",\"type\":\"setDone\",\"wid\":\"w-1\",\"at\":2000}";
         q = WatchEventQueue.add(q, setEvent, 2, "garmin");
+        assertEquals(false, q.optJSONObject(1).has("source"));
         assertEquals(false, WatchEventQueue.events(q).optJSONObject(1).has("_src"));
 
         q = WatchEventQueue.add(new JSONArray(), hrSpoof, 1);
+        assertEquals(false, q.optJSONObject(0).has("source"));
+        assertEquals(false, q.optJSONObject(0).optJSONObject("event").has("_src"));
         assertEquals(false, WatchEventQueue.events(q).optJSONObject(0).has("_src"));
     }
 
@@ -194,6 +199,7 @@ public class WatchEventQueueTest {
         String legacyHr = "{\"id\":\"hr-legacy\",\"type\":\"workoutHr\",\"wid\":\"w-1\",\"at\":1000,\"samples\":[[1000,140]]}";
         JSONArray q = WatchEventQueue.add(new JSONArray(), legacyHr, 5);
         assertEquals(1, q.length());
+        assertEquals(false, q.optJSONObject(0).has("source"));
         assertEquals(false, WatchEventQueue.events(q).optJSONObject(0).has("_src"));
 
         // Non-wear resend cannot overwrite or satisfy provenance.
@@ -204,6 +210,27 @@ public class WatchEventQueueTest {
         JSONArray repaired = WatchEventQueue.add(q, legacyHr, 9, "wear");
         assertEquals(1, repaired.length());
         assertEquals(5L, repaired.optJSONObject(0).optLong("seq"));
+        assertEquals("wear", repaired.optJSONObject(0).optString("source"));
+        assertEquals(false, repaired.optJSONObject(0).optJSONObject("event").has("_src"));
+        assertEquals("wear", WatchEventQueue.events(repaired).optJSONObject(0).optString("_src"));
+    }
+
+    @Test
+    public void treatsPreUpgradeSenderSpoofedSourceAsUnverifiedUntilVerifiedWearResend() {
+        String rawLegacyQueue = "[{\"seq\":5,\"event\":{\"id\":\"hr-spoof\",\"type\":\"workoutHr\",\"wid\":\"w-1\",\"_src\":\"wear\",\"at\":1000,\"samples\":[[1000,140]]}}]";
+        JSONArray legacy = WatchEventQueue.parse(rawLegacyQueue);
+        assertEquals(1, legacy.length());
+        assertEquals(false, WatchEventQueue.events(legacy).optJSONObject(0).has("_src"));
+
+        String resend = "{\"id\":\"hr-spoof\",\"type\":\"workoutHr\",\"wid\":\"w-1\",\"_src\":\"wear\",\"at\":1000,\"samples\":[[1000,140]]}";
+        assertNull(WatchEventQueue.add(legacy, resend, 9, "garmin"));
+        assertEquals(false, WatchEventQueue.events(legacy).optJSONObject(0).has("_src"));
+
+        JSONArray repaired = WatchEventQueue.add(legacy, resend, 9, "wear");
+        assertEquals(1, repaired.length());
+        assertEquals(5L, repaired.optJSONObject(0).optLong("seq"));
+        assertEquals("wear", repaired.optJSONObject(0).optString("source"));
+        assertEquals(false, repaired.optJSONObject(0).optJSONObject("event").has("_src"));
         assertEquals("wear", WatchEventQueue.events(repaired).optJSONObject(0).optString("_src"));
     }
 }

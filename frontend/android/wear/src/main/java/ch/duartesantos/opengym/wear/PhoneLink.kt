@@ -69,6 +69,16 @@ object PhoneLink {
         io.launch { put(app, listOf(item)); refreshNear(app) }
     }
 
+    /** Multiple events for the phone: committed to the outbox together in one atomic save, then sent. */
+    fun sendBatch(ctx: Context, events: List<Event>) {
+        if (events.isEmpty()) return
+        val app = ctx.applicationContext
+        val off = WearStore.clockOff()
+        val withOff = events.map { RestEvents.withOff(it, off) }
+        val items = edit(app) { o -> OutboxCore.addAll(o, withOff) }
+        if (items.isNotEmpty()) io.launch { put(app, items); refreshNear(app) }
+    }
+
     /** The phone applied these: out of the outbox. Then whatever is due goes out again. */
     fun acked(ctx: Context, ids: List<String>?) {
         val app = ctx.applicationContext

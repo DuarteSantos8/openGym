@@ -349,6 +349,21 @@ class OfflineSyncTest {
         assertEquals("hr-${OutboxCore.MAX_WORKOUT_HR + 5}", hrs.last().id)
     }
 
+    @Test fun addAllPersistsFinishAndWorkoutHrTogether() {
+        val fin = JsonObject(mapOf(
+            "id" to JsonPrimitive("fin-1"),
+            "type" to JsonPrimitive("finish"),
+            "wid" to JsonPrimitive("w-1"),
+            "at" to JsonPrimitive(t0.toLong() + 60_000L),
+        ))
+        val hr = SessionCore.workoutHrEvent("w-1", t0.toLong() + 60_000L, "hr-1", 132 to 155, 2, listOf(t0.toLong() to 132), finishId = "fin-1")
+        val (outbox, added) = OutboxCore.addAll(Outbox(), listOf(hr, fin))
+        assertEquals(listOf("hr-1", "fin-1"), added.map { it.id })
+        assertEquals(listOf("hr-1", "fin-1"), outbox.items.map { it.id })
+        assertEquals(listOf(1L, 2L), outbox.items.map { it.seq })
+        assertEquals("fin-1", (WireJson.parseToJsonElement(outbox.items[0].json).jsonObject["finishId"] as? JsonPrimitive)?.content)
+    }
+
     /** The watch hears that the phone stored an event only if its listener is told of the deletion. */
     @Test fun theListenerIsToldOfEveryPathItHandles() {
         val manifest = File("src/main/AndroidManifest.xml").readText()

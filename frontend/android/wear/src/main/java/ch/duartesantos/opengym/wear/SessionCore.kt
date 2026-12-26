@@ -644,6 +644,18 @@ object OutboxCore {
         return Outbox(combined.filter { it.id in keepIds }, seq) to item
     }
 
+    /** The outbox with all `events` added in order, for one atomic commit (e.g. workoutHr + finish). */
+    fun addAll(o: Outbox, events: List<Event>): Pair<Outbox, List<OutItem>> {
+        var cur = o
+        val items = mutableListOf<OutItem>()
+        for (ev in events) {
+            val (next, item) = add(cur, ev) ?: continue
+            cur = next
+            items += item
+        }
+        return cur to items
+    }
+
     /** Without the events the phone has applied. */
     fun ack(o: Outbox, ids: Collection<String>?): Outbox {
         if (ids.isNullOrEmpty()) return o
