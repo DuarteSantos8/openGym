@@ -22,7 +22,7 @@ describe('markers in the screens', () => {
     const idle = []
     for (const f of readdirSync(src, { recursive: true })) {
       if (!/\.(jsx|tsx)$/.test(f) || /\.test\./.test(f) || f.endsWith('Tour.jsx')) continue
-      for (const m of readFileSync(join(src, f), 'utf8').matchAll(/(?:data-)?\btour=(?:"([^"]+)"|\{([^}]*'[^}]*)\})/g)) {
+      for (const m of readFileSync(join(src, f), 'utf8').matchAll(/(?:data-)?\btour=(?:"([^"$]+)"|\{([^}]*'[^}]*)\})/g)) {
         for (const name of m[1] ? [m[1]] : [...m[2].replace(/=== '[^']*'/g, '').matchAll(/'([^']+)'/g)].map(x => x[1])) if (!used.has(name)) idle.push(f + ': ' + name)
       }
     }
