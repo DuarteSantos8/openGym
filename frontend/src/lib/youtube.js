@@ -34,9 +34,15 @@ export function youtubeTimes(value) {
   return { ...(start ? { start } : {}), ...(end > start ? { end } : {}) }
 }
 
+/** The video and the part of it a link plays, as one key: two parts of one video are two links. */
+export const youtubePart = url => {
+  const id = youtubeId(url), { start = 0, end = 0 } = youtubeTimes(url)
+  return id && [id, start, end].join(':')
+}
+
 export function youtubeLinks(notes = '') {
   return [...new Map((String(notes).match(/https?:\/\/[^\s<>";]+/g) || [])
-    .map(url => [youtubeId(url), url]).filter(([id]) => id)).values()]
+    .map(url => [youtubePart(url), url]).filter(([part]) => part)).values()]
 }
 
 // "Watch on YouTube" on every exercise: a plain search for the exercise's English catalogue name

@@ -26,6 +26,10 @@ describe('YouTube exercise links', () => {
     expect(youtubeTimes('https://example.org/?t=90')).toEqual({})
     expect(youtubeTimes(null)).toEqual({})
   })
+  it('keeps two parts of one video apart, and the same part once', () => {
+    const v = 'https://youtu.be/99QhMQoxmOk'
+    expect(youtubeLinks(`Setup ${v}?t=30 mistakes ${v}?t=200 again ${v}?start=30`)).toEqual([v + '?start=30', v + '?t=200'])
+  })
   it('extracts and deduplicates video references without treating other links as embeds', () => {
     expect(youtubeLinks('Squat: https://www.youtube.com/watch?v=99QhMQoxmOk; same: https://youtu.be/99QhMQoxmOk\nOther: https://example.org')).toEqual(['https://youtu.be/99QhMQoxmOk'])
   })

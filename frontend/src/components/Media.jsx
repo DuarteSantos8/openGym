@@ -7,7 +7,7 @@ import { nameIn } from '../lib/a11y-name.js'
 import { exerciseNameText } from '../lib/format.ts'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
-import { youtubeId, youtubeLinks } from '../lib/youtube.js'
+import { youtubePart, youtubeLinks } from '../lib/youtube.js'
 import { useAnimSources } from './Animations.jsx'
 import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
 import { exMediaOf } from '../lib/ex-media.js'
@@ -34,7 +34,7 @@ export default function Media(props) {
   const size = useStore(s => s.S.gifSize)
   const custom = isCustomEx(p.ex)
   const own = useOwnMedia(p.ex)
-  const links = youtubeLinks(p.notes).filter(url => !custom || youtubeId(url) !== youtubeId(p.ex?.url))
+  const links = youtubeLinks(p.notes).filter(url => !custom || youtubePart(url) !== youtubePart(p.ex?.url))
   // Yours or the animation, whichever the exercise shows first, with a switch on the picture.
   const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
   // A custom copy of a catalogue exercise (lib/exercise-copy.ts) shows that exercise's animation.
