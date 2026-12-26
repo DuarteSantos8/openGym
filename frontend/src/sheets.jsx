@@ -5133,7 +5133,7 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
     sections: [
       { items: [{ icon: 'flag', accent: true, label: t('Finish and save'), onClick: doFinishWorkout }] },
       // The way back for a thumb that hit Finish by accident, between the two that end the workout.
-      { items: [done < total && { icon: 'play', label: t('Keep going') }] },
+      { items: [(!done || done < total) && { icon: 'play', label: t('Keep going') }] },
       { items: [onDiscard && { icon: 'trash', danger: true, label: t('Discard workout'), onClick: onDiscard }] },
     ],
   })
