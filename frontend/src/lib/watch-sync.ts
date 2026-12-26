@@ -932,7 +932,13 @@ function applyEach (events: (WatchEvent | null | undefined)[], getState: () => {
         if (hr) fields.hr = hr
         if (restHr) fields.restHr = restHr
         const restEnd = sanitizeRestEnd(ev.restEnd)
-        if (restEnd) fields.restEnd = restEnd
+        if (restEnd) {
+          // The record's own `at` rides inside it, where phoneClock cannot reach: the same
+          // offset moves it onto this phone's clock, as the event's outer `at` was moved.
+          const off = num(ev.off)
+          if (off && Math.abs(off) <= MAX_OFF_MS) restEnd.at -= off
+          fields.restEnd = restEnd
+        }
         if (Object.keys(fields).length) {
           if (!appHandlers) break
           appHandlers.patchSet({ wid: ev.wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) }, fields)

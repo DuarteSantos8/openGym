@@ -253,6 +253,23 @@ describe('heart rate from the watch', () => {
     expect(sanitizeRestEnd({ how: 'manual' })).toBeNull()
   })
 
+  it('moves a rest end record onto the phone clock by the watch offset', () => {
+    const S = state()
+    const setDone = vi.fn(), patchSet = vi.fn()
+    bindWatchActions({ setDone, finish: vi.fn() })
+    bindWatchAppActions({ start: vi.fn(), patchSet })
+    const restEnd = JSON.stringify({ how: 'anchor', anchor: 118.4, at: 1700000053000 })
+    applyEvents([
+      { id: 'r9', type: 'setHr', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1, at: 1700000053000, off: 3000, restEnd },
+      { id: 'r10', type: 'setHr', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1, restEnd },
+    ], () => ({ S }))
+    // The watch runs 3 s ahead: the record's own `at` lands 3 s earlier here, like the event's.
+    // Without an offset the record is stored as the watch sent it.
+    expect(patchSet).toHaveBeenCalledTimes(2)
+    expect(patchSet).toHaveBeenNthCalledWith(1, { wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1 }, { restEnd: { how: 'anchor', anchor: 118, at: 1700000050000 } })
+    expect(patchSet).toHaveBeenNthCalledWith(2, { wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1 }, { restEnd: { how: 'anchor', anchor: 118, at: 1700000053000 } })
+  })
+
 })
 
 describe('the workout\'s animations for the watch', () => {
