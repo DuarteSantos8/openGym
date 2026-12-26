@@ -226,7 +226,7 @@ describe('CheckIn — the rail reopens where you left it', () => {
 
   it('the back button goes home', async () => {
     mount()
-    await tap(byLabel(host, 'Back')[0])
+    await tap(host.querySelector('.sp-back'))
     expect(mocks.nav).toHaveBeenCalledWith('/home')
   })
 
@@ -234,7 +234,7 @@ describe('CheckIn — the rail reopens where you left it', () => {
     window.history.replaceState({ idx: 2 }, '')
     try {
       mount()
-      await tap(byLabel(host, 'Back')[0])
+      await tap(host.querySelector('.sp-back'))
       expect(mocks.nav).toHaveBeenCalledWith(-1)
     } finally { window.history.replaceState(null, '') }
   })

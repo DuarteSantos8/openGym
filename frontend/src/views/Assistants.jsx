@@ -18,6 +18,7 @@ import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-token
 import { ASSISTANTS, assistantById, connectorsOf, connectionOf, reachability, SELF_HOSTING_DOCS, MCP_REMOTE_DOCS } from '../lib/assistants.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
 import '../coach.css'
 
@@ -75,10 +76,7 @@ export default function Assistants() {
   const connected = connectorsOf(tokens)
 
   return <div className="narrow as-page">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/settings" onClick={() => nav(-1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Use your subscription')}</h1></div>
-    </div>
+    <SubHead back="/settings" onBack={() => nav(-1)} label={t('Back')} title={t('Use your subscription')} />
     <p className="as-lead">{t('Already paying for Claude, ChatGPT or Gemini? Add openGym to that app as a connector. It reads your training and writes routines, on the plan you already have. No API key, no second bill.')}</p>
 
     {!mcp ? <Unavailable user={user} config={config} nav={nav} /> : <>

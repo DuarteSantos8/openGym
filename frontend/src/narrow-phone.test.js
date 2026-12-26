@@ -19,9 +19,9 @@ it('the calendar legend wraps and is as dark as other small text', () => {
   expect(rule('.cal-legend')).toMatch(/flex-wrap:wrap/)
   expect(rule('.cal-legend')).toContain('color:var(--label-2)')
 })
-it('a page title moves its buttons down before it breaks inside a word', () => {
-  expect(rule('.hdr.hdr-wrap')).toContain('flex-wrap:wrap')
-  expect(rule('.hdr.hdr-wrap>.hdr-main')).toContain('min-width:min-content')
+it('a page bar gives its back button and its actions their width; the title takes a second line', () => {
+  expect(rule('.sp-nav')).toContain('grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(max-content,1fr)')
+  expect(rule('.sp-title')).toContain('line-clamp:2')
 })
 it('a long one-word name breaks inside its row', () => {
   expect(rule('.item .tt')).toContain('overflow-wrap:break-word')

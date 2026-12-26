@@ -436,12 +436,6 @@ button.conn:active{filter:brightness(1.12)}
    a box this tight, and that is what turned "Упражнения" into "Упра / жнен / ия". */
 .hdr>div{min-width:0}
 .hdr>.btn{flex:none}
-/* Back, the title and two buttons (History): where a small phone or large text leaves the title less
-   than its longest word, the buttons take the next line instead of breaking it ("Истори / я"). */
-.hdr.hdr-wrap{flex-wrap:wrap;row-gap:10px}
-.hdr.hdr-wrap>.hdr-actions{gap:20px}
-.hdr.hdr-wrap>.hdr-main{flex:1 1 0;min-width:min-content;margin-inline-start:12px}
-.hdr.hdr-wrap>.hdr-actions{margin-inline-start:auto}
 .hdr>.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
 .hdr h1{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);overflow-wrap:break-word}
 /* the page title drops a step on phone widths (the Library's header leaves it the least room) */
@@ -4226,9 +4220,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* A sub-page's nav bar: the back button names where it goes, the title sits in the middle.
    The back column is at least as wide as its label ("Einstellungen" stays whole), and the two
    side columns share what is left equally, so the title is centred whenever it can be and moves
-   over when the label needs the room. Only a label past half the screen is cut. */
-.sp-nav{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(0,1fr);align-items:center;column-gap:6px;
-  min-height:44px;margin:4px -6px 10px}
+   over when the label needs the room. Only a label past half the screen is cut. The same bar
+   (components/SubHead.jsx) tops every page off a tab, with its actions at the end and a line below. */
+.sp-nav{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(max-content,1fr);grid-template-rows:minmax(44px,auto);align-items:center;column-gap:6px;
+  margin:4px -6px 10px}
 .sp-back{display:inline-flex;align-items:center;gap:2px;color:var(--acc-ink);font-size:var(--fs-body);padding:6px;border-radius:10px;
   min-width:0;max-width:50vw;justify-self:start}
 .sp-back span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4241,11 +4236,18 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (max-width:359px){
   .sp-back{min-width:44px}
   .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}
 }
+/* A worded action ("Share yours") would squeeze the title there, so it takes a line of its own. */
+.text-big .sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}
 /* A long title ("Alertas do temporizador", "Megjelenés és Kezdőlap") takes a second line rather
    than lose its end to an ellipsis next to a whole back label. */
 .sp-title{text-align:center;font-weight:600;font-size:var(--fs-body);line-height:1.2;margin:0;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-wrap:balance}
+.sp-nav .sp-title{grid-column:2}
+:where(.sp-nav) .sp-acts{grid-area:1/3;justify-self:end;display:flex;align-items:center;gap:8px}
+/* width 0 + min-width 100%: the line takes the bar's width without widening its columns */
+.sp-sub{grid-column:1/-1;width:0;min-width:100%;text-align:center;text-wrap:balance;color:var(--label-2);font-size:var(--fs-subhead);line-height:1.35;margin-top:-5px;padding:0 6px 6px}
 .sp-root-title{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);margin:2px 0 10px}
 .sp-search{margin-bottom:18px}
 /* the account card on top of the root: a big round avatar, the name, one line under it */

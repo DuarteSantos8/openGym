@@ -7,7 +7,7 @@ import { useUI } from '../store/useUI.js'
 import { t, tn } from '../lib/i18n.js'
 import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { confirmSheet, exportProgrammeFile, starterPlanSheet } from '../sheets.jsx'
-import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import { flowArrow, isoRun } from '../lib/bidi.js'
 import EmptyState from '../components/EmptyState.jsx'
 import { Button, NumberField, Row, Section, Stepper, Switch } from '../components/ui.jsx'
@@ -129,11 +129,8 @@ export default function Programmes() {
   }
 
   return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/plan" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}><h1>{t('Programmes')}</h1>
-        <div className="sub">{t('Your routines as a block of weeks, each week with its own %1RM or RPE.')}</div></div>
-    </div>
+    <SubHead back="/plan" onBack={() => nav('/plan')} label={t('Plan')} title={t('Programmes')}
+      sub={t('Your routines as a block of weeks, each week with its own %1RM or RPE.')} />
     <RunningCard S={S} nav={nav} />
     <Section title={t('Your programmes')}>
       {list.length ? list.map(p => <Row key={p.id} icon="calendar" title={p.name || t('Programme')} accessory="chevron"
@@ -241,9 +238,7 @@ export function ProgrammeEdit() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const p = programmeById(S, id)
-  if (!p) return <div className="narrow"><div className="hdr">
-    <button className="iconbtn" data-back="/plan/programmes" onClick={() => nav('/plan/programmes')} aria-label={t('Programmes')}><Icon name="chevronLeft" /></button>
-  </div><div className="empty">{t('This programme is gone.')}</div></div>
+  if (!p) return <div className="narrow"><SubHead back="/plan/programmes" onBack={() => nav('/plan/programmes')} label={t('Programmes')} title={t('Programme')} /><div className="empty">{t('This programme is gone.')}</div></div>
   const st = programmeStatus(S)
   const running = st?.programme.id === id
   const edit = fn => update(s => { const cur = programmeById(s, id); if (cur) saveProgramme(s, fn(cur)) })
@@ -256,13 +251,9 @@ export function ProgrammeEdit() {
   })
 
   return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/plan/programmes" onClick={() => nav('/plan/programmes')} aria-label={t('Programmes')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, margin: '0 12px', minWidth: 0 }}>
-        <input className="input" defaultValue={p.name} aria-label={t('Name')} style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em', width: '100%' }}
-          onChange={e => { const v = e.target.value.trim(); edit(cur => ({ ...cur, name: v || t('Programme') })) }} />
-      </div>
-    </div>
+    <SubHead back="/plan/programmes" onBack={() => nav('/plan/programmes')} label={t('Programmes')} title={t('Programme')} />
+    <input className="input" defaultValue={p.name} aria-label={t('Name')} style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em', width: '100%', marginBottom: 16 }}
+      onChange={e => { const v = e.target.value.trim(); edit(cur => ({ ...cur, name: v || t('Programme') })) }} />
     {running && <RunningCard S={S} nav={nav} />}
     <div className="sect-b" style={{ marginBottom: 16 }}>
       <div className="lrow prog-weeks">
