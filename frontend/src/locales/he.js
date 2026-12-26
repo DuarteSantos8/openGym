@@ -34,6 +34,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "תאריך אחד, כמה שגרות. רגליים בבוקר, ריצה בערב, שתיהן בתוכנית.",
   "The new All sets share picture puts every set of your workout on one long image.": "תמונת השיתוף החדשה \"כל הסטים\" שמה כל סט מהאימון בתמונה ארוכה אחת.",
   "Forgot to log a workout? Tap any past day and add it there.": "שכחתם לרשום אימון? מקישים על כל יום שעבר ומוסיפים אותו שם.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "מתקן הסקוואט תפוס? פותחים את תפריט האימון וגוררים את התרגילים לסדר חדש, הכול ברשימה קצרה אחת.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "תזכורת האימון יכולה להגיע כבר בערב שלפני. יוצאים לחופשה? משהים אותה עד תאריך לבחירתכם.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "״התחלה״ במסך הבית היא עכשיו כפתור אמיתי. קל לראות אותו, גם לפני הקפה.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "מסיימים את האימון המתוכנן האחרון של השבוע, והנקודות שלו מתמלאות אחת אחת. רק שיא חדש גונב להן את ההצגה.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "רשימות ארוכות, כמו בחירת תרגיל, שוב נגללות בטלפוני Android ישנים. כן, עד הסוף.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "מקישים על הצלחות שעל המוט ו-openGym מחברת את המשקל. החישוב בראש יכול לקחת יום חופש.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "התצוגה המקדימה לפני ההתחלה מראה כמה זמן האימון לוקח לכם בדרך כלל. ככה יודעים אם מספיקים לפני ארוחת הערב.",

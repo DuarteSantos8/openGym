@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "एक तारीख, कई रूटीन। सुबह लेग्स, शाम को दौड़, दोनों प्लान में।",
   "The new All sets share picture puts every set of your workout on one long image.": "नई \"सभी सेट\" शेयर तस्वीर आपके वर्कआउट का हर सेट एक लंबी तस्वीर में दिखाती है।",
   "Forgot to log a workout? Tap any past day and add it there.": "वर्कआउट दर्ज करना भूल गए? कोई भी पिछला दिन टैप करें और वहीं जोड़ दें।",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "स्क्वाट रैक खाली नहीं? वर्कआउट का मेनू खोलें और एक्सरसाइज़ को खींचकर नए क्रम में लगाएँ, सब एक छोटी सूची में।",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "वर्कआउट रिमाइंडर अब एक शाम पहले आ सकता है। छुट्टी पर जा रहे हैं? अपनी चुनी हुई तारीख तक इसे रोक दें।",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "होम पर “शुरू” अब सचमुच का बटन है। कॉफ़ी से पहले भी आसानी से दिख जाता है।",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "हफ़्ते का आख़िरी तय वर्कआउट पूरा करें और उसके बिंदु एक-एक करके भरते जाएँगे। महफ़िल सिर्फ़ नया रिकॉर्ड लूट सकता है।",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "एक्सरसाइज़ चुनने जैसी लंबी सूचियाँ पुराने Android फ़ोन पर फिर से स्क्रॉल होती हैं। हाँ, एकदम नीचे तक।",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "बार पर लगी प्लेटों पर टैप करें, वज़न openGym जोड़ देगा। दिमाग़ी हिसाब की आज छुट्टी।",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "शुरू करने से पहले प्रीव्यू बताता है कि वर्कआउट में आपको आमतौर पर कितना समय लगता है। डिनर से पहले निपटेगा या नहीं, पहले ही पता।",

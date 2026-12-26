@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Viena data, kelios programos. Kojos ryte, bėgimas vakare, abi plane.",
   "The new All sets share picture puts every set of your workout on one long image.": "Naujas bendrinimo paveikslėlis Visos serijos sudeda kiekvieną treniruotės seriją į vieną ilgą vaizdą.",
   "Forgot to log a workout? Tap any past day and add it there.": "Pamiršai įrašyti treniruotę? Bakstelėk bet kurią praėjusią dieną ir pridėk ją ten.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Pritūpimų stovas užimtas? Atidaryk treniruotės meniu ir nutempk pratimus į naują tvarką, visus viename trumpame sąraše.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Treniruotės priminimas gali ateiti jau vakare prieš tai. Važiuoji atostogų? Pristabdyk jį iki pasirinktos datos.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "„Pradėti“ pagrindiniame ekrane dabar yra tikras mygtukas. Lengva pastebėti net prieš kavą.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Užbaik paskutinę suplanuotą savaitės treniruotę, ir jos taškai užsipildys vienas po kito. Dėmesį pavogti gali tik naujas rekordas.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Ilgi sąrašai, pavyzdžiui, pratimų pasirinkimas, senesniuose „Android“ telefonuose vėl slenka. Taip, iki pat apačios.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Bakstelėk ant štangos uždėtus diskus ir openGym suskaičiuos svorį. Skaičiavimas mintinai šiandien ilsisi.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Peržiūra prieš pradedant parodo, kiek laiko tau paprastai trunka treniruotė. Iškart žinosi, ar spėsi iki vakarienės.",

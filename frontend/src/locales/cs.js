@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Jedno datum, víc sestav. Nohy ráno, běh večer, obojí v plánu.",
   "The new All sets share picture puts every set of your workout on one long image.": "Nový obrázek Všechny série dá každou sérii tvého tréninku do jednoho dlouhého obrázku.",
   "Forgot to log a workout? Tap any past day and add it there.": "Zapomněl jsi zapsat trénink? Klepni na kterýkoli minulý den a přidej ho tam.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Stojan na dřepy je obsazený? Otevři nabídku tréninku a přetáhni cviky do nového pořadí, všechny v jednom krátkém seznamu.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Připomínka tréninku může přijít už večer předem. Jedeš na dovolenou? Pozastav ji do data, které si vybereš.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Začít na obrazovce Domů je teď pořádné tlačítko. Všimneš si ho i před první kávou.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Dokonči poslední naplánovaný trénink týdne a jeho tečky se jedna po druhé vyplní. Pozornost jim ukradne jen nový rekord.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Dlouhé seznamy, třeba výběr cviků, se na starších telefonech s Androidem zase posouvají. Ano, až úplně dolů.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Ťukni na kotouče, které máš na ose, a openGym sečte váhu. Počítání z hlavy má dneska volno.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Náhled před startem ti řekne, jak dlouho ti trénink obvykle trvá. Hned víš, jestli ho stihneš do večeře.",

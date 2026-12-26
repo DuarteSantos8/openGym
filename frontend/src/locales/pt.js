@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Uma data, várias rotinas. Pernas de manhã, corrida à noite, as duas no plano.",
   "The new All sets share picture puts every set of your workout on one long image.": "A nova imagem Todas as séries põe cada série do seu treino numa só imagem comprida.",
   "Forgot to log a workout? Tap any past day and add it there.": "Esqueceu-se de registar um treino? Toque em qualquer dia passado e adicione-o aí.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "O rack de agachamento está ocupado? Abra o menu do treino e arraste os exercícios para uma nova ordem, todos numa lista curta.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "O lembrete de treino pode chegar na noite anterior. Vai de férias? Pause-o até à data que escolher.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Começar, no Início, é agora um botão a sério. Vê-se logo, mesmo antes do café.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Termine o último treino planeado da semana e os pontos dela enchem-se um a um. Só um novo recorde lhes rouba o protagonismo.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "As listas longas, como a de escolher exercícios, voltam a deslizar nos telemóveis Android mais antigos. Sim, até ao fundo.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Toque nos discos que tem na barra e o openGym soma o peso. O cálculo mental pode tirar folga.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "A pré-visualização antes de começar diz quanto tempo o treino lhe costuma levar. Assim sabe se cabe antes do jantar.",

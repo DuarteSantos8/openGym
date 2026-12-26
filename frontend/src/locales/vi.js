@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Một ngày, nhiều lịch tập. Sáng tập chân, tối chạy bộ, cả hai đều trong kế hoạch.",
   "The new All sets share picture puts every set of your workout on one long image.": "Ảnh chia sẻ mới Tất cả các hiệp đặt mọi hiệp của buổi tập vào một ảnh dài.",
   "Forgot to log a workout? Tap any past day and add it there.": "Quên ghi một buổi tập? Chạm vào bất kỳ ngày nào đã qua và thêm vào đó.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Giá squat có người dùng rồi? Mở menu của buổi tập và kéo các bài tập sang thứ tự mới, tất cả trong một danh sách ngắn.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Nhắc nhở tập luyện có thể đến từ tối hôm trước. Sắp đi nghỉ? Tạm dừng đến ngày bạn chọn.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Bắt đầu ở Trang chủ giờ là một nút thực thụ. Dễ thấy, kể cả khi chưa uống cà phê.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Hoàn thành buổi tập cuối cùng theo kế hoạch trong tuần và các chấm sẽ đầy lên từng cái một. Chỉ một kỷ lục mới lấn át được chúng.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Các danh sách dài như phần chọn bài tập lại cuộn được trên điện thoại Android đời cũ. Vâng, xuống tận cuối.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Chạm vào các bánh tạ trên thanh đòn, openGym sẽ tính tổng mức tạ cho bạn. Hôm nay khỏi cần tính nhẩm.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Phần xem trước khi bắt đầu cho biết buổi tập thường mất bao lâu. Biết ngay có kịp bữa tối không.",

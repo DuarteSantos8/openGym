@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Egy nap, több rutin. Reggel láb, este futás, mindkettő a tervben.",
   "The new All sets share picture puts every set of your workout on one long image.": "Az új Minden sorozat megosztókép az edzésed minden sorozatát egyetlen hosszú képre teszi.",
   "Forgot to log a workout? Tap any past day and add it there.": "Elfelejtettél rögzíteni egy edzést? Koppints bármelyik elmúlt napra, és add hozzá ott.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Foglalt a guggolóállvány? Nyisd meg az edzés menüjét, és húzd új sorrendbe a gyakorlataidat, mind egyetlen rövid listában.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Az edzésemlékeztető már előző este is jöhet. Nyaralni mész? Szüneteltesd egy általad választott napig.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Az Indítás a Kezdőlapon mostantól igazi gomb. Kávé előtt is könnyű észrevenni.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Fejezd be a heted utolsó tervezett edzését, és a pontjai egyenként megtelnek. Csak egy új rekord lophatja el tőlük a show-t.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "A hosszú listák, például a gyakorlatválasztó, újra görgethetők a régebbi Android-telefonokon. Igen, egészen az aljáig.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Koppints a rúdon lévő tárcsákra, és az openGym összeadja a súlyt. A fejszámolás ma szabadnapos.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Az indítás előtti előnézet megmutatja, mennyi ideig szokott tartani az edzésed. Így tudod, belefér-e még vacsora előtt.",

@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "تاريخ واحد وعدة روتينات. أرجل في الصباح وجري في المساء، وكلاهما في الخطة.",
   "The new All sets share picture puts every set of your workout on one long image.": "صورة المشاركة الجديدة «كل المجموعات» تضع كل مجموعة من تمرينك في صورة طويلة واحدة.",
   "Forgot to log a workout? Tap any past day and add it there.": "نسيت تسجيل تمرين؟ اضغط على أي يوم سابق وأضفه هناك.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "حامل القرفصاء مشغول؟ افتح قائمة التمرين واسحب تمارينك إلى ترتيب جديد، كلها في قائمة قصيرة واحدة.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "يمكن لتذكير التمرين أن يصلك في المساء السابق. مسافر في إجازة؟ أوقفه مؤقتًا حتى تاريخ تختاره.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "«بدء» في الرئيسية صار زرًا حقيقيًا الآن. تراه بسهولة، حتى قبل القهوة.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "أنهِ آخر تمرين مخطط في أسبوعك وستمتلئ نقاطه واحدة تلو الأخرى. لا يخطف الأضواء منها إلا رقم قياسي جديد.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "القوائم الطويلة مثل قائمة اختيار التمارين تعود للتمرير على هواتف Android الأقدم. نعم، حتى آخرها.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "اضغط على الأقراص التي على البار، وسيجمع openGym الوزن. الحساب الذهني في إجازة اليوم.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "معاينة البدء تخبرك كم يستغرق تمرينك عادةً. هكذا تعرف إن كان سينتهي قبل العشاء.",

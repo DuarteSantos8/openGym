@@ -34,6 +34,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Yksi päivä, monta ohjelmaa. Jalat aamulla, juoksu illalla, molemmat suunnitelmassa.",
   "The new All sets share picture puts every set of your workout on one long image.": "Uusi Kaikki sarjat -jakokuva kokoaa treenisi jokaisen sarjan yhteen pitkään kuvaan.",
   "Forgot to log a workout? Tap any past day and add it there.": "Unohditko kirjata treenin? Napauta mitä tahansa mennyttä päivää ja lisää se sinne.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Onko kyykkyteline varattu? Avaa treenin valikko ja vedä liikkeet uuteen järjestykseen, kaikki yhdessä lyhyessä listassa.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Treenimuistutus voi tulla jo edellisenä iltana. Lomalle lähdössä? Keskeytä se valitsemaasi päivään asti.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Koti-näkymän Aloita on nyt kunnon painike. Sen huomaa jo ennen aamukahvia.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Tee viikon viimeinen suunniteltu treeni, niin viikon pisteet täyttyvät yksi kerrallaan. Vain uusi ennätys varastaa niiltä shown.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Pitkät listat, kuten liikkeen valinta, vierivät taas vanhemmissa Android-puhelimissa. Kyllä, ihan pohjaan asti.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Napauta tangossa olevia levypainoja, niin openGym laskee painon yhteen. Päässälasku saa vapaapäivän.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Aloituksen esikatselu kertoo, kauanko treeni sinulta yleensä kestää. Tiedät heti, ehditkö ennen päivällistä.",

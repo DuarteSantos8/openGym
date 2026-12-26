@@ -60,6 +60,12 @@ export const PT_BR_OVERRIDES = {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Uma data, várias rotinas. Perna de manhã, corrida à noite, as duas no plano.",
   "The new All sets share picture puts every set of your workout on one long image.": "A nova imagem Todas as séries coloca cada série do seu treino em uma só imagem comprida.",
   "Forgot to log a workout? Tap any past day and add it there.": "Esqueceu de registrar um treino? Toque em qualquer dia passado e adicione lá.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "O rack de agachamento está ocupado? Abra o menu do treino e arraste seus exercícios para uma nova ordem, todos em uma lista curta.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Seu lembrete de treino pode chegar na noite anterior. Vai sair de férias? Pause até a data que você escolher.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Começar, no Início, agora é um botão de verdade. Dá para ver na hora, até antes do café.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Termine o último treino planejado da sua semana e os pontos dela se preenchem um a um. Só um novo recorde rouba a cena.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Listas longas, como a de escolher exercícios, voltaram a rolar em celulares Android mais antigos. Sim, até o final.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Toque nas anilhas que estão na barra e o openGym soma o peso. A conta de cabeça pode tirar o dia de folga.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "A prévia antes de começar diz quanto tempo você costuma levar no treino. Assim você sabe se dá tempo antes do jantar.",

@@ -37,6 +37,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una data, più routine. Gambe al mattino, corsa la sera, tutte e due nel piano.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nuova immagine Tutte le serie mette ogni serie del tuo allenamento in un’unica immagine lunga.",
   "Forgot to log a workout? Tap any past day and add it there.": "Ti sei scordato di registrare un allenamento? Tocca un giorno passato qualsiasi e aggiungilo lì.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Il rack da squat è occupato? Apri il menu dell’allenamento e trascina gli esercizi in un nuovo ordine, tutti in un breve elenco.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Il promemoria di allenamento può arrivare la sera prima. Vai in vacanza? Mettilo in pausa fino alla data che scegli.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Inizia, nella Home, ora è un pulsante vero. Si nota subito, anche prima del caffè.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Finisci l’ultimo allenamento previsto della settimana e i suoi pallini si riempiono uno a uno. Solo un nuovo record ruba loro la scena.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Gli elenchi lunghi, come la scelta degli esercizi, scorrono di nuovo sui telefoni Android meno recenti. Sì, fino in fondo.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tocca i dischi che hai sul bilanciere e openGym somma il peso. I calcoli a mente possono prendersi un giorno libero.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "L’anteprima dell’allenamento ti dice quanto ci metti di solito. Così sai se ci sta prima di cena.",

@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "วันเดียว หลายรูทีน ขาตอนเช้า วิ่งตอนเย็น อยู่ในแผนทั้งคู่",
   "The new All sets share picture puts every set of your workout on one long image.": "รูปแชร์แบบใหม่ \"ทุกเซ็ต\" รวมทุกเซ็ตของการฝึกไว้ในรูปยาวรูปเดียว",
   "Forgot to log a workout? Tap any past day and add it there.": "ลืมบันทึกการฝึก? แตะวันไหนก็ได้ที่ผ่านมาแล้วเพิ่มได้เลย",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "แร็กสควอตไม่ว่าง? เปิดเมนูการออกกำลังกาย แล้วลากท่าทั้งหมดจัดลำดับใหม่ได้ในรายการสั้น ๆ รายการเดียว",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "การเตือนออกกำลังกายมาตั้งแต่เย็นวันก่อนหน้าได้แล้ว จะไปเที่ยว? หยุดเตือนชั่วคราวจนถึงวันที่คุณเลือก",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "“เริ่ม” ที่หน้าหลักเป็นปุ่มจริง ๆ แล้ว มองเห็นง่าย แม้ยังไม่ได้ดื่มกาแฟ",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "จบการออกกำลังกายครั้งสุดท้ายตามแผนของสัปดาห์ แล้วจุดจะเติมเต็มทีละจุด มีแค่สถิติใหม่เท่านั้นที่แย่งซีนได้",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "รายการยาว ๆ อย่างหน้าเลือกท่า กลับมาเลื่อนได้บนมือถือ Android รุ่นเก่า ใช่ เลื่อนได้จนสุดล่างเลย",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "แตะแผ่นน้ำหนักบนบาร์ แล้ว openGym จะรวมน้ำหนักให้ วันนี้พักคิดเลขในใจได้เลย",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "พรีวิวก่อนเริ่มจะบอกว่าปกติคุณใช้เวลาฝึกนานแค่ไหน จะได้รู้ว่าเสร็จทันมื้อเย็นไหม",

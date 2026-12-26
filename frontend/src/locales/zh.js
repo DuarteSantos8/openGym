@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "一天可以排多个训练计划。早上练腿，晚上跑步，都在计划里。",
   "The new All sets share picture puts every set of your workout on one long image.": "新的「所有组」分享图把这次训练的每一组都放进一张长图。",
   "Forgot to log a workout? Tap any past day and add it there.": "忘了记录训练？点任意过去的日子，在那里补上。",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "深蹲架有人在用？打开训练菜单，所有动作都在一个简短的列表里，拖一拖就能换顺序。",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "训练提醒可以提前到前一天晚上。要去度假？暂停到你选的日期就好。",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "首页的“开始”现在是个真正的按钮了。没喝咖啡也能一眼看到。",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "完成本周最后一次计划训练，圆点会一个接一个填满。能抢走风头的只有新纪录。",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "在较旧的 Android 手机上，动作选择这类长列表又能滚动了。没错，能一直滚到底。",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "点一点杠铃上的杠铃片，openGym 帮你算出总重量。心算今天可以放假了。",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "开始前的预览会告诉你这次训练通常要多久。晚饭前能不能练完，一看就知道。",

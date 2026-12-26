@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Bir tarih, birkaç rutin. Sabah bacak, akşam koşu, ikisi de planda.",
   "The new All sets share picture puts every set of your workout on one long image.": "Yeni Tüm setler paylaşım görseli antrenmanının her setini tek uzun bir resme koyar.",
   "Forgot to log a workout? Tap any past day and add it there.": "Bir antrenmanı kaydetmeyi mi unuttun? Geçmiş herhangi bir güne dokun ve oraya ekle.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Squat sehpası dolu mu? Antrenmanın menüsünü aç ve hareketlerini sürükleyip yeniden sırala, hepsi tek bir kısa listede.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Antrenman hatırlatıcın bir önceki akşam gelebilir. Tatile mi çıkıyorsun? Seçtiğin tarihe kadar duraklat.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Ana sayfadaki Başla artık gerçek bir düğme. Kahveden önce bile hemen göze çarpıyor.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Haftanın planlanan son antrenmanını bitir, noktaları birer birer dolsun. Rol çalabilen tek şey yeni bir rekor.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Egzersiz seçici gibi uzun listeler eski Android telefonlarda yeniden kayıyor. Evet, en alta kadar.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Bardaki disklere dokun, openGym ağırlığı toplasın. Zihinden hesap bugün izinli.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Başlamadan önceki önizleme, antrenmanının genelde ne kadar sürdüğünü söyler. Akşam yemeğinden önce biter mi, baştan bilirsin.",

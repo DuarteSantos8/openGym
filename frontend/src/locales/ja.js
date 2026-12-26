@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "1日に複数のルーティン。朝は脚、夜はランニング、どちらも予定に入れられます。",
   "The new All sets share picture puts every set of your workout on one long image.": "新しい共有画像「全セット」で、トレーニングの全セットを1枚の縦長画像にまとめられます。",
   "Forgot to log a workout? Tap any past day and add it there.": "記録し忘れたトレーニングも、過去の日をタップすればそこに追加できます。",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "スクワットラックが空いていない？トレーニングのメニューを開けば、全種目を短い一覧でドラッグして並べ替えられます。",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "トレーニングのリマインダーを前日の夜に受け取れるようになりました。旅行に行くなら、選んだ日まで一時停止できます。",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "ホームの「開始」がちゃんとしたボタンになりました。コーヒーを飲む前でもすぐ見つかります。",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "その週の最後の予定トレーニングを終えると、点がひとつずつ埋まっていきます。主役を奪えるのは新記録だけです。",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "古めのAndroidスマホでも、種目選択などの長いリストがまたスクロールできます。はい、一番下まで。",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "バーに付けたプレートをタップすると、openGym が重量を合計します。今日は暗算もお休みです。",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "開始前のプレビューに、普段の所要時間が出ます。夕食に間に合うかどうかもわかります。",

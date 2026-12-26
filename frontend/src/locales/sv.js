@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Ett datum, flera rutiner. Ben på morgonen, löpning på kvällen, båda i planen.",
   "The new All sets share picture puts every set of your workout on one long image.": "Den nya delningsbilden Alla set lägger varje set från ditt pass i en enda lång bild.",
   "Forgot to log a workout? Tap any past day and add it there.": "Glömt att logga ett pass? Tryck på valfri tidigare dag och lägg till det där.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Är knäböjsställningen upptagen? Öppna passets meny och dra övningarna till en ny ordning, alla i en kort lista.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Din träningspåminnelse kan komma kvällen före. Ska du på semester? Pausa den till ett datum du väljer.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Starta på Hem är en riktig knapp nu. Lätt att hitta, även före kaffet.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Avsluta veckans sista planerade pass så fylls dess prickar i en efter en. Bara ett nytt rekord stjäl showen.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Långa listor, som övningsväljaren, går att rulla igen på äldre Android-telefoner. Ja, ända ner till botten.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tryck på skivorna på din stång så räknar openGym ihop vikten. Huvudräkningen kan ta ledigt i dag.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Förhandsvisningen före start visar hur lång tid ett pass brukar ta för dig. Så vet du om du hinner före middagen.",

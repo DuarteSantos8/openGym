@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Ein Datum, mehrere Routinen. Beine am Morgen, Laufen am Abend, beides im Plan.",
   "The new All sets share picture puts every set of your workout on one long image.": "Das neue Teilbild Alle Sätze packt jeden Satz deines Trainings in ein langes Bild.",
   "Forgot to log a workout? Tap any past day and add it there.": "Training vergessen einzutragen? Tipp auf einen vergangenen Tag und trag es dort nach.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Squat-Rack besetzt? Öffne das Menü im Training und zieh deine Übungen in eine neue Reihenfolge, alle in einer kurzen Liste.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Deine Trainings-Erinnerung kann schon am Abend davor kommen. Ab in die Ferien? Pausier sie bis zu einem Datum deiner Wahl.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "„Los“ auf Start ist jetzt ein richtiger Knopf. Nicht zu übersehen, auch vor dem ersten Kaffee.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Beende das letzte geplante Training deiner Woche und ihre Punkte füllen sich, einer nach dem anderen. Nur ein neuer Rekord stiehlt ihnen die Show.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Lange Listen wie die Übungsauswahl scrollen auf älteren Android-Handys wieder. Ja, bis ganz nach unten.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tipp die Scheiben auf deiner Stange an und openGym rechnet das Gewicht zusammen. Kopfrechnen hat heute frei.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Die Startvorschau sagt dir, wie lange ein Training bei dir meistens dauert. So weißt du, ob es vor dem Abendessen noch passt.",
