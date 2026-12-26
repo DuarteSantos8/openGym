@@ -931,6 +931,14 @@ describe('settings and plan days keep the change made last', () => {
     expect(sinceReset(stale, 1000).bandEx).toEqual({})
   })
 
+  it('keeps only the preferred profile alarm claims, including a missing map', () => {
+    const account = base({ _ts: 100, wrappedPhones: { 'device-a': 2026 } })
+    const guest = base({ _ts: 200, wrappedPhones: { 'device-b': 2026 } })
+    expect(mergeStates(account, guest, { prefer: 'a' }).wrappedPhones).toEqual(account.wrappedPhones)
+    expect(mergeStates(guest, account, { prefer: 'b' }).wrappedPhones).toEqual(account.wrappedPhones)
+    expect(mergeStates(base(), guest, { prefer: 'a' }).wrappedPhones).toBeUndefined()
+  })
+
   it('wrappedPhones merges per phone and resets with resetIds and legacy sinceReset', () => {
     const a = base({ _ts: 100, wrappedPhones: { 'device-a': 2026 } })
     const b = base({ _ts: 200, wrappedPhones: { 'device-b': 2026 } })

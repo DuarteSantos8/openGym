@@ -153,6 +153,9 @@ describe('what the server stamps holds in the merge', () => {
     })
     expect(cancelled.edited.wrappedPhones).toBeUndefined()
     expect(cancelled.edited['wrappedPhones.device-a']).toBeGreaterThanOrEqual(T + 2000)
+    for (const m of [mergeStates(planned, cancelled), mergeStates(cancelled, planned)]) {
+      expect(m.wrappedPhones).toEqual({ 'device-b': 2026 })
+    }
     for (const m of [mergeStates(phoneC, cancelled), mergeStates(cancelled, phoneC)]) {
       expect(m.wrappedPhones).toEqual({ 'device-b': 2026, 'device-c': 2026 })
     }

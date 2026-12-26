@@ -114,8 +114,10 @@ export function seasonYear(now = new Date()) {
    tells the server not to send its own. S.wrappedNotify === false switches the notification off
    (Settings → Notifications); S.wrappedBody === false leaves the body-weight card out.
    S.wrappedPhones = { <device id>: 2026 } records which phones planned an alarm, so one phone
-   cancelling its alarm does not clear a year another phone still has planned. `phone` remains the
-   year any claim holds (the newest one) for older builds and for the server's fallback check. */
+   cancelling its alarm does not clear a year another phone still has planned. A shared year an
+   older profile cannot attribute to a phone is kept under ':legacy' until the reminder year moves
+   past it. `phone` remains the year any claim holds (the newest one) for older builds and for the
+   server's fallback check. */
 const yearList = v => (Array.isArray(v) ? v.filter(y => Number.isInteger(y)) : [])
 export const wrappedOf = S => {
   const w = S?.wrapped && typeof S.wrapped === 'object' ? S.wrapped : {}
