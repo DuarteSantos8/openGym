@@ -420,8 +420,9 @@ async function execute(job) {
       return finish(job, { outcome: 'failed', errorClass, detail: attempt.detail || whyUnusable(attempt.errors) });
     }
     if (attempt.nochange) {
-      // No `pending` here: a proposal still waiting for an answer stays, as on the phone (#2288).
-      return finish(job, { outcome: 'nochange', detail: null, reading: attempt.reading });
+      // A proposal still waiting for an answer stays (#2288). Only an `adapt` replaces an earlier one.
+      const pending = job.kind === 'adapt' ? waitingProposal(readUser(job.uid).pending) : undefined;
+      return finish(job, { outcome: 'nochange', pending, detail: null, reading: attempt.reading });
     }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;

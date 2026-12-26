@@ -425,9 +425,13 @@ test('"nothing to change" leaves a proposal that is still waiting where it was (
   assert.equal(waiting.kind, 'create');
 
   const today = { name: 'A', entries: [{ id: S.routines[0].ex[0].id, target: { sets: 3, reps: 8 }, sets: [{ done: false, w: 40, r: 8 }] }] };
+  const adapt = { kind: 'adapt', today, focus: { entry: 0, reason: 'short' }, activeId: 'act-1' };
+  // Changes for the workout in progress lie on top of the plan; asked again, "carry on" replaces them.
+  jobs.enqueue(uid, adapt);
+  assert.equal((await settle(uid)).pending.kind, 'adapt');
   process.env.FIXTURE_MODE = 'nochange';
   try {
-    for (const opts of [{ kind: 'review' }, { kind: 'adapt', today, focus: { entry: 0, reason: 'short' }, activeId: 'act-1' }]) {
+    for (const opts of [adapt, { kind: 'review' }]) {
       jobs.enqueue(uid, opts);
       const s = await settle(uid);
       assert.equal(s.last.kind, opts.kind);
