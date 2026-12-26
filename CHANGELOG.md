@@ -19,6 +19,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Amazfit and other Zepp OS watches: opening openGym on a second device (the web app at home, say) no longer tells the watch that the phone ended your workout, and the sets from the wrist go to the device the workout runs on. Your server needs this version for it (reported by thedeadhead on Discord).
 - Training by the watch with the phone in your pocket: the phone looks for sets waiting from the wrist before it wraps up a workout it thinks you forgot (reported by thedeadhead on Discord).
 
+**Languages**
+- Catalan: toe and foot touches, tiptoe squats and getting up from your knees are named right, they said "standing" before (#2261, thanks @crazyserver).
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**
