@@ -66,14 +66,35 @@ final class DynamicRestTests: XCTestCase {
     }
 
     func testAnchorCaptureDue() {
-        XCTAssertTrue(DynamicRest.anchorCaptureDue(warmup: false, anchored: false, scheduled: false),
+        XCTAssertTrue(DynamicRest.anchorCaptureDue(warmup: false, complete: true, anchored: false, scheduled: false),
                       "the first working set, nothing captured or on its way")
-        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: true, anchored: false, scheduled: false),
+        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: true, complete: true, anchored: false, scheduled: false),
                        "a warm-up never anchors")
-        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: false, anchored: true, scheduled: false),
+        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: false, complete: true, anchored: true, scheduled: false),
                        "an exercise with its anchor keeps it")
-        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: false, anchored: false, scheduled: true),
+        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: false, complete: true, anchored: false, scheduled: true),
                        "a capture already scheduled is not scheduled twice")
+        XCTAssertFalse(DynamicRest.anchorCaptureDue(warmup: false, complete: false, anchored: false, scheduled: false),
+                       "one side of a per-side set is not the set: its window is not the set's window")
+    }
+
+    func testAnchorCaptureRemaining() {
+        XCTAssertEqual(DynamicRest.anchorCaptureRemaining(setDone: t0, now: t0), DynamicRest.anchorCaptureDelay,
+                       "just ended: the whole delay is left")
+        XCTAssertEqual(DynamicRest.anchorCaptureRemaining(setDone: t0, now: t0.addingTimeInterval(20)), 31,
+                       "20 s gone: what is left of the 51")
+        XCTAssertEqual(DynamicRest.anchorCaptureRemaining(setDone: t0, now: t0.addingTimeInterval(51)), 0,
+                       "the delay has passed: evaluated at once")
+        XCTAssertEqual(DynamicRest.anchorCaptureRemaining(setDone: t0, now: t0.addingTimeInterval(3600)), 0,
+                       "long past: still at once, never negative")
+        XCTAssertEqual(DynamicRest.anchorCaptureRemaining(setDone: t0, now: t0.addingTimeInterval(-30)), DynamicRest.anchorCaptureDelay,
+                       "a clock off between the two: never more than the whole delay")
+    }
+
+    func testARestoredRestRanOut() {
+        XCTAssertTrue(DynamicRest.restoredRestRanOut(until: t0, now: t0.addingTimeInterval(1)), "its end has passed")
+        XCTAssertTrue(DynamicRest.restoredRestRanOut(until: t0, now: t0), "its end is now")
+        XCTAssertFalse(DynamicRest.restoredRestRanOut(until: t0.addingTimeInterval(30), now: t0), "still counting down")
     }
 
     func testManualEnding() {

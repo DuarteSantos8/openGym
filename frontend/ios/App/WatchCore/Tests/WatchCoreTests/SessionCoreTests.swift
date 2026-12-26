@@ -22,10 +22,12 @@ final class SessionCoreTests: XCTestCase {
         s.restRunning = rr
         s.dynAnchors = ["0025": 118]
         s.dynAnchorScheduled = ["0137"]
+        s.dynAnchorPending = ["0137": PendingAnchorCapture(exId: "0137", setDone: 1_700_000_100_000, peak: 152)]
         let back = try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s))
         XCTAssertEqual(back.restRunning, rr)
         XCTAssertEqual(back.dynAnchors, ["0025": 118])
         XCTAssertEqual(back.dynAnchorScheduled, ["0137"])
+        XCTAssertEqual(back.dynAnchorPending, ["0137": PendingAnchorCapture(exId: "0137", setDone: 1_700_000_100_000, peak: 152)])
     }
 
     func testARestoredRestsEnding() {
@@ -44,14 +46,17 @@ final class SessionCoreTests: XCTestCase {
         s.restRunning = RunningRest(exId: "0025", entryIdx: 0, setIdx: 0, wid: "w1", from: 5, sid: nil, how: .fixed, anchor: nil, dyn: false)
         s.dynAnchors = ["0025": 118]
         s.dynAnchorScheduled = ["0137"]
+        s.dynAnchorPending = ["0137": PendingAnchorCapture(exId: "0137", setDone: 5, peak: nil)]
         var obj = try JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as! [String: Any]
         obj.removeValue(forKey: "restRunning")
         obj.removeValue(forKey: "dynAnchors")
         obj.removeValue(forKey: "dynAnchorScheduled")
+        obj.removeValue(forKey: "dynAnchorPending")
         let back = try JSONDecoder().decode(SessionState.self, from: JSONSerialization.data(withJSONObject: obj))
         XCTAssertNil(back.restRunning)
         XCTAssertNil(back.dynAnchors)
         XCTAssertNil(back.dynAnchorScheduled)
+        XCTAssertNil(back.dynAnchorPending)
     }
 
     func testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {

@@ -77,6 +77,18 @@ struct RunningRest: Codable, Equatable {
     var restoredHow: DynamicRest.RestEnd.How? { how ?? (dyn ? .fixed : nil) }
 }
 
+/// An anchor capture on its way, as the state remembers it across a relaunch: which exercise,
+/// when its first working set ended, and that set's measured peak. The capture itself runs on
+/// a timer in the store, which a relaunch kills; the scheduled marker alone would then keep
+/// the exercise from ever capturing, and it would follow the fallback threshold all workout.
+struct PendingAnchorCapture: Codable, Equatable {
+    var exId: String
+    /// When the set ended (ms, the watch's clock): the capture reads the reading +45 s after it.
+    var setDone: Double
+    /// The set's measured peak, which the captured reading must stay below (rule 3).
+    var peak: Double?
+}
+
 struct SessionState: Codable, Equatable {
     var workout: ActiveWorkout?
     var ready: Ready?
@@ -119,6 +131,9 @@ struct SessionState: Codable, Equatable {
     /// Optional, like every field added later.
     var dynAnchors: [String: Double]?
     var dynAnchorScheduled: [String]?
+    /// Anchor captures on their way when the app went away, by exercise id: armed again on a
+    /// relaunch for the time left. Optional, like every field added later.
+    var dynAnchorPending: [String: PendingAnchorCapture]?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
 }

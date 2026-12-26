@@ -64,8 +64,27 @@ enum DynamicRest {
     /// Whether a completed set's anchor capture is due: a working set (never a warm-up) of an
     /// exercise with no anchor yet and none already scheduled. Due whether or not the set
     /// starts a rest: the anchor belongs to the exercise from its first working set (rule 1).
-    static func anchorCaptureDue(warmup: Bool, anchored: Bool, scheduled: Bool) -> Bool {
-        !warmup && !anchored && !scheduled
+    /// The set must be complete: one side of a per-side set is not the set, and the window
+    /// after that side is not the set's window.
+    static func anchorCaptureDue(warmup: Bool, complete: Bool, anchored: Bool, scheduled: Bool) -> Bool {
+        !warmup && complete && !anchored && !scheduled
+    }
+
+    /// What is left of the capture delay since the set ended, for a capture picked up after a
+    /// relaunch: the whole delay at most (a clock off between the two), and none once it has
+    /// passed — the capture is then evaluated at once, and finds no reading in its window if
+    /// the samples are gone, like a reading that failed the checks.
+    static func anchorCaptureRemaining(setDone: Date, now: Date) -> TimeInterval {
+        min(anchorCaptureDelay, max(0, anchorCaptureDelay - now.timeIntervalSince(setDone)))
+    }
+
+    /// Whether a rest picked up after a relaunch, ending at `until`, has already run out by
+    /// `now`: its context closes at `until` whether or not there is a timer event to send for
+    /// it. With dynamic rest off there is none (the phone ends a plain rest by itself), and a
+    /// context left open would hand this rest to the next set's close, which would measure
+    /// it from the old set's end to then and pin the readings on that set.
+    static func restoredRestRanOut(until: Date, now: Date) -> Bool {
+        until <= now
     }
 
     /// The ending a lifter's own change to a rest records (rule 4): manual, whatever path the
