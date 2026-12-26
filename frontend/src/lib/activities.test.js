@@ -108,6 +108,26 @@ describe('activities: from the health store', () => {
     const S = { workouts: [{ id: 'w', d: '2026-11-02', start: rec.start - 10 * 60e3, end: rec.end + 5 * 60e3 }] }
     expect(activityFromHealth(rec, S, 'hc', now)).toBe(null)
   })
+  it('skips one during the workout that is still going on, not one before it or while an old one is edited', () => {
+    const active = { id: 'a', start: rec.start - 10 * 60e3, entries: [] }
+    expect(activityFromHealth(rec, { active }, 'hc', now)).toBe(null)
+    expect(activityFromHealth(rec, { active: { ...active, start: rec.end } }, 'hc', now)).not.toBe(null)
+    expect(activityFromHealth(rec, { active: { ...active, editingWorkoutId: 'w' } }, 'hc', now)).not.toBe(null)
+    expect(activityFromHealth(rec, { active: { ...active, backfill: { durationMin: 60 } } }, 'hc', now)).not.toBe(null)
+  })
+  it('one treadmill run from the machine, the watch and Strava comes in once (#1846)', () => {
+    const S = {}, min = 60e3
+    const twins = [
+      { ...rec, id: 'machine', origin: 'com.technogym.mywellness' },
+      { ...rec, id: 'watch', origin: 'com.garmin.android.apps.connectmobile', start: rec.start - 8 * min },
+      { ...rec, id: 'strava', start: rec.start + 7 * min, end: rec.end + min },
+    ]
+    expect(mergeHealthActivities(S, twins, { src: 'hc', now })).toHaveLength(1)
+    // Read again later, one at a time.
+    for (const r of twins) expect(mergeHealthActivities(S, [r], { src: 'hc', now })).toHaveLength(0)
+    // Another sport at that time, and a second run right after it, are their own sessions.
+    expect(mergeHealthActivities(S, [{ ...rec, id: 'bike', sport: 'ride' }, { ...rec, id: 'next', start: rec.end, end: rec.end + 20 * min }], { src: 'hc', now })).toHaveLength(2)
+  })
   it('merges once, and never brings a removed one back', () => {
     const S = {}
     expect(mergeHealthActivities(S, [rec], { src: 'hc', now })).toHaveLength(1)

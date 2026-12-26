@@ -31,6 +31,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Add or remove an exercise above the one you are holding, and the seconds still land on the right one. They used to go to the exercise that had moved into its place (#2250, thanks @kurktchiev).
 - A YouTube link that says where to start or stop plays from there: `?t=1m30s`, `start=` and `end=` all work (#1430, thanks @kozobrod).
 
+**Health**
+- Health Connect: treadmill runs and stationary bike rides come in as activities, like on the iPhone. One that lies inside a workout you log here is left out, and the same session from two apps counts once (#1846, thanks @cbao97).
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**
