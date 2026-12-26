@@ -6307,4 +6307,13 @@ export default {
   "Locker number": "Číslo skříňky",
   "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
   "Add to another routine": "Přidat do jiné sestavy",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Zítra je tréninkový den",
+  "{0} is on the plan tomorrow. Sleep well!": "Zítra máš v plánu {0}. Dobře se vyspi!",
+  "On the day": "V ten den",
+  "Evening before": "Večer předem",
+  "Pause workout reminders": "Pozastavit připomínky tréninku",
+  "Remind me again from": "Znovu připomínat od",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Dovolená, zkoušky, úporná rýma: žádná připomínka ani popíchnutí až do dne, který vybereš.",
+  "Sent at this time on the evening before a day with a routine planned.": "Pošle se v tento čas večer před dnem s naplánovanou sestavou.",
 }

@@ -6341,4 +6341,13 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Yarın antrenman günü",
+  "{0} is on the plan tomorrow. Sleep well!": "Yarın planda {0} var. İyi uykular!",
+  "On the day": "Aynı gün",
+  "Evening before": "Bir önceki akşam",
+  "Pause workout reminders": "Antrenman hatırlatıcılarını duraklat",
+  "Remind me again from": "Şu günden itibaren yeniden hatırlat",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Tatil, sınavlar, inatçı bir nezle: seçtiğin güne kadar ne hatırlatma ne dürtme.",
+  "Sent at this time on the evening before a day with a routine planned.": "Rutin planlanmış bir günden önceki akşam bu saatte gönderilir.",
 }

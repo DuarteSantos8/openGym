@@ -34,6 +34,10 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Health**
 - Health Connect: treadmill runs and stationary bike rides come in as activities, like on the iPhone. One that lies inside a workout you log here is left out, and the same session from two apps counts once (#1846, thanks @cbao97).
 
+**Reminders**
+- The workout reminder can come on the evening before instead of on the day, with a time of its own (#201, thanks @Exzellius).
+- "Pause workout reminders" keeps the reminder and the nudge quiet until a date you pick, and those days do not count as missed. On your own server this needs the server on this version (#2276, thanks @Skoot99).
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**

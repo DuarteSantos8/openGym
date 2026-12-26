@@ -6341,4 +6341,13 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "내일은 운동하는 날",
+  "{0} is on the plan tomorrow. Sleep well!": "내일은 {0} 하는 날이에요. 푹 주무세요!",
+  "On the day": "당일",
+  "Evening before": "전날 저녁",
+  "Pause workout reminders": "운동 리마인더 일시 중지",
+  "Remind me again from": "다시 알림 받을 날짜",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "휴가, 시험, 끈질긴 감기. 고른 날까지 리마인더도 재촉 알림도 보내지 않아요.",
+  "Sent at this time on the evening before a day with a routine planned.": "루틴이 계획된 날의 전날 저녁, 이 시간에 알려 드립니다.",
 }

@@ -6396,4 +6396,13 @@ export default {
   "Locker number": "رقم الخزانة",
   "Stays on this device and clears itself tomorrow.": "يبقى على هذا الجهاز ويُمحى غدًا من تلقاء نفسه.",
   "Add to another routine": "أضف إلى روتين آخر",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "غدًا يوم تمرين",
+  "{0} is on the plan tomorrow. Sleep well!": "{0} في خطة الغد. نومًا هنيئًا!",
+  "On the day": "في اليوم نفسه",
+  "Evening before": "في المساء السابق",
+  "Pause workout reminders": "إيقاف تذكيرات التمرين مؤقتًا",
+  "Remind me again from": "ذكّرني من جديد ابتداءً من",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "إجازة أو امتحانات أو زكام عنيد: لا تذكير ولا تنبيه حتى اليوم الذي تختاره.",
+  "Sent at this time on the evening before a day with a routine planned.": "يُرسل في هذا الوقت من مساء اليوم الذي يسبق يومًا فيه روتين مجدول.",
 }

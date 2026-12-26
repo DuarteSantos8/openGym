@@ -6334,4 +6334,13 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "明天是訓練日",
+  "{0} is on the plan tomorrow. Sleep well!": "明天的課表是 {0}。好好睡一覺！",
+  "On the day": "當天",
+  "Evening before": "前一天晚上",
+  "Pause workout reminders": "暫停訓練提醒",
+  "Remind me again from": "從哪天起恢復提醒",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "度假、考試、賴著不走的感冒：在你選的那天之前，不提醒，也不催你。",
+  "Sent at this time on the evening before a day with a routine planned.": "在排定有訓練課表的前一天晚上，於此時間提醒你。",
 }

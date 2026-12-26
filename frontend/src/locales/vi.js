@@ -6307,4 +6307,13 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Ngày mai là ngày tập",
+  "{0} is on the plan tomorrow. Sleep well!": "Ngày mai có lịch {0}. Ngủ ngon nhé!",
+  "On the day": "Trong ngày tập",
+  "Evening before": "Tối hôm trước",
+  "Pause workout reminders": "Tạm dừng nhắc nhở tập luyện",
+  "Remind me again from": "Nhắc lại tôi từ ngày",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Kỳ nghỉ, thi cử, cơn cảm dai dẳng: không nhắc nhở, không thúc giục cho đến ngày bạn chọn.",
+  "Sent at this time on the evening before a day with a routine planned.": "Gửi vào giờ này, tối hôm trước ngày có lịch tập.",
 };

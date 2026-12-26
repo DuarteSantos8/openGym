@@ -6341,4 +6341,13 @@ export default {
   "Locker number": "लॉकर नंबर",
   "Stays on this device and clears itself tomorrow.": "सिर्फ़ इसी डिवाइस पर रहता है और कल अपने आप मिट जाता है।",
   "Add to another routine": "किसी और रूटीन में जोड़ें",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "कल वर्कआउट का दिन है",
+  "{0} is on the plan tomorrow. Sleep well!": "कल प्लान में {0} है। अच्छी नींद लें!",
+  "On the day": "उसी दिन",
+  "Evening before": "एक शाम पहले",
+  "Pause workout reminders": "वर्कआउट रिमाइंडर रोकें",
+  "Remind me again from": "फिर से याद दिलाएँ, इस दिन से",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "छुट्टियाँ, परीक्षा या ज़िद्दी ज़ुकाम: आपके चुने हुए दिन तक न कोई रिमाइंडर, न कोई टोका-टाकी।",
+  "Sent at this time on the evening before a day with a routine planned.": "जिस दिन रूटीन प्लान है, उससे एक शाम पहले इस समय भेजा जाता है।",
 }

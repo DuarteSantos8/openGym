@@ -6307,4 +6307,13 @@ export default {
   "Locker number": "شماره کمد",
   "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
   "Add to another routine": "افزودن به روتین دیگر",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "فردا روز تمرین است",
+  "{0} is on the plan tomorrow. Sleep well!": "{0} فردا در برنامه است. خوب بخوابید!",
+  "On the day": "همان روز",
+  "Evening before": "عصر روز قبل",
+  "Pause workout reminders": "توقف موقت یادآوری‌های تمرین",
+  "Remind me again from": "یادآوری دوباره از",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "تعطیلات، امتحان، سرماخوردگی سمج: تا روزی که انتخاب می‌کنید نه یادآوری می‌آید و نه تلنگر.",
+  "Sent at this time on the evening before a day with a routine planned.": "در این ساعت، عصر روز قبل از روزی که روتین دارید فرستاده می‌شود.",
 }

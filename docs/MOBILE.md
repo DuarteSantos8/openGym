@@ -861,7 +861,8 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
   the app syncs, so a paired phone also runs a **background check** before them
   (`lib/nudge-check.js`, the native `NudgeCheck` plugin): it asks the server
   `GET /api/nudge-check?date=…` (a few bytes: was the day trained or excused, would the server
-  still nudge it) and takes back that day's reminder and nudge when the answer says so. Offline,
+  still nudge it) and takes back that day's reminder and nudge when the answer says so (a reminder
+  set to the evening before is about the next day, so it is not checked). Offline,
   an error or no answer leaves everything as it was, and the app resyncs in full whenever it is
   opened. On Android a `JobScheduler` job runs in the half hour before the notification, with a
   network if there is one. On iOS it is a `BGAppRefreshTask` asked for an hour before, and

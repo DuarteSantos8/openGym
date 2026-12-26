@@ -6352,4 +6352,13 @@ export default {
   "Locker number": "หมายเลขล็อกเกอร์",
   "Stays on this device and clears itself tomorrow.": "อยู่ในเครื่องนี้เท่านั้น และจะลบตัวเองพรุ่งนี้",
   "Add to another routine": "เพิ่มในรูทีนอื่น",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "พรุ่งนี้เป็นวันออกกำลังกาย",
+  "{0} is on the plan tomorrow. Sleep well!": "พรุ่งนี้มี {0} ในแผน หลับให้สบายนะ!",
+  "On the day": "ในวันนั้นเลย",
+  "Evening before": "เย็นวันก่อนหน้า",
+  "Pause workout reminders": "หยุดเตือนออกกำลังกายชั่วคราว",
+  "Remind me again from": "เตือนฉันอีกครั้งตั้งแต่",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "วันหยุด สอบ หรือหวัดไม่ยอมหาย: ไม่มีการเตือนหรือสะกิดจนถึงวันที่คุณเลือก",
+  "Sent at this time on the evening before a day with a routine planned.": "ส่งตามเวลานี้ในเย็นก่อนวันที่มีรูทีนวางแผนไว้",
 }

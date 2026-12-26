@@ -1112,7 +1112,8 @@ HTTPS — see section 3).
 No setup needed server-side, and nothing to configure per timezone: VAPID keys are generated on
 first run and saved to `./data/vapid.json`, and each user's browser reports its own timezone
 automatically when they turn the reminder on — it fires at their local time, and follows them if
-they travel, regardless of what timezone the server itself runs in.
+they travel, regardless of what timezone the server itself runs in. It goes out on the day itself
+or on the evening before, and "Pause workout reminders" keeps it and the nudge quiet until a date.
 
 Under the reminder there is an opt-in **missed-workout nudge** ("Nudge me when I skip a planned
 workout", with a tone: Friendly, Guilt trip or Drill sergeant). It is one push on the evening of a

@@ -6341,4 +6341,13 @@ export default {
   "Locker number": "Numéro de casier",
   "Stays on this device and clears itself tomorrow.": "Reste sur cet appareil et s’efface tout seul demain.",
   "Add to another routine": "Ajouter à une autre routine",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Entraînement demain",
+  "{0} is on the plan tomorrow. Sleep well!": "{0} est au programme demain. Dors bien !",
+  "On the day": "Le jour même",
+  "Evening before": "La veille au soir",
+  "Pause workout reminders": "Mettre en pause les rappels d’entraînement",
+  "Remind me again from": "Me rappeler à nouveau à partir du",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Vacances, examens, rhume tenace : aucun rappel ni relance jusqu’au jour que tu choisis.",
+  "Sent at this time on the evening before a day with a routine planned.": "Envoyé à cette heure, la veille au soir d’un jour où une routine est planifiée.",
 }

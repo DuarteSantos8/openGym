@@ -17,7 +17,7 @@ import * as coachJobs from './coach/jobs.js';
 import { coachRoutes } from './coach/routes.js';
 import { startCadence } from './coach/cadence.js';
 import { startWarmup } from './coach/warmup.js';
-import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
+import { dayReminderPush, eveReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from './checkin-reminder.js';
 import { verifyError, isMisconfigured, originHint } from './verify-error.js';
 import {
@@ -46,7 +46,7 @@ import { createIntegrations } from './integrations/index.js';
 import { integrationRoutes } from './integrations/routes.js';
 import { buildIcs } from './integrations/calendar.js';
 import { deriveKey, seal as sealText, open as openSealed } from './integrations/crypto.js';
-import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
+import { dayAfter, excusedOn, nudgeFor, nudgeWindowOpen, pausedOn, reminderTimeOf, toneOf } from './nudge.js';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
 import { createOrgStore } from './trainers/org-store.js';
 import { trainerRoutes } from './trainers/routes.js';
@@ -600,7 +600,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
 // a workout is on screen, and nudgeFor() decides the day and the back-off.
 function nudgeTick(user, S, now) {
   if (!S.reminder.nudge || user.lastNudge === now.date) return;
-  if (!nudgeWindowOpen(S.reminder.time, now.hhmm)) return;
+  if (!nudgeWindowOpen(S.reminder.eve === true ? null : S.reminder.time, now.hhmm)) return;
   if (livePresence(user.id)) return; // a session is under way — today's workout in the making
   const rid = nudgeFor(S, now.date);
   if (!rid) return;
@@ -627,9 +627,9 @@ function stateSummary(uid) {
   const r = S?.reminder;
   const sum = {
     mtimeMs: st.mtimeMs, size: st.size,
-    rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
+    rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: reminderTimeOf(r), eve: r.eve === true, nudge: !!r.nudge } : { on: false },
     consent: !!S?.coach?.consent?.agreedAt,
-    settled: '',   // a local date the reminder was found to owe nothing on, for this file
+    settled: '',   // a day the reminder was found to owe nothing about, for this file
     wrapped: wrappedSummary(S),   // the December push (wrapped.js): a flag, a year, a few years
     chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || r?.tz, time: c.time }; })(),
     chkSettled: '',   // a local date the check-in reminder was found to owe nothing on
@@ -681,8 +681,11 @@ setInterval(() => {
       const now = userNow(sum.rem.tz || 'UTC');
       if (!now) continue;
       const late = minutesLate(sum.rem.time, now);
-      const reminderOpen = late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date && sum.settled !== now.date;
-      const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(sum.rem.time, now.hhmm);
+      // The day the reminder is about: today, or tomorrow for one on the evening before. The marks
+      // carry that day, so changing from one to the other never reminds twice about the same one.
+      const day = sum.rem.eve ? dayAfter(now.date) : now.date;
+      const reminderOpen = late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== day && sum.settled !== day;
+      const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(sum.rem.eve ? null : sum.rem.time, now.hhmm);
       if (!reminderOpen && !nudgeOpen) continue;
       const S = readStateCached(user.id);
       if (!S?.reminder?.on) continue;
@@ -690,15 +693,15 @@ setInterval(() => {
       if (!reminderOpen) continue;
       // Nothing below depends on anything but the file, so an answer of "nothing owed today"
       // holds until the file changes (which drops the summary) or the date does.
-      if ((S.workouts || []).some(w => w?.d === now.date)) { sum.settled = now.date; continue; }
-      if (excusedOn(S, now.date)) { sum.settled = now.date; continue; } // noted as sick, away, … (nudge.js excusedOn)
-      const rid = effectiveRoutineId(S, now.date);
-      if (!rid) { sum.settled = now.date; continue; } // rest day — nothing planned
+      if ((S.workouts || []).some(w => w?.d === day)) { sum.settled = day; continue; }
+      if (excusedOn(S, day) || pausedOn(S, day)) { sum.settled = day; continue; } // noted as sick, away, … or paused (nudge.js)
+      const rid = effectiveRoutineId(S, day, day);
+      if (!rid) { sum.settled = day; continue; } // rest day — nothing planned
       const routine = (S.routines || []).find(r => r?.id === rid);
       console.log('reminder firing', user.id, rid);
-      user.lastReminder = now.date;
+      user.lastReminder = day;
       saveDb();
-      sendPush(user.id, dayReminderPush(S.lang, routine));
+      sendPush(user.id, sum.rem.eve ? eveReminderPush(S.lang, routine) : dayReminderPush(S.lang, routine));
     } catch (e) {
       console.error('reminder tick', user.id, e);
     }
@@ -3228,7 +3231,7 @@ const routes = {
     }
     const doc = readStateCached(user.id) || {};
     const workouts = Array.isArray(doc.workouts) ? doc.workouts : [];
-    const done = workouts.some(w => w && w.d === date) || excusedOn(doc, date);
+    const done = workouts.some(w => w && w.d === date) || excusedOn(doc, date) || pausedOn(doc, date);
     let nudge = false;
     try { nudge = !done && !!nudgeFor(doc, date); } catch { nudge = true; }   // unreadable: keep what the phone planned
     json(res, 200, { date, done, nudge, rev: doc._rev || 0 });

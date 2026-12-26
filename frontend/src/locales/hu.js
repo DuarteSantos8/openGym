@@ -6344,4 +6344,13 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Holnap edzésnap",
+  "{0} is on the plan tomorrow. Sleep well!": "Holnap {0} van a terven. Aludj jól!",
+  "On the day": "Aznap",
+  "Evening before": "Előző este",
+  "Pause workout reminders": "Edzésemlékeztetők szüneteltetése",
+  "Remind me again from": "Emlékeztess újra ettől a naptól",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Nyaralás, vizsgák, makacs nátha: se emlékeztető, se bökdösés a kiválasztott napig.",
+  "Sent at this time on the evening before a day with a routine planned.": "Ekkor küldi el azelőtti este, hogy rutin van tervezve.",
 }
