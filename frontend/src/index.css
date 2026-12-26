@@ -4686,10 +4686,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .stats-list-h{margin-bottom:10px}
 /* a list among the cards keeps their distance, wherever it was moved to (#2027) */
 /* Stats before the first workout (Stats.jsx StatsWelcome): what will be here, one line each. */
-.stats-soon ul{list-style:none;margin:16px 0 18px;padding:0;display:grid;gap:14px}
+.stats-soon ul{list-style:none;margin:16px 0 18px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .stats-soon li{display:flex;align-items:center;gap:10px;font-size:var(--fs-subhead);line-height:1.35;color:var(--label-2)}
 .stats-soon li>.icn{flex:none;width:29px;font-size:1.25rem}
 .stats-soon li>span{flex:1;min-width:0}
+/* large text: the words keep the line, the button goes under them */
+.text-big .stats-soon li{flex-wrap:wrap}
+.text-big .stats-soon li>span{flex-basis:calc(100% - 39px);overflow-wrap:break-word}
+.text-big .stats-soon li>.btn{margin-inline-start:29px}
 .stats-soon li b{display:block;font-weight:500;color:var(--label)}
 .stats-recent{margin-bottom:12px}
 .stats-links{margin-bottom:12px}
