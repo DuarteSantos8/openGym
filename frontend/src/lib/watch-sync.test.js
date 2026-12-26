@@ -1098,18 +1098,32 @@ describe('session heart rate from the watch (#1370)', () => {
       expect(finishSpy).toHaveBeenCalledTimes(1)
       expect(workoutHr).not.toHaveBeenCalled()
 
-      // 2. When applied contains finishId with NO accepted or rejected decision (missing decision after restart),
-      //    delayed HR is neither applied nor discarded within DEFER_MAX_MS, and only drops after DEFER_MAX_MS.
+      // 2. Unresolved finish-paired HR for an existing workout is NOT discarded even after 48h;
+      //    it resolves when its matching finish arrives later, and drops only when the workout is gone.
       _resetWatchSync()
-      origSetItem('gym_watch_applied', JSON.stringify(['fin-missing']))
       const sMiss = { unit: 'kg', active: null, workouts: [{ id: 'w-miss', start: T, end: T + 60e3, entries: [] }] }
       const workoutHrMiss = vi.fn()
       bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrMiss })
-      const hrMiss = { id: 'whr-miss', type: 'workoutHr', wid: 'w-miss', finishId: 'fin-missing', at: T + 60e3, samples: [[T + 10e3, 140]] }
+      const hrMiss = { id: 'whr-miss', type: 'workoutHr', wid: 'w-miss', finishId: 'fin-late-48h', at: T + 60e3, samples: [[T + 10e3, 140]] }
       expect(await applyEventsAsync([hrMiss], () => ({ S: sMiss }), T + 120e3)).toEqual([])
+      expect(await applyEventsAsync([hrMiss], () => ({ S: sMiss }), T + 60e3 + 48 * 3600e3)).toEqual([])
       expect(workoutHrMiss).not.toHaveBeenCalled()
-      expect(await applyEventsAsync([hrMiss], () => ({ S: sMiss }), T + 60e3 + 48 * 3600e3)).toEqual(['whr-miss'])
-      expect(workoutHrMiss).not.toHaveBeenCalled()
+      // Matching finish arriving past 48h resolves and saves the deferred HR.
+      setItemSpy.mockImplementation((k, v) => {
+        if (k === 'gym_watch_rejected_finishes') throw new Error('quota exceeded')
+        return origSetItem(k, v)
+      })
+      const finLate = { id: 'fin-late-48h', type: 'finish', wid: 'w-miss', at: T + 60e3 }
+      expect(await applyEventsAsync([hrMiss, finLate], () => ({ S: sMiss }), T + 60e3 + 49 * 3600e3)).toEqual(['fin-late-48h', 'whr-miss'])
+      expect(workoutHrMiss).toHaveBeenCalledTimes(1)
+      setItemSpy.mockImplementation((k, v) => {
+        if (k === 'gym_watch_accepted_finishes' || k === 'gym_watch_rejected_finishes') throw new Error('quota exceeded')
+        return origSetItem(k, v)
+      })
+      // Once the workout no longer exists, unresolved HR drops cleanly.
+      const hrGone = { id: 'whr-miss-gone', type: 'workoutHr', wid: 'w-deleted', finishId: 'fin-gone', at: T + 60e3, samples: [[T + 10e3, 140]] }
+      expect(await applyEventsAsync([hrGone], () => ({ S: { unit: 'kg', active: null, workouts: [] } }), T + 60e3 + 49 * 3600e3)).toEqual(['whr-miss-gone'])
+      expect(workoutHrMiss).toHaveBeenCalledTimes(1)
 
       // 3. Rejected finish under persistent refusal acks after 3 attempts without watchFinishIds; after restart with no decision,
       //    late HR is never applied (stays deferred within DEFER_MAX_MS instead of discarding unverified state).

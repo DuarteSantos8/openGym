@@ -847,13 +847,12 @@ const persistAcceptedFinishSync = (
   linkAcceptedFinishInWorkout(finishId, wid, getState)
   return noteAcceptedFinish(finishId, wid, getState()?.S)
 }
-const persistAcceptedFinishAsync = async (
+const persistAcceptedDecisionAsync = async (
   finishId: string | null | undefined,
   wid: string | null | undefined,
   getState: () => { S?: WatchProfile | null } | null | undefined,
 ): Promise<boolean> => {
   if (!finishId) return true
-  linkAcceptedFinishInWorkout(finishId, wid, getState)
   const lsOk = noteAcceptedFinish(finishId, wid, getState()?.S)
   const fileOk = MOBILE ? await noteAcceptedFinishFile(finishId, wid, getState()?.S) : false
   if (lsOk || fileOk) {
@@ -1207,6 +1206,7 @@ function runEvent (
   batchFinishes: WatchEvent[],
   pendingFinishHr: Map<string, WatchEvent[]>,
   now: number,
+  finishesLoadedOk: boolean = true,
 ): RunOutcome {
   if (!raw || typeof raw.id !== 'string') return { kind: 'skip' }
   // Its times on this phone's clock (the watch says how far off its own is).
@@ -1371,8 +1371,8 @@ function runEvent (
           else pendingFinishHr.set(sameIdFinish.id, [ev])
           return { kind: 'skip' }
         }
-        if (num(ev.at) == null || now - num(ev.at)! < DEFER_MAX_MS) return { kind: 'skip' }
-        return { kind: 'done', ev }
+        if (!finishesLoadedOk) return isStorageBackedOff(ev, now) ? { kind: 'skip' } : { kind: 'storageRetry', ev }
+        return { kind: 'skip' }
       }
       const pairedFinish = batchFinishes.find(f => f.wid === wid && !applied.includes(f.id))
       if (pairedFinish) {
@@ -1543,9 +1543,14 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
   return done
 }
 
-export async function applyEventsAsync (events: unknown, getState: () => { S?: WatchProfile | null } | null | undefined, now: number = Date.now()): Promise<string[]> {
-  if (!Array.isArray(events)) return []
-  await ensureWatchFinishesLoaded()
+async function applyEventsAsyncInner (
+  events: unknown,
+  getState: () => { S?: WatchProfile | null } | null | undefined,
+  now: number = Date.now(),
+  commitApplied: boolean = true,
+): Promise<{ done: string[]; applied: string[] }> {
+  if (!Array.isArray(events)) return { done: [], applied: [] }
+  const finishesLoadedOk = await ensureWatchFinishesLoaded()
   const list = events as (WatchEvent | null | undefined)[]
   const applied = readApplied()
   const seen = readSeen()
@@ -1556,7 +1561,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
   const startWaits = new Set(list.filter(e => e && e.type === 'start' && typeof e.id === 'string' && typeof e.wid === 'string' && e.wid && !applied.includes(e.id)).map(e => e!.wid))
   const waited = new Set<string>()
   for (const raw of ordered) {
-    const res = runEvent(raw, getState, applied, seen, startWaits, waited, batchFinishes, pendingFinishHr, now)
+    const res = runEvent(raw, getState, applied, seen, startWaits, waited, batchFinishes, pendingFinishHr, now, finishesLoadedOk)
     if (res.kind === 'skip') continue
     if (res.kind === 'already') { applied.splice(applied.indexOf(res.id), 1); applied.push(res.id); done.push(res.id); continue }
     if (res.kind === 'break') break
@@ -1591,12 +1596,18 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
       let stopped = false
       let deferFinishHr = false
       let canPublishHr = false
-      applyingWatch = true
       try {
         try {
           if (res.saveWorkout) {
-            const saved = invokeFinish(res.targetWid, res.finishArgs, getState)
-            const stored = saved ? await persistAcceptedFinishAsync(res.ev.id, res.targetWid, getState) : await persistRejectedFinishAsync(res.ev.id)
+            applyingWatch = true
+            let saved = false
+            try {
+              saved = invokeFinish(res.targetWid, res.finishArgs, getState)
+              if (saved) linkAcceptedFinishInWorkout(res.ev.id, res.targetWid, getState)
+            } finally {
+              applyingWatch = false
+            }
+            const stored = saved ? await persistAcceptedDecisionAsync(res.ev.id, res.targetWid, getState) : await persistRejectedFinishAsync(res.ev.id)
             if (!stored && (saved || canRetryFinishOutcome(res.ev.id))) {
               pendingFinishDecisions.set(res.ev.id, { accepted: saved, wid: res.targetWid })
               holdEventForRetry(res.ev, Date.now())
@@ -1608,7 +1619,13 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
               canPublishHr = saved
             }
           } else {
-            const stored = await persistAcceptedFinishAsync(res.ev.id, res.targetWid, getState)
+            applyingWatch = true
+            try {
+              linkAcceptedFinishInWorkout(res.ev.id, res.targetWid, getState)
+            } finally {
+              applyingWatch = false
+            }
+            const stored = await persistAcceptedDecisionAsync(res.ev.id, res.targetWid, getState)
             if (!stored) {
               pendingFinishDecisions.set(res.ev.id, { accepted: true, wid: res.targetWid })
               holdEventForRetry(res.ev, Date.now())
@@ -1665,8 +1682,12 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
     if (res.alsoDone?.length) for (const extra of res.alsoDone) finishEvent(extra, applied, done, now)
     finishEvent(res.ev, applied, done, now)
   }
-  writeApplied(applied)
-  return done
+  if (commitApplied) writeApplied(applied)
+  return { done, applied }
+}
+
+export async function applyEventsAsync (events: unknown, getState: () => { S?: WatchProfile | null } | null | undefined, now: number = Date.now()): Promise<string[]> {
+  return (await applyEventsAsyncInner(events, getState, now, true)).done
 }
 
 // The answers of a watch's dailyForm event, each 1 to 5 (anything else is left out), or null for none.
@@ -1754,10 +1775,14 @@ export function drainWatchEvents (): Promise<string[]> {
                 ? { ...ev, _src: typeof ev._src === 'string' && ev._src !== 'wear' ? ev._src : 'relay' }
                 : ev))
               : [])
-          const done = await applyEventsAsync(drained, getStateRef)
+          const { done, applied } = await applyEventsAsyncInner(drained, getStateRef, Date.now(), false)
           if (done.length) {
             const saved = await getStateRef()?.saveNow?.()
-            if (saved === false) continue
+            if (saved === false) {
+              rerunDelayMs = rerunDelayMs == null ? STORAGE_RETRY_BASE_MS : Math.min(rerunDelayMs, STORAGE_RETRY_BASE_MS)
+              continue
+            }
+            writeApplied(applied)
             await p.WatchBridge.ack({ ids: done })
           }
           all.push(...done)

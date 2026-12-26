@@ -3,13 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   files: new Map(),
+  failRead: new Set(),
   failWrite: new Set(),
+  onWrite: null,
 }))
 
 vi.mock('./mobile.js', () => ({
   MOBILE: true,
   nativePlatform: async () => 'android',
   readJsonFileResult: async (name) => {
+    if (mocks.failRead.has(name)) return { status: 'error', data: null, error: new Error('read failed') }
     if (!mocks.files.has(name)) return { status: 'missing', data: null }
     try {
       return { status: 'ok', data: JSON.parse(mocks.files.get(name)) }
@@ -18,6 +21,7 @@ vi.mock('./mobile.js', () => ({
     }
   },
   writeJsonFile: async (name, data) => {
+    if (mocks.onWrite) await mocks.onWrite(name, data)
     if (mocks.failWrite.has(name)) return false
     mocks.files.set(name, JSON.stringify(data))
     return true
@@ -25,10 +29,14 @@ vi.mock('./mobile.js', () => ({
 }))
 
 import {
+  ackedIds,
   applyEventsAsync,
   bindWatchActions,
   bindWatchAppActions,
+  buildSnapshot,
   drainWatchEvents,
+  notePhoneEdit,
+  phoneWorkedAt,
   watchClaimed,
   _resetWatchSync,
   _setWatchPluginForTest,
@@ -37,7 +45,9 @@ import {
 beforeEach(() => {
   localStorage.clear()
   mocks.files.clear()
+  mocks.failRead.clear()
   mocks.failWrite.clear()
+  mocks.onWrite = null
   _resetWatchSync()
 })
 
@@ -133,6 +143,96 @@ describe('watch-sync mobile durability and verified provenance', () => {
     }
   })
 
+  it('keeps >48h finish-linked HR pending with backoff when opengym-watch-finishes.json cannot be read, without blocking unrelated events', async () => {
+    const T = 1_700_000_000_000
+    vi.useFakeTimers({ now: T + 60e3 + 49 * 3600e3 })
+    mocks.files.set('opengym-watch-finishes.json', JSON.stringify({ accepted: [['fin-unreadable', 'w-unread']], rejected: [] }))
+    mocks.failRead.add('opengym-watch-finishes.json')
+    const S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-unread', start: T, end: T + 60e3, entries: [] }],
+    }
+    const workoutHr = vi.fn()
+    const weighIn = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr, weighIn })
+
+    const hrEv = { id: 'whr-unread', type: 'workoutHr', _src: 'wear', wid: 'w-unread', finishId: 'fin-unreadable', at: T + 60e3, hr: { avg: 140, max: 160, n: 1 }, samples: [[T + 10e3, 140]] }
+    const bwEv = { id: 'bw-unread-ok', type: 'weighIn', w: 80, at: T + 61e3 }
+    expect(await applyEventsAsync([hrEv, bwEv], () => ({ S }), Date.now())).toEqual(['bw-unread-ok'])
+    expect(weighIn).toHaveBeenCalledTimes(1)
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ackedIds()).toEqual(['bw-unread-ok'])
+
+    // Recover decision file readability and advance past retry backoff: HR loads and saves.
+    mocks.failRead.delete('opengym-watch-finishes.json')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await applyEventsAsync([hrEv], () => ({ S }), Date.now())).toEqual(['whr-unread'])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-unread' }))
+  })
+
+  it('clears applyingWatch during async finish persistence waits so phone edits still record notePhoneEdit', async () => {
+    const T = 1_700_000_000_000
+    const editAt = T + 120e3
+
+    // 1. Delayed finish for saved workout A while workout B is active (!saveWorkout).
+    let S = {
+      unit: 'kg',
+      active: { id: 'w-B', start: T + 90e3, entries: [{ id: '0025', sets: [{ done: true, at: T + 100e3 }] }] },
+      workouts: [{ id: 'w-A', start: T, end: T + 60e3, entries: [] }],
+    }
+    let release1
+    const wait1 = new Promise(res => { release1 = res })
+    mocks.onWrite = async () => {
+      notePhoneEdit('w-B', editAt)
+      await wait1
+    }
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn(), edit: fn => { const n = JSON.parse(JSON.stringify(S)); const ok = !!fn(n); if (ok) S = n; return ok } })
+    const p1 = applyEventsAsync([{ id: 'fin-saved-A', type: 'finish', wid: 'w-A', at: T + 60e3 }], () => ({ S }), editAt)
+    release1()
+    expect(await p1).toEqual(['fin-saved-A'])
+    expect(phoneWorkedAt(S.active)).toBe(editAt)
+
+    // 2. Active finish returning true (saveWorkout: true, accepted branch).
+    _resetWatchSync()
+    let S2 = {
+      unit: 'kg',
+      active: { id: 'w-acc', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [],
+    }
+    const editAt2 = T + 150e3
+    mocks.onWrite = async () => {
+      notePhoneEdit('w-new', editAt2)
+    }
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn(), edit: fn => { const n = JSON.parse(JSON.stringify(S2)); const ok = !!fn(n); if (ok) S2 = n; return ok } })
+    bindWatchActions({
+      setDone: vi.fn(),
+      finish: () => {
+        S2 = { unit: 'kg', active: { id: 'w-new', start: T + 130e3, entries: [] }, workouts: [{ id: 'w-acc', start: T, end: T + 60e3, entries: [] }] }
+        return true
+      },
+    })
+    expect(await applyEventsAsync([{ id: 'fin-acc', type: 'finish', wid: 'w-acc', at: T + 60e3 }], () => ({ S: S2 }), editAt2)).toEqual(['fin-acc'])
+    expect(phoneWorkedAt(S2.active)).toBe(editAt2)
+
+    // 3. Active finish returning false (saveWorkout: true, rejected branch).
+    _resetWatchSync()
+    const S3 = {
+      unit: 'kg',
+      active: { id: 'w-rej', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [],
+    }
+    const editAt3 = T + 180e3
+    mocks.onWrite = async () => {
+      notePhoneEdit('w-rej', editAt3)
+    }
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: vi.fn() })
+    bindWatchActions({ setDone: vi.fn(), finish: () => false })
+    expect(await applyEventsAsync([{ id: 'fin-rej', type: 'finish', wid: 'w-rej', at: T + 60e3 }], () => ({ S: S3 }), editAt3)).toEqual(['fin-rej'])
+    expect(phoneWorkedAt(S3.active)).toBe(editAt3)
+  })
+
   it('requires verified wear provenance for workoutHr on mobile without claiming from untrusted sources', async () => {
     const T = 1_700_000_000_000
     const S = {
@@ -173,13 +273,15 @@ describe('watch-sync mobile durability and verified provenance', () => {
     expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-src' }))
   })
 
-  it('skips WatchBridge.ack when saveNow returns false', async () => {
+  it('skips WatchBridge.ack and leaves ackedIds/snapshot acked uncommitted when saveNow returns false', async () => {
     const T = 1_700_000_000_000
     const S = {
       unit: 'kg',
       active: null,
+      routines: [],
       workouts: [{ id: 'w-ack', start: T, end: T + 60e3, entries: [] }],
     }
+    let allowSave = false
     const ack = vi.fn(async () => {})
     const plugin = {
       status: async () => ({ paired: true, installed: true }),
@@ -191,11 +293,20 @@ describe('watch-sync mobile durability and verified provenance', () => {
       addListener: () => ({ remove: () => {} }),
     }
     const weighIn = vi.fn()
-    _setWatchPluginForTest(plugin, () => ({ S, ready: true, saveNow: async () => false }))
+    _setWatchPluginForTest(plugin, () => ({ S, ready: true, saveNow: async () => allowSave }))
     bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), weighIn })
 
     await drainWatchEvents()
     expect(weighIn).toHaveBeenCalledTimes(1)
     expect(ack).not.toHaveBeenCalled()
+    expect(ackedIds()).not.toContain('bw-ack')
+    const snapBefore = { ...buildSnapshot(S), acked: ackedIds() }
+    expect(snapBefore.acked).not.toContain('bw-ack')
+
+    // Once saveNow succeeds, the next drain commits applied IDs and acknowledges the bridge.
+    allowSave = true
+    await drainWatchEvents()
+    expect(ack).toHaveBeenCalledWith({ ids: ['bw-ack'] })
+    expect(ackedIds()).toContain('bw-ack')
   })
 })
