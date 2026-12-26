@@ -60,7 +60,11 @@ out (Clocks, below); the phone takes it off `at`, `restEnd` and `endsAt` before 
    `OutboxCore` in `SessionCore.kt`). It leaves the outbox only once the phone has *applied* it.
    Of the watch's status only the newest waits (one is made at every launch). On Wear OS,
    `workoutHr` events are retained in a separate cap (`MAX_WORKOUT_HR = 20`) from workout actions
-   (`MAX = 1000`).
+   (`MAX = 1000`); `OutboxCore.addAll` commits paired `workoutHr` and `finish` events atomically in
+   one outbox save using that same 20-item `workoutHr` pool (`PhoneLink.sendBatch` aborts finishing
+   without clearing workout state or HR readings if the commit fails). This batching and HR pool are
+   Wear-only: Apple Watch (`WatchCore`'s `Outbox`) does not send `workoutHr` events because iOS
+   reads Apple Health directly.
 2. **Transport.** Apple Watch: one `sendMessage` with the waiting events while the phone is in
    reach (the iPhone stores them and answers with the ids stored), else, or when that fails,
    `transferUserInfo` (queued by the system, in order, survives either app being killed).

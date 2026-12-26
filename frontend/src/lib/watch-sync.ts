@@ -1362,8 +1362,8 @@ function runEvent (
           return { kind: 'skip' }
         }
         if (isRejectedFinish(finishId)) return { kind: 'done', ev }
-        if (isAcceptedFinish(finishId, wid, target) || hasPendingHrFinish(ev.id, finishId, wid)) {
-          return isStorageBackedOff(ev, now) ? { kind: 'skip' } : applyWorkoutHrEvent(ev, target)
+        if (savedWorkout && (isAcceptedFinish(finishId, wid, savedWorkout) || hasPendingHrFinish(ev.id, finishId, wid))) {
+          return isStorageBackedOff(ev, now) ? { kind: 'skip' } : applyWorkoutHrEvent(ev, savedWorkout)
         }
         if (isAcceptedFinishForOtherWorkout(finishId, wid)) return { kind: 'done', ev }
         const sameIdFinish = batchFinishes.find(f => f.id === finishId && !applied.includes(f.id))

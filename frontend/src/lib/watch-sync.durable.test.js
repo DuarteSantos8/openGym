@@ -401,4 +401,39 @@ describe('watch-sync mobile durability and verified provenance', () => {
     expect(ackedIds()).toContain('bw-ack')
     expect(ackedIds()).toContain('bw-next')
   })
+
+  it('holds finish-linked workoutHr when acceptance survived crash but workout reloaded as active', async () => {
+    const T = 1_700_000_000_000
+    mocks.files.set('opengym-watch-finishes.json', JSON.stringify({ accepted: [['fin-reloaded-active', 'w-reloaded']], rejected: [] }))
+    let S = {
+      unit: 'kg',
+      active: { id: 'w-reloaded', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [],
+    }
+    const workoutHr = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+
+    const hrEv = {
+      id: 'whr-reloaded-active',
+      type: 'workoutHr',
+      _src: 'wear',
+      wid: 'w-reloaded',
+      finishId: 'fin-reloaded-active',
+      at: T + 60e3,
+      hr: { avg: 142, max: 162, n: 1 },
+      samples: [[T + 15e3, 142]],
+    }
+    expect(await applyEventsAsync([hrEv], () => ({ S }), T + 120e3)).toEqual([])
+    expect(workoutHr).not.toHaveBeenCalled()
+
+    // Once the workout is saved in S.workouts, paired HR releases and applies cleanly.
+    S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-reloaded', start: T, end: T + 60e3, entries: [] }],
+    }
+    expect(await applyEventsAsync([hrEv], () => ({ S }), T + 125e3)).toEqual(['whr-reloaded-active'])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-reloaded' }))
+  })
 })

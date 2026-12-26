@@ -150,7 +150,7 @@ describe('Settings — Health Connect', () => {
     act(() => { writeSwitch().click() })
     const items = mocks.menuSheet.mock.calls[0][0].items
     mocks.disableHealth.mockImplementationOnce(async () => {
-      mocks.health = { ...mocks.health, removing: true, error: 'failed' }
+      mocks.health = { ...mocks.health, on: false, removing: true, error: 'failed' }
       throw new Error('refused')
     })
     await act(async () => { await items[1].onClick() })

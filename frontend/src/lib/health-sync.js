@@ -895,9 +895,9 @@ export async function enableHealth(S) {
     const hrStillDenied = needHr && !hrGranted
     const totalKcalStillDenied = needTotalKcal && !totalKcalGranted
     if (hrStillDenied || totalKcalStillDenied) {
-      if (Object.keys(askedPatch).length || !cached?.removing || cached?.error !== 'permission') {
+      if (Object.keys(askedPatch).length || cached?.on || !cached?.removing || cached?.error !== 'permission') {
         try {
-          await patchHealth({ ...askedPatch, removing: true, error: 'permission' }, { strict: true, commitOnSuccess: true })
+          await patchHealth({ ...askedPatch, on: false, removing: true, error: 'permission' }, { strict: true, commitOnSuccess: true })
         } catch {
           return { ok: false, reason: 'failed', health: cached || h0 }
         }
@@ -938,7 +938,8 @@ let readRunning = null
 /**
  * Turning it off stops the writing. With `removeWritten`, what openGym wrote is taken out of
  * Health Connect too; without it, it stays there as the user's own data. Rejects when the
- * removal fails, and then stays on, so nothing is left behind that the phone forgot it wrote.
+ * removal fails, persisting `on: false` and `removing: true` so export stays off (including on
+ * rollback to older builds) while removal remains retryable.
  */
 export async function disableHealth({ removeWritten = false, stopReads = false } = {}) {
   disconnecting++
@@ -968,7 +969,7 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
         if (!p) {
           if (h.removing || stopReads) {
             await patchHealth({
-              ...(h.removing ? { removing: true } : {}),
+              ...(h.removing ? { on: false, removing: true } : {}),
               ...(persistRemovingReads ? { removingReads: true } : {}),
               ...(stopReads ? readsOffPatch : {}),
               error: 'unavailable',
@@ -978,14 +979,17 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
           throw new Error('unavailable')
         }
         const args = removeArgs(ids, h.written, h.pendingCompanions)
-        // Persist the removal intent (and immediate stop-reading state when requested) first so a
-        // crash or native failure cannot leave sync or reads running against workouts being removed.
-        if (!h.removing || (persistRemovingReads && !h.removingReads) || (stopReads && anyRead(h))) {
+        // Persist the stopped + removal intent (and immediate stop-reading state when requested)
+        // first so a crash, native failure, or rollback to an older build cannot resume export
+        // against workouts being removed.
+        if (h.on || !h.removing || (persistRemovingReads && !h.removingReads) || (stopReads && anyRead(h))) {
           await patchHealth({
+            on: false,
             removing: true,
             ...(persistRemovingReads ? { removingReads: true } : {}),
             ...(stopReads ? readsOffPatch : {}),
           }, { strict: true, commitOnSuccess: true })
+          await mirrorOn(false)
         }
         let res
         try {
@@ -993,6 +997,7 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
         } catch (e) {
           const errCode = e?.code === 'permission' ? 'permission' : e?.code === 'unavailable' ? 'unavailable' : 'failed'
           await patchHealth({
+            on: false,
             removing: true,
             ...(persistRemovingReads ? { removingReads: true } : {}),
             ...(stopReads ? readsOffPatch : {}),
@@ -1016,6 +1021,7 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
           await patchHealth({
             written: keptWritten,
             pendingCompanions: nextPending,
+            on: false,
             removing: true,
             ...(persistRemovingReads ? { removingReads: true } : {}),
             ...(stopReads ? readsOffPatch : {}),

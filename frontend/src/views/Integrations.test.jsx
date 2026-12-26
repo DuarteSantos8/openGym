@@ -140,13 +140,14 @@ describe('the cards', () => {
 
   it('on Android, failed Health Connect removal marks Needs attention and explains how to retry', async () => {
     mocks.MOBILE = true
-    mocks.health = { status: 'available', platform: 'android', on: true, removing: true, error: 'failed', at: Date.now() - 60000 }
+    mocks.health = { status: 'available', platform: 'android', on: false, removing: true, error: 'failed', at: Date.now() - 60000 }
     await mount({ android: true })
     expect(pill('health-connect')).toBe('Needs attention')
     act(() => card('health-connect').querySelector('.intg-open').click())
     await showSheet()
     expect(sheetHost.textContent).toContain('Could not remove it from Health Connect')
     expect(sheetHost.textContent).toContain('Tap to try again')
+    expect(sheetBtn('Disconnect')).toBeTruthy()
     act(() => sheetBtn('Retry').click())
     expect(mocks.navs.at(-1)).toEqual(['/settings/health-connect'])
   })

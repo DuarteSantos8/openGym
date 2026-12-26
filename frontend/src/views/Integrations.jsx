@@ -191,7 +191,7 @@ export default function IntegrationsPage({ android = false, ios = false }) {
     if (card.id === 'calendar' && card.state.action === 'manage') return calendarSheet(setCalendarState)
     if (card.id === 'opennutrition' && card.state.action === 'manage') return nutritionSheet()
     if (card.id === 'apple-health' || card.id === 'health-connect') {
-      return detailSheet(card, { act: () => act(card), health, onDisconnect: healthOn(health) ? () => disconnectHealth(card, toast) : null, retry: () => nav('/settings/' + card.id) })
+      return detailSheet(card, { act: () => act(card), health, onDisconnect: (healthOn(health) || health?.removing) ? () => disconnectHealth(card, toast) : null, retry: () => nav('/settings/' + card.id) })
     }
     detailSheet(card, { act: () => act(card) })
   }

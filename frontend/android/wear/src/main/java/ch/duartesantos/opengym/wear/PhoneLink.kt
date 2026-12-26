@@ -43,20 +43,27 @@ object PhoneLink {
         return saved ?: Outbox(seq = p.getLong("seq", 0))
     }
 
-    private fun save(ctx: Context, o: Outbox) {
+    private fun save(ctx: Context, o: Outbox): Boolean {
         // commit, not apply: the outbox is the event's only copy until the Data Layer has it.
-        prefs(ctx).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+        val ok = prefs(ctx).edit().putString(OUTBOX, WireJson.encodeToString(Outbox.serializer(), o)).putLong("seq", o.seq).commit()
+        if (!ok) return false
         waiting.value = OutboxCore.waiting(o)
         val sets = OutboxCore.waitingSets(o)
         val changed = sets != waitingSets.value
         waitingSets.value = sets
         if (changed) WearStore.refreshSurfacesSoon()
+        return true
     }
 
     private fun <T> edit(ctx: Context, fn: (Outbox) -> Pair<Outbox, T>): T = synchronized(this) {
         val (o, out) = fn(load(ctx))
         save(ctx, o)
         out
+    }
+
+    private fun <T> editChecked(ctx: Context, fn: (Outbox) -> Pair<Outbox, T>): Pair<Boolean, T> = synchronized(this) {
+        val (o, out) = fn(load(ctx))
+        save(ctx, o) to out
     }
 
     /** One event for the phone: saved in the outbox, then sent. */
@@ -70,13 +77,15 @@ object PhoneLink {
     }
 
     /** Multiple events for the phone: committed to the outbox together in one atomic save, then sent. */
-    fun sendBatch(ctx: Context, events: List<Event>) {
-        if (events.isEmpty()) return
+    fun sendBatch(ctx: Context, events: List<Event>): Boolean {
+        if (events.isEmpty()) return true
         val app = ctx.applicationContext
         val off = WearStore.clockOff()
         val withOff = events.map { RestEvents.withOff(it, off) }
-        val items = edit(app) { o -> OutboxCore.addAll(o, withOff) }
+        val (saved, items) = editChecked(app) { o -> OutboxCore.addAll(o, withOff) }
+        if (!saved) return false
         if (items.isNotEmpty()) io.launch { put(app, items); refreshNear(app) }
+        return true
     }
 
     /** The phone applied these: out of the outbox. Then whatever is due goes out again. */

@@ -505,7 +505,7 @@ describe('heart rate beside workouts (#1370)', () => {
     h.calls = []
     await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('incomplete')
     expect(removes()).toEqual([{ sessions: ['opengym-w-w2', 'opengym-w-w1'], weights: [], hr: ['opengym-w-w1'] }])
-    expect(file()).toMatchObject({ on: true, error: 'permission', removing: true })
+    expect(file()).toMatchObject({ on: false, error: 'permission', removing: true })
     expect(Object.keys(file().written)).toEqual(['opengym-w-w1'])
 
     // Foreground sync while incomplete disconnect is pending does not re-export already removed workouts.
@@ -663,8 +663,8 @@ describe('heart rate beside workouts (#1370)', () => {
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1', 'opengym-w-w2'], weights: [], hr: ['opengym-w-w2'] }])
 
     // The removal intent and failure state stay persisted and published, so sync is paused until retry completes.
-    expect(file()).toMatchObject({ on: true, removing: true, error: 'failed' })
-    expect(seenChanges.at(-1)).toMatchObject({ on: true, removing: true, error: 'failed' })
+    expect(file()).toMatchObject({ on: false, removing: true, error: 'failed' })
+    expect(seenChanges.at(-1)).toMatchObject({ on: false, removing: true, error: 'failed' })
     h.removeFail = null
     h.onWrite = null
     const w3 = workout('w3', 19)
@@ -998,7 +998,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     // Disconnect ("Stop and remove what it wrote") fails due to revoked WRITE_TOTAL_CALORIES_BURNED, staying removing: true.
     h.calls = []
     await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('incomplete')
-    expect(file()).toMatchObject({ on: true, removing: true, error: 'permission' })
+    expect(file()).toMatchObject({ on: false, removing: true, error: 'permission' })
     expect(file().written['opengym-w-w1'].totalKcal).toBe(true)
 
     // Tapping permission banner (enableHealth) when still denied preserves removing: true, error: 'permission', and never starts HC.write.
@@ -1009,7 +1009,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     expect(deniedRecovery.ok).toBe(false)
     expect(deniedRecovery.reason).toBe('denied')
     expect(writes()).toEqual([])
-    expect(file()).toMatchObject({ on: true, removing: true, error: 'permission' })
+    expect(file()).toMatchObject({ on: false, removing: true, error: 'permission' })
     expect(file().written['opengym-w-w1'].totalKcal).toBe(true)
 
     // Once WRITE_TOTAL_CALORIES_BURNED is granted again, enableHealth retries cleanup instead of exporting, completing disconnect.
@@ -1222,7 +1222,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     h.grantHr = false
     await expect(hs.disableHealth({ removeWritten: true, stopReads: true })).rejects.toThrow('incomplete')
     expect(file()).toMatchObject({
-      on: true,
+      on: false,
       removing: true,
       removingReads: true,
       error: 'permission',
@@ -1272,13 +1272,13 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
 
     h.removeFail = 'failed'
     await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('refused')
-    expect(file()).toMatchObject({ on: true, removing: true, removingReads: false, error: 'failed' })
+    expect(file()).toMatchObject({ on: false, removing: true, removingReads: false, error: 'failed' })
 
     // If the final disconnect file write fails, disableHealth rejects and preserves removing: true for retry.
     h.removeFail = null
     h.fileWriteFail = true
     await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('disk full')
-    expect(file()).toMatchObject({ on: true, removing: true })
+    expect(file()).toMatchObject({ on: false, removing: true })
 
     h.fileWriteFail = false
     await hs.disableHealth({ removeWritten: true })
@@ -1324,7 +1324,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     hs = await import('./health-sync.js')
     await expect(hs.disableHealth({ removeWritten: true })).rejects.toThrow('incomplete')
     expect(removes()).toEqual([{ sessions: ['opengym-w-w1'], weights: [], hr: ['opengym-w-w1'], totalKcal: ['opengym-w-w1'] }])
-    expect(file()).toMatchObject({ on: true, removing: true, error: 'permission' })
+    expect(file()).toMatchObject({ on: false, removing: true, error: 'permission' })
     expect(file().written['opengym-w-w1']).toMatchObject({ hr: true })
     expect(file().written['opengym-w-w1'].totalKcal).toBeUndefined()
     expect(file().written['opengym-w-w1'].tkSpan).toBeUndefined()
@@ -1588,7 +1588,7 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
         Filesystem.writeFile = prevWrite
       }
       expect(seen.length).toBeGreaterThan(0)
-      expect(seen.at(-1)).toMatchObject({ on: true, removing: true })
+      expect(seen.at(-1)).toMatchObject({ on: false, removing: true })
     } finally {
       off()
     }
