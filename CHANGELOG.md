@@ -21,6 +21,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 **Fixes**
 - Android phones with an older system browser: long lists like the languages and the exercise picker scroll again instead of jumping back, and their top is on the screen (#2208, #1688).
+- Pairing the phone with a server profile you just made: "Add them" now brings your rotation or running programme, units, birth year and other settings along, not only the routines and workouts (discussion 1336, thanks @machinemuddles).
 
 ## v1.4.9 (2026-12-26)
 

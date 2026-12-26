@@ -14,7 +14,7 @@ import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { markPutBack } from '../lib/gym-marker.ts'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey, keepDayEdits } from '../lib/sync-merge.ts'
+import { mergeStates, mergeEdits, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey, keepDayEdits } from '../lib/sync-merge.ts'
 import { convertStateUnit, relabelStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
@@ -1386,7 +1386,7 @@ export const useStore = create((set, get) => {
     if (!keys.length) return
     const S = get().S
     let merged = S
-    for (const k of keys) merged = all[k].adopt ? mergeStates(merged, all[k].state, { prefer: 'a' }) : mergeStates(merged, all[k].state)
+    for (const k of keys) merged = all[k].adopt ? joinDevice(merged, all[k].state) : mergeStates(merged, all[k].state)
     merged = Object.assign(clone(DEF), merged)
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
@@ -1422,7 +1422,7 @@ export const useStore = create((set, get) => {
 
   // The plan days of a device's copy `S`, into `merged` (that copy joined to its account with
   // `prefer: 'a'`, which leaves them out): when it is added at the sign-in, or later (addKept).
-  const joinPlan = (merged, S) => {
+  const joinPlan = (merged, S, planned0) => {
     // The account's plan wins; a day it has nothing planned for takes the device's.
     // A date's combined list (dayPlanIds) goes with its dayPlan entry: the device's only for a
     // date the account has no pick for.
@@ -1441,7 +1441,42 @@ export const useStore = create((set, get) => {
       for (const [iso, day] of myEdits) days[iso] = { ...day, ...(days[iso] || {}) }
       merged.dayEdits = days
     }
+    // A rotation, a planner's week and a running programme are the plan too (discussion 1336): the
+    // device's, for an account that plans nothing at all.
+    if (!planned0) {
+      const mine = inUnitOf(S, merged)
+      for (const f of ['rotation', 'queue', 'scheduleMode', 'programme']) if (mine[f] != null) merged[f] = clone(mine[f])
+    }
   }
+  const hasPlan = S => !!(S.queue || S.rotation || S.programme || ['week', 'dayPlan'].some(f => Object.values(S[f] || {}).some(v => (Array.isArray(v) ? v.length : v != null))))
+
+  // A device's copy `own` joined to its `account`: "Add them" at the sign-in, or later (addKept).
+  // The account's entries, plan and settings stay and what it lacks is added. An account nobody has
+  // used yet, a profile made in the browser a minute before the phone was paired to it, has no
+  // settings worth keeping over the device's: they used to put the units back to kg and drop the
+  // birth year, the sex and the rotation (discussion 1336). There the device's settings stay, and
+  // only what was set in the account and never on the device comes from the account.
+  const joinDevice = (account, own) => {
+    const planned = hasPlan(account)
+    if (hasData(account) || planned) {
+      const merged = Object.assign(clone(DEF), mergeStates(account, own, { prefer: 'a' }))
+      joinPlan(merged, own, planned)
+      return merged
+    }
+    const theirs = inUnitOf(account, own)
+    const merged = Object.assign(clone(DEF), mergeStates(theirs, own, { prefer: 'b' }))
+    const unset = k => merged[k] == null || JSON.stringify(merged[k]) === JSON.stringify(DEF[k])
+    for (const k of Object.keys(theirs.edited || {})) {
+      if (k in theirs && k !== 'unit' && k !== 'measureUnit' && unset(k)) merged[k] = clone(theirs[k])
+    }
+    // Resets and removals are the account's own, as they are above: the device's were about its copy.
+    for (const k of ['resetAt', 'resetIds', 'deleted']) if (account[k]) merged[k] = clone(account[k]); else delete merged[k]
+    const edited = mergeEdits(account.edited, own.edited)
+    if (edited) merged.edited = edited
+    delete merged.undone
+    return merged
+  }
+
 
   // adoptProfile's work (see there). Every way out answers the question — releaseAdopt — before
   // the decision is written and pushed; only a server that could not be reached leaves it owed.
@@ -1543,9 +1578,8 @@ export const useStore = create((set, get) => {
     releaseAdopt()
     if (keep) {
       const S = get().S
-      const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
+      const merged = joinDevice(state, S)
       merged.active = carryActive(S, merged)
-      joinPlan(merged, S)
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
@@ -2140,8 +2174,7 @@ export const useStore = create((set, get) => {
       if (!kept || !isCurrent(tok)) return false
       const { resetAt: _r, resetIds: _i, deleted: _d, edited: _e, undone: _u, ...own } = kept
       const S = get().S
-      const merged = Object.assign(clone(DEF), mergeStates(S, own, { prefer: 'a' }))
-      joinPlan(merged, own)
+      const merged = joinDevice(S, own)
       merged.active = S.active || carryActive(kept, merged)
       persist(merged, false)
       markOwed(true)
