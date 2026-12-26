@@ -31,6 +31,7 @@ import {
   transportsOf,
 } from './passkeys-store.js';
 import { createDeviceLink, findDeviceLink, burnDeviceLink, dropDeviceLinks, recoveryLinkOf, RECOVERY_TTL_MS } from './device-link.js';
+import { nutritionAiConfigured, analyzeMeal } from './nutrition.js';
 import {
   createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
   dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents
@@ -2631,6 +2632,8 @@ const routes = {
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {}),
       ...(readSession(req) ? { coach: coachConfig.publicConfig() } : {}),
+      // Optional AI meal & photo calorie estimator (api/nutrition.js): only to a session when configured.
+      ...(readSession(req) && nutritionAiConfigured() ? { nutrition_ai: true } : {}),
       // The community library: only to a session and only with LIBRARY=on.
       ...(LIBRARY.on && readSession(req) ? { shared: publicLibraryConfig(LIBRARY, currentConsent('library')) } : {}),
       // Which integrations this server offers (only to a session, like the Coach block). Absent
@@ -2656,6 +2659,18 @@ const routes = {
     const { user } = s;
     const renew = s.bearer && s.kind !== 'c' && s.exp - Date.now() < SESSION_DAYS * 86400000 / 2;
     json(res, 200, { user: publicUser(user), ...(renew ? { token: makeSession(user) } : {}) });
+  },
+
+  'POST /api/nutrition/analyze': async (req, res) => {
+    const s = sessionOf(req);
+    if (!s) return json(res, 401, { error: 'not signed in' });
+    try {
+      const body = await readBody(req);
+      const result = await analyzeMeal(body);
+      json(res, 200, result);
+    } catch (err) {
+      json(res, err?.status || 500, { error: err?.message || 'analysis failed' });
+    }
   },
 
   'POST /api/register/options': async (req, res) => {

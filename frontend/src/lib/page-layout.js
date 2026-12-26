@@ -34,6 +34,7 @@ export const PAGES = {
     // every card it moves, which would drop the id and bring a hidden card back. A top-level field
     // it does not know rides along untouched (Object.assign over DEF) and syncs by its own stamp.
     { id: 'measurements', label: 'Body measurements', legacy: 'showMeasureCard', needs: 'body' },
+    { id: 'calories', label: 'Calories', needs: 'nutrition' },
     { id: 'streak', label: 'Streak' },
   ],
   stats: [
