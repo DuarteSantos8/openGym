@@ -101,7 +101,7 @@ final class WorkoutNotification {
     static void queue(Context ctx, JSONObject event) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(ctx);
-            JSONArray q = WatchEventQueue.add(WatchEventQueue.parse(p.getString(K_EVENTS, null)), event.toString(), System.currentTimeMillis());
+            JSONArray q = WatchEventQueue.add(WatchEventQueue.parse(p.getString(K_EVENTS, null)), event.toString(), System.currentTimeMillis(), "notification");
             if (q != null) p.edit().putString(K_EVENTS, q.toString()).apply();
         }
     }

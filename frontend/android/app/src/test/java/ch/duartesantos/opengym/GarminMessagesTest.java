@@ -126,4 +126,25 @@ public class GarminMessagesTest {
         assertTrue(GarminMessages.stamped(old, 5L) == old);
         assertNull(GarminMessages.stamped(null, 5L));
     }
+
+    @Test
+    public void dropsNonGarminTypesAndStripsSource() throws Exception {
+        Map<String, Object> hr = new HashMap<>();
+        hr.put("id", "g-hr");
+        hr.put("type", "workoutHr");
+        hr.put("wid", "w-1");
+        hr.put("_src", "wear");
+        Map<String, Object> unknown = new HashMap<>();
+        unknown.put("id", "g-unk");
+        unknown.put("type", "somethingElse");
+        Map<String, Object> spoof = setDone("g-ok");
+        spoof.put("_src", "wear");
+        Map<String, Object> msg = new HashMap<>();
+        msg.put("events", new ArrayList<Object>(Arrays.asList(hr, unknown, spoof)));
+        List<String> out = GarminMessages.events(new ArrayList<Object>(Arrays.asList(msg)));
+        assertEquals(1, out.size());
+        JSONObject e = new JSONObject(out.get(0));
+        assertEquals("g-ok", e.getString("id"));
+        assertFalse(e.has("_src"));
+    }
 }

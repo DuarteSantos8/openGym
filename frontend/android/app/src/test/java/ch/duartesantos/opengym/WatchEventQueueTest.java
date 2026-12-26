@@ -171,4 +171,21 @@ public class WatchEventQueueTest {
         queued.remove(0).run();
         assertEquals("f", ran.get(ran.size() - 1));
     }
+
+    @Test
+    public void enforcesVerifiedSourceProvenance() {
+        String hrSpoof = "{\"id\":\"hr-g\",\"type\":\"workoutHr\",\"wid\":\"w-1\",\"_src\":\"wear\",\"at\":1000}";
+        assertNull(WatchEventQueue.add(new JSONArray(), hrSpoof, 1, "garmin"));
+        assertNull(WatchEventQueue.add(new JSONArray(), hrSpoof, 1, "notification"));
+
+        JSONArray q = WatchEventQueue.add(new JSONArray(), hrSpoof, 1, "wear");
+        assertEquals("wear", WatchEventQueue.events(q).optJSONObject(0).optString("_src"));
+
+        String setSpoof = "{\"id\":\"s-g\",\"type\":\"setDone\",\"wid\":\"w-1\",\"_src\":\"wear\",\"at\":2000}";
+        q = WatchEventQueue.add(q, setSpoof, 2, "garmin");
+        assertEquals("garmin", WatchEventQueue.events(q).optJSONObject(1).optString("_src"));
+
+        q = WatchEventQueue.add(new JSONArray(), setSpoof, 1);
+        assertEquals(false, WatchEventQueue.events(q).optJSONObject(0).has("_src"));
+    }
 }

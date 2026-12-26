@@ -67,6 +67,9 @@ public final class GarminMessages {
         return String.valueOf(v);
     }
 
+    private static final java.util.Set<String> ALLOWED_TYPES = new java.util.HashSet<>(
+        java.util.Arrays.asList("start", "setDone", "finish", "discard", "stillHere", "rest", "hello"));
+
     /**
      * The events in one message from the watch (the SDK hands a message over as a list of the
      * objects in it), each as JSON, in the order the watch sent them. Anything else is skipped.
@@ -81,7 +84,12 @@ public final class GarminMessages {
             for (Object ev : (List<?>) list) {
                 if (!(ev instanceof Map)) continue;
                 Object j = toJson(ev);
-                if (j instanceof JSONObject && ((JSONObject) j).optString("id", "").length() > 0) out.add(j.toString());
+                if (!(j instanceof JSONObject)) continue;
+                JSONObject o = (JSONObject) j;
+                if (o.optString("id", "").length() == 0) continue;
+                if (!ALLOWED_TYPES.contains(o.optString("type", ""))) continue;
+                o.remove("_src");
+                out.add(o.toString());
             }
         }
         return out;

@@ -37,7 +37,7 @@ import { pyramidRestFor } from './pyramid.js'
 import { groupRoutines, folderOf, isArchive } from './routine-folders.js'
 import { setBandsOf, bandText } from './bands.js'
 import { isOn } from './modules.js'
-import { MOBILE, nativePlatform } from './mobile.js'
+import { MOBILE, nativePlatform, readJsonFileResult, writeJsonFile } from './mobile.js'
 import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.ts'
 import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
@@ -705,6 +705,75 @@ const linkAcceptedFinishInWorkout = (
   appHandlers?.edit?.(s => recordWorkoutFinishIn(s, wid, finishId))
   return workoutHasAcceptedFinish(targetWorkoutForHr(getState()?.S, wid), finishId, wid)
 }
+const WATCH_FINISHES_FILE = 'opengym-watch-finishes.json'
+let watchFinishesLoaded = false
+let watchFinishesFileOk = false
+let watchFinishesLoadP: Promise<boolean> | null = null
+const acceptedFinishesFile = new Map<string, string>()
+const rejectedFinishesFile = new Set<string>()
+const ensureWatchFinishesLoaded = async (): Promise<boolean> => {
+  if (!MOBILE) return true
+  if (watchFinishesLoaded) return watchFinishesFileOk
+  if (watchFinishesLoadP) return watchFinishesLoadP
+  watchFinishesLoadP = (async () => {
+    const r = await readJsonFileResult(WATCH_FINISHES_FILE)
+    if (r.status === 'ok') {
+      acceptedFinishesFile.clear()
+      rejectedFinishesFile.clear()
+      const data = r.data && typeof r.data === 'object' ? r.data as { accepted?: unknown; rejected?: unknown } : {}
+      if (Array.isArray(data.accepted)) {
+        for (const item of data.accepted) {
+          if (Array.isArray(item) && typeof item[0] === 'string' && item[0] && typeof item[1] === 'string' && item[1]) {
+            acceptedFinishesFile.set(item[0], item[1])
+          }
+        }
+      }
+      if (Array.isArray(data.rejected)) {
+        for (const item of data.rejected) if (typeof item === 'string' && item) rejectedFinishesFile.add(item)
+      }
+      watchFinishesLoaded = true
+      watchFinishesFileOk = true
+      return true
+    }
+    if (r.status === 'missing') {
+      watchFinishesLoaded = true
+      watchFinishesFileOk = true
+      return true
+    }
+    watchFinishesLoaded = false
+    watchFinishesFileOk = false
+    return false
+  })().finally(() => { watchFinishesLoadP = null })
+  return watchFinishesLoadP
+}
+const capAcceptedEntries = <T extends string | null>(
+  entries: [string, T][],
+  finishId: string,
+  wid: T,
+  S: WatchProfile | null | undefined,
+): [string, T][] => {
+  const keptWids = new Set<string>()
+  if (S?.active && S.active.editingWorkoutId == null && S.active.id) keptWids.add(S.active.id)
+  if (Array.isArray(S?.workouts)) {
+    for (const w of S!.workouts) if (w?.id) keptWids.add(w.id)
+  }
+  const existing = entries.filter(([id]) => id !== finishId)
+  existing.push([finishId, wid])
+  const pinnedIndices: number[] = []
+  const unpinnedIndices: number[] = []
+  existing.forEach(([, entryWid], idx) => {
+    if (entryWid && keptWids.has(entryWid)) pinnedIndices.push(idx)
+    else unpinnedIndices.push(idx)
+  })
+  const keptPinned = new Set(pinnedIndices.slice(-FINISH_OUTCOMES_MAX))
+  const unpinnedBudget = Math.max(0, FINISH_OUTCOMES_MAX - keptPinned.size)
+  const keptUnpinned = new Set(unpinnedBudget > 0 ? unpinnedIndices.slice(-unpinnedBudget) : [])
+  return existing.filter((_, idx) => keptPinned.has(idx) || keptUnpinned.has(idx))
+}
+const isAllowedWorkoutHrSource = (ev: WatchEvent): boolean => {
+  const src = typeof ev._src === 'string' ? ev._src : null
+  return src != null ? src === 'wear' : !MOBILE
+}
 const readAcceptedEntries = (): [string, string | null][] => {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(ACCEPTED_FINISHES_KEY) as string)
@@ -723,31 +792,23 @@ const readRejectedFinishes = () => readList(REJECTED_FINISHES_KEY)
 const isAcceptedFinish = (id: string | null | undefined, wid: string | null | undefined, target?: LiveWorkout | null): boolean => {
   if (!id || !wid) return false
   if (workoutHasAcceptedFinish(target, id, wid)) return true
+  if (acceptedFinishesFile.get(id) === wid) return true
   if (acceptedFinishesMem.get(id) === wid) return true
   return readAcceptedEntries().some(([entryId, entryWid]) => entryId === id && entryWid === wid)
 }
-const isRejectedFinish = (id: string): boolean => rejectedFinishesMem.has(id) || readRejectedFinishes().includes(id)
+const isAcceptedFinishForOtherWorkout = (id: string | null | undefined, wid: string | null | undefined): boolean => {
+  if (!id || !wid) return false
+  const fileWid = acceptedFinishesFile.get(id)
+  if (fileWid && fileWid !== wid) return true
+  const memWid = acceptedFinishesMem.get(id)
+  if (memWid && memWid !== wid) return true
+  return readAcceptedEntries().some(([entryId, entryWid]) => entryId === id && entryWid != null && entryWid !== wid)
+}
+const isRejectedFinish = (id: string): boolean => rejectedFinishesFile.has(id) || rejectedFinishesMem.has(id) || readRejectedFinishes().includes(id)
 const noteAcceptedFinish = (finishId: string | null | undefined, wid: string | null | undefined, S: WatchProfile | null | undefined): boolean => {
   if (!finishId) return true
-  const keptWids = new Set<string>()
-  if (S?.active && S.active.editingWorkoutId == null && S.active.id) keptWids.add(S.active.id)
-  if (Array.isArray(S?.workouts)) {
-    for (const w of S!.workouts) if (w?.id) keptWids.add(w.id)
-  }
-  const existing = readAcceptedEntries().filter(([id]) => id !== finishId)
-  existing.push([finishId, typeof wid === 'string' && wid ? wid : null])
-  const pinnedIndices: number[] = []
-  const unpinnedIndices: number[] = []
-  existing.forEach(([, entryWid], idx) => {
-    if (entryWid && keptWids.has(entryWid)) pinnedIndices.push(idx)
-    else unpinnedIndices.push(idx)
-  })
-  const keptPinned = new Set(pinnedIndices.slice(-FINISH_OUTCOMES_MAX))
-  const unpinnedBudget = Math.max(0, FINISH_OUTCOMES_MAX - keptPinned.size)
-  const keptUnpinned = new Set(unpinnedBudget > 0 ? unpinnedIndices.slice(-unpinnedBudget) : [])
-  const serialized = existing
-    .filter((_, idx) => keptPinned.has(idx) || keptUnpinned.has(idx))
-    .map(([id, entryWid]) => (entryWid ? [id, entryWid] : id))
+  const next = capAcceptedEntries(readAcceptedEntries(), finishId, typeof wid === 'string' && wid ? wid : null, S)
+  const serialized = next.map(([id, entryWid]) => (entryWid ? [id, entryWid] : id))
   try {
     localStorage.setItem(ACCEPTED_FINISHES_KEY, JSON.stringify(serialized))
     return true
@@ -755,16 +816,48 @@ const noteAcceptedFinish = (finishId: string | null | undefined, wid: string | n
     return false
   }
 }
-const persistAcceptedFinish = (
+const noteAcceptedFinishFile = async (finishId: string | null | undefined, wid: string | null | undefined, S: WatchProfile | null | undefined): Promise<boolean> => {
+  if (!MOBILE || !finishId || !wid) return false
+  if (!(await ensureWatchFinishesLoaded())) return false
+  const nextAccepted = capAcceptedEntries([...acceptedFinishesFile.entries()], finishId, wid, S)
+  const ok = await writeJsonFile(WATCH_FINISHES_FILE, { accepted: nextAccepted, rejected: [...rejectedFinishesFile] })
+  if (ok) {
+    acceptedFinishesFile.clear()
+    for (const [id, entryWid] of nextAccepted) acceptedFinishesFile.set(id, entryWid)
+  }
+  return ok
+}
+const noteRejectedFinishFile = async (finishId: string | null | undefined): Promise<boolean> => {
+  if (!MOBILE || !finishId) return false
+  if (!(await ensureWatchFinishesLoaded())) return false
+  const nextRejected = [...[...rejectedFinishesFile].filter(x => x !== finishId), finishId].slice(-FINISH_OUTCOMES_MAX)
+  const ok = await writeJsonFile(WATCH_FINISHES_FILE, { accepted: [...acceptedFinishesFile.entries()], rejected: nextRejected })
+  if (ok) {
+    rejectedFinishesFile.clear()
+    for (const id of nextRejected) rejectedFinishesFile.add(id)
+  }
+  return ok
+}
+const persistAcceptedFinishSync = (
   finishId: string | null | undefined,
   wid: string | null | undefined,
   getState: () => { S?: WatchProfile | null } | null | undefined,
 ): boolean => {
   if (!finishId) return true
-  const linked = linkAcceptedFinishInWorkout(finishId, wid, getState)
-  const stored = noteAcceptedFinish(finishId, wid, getState()?.S)
-  if (linked || stored) {
-    if (!stored && wid) rememberAcceptedMem(finishId, wid)
+  linkAcceptedFinishInWorkout(finishId, wid, getState)
+  return noteAcceptedFinish(finishId, wid, getState()?.S)
+}
+const persistAcceptedFinishAsync = async (
+  finishId: string | null | undefined,
+  wid: string | null | undefined,
+  getState: () => { S?: WatchProfile | null } | null | undefined,
+): Promise<boolean> => {
+  if (!finishId) return true
+  linkAcceptedFinishInWorkout(finishId, wid, getState)
+  const lsOk = noteAcceptedFinish(finishId, wid, getState()?.S)
+  const fileOk = MOBILE ? await noteAcceptedFinishFile(finishId, wid, getState()?.S) : false
+  if (lsOk || fileOk) {
+    if (!lsOk && wid) rememberAcceptedMem(finishId, wid)
     return true
   }
   return false
@@ -778,6 +871,16 @@ const noteRejectedFinish = (finishId: string | null | undefined): boolean => {
   } catch {
     return false
   }
+}
+const persistRejectedFinishAsync = async (finishId: string | null | undefined): Promise<boolean> => {
+  if (!finishId) return true
+  const lsOk = noteRejectedFinish(finishId)
+  const fileOk = MOBILE ? await noteRejectedFinishFile(finishId) : false
+  if (lsOk || fileOk) {
+    if (!lsOk) rememberRejectedMem(finishId)
+    return true
+  }
+  return false
 }
 const PENDING_HR_FINISHES_KEY = 'gym_watch_pending_hr_finishes'
 const pendingHrFinishesMem = new Map<string, [string, string]>()
@@ -985,6 +1088,7 @@ type RunOutcome =
   | { kind: 'done'; ev: WatchEvent; alsoDone?: WatchEvent[] }
   | { kind: 'pending'; ev: WatchEvent; promise: Promise<unknown> }
   | { kind: 'storageRetry'; ev: WatchEvent }
+  | { kind: 'rejectFinish'; ev: WatchEvent; alsoDone?: WatchEvent[]; targetWid: string | null; notifyIdleKept?: boolean }
   | { kind: 'finishWithHr'; ev: WatchEvent; hrEvents: WatchEvent[]; finishArgs: FinishArgs; targetWid: string | null; saveWorkout: boolean }
   | { kind: 'error'; ev: WatchEvent }
 
@@ -1132,7 +1236,7 @@ function runEvent (
   // However long that takes: a workout left open on the phone for days (forgotten workouts
   // switched off) used to cost every workout done at the wrist meanwhile once two days had passed.
   if (ev.type === 'start' && !had && A && wid && A.id !== wid) return { kind: 'skip' }
-  if (ev.type === 'start' || WORKOUT_EVENTS.includes(ev.type)) claim(ev)
+  if (ev.type === 'start' || (WORKOUT_EVENTS.includes(ev.type) && (ev.type !== 'workoutHr' || isAllowedWorkoutHrSource(ev)))) claim(ev)
   // An action that throws (a screen caught between two workouts, a state nobody foresaw) must
   // not stop the queue for good: the event is tried again on the next drains, and after
   // POISON_TRIES it is let go of, so the sets behind it still get through.
@@ -1232,9 +1336,10 @@ function runEvent (
       }
     } else if (ev.type === 'workoutHr') {
       // Session heart rate and 5-second averaged samples from the watch when a workout ends (#1370):
-      // finish-paired HR is staged until its finish saves (or validates against an already-saved
-      // workout) so a rejected/unsaved finish never promotes partial watch HR, while delayed HR for
-      // a phone-saved workout still lands.
+      // only verified Wear OS Data Layer events may alter session HR; finish-paired HR is staged
+      // until its finish saves (or validates against an already-saved workout) so a rejected/unsaved
+      // finish never promotes partial watch HR, while delayed HR for a phone-saved workout still lands.
+      if (!isAllowedWorkoutHrSource(ev)) return { kind: 'done', ev }
       if (!wid) return { kind: 'done', ev }
       const liveOurs = Boolean(ours && !A!.editingWorkoutId)
       const savedWorkout = !liveOurs && Array.isArray(S?.workouts) ? S!.workouts.find(w => w && w.id === wid) : null
@@ -1257,6 +1362,7 @@ function runEvent (
         if (isAcceptedFinish(finishId, wid, target) || hasPendingHrFinish(ev.id, finishId, wid)) {
           return isStorageBackedOff(ev, now) ? { kind: 'skip' } : applyWorkoutHrEvent(ev, target)
         }
+        if (isAcceptedFinishForOtherWorkout(finishId, wid)) return { kind: 'done', ev }
         const sameIdFinish = batchFinishes.find(f => f.id === finishId && !applied.includes(f.id))
         if (sameIdFinish) {
           if (sameIdFinish.wid && sameIdFinish.wid !== wid) return { kind: 'done', ev }
@@ -1265,7 +1371,6 @@ function runEvent (
           else pendingFinishHr.set(sameIdFinish.id, [ev])
           return { kind: 'skip' }
         }
-        if (applied.includes(finishId)) return { kind: 'done', ev }
         if (num(ev.at) == null || now - num(ev.at)! < DEFER_MAX_MS) return { kind: 'skip' }
         return { kind: 'done', ev }
       }
@@ -1285,22 +1390,9 @@ function runEvent (
       const priorDecision = pendingFinishDecisions.get(ev.id)
       if (priorDecision) {
         if (!priorDecision.accepted) {
-          if (!noteRejectedFinish(ev.id)) {
-            if (canRetryFinishOutcome(ev.id)) return { kind: 'storageRetry', ev }
-            rememberRejectedMem(ev.id)
-          }
-          pendingFinishDecisions.delete(ev.id)
-          if (priorDecision.idleKept) handlers?.idleKept?.()
-          return { kind: 'done', ev, alsoDone: deferred }
+          return { kind: 'rejectFinish', ev, alsoDone: deferred, targetWid: priorDecision.wid, notifyIdleKept: priorDecision.idleKept }
         }
-        if (deferred?.length) {
-          return { kind: 'finishWithHr', ev, hrEvents: deferred, finishArgs: {}, targetWid: priorDecision.wid || wid, saveWorkout: false }
-        }
-        if (!persistAcceptedFinish(ev.id, priorDecision.wid || wid, getState)) {
-          return { kind: 'storageRetry', ev }
-        }
-        pendingFinishDecisions.delete(ev.id)
-        return { kind: 'done', ev }
+        return { kind: 'finishWithHr', ev, hrEvents: deferred || [], finishArgs: {}, targetWid: priorDecision.wid || wid, saveWorkout: false }
       }
       const liveOurs = Boolean(ours && !A!.editingWorkoutId)
       const savedWorkout = !liveOurs && wid && Array.isArray(S?.workouts) ? S!.workouts.find(w => w && w.id === wid) : null
@@ -1309,19 +1401,7 @@ function runEvent (
         if (staleWatchFinish(A, ev, now)) {
           // The watch took the workout for forgotten while it was being logged here (#904): it keeps
           // running, and the phone says why the watch has let go of it.
-          let notified = false
-          if (handlers?.idleKept) {
-            handlers.idleKept()
-            notified = true
-          }
-          if (!noteRejectedFinish(ev.id)) {
-            if (canRetryFinishOutcome(ev.id)) {
-              pendingFinishDecisions.set(ev.id, { accepted: false, wid: A!.id || wid, idleKept: !notified })
-              return { kind: 'storageRetry', ev }
-            }
-            rememberRejectedMem(ev.id)
-          }
-          return { kind: 'done', ev, alsoDone: deferred }
+          return { kind: 'rejectFinish', ev, alsoDone: deferred, targetWid: A!.id || wid, notifyIdleKept: true }
         }
         if (!handlers) {
           if (appHandlers?.openWorkout) appHandlers.openWorkout()
@@ -1332,23 +1412,9 @@ function runEvent (
       }
       if (savedWorkout) {
         if (staleSavedWatchFinish(savedWorkout, ev)) {
-          if (!noteRejectedFinish(ev.id)) {
-            if (canRetryFinishOutcome(ev.id)) {
-              pendingFinishDecisions.set(ev.id, { accepted: false, wid: savedWorkout.id })
-              return { kind: 'storageRetry', ev }
-            }
-            rememberRejectedMem(ev.id)
-          }
-          return { kind: 'done', ev, alsoDone: deferred }
+          return { kind: 'rejectFinish', ev, alsoDone: deferred, targetWid: savedWorkout.id }
         }
-        if (deferred?.length) {
-          return { kind: 'finishWithHr', ev, hrEvents: deferred, finishArgs: {}, targetWid: savedWorkout.id, saveWorkout: false }
-        }
-        if (!persistAcceptedFinish(ev.id, savedWorkout.id, getState)) {
-          pendingFinishDecisions.set(ev.id, { accepted: true, wid: savedWorkout.id })
-          return { kind: 'storageRetry', ev }
-        }
-        return { kind: 'done', ev }
+        return { kind: 'finishWithHr', ev, hrEvents: deferred || [], finishArgs: {}, targetWid: savedWorkout.id, saveWorkout: false }
       }
       return { kind: 'done', ev, alsoDone: deferred }
     } else if (ev.type === 'discard' && ours) {
@@ -1388,6 +1454,22 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
     if (res.kind === 'storageRetry') { holdEventForRetry(res.ev, now); rerunSoon = true; continue }
     if (res.kind === 'pending') { if (res.ev.type === 'workoutHr') notePendingHrFinish(res.ev.id, pendingFinishIdOf(res.ev), typeof res.ev.wid === 'string' && res.ev.wid ? res.ev.wid : null); void res.promise.catch(() => {}); rerunSoon = true; break }
     if (res.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
+    if (res.kind === 'rejectFinish') {
+      let notified = false
+      if (res.notifyIdleKept && handlers?.idleKept) { handlers.idleKept(); notified = true }
+      const stored = noteRejectedFinish(res.ev.id)
+      if (!stored && canRetryFinishOutcome(res.ev.id)) {
+        pendingFinishDecisions.set(res.ev.id, { accepted: false, wid: res.targetWid, idleKept: Boolean(res.notifyIdleKept && !notified) })
+        holdEventForRetry(res.ev, now)
+        rerunSoon = true
+        continue
+      }
+      if (!stored) rememberRejectedMem(res.ev.id)
+      pendingFinishDecisions.delete(res.ev.id)
+      if (res.alsoDone?.length) for (const extra of res.alsoDone) finishEvent(extra, applied, done, now)
+      finishEvent(res.ev, applied, done, now)
+      continue
+    }
     if (res.kind === 'finishWithHr') {
       let stopped = false
       let deferFinishHr = false
@@ -1397,7 +1479,7 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
         try {
           if (res.saveWorkout) {
             const saved = invokeFinish(res.targetWid, res.finishArgs, getState)
-            const stored = saved ? persistAcceptedFinish(res.ev.id, res.targetWid, getState) : noteRejectedFinish(res.ev.id)
+            const stored = saved ? persistAcceptedFinishSync(res.ev.id, res.targetWid, getState) : noteRejectedFinish(res.ev.id)
             if (!stored && (saved || canRetryFinishOutcome(res.ev.id))) {
               pendingFinishDecisions.set(res.ev.id, { accepted: saved, wid: res.targetWid })
               holdEventForRetry(res.ev, now)
@@ -1410,7 +1492,7 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
               canPublishHr = saved
             }
           } else {
-            const stored = persistAcceptedFinish(res.ev.id, res.targetWid, getState)
+            const stored = persistAcceptedFinishSync(res.ev.id, res.targetWid, getState)
             if (!stored) {
               pendingFinishDecisions.set(res.ev.id, { accepted: true, wid: res.targetWid })
               holdEventForRetry(res.ev, now)
@@ -1463,6 +1545,7 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
 
 export async function applyEventsAsync (events: unknown, getState: () => { S?: WatchProfile | null } | null | undefined, now: number = Date.now()): Promise<string[]> {
   if (!Array.isArray(events)) return []
+  await ensureWatchFinishesLoaded()
   const list = events as (WatchEvent | null | undefined)[]
   const applied = readApplied()
   const seen = readSeen()
@@ -1479,6 +1562,21 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
     if (res.kind === 'break') break
     if (res.kind === 'storageRetry') { holdEventForRetry(res.ev, Date.now()); continue }
     if (res.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
+    if (res.kind === 'rejectFinish') {
+      let notified = false
+      if (res.notifyIdleKept && handlers?.idleKept) { handlers.idleKept(); notified = true }
+      const stored = await persistRejectedFinishAsync(res.ev.id)
+      if (!stored && canRetryFinishOutcome(res.ev.id)) {
+        pendingFinishDecisions.set(res.ev.id, { accepted: false, wid: res.targetWid, idleKept: Boolean(res.notifyIdleKept && !notified) })
+        holdEventForRetry(res.ev, Date.now())
+        continue
+      }
+      if (!stored) rememberRejectedMem(res.ev.id)
+      pendingFinishDecisions.delete(res.ev.id)
+      if (res.alsoDone?.length) for (const extra of res.alsoDone) finishEvent(extra, applied, done, now)
+      finishEvent(res.ev, applied, done, now)
+      continue
+    }
     if (res.kind === 'pending') {
       if (res.ev.type === 'workoutHr') notePendingHrFinish(res.ev.id, pendingFinishIdOf(res.ev), typeof res.ev.wid === 'string' && res.ev.wid ? res.ev.wid : null)
       try {
@@ -1498,7 +1596,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
         try {
           if (res.saveWorkout) {
             const saved = invokeFinish(res.targetWid, res.finishArgs, getState)
-            const stored = saved ? persistAcceptedFinish(res.ev.id, res.targetWid, getState) : noteRejectedFinish(res.ev.id)
+            const stored = saved ? await persistAcceptedFinishAsync(res.ev.id, res.targetWid, getState) : await persistRejectedFinishAsync(res.ev.id)
             if (!stored && (saved || canRetryFinishOutcome(res.ev.id))) {
               pendingFinishDecisions.set(res.ev.id, { accepted: saved, wid: res.targetWid })
               holdEventForRetry(res.ev, Date.now())
@@ -1510,7 +1608,7 @@ export async function applyEventsAsync (events: unknown, getState: () => { S?: W
               canPublishHr = saved
             }
           } else {
-            const stored = persistAcceptedFinish(res.ev.id, res.targetWid, getState)
+            const stored = await persistAcceptedFinishAsync(res.ev.id, res.targetWid, getState)
             if (!stored) {
               pendingFinishDecisions.set(res.ev.id, { accepted: true, wid: res.targetWid })
               holdEventForRetry(res.ev, Date.now())
@@ -1649,9 +1747,19 @@ export function drainWatchEvents (): Promise<string[]> {
           const { events = [] } = (await p.WatchBridge.drain()) || {}
           // Anything from the watch means it is there: the Devices sheet's "last heard".
           if (p === native && events.length) noteHeard(getStateRef()?.S?.active?.id)
-          const done = await applyEventsAsync(events, getStateRef)
-          if (done.length) await getStateRef()?.saveNow?.()
-          if (done.length) await p.WatchBridge.ack({ ids: done })
+          const drained = p === native
+            ? events
+            : (Array.isArray(events)
+              ? events.map(ev => (ev && typeof ev === 'object' && !Array.isArray(ev)
+                ? { ...ev, _src: typeof ev._src === 'string' && ev._src !== 'wear' ? ev._src : 'relay' }
+                : ev))
+              : [])
+          const done = await applyEventsAsync(drained, getStateRef)
+          if (done.length) {
+            const saved = await getStateRef()?.saveNow?.()
+            if (saved === false) continue
+            await p.WatchBridge.ack({ ids: done })
+          }
           all.push(...done)
         } catch { /* not now: the next drain tries again */ }
       }
@@ -2157,7 +2265,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
 
 // Test seams.
 export function _setWatchPluginForTest (plugin: WatchBridgeLink | null | undefined, getState?: (() => Partial<ReturnType<WatchStore['getState']>> | null | undefined) | null): void { pluginP = Promise.resolve(plugin ? { WatchBridge: plugin } : null); getStateRef = getState || null }
-export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; rerunDelayMs = null; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); storageRetry.clear(); pendingHrFinishesMem.clear(); pendingFinishDecisions.clear(); acceptedFinishesMem.clear(); rejectedFinishesMem.clear(); watchHrSeries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false; try { localStorage.removeItem(ACCEPTED_FINISHES_KEY); localStorage.removeItem(REJECTED_FINISHES_KEY); localStorage.removeItem(PENDING_HR_FINISHES_KEY) } catch { /* test env */ } }
+export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; rerunDelayMs = null; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); storageRetry.clear(); pendingHrFinishesMem.clear(); pendingFinishDecisions.clear(); acceptedFinishesMem.clear(); rejectedFinishesMem.clear(); watchFinishesLoaded = false; watchFinishesFileOk = false; watchFinishesLoadP = null; acceptedFinishesFile.clear(); rejectedFinishesFile.clear(); watchHrSeries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false; try { localStorage.removeItem(ACCEPTED_FINISHES_KEY); localStorage.removeItem(REJECTED_FINISHES_KEY); localStorage.removeItem(PENDING_HR_FINISHES_KEY) } catch { /* test env */ } }
 
 /**
  * Writes `fields` (heart rate) onto one set: in the running session when it is that workout, else in

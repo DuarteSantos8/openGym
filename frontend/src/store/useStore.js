@@ -641,9 +641,11 @@ export const useStore = create((set, get) => {
     const S = live()
     let owner = null
     try { owner = localStorage.getItem('gym_owner') } catch { /* unknown — the file is then nobody's */ }
-    await nativeSave(S)
-    await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
-  }).catch(() => {}))
+    const saved = await nativeSave(S)
+    if (saved === false) return false
+    const wroteOwner = await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
+    return wroteOwner !== false
+  }).catch(() => false))
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
   // storage eviction) and keep the native reminder schedule in step with the weekly plan.
   // `now` skips the wait and returns the write, for a copy that replaced the last one wholesale.

@@ -77,11 +77,12 @@ export async function nativeSave(state) {
       try {
         await Filesystem.writeFile({ path: FILE_NEW, directory: Directory.Data, data, encoding: Encoding.UTF8 })
         await Filesystem.rename({ from: FILE_NEW, to: FILE, directory: Directory.Data, toDirectory: Directory.Data })
-        return
+        return true
       } catch { /* the plain write below */ }
     }
     await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data, encoding: Encoding.UTF8 })
-  } catch (e) { /* keep the localStorage copy */ }
+    return true
+  } catch (e) { /* keep the localStorage copy */ return false }
 }
 
 // "Connect to my server" mode (lib/remote.js): which of local-only / a paired remote account this

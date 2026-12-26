@@ -294,6 +294,8 @@ export interface GarminSnapshot {
 export interface WatchEvent {
   id: string
   type: string
+  /** Verified bridge source stamped by the native/relay ingress (never trusted from watch JSON). */
+  _src?: string
   /** The workout it is about. */
   wid?: string | null
   exId?: string

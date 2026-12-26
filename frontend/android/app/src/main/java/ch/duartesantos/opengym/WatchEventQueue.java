@@ -36,10 +36,25 @@ public final class WatchEventQueue {
      * id): nothing to store. Already there (the Data Layer delivered it twice): unchanged.
      */
     public static JSONArray add(JSONArray queue, String eventJson, long seq) {
+        return add(queue, eventJson, seq, null);
+    }
+
+    /**
+     * Same as {@link #add(JSONArray, String, long)} with verified bridge source provenance.
+     * Only verified Wear OS Data Layer events ("wear") may enqueue {@code workoutHr}.
+     */
+    public static JSONArray add(JSONArray queue, String eventJson, long seq, String source) {
         JSONObject event;
         try { event = new JSONObject(eventJson); } catch (JSONException | NullPointerException e) { return null; }
         String id = event.optString("id", "");
         if (id.isEmpty() || !event.has("type")) return null;
+        String type = event.optString("type", "");
+        if (source != null && !source.isEmpty()) {
+            if ("workoutHr".equals(type) && !"wear".equals(source)) return null;
+            try { event.put("_src", source); } catch (JSONException e) { return null; }
+        } else {
+            event.remove("_src");
+        }
         List<JSONObject> rows = rows(queue);
         for (JSONObject row : rows) {
             JSONObject ev = row.optJSONObject("event");

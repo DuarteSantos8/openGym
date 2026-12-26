@@ -1057,7 +1057,7 @@ describe('session heart rate from the watch (#1370)', () => {
     expect(capped.length).toBeLessThanOrEqual(1000)
   })
 
-  it('keeps accepted finish durable via watchFinishIds under localStorage refusal and never acks memory-only acceptance', async () => {
+  it('keeps finish unacknowledged when confirmed outcome storage fails and defers missing-decision HR', async () => {
     const T = 1_700_000_000_000
     vi.useFakeTimers({ now: T + 60e3 })
     const origSetItem = localStorage.setItem.bind(localStorage)
@@ -1066,7 +1066,7 @@ describe('session heart rate from the watch (#1370)', () => {
       return origSetItem(k, v)
     })
     try {
-      // 1. With edit bound (App.jsx), finish persists acceptance into S.workouts[0].watchFinishIds and acks immediately.
+      // 1. Even with edit bound (updating watchFinishIds in RAM), without confirmed durable storage (MOBILE === false) finish stays unacknowledged.
       let S = { unit: 'kg', active: { id: 'w-persist', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
       const finishSpy = vi.fn(() => {
         S = { ...S, active: null, workouts: [{ id: 'w-persist', start: T, end: T + 60e3, entries: [] }] }
@@ -1086,50 +1086,33 @@ describe('session heart rate from the watch (#1370)', () => {
       const finEv = { id: 'fin-persist', type: 'finish', wid: 'w-persist', at: T + 60e3 }
       const hrEv = { id: 'whr-persist', type: 'workoutHr', wid: 'w-persist', finishId: 'fin-persist', at: T + 60e3, hr: { avg: 140, max: 160, n: 2 }, samples: [[T, 130], [T + 30e3, 150]] }
       const unrelated = { id: 'bw-1', type: 'weighIn', w: 80, at: T + 61e3 }
-      expect(await applyEventsAsync([hrEv, finEv, unrelated], () => ({ S }), T + 60e3)).toEqual(['fin-persist', 'whr-persist', 'bw-1'])
+      expect(await applyEventsAsync([hrEv, finEv, unrelated], () => ({ S }), Date.now())).toEqual(['bw-1'])
       expect(finishSpy).toHaveBeenCalledTimes(1)
-      expect(workoutHr).toHaveBeenCalledTimes(1)
+      expect(workoutHr).not.toHaveBeenCalled()
       expect(weighIn).toHaveBeenCalledTimes(1)
       expect(S.workouts[0].watchFinishIds).toEqual(['fin-persist'])
-
-      // Simulate restart: wipe in-memory state while keeping S and gym_watch_applied (accepted key still absent/refused).
-      const savedApplied = localStorage.getItem('gym_watch_applied')
-      _resetWatchSync()
-      if (savedApplied) origSetItem('gym_watch_applied', savedApplied)
-      expect(localStorage.getItem('gym_watch_accepted_finishes')).toBeNull()
-      const workoutHrLate = vi.fn()
-      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrLate, edit })
-      expect(await applyEventsAsync([
-        { id: 'whr-persist-late', type: 'workoutHr', wid: 'w-persist', finishId: 'fin-persist', at: T + 60e3, hr: { avg: 142, max: 162, n: 1 }, samples: [[T + 15e3, 142]] },
-      ], () => ({ S }), T + 80e3)).toEqual(['whr-persist-late'])
-      expect(workoutHrLate).toHaveBeenCalledTimes(1)
-
-      // 2. Without edit bound and localStorage refusing accepted writes, finish stays unacknowledged (never memory-only).
-      _resetWatchSync()
-      let sNoEdit = { unit: 'kg', active: { id: 'w-noedit', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
-      const finishNoEdit = vi.fn(() => {
-        sNoEdit = { ...sNoEdit, active: null, workouts: [{ id: 'w-noedit', start: T, end: T + 60e3, entries: [] }] }
-        return true
-      })
-      const workoutHrNoEdit = vi.fn()
-      const weighInNoEdit = vi.fn()
-      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrNoEdit, weighIn: weighInNoEdit })
-      bindWatchActions({ setDone: vi.fn(), finish: finishNoEdit })
-      const finNoEdit = { id: 'fin-noedit', type: 'finish', wid: 'w-noedit', at: T + 60e3 }
-      const hrNoEdit = { id: 'whr-noedit', type: 'workoutHr', wid: 'w-noedit', finishId: 'fin-noedit', at: T + 60e3, hr: { avg: 140, max: 160, n: 1 }, samples: [[T + 10e3, 140]] }
-      const bwNoEdit = { id: 'bw-2', type: 'weighIn', w: 81, at: T + 61e3 }
-      expect(await applyEventsAsync([hrNoEdit, finNoEdit, bwNoEdit], () => ({ S: sNoEdit }), T + 60e3)).toEqual(['bw-2'])
-      expect(finishNoEdit).toHaveBeenCalledTimes(1)
-      expect(workoutHrNoEdit).not.toHaveBeenCalled()
-      expect(weighInNoEdit).toHaveBeenCalledTimes(1)
       for (let i = 0; i < 4; i++) {
         await vi.advanceTimersByTimeAsync(10_000)
-        expect(await applyEventsAsync([hrNoEdit, finNoEdit], () => ({ S: sNoEdit }), T + 70e3 + i * 10e3)).toEqual([])
+        expect(await applyEventsAsync([hrEv, finEv], () => ({ S }), Date.now())).toEqual([])
       }
-      expect(finishNoEdit).toHaveBeenCalledTimes(1)
-      expect(workoutHrNoEdit).not.toHaveBeenCalled()
+      expect(finishSpy).toHaveBeenCalledTimes(1)
+      expect(workoutHr).not.toHaveBeenCalled()
 
-      // 3. Rejected finish under persistent refusal acks after 3 attempts without watchFinishIds; after restart late HR is dropped.
+      // 2. When applied contains finishId with NO accepted or rejected decision (missing decision after restart),
+      //    delayed HR is neither applied nor discarded within DEFER_MAX_MS, and only drops after DEFER_MAX_MS.
+      _resetWatchSync()
+      origSetItem('gym_watch_applied', JSON.stringify(['fin-missing']))
+      const sMiss = { unit: 'kg', active: null, workouts: [{ id: 'w-miss', start: T, end: T + 60e3, entries: [] }] }
+      const workoutHrMiss = vi.fn()
+      bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrMiss })
+      const hrMiss = { id: 'whr-miss', type: 'workoutHr', wid: 'w-miss', finishId: 'fin-missing', at: T + 60e3, samples: [[T + 10e3, 140]] }
+      expect(await applyEventsAsync([hrMiss], () => ({ S: sMiss }), T + 120e3)).toEqual([])
+      expect(workoutHrMiss).not.toHaveBeenCalled()
+      expect(await applyEventsAsync([hrMiss], () => ({ S: sMiss }), T + 60e3 + 48 * 3600e3)).toEqual(['whr-miss'])
+      expect(workoutHrMiss).not.toHaveBeenCalled()
+
+      // 3. Rejected finish under persistent refusal acks after 3 attempts without watchFinishIds; after restart with no decision,
+      //    late HR is never applied (stays deferred within DEFER_MAX_MS instead of discarding unverified state).
       _resetWatchSync()
       let sRej = { unit: 'kg', active: { id: 'w-rej-p', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
       const finishRej = vi.fn(() => false)
@@ -1145,7 +1128,6 @@ describe('session heart rate from the watch (#1370)', () => {
       expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual(['whr-rej-p', 'fin-rej-p'])
       expect(finishRej).toHaveBeenCalledTimes(1)
       expect(workoutHrRej).not.toHaveBeenCalled()
-      // Even if the phone later saves w-rej-p manually and restarts with rejected key missing, late HR is still dropped.
       const rejApplied = localStorage.getItem('gym_watch_applied')
       _resetWatchSync()
       if (rejApplied) origSetItem('gym_watch_applied', rejApplied)
@@ -1154,7 +1136,7 @@ describe('session heart rate from the watch (#1370)', () => {
       bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrRejLate })
       expect(await applyEventsAsync([
         { id: 'whr-rej-p-late', type: 'workoutHr', wid: 'w-rej-p', finishId: 'fin-rej-p', at: T + 60e3, samples: [[T + 10e3, 130]] },
-      ], () => ({ S: sRej }), Date.now())).toEqual(['whr-rej-p-late'])
+      ], () => ({ S: sRej }), Date.now())).toEqual([])
       expect(workoutHrRejLate).not.toHaveBeenCalled()
     } finally {
       setItemSpy.mockRestore()
@@ -1166,8 +1148,9 @@ describe('session heart rate from the watch (#1370)', () => {
     const T = 1_700_000_000_000
     vi.useFakeTimers({ now: T + 60e3 })
     const origSetItem = localStorage.setItem.bind(localStorage)
+    let blockAccepted = false
     const setItemSpy = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
-      if (k === 'gym_watch_accepted_finishes') throw new Error('quota exceeded')
+      if (blockAccepted && k === 'gym_watch_accepted_finishes') throw new Error('quota exceeded')
       return origSetItem(k, v)
     })
     try {
@@ -1229,8 +1212,9 @@ describe('session heart rate from the watch (#1370)', () => {
       expect(S.workouts[0].note).toBe('remote note')
       expect(S.workouts[0].watchFinishIds).toEqual(['fin-merge'])
 
-      // Simulate restart with gym_watch_accepted_finishes still absent/refused; delayed HR still applies and saves.
+      // Simulate restart with gym_watch_accepted_finishes absent/refused; delayed HR still applies via w.watchFinishIds.
       const savedApplied = localStorage.getItem('gym_watch_applied')
+      blockAccepted = true
       _resetWatchSync()
       if (savedApplied) origSetItem('gym_watch_applied', savedApplied)
       expect(localStorage.getItem('gym_watch_accepted_finishes')).toBeNull()
@@ -1340,13 +1324,13 @@ describe('session heart rate from the watch (#1370)', () => {
       bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
       bindWatchActions({ setDone: vi.fn(), finish: vi.fn(() => true) })
 
-      // Persisted via watchFinishIds and gym_watch_accepted_finishes for w-A: w-B is rejected, w-A is accepted.
+      // Persisted via watchFinishIds and gym_watch_accepted_finishes for w-A: w-B drops immediately, unbound legacy stays deferred, w-A is accepted.
       origSetItem('gym_watch_accepted_finishes', JSON.stringify([['fin-A', 'w-A'], 'fin-legacy']))
       expect(await applyEventsAsync([
         { id: 'whr-cross-1', type: 'workoutHr', wid: 'w-B', finishId: 'fin-A', at: T + 60e3, samples: [[T + 10e3, 140]] },
         { id: 'whr-legacy', type: 'workoutHr', wid: 'w-B', finishId: 'fin-legacy', at: T + 60e3, samples: [[T + 10e3, 140]] },
         { id: 'whr-ok-A', type: 'workoutHr', wid: 'w-A', finishId: 'fin-A', at: T + 60e3, samples: [[T + 10e3, 140]] },
-      ], () => ({ S }), T + 120e3)).toEqual(['whr-ok-A'])
+      ], () => ({ S }), T + 120e3)).toEqual(['whr-cross-1', 'whr-ok-A'])
       expect(workoutHr).toHaveBeenCalledTimes(1)
       expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-A' }))
 
@@ -1420,6 +1404,23 @@ describe('session heart rate from the watch (#1370)', () => {
       setItemSpy.mockRestore()
       vi.useRealTimers()
     }
+  })
+
+  it('rejects workoutHr from non-wear sources without claiming and accepts verified wear source', async () => {
+    const { watchClaimed } = await import('./watch-sync.ts')
+    const T = 1_700_000_000_000
+    const S = { unit: 'kg', active: null, workouts: [{ id: 'w-prov', start: T, end: T + 60e3, entries: [] }] }
+    const workoutHr = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+    for (const src of ['garmin', 'zepp', 'watch', 'notification']) {
+      const ev = { id: `whr-${src}`, type: 'workoutHr', _src: src, wid: 'w-prov', at: T + 60e3, hr: { avg: 145, max: 165, n: 1 }, samples: [[T + 10e3, 145]] }
+      expect(await applyEventsAsync([ev], () => ({ S }), T + 60e3)).toEqual([ev.id])
+      expect(watchClaimed('w-prov')).toBe(false)
+      expect(workoutHr).not.toHaveBeenCalled()
+    }
+    const ok = { id: 'whr-wear-ok', type: 'workoutHr', _src: 'wear', wid: 'w-prov', at: T + 60e3, hr: { avg: 140, max: 160, n: 1 }, samples: [[T + 10e3, 140]] }
+    expect(await applyEventsAsync([ok], () => ({ S }), T + 60e3)).toEqual(['whr-wear-ok'])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
   })
 
   it('patchWorkoutHrIn merges non-overlapping watch intervals, deduplicates retries, and recomputes summary', async () => {
