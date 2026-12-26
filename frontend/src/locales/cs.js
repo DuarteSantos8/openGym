@@ -1660,6 +1660,7 @@ export default {
   'Single stack': 'Jeden stoh',
   'Bar only': 'Jen osa',
   'Load {0}': 'Naložit {0}',
+  "Load {0} on a {1} bar": "Nalož {0} na tyči {1}",
   '{0} short': 'chybí {0}',
   'Plates split over both sides of a bar.': 'Kotouče rozložené na obě strany osy.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Jeden stoh kotoučů: opasek se závažím, landmine, stroj na kotouče, saně.',

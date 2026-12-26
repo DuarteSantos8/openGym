@@ -8,7 +8,7 @@ import { exOr } from '../lib/exercises.ts'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText, capFirst } from '../lib/format.ts'
-import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
+import { EFFORT, effortOf, warmupEffortOn, modeOf, isBw } from '../lib/history.ts'
 import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
@@ -68,10 +68,11 @@ const toggleWarmup = row => {
 }
 
 const addDropTo = (row, target) => {
-  if (isSideSet(row)) return addSideDrop(row, target?.intensifier?.pct)
+  if (isSideSet(row)) return addSideDrop(row, target?.intensifier?.pct, undefined, isBw(target))
   const drops = dropsOf(row).length ? dropsOf(row) : row.drops || []
   const base = drops.at(-1)?.w ?? row.w ?? 0
-  return addDrop(row, { w: nextDropWeight(base, target?.intensifier?.pct), r: row.r || 0 })
+  const w = nextDropWeight(base, target?.intensifier?.pct)
+  return w > 0 || (w === 0 && isBw(target) && base > 0) ? addDrop(row, { w, r: row.r || 0 }) : row
 }
 
 const addBurstTo = (row, restSec) => {
@@ -307,7 +308,7 @@ export default function FocusView({
         !isWarmupRow(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
         // Cardio rates in RPE from here, as in the list's set menu (Workout.jsx): no column to spare.
         !isWarmupRow(set) && mode === 'cardio' && { icon: 'gauge', label: t('How hard it felt'), sub: set.rpe != null ? t(EFFORT.rpe.hd) + ' ' + fmtNum(set.rpe) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true }) },
-        { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
+        { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, { ...entry.target, id: entry.id })) },
         { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
       ] },
       { more: [{ items: [

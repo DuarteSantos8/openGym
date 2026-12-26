@@ -145,7 +145,7 @@ function RpeCard({ S, lifts, unit }) {
     </div>
     <div className="tools-result" aria-live="polite">
       <span className="tools-big">{res && res.w > 0 ? fmtNum(res.w) + ' ' + unit : '–'}</span>
-      <span className="small dim">{res && res.w > 0 ? t('{0}% of your 1RM (RTS chart)', fmtNum(res.pct)) : '–'}</span>
+      <span className="small dim">{!res ? t('Off the chart. Try fewer reps or a higher RPE.') : res.w > 0 ? t('{0}% of your 1RM (RTS chart)', fmtNum(res.pct)) : '–'}</span>
     </div>
   </section>
 }

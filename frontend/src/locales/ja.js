@@ -1368,6 +1368,7 @@ export default {
   "Single stack": "1か所に装着",
   "Bar only": "バーのみ",
   "Load {0}": "{0}を装着",
+  "Load {0} on a {1} bar": "{1} のバーに {0} を装填",
   "{0} short": "{0}不足",
   "Plates split over both sides of a bar.": "プレートをバーの両側に分けて装着します。",
   "One stack: a belt, a landmine, a plate-loaded machine, a sled.": "ベルト、ランドマイン、プレート式マシン、スレッドなど、1か所に装着します。",

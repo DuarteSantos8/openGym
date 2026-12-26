@@ -1645,6 +1645,7 @@ export default {
   'Single stack': '단일 스택',
   'Bar only': '빈 바',
   'Load {0}': '{0} 불러오기',
+  "Load {0} on a {1} bar": "{1} 바에 {0} 을(를) 장착",
   '{0} short': '{0} 부족',
   'Plates split over both sides of a bar.': '바 양쪽에 나뉘어 실리는 플레이트입니다.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': '하나의 스택: 벨트, 랜드마인, 플레이트 머신, 슬레드.',

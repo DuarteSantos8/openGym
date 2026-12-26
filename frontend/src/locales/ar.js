@@ -1494,6 +1494,7 @@ export default {
   'Single stack': 'كومة واحدة',
   'Bar only': 'البار فقط',
   'Load {0}': 'حمّل {0}',
+  "Load {0} on a {1} bar": "حمّل {0} على بار {1}",
   '{0} short': 'ينقص {0}',
   'Plates split over both sides of a bar.': 'الأقراص موزعة على جانبي البار.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'كومة واحدة: حزام، لاندماين، جهاز يُحمَّل بالأقراص، سليد.',

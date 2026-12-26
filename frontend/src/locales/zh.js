@@ -1645,6 +1645,7 @@ export default {
   'Single stack': '单堆',
   'Bar only': '空杠',
   'Load {0}': '加载{0}',
+  "Load {0} on a {1} bar": "在 {1} 杠铃上加载 {0}",
   '{0} short': '差 {0}',
   'Plates split over both sides of a bar.': '杠铃片分装在杆的两侧。',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': '单堆：腰带、地雷杆、挂片式器械、雪橇。',

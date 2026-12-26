@@ -47,8 +47,10 @@ export function cascadeWeight(rows: SetRow[], from: number, value: number | null
       const grid = opts?.grid
       const canSnap = stepDown && (typeof grid === 'function' || (Array.isArray(grid) && grid.length > 0))
       const snapped = canSnap ? snapDown(planned, grid) : planned
+      // An owned minimum may be above the arithmetic plan but still be a real drop below the
+      // edited top; never replace it with a weight the rack cannot load.
       out.w = canSnap && snapped === 0 ? Number(row.w) || 0
-        : canSnap && snapped > 0 && snapped <= planned && snapped <= value ? snapped : planned
+        : canSnap && snapped > 0 && snapped <= value ? snapped : planned
     }
     return out
   }

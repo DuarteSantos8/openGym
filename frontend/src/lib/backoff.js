@@ -134,8 +134,9 @@ export function applyBackoff(rows, step, pct = 0, grid = null) {
 }
 
 /**
- * Actual row thresholds for a grid step back-off after open rows are edited or moved.
- * Done rows keep their original threshold; open rows use the weight now on screen.
+ * Actual row thresholds for a grid step back-off after rows are edited or moved.
+ * The top reference always follows the row on screen; other done rows keep their original
+ * threshold, while open rows use the weight now on screen.
  * Returns null for other back-off kinds or when the thresholds already match.
  */
 export function gridBackoffRowWeights(entry, sets) {
@@ -146,7 +147,7 @@ export function gridBackoffRowWeights(entry, sets) {
   if (!work.length) return null
   const next = work.map((row, k) => {
     const done = row.done === true || !!row.sides?.L?.done || !!row.sides?.R?.done
-    return done
+    return k === 0 ? Number(row.w) || 0 : done
       ? (target.rowWeights[k] != null ? Number(target.rowWeights[k]) || 0 : Number(row.w) || 0)
       : Number(row.w) || 0
   })

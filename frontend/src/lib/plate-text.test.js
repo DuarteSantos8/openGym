@@ -41,10 +41,11 @@ describe('the plate line', () => {
     expect(text).not.toContain('per side')
   })
 
-  it('keeps the bar annotation on the first unequal-stack line', () => {
-    const load = rowLoad('pairs', 5, 0, [{ w: 2.5, n: 1 }, { w: 1.25, n: 2 }], { id: '0289' })
+  it('keeps the bar annotation without per-side wording on unequal stacks', () => {
+    const load = rowLoad('pairs', 30, 20, [{ w: 2.5, n: 1 }, { w: 1.25, n: 2 }], { id: '0289' })
     const text = plateText(load, { unit: 'kg', base: 20, first: true })
     expect(text).toContain('1.25 + 1.25')
     expect(text).toContain('on a 20 kg bar')
+    expect(text).not.toContain('per side')
   })
 })

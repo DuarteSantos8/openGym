@@ -1442,6 +1442,7 @@ export default {
   'Single stack': 'Одним стосом',
   'Bar only': 'Лише гриф',
   'Load {0}': 'Навісити {0}',
+  "Load {0} on a {1} bar": "Завантаж {0} на штангу {1}",
   '{0} short': 'бракує {0}',
   'Plates split over both sides of a bar.': 'Блини розподілено на обидві сторони грифа.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Один стос: пояс, лендмайн, тренажер під блини, сани.',

@@ -55,7 +55,7 @@ import LiveCard from '../components/LiveCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.ts'
-import { backoffPctOf, backoffStepOf, gridBackoffRowWeights } from '../lib/backoff.js'
+import { cascadeEntryWeight } from '../lib/backoff-cascade.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import { rpeAs } from '../lib/programmes.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
@@ -291,13 +291,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     // A unilateral set drops per side (issue #60): addSideDrop seeds each side from its own weight.
     if (isSideSet(row)) {
       const pct = entry.target?.intensifier?.type === 'dropset' ? entry.target.intensifier.pct : undefined
-      return addSideDrop(row, pct, dropGrid(S, dropCfg))
+      return addSideDrop(row, pct, dropGrid(S, dropCfg), isBw(dropCfg))
     }
     const drops = dropsOf(row)
     const base = drops.length ? drops[drops.length - 1].w : (row.w || 0)
     const pct = entry.target?.intensifier?.type === 'dropset' ? entry.target.intensifier.pct : undefined
     // On a weight you can load: the plates you own, else the exercise's step (lib/plates.js).
-    return addDrop(row, { w: nextDropWeight(base, pct, dropGrid(S, dropCfg)), r: row.r })
+    const w = nextDropWeight(base, pct, dropGrid(S, dropCfg))
+    return w > 0 || (w === 0 && isBw(dropCfg) && base > 0) ? addDrop(row, { w, r: row.r }) : row
   })
   // A rest-pause row's own reps are always the total across every burst (see
   // applyIntensifierPlan/history.js) — clusters are the breakdown of that total, not extra on
@@ -3192,20 +3193,6 @@ function RoutineNoteCard({ name, note }) {
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { lastTouchAt = Date.now() }, true)
 // Test seam: a fresh launch, nobody has touched anything yet.
 export function _resetHintQuiet() { lastTouchAt = 0 }
-
-function cascadeEntryWeight(S, entry, i, value, side, prev) {
-  const target = entry?.target || {}
-  const gridBackoff = target.backoff === true && Array.isArray(target.rowWeights)
-    && !(Number(target.tm) > 0) && !backoffPctOf(target)
-  const view = exView(S, entry.id)
-  const backoff = gridBackoff ? {
-    step: Number(target.backoffStep) || backoffStepOf(target, view.unit),
-    grid: dropGrid(view, { ...target, id: entry.id, dbLoad: entryDbLoad(entry) }),
-  } : null
-  const sets = cascadeWeight(entry.sets, i, value, side, backoff ? backoff.step : target.backoffStep, { prev, grid: backoff?.grid })
-  const rowWeights = gridBackoffRowWeights(entry, sets)
-  return { sets, ...(rowWeights ? { target: { ...target, rowWeights } } : {}) }
-}
 
 export default function Workout() {
   const active = useStore(s => s.S.active)

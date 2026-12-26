@@ -14,7 +14,7 @@ export function plateText(L, { unit, base = 0, first = false, bar = true } = {})
   const varied = L.stacks?.some(mix => JSON.stringify(mix) !== JSON.stringify(L.stacks[0]))
   if (varied) {
     const allocations = L.stacks.map(mix => mix.map(w => fmtPlate(w)).join(' + ') || '–').join(' / ')
-    return barLine ? t('{0} per side on a {1} bar', allocations, fmtPlate(base) + ' ' + unit) : t('Load {0}', allocations)
+    return barLine ? t('Load {0} on a {1} bar', allocations, fmtPlate(base) + ' ' + unit) : t('Load {0}', allocations)
   }
   const stack = L.plates.map(w => fmtPlate(w)).join(' + ') || '–'
   if (L.kind !== 'pairs') return t('Load {0}', stack)

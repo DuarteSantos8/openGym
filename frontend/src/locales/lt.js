@@ -1661,6 +1661,7 @@ export default {
   "Single stack": "Vienas diskų rinkinys",
   "Bar only": "Tik štanga",
   "Load {0}": "Uždėti {0}",
+  "Load {0} on a {1} bar": "Uždėk {0} ant {1} strypo",
   "{0} short": "Trūksta {0}",
   "Plates split over both sides of a bar.": "Diskai pasiskirsto abiejose štangos pusėse.",
   "One stack: a belt, a landmine, a plate-loaded machine, a sled.": "Vienas diskų rinkinys: svorio diržui, „landmine“ įrangai, diskais apkraunamam treniruokliui ar stūmimo rogėms.",

@@ -342,12 +342,14 @@ function patchBothSides(row: unknown, fn: (side: SideRow, key: Side) => MaybeRow
 }
 
 // Append a drop to both sides, each seeded from its own side's weight (pct lighter) and reps.
-// `grid` as nextDropWeight's.
-export function addSideDrop(row: unknown, pct?: unknown, grid?: DropGrid): SetRow {
+// `grid` as nextDropWeight's. `allowZero` is for a bodyweight exercise's final drop to zero
+// added weight; otherwise the zero sentinel stops the chain without appending a drop.
+export function addSideDrop(row: unknown, pct?: unknown, grid?: DropGrid, allowZero = false): SetRow {
   return patchBothSides(row, side => {
     const drops = dropsOf(side)
     const base = drops.length ? drops[drops.length - 1]!.w : (side.w || 0)
-    return addDrop(side, { w: nextDropWeight(base, pct, grid), r: side.r })
+    const w = nextDropWeight(base, pct, grid)
+    return w > 0 || (allowZero && w === 0 && Number(base) > 0) ? addDrop(side, { w, r: side.r }) : side
   })
 }
 export function removeSideDropAt(row: unknown, i: number): SetRow {

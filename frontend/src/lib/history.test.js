@@ -929,6 +929,22 @@ describe('applyIntensifierPlan', () => {
     expect(out[1].sides.R.drops).toEqual([{ w: 15, r: 4 }])
   })
 
+  it('stops a planned drop chain when no lighter load exists', () => {
+    const sets = [{ w: 16, r: 8, done: false }]
+    expect(applyIntensifierPlan(sets, { intensifier: { type: 'dropset', count: 2, pct: 50 } }, () => 0)).toEqual(sets)
+    let calls = 0
+    const out = applyIntensifierPlan(sets, { intensifier: { type: 'dropset', count: 2, pct: 50 } }, () => ++calls === 1 ? 8 : 0)
+    expect(out[0].drops).toEqual([{ w: 8, r: 8 }])
+    expect(out[0].drops.some(drop => drop.w === 0)).toBe(false)
+  })
+
+  it('allows a final bodyweight drop to zero without repeating it', () => {
+    const sets = [{ w: 2.5, r: 8, done: false }]
+    const cfg = { id: BW, bodyweight: true, intensifier: { type: 'dropset', count: 2, pct: 20 } }
+    const out = applyIntensifierPlan(sets, cfg, 2.5)
+    expect(out[0].drops).toEqual([{ w: 0, r: 8 }])
+  })
+
   it('pre-fills every work row with a chain of drops, each pct% lighter than the one before', () => {
     const sets = [{ w: 100, r: 8, done: false }, { w: 100, r: 8, done: false }]
     const out = applyIntensifierPlan(sets, { intensifier: { type: 'dropset', count: 2, pct: 20 } })

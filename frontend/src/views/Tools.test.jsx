@@ -101,6 +101,23 @@ describe('Tools page', () => {
     })
     const first = container.querySelector('[aria-labelledby="tools-pct"] tbody tr')
     expect(first.querySelector('td b').textContent).toBe('–')
+    const rpe = container.querySelector('[aria-labelledby="tools-rpe"]')
+    expect(rpe.querySelector('.small.dim').textContent).toBe('–')
+  })
+
+  it('keeps the off-chart recovery instruction for a null RPE result', () => {
+    mount()
+    const rpe = container.querySelector('[aria-labelledby="tools-rpe"]')
+    const click = (label, count) => {
+      for (let i = 0; i < count; i++) {
+        const button = [...rpe.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === label)
+        expect(button).toBeTruthy()
+        act(() => button.click())
+      }
+    }
+    click('Reps: Increase', 7)
+    click('RPE: Decrease', 4)
+    expect(rpe.querySelector('.small.dim').textContent).toBe('Off the chart. Try fewer reps or a higher RPE.')
   })
 
   it('does not let history override an explicit As entered default', () => {

@@ -335,6 +335,21 @@ describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
     expect(s.drops).toBeUndefined()                    // drops live on the sides, not the row
   })
 
+  it('does not append a zero drop when no lighter load exists', () => {
+    const row = makeSideSet({ w: 16, r: 8 })
+    const out = addSideDrop(row, 50, () => 0)
+    expect(out.sides.L.drops).toBeUndefined()
+    expect(out.sides.R.drops).toBeUndefined()
+    expect(out.type).toBeUndefined()
+  })
+
+  it('allows a bodyweight drop to zero when explicitly allowed', () => {
+    const row = makeSideSet({ w: 2.5, r: 8 })
+    const out = addSideDrop(row, 20, 2.5, true)
+    expect(out.sides.L.drops).toEqual([{ w: 0, r: 4 }])
+    expect(out.sides.R.drops).toEqual([{ w: 0, r: 4 }])
+  })
+
   it('edits one side drop independently, leaving the other side untouched', () => {
     let s = addSideDrop(makeSideSet({ w: 20, r: 16 }), 20)
     s = setSideDropAt(s, 'L', 0, { w: 12 })

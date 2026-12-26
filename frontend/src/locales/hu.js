@@ -1336,6 +1336,7 @@ export default {
   'Single stack': 'Egy oszlop',
   'Bar only': 'Csak a rúd',
   'Load {0}': '{0} betöltése',
+  "Load {0} on a {1} bar": "Helyezd {0} a {1} rudora",
   '{0} short': '{0} hiányzik',
   'Plates split over both sides of a bar.': 'A tárcsák a rúd mindkét oldalára oszlanak el.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Egy oszlop: egy öv, egy landmine, egy tárcsás gép, egy szán.',

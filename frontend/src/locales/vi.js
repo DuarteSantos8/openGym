@@ -1660,6 +1660,7 @@ export default {
   'Single stack': 'Cọc tạ đơn',
   'Bar only': 'Chỉ thanh đòn',
   'Load {0}': 'Lắp {0}',
+  "Load {0} on a {1} bar": "Tải {0} lên thanh đòn {1}",
   '{0} short': 'Thiếu {0}',
   'Plates split over both sides of a bar.': 'Bánh tạ chia đều hai bên thanh đòn.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Một cọc tạ: đai đeo tạ, landmine, máy tập lắp bánh tạ, xe đẩy sled.',

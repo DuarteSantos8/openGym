@@ -85,12 +85,18 @@ describe('applyBackoff', () => {
     const out = cascadeWeight(rows, 0, 17, undefined, 2.5, { grid: w => Math.floor(w / 5) * 5 })
     expect(out.map(r => r.w)).toEqual([17, 10, 10])
     expect(cascadeWeight(rows, 0, 17, undefined, 2.5, { grid: () => 0 }).map(r => r.w)).toEqual([17, 10, 10])
+    const ownedRows = [{ w: 10, r: 5 }, { w: 10, r: 5 }, { w: 10, r: 5 }]
+    expect(cascadeWeight(ownedRows, 0, 10, undefined, 2.5, { grid: [10, 15] }).map(r => r.w)).toEqual([10, 10, 10])
   })
 
-  it('keeps done row thresholds while updating open grid targets', () => {
-    const entry = { target: { backoff: true, rowWeights: [15, 10, 10] } }
-    const rows = [{ w: 17, done: true }, { w: 12 }, { w: 10 }]
-    expect(gridBackoffRowWeights(entry, rows)).toEqual([15, 12, 10])
+  it('synchronizes the top reference while preserving completed back-off thresholds', () => {
+    const entry = { id: LIFT, target: { sets: 3, reps: 6, weight: 15, backoff: true, rowWeights: [15, 12.5, 10] } }
+    const rows = [{ w: 20, r: 6, done: true }, { w: 17.5, r: 6 }, { w: 15, r: 6 }]
+    expect(gridBackoffRowWeights(entry, rows)).toEqual([20, 17.5, 15])
+    const completed = { ...entry, target: { ...entry.target, rowWeights: [20, 17.5, 15] }, sets: rows.map(row => ({ ...row, done: true })) }
+    expect(readSession(completed).ok).toBe(true)
+    const doneBackoff = [{ w: 20, r: 6, done: true }, { w: 17.5, r: 6, done: true }, { w: 15, r: 6 }]
+    expect(gridBackoffRowWeights(entry, doneBackoff)).toEqual([20, 12.5, 15])
   })
 })
 

@@ -1473,6 +1473,7 @@ export default {
   "Single stack": "یک دسته وزنه",
   "Bar only": "فقط هالتر",
   "Load {0}": "وزنه‌گذاری {0}",
+  "Load {0} on a {1} bar": "بار {0} را روی میله {1} بگذار",
   "{0} short": "{0} کم است",
   "Plates split over both sides of a bar.": "صفحه‌های وزنه در دو طرف هالتر تقسیم می‌شوند.",
   "One stack: a belt, a landmine, a plate-loaded machine, a sled.": "یک دسته وزنه: کمربند، لندماین، دستگاه صفحه‌ای یا سورتمه.",

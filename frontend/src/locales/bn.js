@@ -1704,6 +1704,7 @@ export default {
   'Single stack': 'একক স্ট্যাক',
   'Bar only': 'শুধু বার',
   'Load {0}': '{0} লোড করুন',
+  "Load {0} on a {1} bar": "{1} বারে {0} লোড করুন",
   '{0} short': '{0} কম',
   'Plates split over both sides of a bar.': 'প্লেটগুলো বারের দুই পাশে ভাগ করা হয়।',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'একটি স্ট্যাক: বেল্ট, ল্যান্ডমাইন, প্লেট-লোডেড মেশিন, স্লেড।',

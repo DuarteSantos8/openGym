@@ -1665,6 +1665,7 @@ export default {
   'Single stack': 'Einzelstapel',
   'Bar only': 'Nur Stange',
   'Load {0}': '{0} laden',
+  "Load {0} on a {1} bar": "Lade {0} auf einer {1}-Stange",
   '{0} short': '{0} zu wenig',
   'Plates split over both sides of a bar.': 'Scheiben verteilt auf beide Seiten der Stange.',
   'One stack: a belt, a landmine, a plate-loaded machine, a sled.': 'Ein Stapel: ein Gurt, eine Landmine, eine Scheibenmaschine, ein Schlitten.',
