@@ -123,19 +123,23 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
         String first = WidgetContent.validKind(p.getString(kindKey(id), null));
         String second = WidgetContent.validKind(p.getString(secondKey(id), WidgetContent.defaultSecond(first)));
         JSONObject snap = snapshot(context);
-        String today = today();
-        String empty = context.getString(R.string.widget_empty);
         // Text, an icon and the sparkline in the accent, on the widget's own card (widget.xml).
         int accent = readableOn(accentOf(snap), context.getColor(R.color.widget_bg));
-        boolean row = shape == Shape.ROW;
 
         // A workout running today: the set to log, with its buttons (WidgetLogger), whatever the
         // widget shows otherwise. One from a day gone by is stale (the app ends it when it opens).
         JSONObject logger = WidgetLogger.loggerOf(snap);
-        if (logger != null && snap != null && today.equals(snap.optString("today", ""))) {
+        if (logger != null && snap != null && today().equals(snap.optString("today", ""))) {
             return logger(context, id, shape, logger, accent);
         }
+        return blocks(context, id, shape, first, second, snap, accent);
+    }
 
+    /** The widget showing `first`, and `second` beside it when it is wide (the configure screen's preview too). */
+    static RemoteViews blocks(Context context, int id, Shape shape, String first, String second, JSONObject snap, int accent) {
+        String today = today();
+        String empty = context.getString(R.string.widget_empty);
+        boolean row = shape == Shape.ROW;
         int layout = shape == Shape.WIDE ? R.layout.widget_medium : row ? R.layout.widget_row : R.layout.widget_small;
         RemoteViews v = new RemoteViews(context.getPackageName(), layout);
         WidgetContent a = WidgetContent.of(first, snap, today, empty);
@@ -224,7 +228,7 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
         }
     }
 
-    private static int iconRes(WidgetContent.Icon icon) {
+    static int iconRes(WidgetContent.Icon icon) {
         switch (icon) {
             case SCALE: return R.drawable.ic_widget_scale;
             case CALENDAR: return R.drawable.ic_widget_calendar;

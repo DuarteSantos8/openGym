@@ -2,28 +2,50 @@ package ch.duartesantos.opengym;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONObject;
 
 /**
- * "What to show": opens when an openGym widget is placed, and again from its long-press menu on
- * Android 12 and later. Two lists, the widget's thing and, for the wide widget, the one beside it.
- * The words are the app's (the snapshot carries them in the app's language), English before the
- * app ever wrote one. Backing out leaves the widget unplaced, as Android expects.
+ * What a widget shows, picked as it is placed (and later from its long press menu, Android 12 and
+ * on): the widget itself on top, drawn as it will look with the picks made so far, a switch between
+ * its two halves, and the things a half can show. The words are the app's, from the snapshot
+ * (lib/widgets.js labels), as are the accent and its ink; light or dark with the phone. Backing
+ * out leaves the widget unplaced, as Android expects.
  */
 public class OpenGymWidgetConfigure extends Activity {
+    private static final String FIRST = "first", SECOND = "second", BESIDE = "beside";
+
     private int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+    private JSONObject snap;
+    private String first, second;
+    /** Which half the list picks for: the one beside, or the main one. */
+    private boolean beside;
+    private int accent;
+    private FrameLayout preview;
+    private TextView tabFirst, tabSecond;
+    private LinearLayout list;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,45 +55,113 @@ public class OpenGymWidgetConfigure extends Activity {
         if (extras != null) widgetId = extras.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return; }
 
-        JSONObject snap = OpenGymWidgetProvider.snapshot(this);
+        snap = OpenGymWidgetProvider.snapshot(this);
         JSONObject labels = snap == null ? null : snap.optJSONObject("labels");
-        JSONObject kinds = labels == null ? null : labels.optJSONObject("kinds");
+        accent = OpenGymWidgetProvider.accentOf(snap);
 
-        String first = WidgetContent.validKind(OpenGymWidgetProvider.prefs(this).getString(OpenGymWidgetProvider.kindKey(widgetId), null));
-        String second = WidgetContent.validKind(OpenGymWidgetProvider.prefs(this).getString(OpenGymWidgetProvider.secondKey(widgetId), WidgetContent.defaultSecond(first)));
+        first = WidgetContent.validKind(OpenGymWidgetProvider.prefs(this).getString(OpenGymWidgetProvider.kindKey(widgetId), null));
+        second = WidgetContent.validKind(OpenGymWidgetProvider.prefs(this).getString(OpenGymWidgetProvider.secondKey(widgetId), WidgetContent.defaultSecond(first)));
+        if (savedInstanceState != null) {
+            first = WidgetContent.validKind(savedInstanceState.getString(FIRST, first));
+            second = WidgetContent.validKind(savedInstanceState.getString(SECOND, second));
+            beside = savedInstanceState.getBoolean(BESIDE);
+        }
 
-        int pad = dp(20);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(pad, pad, pad, dp(12));
+        col.setPadding(dp(16), dp(16), dp(16), 0);
 
-        col.addView(heading(word(labels, "whatToShow", R.string.widget_what)));
-        RadioGroup one = group(kinds, first);
-        col.addView(one);
-        TextView h2 = heading(word(labels, "secondThing", R.string.widget_beside));
-        h2.setPadding(0, dp(16), 0, dp(4));
-        col.addView(h2);
-        RadioGroup two = group(kinds, second);
-        col.addView(two);
+        preview = new Still(this);
+        col.addView(preview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(136)));
 
-        Button done = new Button(this);
-        done.setText(R.string.widget_done);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.gravity = Gravity.END;
-        lp.topMargin = dp(12);
-        col.addView(done, lp);
-        done.setOnClickListener(v -> save(kindOf(one), kindOf(two)));
+        LinearLayout tabs = new LinearLayout(this);
+        tabs.setPadding(dp(3), dp(3), dp(3), dp(3));
+        tabs.setBackground(round(getColor(R.color.widget_track), 12));
+        tabFirst = tab(word(labels, "whatToShow", R.string.widget_what), false);
+        tabSecond = tab(word(labels, "secondThing", R.string.widget_beside), true);
+        tabs.addView(tabFirst, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        tabs.addView(tabSecond, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        col.addView(tabs, below(16));
+
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackground(round(getColor(R.color.widget_bg), 18));
+        list.setClipToOutline(true);
+        JSONObject kinds = labels == null ? null : labels.optJSONObject("kinds");
+        for (int i = 0; i < WidgetContent.KINDS.length; i++) {
+            if (i > 0) {
+                View line = new View(this);
+                line.setBackgroundColor(getColor(R.color.widget_line));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                lp.setMarginStart(dp(52));
+                list.addView(line, lp);
+            }
+            list.addView(row(WidgetContent.KINDS[i], word(kinds, WidgetContent.KINDS[i], KIND_WORDS[i])));
+        }
+        col.addView(list, below(12));
 
         ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(col);
-        setContentView(scroll);
-        // The dialog theme wraps its content, and two lists of short words made a narrow column
-        // with the labels cut short (#981): nine tenths of the screen, up to a comfortable 560 dp.
+
+        Button done = new Button(this, null, 0);
+        done.setText(word(labels, "done", R.string.widget_done));
+        done.setGravity(Gravity.CENTER);
+        done.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
+        done.setTypeface(Typeface.DEFAULT_BOLD);
+        done.setTextColor(ink());
+        done.setMinHeight(dp(50));
+        done.setBackground(pressable(round(accent, 25), ink()));
+        done.setOnClickListener(v -> save());
+
+        // The button stays in reach under the list where a small or turned screen has to scroll it.
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(16), dp(16), dp(16), dp(16));
+        page.addView(done, lp);
+        setContentView(page);
+        show();
+
+        // The dialog theme wraps its content, and short words made a narrow column with the labels
+        // cut short (#981): most of the screen, up to a comfortable width.
         int screen = getResources().getDisplayMetrics().widthPixels;
-        getWindow().setLayout(Math.min(Math.round(screen * 0.9f), dp(560)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        getWindow().setLayout(Math.min(Math.round(screen * 0.92f), dp(440)), ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
-    private void save(String first, String second) {
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString(FIRST, first);
+        out.putString(SECOND, second);
+        out.putBoolean(BESIDE, beside);
+    }
+
+    /** The preview, the switch and the ticks as the picks stand. */
+    private void show() {
+        int onCard = OpenGymWidgetProvider.readableOn(accent, getColor(R.color.widget_bg));
+        preview.removeAllViews();
+        preview.addView(OpenGymWidgetProvider.blocks(this, widgetId, OpenGymWidgetProvider.Shape.WIDE, first, second, snap, onCard).apply(this, preview));
+        mark(tabFirst, !beside);
+        mark(tabSecond, beside);
+        String picked = beside ? second : first;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View r = list.getChildAt(i);
+            if (!(r.getTag() instanceof String)) continue;
+            boolean on = picked.equals(r.getTag());
+            r.setSelected(on);
+            ((LinearLayout) r).getChildAt(2).setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    private void mark(TextView tab, boolean on) {
+        tab.setSelected(on);
+        tab.setBackground(on ? round(getColor(R.color.widget_raised), 9) : null);
+        tab.setTextColor(getColor(on ? R.color.widget_text : R.color.widget_text_2));
+    }
+
+    private void save() {
         OpenGymWidgetProvider.prefs(this).edit()
                 .putString(OpenGymWidgetProvider.kindKey(widgetId), first)
                 .putString(OpenGymWidgetProvider.secondKey(widgetId), second)
@@ -81,9 +171,14 @@ public class OpenGymWidgetConfigure extends Activity {
         finish();
     }
 
-    private String word(JSONObject labels, String key, int fallback) {
-        String s = labels == null ? null : labels.optString(key, null);
-        return s == null || s.isEmpty() ? getString(fallback) : s;
+    private static String word(JSONObject words, String key) {
+        String s = words == null ? null : words.optString(key, null);
+        return s == null || s.isEmpty() ? null : s;
+    }
+
+    private String word(JSONObject words, String key, int fallback) {
+        String s = word(words, key);
+        return s == null ? getString(fallback) : s;
     }
 
     private static final int[] KIND_WORDS = {
@@ -92,38 +187,97 @@ public class OpenGymWidgetConfigure extends Activity {
         R.string.widget_kind_challenges,
     };
 
-    private RadioGroup group(JSONObject kinds, String selected) {
-        RadioGroup g = new RadioGroup(this);
-        for (int i = 0; i < WidgetContent.KINDS.length; i++) {
-            String k = WidgetContent.KINDS[i];
-            RadioButton b = new RadioButton(this);
-            b.setId(View.generateViewId());
-            b.setTag(k);
-            String w = kinds == null ? null : kinds.optString(k, null);
-            b.setText(w == null || w.isEmpty() ? getString(KIND_WORDS[i]) : w);
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            b.setMinHeight(dp(44));
-            g.addView(b);
-            if (k.equals(selected)) b.setChecked(true);
-        }
-        return g;
-    }
-
-    private String kindOf(RadioGroup g) {
-        View v = g.findViewById(g.getCheckedRadioButtonId());
-        return v == null ? WidgetContent.DEFAULT_KIND : WidgetContent.validKind((String) v.getTag());
-    }
-
-    private TextView heading(String s) {
+    private TextView tab(String text, boolean forBeside) {
         TextView t = new TextView(this);
-        t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
-        t.setPadding(0, 0, 0, dp(4));
+        t.setText(text);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setMinHeight(dp(42));
+        t.setPadding(dp(8), dp(4), dp(8), dp(4));
+        t.setOnClickListener(v -> { beside = forBeside; show(); });
         return t;
+    }
+
+    /** One thing to show: its icon as the widget draws it, its name, and a tick when picked. */
+    private View row(String kind, String text) {
+        LinearLayout r = new LinearLayout(this);
+        r.setTag(kind);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(50));
+        r.setPadding(dp(16), dp(6), dp(16), dp(6));
+        r.setBackground(pressable(null, getColor(R.color.widget_text)));
+        WidgetContent.Icon icon = WidgetContent.of(kind, new JSONObject(), "", "").icon;
+        int onCard = OpenGymWidgetProvider.readableOn(accent, getColor(R.color.widget_bg));
+        r.addView(icon(OpenGymWidgetProvider.iconRes(icon), icon == WidgetContent.Icon.FLAME ? getColor(R.color.widget_flame) : onCard));
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(getColor(R.color.widget_text));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        lp.setMarginStart(dp(16));
+        lp.setMarginEnd(dp(12));
+        r.addView(t, lp);
+        r.addView(icon(R.drawable.ic_widget_check, onCard));
+        r.setContentDescription(text);
+        r.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(RadioButton.class.getName());
+                info.setCheckable(true);
+                info.setChecked(host.isSelected());
+            }
+        });
+        r.setOnClickListener(v -> {
+            if (beside) second = kind; else first = kind;
+            show();
+        });
+        return r;
+    }
+
+    private ImageView icon(int res, int tint) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(res);
+        v.setColorFilter(tint);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(20), dp(20)));
+        return v;
+    }
+
+    /** What reads on the accent: the app's own ink for it, or black or white by its brightness. */
+    private int ink() {
+        String hex = word(snap, "ink");
+        if (hex != null && hex.matches("#[0-9a-fA-F]{6}")) return Color.parseColor(hex);
+        return OpenGymWidgetProvider.contrast(accent, Color.BLACK) >= OpenGymWidgetProvider.contrast(accent, Color.WHITE) ? Color.BLACK : Color.WHITE;
+    }
+
+    private Drawable round(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(radius));
+        return d;
+    }
+
+    private static Drawable pressable(Drawable content, int over) {
+        return new RippleDrawable(ColorStateList.valueOf((over & 0xFFFFFF) | 0x24000000), content, content == null ? new ColorDrawable(Color.WHITE) : null);
+    }
+
+    private LinearLayout.LayoutParams below(int gap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(gap);
+        return lp;
     }
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    /** Holds the preview: its taps would open the app, as the widget's own do. */
+    private static final class Still extends FrameLayout {
+        Still(Context context) { super(context); }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent e) { return true; }
     }
 }

@@ -275,6 +275,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
       // Android's "What to show" screen, in the app's language (OpenGymWidgetConfigure.java).
       whatToShow: t('What to show'),
       secondThing: t('And beside it'),
+      done: t('Done'),
       kinds: { streak: t('Week streak'), weight: t('Weight goal'), week: t('This week'), next: t('Next workout'), records: t('Records'), volume: t('Volume'), challenges: t('Challenges') },
     },
   }
