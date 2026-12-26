@@ -479,3 +479,27 @@ export function buildSessionEntries(st, r, { day = null } = {}) {
   return targeted.map((e, i) => (entries[i].dayEdit?.plan && edit.at > setAt ? entries[i] : e))
 }
 const TARGET_HELPERS = { modeOf, isPerSide }
+
+/**
+ * A routine's slots for a line that says what is coming up (Plan, the Today widget, the printed plan):
+ * the sets and reps as planned, the weight the one Start opens at. A slot keeps the weight it was
+ * made with; what is on the bar weeks later comes from the progression (#1985). Read from the entries
+ * Start itself builds, so the two cannot disagree. Display only: never written back or shared.
+ * Pyramids, training-max rules (their own numbers are on the line), timed holds, cardio and a routine
+ * kept out of progression stay as they are. `day`: the date, for a routine edited for that day only.
+ */
+export function comingUpSlots(S, r, day = null) {
+  const slots = routineOnDay(S, r, day)?.ex || []
+  if (r?.excludeFromProgression === true) return slots
+  let entries
+  try { entries = buildSessionEntries({ ...S, active: day ? { d: day } : null }, r, { day }) } catch { return slots }
+  return slots.map((cfg, i) => {
+    if (modeOf(cfg) !== 'reps' || (Array.isArray(cfg.pyramid) && cfg.pyramid.length) || isTmPolicy(cfg.prog) || entries[i]?.target?.tm != null) return cfg
+    const work = (entries[i]?.sets || []).filter(s => !isWarmupRow(s)).map(s => Number(s.w) || 0)
+    const w = work.find(x => x > 0) || 0
+    // No weight on any row is a real answer for a dip without the belt or a machine without its help;
+    // for a loaded lift it only means nobody typed one yet.
+    if (!work.length || w === (cfg.weight || 0) || (!w && !isBw(cfg) && !isAssisted(cfg))) return cfg
+    return { ...cfg, weight: w }
+  })
+}

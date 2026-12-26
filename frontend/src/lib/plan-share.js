@@ -16,6 +16,7 @@ import { routineNoteOf } from './routine-note.ts'
 import { EXIDX, canonicalExId, isBodyweightEq, isCustomEx } from './exercises.ts'
 import { cleanBackups } from './routine-backups.js'
 import { cleanUrl } from './media-refs.js'
+import { comingUpSlots } from './session-start.js'
 import { modeOf, exLine, MAX_PLANNED_WARMUPS } from './history.ts'
 import { deriveSessionName } from './session-merge.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight } from './pyramid.js'
@@ -822,7 +823,8 @@ export function planPrintHTML(S, owner, { routineId, probe = false, pictures = n
   const unit = S.unit || 'kg'
   const speedUnit = speedUnitOf(S)
   const single = routineId ? (S.routines || []).find(r => r.id === routineId) || null : null
-  const routines = routineId ? [single].filter(Boolean) : printedRoutines(S)
+  // At the weights Start opens at, as Plan shows them (#1985).
+  const routines = (routineId ? [single].filter(Boolean) : printedRoutines(S)).map(r => ({ ...r, ex: comingUpSlots(S, r) }))
   const pics = {}
   if (pictures && typeof pictures === 'object') {
     for (const r of routines) for (const e of r.ex || []) if (isPrintPicture(pictures[e.id])) pics[e.id] = pictures[e.id]
