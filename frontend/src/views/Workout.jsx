@@ -988,7 +988,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   return <>
     {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
         first set is on screen without scrolling; a tap brings the full animation back. */}
-    {!dense && !thumb && <Media ex={ex} notes={entry.target?.notes} key={entry.id} compact={compact} minimizable sayAs={exSay} />}
+    {!dense && !thumb && <div className="workout-demo"><Media ex={ex} notes={entry.target?.notes} key={entry.id} compact={compact} minimizable sayAs={exSay} /></div>}
+    <div className="workout-log">
     <div className="row between exhd" style={{ marginBottom: 8 }}>
       {thumb && <WorkoutThumb ex={ex} dense={dense} sayAs={exSay} onExpand={dense ? () => exerciseDetailSheet(ex) : () => update(s => { s.gifSize = 'full' })} />}
       <div style={{ flex: 1, minWidth: 0, fontSize: (compact || dense) ? 'var(--fs-body)' : 'var(--fs-title3)', fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.2 }} className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</div>
@@ -1035,6 +1036,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         own line and its own icon: the plan's instruction (cfg.note, from the routine), the
         standing fact about the movement (exNotes), and the message you pinned to yourself last
         session. Today's own note is edited through the button in the header and shown last. */}
+    <div className="workout-notes">
     {cfg.note && <div className="exnote">{cfg.note}</div>}
     {standingNote && <div className="exnote"><Icon name="info" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{standingNote}</div>}
     {gymNote && <div className="exnote gym-pin" title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{gymNote.text}</div>}
@@ -1046,6 +1048,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {/* Rows set for this one workout by a coach or planner (#972, lib/session-targets.js). */}
     {entry.sessionTarget && <div className="exnote" style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><Icon name="calendar" style={{ fontSize: 'var(--fs-footnote)', flex: 'none', transform: 'translateY(1px)' }} />
       <span>{entry.sessionTarget.by ? t('Today’s rows come from {0}. Your routine stays as it is.', entry.sessionTarget.by) : t('Today’s rows were planned for this day. Your routine stays as it is.')}</span></div>}
+    </div>
     {refLine}
     {guidance && onProgressionSettings && <button type="button" className={'progline' + (plan.kind === 'deload' ? ' warn' : '')}
       aria-label={inEx(t('Open exercise settings'))} onClick={onProgressionSettings}>
@@ -1158,6 +1161,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         <Button className="wk-add" size="sm" icon="minus" aria-label={several ? inEx(t('Remove set')) : undefined} disabled={entry.sets.length <= setSpanAt(entry.sets, entry.sets.length - 1)[1]} onClick={onRemoveSet}>{t('Remove set')}</Button>
         <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>
       </div> : <Button className="wk-add" size="sm" icon="plus" aria-label={several ? inEx(t('Add set')) : undefined} onClick={onAddSet}>{t('Add set')}</Button>}
+    </div>
     </div>
   </>
 }
@@ -1372,6 +1376,36 @@ function ActiveWorkout() {
   const workoutView = ['list', 'compact', 'focus'].includes(requestedView) ? requestedView : 'cards'
   const listMode = workoutView === 'list' || workoutView === 'compact'
   const focusMode = workoutView === 'focus'
+  // A fold can move the same focused field to another row while the keyboard is up.
+  // Keep the DOM and selection intact, scrolling only when a bar obscures the field.
+  useLayoutEffect(() => {
+    if (listMode || !window.requestAnimationFrame) return
+    const viewport = window.visualViewport
+    let frame
+    const reveal = () => {
+      const field = document.activeElement
+      if (!field?.matches?.('.workout-swipe-card input')) return
+      const rect = field.getBoundingClientRect()
+      const top = (viewport?.offsetTop || 0) + coveredTop() + 8
+      const bottom = Math.min((viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight),
+        document.getElementById('timer')?.getBoundingClientRect().top ?? Infinity) - 12
+      if (rect.bottom > bottom) window.scrollBy(0, rect.bottom - bottom)
+      else if (rect.top < top) window.scrollBy(0, rect.top - top)
+    }
+    const schedule = () => {
+      window.cancelAnimationFrame?.(frame)
+      frame = window.requestAnimationFrame(reveal)
+    }
+    window.addEventListener('resize', schedule)
+    viewport?.addEventListener('resize', schedule)
+    document.addEventListener('focusin', schedule)
+    return () => {
+      window.cancelAnimationFrame?.(frame)
+      window.removeEventListener('resize', schedule)
+      viewport?.removeEventListener('resize', schedule)
+      document.removeEventListener('focusin', schedule)
+    }
+  }, [listMode])
   const dense = workoutView === 'compact'
   // A superset's heading: its own name and rest between rounds when it has them (#292).
   const ssTitle = u => {

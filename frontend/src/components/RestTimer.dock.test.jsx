@@ -186,3 +186,12 @@ describe('the docked rest bar', () => {
     expect(useUI.getState().timer).toMatchObject({ left: 60, paused: true })
   })
 })
+
+it('releases the measured workout inset when the timer closes', () => {
+  mount()
+  act(() => useUI.getState().startRest(90, 0))
+  const inset = () => document.documentElement.style.getPropertyValue('--workout-dock')
+  expect(inset()).toBe(host.querySelector('#timer').offsetHeight + 'px')
+  act(() => useUI.getState().skipRest())
+  expect(inset()).toBe('')
+})

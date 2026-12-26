@@ -288,3 +288,44 @@ describe('Focus view cardio speed', () => {
     expect(stored()).toBe(8.5)
   })
 })
+
+it('keeps the selected set and focused input when unfolding and folding the demo', () => {
+  const query = new EventTarget()
+  query.matches = false
+  const original = window.matchMedia
+  window.matchMedia = () => query
+  try {
+    mount({ id: SQUAT, target: { sets: 2, reps: 10 }, sets: [
+      { w: 100, r: 8, done: true }, { w: 105, r: 10, done: false },
+    ] }, { gifSize: 'full' })
+    const load = container.querySelector('.focus-set input')
+    act(() => load.focus())
+    for (const wide of [true, false]) {
+      query.matches = wide
+      act(() => query.dispatchEvent(new Event('change')))
+      expect(!!container.querySelector('.workout-demo .exmedia')).toBe(wide)
+      expect(container.querySelector('.focus-progress').textContent).toBe('2/2')
+      expect(document.activeElement).toBe(load)
+      expect(container.querySelector('.focus-set input')).toBe(load)
+    }
+  } finally {
+    window.matchMedia = original
+  }
+})
+
+it('leaves the demo slot empty on a wide screen when animations are off', () => {
+  const query = new EventTarget()
+  query.matches = true
+  const original = window.matchMedia
+  window.matchMedia = () => query
+  try {
+    mount({ id: SQUAT, target: { sets: 2, reps: 10 }, sets: [
+      { w: 100, r: 8, done: false },
+    ] }, { gifSize: 'off' })
+    const slot = container.querySelector('.workout-demo')
+    expect(slot).not.toBeNull()
+    expect(slot.children.length).toBe(0)
+  } finally {
+    window.matchMedia = original
+  }
+})
