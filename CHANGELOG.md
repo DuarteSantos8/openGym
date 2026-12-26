@@ -24,6 +24,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Pairing the phone with a server profile you just made: "Add them" now brings your rotation or running programme, units, birth year and other settings along, not only the routines and workouts (discussion 1336, thanks @machinemuddles).
 - Plan, the Today widget and the printed plan show the weight Start opens at, not the one the exercise began with (#1985, thanks @triplebrocode).
 - AI Coach on the phone: plain http:// also works for names ending in .internal and .home.arpa, which only exist on home networks (#2079, thanks @dmasiero).
+- Share with a friend: the web app on your own server makes an opengym.ch/r link again, like the phone apps. Anyone can open it without an account, and the routine still stays inside the link (#1978, thanks @rodrigobrancaglion).
 
 ## v1.4.9 (2026-12-26)
 

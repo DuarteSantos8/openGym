@@ -600,7 +600,7 @@ created like a plan file's. A newer link format than the app reads asks for an u
 | Website | `https://opengym.ch/r#P` | `website/r/index.html` (served at /r/): the routine by name and sets, Open in openGym, Get the app, Open in the web app (your server or the demo) |
 | Android | same link | VIEW filter on `MainActivity` (https, opengym.ch, path `/r` and `/r/`, `autoVerify`), so it opens the app directly once opengym.ch serves `/.well-known/assetlinks.json` with the app's signing certificates (Play and sideload). Until then Android may show the page or ask |
 | App | `opengym://r#P` | the website's Open in openGym; the `opengym` scheme is already registered (CFBundleURLTypes, the VIEW filter for `opengym:`). Read through `@capacitor/app`'s `appUrlOpen` and `getLaunchUrl` (`useRoutineLinks`, waits until the app is set up) |
-| Web app | `<server>/#/r/P` | read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
+| Web app | `<server>/#/r/P` | the page's Open in the web app, and what the web app itself shared from 1.4.6 to 1.4.9; read before the router sends the unknown route to /home, then the address goes back to `#/plan` |
 
 iPhone: without associated domains the https link opens the page in Safari, one more tap to the
 app. Adding `applinks:opengym.ch` (see the NFC notes below) would cover `/r*` too.

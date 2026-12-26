@@ -13,10 +13,10 @@
 // app as opengym://r#<payload>, Android's https://opengym.ch/r filter, or a web app at
 // <server>/#/r/<payload>.
 //
-// Which of those a link names (#1337): the phone apps and the demo link to opengym.ch/r, which
-// opens the app on the friend's phone and has a box for "I run my own server". The web app on a
-// self-hosted server links to itself, <server>/#/r/<payload>, so a friend on the same server
-// lands straight in it (and the hash route works on every server version, old ones included).
+// A shared link always names opengym.ch/r, on a self-hosted server too: the page shows the routine to
+// anyone, opens the app, and has a box for "I run my own server". 1.4.6 to 1.4.9 linked to the
+// server itself (#1337), where a friend without an account met a login, or on a home network
+// nothing at all (#1978). Those links still open.
 //
 // Besides the plan file, the bundle carries two things an older app simply ignores: `from`, the
 // sender's name when they chose to add it, and `names`, the English catalogue names of the
@@ -24,7 +24,6 @@
 import { EXIDX, isCustomEx } from './exercises.ts'
 import { buildPlanBundle, parsePlan, mergePlan, importedRoutineName } from './plan-share.js'
 import { t } from './i18n-core.ts'
-import { appBase } from './app-base.js'
 
 export const LINK_FMT = 1
 export const LINK_BASE = 'https://opengym.ch/r'
@@ -161,24 +160,8 @@ export async function decodePayload(payload) {
   return data
 }
 
-/** A link for the payload: opengym.ch/r, or `server`'s own hash route when one is given. */
-export const linkFor = (payload, server = '') => (server ? `${server}#/r/${payload}` : `${LINK_BASE}#${payload}`)
-
-/**
- * The server a web app's links point at (#1337): its own address with the subpath it is served
- * under (lib/app-base.js), or '' for opengym.ch/r. '' in the phone apps (the friend's phone opens
- * an opengym.ch link in the app, a server's address only in the browser), in the demo (no server
- * behind it), and on opengym.ch itself.
- */
-export function ownServer(loc = globalThis.location, { mobile = false, demo = false } = {}) {
-  if (mobile || demo || !loc) return ''
-  try {
-    const u = new URL(loc.href)
-    if (u.protocol !== 'https:' && u.protocol !== 'http:') return ''
-    if (u.hostname.toLowerCase().replace(/^www\./, '') === 'opengym.ch') return ''
-    return u.origin + appBase(u)
-  } catch { return '' }
-}
+/** A link for the payload. */
+export const linkFor = payload => `${LINK_BASE}#${payload}`
 
 /**
  * The link for a routine, or `{ tooLong: true }` when it would pass MAX_LINK (the caller shares a
@@ -187,7 +170,7 @@ export function ownServer(loc = globalThis.location, { mobile = false, demo = fa
 export async function routineLink(S, routine, opts = {}) {
   const bundle = routineLinkBundle(S, routine, opts)
   const payload = await encodePayload(bundle, opts)
-  const url = linkFor(payload, opts.server || '')
+  const url = linkFor(payload)
   return url.length > MAX_LINK ? { tooLong: true, length: url.length, bundle } : { url, length: url.length, payload, bundle }
 }
 
