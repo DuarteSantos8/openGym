@@ -47,7 +47,7 @@ import { integrationRoutes } from './integrations/routes.js';
 import { buildIcs } from './integrations/calendar.js';
 import { deriveKey, seal as sealText, open as openSealed } from './integrations/crypto.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
-import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
+import { wrappedPushYear, safeWrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
 import { createOrgStore } from './trainers/org-store.js';
 import { trainerRoutes } from './trainers/routes.js';
 import { dashboardRoutes } from './trainers/dashboard-routes.js';
@@ -630,7 +630,8 @@ function stateSummary(uid) {
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false },
     consent: !!S?.coach?.consent?.agreedAt,
     settled: '',   // a local date the reminder was found to owe nothing on, for this file
-    wrapped: wrappedSummary(S),   // the December push (wrapped.js): a flag, a year, a few years
+    // Isolated: a Wrapped classifier failure must not block consent, reminders or Coach cadence.
+    wrapped: safeWrappedSummary(S),
     chk: (() => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || r?.tz, time: c.time }; })(),
     chkSettled: '',   // a local date the check-in reminder was found to owe nothing on
   };

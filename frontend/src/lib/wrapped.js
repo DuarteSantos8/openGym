@@ -112,11 +112,28 @@ export function seasonYear(now = new Date()) {
    syncs and a sync merge keeps the copy changed last. `opened` and `dismissed` are the years whose
    Home card is done with; `phone` is the year a phone planned its local notification for, which
    tells the server not to send its own. S.wrappedNotify === false switches the notification off
-   (Settings → Notifications); S.wrappedBody === false leaves the body-weight card out. */
+   (Settings → Notifications); S.wrappedBody === false leaves the body-weight card out.
+   S.wrappedPhones = { <device id>: 2026 } records which phones planned an alarm, so one phone
+   cancelling its alarm does not clear a year another phone still has planned. `phone` remains the
+   year any claim holds (the newest one) for older builds and for the server's fallback check. */
 const yearList = v => (Array.isArray(v) ? v.filter(y => Number.isInteger(y)) : [])
 export const wrappedOf = S => {
   const w = S?.wrapped && typeof S.wrapped === 'object' ? S.wrapped : {}
   return { opened: yearList(w.opened), dismissed: yearList(w.dismissed), phone: Number.isInteger(w.phone) ? w.phone : null }
+}
+/** The valid device claims in S.wrappedPhones: device id -> planned year. */
+export function wrappedPhonesOf(S) {
+  const m = S?.wrappedPhones
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return {}
+  return Object.fromEntries(Object.entries(m).filter(([id, year]) => id && Number.isInteger(year)))
+}
+/** The year S.wrapped.phone should carry for `phones`: the newest claimed year, or null. */
+export function wrappedPhoneYear(phones) {
+  let year = null
+  for (const v of Object.values(phones && typeof phones === 'object' ? phones : {})) {
+    if (Number.isInteger(v) && (year == null || v > year)) year = v
+  }
+  return year
 }
 /** S.wrapped with `year` added to one of its lists (opened / dismissed), at most the last 5 years. */
 export function withYear(S, list, year) {
@@ -167,7 +184,8 @@ export function notificationPlan(S, now = new Date(), { granted = false } = {}) 
   if (!notifyOn(S)) return { action: 'cancel' }
   const year = now.getFullYear()
   const hasAny = wrappedWorkoutsOfYear(S, year).length > 0
-  if (!hasAny && wrappedOf(S).phone === year) return { action: 'cancel' }
+  const claimed = Object.values(wrappedPhonesOf(S)).includes(year)
+  if (!hasAny && (wrappedOf(S).phone === year || claimed)) return { action: 'cancel' }
   if (!granted) return { action: 'none' }
   const at = new Date(year, 11, 1, NOTIFY_HOUR, 0, 0, 0)
   if (now >= at) return { action: 'none' }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush, WRAPPED_HOUR } from '../wrapped.js';
+import { wrappedPushYear, wrappedSummary, safeWrappedSummary, wrappedPushOwed, wrappedPush, WRAPPED_HOUR } from '../wrapped.js';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lift = { id: '0025', sets: [{ w: 60, r: 5, done: true }] };
@@ -24,16 +24,28 @@ test('due on Dec 1 from 18:00 to the end of the day, server time, and never else
 
 test('the summary is a few small facts whatever the state holds', () => {
   const workouts = Array.from({ length: 5000 }, (_, i) => ({ d: `${2000 + (i % 30)}-06-01`, entries: [lift] }));
-  const sum = wrappedSummary({ workouts: [...workouts, { d: 'x'.repeat(1e5) }, null, { d: 7 }], wrapped: { phone: 2026, opened: Array(1e4).fill(1) }, lang: 'x'.repeat(500) });
-  assert.deepEqual(sum, { notify: true, phone: 2026, lang: 'en', years: [2029, 2028, 2027] });
-  assert.ok(JSON.stringify(sum).length < 100);
-  assert.deepEqual(wrappedSummary(null), { notify: true, phone: null, lang: 'en', years: [] });
+  const sum = wrappedSummary({ workouts: [...workouts, { d: 'x'.repeat(1e5) }, null, { d: 7 }], wrapped: { phone: 2026, opened: Array(1e4).fill(1) }, wrappedPhones: { 'device-a': 2026, 'device-b': 2025, 'device-c': '2026', 'device-d': null }, lang: 'x'.repeat(500) });
+  assert.deepEqual(sum, { notify: true, phone: 2026, phones: [2026, 2025], lang: 'en', years: [2029, 2028, 2027] });
+  assert.ok(JSON.stringify(sum).length < 120);
+  assert.deepEqual(wrappedSummary(null), { notify: true, phone: null, phones: [], lang: 'en', years: [] });
+  // A state with more claimed years than the summary keeps: the newest ones stay.
+  const many = {};
+  for (let i = 1990; i <= 2035; i++) many['device-' + i] = i;
+  assert.deepEqual(wrappedSummary({ wrappedPhones: many }).phones, [2035, 2034, 2033, 2032, 2031, 2030, 2029, 2028, 2027, 2026, 2025, 2024, 2023, 2022, 2021, 2020]);
   // Settings → Modules: Motivation off is the push off too; on or unset keeps it.
   assert.equal(wrappedSummary({ modules: { motivation: false } }).notify, false);
   assert.equal(wrappedSummary({ modules: { motivation: true } }).notify, true);
   assert.equal(wrappedSummary({ wrappedNotify: false }).notify, false);
   assert.equal(wrappedSummary({ wrapped: { phone: '2026' } }).phone, null);
   assert.equal(wrappedSummary({ lang: 'pt-BR' }).lang, 'pt-BR');
+});
+
+test('a classifier exception in the Wrapped summary leaves the safe fallback, never a throw', () => {
+  const bad = {};
+  Object.defineProperty(bad, 'wrappedPhones', { enumerable: true, get() { throw new Error('boom'); } });
+  assert.deepEqual(safeWrappedSummary(bad), { notify: false, phone: null, phones: [], lang: 'en', years: [] });
+  const good = { workouts: [{ d: '2026-03-04', entries: [lift] }], wrapped: { phone: 2026 } };
+  assert.deepEqual(safeWrappedSummary(good), wrappedSummary(good));
 });
 
 test('a year is in the summary only with a completed strength workout, never from bare dates', () => {
@@ -71,7 +83,7 @@ test('the year of a workout is its local day, from d, or from start when d is mi
 });
 
 test('owed once per user and year, with a workout that year, not switched off, not planned on a phone', () => {
-  const sum = over => ({ notify: true, phone: null, lang: 'en', years: [2026, 2025], ...over });
+  const sum = over => ({ notify: true, phone: null, phones: [], lang: 'en', years: [2026, 2025], ...over });
   const user = over => ({ id: 'u', ...over });
   assert.equal(wrappedPushOwed(user(), sum(), 2026), true);
   assert.equal(wrappedPushOwed(user({ wrappedPush: 2026 }), sum(), 2026), false, 'already sent this year');
@@ -79,6 +91,9 @@ test('owed once per user and year, with a workout that year, not switched off, n
   assert.equal(wrappedPushOwed(user(), sum({ notify: false }), 2026), false, 'switched off');
   assert.equal(wrappedPushOwed(user(), sum({ phone: 2026 }), 2026), false, 'a phone sends its own');
   assert.equal(wrappedPushOwed(user(), sum({ phone: 2025 }), 2026), true);
+  assert.equal(wrappedPushOwed(user(), sum({ phones: [2026] }), 2026), false, 'a phone claim still holds the year');
+  assert.equal(wrappedPushOwed(user(), sum({ phone: 2025, phones: [2026, 2025] }), 2026), false, 'even when the rollup is stale');
+  assert.equal(wrappedPushOwed(user(), sum({ phones: [2025] }), 2026), true, 'another year claim does not suppress');
   assert.equal(wrappedPushOwed(user(), sum({ years: [2025] }), 2026), false, 'nothing logged this year');
   assert.equal(wrappedPushOwed(user({ disabled: true }), sum(), 2026), false);
   assert.equal(wrappedPushOwed(user(), null, 2026), false);

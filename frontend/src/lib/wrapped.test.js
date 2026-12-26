@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  yearStats, wrappedYears, workoutsOfYear, wrappedWorkoutsOfYear, hasWrappedYear, seasonYear, homeCardYear, notificationPlan, reminderYear, withYear, wrappedOf,
+  yearStats, wrappedYears, workoutsOfYear, wrappedWorkoutsOfYear, hasWrappedYear, seasonYear, homeCardYear, notificationPlan, reminderYear, withYear, wrappedOf, wrappedPhonesOf, wrappedPhoneYear,
   comparisonFor, personalityOf, longestStreak, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR, isWrappedWorkout,
 } from './wrapped.js'
 import { sessionType } from './health-connect.js'
@@ -422,6 +422,22 @@ describe('the phone’s December notification: once a year', () => {
     expect(notificationPlan(pending, nov, { granted: false }).action).toBe('cancel')
     expect(notificationPlan({ ...st, wrapped: { phone: 2026 } }, nov, { granted: true }).action).toBe('schedule')
     expect(notificationPlan({ ...st, wrapped: { phone: 2025 } }, nov, { granted: true }).action).toBe('schedule')
+  })
+  it('tracks one claim per phone and rolls the newest year into the shared marker', () => {
+    expect(wrappedPhonesOf({ wrappedPhones: { 'device-a': 2026, 'device-b': 2025, 'device-c': '2026', 'device-d': null } }))
+      .toEqual({ 'device-a': 2026, 'device-b': 2025 })
+    expect(wrappedPhonesOf({ wrappedPhones: [] })).toEqual({})
+    expect(wrappedPhonesOf({})).toEqual({})
+    expect(wrappedPhoneYear({ 'device-a': 2026, 'device-b': 2024 })).toBe(2026)
+    expect(wrappedPhoneYear({ 'device-a': 2025 })).toBe(2025)
+    expect(wrappedPhoneYear({})).toBeNull()
+  })
+  it('is taken back when a phone claim still holds the year after the last strength workout goes', () => {
+    const walk = W('2026-03-11', '08:00', 20, [[CARDIO, [{ min: 20, speed: 5, done: true }]]])
+    const pending = { ...S([walk]), wrapped: { phone: null }, wrappedPhones: { 'device-b': 2026 } }
+    expect(notificationPlan(pending, nov, { granted: true }).action).toBe('cancel')
+    expect(notificationPlan(pending, new Date(2026, 11, 2, 9), { granted: true }).action).toBe('cancel')
+    expect(notificationPlan({ ...pending, wrappedPhones: {} }, nov, { granted: true }).action).toBe('none')
   })
   it('stops planning a pending alert after Dec 1 18:00 when the year still has no strength workout', () => {
     const pending = { ...S([]), wrapped: { phone: 2026 } }

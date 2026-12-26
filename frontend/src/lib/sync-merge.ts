@@ -9,7 +9,7 @@
  * Rules, by field:
  *   - scalars and settings, `week`, `dayPlan` (and its `dayPlanIds`), `wc`, `reminder`, `queue`, `rotation`, …: each from
  *     the copy that changed it last by its own stamp in `edited` (stampEdits; `week`, `dayPlan`,
- *     exNotes and barWeights per day or per exercise, `programmes` per programme, `modules` per module), from the copy with the newer `_ts` when
+ *     exNotes and barWeights per day or per exercise, `programmes` per programme, `modules` per module, `wrappedPhones` per phone), from the copy with the newer `_ts` when
  *     neither side stamped it or on a tie
  *   - equipProfiles, gymCards: union by id; of an id that both have, field by field as below
  *   - workouts, routines, customEx, equipProfiles, gymCards: of an id that both have, each field
@@ -55,14 +55,14 @@
  *     relabels the other copy instead of converting it. A copy converted to lb on one device used
  *     to meet the other device's kg copy and come back as kg with lb numbers under it.
  *   - Reset. "Reset everything" stamps the empty copy with `resetAt` and with `resetIds`: the keys
- *     of every entry it wiped — workouts, routines, custom exercises, weigh-ins (day and entry
- *     time), gym cards, equipment profiles, favourites, notes, bar weights and the stamped
- *     settings maps — of this device's copy and of the server's (resetIdsOf). A copy that has not
- *     seen that reset (an older or no `resetAt`) loses exactly those entries and keeps everything
- *     else, whatever its dates say: a CSV or Apple Health import of old sessions, a device whose
- *     clock runs behind, an entry with no date at all (sinceReset). Only a reset stamped before
- *     `resetIds` existed falls back to judging by time. The reset copy's settings and plan win
- *     whatever the `_ts`. `resetAt` only ever moves forward: the merge keeps the later one (with
+ *     of every entry it wiped, namely workouts, routines, custom exercises, weigh-ins (day and
+ *     entry time), gym cards, equipment profiles, favourites, notes, bar weights, notification
+ *     claims and the stamped settings maps, of this device's copy and of the server's (resetIdsOf).
+ *     A copy that has not seen that reset (an older or no `resetAt`) loses exactly those entries
+ *     and keeps everything else, whatever its dates say: a CSV or Apple Health import of old
+ *     sessions, a device whose clock runs behind, an entry with no date at all (sinceReset). Only
+ *     a reset stamped before `resetIds` existed falls back to judging by time. The reset copy's
+ *     settings and plan win whatever the `_ts`. `resetAt` only ever moves forward: the merge keeps the later one (with
  *     its ids; the union of both for the same reset; with `prefer`, the preferred side's), and so do a replace in
  *     the store and the server's PUT — a restored backup that carried no stamp would otherwise be
  *     taken for a copy older than the reset and wiped again. Before, a device with an unsent
@@ -503,7 +503,7 @@ const RESET_LISTS: Record<string, (x: Item) => unknown> = {
   workouts: workoutKey, routines: x => x?.id, customEx: x => x?.id, bodyweight: bodyweightKey,
   measurements: bodyweightKey, gymCards: x => x?.id, equipProfiles: x => x?.id, favEx: x => x,
 }
-const RESET_MAPS = ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'bandEx', ...STAMPED_MAPS]
+const RESET_MAPS = ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'bandEx', 'wrappedPhones', ...STAMPED_MAPS]
 /** An entry's name in resetIds: a workout's id (or day and start), a weigh-in's day and time, … */
 export const entryKey = (field: string, x: Item): string => String(RESET_LISTS[field]!(x))
 // Per field, the most names a reset keeps — far more workouts than anyone logs, and a bound on
@@ -567,6 +567,7 @@ export function sinceReset(S: SyncDoc, at: number, ids: ResetIds | null | undefi
     out.programmes = {}
     out.barWeights = {}
     out.bandEx = {}
+    out.wrappedPhones = {}
     for (const f of STAMPED_MAPS) {
       out[f] = Object.fromEntries(Object.entries(isMap(S[f]) ? S[f] : {}).filter(([, v]) => after(stampOf(v))))
     }
@@ -731,9 +732,11 @@ const OWN_MERGE = new Set<string>([
 // `modules` (lib/modules.js): one switch per feature area, so Body off on the phone and Seasonal off
 // on the laptop both hold.
 // bandEx (lib/bands.js): which exercises use bands, per exercise like exNotes.
+// wrappedPhones (lib/wrapped-notify.js): one December notification claim per phone, so a cancel
+// on one phone leaves the year another phone planned.
 // dayPlanIds (lib/day-pick.ts): a date's combined pick, per date like dayPlan, which one pick
 // writes in the same change, so both carry one stamp and the same copy wins both.
-const PER_KEY = new Set<string>(['week', 'dayPlan', 'dayPlanIds', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
+const PER_KEY = new Set<string>(['week', 'dayPlan', 'dayPlanIds', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx', 'wrappedPhones'])
 // The order of the routines, as the list shows them, is a choice of its own (`edited.routineOrder`):
 // a reorder on one device was lost to the other's whole copy whenever that one was newer.
 export const ORDER_KEY = 'routineOrder'
@@ -961,7 +964,7 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
     if (kept) out.exWeights[id] = clone(kept)
     else delete out.exWeights[id]
   }
-  for (const f of ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx']) {
+  for (const f of ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx', 'wrappedPhones']) {
     if (n[f] || o[f]) out[f] = clone({ ...(o[f] || {}), ...(n[f] || {}) })
   }
   // The plate-loading choices (lib/plates.js) are stamped the same way: an exercise's loading and

@@ -457,6 +457,29 @@ test('bandEx is stamped per exercise and stale unstamped values revert per key',
   assert.equal(writer.bandEx['0043'], false);
 });
 
+test('wrappedPhones is stamped per phone so a cancel keeps another phone claim', () => {
+  let cur = stored();
+  cur.wrappedPhones = { 'device-a': 2026, 'device-b': 2026 };
+  cur.edited = { ...cur.edited, 'wrappedPhones.device-a': NOW - 4000, 'wrappedPhones.device-b': NOW - 4000 };
+  const older = clone(cur);
+  older.edited = { ...older.edited, 'wrappedPhones.device-a': NOW - 8000, 'wrappedPhones.device-b': NOW - 8000 };
+
+  // Phone A removes only its own claim and records the removal.
+  const app = clone(cur);
+  app.wrappedPhones = { 'device-b': 2026 };
+  app.edited = { ...app.edited, 'wrappedPhones.device-a': NOW - 1000 };
+  stampPut(clone(cur), app, { overRead: true, stamped: true, now: NOW - 1000 });
+  cur = app;
+
+  // A stale unstamped client adds a claim for phone C on top of the old map.
+  const writer = clone(older);
+  writer.wrappedPhones = { 'device-a': 2026, 'device-b': 2026, 'device-c': 2026 };
+  stampPut(clone(cur), writer, { overRead: true, stamped: false, now: NOW });
+  assert.equal(writer.edited.wrappedPhones, undefined);
+  assert.ok(writer.edited['wrappedPhones.device-c'] >= NOW);
+  assert.deepEqual(writer.wrappedPhones, { 'device-b': 2026, 'device-c': 2026 });
+});
+
 test('highestStamp reads bodyweight and measurements entry timestamps', () => {
   assert.equal(highestStamp({ bodyweight: [{ d: '2026-10-01', w: 80, t: 15 }] }), 15);
   assert.equal(highestStamp({ measurements: [{ d: '2026-10-02', waist: 80, t: 22 }] }), 22);

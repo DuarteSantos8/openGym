@@ -1,6 +1,7 @@
 // "Your year in openGym" (frontend lib/wrapped.js): the one December web push for people who use
 // openGym in a browser against this server. The phones plan a local notification of their own
-// (frontend lib/wrapped-notify.js) and say so in the profile (S.wrapped.phone), so nobody gets both.
+// (frontend lib/wrapped-notify.js) and say so in the profile (S.wrappedPhones per phone, rolled
+// into S.wrapped.phone), so nobody gets both.
 //
 // THE RULE. On Dec 1, from 18:00 to the end of the day on the server's clock, every user who
 //   - has a push subscription (sendPush has somewhere to send it),
@@ -13,7 +14,8 @@
 // none that year; the in-app card on Home is there either way.
 //
 // Nothing here reads more than it needs or keeps more than a few numbers: the summary holds a
-// flag, a year and at most a few years with workouts, whatever the state file says.
+// flag, a year, at most a few claimed years and at most a few years with workouts, whatever the
+// state file says.
 import { WRAPPED_COPY } from './wrapped-copy.js';
 import { LIB_BY_ID, EXALIAS } from './coach/core/library.js';
 
@@ -21,6 +23,8 @@ export const WRAPPED_HOUR = 18;
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 // The years kept per user in the summary: the newest few are all the push ever asks about.
 const MAX_YEARS = 3;
+// The newest claimed phone years kept in the summary, whatever S.wrappedPhones holds.
+const MAX_PHONES = 16;
 
 /** Format a Date as YYYY-MM-DD in local time (mirrors frontend lib/format.ts isoOf). */
 const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -186,6 +190,23 @@ export function wrappedPushYear(now) {
   return now.getMonth() === 11 && now.getDate() === 1 && now.getHours() >= WRAPPED_HOUR ? now.getFullYear() : null;
 }
 
+/** The newest distinct years any phone claims in S.wrappedPhones, capped to keep the summary small. */
+function claimedYears(S) {
+  const m = S?.wrappedPhones;
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return [];
+  const years = new Set();
+  for (const v of Object.values(m)) {
+    if (!Number.isInteger(v)) continue;
+    years.add(v);
+    if (years.size > MAX_PHONES) {
+      let oldest = Infinity;
+      for (const y of years) if (y < oldest) oldest = y;
+      years.delete(oldest);
+    }
+  }
+  return [...years].sort((a, b) => b - a);
+}
+
 /** The few facts about a state the push needs, small whatever the state holds. */
 export function wrappedSummary(S) {
   const years = new Set();
@@ -202,9 +223,23 @@ export function wrappedSummary(S) {
     // Settings → Modules: with Motivation off, the year in review is not news to push.
     notify: S?.wrappedNotify !== false && S?.modules?.motivation !== false,
     phone,
+    phones: claimedYears(S),
     lang,
     years: [...years].sort((a, b) => b - a).slice(0, MAX_YEARS),
   };
+}
+
+/**
+ * wrappedSummary for the shared state summary. A classifier exception must not stop consent,
+ * reminders or Coach cadence from reading the rest of the state: on failure the push is treated
+ * as off, so nothing is pushed by mistake from a summary nobody could compute.
+ */
+export function safeWrappedSummary(S) {
+  try {
+    return wrappedSummary(S);
+  } catch (e) {
+    return { notify: false, phone: null, phones: [], lang: 'en', years: [] };
+  }
 }
 
 /** Whether `user` is owed the push for `year`, given their state's summary. */
@@ -212,6 +247,7 @@ export function wrappedPushOwed(user, sum, year) {
   if (!year || !user || user.disabled || !sum) return false;
   if (user.wrappedPush === year) return false;
   if (!sum.notify || sum.phone === year) return false;
+  if (Array.isArray(sum.phones) && sum.phones.includes(year)) return false;
   return sum.years.includes(year);
 }
 
