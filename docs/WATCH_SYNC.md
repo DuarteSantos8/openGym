@@ -60,13 +60,14 @@ out (Clocks, below); the phone takes it off `at`, `restEnd` and `endsAt` before 
    `OutboxCore` in `SessionCore.kt`). It leaves the outbox only once the phone has *applied* it.
    Of the watch's status only the newest waits (one is made at every launch). On Wear OS,
    `workoutHr` events are retained in a separate cap (`MAX_WORKOUT_HR = 20`) from workout actions
-   (`MAX = 1000`); when a workout has detailed HR, `OutboxCore.addAll` commits paired `workoutHr`
-   and `finish` events atomically in one outbox save using that same 20-item `workoutHr` pool
-   (`PhoneLink.sendBatch` restores the previous outbox and aborts finishing without clearing
-   workout state or HR readings if `commit()` fails), while finishes without detailed HR keep the
-   best-effort `PhoneLink.send` path. This batching and HR pool are Wear-only: Apple Watch
-   (`WatchCore`'s `Outbox`) does not send `workoutHr` events because iOS reads Apple Health
-   directly.
+   (`MAX = 1000`); wrist finishes (with or without detailed HR) use `OutboxCore.addAll` /
+   `PhoneLink.sendBatch` to commit paired `workoutHr` and `finish` events atomically using that
+   same 20-item `workoutHr` pool (rolling back the outbox and keeping the workout open without
+   clearing HR readings if `commit()` fails). Unchecked single-event sends (`PhoneLink.send`,
+   including snapshot-ended `workoutHr`) keep the updated in-memory outbox entry so immediate
+   delivery and later flushes can still retry when `commit()` fails. This batching and HR pool are
+   Wear-only: Apple Watch (`WatchCore`'s `Outbox`) does not send `workoutHr` events because iOS
+   reads Apple Health directly.
 2. **Transport.** Apple Watch: one `sendMessage` with the waiting events while the phone is in
    reach (the iPhone stores them and answers with the ids stored), else, or when that fails,
    `transferUserInfo` (queued by the system, in order, survives either app being killed).
