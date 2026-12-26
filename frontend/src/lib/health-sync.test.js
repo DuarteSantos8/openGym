@@ -1638,6 +1638,8 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
 
     // Simulate restart before debounced workout save: workout in memory has NO w.hr.
     _resetWatchSync()
+    vi.resetModules()
+    hs = await import('./health-sync.js')
     const priorEntry = (await hs.loadHealth()).hrSamples['w-restart']
     const sRestart = { active: { id: 'w-restart', start: t0, entries: [] }, workouts: [] }
     // Interval 2 has lower peak (165) than durable prior (185) and fewer readings (4 vs 8).
@@ -1649,12 +1651,25 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
     expect(await hs.recordWorkoutHrSamples('w-restart', second, { src: 'watch', n: 4, hr: { avg: 160, max: 200 }, now: 2 })).toBe(true)
     expect(file().hrSamples['w-restart']).toMatchObject({ src: 'watch', n: 12, avg: 133, max: 200 })
 
-    // Missing summary on existing cached entry is backfilled without duplicating samples.
+    // Missing summary on existing cached entry is backfilled only from an identical complete series.
     expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, now: 3 })).toBe(true)
     expect(file().hrSamples['w-backfill'].avg).toBeUndefined()
-    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, hr: { avg: 120, max: 185 }, now: 4 })).toBe(true)
+    // Smaller count must NOT backfill summary.
+    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 4, hr: { avg: 120, max: 185 }, now: 4 })).toBe(false)
+    expect(file().hrSamples['w-backfill'].avg).toBeUndefined()
+    // Matching complete series and count backfills summary.
+    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, hr: { avg: 120, max: 185 }, now: 5 })).toBe(true)
     expect(file().hrSamples['w-backfill']).toMatchObject({ src: 'watch', n: 8, avg: 120, max: 185 })
-    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, hr: { avg: 120, max: 185 }, now: 5 })).toBe(false)
+    expect(await hs.recordWorkoutHrSamples('w-backfill', first, { src: 'watch', n: 8, hr: { avg: 120, max: 185 }, now: 6 })).toBe(false)
+
+    // Sparser overlapping series must NOT backfill stale summary onto denser cached samples.
+    const dense = [[t0, 100], [t0 + 5000, 200], [t0 + 10_000, 200], [t0 + 15_000, 100]]
+    const sparse = [[t0, 100], [t0 + 15_000, 100]]
+    expect(await hs.recordWorkoutHrSamples('w-dense', dense, { src: 'watch', n: 4, now: 7 })).toBe(true)
+    expect(file().hrSamples['w-dense'].avg).toBeUndefined()
+    expect(await hs.recordWorkoutHrSamples('w-dense', sparse, { src: 'watch', n: 2, hr: { avg: 100, max: 100 }, now: 8 })).toBe(false)
+    expect(file().hrSamples['w-dense'].avg).toBeUndefined()
+    expect(file().hrSamples['w-dense'].max).toBeUndefined()
   })
 })
 

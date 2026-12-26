@@ -291,7 +291,7 @@ const hrSummaryFrom = v => {
 
 const samePairs = (a, b) => a.length === b.length && a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1])
 
-function mergeHrEntrySummary(prev, prevSamples, nextSamples, merged, incN, cleanHr, src) {
+function mergeHrEntrySummary(prev, prevSamples, nextSamples, merged, incN, cleanHr, src, canBackfill = false) {
   if (!prev || prev.src !== src) return cleanHr ? { avg: cleanHr.avg, max: cleanHr.max } : {}
   const { avg: prevAvg, max: prevMax } = hrSummaryFrom(prev)
   const prevN = Math.max(Math.round(Number(prev.n) || 0), prevSamples.length)
@@ -315,8 +315,8 @@ function mergeHrEntrySummary(prev, prevSamples, nextSamples, merged, incN, clean
     }
     return {}
   }
-  const avg = prevAvg ?? cleanHr?.avg ?? null
-  const max = prevMax ?? cleanHr?.max ?? null
+  const avg = prevAvg ?? (canBackfill ? cleanHr?.avg ?? null : null)
+  const max = prevMax ?? (canBackfill ? cleanHr?.max ?? null : null)
   return { ...(avg != null ? { avg } : {}), ...(max != null ? { max } : {}) }
 }
 
@@ -348,16 +348,20 @@ export function recordWorkoutHrSamples(wid, samples, { src = 'watch', n = 0, hr 
       const dur = durable?.hrSamples?.[wid]
       if ((dur?.src === 'watch' || cur?.src === 'watch') && src !== 'watch') return null
       if (dur?.src === src && Array.isArray(dur.samples)) {
+        const durSamples = cleanSamples(dur.samples)
         const durM = mergeHrSamples(dur.samples, list, dur.n, count)
-        const needsSummary = Boolean(!durM.combined && cleanHr && (dur.avg == null || dur.max == null))
+        const durN = Math.max(Math.round(Number(dur.n) || 0), durSamples.length)
+        const needsSummary = Boolean(!durM.combined && cleanHr && (dur.avg == null || dur.max == null) && samePairs(durSamples, list) && count === durN)
         if (!durM.changed && !needsSummary) return null
       }
       let entry
       if (cur?.src === src && Array.isArray(cur.samples)) {
         const prevSamples = cleanSamples(cur.samples)
         const curM = mergeHrSamples(cur.samples, list, cur.n, count)
-        const summary = mergeHrEntrySummary(cur, prevSamples, list, curM, count, cleanHr, src)
-        const needsSummary = Boolean(!curM.combined && cleanHr && (cur.avg == null || cur.max == null))
+        const prevN = Math.max(Math.round(Number(cur.n) || 0), prevSamples.length)
+        const canBackfill = Boolean(!curM.combined && cleanHr && samePairs(prevSamples, list) && count === prevN)
+        const summary = mergeHrEntrySummary(cur, prevSamples, list, curM, count, cleanHr, src, canBackfill)
+        const needsSummary = Boolean(canBackfill && (cur.avg == null || cur.max == null))
         entry = (curM.changed || needsSummary) ? { src, n: curM.n, samples: curM.samples, ...summary, at: now } : cur
       } else {
         entry = { src, n: count, samples: list, ...(cleanHr ? { avg: cleanHr.avg, max: cleanHr.max } : {}), at: now }

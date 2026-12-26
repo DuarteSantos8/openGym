@@ -1045,6 +1045,61 @@ describe('session heart rate from the watch (#1370)', () => {
       { id: 'whr-keep-late', type: 'workoutHr', wid: 'w-keep', finishId: 'fin-keep', at: T + 60e3, hr: { avg: 138, max: 155, n: 1 }, samples: [[T + 10e3, 138]] },
     ], () => ({ S }), T + 120e3)).toEqual(['whr-keep-late'])
     expect(workoutHr).toHaveBeenCalledTimes(1)
+
+    // List stays strictly capped at <= 1000 even when >1000 saved workouts exist in S.workouts.
+    _resetWatchSync()
+    const manyWorkouts = Array.from({ length: 1010 }, (_, i) => ({ id: 'w-saved-' + i, start: T, end: T + 60e3, entries: [] }))
+    const manyAccepted = Array.from({ length: 1010 }, (_, i) => ['fin-saved-' + i, 'w-saved-' + i])
+    localStorage.setItem('gym_watch_accepted_finishes', JSON.stringify(manyAccepted))
+    await applyEventsAsync([{ id: 'fin-saved-new', type: 'finish', wid: 'w-saved-1009', at: T + 60e3 }], () => ({ S: { unit: 'kg', active: null, workouts: manyWorkouts } }), T + 60e3)
+    const capped = JSON.parse(localStorage.getItem('gym_watch_accepted_finishes') || '[]')
+    expect(capped.length).toBeLessThanOrEqual(1000)
+  })
+
+  it('acknowledges finish after persistent outcome-storage refusal without blocking unrelated events or double-finishing', async () => {
+    const T = 1_700_000_000_000
+    vi.useFakeTimers({ now: T + 60e3 })
+    let S = { unit: 'kg', active: { id: 'w-persist', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
+    const finishSpy = vi.fn(() => {
+      S = { ...S, active: null, workouts: [{ id: 'w-persist', start: T, end: T + 60e3, entries: [] }] }
+      return true
+    })
+    const workoutHr = vi.fn()
+    const weighIn = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr, weighIn })
+    bindWatchActions({ setDone: vi.fn(), finish: finishSpy })
+
+    const origSetItem = localStorage.setItem.bind(localStorage)
+    const setItemSpy = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (k === 'gym_watch_accepted_finishes') throw new Error('quota exceeded')
+      return origSetItem(k, v)
+    })
+    try {
+      const finEv = { id: 'fin-persist', type: 'finish', wid: 'w-persist', at: T + 60e3 }
+      const hrEv = { id: 'whr-persist', type: 'workoutHr', wid: 'w-persist', finishId: 'fin-persist', at: T + 60e3, hr: { avg: 140, max: 160, n: 2 }, samples: [[T, 130], [T + 30e3, 150]] }
+      const unrelated = { id: 'bw-1', type: 'weighIn', w: 80, at: T + 61e3 }
+      // Attempt 1 retries finish without blocking unrelated events.
+      expect(await applyEventsAsync([hrEv, finEv, unrelated], () => ({ S }), T + 60e3)).toEqual(['bw-1'])
+      expect(finishSpy).toHaveBeenCalledTimes(1)
+      expect(weighIn).toHaveBeenCalledTimes(1)
+      // Attempt 2 still retries.
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([hrEv, finEv], () => ({ S }), T + 65e3)).toEqual([])
+      expect(finishSpy).toHaveBeenCalledTimes(1)
+      // Attempt 3 hits persistent-refusal cap: falls back to in-memory acceptance, acks finish and paired HR.
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await applyEventsAsync([hrEv, finEv], () => ({ S }), T + 70e3)).toEqual(['fin-persist', 'whr-persist'])
+      expect(finishSpy).toHaveBeenCalledTimes(1)
+      expect(workoutHr).toHaveBeenCalledTimes(1)
+      // Delayed HR still finds the in-memory acceptance decision.
+      expect(await applyEventsAsync([
+        { id: 'whr-persist-late', type: 'workoutHr', wid: 'w-persist', finishId: 'fin-persist', at: T + 60e3, hr: { avg: 142, max: 162, n: 1 }, samples: [[T + 15e3, 142]] },
+      ], () => ({ S }), T + 80e3)).toEqual(['whr-persist-late'])
+      expect(workoutHr).toHaveBeenCalledTimes(2)
+    } finally {
+      setItemSpy.mockRestore()
+      vi.useRealTimers()
+    }
   })
 
   it('patchWorkoutHrIn merges non-overlapping watch intervals, deduplicates retries, and recomputes summary', async () => {

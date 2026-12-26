@@ -71,6 +71,22 @@ public class WatchEventQueueTest {
     }
 
     @Test
+    public void workoutHrEventsNeverDisplaceOrdinaryActions() {
+        JSONArray q = new JSONArray();
+        for (int i = 0; i < WatchEventQueue.MAX; i++) q = WatchEventQueue.add(q, ev("e" + i), i);
+        for (int i = 0; i < WatchEventQueue.MAX_WORKOUT_HR + 5; i++) {
+            String hr = "{\"id\":\"hr-" + i + "\",\"type\":\"workoutHr\",\"wid\":\"w-" + i + "\",\"at\":1761743100000}";
+            q = WatchEventQueue.add(q, hr, WatchEventQueue.MAX + i);
+        }
+        JSONArray events = WatchEventQueue.events(q);
+        assertEquals(WatchEventQueue.MAX + WatchEventQueue.MAX_WORKOUT_HR, events.length());
+        assertEquals("e0", events.optJSONObject(0).optString("id"));
+        assertEquals("e" + (WatchEventQueue.MAX - 1), events.optJSONObject(WatchEventQueue.MAX - 1).optString("id"));
+        assertEquals("hr-5", events.optJSONObject(WatchEventQueue.MAX).optString("id"));
+        assertEquals("hr-" + (WatchEventQueue.MAX_WORKOUT_HR + 4), events.optJSONObject(events.length() - 1).optString("id"));
+    }
+
+    @Test
     public void aBrokenFileIsAnEmptyQueue() {
         assertEquals(0, WatchEventQueue.parse("{oops").length());
         assertEquals(0, WatchEventQueue.parse(null).length());

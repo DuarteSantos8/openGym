@@ -20,6 +20,7 @@ import org.json.JSONObject;
  */
 public final class WatchEventQueue {
     public static final int MAX = 500;
+    public static final int MAX_WORKOUT_HR = 20;
 
     private WatchEventQueue() {}
 
@@ -51,8 +52,19 @@ public final class WatchEventQueue {
         } catch (JSONException e) { return null; }
         rows.add(row);
         Collections.sort(rows, (a, b) -> Long.compare(a.optLong("seq"), b.optLong("seq")));
-        int from = Math.max(0, rows.size() - MAX);
-        return new JSONArray(rows.subList(from, rows.size()));
+        List<JSONObject> actions = new ArrayList<>();
+        List<JSONObject> hrEvents = new ArrayList<>();
+        for (JSONObject r : rows) {
+            JSONObject ev = r.optJSONObject("event");
+            if (ev != null && "workoutHr".equals(ev.optString("type"))) hrEvents.add(r);
+            else actions.add(r);
+        }
+        int aFrom = Math.max(0, actions.size() - MAX);
+        int hFrom = Math.max(0, hrEvents.size() - MAX_WORKOUT_HR);
+        List<JSONObject> kept = new ArrayList<>(actions.subList(aFrom, actions.size()));
+        kept.addAll(hrEvents.subList(hFrom, hrEvents.size()));
+        Collections.sort(kept, (a, b) -> Long.compare(a.optLong("seq"), b.optLong("seq")));
+        return new JSONArray(kept);
     }
 
     /** The events, in order, for the page's drain. */
