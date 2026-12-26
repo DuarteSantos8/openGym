@@ -133,6 +133,7 @@ import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, 
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
 import { stampWorkout } from './lib/sync-merge.ts'
+import { reconcileWatchHrBounds } from './lib/watch-sync.ts'
 import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
@@ -3932,12 +3933,30 @@ function WorkoutDurationEdit({ w, onDone, close }) {
     if (durInvalid) { toast(t('Enter how long it took (at least 1 minute).')); return }
     if (durTooLong) { toast(t('That’s more than a day. Keep it to 24 hours or less.')); return }
     let changed = false
+    let reconcileId = null
     update(s => {
+      const current = Array.isArray(s.workouts) ? s.workouts.find(x => sameWorkout(x, w)) : null
+      const shortened = Boolean(current && dur < durationMinOf(current))
+      const hadWatchHr = Boolean(shortened && current?.id && current?.hr?.src === 'watch')
       const next = setWorkoutDuration(s.workouts, w, dur)   // at least a minute, however the field was left
-      if (next) { s.workouts = next; changed = true }
+      if (next) {
+        s.workouts = next
+        changed = true
+        if (hadWatchHr) {
+          reconcileId = current.id
+          reconcileWatchHrBounds(s, current.id, stampWorkout)
+        }
+      }
     })
     close()
     if (!changed) return
+    if (reconcileId && MOBILE) {
+      import('./lib/health-sync.js').then(async m => {
+        const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
+        const entry = h0?.hrSamples?.[reconcileId]?.src === 'watch' ? h0.hrSamples[reconcileId] : null
+        if (entry?.samples?.length) update(s => { reconcileWatchHrBounds(s, reconcileId, stampWorkout, entry.samples) })
+      }).catch(() => {})
+    }
     onDone && onDone()
     toast(t('Duration changed'))
   }
@@ -5227,7 +5246,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   useCircuit.getState().wrapUp()
   const st = S()
   const A = st.active
-  if (!A) return
+  if (!A || A.editingWorkoutId) return false
   const past = !!A.backfill
   // A workout logged into the past is held against the history before it, the way an edit of a
   // saved one is (rebuildPrHistory, below): it gains a badge it leads with, and a later session
@@ -5303,6 +5322,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   const offers = past ? [] : routineOffers(A, S().routines, { fromLast: startsFromLast(st), addedSlot: slotFromEntry }).filter(offersMoreThanAdditions)
   const kept = additions.filter(a => !offers.some(o => o.routineId === a.routineId))
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={kept} offers={offers} close={close} />, { kind: 'center', locked: true, wide: true })
+  return true
 }
 
 /**

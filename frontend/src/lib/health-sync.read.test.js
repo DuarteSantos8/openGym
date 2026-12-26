@@ -24,20 +24,28 @@ vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => h.platform },
   registerPlugin: () => ({
     // `available` (v1.4.7): the read names the build declares; only set by the Play-build tests.
-    status: async () => ({ status: 'available', granted: false, read: { ...h.granted }, ...(h.available ? { available: h.available, history: h.available.includes('history') } : {}) }),
+    status: async () => ({ status: 'available', granted: !!h.writeGranted, heartRate: !!h.writeHr, read: { ...h.granted }, ...(h.available ? { available: h.available, history: h.available.includes('history') } : {}) }),
     requestPermissions: async arg => {
       h.calls.push(['request', arg])
-      return h.platform === 'ios' ? { granted: false } : { granted: false, read: { ...h.granted } }
+      return h.platform === 'ios' ? { granted: false } : { granted: !!h.writeGranted, read: { ...h.granted } }
     },
     readHeartRate: async arg => {
       h.calls.push(['readHeartRate', arg])
+      if (h.onReadHeartRate) await h.onReadHeartRate(arg)
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return { samples: h.hr.filter(([t]) => t >= arg.from && t <= arg.to), origins: ['com.garmin.android.apps.connectmobile'] }
     },
     readWeights: async arg => {
       h.calls.push(['readWeights', arg])
+      if (h.onReadWeights) await h.onReadWeights(arg)
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return { records: h.weights.filter(r => r.t >= arg.since) }
+    },
+    readWorkouts: async arg => {
+      h.calls.push(['readWorkouts', arg])
+      if (h.onReadWorkouts) await h.onReadWorkouts(arg)
+      if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
+      return { records: (h.workouts || []).filter(r => r.start >= arg.since) }
     },
     readBody: async arg => {
       h.calls.push(['readBody', arg])
@@ -49,7 +57,7 @@ vi.mock('@capacitor/core', () => ({
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return h.vitals || {}
     },
-    write: async () => { h.calls.push(['write']) },
+    write: async arg => { h.calls.push(['write', arg]) },
     remove: async () => {},
     openSettings: async () => {},
     setEnabled: async () => {},
@@ -72,7 +80,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(NOW)
   vi.resetModules()
-  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true }; h.hr = []; h.weights = []; h.fail = null; h.available = null; h.body = null; h.vitals = null
+  h.files.clear(); h.saves = 0; h.calls = []; h.platform = 'android'; h.granted = { heartRate: true, weight: true, exercise: true }; h.writeGranted = false; h.writeHr = false; h.hr = []; h.weights = []; h.workouts = []; h.onReadWeights = null; h.onReadWorkouts = null; h.fail = null; h.available = null; h.body = null; h.vitals = null
   S = { unit: 'kg', workouts: [workout('w1')], bodyweight: [] }
   applied = 0
   hs = await import('./health-sync.js')
@@ -153,6 +161,89 @@ describe('heart rate', () => {
     await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
     expect(reads('readHeartRate')).toHaveLength(1)
     expect(S.workouts[0].hr.src).toBe('hc')
+  })
+
+  // #1370: Samsung Health writes hourly per-minute HR blocks to Health Connect; openGym reads them,
+  // caches the series (bucketed at 5 s for dense sources, kept as-is for sparser ones), and writes
+  // a HeartRateRecord over the exact workout window.
+  it('caches HR (per-minute as-is, dense 1 Hz at 5 s mean) and writes it back to Health Connect (#1370)', async () => {
+    h.writeGranted = true; h.writeHr = true
+    await hs.enableHealth(S)
+    expect(reads('write')[0][1].sessions[0]).not.toHaveProperty('hr')
+    h.calls = []
+    // Per-minute samples (Samsung Health shape) over the 10-minute workout.
+    h.hr = Array.from({ length: 11 }, (_, m) => [s(m * 60), 115 + m * 3])
+    await hs.enableRead('hr', getState, { apply })
+    expect(file().hrSamples.w1.samples).toEqual(h.hr)
+    expect(reads('write')).toHaveLength(1)
+    expect(reads('write')[0][1].sessions[0].hr).toEqual(h.hr)
+    expect(reads('write')[0][1].sessions[0].start).toBe(s(0))
+    expect(reads('write')[0][1].sessions[0].end).toBe(s(600))
+
+    // Dense 1 Hz readings from a watch/tracker are averaged into 5-second buckets (121 points over 600 s).
+    h.calls = []
+    h.hr = dense(0, 600, 142)
+    await hs.readHealth(getState, { apply, force: true, now: NOW + 11 * 60e3 })
+    expect(file().hrSamples.w1.samples).toHaveLength(121)
+    expect(reads('write').at(-1)[1].sessions[0].hr).toHaveLength(121)
+  })
+
+  it('never replaces watch-recorded hrSamples with a Health Connect read', async () => {
+    h.writeGranted = true; h.writeHr = true
+    await hs.enableHealth(S)
+    const watchSamples = [[s(0), 140], [s(5), 155]]
+    await hs.recordWorkoutHrSamples('w1', watchSamples, { src: 'watch', n: 120, S })
+    h.hr = dense(0, 600, 120)
+    await hs.enableRead('hr', getState, { apply })
+    expect(file().hrSamples.w1).toMatchObject({ src: 'watch', samples: watchSamples })
+  })
+
+  it('rejects HR samples for a workout deleted mid-read before trimming hrSamples', async () => {
+    h.writeGranted = true; h.writeHr = true
+    await hs.enableHealth(S)
+    const live = Array.from({ length: hs.HR_SAMPLES_MAX }, (_, i) => workout('keep-' + i))
+    for (let i = 0; i < hs.HR_SAMPLES_MAX; i++) {
+      await hs.recordWorkoutHrSamples('keep-' + i, [[s(0), 120], [s(5), 125]], { src: 'watch', n: 10, now: i + 1, S: { unit: 'kg', workouts: live, bodyweight: [] } })
+    }
+    const doomed = workout('w-del')
+    S = { unit: 'kg', workouts: [doomed, ...live], bodyweight: [], deleted: { workouts: {} } }
+    h.hr = dense(0, 600, 130)
+    await hs.enableRead('hr', () => {
+      // Simulate deletion landing during/right after readHeartRate completes.
+      if (reads('readHeartRate').length > 0) S = { unit: 'kg', workouts: live, bodyweight: [], deleted: { workouts: { 'w-del': NOW } } }
+      return S
+    }, { apply })
+    expect(file().hrSamples['w-del']).toBeUndefined()
+    expect(file().hrSamples['keep-0']).toBeDefined()
+    expect(Object.keys(file().hrSamples)).toHaveLength(hs.HR_SAMPLES_MAX)
+  })
+
+  it('tracks workout bounds on cached hrSamples, refreshes shrunk windows, and drops stale in-flight reads', async () => {
+    h.writeGranted = true; h.writeHr = true
+    await hs.enableHealth(S)
+    S = { unit: 'kg', workouts: [workout('w1', 600)], bodyweight: [] }
+    h.hr = dense(0, 600, 130)
+    await hs.enableRead('hr', getState, { apply })
+    expect(file().hrSamples.w1.span).toBe(`${s(0)}-${s(600)}`)
+    const wideCount = file().hrSamples.w1.samples.length
+    expect(wideCount).toBe(121)
+
+    // Shrinking bounds yields fewer samples (61 < 121) but still replaces the stale wider window.
+    S = { unit: 'kg', workouts: [workout('w1', 300)], bodyweight: [] }
+    await hs.readHealth(getState, { force: true, now: NOW + 11 * 60e3, apply })
+    expect(file().hrSamples.w1.span).toBe(`${s(0)}-${s(300)}`)
+    expect(file().hrSamples.w1.samples.length).toBe(61)
+
+    // If workout bounds change while readHeartRate is in flight, do not commit the stale-window cache entry.
+    S = { unit: 'kg', workouts: [workout('w1', 420)], bodyweight: [] }
+    const res = await hs.readHealth(() => {
+      if (reads('readHeartRate').length >= 3 && S.workouts[0].end === s(420)) {
+        S = { unit: 'kg', workouts: [workout('w1', 240)], bodyweight: [] }
+      }
+      return S
+    }, { force: true, now: NOW + 22 * 60e3, apply })
+    expect(res.hrSamples.w1.span).toBe(`${s(0)}-${s(300)}`)
+    expect(res.hrSamples.w1.samples.length).toBe(61)
   })
 })
 
@@ -367,3 +458,130 @@ describe('a build that declares fewer health permissions (Play)', () => {
     expect(await hs.healthCaps()).toEqual({ reads: PLAY })
   })
 })
+
+describe('stoppingReads cursor guard', () => {
+  const wRec = (hAgo, kg, extra = {}) => ({ t: NOW - hAgo * 3600e3, kg, id: 'w' + hAgo, origin: 'com.withings.wiscale2', clientId: null, ...extra })
+  const aRec = (hAgo, sport = 'run', id = 'a' + hAgo, min = 30) => ({
+    id, sport, start: NOW - hAgo * 3600e3, end: NOW - hAgo * 3600e3 + min * 60e3, title: 'Run', origin: 'com.strava',
+  })
+
+  it('advances wCursor for duplicate-only batches but does not apply or advance wCursor when stoppingReads fires mid-read', async () => {
+    h.weights = [wRec(5, 81.0)]
+    await hs.enableRead('weight', getState, { apply })
+    expect(file().wCursor).toBe(NOW - 5 * 3600e3)
+
+    // Duplicate-only batch (matches existing typed reading at the same minute) skips apply but advances wCursor.
+    const tDup = NOW - 3 * 3600e3
+    const dDup = new Date(tDup)
+    const atDup = `${String(dDup.getHours()).padStart(2, '0')}:${String(dDup.getMinutes()).padStart(2, '0')}`
+    S.bodyweight[0].ins.push({ id: 'typed', at: atDup, w: 82.0, t: tDup })
+    h.weights = [wRec(5, 81.0), wRec(3, 82.0)]
+    const beforeApplied = applied
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(applied).toBe(beforeApplied)
+    expect(file().wCursor).toBe(tDup)
+
+    // stoppingReads triggered while readWeights is in flight prevents both applying records and advancing wCursor.
+    let releaseWeights
+    let weightsStarted = false
+    const gate = new Promise(resolve => { releaseWeights = resolve })
+    h.onReadWeights = async () => { weightsStarted = true; await gate }
+    h.weights = [wRec(1, 79.5)]
+    const readP = hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
+    await vi.waitFor(() => expect(weightsStarted).toBe(true))
+    const stopP = hs.disableHealth({ stopReads: true })
+    releaseWeights()
+    await Promise.all([readP, stopP])
+    expect(applied).toBe(beforeApplied)
+    expect(S.bodyweight[0].ins.some(r => r.w === 79.5)).toBe(false)
+    expect(file().wCursor).toBe(tDup)
+  })
+
+  it('advances sCursor for duplicate-only batches but does not apply or advance sCursor when stoppingReads fires mid-read', async () => {
+    h.workouts = [aRec(6, 'run', 'a6')]
+    await hs.enableRead('sport', getState, { apply })
+    expect(Object.keys(S.activities || {})).toHaveLength(1)
+    expect(file().sCursor).toBe(NOW - 6 * 3600e3)
+
+    // Duplicate-only batch (same sport within 5 min of existing activity) skips apply but advances sCursor.
+    const tDup = NOW - 6 * 3600e3 + 60e3
+    h.workouts = [
+      aRec(6, 'run', 'a6'),
+      { id: 'a6-dup', sport: 'run', start: tDup, end: tDup + 30 * 60e3, title: 'Run dup', origin: 'com.garmin' },
+    ]
+    const beforeApplied = applied
+    await hs.readHealth(getState, { force: true, now: NOW + 3 * 60e3, apply })
+    expect(applied).toBe(beforeApplied)
+    expect(Object.keys(S.activities)).toHaveLength(1)
+    expect(file().sCursor).toBe(tDup)
+
+    // stoppingReads triggered while readWorkouts is in flight prevents both applying records and advancing sCursor.
+    let releaseWorkouts
+    let workoutsStarted = false
+    const gate = new Promise(resolve => { releaseWorkouts = resolve })
+    h.onReadWorkouts = async () => { workoutsStarted = true; await gate }
+    h.workouts = [aRec(3, 'run', 'a3')]
+    const readP = hs.readHealth(getState, { force: true, now: NOW + 6 * 60e3, apply })
+    await vi.waitFor(() => expect(workoutsStarted).toBe(true))
+    const stopP = hs.disableHealth({ stopReads: true })
+    releaseWorkouts()
+    await Promise.all([readP, stopP])
+    expect(applied).toBe(beforeApplied)
+    expect(Object.keys(S.activities)).toHaveLength(1)
+    expect(file().sCursor).toBe(tDup)
+  })
+
+  it('throttles hrTried by workout bounds so edited bounds re-read immediately while unchanged bounds stay throttled', async () => {
+    const start1 = NOW - 10 * 3600e3
+    const end1 = start1 + 60 * 60e3
+    S.workouts = [{ id: 'w-edit', start: start1, end: end1, entries: [] }]
+    h.hr = [[start1 + 10_000, 125], [start1 + 20_000, 130]]
+    await hs.enableRead('hr', getState, { apply })
+    h.calls = []
+
+    // Unchanged workout within throttle window is skipped.
+    await hs.readHealth(getState, { force: true, now: NOW + 30e3, apply })
+    expect(h.calls.filter(c => c[0] === 'readHeartRate')).toEqual([])
+
+    // Edited bounds trigger an immediate re-read even inside the throttle window.
+    const start2 = start1 - 8 * 60e3
+    const end2 = end1 - 8 * 60e3
+    S.workouts = [{ id: 'w-edit', start: start2, end: end2, entries: [] }]
+    await hs.readHealth(getState, { force: true, now: NOW + 60e3, apply })
+    expect(h.calls.filter(c => c[0] === 'readHeartRate')).toEqual([
+      ['readHeartRate', { from: start2, to: end2 + 5 * 60e3 }],
+    ])
+    expect(file().hrTried['w-edit']).toEqual({ at: NOW + 60e3, span: `${start2}-${end2}` })
+  })
+
+  it('stops an in-flight HR read pass immediately when disableHealth({ stopReads: true }) starts', async () => {
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, readHr: true, hrTried: {}, hrSamples: {} }))
+    vi.resetModules()
+    hs = await import('./health-sync.js')
+    await hs.loadHealth()
+    const w1 = { id: 'w-stop-1', start: NOW - 4 * 3600e3, end: NOW - 3 * 3600e3, entries: [] }
+    const w2 = { id: 'w-stop-2', start: NOW - 2 * 3600e3, end: NOW - 1 * 3600e3, entries: [] }
+    S.workouts = [w1, w2]
+    h.hr = [[w1.start + 10_000, 140], [w2.start + 10_000, 150]]
+
+    let releaseHr
+    let hrStarted = false
+    const gate = new Promise(resolve => { releaseHr = resolve })
+    h.onReadHeartRate = async () => { hrStarted = true; await gate }
+    h.calls = []
+    try {
+      const readP = hs.readHealth(getState, { force: true, now: NOW, apply })
+      await vi.waitFor(() => expect(hrStarted).toBe(true))
+      const stopP = hs.disableHealth({ stopReads: true })
+      releaseHr()
+      await Promise.all([readP, stopP])
+    } finally {
+      h.onReadHeartRate = null
+      releaseHr?.()
+    }
+    expect(h.calls.filter(c => c[0] === 'readHeartRate')).toHaveLength(1)
+    expect(file().hrSamples || {}).toEqual({})
+    expect(file().readHr).toBe(false)
+  })
+})
+

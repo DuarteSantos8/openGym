@@ -58,6 +58,8 @@ export interface LiveWorkout extends Workout {
   editingWorkoutId?: string | null
   /** Logged into the past, not live. */
   backfill?: unknown
+  /** Accepted watch finish event IDs for this workout, keeping delayed finish-paired HR authorized across restarts. */
+  watchFinishIds?: string[]
 }
 
 /** The profile document, with what the watch link reads from it. */
@@ -236,6 +238,7 @@ export interface WatchSnapshot {
   settings?: WatchSnapshotSettings
   streak?: WatchStreak
   discarded?: string[]
+  ended?: Record<string, Millis>
   acked?: string[]
   healthGone?: string[]
   /** The phone's clock as it made it (ms). */
@@ -313,6 +316,8 @@ export interface WatchEvent {
   rpe?: unknown
   rir?: unknown
   hr?: unknown
+  samples?: unknown
+  finishId?: unknown
   restHr?: unknown
   bw?: unknown
   kcal?: unknown
@@ -352,7 +357,7 @@ export interface TickFields {
 /** The workout screen's actions (views/Workout.jsx bindWatchActions). */
 export interface WatchScreenActions {
   setDone (entryIdx: number, setIdx: number, fields: Record<string, unknown>): void
-  finish (opts: { end?: Millis; auto?: 'left' | 'idle'; kcal?: number }): void
+  finish (opts: { end?: Millis; auto?: 'left' | 'idle'; kcal?: number }): boolean | void
   discard? (): void
   idleKept? (): void
 }
@@ -368,6 +373,7 @@ export interface WatchAppActions {
   dailyForm? (v: { form: Record<string, number>; at: number }): void
   healthDeleted? (ids: string[]): void
   stillHere? (at: number): void
+  workoutHr? (v: { wid: string; hr: { avg: number; max: number; src: 'watch'; n: number } | null; samples: [number, number][]; n: number }): void | Promise<unknown>
 }
 
 /** The native WatchBridge plugin (or a link with the same calls, lib/watch-relay.js). */

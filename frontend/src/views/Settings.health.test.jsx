@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => {
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
   })
   state.enableHealth = vi.fn(async () => { state.health = { ...state.health, on: true }; return { ok: true, health: state.health } })
-  state.disableHealth = vi.fn(async ({ removeWritten }) => { state.health = { ...state.health, on: false, written: removeWritten ? {} : state.health.written }; return state.health })
+  state.disableHealth = vi.fn(async ({ removeWritten }) => { state.health = { ...state.health, on: false, removing: false, error: null, written: removeWritten ? {} : state.health.written }; return state.health })
   state.openHealthConnect = vi.fn(async () => {})
   state.readGrant = true
   state.enableRead = vi.fn(async kind => {
@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => {
     return { ok: true, health: state.health }
   })
   state.disableRead = vi.fn(async kind => { state.health = { ...state.health, [kind === 'hr' ? 'readHr' : 'readWeight']: false }; return state.health })
+  state.setHealthSegments = vi.fn(async v => { state.health = { ...state.health, segments: !!v }; return state.health })
   state.allowBirthDate = vi.fn(async () => {})
   state.menuSheet = vi.fn()
   state.toast = vi.fn()
@@ -62,6 +63,7 @@ vi.mock('../lib/health-sync.js', () => ({
   enableRead: (...a) => mocks.enableRead(...a),
   disableRead: (...a) => mocks.disableRead(...a),
   allowBirthDate: (...a) => mocks.allowBirthDate(...a),
+  setHealthSegments: (...a) => mocks.setHealthSegments(...a),
 }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
@@ -79,7 +81,7 @@ beforeEach(() => {
   mocks.status = { status: 'available', granted: false }
   mocks.health = { on: false, written: {}, error: null }
   mocks.readGrant = true
-  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate']) mocks[k].mockClear()
+  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate', 'setHealthSegments']) mocks[k].mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -142,12 +144,50 @@ describe('Settings — Health Connect', () => {
     expect(mocks.enableHealth).toHaveBeenCalledTimes(1)
   })
 
+  it('shows an explicit removal retry row after failed removal (including after restart) and retries removal when tapped', async () => {
+    mocks.health = { on: true, written: { 'opengym-w-w1': { k: 'session', h: 'x' } }, error: null }
+    await mount()
+    act(() => { writeSwitch().click() })
+    const items = mocks.menuSheet.mock.calls[0][0].items
+    mocks.disableHealth.mockImplementationOnce(async () => {
+      mocks.health = { ...mocks.health, removing: true, error: 'failed' }
+      throw new Error('refused')
+    })
+    await act(async () => { await items[1].onClick() })
+    expect(mocks.toast).toHaveBeenCalledWith('Could not remove it from Health Connect')
+    expect(row('Could not remove it from Health Connect')).toBeTruthy()
+    expect(row('Tap to try again')).toBeTruthy()
+
+    // Remounting (simulated restart with persisted removing + error) keeps the retry row visible.
+    act(() => { root.unmount() })
+    root = createRoot(host)
+    await mount()
+    expect(row('Could not remove it from Health Connect')).toBeTruthy()
+
+    await act(async () => { row('Could not remove it from Health Connect').click() })
+    expect(mocks.disableHealth).toHaveBeenLastCalledWith({ removeWritten: true })
+    expect(writeSwitch().getAttribute('aria-checked')).toBe('false')
+    expect(row('Could not remove it from Health Connect')).toBeUndefined()
+  })
+
   it('points to installing Health Connect where it is an app of its own', async () => {
     mocks.status = { status: 'missing', granted: false }
     await mount()
     expect(writeSwitch()).toBeUndefined()
     await act(async () => { row('Install Health Connect').click() })
     expect(mocks.openHealthConnect).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers "Send sets as segments" on by default on Android and toggles through setHealthSegments', async () => {
+    await mount()
+    const segSwitch = () => row('Send sets as segments')?.querySelector('[role="switch"]')
+    expect(segSwitch().getAttribute('aria-checked')).toBe('true')
+    await act(async () => { segSwitch().click() })
+    expect(mocks.setHealthSegments).toHaveBeenCalledWith(false, expect.any(Function))
+    expect(segSwitch().getAttribute('aria-checked')).toBe('false')
+    await act(async () => { segSwitch().click() })
+    expect(mocks.setHealthSegments).toHaveBeenCalledWith(true, expect.any(Function))
+    expect(segSwitch().getAttribute('aria-checked')).toBe('true')
   })
 })
 
@@ -160,6 +200,7 @@ describe('Settings — Apple Health', () => {
     await mount()
     expect(appleSwitch().getAttribute('aria-checked')).toBe('false')
     expect(row('Health Connect')).toBeUndefined()
+    expect(row('Send sets as segments')).toBeUndefined()
     await act(async () => { appleSwitch().click() })
     expect(mocks.enableHealth).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('Writing to Apple Health')

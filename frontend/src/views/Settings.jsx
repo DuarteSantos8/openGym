@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, forwardRef, useSyncExternalStore } from 'r
 import { useNavigate, useParams, useLocation, Navigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { readWatchPrefs, writeWatchPrefs } from '../lib/watch-settings.js'
-import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate } from '../lib/health-sync.js'
+import { healthStatus, loadHealth, enableHealth, disableHealth, openHealthConnect, onHealthChange, enableRead, disableRead, allowBirthDate, setHealthSegments } from '../lib/health-sync.js'
 import { capsOf, gatedHealth, vitalsReadable, bodyExtrasReadable } from '../lib/health-caps.ts'
 import { phoneSessionSupported } from '../lib/phone-workout.js'
 import { workoutControls } from '../lib/workout-controls.js'
@@ -2268,7 +2268,7 @@ function HealthConnectCard({ S, toast, android, page = false }) {
       const r = await enableHealth(S)
       if (r.health) setH(r.health)
       else setH(await loadHealth())
-      if (r.ok) toast(c.on)
+      if (r.ok) { if (r.health?.on !== false) toast(c.on) }
       else toast(r.reason === 'denied' ? c.denied : c.failed)
     } catch { toast(c.failed) }
     setBusy(false)
@@ -2276,7 +2276,10 @@ function HealthConnectCard({ S, toast, android, page = false }) {
   const turnOff = removeWritten => async () => {
     setBusy(true)
     try { setH(await disableHealth({ removeWritten })) }
-    catch { toast(c.removeFailed) }
+    catch {
+      try { setH(await loadHealth()) } catch {}
+      toast(c.removeFailed)
+    }
     setBusy(false)
   }
   // Reading back (v1.4.3): heart rate during workouts and weigh-ins from other apps, each its own
@@ -2290,6 +2293,12 @@ function HealthConnectCard({ S, toast, android, page = false }) {
         if (!r.ok) toast(r.reason === 'denied' ? c.denied : c.failed)
       } else setH(await disableRead(kind))
     } catch { toast(c.failed) }
+    setBusy(false)
+  }
+  const toggleSegments = async v => {
+    setBusy(true)
+    try { setH(await setHealthSegments(v, getState)) }
+    catch { toast(c.failed) }
     setBusy(false)
   }
   const reading = h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport
@@ -2311,8 +2320,14 @@ function HealthConnectCard({ S, toast, android, page = false }) {
         subtitle={t('Finished workouts and weigh-ins, from this phone only.')}>
         <Switch checked={!!h.on} disabled={busy} onChange={v => (v ? turnOn() : askOff())} />
       </Row>
-      {h.on && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
+      {(h.on || h.removing) && h.error === 'permission' && <Row icon="warning" iconTint="var(--orange)"
         title={t('Permission withdrawn. Tap to allow again')} accessory="chevron" onClick={turnOn} />}
+      {h.removing && h.error !== 'permission' && <Row icon="warning" iconTint="var(--orange)"
+        title={c.removeFailed} subtitle={t('Tap to try again')} accessory="chevron" onClick={busy ? undefined : turnOff(true)} />}
+      {!ios && <Row icon="dumbbell" iconTint="var(--orange)" title={t('Send sets as segments')}
+        subtitle={t('Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.')}>
+        <Switch aria-label={t('Send sets as segments')} checked={h.segments !== false} disabled={busy} onChange={toggleSegments} />
+      </Row>}
       <Row icon="heart" iconTint="var(--red)" title={t('Heart rate from your watch')}
         subtitle={t('After a workout, each set gets the heart rate your watch saved. Garmin, Fitbit, Galaxy Watch and friends welcome.')}>
         <Switch checked={!!h.readHr} disabled={busy} onChange={toggleRead('hr')} />

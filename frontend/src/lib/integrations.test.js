@@ -34,6 +34,7 @@ describe('the directory', () => {
     expect(cardState('health-connect', android)).toEqual({ status: 'off', action: 'connect' })
     expect(cardState('health-connect', { ...android, health: { status: 'available', readHr: true } }).status).toBe('connected')
     expect(cardState('health-connect', { ...android, health: { status: 'available', on: true, error: 'permission' } })).toEqual({ status: 'attention', action: 'manage' })
+    expect(cardState('health-connect', { ...android, health: { status: 'available', on: true, removing: true, error: 'failed' } })).toEqual({ status: 'attention', action: 'manage' })
     expect(cardState('health-connect', { ...android, health: { status: 'missing' } })).toEqual({ status: 'off', action: 'connect' })
     expect(cardState('health-connect', { ...android, health: { status: 'unsupported' } }).status).toBe('device')
     const ios = { ...web, mobile: true, platform: 'ios', health: { status: 'available', on: true } }

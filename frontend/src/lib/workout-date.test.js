@@ -275,4 +275,12 @@ describe('setWorkoutDuration', () => {
     expect(legacySyncKey(out[0])).toBe(legacySyncKey(legacy))
     expect(out[0].end).toBe(5000 + 20 * 60000)
   })
+  it('clears watch hr when shortening a saved workout and preserves it when lengthening', () => {
+    const base = { ...w('a', '2026-01-01', '18:00', 60), hr: { avg: 145, max: 175, src: 'watch', n: 12 } }
+    const shorter = setWorkoutDuration([base], base, 30, 5000)
+    expect(shorter[0].hr).toBeUndefined()
+    expect(shorter[0]._ts).toBe(5000)
+    const longer = setWorkoutDuration([base], base, 90, 6000)
+    expect(longer[0].hr).toEqual(base.hr)
+  })
 })

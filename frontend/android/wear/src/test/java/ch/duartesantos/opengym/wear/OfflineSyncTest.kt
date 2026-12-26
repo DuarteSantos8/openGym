@@ -330,6 +330,25 @@ class OfflineSyncTest {
         assertEquals(4L, o.items.last().seq)
     }
 
+    @Test fun workoutHrEventsNeverEvictWorkoutActionsFromOutbox() {
+        var o = Outbox()
+        for (i in 1..OutboxCore.MAX) {
+            o = OutboxCore.add(o, setEvent("s$i"))!!.first
+        }
+        for (i in 1..(OutboxCore.MAX_WORKOUT_HR + 5)) {
+            val ev = SessionCore.workoutHrEvent("w-$i", t0.toLong() + i, "hr-$i", 130 to 150, 2, listOf(t0.toLong() to 130))
+            o = OutboxCore.add(o, ev)!!.first
+        }
+        val actions = o.items.filter { type(it) != "workoutHr" }
+        val hrs = o.items.filter { type(it) == "workoutHr" }
+        assertEquals(OutboxCore.MAX, actions.size)
+        assertEquals("s1", actions.first().id)
+        assertEquals("s${OutboxCore.MAX}", actions.last().id)
+        assertEquals(OutboxCore.MAX_WORKOUT_HR, hrs.size)
+        assertEquals("hr-6", hrs.first().id)
+        assertEquals("hr-${OutboxCore.MAX_WORKOUT_HR + 5}", hrs.last().id)
+    }
+
     /** The watch hears that the phone stored an event only if its listener is told of the deletion. */
     @Test fun theListenerIsToldOfEveryPathItHandles() {
         val manifest = File("src/main/AndroidManifest.xml").readText()

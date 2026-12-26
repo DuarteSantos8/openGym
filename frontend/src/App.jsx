@@ -29,7 +29,7 @@ import { applyOrientation } from './lib/orientation.js'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 import { pageMotion } from './lib/page-motion.js'
-import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.ts'
+import { startWatchSync, bindWatchAppActions, patchSetIn, patchWorkoutHrIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.ts'
 import { buildSessionEntry } from './lib/session-start.js'
 import { EXIDX } from './lib/exercises.ts'
 import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
@@ -545,6 +545,45 @@ export default function App() {
       patchSet: (where, fields, opts = {}) => useStore.getState().update(s => {
         patchSetIn(s, where, fields, stampWorkout, { ...opts, recount: w => { w.vol = workoutVolume(w) } })
       }),
+      // Session heart rate and 5-second averaged samples from the watch (#1370): kept on the workout
+      // and cached in this phone's health file so Health Connect gets a HeartRateRecord beside it.
+      workoutHr: ({ wid, hr, samples, n }) => {
+        const findWorkout = s => (wid && s?.active && s.active.editingWorkoutId == null && s.active.id === wid)
+          ? s.active
+          : (wid && Array.isArray(s?.workouts) ? s.workouts.find(w => w && w.id === wid) || null : null)
+        const prevW = findWorkout(useStore.getState().S)
+        if (!prevW) return
+        const prevWatchAvg = prevW.hr?.src === 'watch' && Number.isFinite(Number(prevW.hr.avg)) ? Number(prevW.hr.avg) : null
+        const prevWatchMax = prevW.hr?.src === 'watch' && Number.isFinite(Number(prevW.hr.max)) ? Number(prevW.hr.max) : null
+        if (hr || samples?.length) useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples) })
+        if (MOBILE && samples?.length) {
+          return import('./lib/health-sync.js').then(async m => {
+            if (!findWorkout(useStore.getState().S)) return false
+            const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
+            const priorEntry = h0?.hrSamples?.[wid]?.src === 'watch' ? h0.hrSamples[wid] : null
+            const priorAvg = Number.isFinite(Number(priorEntry?.avg)) ? Number(priorEntry.avg) : prevWatchAvg
+            const priorMax = Number.isFinite(Number(priorEntry?.max)) ? Number(priorEntry.max) : prevWatchMax
+            const prior = priorEntry?.samples?.length
+              ? {
+                samples: priorEntry.samples,
+                n: priorEntry.n,
+                ...(priorAvg != null ? { avg: priorAvg } : {}),
+                ...(priorMax != null ? { max: priorMax } : {}),
+              }
+              : null
+            if (!findWorkout(useStore.getState().S)) return false
+            const wrote = await m.recordWorkoutHrSamples(wid, samples, {
+              src: 'watch', n, hr,
+              S: () => useStore.getState().S,
+              accept: () => Boolean(findWorkout(useStore.getState().S)),
+            })
+            if (prior && findWorkout(useStore.getState().S)) {
+              useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples, prior) })
+            }
+            return wrote
+          })
+        }
+      },
       // A set from the watch for a row the running workout does not have (the exercise taken out
       // here meanwhile, a routine changed since the watch last heard): the workout gets the row with
       // the set in it, the exercise built as adding it by hand builds it. Not for an exercise this phone does not know.
@@ -575,8 +614,10 @@ export default function App() {
       discard: () => confirmSheet({
         title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
         onConfirm: () => {
-          markDiscarded(useStore.getState().S.active?.id)
+          const wid = useStore.getState().S.active?.id
+          markDiscarded(wid)
           useStore.getState().update(s => { s.active = null })
+          if (MOBILE && wid) import('./lib/health-sync.js').then(m => m.dropWorkoutHrSamples(wid, { S: () => useStore.getState().S })).catch(() => {})
           useUI.getState().stopRest(); useUI.getState().stopWork()
           nav('/home')
         },

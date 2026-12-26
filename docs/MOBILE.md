@@ -244,7 +244,22 @@ that.
   Since v1.4.5 each set of a strength session is an `ExerciseSegment` too (its move from
   `src/lib/health-segments.js`, else weightlifting, with its reps, ending at the set's tick); a
   segment Health Connect refuses leaves the session without segments rather than unwritten.
-- **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT` and, since v1.4.3,
+  Settings → **Health Connect** → **Send sets as segments** (on by default) lets Samsung Health
+  users turn segments off, because Samsung Health skips workouts that carry them (#1370).
+  When the workout has heart-rate data (from the Wear OS watch, read back from Health Connect, or
+  recorded on sets/session) and `WRITE_HEART_RATE` is granted, a `HeartRateRecord` with 5-second
+  averaged samples over the exact session start and end is written beside it (#1370) so downstream
+  apps (Samsung Health, Vitality, etc.) see heart rate linked to the workout; reading heart rate
+  back skips openGym's own records (`HealthRead.isOwn`) to avoid ping-pong. Workouts longer than
+  24 hours (`ENERGY_SPAN_MS` in `sessionRecord`) are still written as exercise sessions (up to
+  7 days), but without heart-rate, total-calorie, active-calorie, or segment companion records
+  even when the required permissions are granted — so those companions are intentionally absent for
+  sessions over 24 hours.
+- **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT`, optional
+  `WRITE_ACTIVE_CALORIES_BURNED` (#724), optional `WRITE_TOTAL_CALORIES_BURNED` (#1370, written
+  beside each session up to 24 hours using the watch's total or active + resting estimate for apps
+  like Samsung Health) and optional `WRITE_HEART_RATE` (#1370, for workouts up to 24 hours), and,
+  since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition
   switch, shown under Body measurements and kept in `opengym-health.json` only (on the iPhone: body
@@ -255,8 +270,16 @@ that.
   asked for only when its switch is turned on, after an explanation in the app.
   No background permission.
 - **No duplicates.** Every record carries openGym's own id as its `clientRecordId`
-  (`opengym-w-<workout id>`, `opengym-bw-<day>`), so writing it again replaces it. An edited workout
-  or weigh-in is written again; a deleted one is removed from Health Connect.
+  (`opengym-w-<workout id>`, `-kcal` / `-total-kcal` / `-hr` companions, `opengym-bw-<day>`), so writing it again
+  replaces it. An edited workout or weigh-in is written again; a deleted one is removed from Health
+  Connect along with its companion records when their write permissions remain granted — if
+  `WRITE_ACTIVE_CALORIES_BURNED` was revoked after export, deletion skips the active-calorie record
+  without keeping it pending on its own, so users must remove that record manually in Health Connect
+  unless another pending companion removal (for example, a pending heart-rate or total-calorie
+  removal) keeps the session eligible for retry and active-calorie permission is restored before
+  that retry; if `WRITE_TOTAL_CALORIES_BURNED` or `WRITE_HEART_RATE` was revoked after export, the
+  total-calorie or heart-rate record stays in Health Connect with removal kept pending until
+  permission is granted again.
 - **This phone only.** Whether it is on, and a fingerprint of each record already written, live in
   `opengym-health.json` in the app's data directory, never in the synced state: it does not travel
   to a server, into a backup export, or to a second phone. It works the same in local mode and

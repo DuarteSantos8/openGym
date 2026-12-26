@@ -2396,6 +2396,8 @@ export default {
   'Install Health Connect to share workouts and weigh-ins with other apps.': '운동과 체중 기록을 다른 앱과 공유하려면 헬스 커넥트를 설치하세요.',
   'Update Health Connect to share workouts and weigh-ins with other apps.': '운동과 체중 기록을 다른 앱과 공유하려면 헬스 커넥트를 업데이트하세요.',
   'Permission withdrawn. Tap to allow again': '권한이 철회됨 — 다시 허용하려면 탭하세요',
+  "Send sets as segments": "세트를 세그먼트로 보내기",
+  "Each set’s exercise and reps go with strength workouts. Turn off for Samsung Health, which skips workouts that have them.": "각 세트의 종목과 횟수가 근력 운동과 함께 전송돼요. 세그먼트가 포함된 운동을 건너뛰는 Samsung Health를 쓴다면 꺼 주세요.",
   'Workouts and weigh-ins go to Health Connect when you finish or change them.': '운동과 체중 기록은 완료하거나 수정할 때 헬스 커넥트로 갑니다.',
   'Health Connect permission not granted': '헬스 커넥트 권한이 허용되지 않음',
   'Could not write to Health Connect': '헬스 커넥트에 기록할 수 없음',
