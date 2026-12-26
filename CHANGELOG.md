@@ -31,6 +31,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - The Journal shows its search and filters once there is a note to find.
 - Buttons in blue, purple, pink or red have black lettering now, which is much easier to read. The colour you picked stays exactly that colour, and one of your own gets black or white, whichever reads better. Watches, widgets and the rest timer follow.
 - Stats on a new profile is one friendly card instead of a column of empty ones: what will be there, when it comes, and the button to get going. The real cards move in after your first workout, and your body weight as soon as you log it. If you already have workouts, or arranged the page yourself, nothing changes.
+- No weigh-in yet? The body weight card is one line with its Log button now, not a range to pick for an empty chart.
+- Progress photos: with large text, Add photos and Take photo stand under each other instead of spilling over their edges.
+- Arabic: the gym check-in no longer calls itself "Sign in".
 - History, Journal, Tools, Programmes and every other page behind a tab have the same bar as Settings now: back says where it goes, the title sits in the middle, the actions at the end.
 - Finish the last planned workout of the week and its dots fill up one by one, with one dry line. On a day with a record, the record gets the stage.
 - Settings: "Use your subscription" says which ones (Claude, ChatGPT, Gemini).
