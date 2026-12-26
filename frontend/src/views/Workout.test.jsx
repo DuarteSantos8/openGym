@@ -1475,6 +1475,30 @@ describe('ask how hard every set was: the effort cell ticks the set', () => {
     expect(mocks.S.active.entries[0].sets[1].done).toBe(false)
   })
 
+  it('a warm-up that can be rated keeps its checkbox beside the effort cell', async () => {
+    await mount([ramped()], 0, { effort: 'rir', effortAsk: true, active: { workoutView: 'list' } })
+    const rows = [...container.querySelectorAll('.setrow')]
+    expect(rows[0].querySelector('.effcell')).toBeTruthy()
+    expect(rows[1].querySelector('.chk')).toBeNull()
+    // The work sets and the heading leave the same room, so the columns stay in line.
+    expect(rows[1].querySelector('.ck-sp')).toBeTruthy()
+    expect(container.querySelector('.sethead .ck-sp')).toBeTruthy()
+    await act(async () => { rows[0].querySelector('.chk').click() })
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
+    await act(async () => { container.querySelector('.setrow .chk').click() })
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(false)
+  })
+
+  it('a set the watch ticked while the sheet was open stays done', async () => {
+    await mount([exercise('plain-bench', [false], { sets: [{ w: 60, r: 5, done: false }] })], 0, { effort: 'rir', effortAsk: true, active: { workoutView: 'focus' } })
+    const done = [...container.querySelectorAll('button')].find(b => /^Complete/.test(b.getAttribute('aria-label') || b.textContent.trim()))
+    await act(async () => { done.click() })
+    const [, , onPick] = mocks.effortPickerSheet.mock.calls.at(-1)
+    mocks.S.active.entries[0].sets[0].done = true
+    await act(async () => { onPick(2) })
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ rir: 2, done: true })
+  })
+
   it('switched off, every row keeps its checkbox', async () => {
     await mount([ramped()], 0, { effort: 'rir', warmupEffort: false, active: { workoutView: 'list' } })
     expect([...container.querySelectorAll('.setrow')].map(r => r.querySelectorAll('.chk').length)).toEqual([1, 1])

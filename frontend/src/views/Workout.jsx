@@ -533,6 +533,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // rated, so the effort cell is the tick and the row has no checkbox. A warm-up left unrated keeps
   // its checkbox, in the effort cell's place so the columns still line up.
   const rateTicks = !editing && S.effortAsk === true && !!col3?.eff
+  // Warm-ups are never asked. One that can be rated keeps its checkbox beside the effort cell, and
+  // the exercise's other rows and heading leave the same room, so the columns stay in line.
+  const warmTicks = rateTicks && warmupEffortOn(S) && entry.sets.some(isWarmupRow)
+  const tickCell = (s, check) => (!rateTicks || (warmTicks && isWarmupRow(s)) ? check : warmTicks ? <span className="ck-sp" aria-hidden="true" /> : null)
   // The effort column walks its own scale — see stepEffort. Weight and reps step up from 0
   // with no ceiling, as they always did.
   const bump = (s, i, col, dir) => {
@@ -907,7 +911,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {sideCell(s, sd, i, side, col1, 'w')}
       {col2 && sideCell(s, sd, i, side, col2, 'r')}
       {col3 && sideEffortCell(s, sd, i, side, col3)}
-      {!rateTicks && <Check checked={sd.done} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)} />}
+      {tickCell(s, <Check checked={sd.done} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)} />)}
     </div>
   }
   // A side's own drop-set/rest-pause sub-rows (issue #60): the intensifier is logged per limb, so
@@ -967,7 +971,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           set off itself. The checkbox stays for anyone who timed it on their own watch. */}
       {timed && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
-      {!rateTicks && <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />}
+      {tickCell(s, <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />)}
     </div>
   )
   // Swipe on sets (v1.3.11, Settings → Workout): a set row swiped toward the start of the line is
@@ -1069,7 +1073,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
           title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
-        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}{!rateTicks && <span className="ck-sp" />}</div>
+        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}{(!rateTicks || warmTicks) && <span className="ck-sp" />}</div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
         const warm = isWarmupRow(s)
@@ -2427,7 +2431,10 @@ function ActiveWorkout() {
             if (side) e.sets[i] = setSideField(e.sets[i], side, EFFORT[kind].f, nv)
             else e.sets[i][EFFORT[kind].f] = nv
           })
-          toggle(idx, i, side, { quiet, onFocusProgress })
+          // The watch may have ticked this set while the sheet was open: ticking again would undo it.
+          const row = useStore.getState().S.active?.entries?.[idx]?.sets?.[i]
+          const now = side ? row?.sides?.[side] : row
+          if (now && !now.done) toggle(idx, i, side, { quiet, onFocusProgress })
         })
         return
       }

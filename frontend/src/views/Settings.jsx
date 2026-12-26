@@ -649,7 +649,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* Every working set is rated before it counts (lib/effort-ask.js): the phone opens the effort
             sheet on the tick, and the Wear OS watch shows its chips in Done's place. */}
         {on('effort') && effortOf(S) !== 'none' && <Row icon="checkCircle" iconTint="var(--purple)" title={t('Ask how hard every set was')}
-          subtitle={t('A set counts once you rate it. The watch asks too.')}>
+          subtitle={t('A set counts once you rate it. A Wear OS watch asks too.')}>
           <Switch aria-label={t('Ask how hard every set was')} checked={S.effortAsk === true} onChange={v => update(s => { s.effortAsk = v })} />
         </Row>}
         {/* The line under each exercise that the rows are held against (#173). Tapping the line in

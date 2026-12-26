@@ -6080,6 +6080,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "כל חזרה: לתנוחה, החזק {0} ש׳, חזרה למנוחה. באימון מדריך סופר בשבילך.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "לשיקום ולעבודה מבוקרת: עצור בתנוחה בכל חזרה. 0 זה כבוי.",
   "Ask how hard every set was": "לשאול כמה קשה היה כל סט",
-  "A set counts once you rate it. The watch asks too.": "סט נספר אחרי שמדרגים אותו. גם השעון שואל.",
+  "A set counts once you rate it. A Wear OS watch asks too.": "סט נספר אחרי שמדרגים אותו. גם שעון Wear OS שואל.",
   "Not done yet": "עוד לא בוצע",
 }

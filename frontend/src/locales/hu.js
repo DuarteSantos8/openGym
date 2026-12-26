@@ -6176,6 +6176,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
   "Ask how hard every set was": "Kérdezze meg minden sorozat nehézségét",
-  "A set counts once you rate it. The watch asks too.": "A sorozat akkor számít, ha értékelted. Az óra is rákérdez.",
+  "A set counts once you rate it. A Wear OS watch asks too.": "A sorozat akkor számít, ha értékelted. A Wear OS-es óra is rákérdez.",
   "Not done yet": "Még nincs kész",
 }

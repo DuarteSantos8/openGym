@@ -6177,6 +6177,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
   "Ask how hard every set was": "Спрашивать тяжесть каждого подхода",
-  "A set counts once you rate it. The watch asks too.": "Подход засчитывается, только когда вы его оцените. Часы тоже спрашивают.",
+  "A set counts once you rate it. A Wear OS watch asks too.": "Подход засчитывается, только когда вы его оцените. Часы с Wear OS тоже спрашивают.",
   "Not done yet": "Ещё не сделан",
 }

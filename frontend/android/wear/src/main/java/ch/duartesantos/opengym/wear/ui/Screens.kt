@@ -1146,11 +1146,15 @@ private fun AskEffort(modifier: Modifier, onLongClick: () -> Unit) {
     val s by WearStore.state.collectAsState()
     val a = LocalAccent.current
     val kind = s.settings.effort ?: "rir"
+    // Always On: outlines only, like the other buttons.
+    val dim = LocalAmbient.current
     Row(modifier.height(Og.Tap), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
         for (v in Effort.chips(kind)) {
             val c = Og.effortColor(Effort.band(kind, v), a.accent)
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(c.copy(alpha = 0.22f))
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape)
+                    .background(if (dim) Color.Transparent else c.copy(alpha = 0.22f))
+                    .border(if (dim) 1.5.dp else 0.dp, if (dim) c else Color.Transparent, CircleShape)
                     .combinedClickable(role = Role.Button, onLongClick = onLongClick) { WearStore.doneRated(v) }
                     .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v)}" },
                 contentAlignment = Alignment.Center,

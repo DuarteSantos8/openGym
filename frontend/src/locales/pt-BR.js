@@ -4575,7 +4575,7 @@ export const PT_BR_OVERRIDES = {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
   "Ask how hard every set was": "Perguntar o esforço de cada série",
-  "A set counts once you rate it. The watch asks too.": "Uma série conta quando você a avalia. O relógio também pergunta.",
+  "A set counts once you rate it. A Wear OS watch asks too.": "Uma série conta quando você a avalia. Um relógio Wear OS também pergunta.",
   "Not done yet": "Ainda não feita",
 }
 

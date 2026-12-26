@@ -6139,6 +6139,6 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
   "Ask how hard every set was": "Ptát se na náročnost každé série",
-  "A set counts once you rate it. The watch asks too.": "Série se započítá, až ji ohodnotíš. Hodinky se ptají taky.",
+  "A set counts once you rate it. A Wear OS watch asks too.": "Série se započítá, až ji ohodnotíš. Hodinky s Wear OS se ptají taky.",
   "Not done yet": "Ještě nehotovo",
 }
