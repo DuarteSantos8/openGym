@@ -17,7 +17,7 @@ import { setLang, useLang, baseLang, t } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.js'
 import { setKnownBands } from './lib/bands.js'
-import { buzzAsAlarm } from './lib/rest-alert.js'
+import { buzzAsAlarm, setRestAccent } from './lib/rest-alert.js'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.js'
 import { onGymReminderOpen, readGymConfig, readGymLeft, onGymLeft } from './lib/gym-reminder.js'
 import { startForgotten, keepGoing } from './lib/forgotten-phone.js'
@@ -227,6 +227,8 @@ function Shell() {
   const dyn = useDynamicColor()
   const palette = dyn.chosen ? dyn.palette : null
   useEffect(() => { applyPrefs(S.theme, accent, palette, !!season) }, [S.theme, accent, palette, season])
+  // A rest counting down outside the page takes a new wallpaper's colour too.
+  useEffect(() => { if (palette) setRestAccent(dynamicLook(palette, 'dark').accent) }, [palette])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.jsx, index.css .glyph).
   useEffect(() => { document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym' }, [S.icons])
   // Settings → Icons → your own streak flame and freeze: the tints around them come from their

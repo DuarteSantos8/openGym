@@ -55,7 +55,7 @@ import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'
 import { isPaused } from './workout-pause.js'
 import { liveHeartRate, onLiveHeartRate } from './phone-workout.js'
 import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.ts'
-import { deviceAccentValue } from './dynamic-color.js'
+import { deviceAccentValue, subscribeDynamic } from './dynamic-color.js'
 
 export const LIVE_VERSION = 4
 const APPLIED_KEY = 'gym_live_applied'
@@ -761,6 +761,8 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
     if (s.ready && !prev.ready) { drainLiveEvents(); schedule() }
     else if (s.S !== prev.S) schedule()
   })
+  // The wallpaper colours (lib/dynamic-color.js) are this phone's own, not in the store.
+  const offColor = subscribeDynamic(schedule)
   const restOf = x => (x ? `${x.endsAt}|${!!x.paused}|${!!x.ready}|${x.left}|${x.kind || ''}` : '')
   const holdOf = x => (x ? `${x.endsAt}|${!!x.paused}|${!!x.auto}` : '')
   const offUI = useUI.subscribe((s, prev) => {
@@ -806,7 +808,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
   // At launch: a workout that ended while the app was gone takes its activity with it.
   if (supported) send()
   drainLiveEvents()
-  return () => { if (sendNow === direct) sendNow = null; offStore(); offUI(); offCircuit(); offHr(); offMaster(); clearTimeout(beat); sub?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm) }
+  return () => { if (sendNow === direct) sendNow = null; offStore(); offUI(); offCircuit(); offHr(); offColor(); offMaster(); clearTimeout(beat); sub?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm) }
 }
 
 /* ---------- Settings' "Try it": the real widget with a sample moment ---------- */

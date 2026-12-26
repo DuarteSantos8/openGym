@@ -40,7 +40,7 @@ import { speedUnitOf } from './speed.js'
 import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
-import { deviceAccentValue } from './dynamic-color.js'
+import { deviceAccentValue, subscribeDynamic } from './dynamic-color.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
@@ -315,10 +315,12 @@ export async function startWidgetSync ({ useStore }) {
   // The tour's practice workout (useStore enterTourSandbox) is left off the widgets.
   const schedule = () => { if (useStore.getState().tourSandbox) return; clearTimeout(tm); tm = setTimeout(write, WRITE_DEBOUNCE_MS) }
   const off = useStore.subscribe((s, prev) => { if (s.S !== prev.S) schedule() })
+  // The wallpaper colours (lib/dynamic-color.js) are this phone's own, not in the store.
+  const offColor = subscribeDynamic(schedule)
   const onVisible = () => { if (document.visibilityState === 'visible') schedule() }
   document.addEventListener('visibilitychange', onVisible)
   write()
-  return () => { off(); clearTimeout(tm); document.removeEventListener('visibilitychange', onVisible) }
+  return () => { off(); offColor(); clearTimeout(tm); document.removeEventListener('visibilitychange', onVisible) }
 }
 
 // Test seams.

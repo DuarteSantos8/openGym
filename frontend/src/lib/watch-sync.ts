@@ -1386,8 +1386,14 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       const same = sent.replace(/"now":\d+,?/g, '')
       if (same !== lastSent) {
         sentAt = Date.now()
-        const r = await p.WatchBridge.sendSnapshot(g ? { json, garmin: g } : { json })
-        if (r && r.sent) lastSent = same
+        // Counts as sent while it is on its way, so a change back to what went before it goes out
+        // too. Not when it did not go, and not over a reset meanwhile (onAcked).
+        lastSent = same
+        let ok = false
+        try {
+          const r = await p.WatchBridge.sendSnapshot(g ? { json, garmin: g } : { json })
+          ok = !!(r && r.sent)
+        } finally { if (!ok && lastSent === same) lastSent = null }
         // The next list of ids goes with the next snapshot (the newest ones are in every one).
         unnamed = naming ? unnamed.filter(id => !naming.includes(id)) : []
         if (unnamed.length) schedule()
