@@ -244,11 +244,11 @@ describe('watch-sync mobile durability and verified provenance', () => {
     const workoutHr = vi.fn()
     bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
 
-    for (const badSrc of [undefined, 'garmin', 'zepp', 'watch', 'notification']) {
+    for (const badSrc of ['garmin', 'zepp', 'watch', 'notification', 'relay']) {
       const ev = {
-        id: `whr-bad-${badSrc ?? 'none'}`,
+        id: `whr-bad-${badSrc}`,
         type: 'workoutHr',
-        ...(badSrc !== undefined ? { _src: badSrc } : {}),
+        _src: badSrc,
         wid: 'w-src',
         at: T + 60e3,
         hr: { avg: 150, max: 170, n: 1 },
@@ -258,6 +258,26 @@ describe('watch-sync mobile durability and verified provenance', () => {
       expect(watchClaimed('w-src')).toBe(false)
       expect(workoutHr).not.toHaveBeenCalled()
     }
+
+    // Legacy pre-upgrade queued workoutHr without _src stays unacknowledged so a verified Wear OS
+    // resend with the same id can supply provenance instead of being discarded.
+    const legacyEv = {
+      id: 'whr-legacy',
+      type: 'workoutHr',
+      wid: 'w-src',
+      at: T + 60e3,
+      hr: { avg: 148, max: 168, n: 1 },
+      samples: [[T + 10e3, 148]],
+    }
+    expect(await applyEventsAsync([legacyEv], () => ({ S }), T + 60e3)).toEqual([])
+    expect(ackedIds()).not.toContain('whr-legacy')
+    expect(watchClaimed('w-src')).toBe(false)
+    expect(workoutHr).not.toHaveBeenCalled()
+
+    const repairedEv = { ...legacyEv, _src: 'wear' }
+    expect(await applyEventsAsync([repairedEv], () => ({ S }), T + 61e3)).toEqual(['whr-legacy'])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-src' }))
 
     // Verified Wear OS event succeeds for a phone-ended workout without finishId.
     const goodEv = {
@@ -270,8 +290,8 @@ describe('watch-sync mobile durability and verified provenance', () => {
       samples: [[T + 10e3, 145]],
     }
     expect(await applyEventsAsync([goodEv], () => ({ S }), T + 60e3)).toEqual(['whr-good-wear'])
-    expect(workoutHr).toHaveBeenCalledTimes(1)
-    expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-src' }))
+    expect(workoutHr).toHaveBeenCalledTimes(2)
+    expect(workoutHr).toHaveBeenLastCalledWith(expect.objectContaining({ wid: 'w-src' }))
   })
 
   it('skips WatchBridge.ack and leaves ackedIds/snapshot acked uncommitted when saveNow returns false', async () => {

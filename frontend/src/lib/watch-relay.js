@@ -63,10 +63,7 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
     async drain () {
       if (!paired) return { events: [] }
       const r = await call('/api/watch/events')
-      const events = Array.isArray(r?.events)
-        ? r.events.map(ev => (ev && typeof ev === 'object' && !Array.isArray(ev) ? { ...ev, _src: 'zepp' } : ev))
-        : []
-      return { events }
+      return { events: Array.isArray(r?.events) ? r.events : [] }
     },
     async ack ({ ids }) {
       if (!Array.isArray(ids) || !ids.length) return {}

@@ -439,12 +439,11 @@ final class WatchLink: NSObject, WCSessionDelegate {
     /// an app woken in the background for it may be suspended right after. Returns its id, or nil
     /// when it is not an event.
     @discardableResult
-    func store(_ json: String, source: String = "watch") -> String? {
+    func store(_ json: String) -> String? {
         guard let data = json.data(using: .utf8),
-              var event = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let event = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let id = event["id"] as? String else { return nil }
-        if (event["type"] as? String) == "workoutHr", source != "wear" { return nil }
-        event["_src"] = source
+        if (event["type"] as? String) == "workoutHr" { return nil }
         // Stored (or there already) is what the answer to the watch means: an event that could not
         // be written is not named, so the watch keeps sending it instead of counting it delivered.
         var stored = true, added = false

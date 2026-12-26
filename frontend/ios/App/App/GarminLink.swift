@@ -177,17 +177,13 @@ final class GarminLink: NSObject {
         return v
     }
 
-    private static let allowedTypes: Set<String> = ["start", "setDone", "finish", "discard", "stillHere", "rest"]
-
     /// The watch's events as JSON, as the other watches send them; hello is for the bridge only.
     static func events(in message: Any) -> (events: [String], hello: Bool) {
         guard let dict = message as? [String: Any], let list = dict["events"] as? [Any] else { return ([], false) }
         var out: [String] = [], hello = false
-        for case var ev as [String: Any] in list {
+        for case let ev as [String: Any] in list {
             guard let id = ev["id"] as? String, !id.isEmpty else { continue }
             if (ev["type"] as? String) == "hello" { hello = true; continue }
-            guard let type = ev["type"] as? String, allowedTypes.contains(type) else { continue }
-            ev.removeValue(forKey: "_src")
             if JSONSerialization.isValidJSONObject(ev), let data = try? JSONSerialization.data(withJSONObject: ev),
                let s = String(data: data, encoding: .utf8) { out.append(s) }
         }
@@ -290,7 +286,7 @@ extension GarminLink: IQDeviceEventDelegate, IQAppMessageDelegate, IQUIOverrideD
         let (events, hello) = GarminLink.events(in: message)
         // On disk first, whichever thread this is: a set logged on the watch counts whichever watch
         // it came from; the rest only for a picked one.
-        let got = events.compactMap { WatchLink.shared.store($0, source: "garmin") }
+        let got = events.compactMap { WatchLink.shared.store($0) }
         if !got.isEmpty { WatchLink.shared.tell("watchEvent", [:]) }
         GarminLink.hop {
             guard let d = app.device, self.devices.contains(where: { $0.uuid == d.uuid }) else { return }

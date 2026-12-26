@@ -49,16 +49,31 @@ public final class WatchEventQueue {
         String id = event.optString("id", "");
         if (id.isEmpty() || !event.has("type")) return null;
         String type = event.optString("type", "");
-        if (source != null && !source.isEmpty()) {
-            if ("workoutHr".equals(type) && !"wear".equals(source)) return null;
-            try { event.put("_src", source); } catch (JSONException e) { return null; }
-        } else {
-            event.remove("_src");
+        boolean isWorkoutHr = "workoutHr".equals(type);
+        if (isWorkoutHr) {
+            if (source != null && !source.isEmpty()) {
+                if (!"wear".equals(source)) return null;
+                try { event.put("_src", "wear"); } catch (JSONException e) { return null; }
+            } else {
+                event.remove("_src");
+            }
         }
         List<JSONObject> rows = rows(queue);
-        for (JSONObject row : rows) {
-            JSONObject ev = row.optJSONObject("event");
-            if (ev != null && id.equals(ev.optString("id"))) return queue;
+        for (int i = 0; i < rows.size(); i++) {
+            JSONObject existing = rows.get(i);
+            JSONObject ev = existing.optJSONObject("event");
+            if (ev != null && id.equals(ev.optString("id"))) {
+                if (isWorkoutHr && "wear".equals(source) && "workoutHr".equals(ev.optString("type")) && !"wear".equals(ev.optString("_src"))) {
+                    JSONObject repaired = new JSONObject();
+                    try {
+                        repaired.put("seq", existing.optLong("seq", seq));
+                        repaired.put("event", event);
+                    } catch (JSONException e) { return null; }
+                    rows.set(i, repaired);
+                    return new JSONArray(rows);
+                }
+                return queue;
+            }
         }
         JSONObject row = new JSONObject();
         try {

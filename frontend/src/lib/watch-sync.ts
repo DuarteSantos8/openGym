@@ -768,10 +768,13 @@ const capAcceptedEntries = <T extends string | null>(
   const keptUnpinned = new Set(unpinnedBudget > 0 ? unpinnedIndices.slice(-unpinnedBudget) : [])
   return existing.filter((_, idx) => keptPinned.has(idx) || keptUnpinned.has(idx))
 }
-const isAllowedWorkoutHrSource = (ev: WatchEvent): boolean => {
-  const src = typeof ev._src === 'string' ? ev._src : null
-  return src != null ? src === 'wear' : !MOBILE
+const workoutHrSourceState = (ev: WatchEvent): 'allowed' | 'unverified' | 'denied' => {
+  const src = typeof ev._src === 'string' && ev._src ? ev._src : null
+  if (src === 'wear') return 'allowed'
+  if (src != null) return 'denied'
+  return MOBILE ? 'unverified' : 'allowed'
 }
+const isAllowedWorkoutHrSource = (ev: WatchEvent): boolean => workoutHrSourceState(ev) === 'allowed'
 const readAcceptedEntries = (): [string, string | null][] => {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(ACCEPTED_FINISHES_KEY) as string)
@@ -1337,12 +1340,14 @@ function runEvent (
       // only verified Wear OS Data Layer events may alter session HR; finish-paired HR is staged
       // until its finish saves (or validates against an already-saved workout) so a rejected/unsaved
       // finish never promotes partial watch HR, while delayed HR for a phone-saved workout still lands.
-      if (!isAllowedWorkoutHrSource(ev)) return { kind: 'done', ev }
+      const hrSrc = workoutHrSourceState(ev)
+      if (hrSrc === 'denied') return { kind: 'done', ev }
       if (!wid) return { kind: 'done', ev }
       const liveOurs = Boolean(ours && !A!.editingWorkoutId)
       const savedWorkout = !liveOurs && Array.isArray(S?.workouts) ? S!.workouts.find(w => w && w.id === wid) : null
       const target = liveOurs ? A : savedWorkout
       if (!target) return { kind: 'done', ev }
+      if (hrSrc === 'unverified') return { kind: 'skip' }
       const finishId = typeof ev.finishId === 'string' && ev.finishId ? ev.finishId : null
       if (finishId) {
         const pendingDecision = pendingFinishDecisions.get(finishId)
@@ -1799,7 +1804,7 @@ export function drainWatchEvents (): Promise<string[]> {
           const drained = p === native
             ? rawEvents
             : (Array.isArray(rawEvents)
-              ? rawEvents.map(ev => (ev && typeof ev === 'object' && !Array.isArray(ev)
+              ? rawEvents.map(ev => (ev && typeof ev === 'object' && !Array.isArray(ev) && ev.type === 'workoutHr'
                 ? { ...ev, _src: typeof ev._src === 'string' && ev._src !== 'wear' ? ev._src : 'relay' }
                 : ev))
               : [])

@@ -181,11 +181,29 @@ public class WatchEventQueueTest {
         JSONArray q = WatchEventQueue.add(new JSONArray(), hrSpoof, 1, "wear");
         assertEquals("wear", WatchEventQueue.events(q).optJSONObject(0).optString("_src"));
 
-        String setSpoof = "{\"id\":\"s-g\",\"type\":\"setDone\",\"wid\":\"w-1\",\"_src\":\"wear\",\"at\":2000}";
-        q = WatchEventQueue.add(q, setSpoof, 2, "garmin");
-        assertEquals("garmin", WatchEventQueue.events(q).optJSONObject(1).optString("_src"));
+        String setEvent = "{\"id\":\"s-g\",\"type\":\"setDone\",\"wid\":\"w-1\",\"at\":2000}";
+        q = WatchEventQueue.add(q, setEvent, 2, "garmin");
+        assertEquals(false, WatchEventQueue.events(q).optJSONObject(1).has("_src"));
 
-        q = WatchEventQueue.add(new JSONArray(), setSpoof, 1);
+        q = WatchEventQueue.add(new JSONArray(), hrSpoof, 1);
         assertEquals(false, WatchEventQueue.events(q).optJSONObject(0).has("_src"));
+    }
+
+    @Test
+    public void repairsLegacyWorkoutHrOnVerifiedWearResend() {
+        String legacyHr = "{\"id\":\"hr-legacy\",\"type\":\"workoutHr\",\"wid\":\"w-1\",\"at\":1000,\"samples\":[[1000,140]]}";
+        JSONArray q = WatchEventQueue.add(new JSONArray(), legacyHr, 5);
+        assertEquals(1, q.length());
+        assertEquals(false, WatchEventQueue.events(q).optJSONObject(0).has("_src"));
+
+        // Non-wear resend cannot overwrite or satisfy provenance.
+        assertNull(WatchEventQueue.add(q, legacyHr, 9, "garmin"));
+        assertEquals(false, WatchEventQueue.events(q).optJSONObject(0).has("_src"));
+
+        // Verified Wear OS resend repairs the queued row in place while keeping its original seq.
+        JSONArray repaired = WatchEventQueue.add(q, legacyHr, 9, "wear");
+        assertEquals(1, repaired.length());
+        assertEquals(5L, repaired.optJSONObject(0).optLong("seq"));
+        assertEquals("wear", WatchEventQueue.events(repaired).optJSONObject(0).optString("_src"));
     }
 }
