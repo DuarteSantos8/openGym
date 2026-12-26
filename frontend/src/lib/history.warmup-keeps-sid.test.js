@@ -38,4 +38,26 @@ describe('a warm-up move keeps the set\'s identity', () => {
     const rows = [{ sid: 's-side', at: 5, sides: { L: { w: 10, r: 8, done: true }, R: { w: 10, r: 8, done: true } }, w: 10, r: 16, done: true }]
     expect(makeWarmupAt(rows, 0)[0]).toMatchObject({ sid: 's-side', at: 5, warmup: true })
   })
+
+  it('keeps how its rest ended through Make it a warm-up set, and back', () => {
+    const restEnd = { how: 'anchor', anchor: 118, at: 1700000050000 }
+    const rows = [{ w: 60, r: 8, done: true, at: 1000, restEnd }, { w: 60, r: 8, done: false }]
+    const warm = makeWarmupAt(rows, 0)
+    const row = warm.find(r => r.warmup)
+    // Against a literal, not the object the row started with: the conversion copies the
+    // reference, so comparing with it could not catch the record changed in place.
+    expect(row.restEnd).toEqual({ how: 'anchor', anchor: 118, at: 1700000050000 })
+    const back = makeWorkAt(warm, warm.indexOf(row))
+    expect(back.find(r => r.done).restEnd).toEqual({ how: 'anchor', anchor: 118, at: 1700000050000 })
+  })
+
+  it('a per-side set keeps how its rest ended too', () => {
+    const restEnd = { how: 'fixed', at: 1700000050000 }
+    const rows = [{ sid: 's-side', at: 5, restEnd, sides: { L: { w: 10, r: 8, done: true }, R: { w: 10, r: 8, done: true } }, w: 10, r: 16, done: true }]
+    const warm = makeWarmupAt(rows, 0)[0]
+    // The row must actually have become a warm-up, not only kept its record: the input
+    // already carries restEnd, so that check alone passes on an unconverted row too.
+    expect(warm.warmup).toBe(true)
+    expect(warm.restEnd).toEqual({ how: 'fixed', at: 1700000050000 })
+  })
 })

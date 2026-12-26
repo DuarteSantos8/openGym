@@ -15,6 +15,50 @@ final class SessionCoreTests: XCTestCase {
 
     func snap(_ w: ActiveWorkout?) -> Snapshot { Snapshot(v: 1, unit: "kg", restSec: 90, active: w, ready: nil, settings: nil) }
 
+    func testARunningRestIsRememberedWithTheState() throws {
+        var s = SessionState()
+        let rr = RunningRest(exId: "0025", entryIdx: 0, setIdx: 1, wid: "w1", from: 1_700_000_000_000,
+                             sid: "s1", how: nil, anchor: 118, dyn: true)
+        s.restRunning = rr
+        s.dynAnchors = ["0025": 118]
+        s.dynAnchorScheduled = ["0137"]
+        s.dynAnchorPending = ["0137": PendingAnchorCapture(exId: "0137", setDone: 1_700_000_100_000, peak: 152)]
+        let back = try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back.restRunning, rr)
+        XCTAssertEqual(back.dynAnchors, ["0025": 118])
+        XCTAssertEqual(back.dynAnchorScheduled, ["0137"])
+        XCTAssertEqual(back.dynAnchorPending, ["0137": PendingAnchorCapture(exId: "0137", setDone: 1_700_000_100_000, peak: 152)])
+    }
+
+    func testARestoredRestsEnding() {
+        func restored(_ how: DynamicRest.RestEnd.How?, _ dyn: Bool) -> DynamicRest.RestEnd.How? {
+            RunningRest(exId: "e", entryIdx: 0, setIdx: 0, wid: "w", from: 0, sid: nil, how: how, anchor: nil, dyn: dyn).restoredHow
+        }
+        XCTAssertEqual(restored(.cap, true), .cap, "an ending already given is kept")
+        XCTAssertEqual(restored(.fixed, false), .fixed)
+        XCTAssertEqual(restored(.manual, false), .manual)
+        XCTAssertEqual(restored(nil, true), .fixed, "an HR-led rest resumes on the plain timer")
+        XCTAssertNil(restored(nil, false), "a plain rest has no ending to record")
+    }
+
+    func testAStateSavedBeforeRunningRestsStillLoads() throws {
+        var s = SessionState()
+        s.restRunning = RunningRest(exId: "0025", entryIdx: 0, setIdx: 0, wid: "w1", from: 5, sid: nil, how: .fixed, anchor: nil, dyn: false)
+        s.dynAnchors = ["0025": 118]
+        s.dynAnchorScheduled = ["0137"]
+        s.dynAnchorPending = ["0137": PendingAnchorCapture(exId: "0137", setDone: 5, peak: nil)]
+        var obj = try JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as! [String: Any]
+        obj.removeValue(forKey: "restRunning")
+        obj.removeValue(forKey: "dynAnchors")
+        obj.removeValue(forKey: "dynAnchorScheduled")
+        obj.removeValue(forKey: "dynAnchorPending")
+        let back = try JSONDecoder().decode(SessionState.self, from: JSONSerialization.data(withJSONObject: obj))
+        XCTAssertNil(back.restRunning)
+        XCTAssertNil(back.dynAnchors)
+        XCTAssertNil(back.dynAnchorScheduled)
+        XCTAssertNil(back.dynAnchorPending)
+    }
+
     func testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {
         let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)], cur: 1)))
         XCTAssertEqual(s.workout?.id, "p1")

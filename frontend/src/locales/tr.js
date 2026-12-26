@@ -1836,6 +1836,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Bu egzersiz hedeflerinden bağımsız bir rutin oluştur. Antrenman geçmişin korunur.',
   'Pause': 'Duraklat',
   'Keep timing after target': 'Hedeften sonra zamanlamayı sürdür',
+  'Rest ends with your heart rate': 'Dinlenme kalp atış hızına göre biter',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch, kalp atış hızınız sakinleşince her dinlenmeyi bitirir, 1 dakikadan önce değil ve asla 5 dakikadan sonra değil.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'Süreli setler en fazla 15 dakika daha devam eder. Gerçek süreyi kaydetmek için Bitti’ye dokunun.',
   'Edit workout': 'Antrenmanı düzenle',
   'Workout updated': 'Antrenman güncellendi',

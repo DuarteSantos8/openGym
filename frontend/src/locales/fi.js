@@ -1878,6 +1878,8 @@ export default {
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Luo näistä liiketavoitteista itsenäinen ohjelma. Treenihistoriasi säilytetään.",
   "Pause": "Keskeytä",
   "Keep timing after target": "Jatka ajanottoa tavoitteen jälkeen",
+  "Rest ends with your heart rate": "Lepo päättyy sykkeesi mukaan",
+  "The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.": "Apple Watch päättää jokaisen levon, kun sykkeesi rauhoittuu, ei ennen 1 minuuttia eikä koskaan 5 minuutin jälkeen.",
   "Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.": "Aikatavoitteiset sarjat jatkuvat enintään 15 lisäminuuttia. Napauta Valmis, niin todellinen kesto kirjataan.",
   "Edit workout": "Muokkaa treeniä",
   "Workout updated": "Treeni päivitetty",

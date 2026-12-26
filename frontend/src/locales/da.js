@@ -1885,6 +1885,8 @@ export default {
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Opret en selvstændig rutine ud fra disse øvelsesmål. Din træningshistorik bevares.",
   "Pause": "Pause",
   "Keep timing after target": "Fortsæt tidtagning efter målet",
+  'Rest ends with your heart rate': 'Pause slutter efter din puls',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch slutter hver pause, når din puls falder til ro, ikke før 1 minut og aldrig efter 5.',
   "Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.": "Tidsbestemte sæt fortsætter op til 15 ekstra minutter. Tryk Færdig for at logge den faktiske varighed.",
   "Edit workout": "Rediger træning",
   "Workout updated": "Træning opdateret",

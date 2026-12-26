@@ -1835,6 +1835,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Tạo một lịch tập độc lập từ các mục tiêu bài tập này. Lịch sử buổi tập của bạn vẫn được giữ nguyên.',
   'Pause': 'Tạm dừng',
   'Keep timing after target': 'Tiếp tục bấm giờ sau mục tiêu',
+  'Rest ends with your heart rate': 'Kết thúc nghỉ theo nhịp tim của bạn',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch kết thúc mỗi lần nghỉ khi nhịp tim của bạn ổn định, không sớm hơn 1 phút và không bao giờ quá 5 phút.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'Hiệp tính giờ có thể chạy tiếp tối đa 15 phút. Nhấn Xong để ghi lại thời lượng thực tế.',
   'Edit workout': 'Chỉnh sửa buổi tập',
   'Workout updated': 'Đã cập nhật buổi tập',

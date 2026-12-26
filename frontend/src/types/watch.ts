@@ -72,6 +72,7 @@ export interface WatchProfile extends State {
   bodyweight?: { w?: number | null; [key: string]: unknown }[]
   weighIn?: boolean
   autoHolds?: boolean
+  dynamicRest?: boolean
   birthYear?: number | string | null
 }
 
@@ -219,6 +220,7 @@ export interface WatchSnapshotSettings {
   checkin?: true
   checkinDay?: ISODate | null
   autoHolds?: true
+  dynamicRest?: true
   birthYear?: number
   accent?: string
   onAccent?: string

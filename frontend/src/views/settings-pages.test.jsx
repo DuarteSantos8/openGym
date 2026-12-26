@@ -454,7 +454,7 @@ describe('the pages', () => {
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
-    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
+    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Rest ends with your heart rate', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
       'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
@@ -464,6 +464,24 @@ describe('the pages', () => {
     mount('advanced')
     expect(titles()).toEqual(['Default progression', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means', 'Keep timing after target', 'Timed holds start by themselves', 'Weight and reps buttons',
       'Drop and burst shortcuts on every set', 'Swipe actions', 'Exercise chips at the top', 'Muscle map at the top', 'Superset buttons in the exercise header', 'Move, swap and remove buttons below the exercise'])
+  })
+
+  it('toggles dynamic rest in Workout’s Rest section', () => {
+    const title = 'Rest ends with your heart rate'
+    mocks.S.dynamicRest = false
+    mount('workout')
+    const row = rowTitled(title)
+    expect(row).toBeDefined()
+    expect(row.closest('section').querySelector('.sect-t').textContent).toBe('Rest')
+    expect(row.querySelector('.lrow-s').textContent).toBe('The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.')
+    const toggle = () => rowTitled(title).querySelector('[role="switch"]')
+    expect(toggle().getAttribute('aria-checked')).toBe('false')
+    for (const checked of [true, false]) {
+      act(() => toggle().click())
+      expect(mocks.S.dynamicRest).toBe(checked)
+      mount('workout')
+      expect(toggle().getAttribute('aria-checked')).toBe(String(checked))
+    }
   })
 
   it('#1535: "Ask on the watch too" sits under the daily check-in on the phones, on until switched off', () => {
@@ -624,6 +642,12 @@ describe('searchSettings', () => {
     const hits = searchSettings('units', guestWeb, tr)
     expect(hits[0]).toMatchObject({ title: 'Units & language', isPage: true, page: 'units' })
     expect(searchSettings('rest', guestWeb, tr).slice(0, 2).map(h => h.title)).toEqual(['Rest timer', 'Rest-pause rest'])
+  })
+
+  it.each(['heart rate', 'dynamic rest'])('finds the Workout rest switch for "%s"', query => {
+    const title = 'Rest ends with your heart rate'
+    const hits = searchSettings(query, guestWeb, tr).filter(h => h.title === title)
+    expect(hits).toMatchObject([{ page: 'workout', title, trail: 'Workout' }])
   })
 
   it('names Fine-tuning under Workout, and keeps to the rows this device shows', () => {

@@ -1734,6 +1734,8 @@ export default {
   "Create an independent routine from these exercise targets. Your workout history is kept.": "یک روتین مستقل از این اهداف تمرینی ایجاد کنید. سابقه تمرین شما حفظ می‌شود.",
   "Pause": "مکث",
   "Keep timing after target": "ادامه زمان‌سنج پس از رسیدن به هدف",
+  'Rest ends with your heart rate': 'استراحت با ضربان قلب شما پایان می‌یابد',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch هر استراحت را وقتی ضربان قلب شما آرام شود پایان می‌دهد، نه پیش از ۱ دقیقه و هرگز پس از ۵ دقیقه.',
   "Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.": "ست‌های زمان‌دار تا 15 دقیقه بیشتر ادامه پیدا می‌کنند. برای ثبت مدت واقعی، روی «انجام شد» بزنید.",
   "Edit workout": "ویرایش تمرین",
   "Workout updated": "تمرین به‌روز شد",

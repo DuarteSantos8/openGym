@@ -1839,6 +1839,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Független rutin létrehozása ezekből a célokból. Az edzéstörténeted megmarad.',
   'Pause': 'Szüneteltetés',
   'Keep timing after target': 'Időzítés folytatása a cél után',
+  'Rest ends with your heart rate': 'A pihenő a pulzusod alapján ér véget',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Az Apple Watch minden pihenőt akkor fejez be, amikor a pulzusod lecsillapodik, nem 1 percnél korábban és soha nem 5 perc után.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'Az időzített sorozatok legfeljebb 15 extra percig folytatódnak. A tényleges idő rögzítéséhez koppints a Kész gombra.',
   'Edit workout': 'Edzés szerkesztése',
   'Workout updated': 'Edzés frissítve',

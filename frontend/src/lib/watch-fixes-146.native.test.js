@@ -208,3 +208,28 @@ describe('Apple Watch: the same exercise twice keeps its own skips and ratings (
     expect(code(WATCH + 'SessionStore.swift')).toMatch(/state = SessionCore\.upgraded\(saved\)/)
   })
 })
+
+describe('Watch relaunch with a rest saved (SessionStore.swift)', () => {
+  const relaunch = between(code(WATCH + 'SessionStore.swift'), 'let end = saved.restEnd', 'if let w = saved.workout {')
+  it('tells the phone the saved end, never nil: nil is Skip, and automatic holds would log one nobody did', () => {
+    expect(relaunch).toMatch(/self\.sendRest\(until,/)
+    expect(relaunch).not.toMatch(/sendRest\((nil|self\.restEndsAt)/)
+  })
+  it('looks at the clock only once its turn comes', () => {
+    const [before, inside] = relaunch.split('DispatchQueue.main.async')
+    expect(before).not.toMatch(/nowMs\(\)|Date\(\)/)
+    expect(inside).toMatch(/guard !DynamicRest\.restoredRestRanOut\(until: until, now: Date\(\)\) else \{[\s\S]*SessionCore\.restRanOut/)
+  })
+  it('closes the restored rest\'s context even when there is no timer event for it', () => {
+    // restRanOut sends an event only with dynamic rest on; the close is what clears the
+    // restored context either way, so it must stand outside that if-let, after its block.
+    const [, inside] = relaunch.split('DispatchQueue.main.async')
+    const branch = inside.slice(inside.indexOf('restoredRestRanOut'))
+    const ifLet = branch.indexOf('if let r = SessionCore.restRanOut')
+    const blockEnd = branch.indexOf('}', ifLet)
+    const close = branch.indexOf('self.closeRest(at: until)')
+    expect(ifLet).toBeGreaterThan(-1)
+    expect(blockEnd).toBeGreaterThan(ifLet)
+    expect(close).toBeGreaterThan(blockEnd)
+  })
+})

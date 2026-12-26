@@ -52,6 +52,43 @@ struct PendingTick: Codable, Equatable {
     var off: Double? = nil
 }
 
+/// A rest in progress, as the state remembers it across a relaunch: the set it follows (its
+/// exercise, its place, its workout, when the set ended, its id) and its ending as far as that
+/// is already decided.
+struct RunningRest: Codable, Equatable {
+    var exId: String
+    var entryIdx: Int
+    var setIdx: Int
+    var wid: String
+    /// When the set ended (ms, the watch's clock): the rest's heart rate is measured from here.
+    var from: Double
+    var sid: String?
+    /// The ending given when the rest began (a fixed rest's, a capped rest's), if any. An HR-led
+    /// rest has none: its ending is decided when it ends.
+    var how: DynamicRest.RestEnd.How?
+    /// The anchor the rest follows, if it has one.
+    var anchor: Double?
+    /// The HR trigger is live for this rest.
+    var dyn: Bool
+
+    /// The ending to record for a rest picked up after a relaunch. It resumes as a plain timer
+    /// to its saved end, so an HR-led rest whose ending was never decided ends as a fixed one;
+    /// a rest with an ending already given keeps it.
+    var restoredHow: DynamicRest.RestEnd.How? { how ?? (dyn ? .fixed : nil) }
+}
+
+/// An anchor capture on its way, as the state remembers it across a relaunch: which exercise,
+/// when its first working set ended, and that set's measured peak. The capture itself runs on
+/// a timer in the store, which a relaunch kills; the scheduled marker alone would then keep
+/// the exercise from ever capturing, and it would follow the fallback threshold all workout.
+struct PendingAnchorCapture: Codable, Equatable {
+    var exId: String
+    /// When the set ended (ms, the watch's clock): the capture reads the reading +45 s after it.
+    var setDone: Double
+    /// The set's measured peak, which the captured reading must stay below (rule 3).
+    var peak: Double?
+}
+
 struct SessionState: Codable, Equatable {
     var workout: ActiveWorkout?
     var ready: Ready?
@@ -84,6 +121,19 @@ struct SessionState: Codable, Equatable {
     /// picks the countdown up instead of losing it (a snapshot does not bring back an older rest).
     var restEnd: Double?
     var restFrom: Double?
+    /// The rest now running, remembered with the state: which set it follows and how it is to be
+    /// recorded when it ends. The store's own copies of these do not survive a relaunch, and
+    /// without them a rest picked up again (or one that ran out while the app was gone) sends no
+    /// record of its ending. Optional, like every field added later.
+    var restRunning: RunningRest?
+    /// Each exercise's heart-rate anchor for the running workout, and the exercises whose anchor
+    /// capture is already scheduled, so a relaunch cannot re-anchor an exercise on a later set.
+    /// Optional, like every field added later.
+    var dynAnchors: [String: Double]?
+    var dynAnchorScheduled: [String]?
+    /// Anchor captures on their way when the app went away, by exercise id: armed again on a
+    /// relaunch for the time left. Optional, like every field added later.
+    var dynAnchorPending: [String: PendingAnchorCapture]?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
 }
@@ -308,6 +358,16 @@ enum SessionCore {
         let event: Event = ["id": id, "type": "rest", "wid": w.id ?? "", "endsAt": endsAt.map { $0 as Any } ?? NSNull(),
                             "at": at, "off": off]
         return (s, event)
+    }
+
+    /// The rest of a relaunched app that ended while it was gone. The phone may still count it to the
+    /// cap, so it hears the passed end: nil would be a Skip, which counts the next hold in there.
+    static func restRanOut(_ s0: SessionState, off: Double, id: String) -> (SessionState, Event)? {
+        guard s0.settings.dynamicRest == true, let end = s0.restEnd, let at = s0.restAt else { return nil }
+        var s = s0
+        s.restEnd = nil
+        s.restFrom = nil
+        return rest(s, endsAt: end, at: at + off + 1, off: off, id: id)
     }
 
     /// A set passed over here: not done, the next one comes up (a tap on its dot brings it back).

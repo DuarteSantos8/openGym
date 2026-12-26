@@ -1750,6 +1750,8 @@ export default {
   "Create an independent routine from these exercise targets. Your workout history is kept.": "יצירת שגרה עצמאית מיעדי התרגילים האלה. היסטוריית האימונים נשמרת.",
   "Pause": "השהיה",
   "Keep timing after target": "המשך תזמון אחרי היעד",
+  "Rest ends with your heart rate": "המנוחה מסתיימת לפי הדופק שלך",
+  "The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.": "ה-Apple Watch מסיים כל מנוחה כשהדופק שלך מתייצב, לא לפני דקה ולעולם לא אחרי 5 דקות.",
   "Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.": "סטים מתוזמנים ממשיכים עד 15 דקות נוספות. הקשה על סיום רושמת את המשך בפועל.",
   "Edit workout": "עריכת אימון",
   "Workout updated": "האימון עודכן",

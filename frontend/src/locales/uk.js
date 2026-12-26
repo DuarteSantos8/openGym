@@ -1703,6 +1703,8 @@ export default {
   'Create an independent routine from these exercise targets. Your workout history is kept.': 'Створити окрему програму з цих цілей для вправ. Історію тренувань буде збережено.',
   'Pause': 'Пауза',
   'Keep timing after target': 'Продовжувати відлік після цілі',
+  'Rest ends with your heart rate': 'Відпочинок завершується за пульсом',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch завершує кожен відпочинок, коли пульс заспокоюється, не раніше ніж через 1 хвилину і ніколи пізніше 5 хвилин.',
   'Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.': 'Підходи на час тривають ще до 15 хвилин. Натисни «Готово», щоб записати фактичну тривалість.',
   'Edit workout': 'Редагувати тренування',
   'Workout updated': 'Тренування оновлено',

@@ -1888,6 +1888,8 @@ export default {
   "Create an independent routine from these exercise targets. Your workout history is kept.": "Ciptakan rutinitas mandiri dari target latihan ini. Riwayat latihanmu disimpan.",
   "Pause": "Jeda",
   "Keep timing after target": "Lanjutkan timer setelah mencapai target",
+  'Rest ends with your heart rate': 'Istirahat berakhir mengikuti detak jantung',
+  'The Apple Watch ends each rest when your heart rate settles, not before 1 minute and never after 5.': 'Apple Watch mengakhiri setiap istirahat saat detak jantung Anda tenang, tidak sebelum 1 menit dan tidak pernah setelah 5.',
   "Timed sets continue up to 15 extra minutes. Tap Done to log the actual duration.": "Set berdurasi terus berjalan hingga 15 menit tambahan. Ketuk Selesai untuk mencatat durasi sebenarnya.",
   "Edit workout": "Edit latihan",
   "Workout updated": "Latihan diperbarui",
