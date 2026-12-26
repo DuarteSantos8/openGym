@@ -3501,6 +3501,7 @@ export default {
   "“{0}” added": "«{0}» додано",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "І поруч",
+  "Shows when the widget is wide.": "Показується, коли віджет широкий.",
   "Best: {0}": "Найкраща: {0}",
   "Every badge collected. Legend.": "Усі значки зібрано. Легенда.",
   "Freezes full. A missed week uses one, no harm done.": "Заморозок досить. Пропущений тиждень витрачає одну, без драми.",

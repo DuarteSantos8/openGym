@@ -3504,6 +3504,7 @@ export default {
   "“{0}” added": "« {0} » ajouté",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "Et à côté",
+  "Shows when the widget is wide.": "S’affiche quand le widget est large.",
   "Best: {0}": "Record : {0}",
   "Every badge collected. Legend.": "Tous les badges. Légende.",
   "Freezes full. A missed week uses one, no harm done.": "Gels au complet. Une semaine ratée en utilise un, sans drame.",

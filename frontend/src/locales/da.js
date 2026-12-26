@@ -3474,6 +3474,7 @@ export default {
   "openGym isn’t allowed to use NFC here.": "openGym har ikke lov til at bruge NFC her.",
   "“{0}” added": "“{0}” tilføjet",
   "And beside it": "Og ved siden af",
+  "Shows when the widget is wide.": "Vises, når widgetten er bred.",
   "Best: {0}": "Bedste: {0}",
   "Every badge collected. Legend.": "Alle mærker samlet. Legende.",
   "Freezes full. A missed week uses one, no harm done.": "Frysninger fulde. En misset uge bruger én, ingen skade sket.",

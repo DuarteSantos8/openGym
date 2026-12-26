@@ -3551,6 +3551,7 @@ export default {
   "“{0}” added": "”{0}” tillagd",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "Och bredvid",
+  "Shows when the widget is wide.": "Visas när widgeten är bred.",
   "Best: {0}": "Bästa: {0}",
   "Every badge collected. Legend.": "Alla märken samlade. Legend.",
   "Freezes full. A missed week uses one, no harm done.": "Frysningar fulla. En missad vecka tar en, ingen fara.",

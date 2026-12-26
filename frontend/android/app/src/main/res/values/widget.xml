@@ -19,6 +19,7 @@
     <string name="widget_what">What to show</string>
     <string name="widget_beside">And beside it (wide widget)</string>
     <string name="widget_done">Done</string>
+    <string name="widget_wide_only">Shows when the widget is wide.</string>
     <string name="widget_kind_streak">Week streak</string>
     <string name="widget_kind_weight">Weight goal</string>
     <string name="widget_kind_week">This week</string>

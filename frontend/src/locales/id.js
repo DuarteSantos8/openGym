@@ -3467,6 +3467,7 @@ export default {
   "openGym isn’t allowed to use NFC here.": "openGym tidak diizinkan menggunakan NFC di sini.",
   "“{0}” added": "“{0}” ditambahkan",
   "And beside it": "Dan di sampingnya",
+  "Shows when the widget is wide.": "Tampil saat widget lebar.",
   "Best: {0}": "Terbaik: {0}",
   "Every badge collected. Legend.": "Semua lencana terkumpul. Legenda.",
   "Freezes full. A missed week uses one, no harm done.": "Streak freeze penuh. Minggu yang terlewat akan menggunakan satu, tidak masalah.",

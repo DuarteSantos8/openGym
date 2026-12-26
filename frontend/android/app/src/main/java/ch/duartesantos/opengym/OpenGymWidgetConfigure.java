@@ -2,7 +2,6 @@ package ch.duartesantos.opengym;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -14,7 +13,6 @@ import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -29,7 +27,7 @@ import org.json.JSONObject;
 
 /**
  * What a widget shows, picked as it is placed (and later from its long press menu, Android 12 and
- * on): the widget itself on top, drawn as it will look with the picks made so far, a switch between
+ * on): the widget itself on top, in the shape it has, with the picks made so far, a switch between
  * its two halves, and the things a half can show. The words are the app's, from the snapshot
  * (lib/widgets.js labels), as are the accent and its ink; light or dark with the phone. Backing
  * out leaves the widget unplaced, as Android expects.
@@ -44,7 +42,8 @@ public class OpenGymWidgetConfigure extends Activity {
     private boolean beside;
     private int accent;
     private FrameLayout preview;
-    private TextView tabFirst, tabSecond;
+    private TextView tabFirst, tabSecond, wideOnly;
+    private OpenGymWidgetProvider.Shape shape;
     private LinearLayout list;
 
     @Override
@@ -71,7 +70,8 @@ public class OpenGymWidgetConfigure extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(16), dp(16), dp(16), 0);
 
-        preview = new Still(this);
+        shape = placedShape();
+        preview = new FrameLayout(this);
         col.addView(preview, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(136)));
 
         LinearLayout tabs = new LinearLayout(this);
@@ -82,6 +82,16 @@ public class OpenGymWidgetConfigure extends Activity {
         tabs.addView(tabFirst, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         tabs.addView(tabSecond, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
         col.addView(tabs, below(16));
+
+        // A widget that is not wide shows no second thing: said under the switch, its room kept so
+        // the list does not jump between the halves.
+        wideOnly = new TextView(this);
+        wideOnly.setText(word(labels, "wideOnly", R.string.widget_wide_only));
+        wideOnly.setTextColor(getColor(R.color.widget_text_2));
+        wideOnly.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        wideOnly.setGravity(Gravity.CENTER);
+        wideOnly.setVisibility(shape == OpenGymWidgetProvider.Shape.WIDE ? View.GONE : View.INVISIBLE);
+        col.addView(wideOnly, below(8));
 
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -142,7 +152,14 @@ public class OpenGymWidgetConfigure extends Activity {
     private void show() {
         int onCard = OpenGymWidgetProvider.readableOn(accent, getColor(R.color.widget_bg));
         preview.removeAllViews();
-        preview.addView(OpenGymWidgetProvider.blocks(this, widgetId, OpenGymWidgetProvider.Shape.WIDE, first, second, snap, onCard).apply(this, preview));
+        // The shape it has now; wide while the second thing is picked, which shows nowhere else.
+        OpenGymWidgetProvider.Shape as = beside ? OpenGymWidgetProvider.Shape.WIDE : shape;
+        View drawn = OpenGymWidgetProvider.blocks(this, widgetId, as, first, second, snap, onCard).apply(this, preview);
+        still(drawn);
+        preview.addView(drawn, new FrameLayout.LayoutParams(
+                as == OpenGymWidgetProvider.Shape.WIDE ? ViewGroup.LayoutParams.MATCH_PARENT : dp(170),
+                as == OpenGymWidgetProvider.Shape.ROW ? dp(64) : ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+        if (shape != OpenGymWidgetProvider.Shape.WIDE) wideOnly.setVisibility(beside ? View.VISIBLE : View.INVISIBLE);
         mark(tabFirst, !beside);
         mark(tabSecond, beside);
         String picked = beside ? second : first;
@@ -153,6 +170,21 @@ public class OpenGymWidgetConfigure extends Activity {
             r.setSelected(on);
             ((LinearLayout) r).getChildAt(2).setVisibility(on ? View.VISIBLE : View.INVISIBLE);
         }
+    }
+
+    /** The placed widget's shape. Upright, a launcher gives it its least width and its most height. */
+    private OpenGymWidgetProvider.Shape placedShape() {
+        Bundle o = AppWidgetManager.getInstance(this).getAppWidgetOptions(widgetId);
+        int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+        int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        return OpenGymWidgetProvider.shapeFor(w, h);
+    }
+
+    /** A picture of the widget: a tap on it, TalkBack's too, does not open the app as the widget's own does. */
+    private static void still(View v) {
+        v.setOnClickListener(null);
+        v.setClickable(false);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) still(((ViewGroup) v).getChildAt(i));
     }
 
     private void mark(TextView tab, boolean on) {
@@ -271,13 +303,5 @@ public class OpenGymWidgetConfigure extends Activity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    /** Holds the preview: its taps would open the app, as the widget's own do. */
-    private static final class Still extends FrameLayout {
-        Still(Context context) { super(context); }
-
-        @Override
-        public boolean onInterceptTouchEvent(MotionEvent e) { return true; }
     }
 }

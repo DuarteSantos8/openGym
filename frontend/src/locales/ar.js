@@ -3558,6 +3558,7 @@ export default {
   "“{0}” added": "تمت إضافة “{0}”",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "وبجانبه",
+  "Shows when the widget is wide.": "يظهر عندما تكون الأداة عريضة.",
   "Best: {0}": "الأفضل: {0}",
   "Every badge collected. Legend.": "جمعت كل الشارات. أسطورة.",
   "Freezes full. A missed week uses one, no harm done.": "التجميدات ممتلئة. الأسبوع الفائت يستهلك واحدًا، ولا مشكلة.",

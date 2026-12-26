@@ -3479,6 +3479,7 @@ export default {
   'openGym isn’t allowed to use NFC here.': "openGym tu nemá povolení používat NFC.",
   '“{0}” added': "Cvik „{0}“ přidán",
   'And beside it': 'A vedle toho',
+  "Shows when the widget is wide.": "Zobrazí se, když je widget široký.",
   'Best: {0}': 'Nejlepší: {0}',
   'Every badge collected. Legend.': "Máš všechny odznaky. Jsi legenda.",
   'Freezes full. A missed week uses one, no harm done.': "Máš všechna zmrazení. Vynechaný týden jedno spotřebuje a o nic nepřijdeš.",

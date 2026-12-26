@@ -3497,6 +3497,7 @@ export default {
   "“{0}” added": "已加入「{0}」",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "旁邊再放",
+  "Shows when the widget is wide.": "小工具較寬時顯示。",
   "Best: {0}": "最佳：{0}",
   "Every badge collected. Legend.": "徽章全部集齊。傳奇。",
   "Freezes full. A missed week uses one, no harm done.": "凍結卡已滿。錯過一週會用掉一張，沒關係。",

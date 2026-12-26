@@ -3015,6 +3015,7 @@ export default {
   "“{0}” added": "S'ha afegit «{0}»",
   // --- v1.4.4: the week streak upgrade and the configurable widgets ---
   "And beside it": "I al costat",
+  "Shows when the widget is wide.": "Es veu quan el widget és ample.",
   "Best: {0}": "Millor: {0}",
   "Every badge collected. Legend.": "Totes les insígnies aconseguides. Tot un mite.",
   "Freezes full. A missed week uses one, no harm done.": "Proteccions al màxim. Si et saltes una setmana, se n'utilitza una i no passa res.",

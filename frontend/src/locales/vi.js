@@ -3479,6 +3479,7 @@ export default {
   'openGym isn’t allowed to use NFC here.': 'openGym không được phép dùng NFC ở đây.',
   '“{0}” added': 'Đã thêm “{0}”',
   'And beside it': 'Và bên cạnh',
+  "Shows when the widget is wide.": "Hiện khi tiện ích đủ rộng.",
   'Best: {0}': 'Tốt nhất: {0}',
   'Every badge collected. Legend.': 'Đã sưu tầm đủ mọi huy hiệu. Huyền thoại.',
   'Freezes full. A missed week uses one, no harm done.': 'Đã đầy lượt đóng băng. Bỏ lỡ một tuần sẽ dùng một lượt, không sao cả.',
