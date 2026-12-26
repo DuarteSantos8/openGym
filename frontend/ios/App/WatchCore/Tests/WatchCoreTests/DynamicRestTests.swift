@@ -91,6 +91,26 @@ final class DynamicRestTests: XCTestCase {
                        "a clock off between the two: never more than the whole delay")
     }
 
+    func testRestoredScheduled() {
+        let pending = ["0137": PendingAnchorCapture(exId: "0137", setDone: 5, peak: nil)]
+        XCTAssertEqual(DynamicRest.restoredScheduled(saved: [], pending: pending), ["0137"],
+                       "a capture remembered without its marker still counts as scheduled")
+        XCTAssertEqual(DynamicRest.restoredScheduled(saved: ["0025"], pending: pending), ["0025", "0137"])
+        XCTAssertEqual(DynamicRest.restoredScheduled(saved: ["0137"], pending: [:]), ["0137"])
+        XCTAssertEqual(DynamicRest.restoredScheduled(saved: [], pending: [:]), [])
+    }
+
+    func testCapturesToRearm() {
+        let a = PendingAnchorCapture(exId: "0025", setDone: 200, peak: 150)
+        let b = PendingAnchorCapture(exId: "0137", setDone: 100, peak: nil)
+        let c = PendingAnchorCapture(exId: "0426", setDone: 300, peak: 140)
+        XCTAssertEqual(DynamicRest.capturesToRearm(pending: ["0025": a, "0137": b, "0426": c], anchors: ["0426": 138]),
+                       [b, a], "the anchored exercise's capture is dropped; the rest in set order")
+        XCTAssertEqual(DynamicRest.capturesToRearm(pending: ["0025": a], anchors: ["0025": 148]), [],
+                       "an anchor that landed before the app went away ends the capture")
+        XCTAssertEqual(DynamicRest.capturesToRearm(pending: [:], anchors: [:]), [])
+    }
+
     func testARestoredRestRanOut() {
         XCTAssertTrue(DynamicRest.restoredRestRanOut(until: t0, now: t0.addingTimeInterval(1)), "its end has passed")
         XCTAssertTrue(DynamicRest.restoredRestRanOut(until: t0, now: t0), "its end is now")

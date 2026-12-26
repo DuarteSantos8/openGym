@@ -233,11 +233,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         guard state.settings.dynamicRest == true,
               DynamicRest.anchorCaptureDue(warmup: row.warmup, complete: row.done, anchored: dynAnchors[e.id] != nil,
                                            scheduled: dynAnchorScheduled.contains(e.id)) else { return }
-        dynAnchorScheduled.insert(e.id)
         let peak = health.stats(from: setFrom, to: now)?["max"]
-        // Remembered with the state: a relaunch before it fires arms it again (init), where the
-        // scheduled marker alone would leave the exercise on the fallback all workout.
+        // Remembered with the state first, the marker second (the state is saved after every
+        // change): a save between the two writes still carries the capture, and the restore
+        // counts its exercise as scheduled from the pending record (restoredScheduled). A
+        // relaunch before it fires arms it again (init), where the scheduled marker alone
+        // would leave the exercise on the fallback all workout.
         dynAnchorPending[e.id] = PendingAnchorCapture(exId: e.id, setDone: now.timeIntervalSince1970 * 1000, peak: peak)
+        dynAnchorScheduled.insert(e.id)
         armAnchorCapture(exId: e.id, setDone: now, peak: peak, wid: wid, delay: DynamicRest.anchorCaptureDelay)
     }
 
@@ -248,10 +251,15 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     private func armAnchorCapture(exId: String, setDone: Date, peak: Double?, wid: String, delay: TimeInterval) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self = self, self.workout?.id == wid else { return }
-            self.dynAnchorPending[exId] = nil
             guard let raw = DynamicRest.anchor(from: self.health.heartSamples, setDone: setDone),
-                  let ok = DynamicRest.validAnchor(bpm: raw, setPeak: peak) else { return }
+                  let ok = DynamicRest.validAnchor(bpm: raw, setPeak: peak) else {
+                self.dynAnchorPending[exId] = nil
+                return
+            }
+            // The anchor is saved before the pending record goes: a save between the two
+            // carries both, and the restore drops the record of a landed capture.
             self.dynAnchors[exId] = ok
+            self.dynAnchorPending[exId] = nil
             guard let d = self.dyn, d.anchor == nil, d.exId == exId else { return }
             self.dyn = DynRest(exId: d.exId, start: d.start, fixed: d.fixed, floor: d.floor, capEnd: d.capEnd,
                                anchor: ok, threshold: ok, run: [], lastProcessedSampleAt: d.lastProcessedSampleAt)
@@ -443,14 +451,21 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             // The workout's anchors with it, so the relaunch cannot re-anchor an exercise on a
             // later set. (Assignments here run in init, where the observers do not fire.)
             dynAnchors = saved.dynAnchors ?? [:]
-            dynAnchorScheduled = Set(saved.dynAnchorScheduled ?? [])
             dynAnchorPending = saved.dynAnchorPending ?? [:]
+            dynAnchorScheduled = DynamicRest.restoredScheduled(saved: saved.dynAnchorScheduled ?? [], pending: dynAnchorPending)
             loadTargets()
             // Captures on their way when the app went away, armed again for the time left:
             // the timer that was to fire them died with the app, and the scheduled marker
-            // alone would leave those exercises on the fallback threshold all workout.
+            // alone would leave those exercises on the fallback threshold all workout. A
+            // pending capture whose exercise has its anchor is stale, and goes here. (The
+            // assignments above run in init, where the observers do not fire: the reconciled
+            // sets are written into the state directly, so its next save carries them.)
             if let w = saved.workout {
-                for pending in dynAnchorPending.values where dynAnchors[pending.exId] == nil {
+                let rearm = DynamicRest.capturesToRearm(pending: dynAnchorPending, anchors: dynAnchors)
+                dynAnchorPending = Dictionary(uniqueKeysWithValues: rearm.map { ($0.exId, $0) })
+                state.dynAnchorPending = dynAnchorPending.isEmpty ? nil : dynAnchorPending
+                state.dynAnchorScheduled = dynAnchorScheduled.isEmpty ? nil : dynAnchorScheduled.sorted()
+                for pending in rearm {
                     let setDone = Date(timeIntervalSince1970: pending.setDone / 1000)
                     armAnchorCapture(exId: pending.exId, setDone: setDone, peak: pending.peak, wid: w.id ?? "",
                                      delay: DynamicRest.anchorCaptureRemaining(setDone: setDone, now: Date()))

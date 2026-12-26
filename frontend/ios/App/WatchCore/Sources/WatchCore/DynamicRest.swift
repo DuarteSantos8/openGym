@@ -78,6 +78,20 @@ enum DynamicRest {
         min(anchorCaptureDelay, max(0, anchorCaptureDelay - now.timeIntervalSince(setDone)))
     }
 
+    /// The exercises whose capture counts as scheduled after a relaunch: as saved, plus every
+    /// exercise with a capture still pending. A capture is remembered before its marker is set
+    /// (scheduleAnchorCapture), so a state saved between the two writes still counts it.
+    static func restoredScheduled(saved: [String], pending: [String: PendingAnchorCapture]) -> Set<String> {
+        Set(saved).union(pending.keys)
+    }
+
+    /// Which pending captures a relaunch arms again: those whose exercise has no anchor yet.
+    /// One whose exercise has its anchor is stale — the capture landed before the app went
+    /// away — and is dropped, not armed. In the order their sets ended.
+    static func capturesToRearm(pending: [String: PendingAnchorCapture], anchors: [String: Double]) -> [PendingAnchorCapture] {
+        pending.values.filter { anchors[$0.exId] == nil }.sorted { $0.setDone < $1.setDone }
+    }
+
     /// Whether a rest picked up after a relaunch, ending at `until`, has already run out by
     /// `now`: its context closes at `until` whether or not there is a timer event to send for
     /// it. With dynamic rest off there is none (the phone ends a plain rest by itself), and a
