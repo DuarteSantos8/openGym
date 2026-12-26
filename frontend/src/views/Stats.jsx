@@ -1007,9 +1007,12 @@ export default function Stats() {
           <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
         </div>
       </div>
-      <Segmented className="seg-range" of={t('Body weight')} value={range} onChange={setRange}
-        options={rangeOptions()} />
-      <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} /></div>
+      {/* no weigh-in yet: one line, not a range to pick for an empty chart */}
+      {S.bodyweight.length > 0 ? <>
+        <Segmented className="seg-range" of={t('Body weight')} value={range} onChange={setRange}
+          options={rangeOptions()} />
+        <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} /></div>
+      </> : <div className="muted small">{t('No data yet')}</div>}
       {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
       {S.bodyweight.length > 0 && <WeightRate S={S} />}
       {/* every weigh-in, week by week with its average (Discord 'Weight') */}

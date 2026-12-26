@@ -60,6 +60,15 @@ describe('Stats of a new profile', () => {
     expect(host.querySelector('[class*=hm-]')).toBeTruthy()
     expect(host.querySelector('.bw-head')).toBeNull()
   })
+  it('after a workout but before a weigh-in the body weight card is one line with its Log button, no empty chart', () => {
+    const card = () => host.querySelector('.bw-head').closest('.card')
+    stats({ workouts })
+    expect(card().querySelector('.seg-range, .chart')).toBeNull()
+    expect(card().textContent).toContain('No data yet')
+    expect(card().textContent).toContain('Log')
+    stats({ workouts, bodyweight: [{ d: todayISO(), w: 80 }] })
+    expect(card().querySelectorAll('.seg-range, .chart')).toHaveLength(2)
+  })
   it('without the Body module nothing about the scale', () => {
     stats({ modules: { body: false } })
     expect(btn('Body weight: Log')).toBeUndefined()
