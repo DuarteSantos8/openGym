@@ -35,11 +35,12 @@ import { deriveSessionName } from './session-merge.js'
 import { queueOf, weekTally } from './queue.ts'
 import { workoutsLeft } from './week-left.js'
 import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from './format.ts'
-import { accentPair, accentValue } from './accent.js'
+import { accentPair } from './accent.js'
 import { speedUnitOf } from './speed.js'
 import { isOn } from './modules.js'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.js'
 import { buildLogger } from './widget-logger.js'
+import { deviceAccentValue, subscribeDynamic } from './dynamic-color.js'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
@@ -222,7 +223,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
   const streak = streakX.current
   const ws = weekStartOf(st)
   const weekFrom = isoOf(startOfWeek(today, ws))
-  const pair = accentPair(accentValue(st))
+  const pair = accentPair(deviceAccentValue(st))
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     today,
@@ -314,10 +315,12 @@ export async function startWidgetSync ({ useStore }) {
   // The tour's practice workout (useStore enterTourSandbox) is left off the widgets.
   const schedule = () => { if (useStore.getState().tourSandbox) return; clearTimeout(tm); tm = setTimeout(write, WRITE_DEBOUNCE_MS) }
   const off = useStore.subscribe((s, prev) => { if (s.S !== prev.S) schedule() })
+  // The wallpaper colours (lib/dynamic-color.js) are this phone's own, not in the store.
+  const offColor = subscribeDynamic(schedule)
   const onVisible = () => { if (document.visibilityState === 'visible') schedule() }
   document.addEventListener('visibilitychange', onVisible)
   write()
-  return () => { off(); clearTimeout(tm); document.removeEventListener('visibilitychange', onVisible) }
+  return () => { off(); offColor(); clearTimeout(tm); document.removeEventListener('visibilitychange', onVisible) }
 }
 
 // Test seams.

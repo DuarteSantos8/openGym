@@ -6169,4 +6169,10 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  "Wallpaper colors": "Кольори шпалер",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Акцент і тла підлаштовуються під шпалери. Лише на цьому телефоні.",
+  "Wallpaper": "Шпалери",
+  "Watch colors": "Кольори годинника",
+  "From the watch face": "З циферблата",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Кольори з циферблата працюють на Wear OS 6 і лише на годинниках, які ними діляться, як-от Pixel Watch. Інші залишають колір застосунку.",
 }

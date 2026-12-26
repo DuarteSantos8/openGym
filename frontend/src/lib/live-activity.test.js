@@ -324,6 +324,25 @@ describe('startLiveActivitySync', () => {
     stop()
   })
 
+  it('goes out again when the wallpaper colours are switched on', async () => {
+    const { refreshPalette, setDynamicChosen } = await import('./dynamic-color.js')
+    const tones = ['#ffffff', '#fffbfe', '#f6edff', '#eaddff', '#d0bcff', '#b69df8', '#9a82db', '#7f67be', '#6750a4', '#4f378b', '#381e72', '#21005d', '#000000']
+    await refreshPalette(async () => ({ available: true, accent1: tones, neutral1: tones, neutral2: tones }))
+    const accents = []
+    L._setLivePluginForTest({ ...plugin(), update: async arg => { accents.push(JSON.parse(arg.attributes).accent) } })
+    const stop = await L.startLiveActivitySync({ useStore, useUI })
+    await vi.runAllTimersAsync()
+    expect(accents).toHaveLength(1)
+    setDynamicChosen(true)
+    await vi.runAllTimersAsync()
+    expect(accents).toHaveLength(2)
+    expect(accents[1]).not.toBe(accents[0])
+    stop()
+    setDynamicChosen(false)
+    await vi.runAllTimersAsync()
+    expect(accents).toHaveLength(2)
+  })
+
   it('a tap the native side drew at once is not undone by a page that has not applied it yet (point 10)', async () => {
     let queue = [{ id: 'tap-1', type: 'setDone', wid: 'w1', exId: '0025', entryIdx: 0, setIdx: 0, at: 1 }]
     L._setLivePluginForTest({ ...plugin(), drain: async () => ({ events: queue }), ack: async ({ ids }) => { queue = queue.filter(e => !ids.includes(e.id)) } })

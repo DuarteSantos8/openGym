@@ -6183,4 +6183,10 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  "Wallpaper colors": "สีจากวอลเปเปอร์",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "สีเน้นและพื้นหลังจะเปลี่ยนตามวอลเปเปอร์ของคุณ เฉพาะโทรศัพท์เครื่องนี้",
+  "Wallpaper": "วอลเปเปอร์",
+  "Watch colors": "สีของนาฬิกา",
+  "From the watch face": "จากหน้าปัดนาฬิกา",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "สีจากหน้าปัดต้องใช้ Wear OS 6 บนนาฬิกาที่แชร์สีของตัวเอง เช่น Pixel Watch นาฬิกาอื่นจะใช้สีของแอปต่อไป",
 }

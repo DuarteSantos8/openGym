@@ -9,6 +9,13 @@ vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => h.plat
 
 const { buildWidgetSnapshot, startWidgetSync, _setWidgetPluginForTest, _resetWidgets, WIDGET_DAYS } = await import('./widgets.js')
 
+// A phone's wallpaper palettes, as the plugin hands them over (lib/dynamic-color.js).
+const wallpaper = {
+  available: true,
+  ...Object.fromEntries(['accent1', 'neutral1', 'neutral2'].map(k => [k,
+    ['#ffffff', '#fffbfe', '#f6edff', '#eaddff', '#d0bcff', '#b69df8', '#9a82db', '#7f67be', '#6750a4', '#4f378b', '#381e72', '#21005d', '#000000']])),
+}
+
 // 2026-10-14 is a Wednesday (getDay 3).
 const TODAY = '2026-10-14'
 const push = { id: 'r1', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }, { id: 'c1', name: 'Cable thing', sets: 2, reps: 12 }] }
@@ -182,6 +189,26 @@ describe('startWidgetSync', () => {
       stop()
     }
     h.platform = 'ios'
+  })
+
+  it('writes again when the wallpaper colours are switched on or off', async () => {
+    const { refreshPalette, setDynamicChosen } = await import('./dynamic-color.js')
+    await refreshPalette(async () => wallpaper)
+    const stop = await startWidgetSync({ useStore })
+    await vi.runAllTimersAsync()
+    const own = writes[0].accent
+    setDynamicChosen(true)
+    await vi.runAllTimersAsync()
+    expect(writes).toHaveLength(2)
+    expect(writes[1].accent).not.toBe(own)
+    setDynamicChosen(false)
+    await vi.runAllTimersAsync()
+    expect(writes.at(-1).accent).toBe(own)
+    stop()
+    setDynamicChosen(true)
+    await vi.runAllTimersAsync()
+    expect(writes).toHaveLength(3)
+    setDynamicChosen(false)
   })
 
   it('debounces a burst of changes into one write', async () => {

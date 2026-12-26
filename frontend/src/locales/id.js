@@ -6137,4 +6137,10 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  "Wallpaper colors": "Warna wallpaper",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Warna aksen dan latar mengikuti wallpaper kamu. Hanya di ponsel ini.",
+  "Wallpaper": "Wallpaper",
+  "Watch colors": "Warna jam",
+  "From the watch face": "Dari tampilan jam",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Warna dari tampilan jam butuh Wear OS 6 di jam yang membagikan warnanya, seperti Pixel Watch. Jam lain tetap memakai warna aplikasi.",
 };

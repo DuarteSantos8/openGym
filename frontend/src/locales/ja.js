@@ -6104,4 +6104,10 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  "Wallpaper colors": "壁紙の色",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "アクセントカラーと背景が壁紙に合わせて変わります。このスマホだけの設定です。",
+  "Wallpaper": "壁紙",
+  "Watch colors": "ウォッチの色",
+  "From the watch face": "文字盤から",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "「文字盤から」には、Pixel Watchのように色を共有できるWear OS 6のウォッチが必要です。それ以外のウォッチではアプリの色のままです。",
 }

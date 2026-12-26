@@ -6112,4 +6112,10 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  "Wallpaper colors": "Farver fra baggrund",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Accentfarven og baggrundene følger din baggrund. Kun på denne telefon.",
+  "Wallpaper": "Baggrund",
+  "Watch colors": "Urets farver",
+  "From the watch face": "Fra urskiven",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Farver fra urskiven kræver Wear OS 6 på et ur, der deler sine farver, fx et Pixel Watch. Andre beholder appens farve.",
 }
