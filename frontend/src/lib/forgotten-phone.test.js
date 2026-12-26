@@ -46,7 +46,7 @@ let stop = () => {}
 beforeEach(() => { localStorage.clear(); ln.scheduled = []; ln.pending = []; ln.cancelled = 0; ln.listeners = {}; ln.granted = true; vi.useFakeTimers({ toFake: ['Date'] }) })
 afterEach(() => { stop(); _resetForgottenPhone(); vi.useRealTimers() })
 
-function start (A = workout()) {
+function start (A = workout(), more = {}) {
   const st = makeStores(A)
   const calls = { finish: [], prompts: [], closed: 0, discard: 0, used: [], deadlines: [] }
   stop = startForgotten({
@@ -60,9 +60,41 @@ function start (A = workout()) {
     onLeft: () => () => {},
     notifications: fakeNotifications,
     sessionDeadline: d => calls.deadlines.push(d),
+    ...more,
   })
   return { st, calls }
 }
+
+describe('sets logged at the wrist while the page slept', () => {
+  // The question went out as a notification, unanswered, and the app comes to the front after that.
+  const asleep = async waiting => {
+    vi.setSystemTime(last + MIN)
+    const r = start(workout(), { waiting })
+    await vi.waitFor(() => expect(readForgottenState('w1').notifyAt).toBe(last + 45 * MIN))
+    vi.setSystemTime(last + 55 * MIN)
+    checkForgotten()
+    return r
+  }
+
+  it('keep the workout running: idle counts from the watch’s last set', async () => {
+    const waiting = vi.fn(async () => last + 53 * MIN)
+    const { calls } = await asleep(waiting)
+    await vi.waitFor(() => expect(readForgottenState('w1').snoozeAt).toBe(last + 53 * MIN))
+    checkForgotten()
+    expect(waiting).toHaveBeenCalledTimes(1)
+    expect(calls.finish).toEqual([])
+    expect(calls.prompts).toEqual([])
+  })
+
+  it('none waiting, or no answer: it ends as before, asked once', async () => {
+    for (const waiting of [vi.fn(async () => 0), vi.fn(async () => { throw new Error('offline') })]) {
+      const { calls } = await asleep(waiting)
+      await vi.waitFor(() => expect(calls.finish).toEqual([{ end: last + 120e3, auto: 'idle' }]))
+      expect(waiting).toHaveBeenCalledTimes(1)
+      stop(); _resetForgottenPhone(); localStorage.clear(); ln.scheduled = []
+    }
+  })
+})
 
 describe('forgotten workouts on the phone', () => {
   it('plans the notification for when the question is due, with its buttons', async () => {

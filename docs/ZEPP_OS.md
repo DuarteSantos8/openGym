@@ -75,6 +75,12 @@ types. Events wait on the server until the page has applied them and saved (`ack
 at most; on the watch they wait in an outbox until the server took them, so neither a phone out of
 reach nor a server that is down loses a set.
 
+**More than one device.** A running workout stays on the device it runs on, and the mailbox is one per
+profile, so the page says which device it is (`from`, the random id of `lib/push.js`). While one
+device's snapshot shows a workout, another device's snapshot without one is not stored, and the
+events of that workout are handed to its own device only. Before that, opening the web app during a
+workout told the watch the workout was over. A device not heard of for 12 hours no longer holds it.
+
 **The watch token** is not a session. It opens `GET`/`POST /api/watch/box` and nothing else, is kept
 only as a SHA-256, and carries the account's session version, so "sign out everywhere", a new
 password and a disabled account end it with the sessions. It also ends when unpaired in Settings or

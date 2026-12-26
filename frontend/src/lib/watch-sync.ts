@@ -1134,6 +1134,29 @@ export function drainWatchEvents (): Promise<string[]> {
   })()
   return draining
 }
+/**
+ * When a watch last did something in workout `wid` that waits in a queue and is not applied here yet
+ * (ms on this phone's clock), else 0. Only looks, applies nothing: the phone's own "nobody trains any
+ * more" asks before it ends a workout (lib/forgotten-phone.js), for the page may have slept through
+ * an hour of sets logged at the wrist.
+ */
+export async function waitingFromWatch (wid: string | null | undefined, now: number = Date.now()): Promise<number> {
+  let last = 0
+  const native = await watchPlugin()
+  for (const p of wid ? [native, ...extraLinks] : []) {
+    if (!p) continue
+    try {
+      // The relay knows of its watches once asked, which at launch may still be on its way.
+      if (p !== native) await p.WatchBridge.status()
+      const { events = [] } = (await p.WatchBridge.drain()) || {}
+      for (const raw of events) {
+        if (!raw || raw.wid !== wid || !WORKOUT_EVENTS.includes(raw.type)) continue
+        last = Math.max(last, Math.min(num(phoneClock(raw).at) || 0, now))
+      }
+    } catch { /* out of reach: nothing heard */ }
+  }
+  return last
+}
 const ackListeners = new Set<(ids: string[]) => void>()
 
 /** The workout screen hands over its own actions while it is mounted. Returns the unbind. */

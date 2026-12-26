@@ -1321,7 +1321,9 @@ paths:
       summary: The page's snapshot for the profile's watches
       description: |
         The JSON text the page sends any watch (`frontend/src/lib/watch-sync.js` buildSnapshot),
-        64 KB at most. 409 `no-watch` while no watch is paired.
+        64 KB at most. 409 `no-watch` while no watch is paired. `from` is the page's device id: while
+        one device runs a workout, another device's snapshot without one is not stored (`kept`), so
+        it does not end the workout on the watch.
       requestBody:
         required: true
         content:
@@ -1331,9 +1333,17 @@ paths:
               required: [json]
               properties:
                 json: { type: string }
+                from: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$' }
       responses:
         '200':
-          description: Stored.
+          description: Stored, or `kept` when the snapshot already there stays.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  kept: { type: boolean }
         '400':
           description: Not a snapshot.
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1347,7 +1357,10 @@ paths:
       description: |
         The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged
         (`POST /api/watch/ack`), for two weeks at most. `paired` counts the watches, `seen` is
-        when one last checked in.
+        when one last checked in. With `from`, the page's device id, the events of a workout that
+        runs on another device are left for that device; without it they are left out as well.
+      parameters:
+        - { name: from, in: query, schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,64}$' } }
       responses:
         '200':
           description: The queue.
