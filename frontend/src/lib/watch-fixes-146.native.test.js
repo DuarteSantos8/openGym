@@ -218,6 +218,6 @@ describe('Watch relaunch with a rest saved (SessionStore.swift)', () => {
   it('looks at the clock only once its turn comes', () => {
     const [before, inside] = relaunch.split('DispatchQueue.main.async')
     expect(before).not.toMatch(/nowMs\(\)|Date\(\)/)
-    expect(inside).toMatch(/guard until > Date\(\) else \{[\s\S]*SessionCore\.restRanOut/)
+    expect(inside).toMatch(/guard !DynamicRest\.restoredRestRanOut\(until: until, now: Date\(\)\) else \{[\s\S]*SessionCore\.restRanOut/)
   })
 })
