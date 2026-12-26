@@ -20,6 +20,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Training by the watch with the phone in your pocket: the phone looks for sets waiting from the wrist before it wraps up a workout it thinks you forgot (reported by thedeadhead on Discord).
 - Wear OS: the crown turns the Metrics pages (#2268).
 
+**Workout**
+- "Reorder exercises" in the workout's menu: the whole workout as a short list, from any layout. Hold a row or grab its handle and drag it as far as you like (#1957).
+
 **Fixes**
 - Android phones with an older system browser: long lists like the languages and the exercise picker scroll again instead of jumping back, and their top is on the screen (#2208, #1688).
 - Pairing the phone with a server profile you just made: "Add them" now brings your rotation or running programme, units, birth year and other settings along, not only the routines and workouts (discussion 1336, thanks @machinemuddles).
