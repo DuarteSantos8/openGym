@@ -273,14 +273,16 @@ export const withNoDumbbells = (S: DbState, on: unknown, now: Millis = Date.now(
  * The listed weights you can have two of at once (#2304). An exercise set up to load
  * plates on its dumbbells (Plate loading, the handle as its base weight) builds both from the plates
  * you counted: a weight those make once but not twice is one for a row, not for a press. A weight
- * they cannot make at all is a fixed dumbbell and stays.
+ * they cannot make at all is a fixed dumbbell and stays. With nothing left the whole list stays: no
+ * list at all would put the lift on the plain increment, at weights not even one dumbbell can be.
  */
 function pairableOf(S: DbState, exId: string, ws: number[]): number[] {
   const kind = loadKindOf(S?.loadKind?.[exId])
   if ((kind !== 'pairs' && kind !== 'single') || !ownsPlates(S)) return ws
   const base = Math.max(0, Number(S?.barWeights?.[exId]) || 0)
   const all = inventoryFor(S), half = plateShare(kind, all)
-  return ws.filter(w => canLoad(kind, w, base, half) || !canLoad(kind, w, base, all))
+  const pairs = ws.filter(w => canLoad(kind, w, base, half) || !canLoad(kind, w, base, all))
+  return pairs.length ? pairs : ws
 }
 
 /** Whether some of the listed dumbbells are left out because there are plates for only one of them. */

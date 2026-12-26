@@ -62,6 +62,11 @@ describe('what is suggested and stepped to', () => {
     expect(ownedWeightsFor(kit({ loadKind: {} }), cfg(RDL))).toEqual(WEIGHTS)
     expect(ownedWeightsFor(kit({ plates: {} }), cfg(RDL))).toEqual(WEIGHTS)
   })
+  test('plates for one dumbbell only leave the list as it is, not the plain increment', () => {
+    const S = kit({ plates: { kg: { 5: 1, 2.5: 1, _ts: 1 } }, dumbbells: { kg: { weights: [7, 12, 17], _ts: 1 } }, workouts: [did(RDL, 12)] })
+    expect(ownedWeightsFor(S, cfg(RDL))).toEqual([7, 12, 17])
+    expect(nextPrescription(S, cfg(RDL), { id: 'r1', ex: [cfg(RDL)] })).toMatchObject({ kind: 'up', weight: 17 })
+  })
   test('progression holds at the heaviest pair and still raises the one-arm row', () => {
     const r = id => ({ id: 'r1', ex: [cfg(id)] })
     const S = id => kit({ workouts: [did(id, 14.5)] })

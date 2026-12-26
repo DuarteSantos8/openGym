@@ -36,6 +36,14 @@ export function mergeSlotEdit<T extends Slot>(original: T | null | undefined, cf
 const ALONE = new Set(['sets', 'weight', 'inc', 'note', 'subs', 'subCfg', 'autoHold', 'bands', 'tempo', 'repHold', 'lastToFailure', 'failureSets'])
 const isAlone = (k: string): boolean => ALONE.has(k) || k.startsWith('warmup') || /rest/i.test(k)
 
+// Fields that say one thing between them, one winning over another left beside it (an older app adds
+// its own next to one it does not know). With one of them edited the others are not put back: a
+// last set to failure behind the picked sets would return once those are taken off.
+const TOGETHER: readonly (readonly string[])[] = [
+  ['lastToFailure', 'failureSets'], ['warmup', 'warmupRows', 'warmupSets'], ['restSec', 'restOff'],
+  ['warmupRestSec', 'warmupRestOff'], ['nextRestSec', 'nextRestOff'], ['sideRestSec', 'sideRestOff'], ['subs', 'subCfg'],
+]
+
 /**
  * What the sheet saves (`cfg`), with every field the edit did not touch as `slot` had it. `opened` is
  * what the sheet would have saved unchanged: where the two agree nobody edited the field, and what
@@ -52,7 +60,7 @@ export function keepUntouched(slot: Slot | null | undefined, cfg: Slot, opened: 
   if (managed.some(k => touched(k) && !isAlone(k))) return cfg
   const out: Slot = { ...cfg }
   for (const k of managed) {
-    if (k === 'sets' || touched(k)) continue
+    if (k === 'sets' || (TOGETHER.find(g => g.includes(k)) || [k]).some(touched)) continue
     if (slot[k] !== undefined) out[k] = slot[k]
     else delete out[k]
   }

@@ -45,6 +45,17 @@ describe('keepUntouched', () => {
     expect(keepUntouched({ ...slot, restSec: 90 }, opened, { ...opened, restSec: 90 })).not.toHaveProperty('restSec')
   })
 
+  // An older app writes its own field next to one it does not know, and the sheet shows the one that wins.
+  it.each([
+    [{ lastToFailure: true, failureSets: [1, 3] }, { failureSets: [1, 3] }],
+    [{ warmupSets: 2, warmup: 'auto' }, { warmup: 'auto' }],
+    [{ restOff: true, restSec: 90 }, { restSec: 90 }],
+  ])('a choice taken off does not bring back the one it hid: %j', (both, shown) => {
+    const out = keepUntouched({ ...slot, ...both }, opened, { ...opened, ...shown })
+    for (const k of Object.keys(both)) expect(out).not.toHaveProperty(k)
+    expect(keepUntouched({ ...slot, ...both }, { ...opened, ...shown, weight: 65 }, { ...opened, ...shown })).toMatchObject(both)
+  })
+
   it('with the reps, the mode or the rule changed the sheet has the last word', () => {
     for (const edit of [{ reps: 12 }, { mode: 'time' }, { prog: 'linear' }]) {
       const cfg = { ...opened, ...edit }
