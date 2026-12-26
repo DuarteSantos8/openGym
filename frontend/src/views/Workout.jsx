@@ -640,7 +640,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   }
   const openSwapMenu = () => {
     const suggested = backups.length ? [] : backupSuggestions(allExercises(S), ex, { taken: [entry.id], available: e => exAvailable(S, e), n: 3 })
-    menuSheet(buildSwapMenu({ S, entry, ex, backups, suggested, speedUnit, onSwap, onSwapBackup, onSwapQuick, busy }))
+    menuSheet(buildSwapMenu({ S: live, entry, ex, backups, suggested, speedUnit, onSwap, onSwapBackup, onSwapQuick, busy }))
   }
   const openMore = () => menuSheet({
     title: exerciseNameFor(ex),

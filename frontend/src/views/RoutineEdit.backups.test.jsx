@@ -76,4 +76,28 @@ describe('RoutineEdit — backup indicator button', () => {
     expect(updated.subCfg['0047']).toMatchObject({ sets: 4, reps: 10, weight: 25 })
     expect(EXIDX['0047']).toBeTruthy()
   })
+
+  it('leaves the row untouched and closes the sheet if another exercise moved into its slot', () => {
+    const close = vi.fn()
+    sheets.routineBackupsSheet.mockReturnValue({ close })
+    mount()
+    act(() => host.querySelector('[data-routine-row] .re-backup').click())
+    const onChange = sheets.routineBackupsSheet.mock.calls[0][3]
+    useStore.setState(s => ({
+      S: {
+        ...s.S,
+        routines: s.S.routines.map(rt => ({ ...rt, ex: [rt.ex[1], rt.ex[0]] })),
+      },
+    }))
+    act(() => onChange(['0047'], {}))
+    expect(useStore.getState().S.routines[0].ex[0].id).toBe('0027')
+    expect(useStore.getState().S.routines[0].ex[0].subs).toBeUndefined()
+    expect(close).toHaveBeenCalledOnce()
+
+    useStore.setState(s => ({
+      S: { ...s.S, routines: s.S.routines.map(rt => ({ ...rt, ex: [] })) },
+    }))
+    act(() => onChange(['0047'], {}))
+    expect(close).toHaveBeenCalledTimes(2)
+  })
 })

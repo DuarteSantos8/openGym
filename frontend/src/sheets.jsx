@@ -2378,17 +2378,31 @@ function commitActiveSwap(index, ex, cfg) {
   if (!logged) {
     const activeId = st.active.id
     const prevEntry = structuredClone(current)
-    const prevTimer = ui().timer ? { ...ui().timer } : null
+    const prevRest = ui().timer
+    const prevTimerEndsAt = prevRest?.endsAt ?? null
+    const prevForSet = prevRest && prevRest.forIdx === index ? (prevRest.forSet ?? null) : null
     apply()
+    const afterEntry = S().active?.entries?.[index]
+    const afterJson = afterEntry ? JSON.stringify(afterEntry) : null
     ui().toast(nameIn(t('Swap exercise'), exerciseNameText(ex)), {
       action: t('Undo'),
       onAction: () => {
-        ui().stopWork()
+        let restored = false
         update(state => {
-          if (state.active?.id !== activeId || !state.active.entries?.[index]) return
+          if (state.active?.id !== activeId) return
+          const cur = state.active.entries?.[index]
+          if (!cur || cur.id !== ex.id || JSON.stringify(cur) !== afterJson) return
           state.active.entries[index] = prevEntry
+          restored = true
         }, true)
-        if (prevTimer) useUI.setState({ timer: prevTimer })
+        if (!restored) return
+        ui().stopWork()
+        if (prevForSet != null) {
+          const curTimer = ui().timer
+          if (curTimer && curTimer.endsAt === prevTimerEndsAt && curTimer.forIdx === index && curTimer.forSet == null) {
+            useUI.setState({ timer: { ...curTimer, forSet: prevForSet } })
+          }
+        }
       },
     })
     return

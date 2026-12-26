@@ -614,12 +614,21 @@ export default function RoutineEdit() {
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
       const rowBackups = (e.subs || []).filter(bid => EXIDX[bid] && bid !== e.id)
-      const openBackups = () => routineBackupsSheet(ex, e, r, (subs, subCfg) => edit(x => {
-        const next = { ...x[i] }
-        delete next.subs
-        delete next.subCfg
-        x[i] = { ...next, ...withBackups(subs, x[i].id, bid => !!EXIDX[bid], subCfg) }
-      }))
+      const openedOn = e.id
+      const openBackups = () => {
+        const sheet = routineBackupsSheet(ex, e, r, (subs, subCfg) => {
+          let applied = false
+          edit(x => {
+            if (!x[i] || x[i].id !== openedOn) return
+            const next = { ...x[i] }
+            delete next.subs
+            delete next.subCfg
+            x[i] = { ...next, ...withBackups(subs, x[i].id, bid => !!EXIDX[bid], subCfg) }
+            applied = true
+          })
+          if (!applied) sheet?.close?.()
+        })
+      }
       const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
       const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the

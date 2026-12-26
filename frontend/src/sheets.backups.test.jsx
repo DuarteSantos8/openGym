@@ -186,6 +186,50 @@ describe('one tap from the exercise menu (#649)', () => {
     expect(useUI.getState().timer).toEqual(timer)
   })
 
+  it('does not discard sets logged on the replacement or overwrite a reordered slot on Undo', () => {
+    install(false)
+    swapActiveWorkoutToBackup(0, '0047')
+    const undoLogged = useUI.getState().toastAction.run
+    useStore.setState(s => ({
+      S: {
+        ...s.S,
+        active: {
+          ...s.S.active,
+          entries: s.S.active.entries.map((en, i) => (i === 0 ? { ...en, sets: en.sets.map((row, ri) => (ri === 0 ? { ...row, done: true } : row)) } : en)),
+        },
+      },
+    }))
+    undoLogged()
+    expect(useStore.getState().S.active.entries[0].id).toBe('0047')
+    expect(useStore.getState().S.active.entries[0].sets[0].done).toBe(true)
+
+    install(false)
+    swapActiveWorkoutToBackup(0, '0047')
+    const undoReordered = useUI.getState().toastAction.run
+    useStore.setState(s => ({
+      S: {
+        ...s.S,
+        active: {
+          ...s.S.active,
+          entries: [{ id: '0289', rid: 'r', target: { mode: 'reps', sets: 3, reps: 8 }, sets: [{ w: 40, r: 8, done: true }] }, ...s.S.active.entries],
+        },
+      },
+    }))
+    undoReordered()
+    expect(useStore.getState().S.active.entries[0].id).toBe('0289')
+  })
+
+  it('does not resurrect a skipped timer on Undo', () => {
+    install(false)
+    const timer = { endsAt: Date.now() + 60_000, total: 60, forIdx: 0, forSet: 0 }
+    useUI.setState({ timer })
+    swapActiveWorkoutToBackup(0, '0047')
+    useUI.setState({ timer: null })
+    useUI.getState().toastAction.run()
+    expect(useStore.getState().S.active.entries[0].id).toBe('0025')
+    expect(useUI.getState().timer).toBeNull()
+  })
+
   it('does not undo onto a different workout', () => {
     install(false)
     swapActiveWorkoutQuick(0, '0289')

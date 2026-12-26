@@ -268,7 +268,7 @@ export default function FocusView({
   const backups = (entry.target?.subs || []).map(id => EXIDX[id]).filter(b => b && b.id !== entry.id)
   const openSwapMenu = () => {
     const suggested = backups.length ? [] : backupSuggestions(allExercises(S), ex, { taken: [entry.id], available: e => exAvailable(S, e), n: 3 })
-    menuSheet(buildSwapMenu({ S, entry, ex, backups, suggested, speedUnit, onSwap, onSwapBackup, onSwapQuick, busy }))
+    menuSheet(buildSwapMenu({ S: live, entry, ex, backups, suggested, speedUnit, onSwap, onSwapBackup, onSwapQuick, busy }))
   }
   const openExerciseMenu = () => menuSheet({
     title: exerciseNameFor(exOr(entry.id)),

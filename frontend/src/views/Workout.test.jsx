@@ -4002,6 +4002,24 @@ describe('the workout screen chrome (v1.3.11)', () => {
     expect(mocks.swapActiveWorkoutQuick).toHaveBeenCalledTimes(1)
   })
 
+  it('converts planned backup weights from profile unit when both exercises are pinned to lb', async () => {
+    await mount([exercise('0025', [false], {
+      target: {
+        mode: 'reps',
+        sets: 3,
+        reps: 8,
+        weight: 60,
+        subs: ['0047'],
+        subCfg: { '0047': { mode: 'reps', sets: 4, reps: 10, weight: 22 } },
+      },
+    })], 0, {
+      exUnit: { '0025': { unit: 'lb', _ts: 1 }, '0047': { unit: 'lb', _ts: 1 } },
+    })
+    await act(async () => { container.querySelector('.exhd-swap').click() })
+    expect(lastMenu().sections[0].items[0].sub).toContain('48.5 lb')
+    expect(lastMenu().sections[0].items[0].sub).not.toContain('22 lb')
+  })
+
   it('sets an exercise’s own rest: the default, no timer, or a time on a wheel that opens on the rest that applies (#735)', async () => {
     await mount([exercise('plain-bench', [false])])
     await openMore()
