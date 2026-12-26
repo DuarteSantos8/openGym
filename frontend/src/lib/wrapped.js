@@ -140,6 +140,18 @@ export const NOTIFY_HOUR = 18
 export const NOTIFY_ID = 7120  // the local notification's fixed id: planning it again replaces it
 
 /**
+ * The year a reminder can still be about on `now`, or null: notifications on, a Wrapped workout
+ * this year, and from November on. Unlike notificationPlan, this stays the current year after
+ * Dec 1 18:00: an alarm already due may still be waiting for an inexact delivery.
+ */
+export function reminderYear(S, now = new Date()) {
+  if (!notifyOn(S)) return null
+  const year = now.getFullYear()
+  if (now.getMonth() < 10) return null
+  return wrappedWorkoutsOfYear(S, year).length ? year : null
+}
+
+/**
  * What the phone should do about its one December notification when the app opens:
  *   { action: 'schedule', year, at }  plan it (at: a Date, Dec 1 18:00 local)
  *   { action: 'cancel' }              switched off: take a planned one back
@@ -160,8 +172,7 @@ export function notificationPlan(S, now = new Date(), { granted = false } = {}) 
   const at = new Date(year, 11, 1, NOTIFY_HOUR, 0, 0, 0)
   if (now >= at) return { action: 'none' }
   // From November on: earlier than that, the plan would only sit in the system for months.
-  if (now.getMonth() < 10) return { action: 'none' }
-  if (!hasAny) return { action: 'none' }
+  if (reminderYear(S, now) !== year) return { action: 'none' }
   return { action: 'schedule', year, at }
 }
 

@@ -6,20 +6,20 @@
 // server not to send its web push on top (api/wrapped.js), and taken back when the switch in
 // Settings → Notifications goes off.
 import { MOBILE } from './mobile.js'
-import { notificationPlan, wrappedOf, wrappedNow, NOTIFY_ID } from './wrapped.js'
+import { notificationPlan, reminderYear, wrappedOf, wrappedNow, NOTIFY_ID } from './wrapped.js'
 import { t } from './i18n-core.ts'
 import { WRAPPED_PUSH } from './wrapped-copy.js'
 import { withoutAlarmPrompt } from './exact-alarm.js'
 import { useStore } from '../store/useStore.js'
 
-/** The notification itself, for `year`, at `at`. */
-export function wrappedNotification(year, at) {
+/** The notification itself, for `year`, at `at`, planned by the account `owner`. */
+export function wrappedNotification(year, at, owner = null) {
   return {
     id: NOTIFY_ID,
     title: t(WRAPPED_PUSH.title, String(year)),
     body: t(WRAPPED_PUSH.body),
     schedule: { at, allowWhileIdle: true },
-    extra: { wrapped: year },
+    extra: { wrapped: year, owner },
   }
 }
 
@@ -39,8 +39,10 @@ let syncQueue = Promise.resolve()
  * planned writes nothing. The native operation runs first and the marker follows it: a process
  * that dies between a cancel and its marker leaves a marker the next sync clears, and an alarm
  * accepted before a process died is still pending, so a later sync asks the system about it: it
- * takes the alarm back when nothing asks for one, and a refused schedule leaves an alarm the
- * system still holds in place, recording its year when the process had stopped before the marker.
+ * takes the alarm back when nothing asks for one (except a current-year alarm still waiting after
+ * the cutoff), and a refused schedule leaves an alarm the system still holds in place, recording
+ * its year only when it carries the owner that planned it and the process had stopped before the
+ * marker.
  * Returns what was done ('schedule' | 'cancel' | 'none'), with 'none' when the system refused the
  * plan. The marker changes only after the system confirmed the native step it records or still
  * holds an alarm for it, so a refused call leaves it for the next sync to retry. If another
@@ -68,8 +70,17 @@ async function syncOnce(update, now) {
       // cancel keeps the marker, so the next sync asks the system again.
       await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
       if (!sameAccount()) return 'none'
-      if (wrappedOf(useStore.getState().S).phone != null) {
-        await update(s => { if (wrappedOf(s).phone != null) s.wrapped = { ...wrappedOf(s), phone: null } })
+      // Eligibility can return while the native cancel is landing, and another phone may already
+      // have a valid alarm for the year the shared marker suppresses. Clear the marker only when
+      // the current profile has no reminder to keep: notifications off, no Wrapped workout, before
+      // November, or an older year. The permission is this phone's, so another phone may still
+      // hold the alarm even when this one cannot plan.
+      const current = useStore.getState().S
+      if (wrappedOf(current).phone != null && wrappedOf(current).phone !== reminderYear(current, now)) {
+        await update(s => {
+          const w = wrappedOf(s)
+          if (w.phone != null && w.phone !== reminderYear(s, now)) s.wrapped = { ...w, phone: null }
+        })
       }
       return 'cancel'
     }
@@ -78,12 +89,17 @@ async function syncOnce(update, now) {
       // still holds one: a schedule whose process died before its marker, or an abandoned alarm
       // whose cancel was refused, is only visible there. The profile is left untouched.
       const pending = await LocalNotifications.getPending()
-      if (!wrappedAlarm(pending)) return 'none'
+      const alarm = wrappedAlarm(pending)
+      if (!alarm) return 'none'
+      // After Dec 1 18:00 there is nothing new to plan, but an alarm already due can still be
+      // waiting for an inexact delivery. Keep it when it is this year's reminder; an abandoned
+      // alarm, an older year, or a profile no longer eligible is still taken back.
+      if (granted && alarm.extra?.wrapped === reminderYear(state.S, now)) return 'none'
       await LocalNotifications.cancel({ notifications: [{ id: NOTIFY_ID }] })
       return 'cancel'
     }
     try {
-      await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(plan.year, plan.at)]) })
+      await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(plan.year, plan.at, owner)]) })
     } catch (e) {
       // The system refused the plan. Ask what it still holds before cleaning up: an alarm from an
       // earlier sync is still valid, and taking it back would leave neither a local alarm nor the
@@ -96,11 +112,13 @@ async function syncOnce(update, now) {
         return 'none'
       }
       if (!sameAccount()) return 'none'
-      // The system still holds an alarm for the plan, either one it accepted before failing or an
-      // earlier one. Record the year if the process died before the marker and this alarm is for
-      // it; an alarm for another year is left as it is.
+      // The system still holds an alarm, either one it accepted before failing or an earlier one.
+      // A fixed id does not prove this profile owns it: another profile may have left it on the
+      // phone. Claim it only when the alarm carries this account's owner; record the year if the
+      // process died before the marker. Another profile's alarm is left as it is.
       const alarmYear = alarm.extra?.wrapped
-      if ((alarmYear == null || alarmYear === plan.year) && wrappedOf(useStore.getState().S).phone !== plan.year) {
+      const alarmOwner = alarm.extra?.owner
+      if (alarmYear === plan.year && alarmOwner === owner && wrappedOf(useStore.getState().S).phone !== plan.year) {
         await update(s => { if (wrappedOf(s).phone !== plan.year) s.wrapped = { ...wrappedOf(s), phone: plan.year } })
       }
       return 'none'

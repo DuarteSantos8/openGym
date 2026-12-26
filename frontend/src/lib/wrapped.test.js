@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  yearStats, wrappedYears, workoutsOfYear, wrappedWorkoutsOfYear, hasWrappedYear, seasonYear, homeCardYear, notificationPlan, withYear, wrappedOf,
+  yearStats, wrappedYears, workoutsOfYear, wrappedWorkoutsOfYear, hasWrappedYear, seasonYear, homeCardYear, notificationPlan, reminderYear, withYear, wrappedOf,
   comparisonFor, personalityOf, longestStreak, biggestPr, bodyChange, daypartOf, wrappedNow, NOW_KEY, NOTIFY_HOUR, isWrappedWorkout,
 } from './wrapped.js'
 import { sessionType } from './health-connect.js'
@@ -427,5 +427,14 @@ describe('the phone’s December notification: once a year', () => {
     const pending = { ...S([]), wrapped: { phone: 2026 } }
     expect(notificationPlan(pending, new Date(2026, 11, 2, 9), { granted: true }).action).toBe('cancel')
     expect(notificationPlan({ ...S([]), wrapped: { phone: null } }, nov, { granted: true }).action).toBe('none')
+  })
+  it('keeps naming a reminder year after the cutoff, only while the season has a Wrapped workout', () => {
+    expect(reminderYear(st, nov)).toBe(2026)
+    expect(reminderYear(st, new Date(2026, 11, 1, 18, 0))).toBe(2026)
+    expect(reminderYear(st, new Date(2026, 11, 20))).toBe(2026)
+    expect(reminderYear(st, new Date(2026, 8, 1))).toBeNull()
+    expect(reminderYear({ ...st, wrappedNotify: false }, nov)).toBeNull()
+    expect(reminderYear(S([]), nov)).toBeNull()
+    expect(reminderYear(st, new Date(2027, 0, 5))).toBeNull()
   })
 })
