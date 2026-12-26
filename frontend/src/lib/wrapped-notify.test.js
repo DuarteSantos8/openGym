@@ -19,6 +19,8 @@ const cap = vi.hoisted(() => ({
   enter: null,
   cancelGate: null,
   cancelEnter: null,
+  pendingGate: null,
+  pendingEnter: null,
   store: null,
 }))
 vi.mock('./mobile.js', () => ({ MOBILE: true }))
@@ -46,7 +48,11 @@ vi.mock('@capacitor/local-notifications', () => ({
       cap.pending = cap.pending.filter(id => !ids.has(id))
       for (const id of ids) delete cap.pendingExtras[id]
     },
-    getPending: async () => ({ notifications: cap.pending.map(id => ({ id, extra: cap.pendingExtras[id] })) }),
+    getPending: async () => {
+      if (cap.pendingEnter) cap.pendingEnter()
+      if (cap.pendingGate) await cap.pendingGate
+      return { notifications: cap.pending.map(id => ({ id, extra: cap.pendingExtras[id] })) }
+    },
   },
 }))
 
@@ -80,6 +86,8 @@ beforeEach(() => {
   cap.enter = null
   cap.cancelGate = null
   cap.cancelEnter = null
+  cap.pendingGate = null
+  cap.pendingEnter = null
   cap.store = null
 })
 
@@ -106,6 +114,80 @@ describe('syncWrappedNotification', () => {
     expect(await syncWrappedNotification(update, nov)).toBe('cancel')
     expect(store.S.wrappedPhones).toEqual({})
     expect(store.S.wrapped.phone).toBeNull()
+  })
+
+  it('removes the legacy claim that this phone cancelled alarm backed, keeping another phone claim', async () => {
+    cap.granted = 'denied'
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'first' }
+    const { store, update, updates } = makeStore(state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { ':legacy': 2026, 'device-b': 2026 },
+    }))
+    store.user = { id: 'first' }
+    expect(await syncWrappedNotification(update, nov)).toBe('cancel')
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(cap.pending).toEqual([])
+    expect(store.S.wrappedPhones).toEqual({ 'device-b': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(1)
+  })
+
+  it('finishes removing a released legacy claim after the cancel write was interrupted', async () => {
+    let writes = 0
+    cap.granted = 'denied'
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'first' }
+    const { store } = makeStore(state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { ':legacy': 2026, 'device-b': 2026 },
+    }))
+    store.user = { id: 'first' }
+    const interrupted = fn => { writes += 1; if (writes === 1) throw new Error('interrupted'); fn(store.S) }
+    expect(await syncWrappedNotification(interrupted, nov)).toBe('none')
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(cap.pending).toEqual([])
+    expect(store.S.wrappedPhones).toEqual({ ':legacy': 2026, 'device-b': 2026 })
+    store.S = state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { ':legacy': 2026, 'device-b': 2026 },
+    })
+    expect(await syncWrappedNotification(interrupted, nov)).toBe('none')
+    expect(store.S.wrappedPhones).toEqual({ 'device-b': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(writes).toBe(2)
+  })
+
+  it('keeps a legacy claim when the cancelled alarm belongs to another account', async () => {
+    cap.granted = 'denied'
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'second' }
+    const { store, update, updates } = makeStore(state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { ':legacy': 2026, 'device-b': 2026 },
+    }))
+    store.user = { id: 'first' }
+    expect(await syncWrappedNotification(update, nov)).toBe('cancel')
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(store.S.wrappedPhones).toEqual({ ':legacy': 2026, 'device-b': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+  })
+
+  it('keeps a legacy claim when this phone device-key claim already backs the cancelled alarm', async () => {
+    cap.granted = 'denied'
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'first' }
+    const { store, update, updates } = makeStore(state({
+      wrapped: { phone: 2026 },
+      wrappedPhones: { ':legacy': 2026, 'device-a': 2026, 'device-b': 2026 },
+    }))
+    store.user = { id: 'first' }
+    expect(await syncWrappedNotification(update, nov)).toBe('cancel')
+    expect(cap.cancelled.map(n => n.id)).toEqual([NOTIFY_ID])
+    expect(store.S.wrappedPhones).toEqual({ ':legacy': 2026, 'device-b': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(1)
   })
 
   it('marks the alarm with the account that planned it', async () => {
@@ -366,6 +448,101 @@ describe('syncWrappedNotification', () => {
     expect(updates()).toBe(0)
   })
 
+  it('stops a stale cancel before taking back the alarm found after a sign-in', async () => {
+    let release
+    let entered
+    const reached = new Promise(resolve => { entered = resolve })
+    cap.pendingGate = new Promise(resolve => { release = resolve })
+    cap.pendingEnter = entered
+    const { store, update, updates } = makeStore(state({ workouts: [], wrapped: { phone: 2026 } }))
+    store.user = { id: 'first' }
+    const first = syncWrappedNotification(update, nov)
+    await reached
+    store.user = { id: 'second' }
+    store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'second' }
+    release()
+    expect(await first).toBe('none')
+    expect(cap.cancelled).toHaveLength(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+  })
+
+  it('stops a stale cleanup before taking back the alarm found after a sign-in', async () => {
+    let release
+    let entered
+    const reached = new Promise(resolve => { entered = resolve })
+    cap.granted = 'denied'
+    cap.pendingGate = new Promise(resolve => { release = resolve })
+    cap.pendingEnter = entered
+    const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
+    store.user = { id: 'first' }
+    const first = syncWrappedNotification(update, nov)
+    await reached
+    store.user = { id: 'second' }
+    store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'second' }
+    release()
+    expect(await first).toBe('none')
+    expect(cap.cancelled).toHaveLength(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+  })
+
+  it('stops a stale schedule before replacing the alarm found after a sign-in', async () => {
+    let release
+    let entered
+    const reached = new Promise(resolve => { entered = resolve })
+    cap.pendingGate = new Promise(resolve => { release = resolve })
+    cap.pendingEnter = entered
+    const { store, update, updates } = makeStore(state({ wrapped: { phone: 2026 } }))
+    store.user = { id: 'first' }
+    const first = syncWrappedNotification(update, nov)
+    await reached
+    store.user = { id: 'second' }
+    store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-b': 2026 } })
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'second' }
+    release()
+    expect(await first).toBe('none')
+    expect(cap.scheduled).toHaveLength(0)
+    expect(cap.cancelled).toHaveLength(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrappedPhones).toEqual({ 'device-b': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+  })
+
+  it('stops a stale failed-plan cleanup before taking back the alarm found after a sign-in', async () => {
+    let release
+    let entered
+    const reached = new Promise(resolve => { entered = resolve })
+    cap.failSchedule = true
+    cap.pendingGate = new Promise(resolve => { release = resolve })
+    cap.pendingEnter = entered
+    const { store, update, updates } = makeStore(state())
+    store.user = { id: 'first' }
+    const first = syncWrappedNotification(update, nov)
+    await reached
+    store.user = { id: 'second' }
+    store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'second' }
+    release()
+    expect(await first).toBe('none')
+    expect(cap.cancelled).toHaveLength(0)
+    expect(cap.pending).toEqual([NOTIFY_ID])
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    expect(updates()).toBe(0)
+  })
+
   it('clears a legacy shared marker when a denied plan takes this phone alarm back', async () => {
     cap.granted = 'denied'
     cap.pending = [NOTIFY_ID]
@@ -439,7 +616,9 @@ describe('syncWrappedNotification', () => {
     expect(await first).toBe('none')
     expect(store.S.wrapped.phone).toBe(2026)
     expect(updates()).toBe(0)
-    expect(cap.cancelled).toHaveLength(1)
+    // The pending lookup found no alarm after the sign-in, so the stale sync stops before the
+    // cleanup cancel instead of touching the alarm surface the new account now owns.
+    expect(cap.cancelled).toHaveLength(0)
   })
 
   it('plans again over an existing plan without writing the year twice', async () => {
@@ -721,6 +900,61 @@ describe('syncWrappedNotification', () => {
     store.user = { id: 'first' }
     store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
     expect(await syncWrappedNotification(interrupted, new Date(2026, 11, 1, 18, 10))).toBe('none')
+    expect(store.S.wrappedPhones).toEqual({})
+    expect(store.S.wrapped.phone).toBeNull()
+    expect(writes).toBe(3)
+  })
+
+  it('clears only the cancelling account release when another account signs in during cleanup', async () => {
+    let writes = 0
+    const { store } = makeStore(state({ workouts: [], wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } }))
+    store.user = { id: 'second' }
+    const interrupted = fn => { writes += 1; if (writes === 1) throw new Error('interrupted'); fn(store.S) }
+    expect(await syncWrappedNotification(interrupted, nov)).toBe('none')
+    // The second account's release is still pending. The first account cancels while the account
+    // flips in the middle of its profile write.
+    store.user = { id: 'first' }
+    store.S = state({ workouts: [], wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
+    const switched = fn => {
+      writes += 1
+      if (writes === 2) store.user = { id: 'second' }
+      fn(store.S)
+    }
+    expect(await syncWrappedNotification(switched, nov)).toBe('cancel')
+    expect(store.S.wrappedPhones).toEqual({})
+    expect(store.S.wrapped.phone).toBeNull()
+    // The second account returns: only its own release may finish removing its old claim.
+    store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
+    expect(await syncWrappedNotification(switched, new Date(2026, 11, 1, 18, 10))).toBe('none')
+    expect(store.S.wrappedPhones).toEqual({})
+    expect(store.S.wrapped.phone).toBeNull()
+    expect(writes).toBe(3)
+  })
+
+  it('clears only the retaining account release when another account signs in during recovery', async () => {
+    let writes = 0
+    const { store } = makeStore(state({ workouts: [], wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } }))
+    store.user = { id: 'second' }
+    const interrupted = fn => { writes += 1; if (writes === 1) throw new Error('interrupted'); fn(store.S) }
+    expect(await syncWrappedNotification(interrupted, nov)).toBe('none')
+    // The first account retains an owned due alarm while the account flips during the claim write.
+    store.user = { id: 'first' }
+    store.S = state({ wrapped: { phone: 2027 }, wrappedPhones: {} })
+    cap.pending = [NOTIFY_ID]
+    cap.pendingExtras[NOTIFY_ID] = { wrapped: 2026, owner: 'first' }
+    const switched = fn => {
+      writes += 1
+      if (writes === 2) store.user = { id: 'second' }
+      fn(store.S)
+    }
+    expect(await syncWrappedNotification(switched, new Date(2026, 11, 1, 18, 10))).toBe('none')
+    expect(store.S.wrappedPhones).toEqual({ 'device-a': 2026 })
+    expect(store.S.wrapped.phone).toBe(2026)
+    // The second account returns with no alarm pending: its own release must still recover the claim.
+    cap.pending = []
+    cap.pendingExtras = {}
+    store.S = state({ wrapped: { phone: 2026 }, wrappedPhones: { 'device-a': 2026 } })
+    expect(await syncWrappedNotification(switched, new Date(2026, 11, 1, 18, 10))).toBe('none')
     expect(store.S.wrappedPhones).toEqual({})
     expect(store.S.wrapped.phone).toBeNull()
     expect(writes).toBe(3)
