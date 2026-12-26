@@ -931,6 +931,27 @@ describe('settings and plan days keep the change made last', () => {
     expect(sinceReset(stale, 1000).bandEx).toEqual({})
   })
 
+  it('keeps only the preferred profile alarm claims, including a missing map', () => {
+    const account = base({ _ts: 100, wrappedPhones: { 'device-a': 2026 } })
+    const guest = base({ _ts: 200, wrappedPhones: { 'device-b': 2026 } })
+    expect(mergeStates(account, guest, { prefer: 'a' }).wrappedPhones).toEqual(account.wrappedPhones)
+    expect(mergeStates(guest, account, { prefer: 'b' }).wrappedPhones).toEqual(account.wrappedPhones)
+    expect(mergeStates(base(), guest, { prefer: 'a' }).wrappedPhones).toBeUndefined()
+  })
+
+  it('wrappedPhones merges per phone and resets with resetIds and legacy sinceReset', () => {
+    const a = base({ _ts: 100, wrappedPhones: { 'device-a': 2026 } })
+    const b = base({ _ts: 200, wrappedPhones: { 'device-b': 2026 } })
+    expect(mergeStates(a, b).wrappedPhones).toEqual({ 'device-a': 2026, 'device-b': 2026 })
+
+    const before = base({ _ts: 900, wrappedPhones: { 'device-a': 2026 } })
+    const reset = base({ _ts: 1000, resetAt: 1000, resetIds: resetIdsOf(before), wrappedPhones: { 'device-b': 2026 } })
+    expect(reset.resetIds.wrappedPhones).toEqual(['device-a'])
+    const stale = base({ _ts: 1100, wrappedPhones: { 'device-a': 2026, 'device-c': 2026 } })
+    expect(mergeStates(reset, stale).wrappedPhones).toEqual({ 'device-b': 2026, 'device-c': 2026 })
+    expect(sinceReset(stale, 1000).wrappedPhones).toEqual({})
+  })
+
   it('a later change of the same day wins, a removal included', () => {
     const a = onA()
     const next = clone(a)

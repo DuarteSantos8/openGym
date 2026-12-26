@@ -139,6 +139,27 @@ describe('what the server stamps holds in the merge', () => {
       expect(m.bandEx).toEqual({ '0043': true, '0025': true, '0027': true })
     }
   })
+
+  it('per-phone wrapped claims survive a cancel on one phone and an offline claim on another', () => {
+    const baseDoc = doc0()
+    const planned = change(baseDoc, T + 1000, S2 => {
+      S2.wrappedPhones = { 'device-a': 2026, 'device-b': 2026 }
+      S2.wrapped = { ...(S2.wrapped || {}), phone: 2026 }
+    })
+    const cancelled = change(planned, T + 2000, S2 => { S2.wrappedPhones = { 'device-b': 2026 } })
+    const phoneC = change(baseDoc, T + 1500, S2 => {
+      S2.wrappedPhones = { 'device-c': 2026 }
+      S2.wrapped = { ...(S2.wrapped || {}), phone: 2026 }
+    })
+    expect(cancelled.edited.wrappedPhones).toBeUndefined()
+    expect(cancelled.edited['wrappedPhones.device-a']).toBeGreaterThanOrEqual(T + 2000)
+    for (const m of [mergeStates(planned, cancelled), mergeStates(cancelled, planned)]) {
+      expect(m.wrappedPhones).toEqual({ 'device-b': 2026 })
+    }
+    for (const m of [mergeStates(phoneC, cancelled), mergeStates(cancelled, phoneC)]) {
+      expect(m.wrappedPhones).toEqual({ 'device-b': 2026, 'device-c': 2026 })
+    }
+  })
 })
 
 describe('the write ids are no setting', () => {

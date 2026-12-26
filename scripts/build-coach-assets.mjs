@@ -34,7 +34,7 @@ const outputs = [];
 // --- library ---
 {
   const src = join(root, 'frontend', 'src', 'lib', 'exercises-data.js');
-  const { EXDB } = await import(pathToFileURL(src).href);
+  const { EXDB, EXALIAS } = await import(pathToFileURL(src).href);
   // The library slice a prompt gets is capped (MAX_LIBRARY) and takes each body part's entries in
   // this order, so the order decides what the Coach can pick from. Since the catalogue grew past
   // 5,000 exercises (v1.4.0), the well-known core comes first: the 1,324 exercises openGym always
@@ -59,7 +59,8 @@ const outputs = [];
     `export const GENERATED_FROM = 'frontend/src/lib/exercises-data.js';\n` +
     `export const COUNT = ${index.length};\n` +
     `export const TIER_STARTS = [${startOf(1)}, ${startOf(2)}];\n` +
-    'export const EXERCISES = ' + JSON.stringify(index) + ';\n';
+    'export const EXERCISES = ' + JSON.stringify(index) + ';\n' +
+    'export const EXALIAS = ' + JSON.stringify(EXALIAS) + ';\n';
   outputs.push({ file: join(core, 'library-data.js'), body, note: `${index.length} exercises` });
 }
 

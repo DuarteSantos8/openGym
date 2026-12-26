@@ -95,6 +95,9 @@ export const lifetimeVolume = (S: State | null | undefined): number => (Array.is
 // Finished sessions carry their canonical local calendar day in `d`. Keep it aligned with
 // History/calendar readers, and use the local start timestamp only for older records whose date
 // is missing or malformed. Invalid records stay out of the activity map.
+// When the record has no usable `d` but does carry the zone it was finished in (`tz`, written by
+// Finish), read the start in that zone: the server counts the year the same way (api/wrapped.js),
+// so the two never disagree about the day around midnight once the record left the device.
 const timestampOf = (value: unknown): number | null => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
   if (typeof value === 'string' && value.trim()) {
@@ -111,10 +114,30 @@ export function workoutDay(w: WorkoutLike): ISODate | null {
   }
   const start = timestampOf(w?.start)
   if (start !== null) {
+    const zone = typeof w?.tz === 'string' ? w.tz.trim() : ''
+    if (zone) {
+      const zoned = dayInZone(start, zone)
+      if (zoned) return zoned
+    }
     const date = new Date(start)
     if (!Number.isNaN(date.getTime())) return isoOf(date)
   }
   return null
+}
+
+/** The calendar day `ms` falls on in the IANA zone `tz`, or null when the zone is unusable. */
+export function dayInZone(ms: number, tz: string): ISODate | null {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms))
+    const part = (type: string): string => parts.find(p => p.type === type)?.value ?? ''
+    const y = part('year')
+    const m = part('month')
+    const d = part('day')
+    if (!/^\d{4}$/.test(y) || !/^\d{2}$/.test(m) || !/^\d{2}$/.test(d)) return null
+    return `${y}-${m}-${d}` as ISODate
+  } catch (e) {
+    return null
+  }
 }
 
 // Duration is derived from the completed session timestamps rather than a cached display value.

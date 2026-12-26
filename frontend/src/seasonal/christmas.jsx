@@ -11,7 +11,7 @@ import {
 } from '../lib/advent.js'
 import { MOBILE } from '../lib/mobile.js'
 import { appIconState, setAppIcon } from '../lib/app-icon.js'
-import { yearStats, workoutsOfYear } from '../lib/wrapped.js'
+import { yearStats, wrappedWorkoutsOfYear } from '../lib/wrapped.js'
 import { bestWeightForEntry, defaultConfig } from '../lib/history.ts'
 import { buildSessionEntry } from '../lib/session-start.js'
 import { deviceZone } from '../lib/finish-workout.ts'
@@ -1011,7 +1011,7 @@ export function statOf(S, stat, year) {
   if (stat === 'best' && st.topExercise) {
     const id = st.topExercise.id
     let best = 0
-    for (const w of workoutsOfYear(S, year)) for (const e of Array.isArray(w.entries) ? w.entries : []) if (e?.id === id) best = Math.max(best, bestWeightForEntry(e) || 0)
+    for (const w of wrappedWorkoutsOfYear(S, year)) for (const e of Array.isArray(w.entries) ? w.entries : []) if (e?.id === id) best = Math.max(best, bestWeightForEntry(e) || 0)
     if (best > 0) {
       const name = EXIDX[id] ? exerciseNameText(EXIDX[id]) : st.topExercise.name || id
       return { line: t('Your {0} best on {1}', y, name), big: fmtNum(shownWeight(S, id, best)) + ' ' + exUnitOf(S, id), sub: t('Santa checked it twice. Still a very good number.') }

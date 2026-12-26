@@ -122,6 +122,22 @@ describe('the stories', () => {
     act(() => useUI.getState().runToastAction())
     expect(S().wrappedBody).toBe(true)
   })
+  it('leaves the page alone when the open year has no Wrapped workout', () => {
+    seed()
+    history.replaceState(null, '')
+    document.body.style.overflow = ''
+    act(() => openWrapped(2025))
+    render(<Wrapped />)
+    expect(host.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
+    expect(history.state).toBeNull()
+    expect(S().wrapped?.opened || []).not.toContain(2025)
+    expect(useWrappedUI.getState().year).toBe(2025)
+    // No story on screen, so the keyboard does not close or move anything either.
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })))
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))
+    expect(useWrappedUI.getState().year).toBe(2025)
+  })
 })
 
 // Review 1.4.6: Back closes the story like a sheet, and closing it with × leaves no stray entry.

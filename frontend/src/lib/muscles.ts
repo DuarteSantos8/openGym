@@ -346,9 +346,11 @@ const plannedShare = (s: SetRow, target: unknown) => !isSideSet(s) && (s.side ==
 const setShare = (s: SetRow, target: unknown, share?: number) => isSideSet(s)
   ? ((s.sides.L?.done ? 1 : 0) + (s.sides.R?.done ? 1 : 0)) / 2
   : (s.done ? (share ?? plannedShare(s, target)) : 0)
+const entryRow = (e: Entry | null | undefined): e is Entry => !!e && typeof e === 'object' && !Array.isArray(e)
 export const loadOfWorkouts = (workouts: Workout[] | null | undefined, pick?: ((s: SetRow) => boolean) | null): MuscleWeights =>
   loadOf((workouts || []).flatMap(w =>
-    (w.entries || []).map(e => ({ id: e.id, ex: (e.exercise as MuscleEx | undefined) || e, sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) && (!pick || pick(s)) ? n + setShare(s, e.target) : n), 0) }))))
+    (Array.isArray(w?.entries) ? w.entries : []).filter(entryRow)
+      .map(e => ({ id: e.id, ex: (e.exercise as MuscleEx | undefined) || e, sets: (Array.isArray(e.sets) ? e.sets : []).reduce((n, s) => (s && !isWarmupRow(s) && (!pick || pick(s)) ? n + setShare(s, e.target) : n), 0) }))))
 
 /**
  * Workouts in one existing Muscle balance range, with time injected for deterministic tests.
@@ -386,7 +388,7 @@ function sessionSetShares({ sets, target }: Pick<Entry, 'sets' | 'target'>): [nu
  * workout's map, so a session that is all ticked shades exactly like its summary.
  */
 export function sessionLoad(entries: Entry[] | null | undefined): { done: MuscleWeights; planned: MuscleWeights } {
-  const totals = (entries || []).map(e => {
+  const totals = (entries || []).filter(entryRow).map(e => {
     const [done, planned] = sessionSetShares(e)
     return { id: e.id, ex: (e.exercise as MuscleEx | undefined) || e, done, planned }
   })
@@ -397,7 +399,7 @@ export function sessionLoad(entries: Entry[] | null | undefined): { done: Muscle
 // Weight and duration magnitudes don't change set credit. Key the live map by the same
 // counts it displays so changing side, mode or one limb's completion cannot leave it stale.
 export const sessionLoadKey = (entries: Entry[] | null | undefined): string =>
-  JSON.stringify((entries || []).map(e => [e.id, ...sessionSetShares(e)]))
+  JSON.stringify((entries || []).filter(entryRow).map(e => [e.id, ...sessionSetShares(e)]))
 
 /**
  * Shade steps for the live session map. A muscle still to come gets the faintest step (l1); one
