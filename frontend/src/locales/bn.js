@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "এক তারিখে কয়েকটি রুটিন। সকালে পা, সন্ধ্যায় দৌড়, দুটোই প্ল্যানে।",
   "The new All sets share picture puts every set of your workout on one long image.": "নতুন \"সব সেট\" শেয়ার ছবি আপনার ওয়ার্কআউটের প্রতিটি সেট একটি লম্বা ছবিতে রাখে।",
   "Forgot to log a workout? Tap any past day and add it there.": "ওয়ার্কআউট লিখতে ভুলে গেছেন? আগের যেকোনো দিনে ট্যাপ করে সেখানেই যোগ করুন।",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "স্কোয়াট র‍্যাক দখলে? ওয়ার্কআউটের মেনু খুলে ব্যায়ামগুলো টেনে নতুন ক্রমে সাজান, সব একটাই ছোট তালিকায়।",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "ওয়ার্কআউটের রিমাইন্ডার এখন আগের সন্ধ্যায় আসতে পারে। ছুটিতে যাচ্ছেন? আপনার বেছে নেওয়া তারিখ পর্যন্ত থামিয়ে রাখুন।",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "হোমের “শুরু” এখন সত্যিকারের একটা বোতাম। কফির আগেও চোখে পড়ে।",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "সপ্তাহের শেষ পরিকল্পিত ওয়ার্কআউট শেষ করুন, আর বিন্দুগুলো একে একে ভরে উঠবে। শুধু নতুন রেকর্ডই এর আলো কাড়তে পারে।",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "পুরোনো Android ফোনে ব্যায়াম বাছাইয়ের মতো লম্বা তালিকা আবার স্ক্রল হয়। হ্যাঁ, একদম শেষ পর্যন্ত।",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "বারে লাগানো প্লেটগুলোতে ট্যাপ করুন, ওজন যোগ করবে openGym। মনে মনে হিসাবের আজ ছুটি।",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "শুরুর প্রিভিউ বলে দেয় ওয়ার্কআউটে আপনার সাধারণত কত সময় লাগে। রাতের খাবারের আগে শেষ হবে কি না, আগেই জানবেন।",

@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una fecha, varias rutinas. Pierna por la mañana, carrera por la noche, las dos en el plan.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nueva imagen Todas las series pone cada serie de tu entreno en una sola imagen larga.",
   "Forgot to log a workout? Tap any past day and add it there.": "¿Se te olvidó registrar un entreno? Toca cualquier día pasado y añádelo ahí.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "¿El rack de sentadillas está ocupado? Abre el menú del entrenamiento y arrastra tus ejercicios a un nuevo orden, todos en una lista corta.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Tu recordatorio de entrenamiento puede llegar la noche anterior. ¿Te vas de vacaciones? Ponlo en pausa hasta la fecha que elijas.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Empezar, en Inicio, ya es un botón de verdad. Se ve enseguida, incluso antes del café.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Termina el último entrenamiento planificado de tu semana y sus puntos se llenan uno a uno. Solo un nuevo récord les roba el protagonismo.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Las listas largas, como la de elegir ejercicios, vuelven a desplazarse en móviles Android antiguos. Sí, hasta abajo del todo.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Toca los discos que llevas en la barra y openGym suma el peso. El cálculo mental puede tomarse el día libre.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "La vista previa antes de empezar te dice cuánto sueles tardar en ese entreno. Así sabes si te da tiempo antes de cenar.",

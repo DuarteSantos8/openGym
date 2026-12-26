@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Одна дата, несколько программ. Ноги утром, пробежка вечером, обе в плане.",
   "The new All sets share picture puts every set of your workout on one long image.": "Новая картинка «Все подходы» собирает каждый подход тренировки на одном длинном изображении.",
   "Forgot to log a workout? Tap any past day and add it there.": "Забыли записать тренировку? Нажмите на любой прошедший день и добавьте её туда.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Стойка для приседаний занята? Откройте меню тренировки и перетащите упражнения в новом порядке, все в одном коротком списке.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Напоминание о тренировке может приходить вечером накануне. Едете в отпуск? Приостановите его до выбранной даты.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "«Старт» на Главной теперь настоящая кнопка. Заметите даже до первого кофе.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Завершите последнюю запланированную тренировку недели, и её точки заполнятся одна за другой. Затмить их может только новый рекорд.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Длинные списки, например выбор упражнений, снова прокручиваются на старых телефонах Android. Да, до самого низа.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Нажимайте на блины на грифе, и openGym сам сложит вес. У устного счёта сегодня выходной.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Перед стартом видно, сколько у вас обычно занимает тренировка. Сразу ясно, успеете ли до ужина.",

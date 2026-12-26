@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Satu tanggal, beberapa rutinitas. Kaki di pagi hari, lari di malam hari, dua-duanya ada di rencana.",
   "The new All sets share picture puts every set of your workout on one long image.": "Gambar bagikan Semua set yang baru menaruh setiap set latihanmu dalam satu gambar panjang.",
   "Forgot to log a workout? Tap any past day and add it there.": "Lupa mencatat latihan? Ketuk hari mana pun yang sudah lewat dan tambahkan di sana.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Rak squat sedang dipakai? Buka menu latihan dan seret gerakanmu ke urutan baru, semuanya dalam satu daftar pendek.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Pengingat latihan bisa datang malam sebelumnya. Mau liburan? Jeda sampai tanggal yang kamu pilih.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Mulai di Beranda sekarang benar-benar tombol. Mudah terlihat, bahkan sebelum ngopi.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Selesaikan latihan terencana terakhir minggu ini dan titik-titiknya terisi satu per satu. Cuma rekor baru yang bisa mencuri panggungnya.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Daftar panjang seperti pemilih latihan bisa digulir lagi di ponsel Android lama. Ya, sampai paling bawah.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Ketuk plat di barbelmu dan openGym menjumlahkan bebannya. Hitung-hitungan di kepala boleh libur hari ini.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Pratinjau sebelum mulai memberi tahu biasanya latihanmu makan waktu berapa lama. Jadi kamu tahu sempat atau tidak sebelum makan malam.",

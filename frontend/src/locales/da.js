@@ -36,6 +36,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Én dato, flere rutiner. Ben om morgenen, løb om aftenen, begge i planen.",
   "The new All sets share picture puts every set of your workout on one long image.": "Det nye delebillede Alle sæt samler hvert sæt fra din træning i ét langt billede.",
   "Forgot to log a workout? Tap any past day and add it there.": "Glemt at logge en træning? Tryk på en hvilken som helst tidligere dag, og tilføj den dér.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Er squatstativet optaget? Åbn træningens menu, og træk dine øvelser i en ny rækkefølge, alt sammen på én kort liste.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Din træningspåmindelse kan komme aftenen før. Skal du på ferie? Sæt den på pause til en dato, du vælger.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Start på Hjem er nu en rigtig knap. Let at få øje på, selv før kaffen.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Afslut ugens sidste planlagte træning, og dens prikker fyldes én efter én. Kun en ny rekord stjæler billedet.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Lange lister som øvelsesvælgeren kan rulle igen på ældre Android-telefoner. Ja, helt ned til bunden.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Tryk på skiverne på din stang, så lægger openGym vægten sammen. Hovedregningen kan tage fri i dag.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Forhåndsvisningen før start viser, hvor lang tid en træning plejer at tage dig. Så ved du, om du kan nå den før aftensmaden.",

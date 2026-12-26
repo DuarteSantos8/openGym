@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Jedna data, kilka planów. Nogi rano, bieg wieczorem, oba w kalendarzu.",
   "The new All sets share picture puts every set of your workout on one long image.": "Nowy obrazek Wszystkie serie mieści każdą serię treningu na jednym długim obrazku.",
   "Forgot to log a workout? Tap any past day and add it there.": "Zapomniałeś zapisać trening? Stuknij dowolny miniony dzień i dodaj go tam.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Stojak do przysiadów zajęty? Otwórz menu treningu i przeciągnij ćwiczenia w nowej kolejności, wszystkie na jednej krótkiej liście.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Przypomnienie o treningu może przyjść już wieczorem dzień wcześniej. Jedziesz na urlop? Wstrzymaj je do wybranej daty.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "„Trenuj” na ekranie Start to teraz prawdziwy przycisk. Rzuca się w oczy nawet przed kawą.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Zakończ ostatni zaplanowany trening tygodnia, a jego kropki wypełnią się jedna po drugiej. Show może im skraść tylko nowy rekord.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Długie listy, takie jak wybór ćwiczeń, znów się przewijają na starszych telefonach z Androidem. Tak, do samego dołu.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Stuknij talerze, które masz na sztandze, a openGym zsumuje ciężar. Liczenie w pamięci ma dziś wolne.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Podgląd przed startem mówi, ile zwykle zajmuje ci trening. Od razu wiesz, czy zdążysz przed kolacją.",

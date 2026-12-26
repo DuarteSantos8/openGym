@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Одна дата, кілька програм. Ноги зранку, пробіжка ввечері, обидві в плані.",
   "The new All sets share picture puts every set of your workout on one long image.": "Нова картинка «Усі підходи» збирає кожен підхід тренування на одному довгому зображенні.",
   "Forgot to log a workout? Tap any past day and add it there.": "Забули записати тренування? Торкніться будь-якого минулого дня й додайте його туди.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Стійка для присідань зайнята? Відкрийте меню тренування й перетягніть вправи в новому порядку, усі в одному короткому списку.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Нагадування про тренування може приходити ввечері напередодні. Їдете у відпустку? Призупиніть його до обраної дати.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "«Старт» на Головній тепер справжня кнопка. Помітите навіть до першої кави.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Завершіть останнє заплановане тренування тижня, і його крапки заповняться одна за одною. Затьмарити їх може лише новий рекорд.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Довгі списки, як-от вибір вправ, знову прокручуються на старіших телефонах Android. Так, до самого низу.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Торкайтеся блинів на грифі, і openGym сам складе вагу. Усна лічба сьогодні має вихідний.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "Перед стартом видно, скільки у вас зазвичай триває тренування. Одразу ясно, чи встигнете до вечері.",

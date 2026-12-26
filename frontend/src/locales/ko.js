@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "하루에 루틴 여러 개. 아침엔 하체, 저녁엔 러닝, 둘 다 계획에 넣을 수 있어요.",
   "The new All sets share picture puts every set of your workout on one long image.": "새 공유 이미지 '모든 세트'는 운동의 모든 세트를 긴 이미지 한 장에 담아요.",
   "Forgot to log a workout? Tap any past day and add it there.": "운동 기록을 깜빡했나요? 지난 날짜를 탭해서 거기에 추가하세요.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "스쿼트 랙에 자리가 없나요? 운동 메뉴를 열고 짧은 목록 하나에서 모든 종목을 드래그해 순서를 바꾸세요.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "운동 리마인더를 전날 저녁에 받을 수 있어요. 휴가를 가나요? 고른 날짜까지 일시 중지하세요.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "홈의 ‘시작’이 이제 제대로 된 버튼이에요. 커피를 마시기 전에도 눈에 잘 띄어요.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "이번 주 마지막 계획 운동을 마치면 점이 하나씩 채워져요. 주인공 자리를 빼앗을 수 있는 건 새 기록뿐이에요.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "운동 선택 같은 긴 목록이 오래된 Android 폰에서 다시 스크롤돼요. 네, 맨 아래까지요.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "바에 끼운 플레이트를 탭하면 openGym이 무게를 더해 줘요. 암산은 오늘 쉬어도 돼요.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "시작 미리보기가 이 운동이 평소 얼마나 걸리는지 알려 줘요. 저녁 먹기 전에 끝날지 바로 알 수 있어요.",

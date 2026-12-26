@@ -6117,6 +6117,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una data, diverses rutines. Cames al matí, córrer al vespre, totes dues al pla.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nova imatge Totes les sèries posa cada sèrie de l'entrenament en una sola imatge llarga.",
   "Forgot to log a workout? Tap any past day and add it there.": "T'has oblidat de registrar un entrenament? Toca qualsevol dia passat i afegeix-lo allà.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "La gàbia d'esquats està ocupada? Obre el menú de l'entrenament i arrossega els exercicis a un ordre nou, tots en una llista curta.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "El recordatori d'entrenament pot arribar el vespre abans. Te'n vas de vacances? Posa'l en pausa fins a la data que triïs.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Inicia, a la pantalla Inici, ara és un botó de debò. Es veu de seguida, fins i tot abans del cafè.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Acaba l'últim entrenament planificat de la setmana i els seus punts s'omplen un a un. Només un nou rècord els roba el protagonisme.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Les llistes llargues, com la de triar exercicis, tornen a desplaçar-se als telèfons Android més antics. Sí, fins a baix de tot.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Toca els discos que portes a la barra i openGym suma el pes. El càlcul mental es pot agafar festa.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "La vista prèvia abans de començar et diu quant sols trigar a fer l'entrenament. Així saps si hi cap abans de sopar.",

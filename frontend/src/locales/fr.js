@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Une date, plusieurs routines. Jambes le matin, course le soir, les deux au programme.",
   "The new All sets share picture puts every set of your workout on one long image.": "La nouvelle image Toutes les séries met chaque série de ta séance sur une seule longue image.",
   "Forgot to log a workout? Tap any past day and add it there.": "Oublié d’enregistrer une séance ? Touche n’importe quel jour passé et ajoute-la là.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "Le rack à squat est pris ? Ouvre le menu de la séance et fais glisser tes exercices dans un nouvel ordre, tous dans une courte liste.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "Ton rappel d’entraînement peut arriver la veille au soir. Tu pars en vacances ? Mets-le en pause jusqu’à la date de ton choix.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "Démarrer, sur l’Accueil, est maintenant un vrai bouton. Facile à repérer, même avant le café.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "Termine la dernière séance prévue de ta semaine et ses points se remplissent un par un. Seul un nouveau record leur vole la vedette.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "Les longues listes, comme le choix d’exercices, défilent à nouveau sur les anciens téléphones Android. Oui, jusqu’en bas.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "Touche les disques sur ta barre et openGym additionne le poids. Le calcul mental peut prendre sa journée.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "L’aperçu avant de démarrer te dit combien de temps la séance te prend d’habitude. Comme ça, tu sais si ça passe avant le dîner.",

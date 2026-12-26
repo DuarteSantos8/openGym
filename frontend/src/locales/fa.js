@@ -35,6 +35,12 @@ export default {
   "One date, several routines. Legs in the morning, a run at night, both on the plan.": "یک تاریخ، چند روتین. صبح پا، شب دویدن، هر دو در برنامه.",
   "The new All sets share picture puts every set of your workout on one long image.": "تصویر اشتراک‌گذاری جدید «همه ست‌ها» همهٔ ست‌های تمرینت را در یک تصویر بلند می‌گذارد.",
   "Forgot to log a workout? Tap any past day and add it there.": "یادت رفت تمرینی را ثبت کنی؟ روی هر روز گذشته بزن و همان‌جا اضافه‌اش کن.",
+  // --- What's new in 1.4.10 (lib/whats-new.js) ---
+  "Squat rack taken? Open the workout’s menu and drag your exercises into a new order, all in one short list.": "رک اسکات اشغال است؟ منوی تمرین را باز کن و حرکت‌هایت را با کشیدن به ترتیب تازه‌ای بچین، همه در یک فهرست کوتاه.",
+  "Your workout reminder can come the evening before. Going on holiday? Pause it until a date you pick.": "یادآوری تمرین می‌تواند عصر روز قبل برسد. به تعطیلات می‌روی؟ تا تاریخی که انتخاب می‌کنی متوقفش کن.",
+  "Start on Home is a proper button now. Easy to spot, even before coffee.": "«شروع» در صفحه خانه حالا یک دکمه واقعی است. حتی قبل از قهوه هم به چشم می‌آید.",
+  "Finish the last planned workout of your week and its dots fill up one by one. Only a new record steals the show.": "آخرین تمرین برنامه‌ریزی‌شده هفته‌ات را تمام کن تا نقطه‌هایش یکی‌یکی پر شوند. فقط یک رکورد جدید می‌تواند صحنه را از آن‌ها بگیرد.",
+  "Long lists like the exercise picker scroll again on older Android phones. Yes, all the way to the bottom.": "فهرست‌های بلند مثل انتخاب تمرین در گوشی‌های قدیمی‌تر Android دوباره اسکرول می‌شوند. بله، تا آخرِ آخر.",
   // --- What's new in 1.4.9 (lib/whats-new.js) ---
   "Tap the plates on your bar and openGym adds up the weight. Mental maths can take the day off.": "روی صفحه‌های هالترت بزن تا openGym وزن را جمع بزند. حساب ذهنی امروز در مرخصی است.",
   "The start preview says how long a workout usually takes you. So you know if it fits before dinner.": "پیش‌نمایش شروع می‌گوید تمرینت معمولاً چقدر طول می‌کشد. پس می‌دانی تا قبل از شام تمام می‌شود یا نه.",
