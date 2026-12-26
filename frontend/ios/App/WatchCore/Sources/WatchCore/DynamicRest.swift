@@ -1,7 +1,7 @@
 import Foundation
 
 /*
- * HR-based dynamic rest (NAM-672). Evidence defaults (Buskard 2017; Larson & Potteiger 1997) and
+ * HR-based dynamic rest. Evidence defaults (Buskard 2017; Larson & Potteiger 1997) and
  * the ticket's rules:
  *
  *  1. Anchor: HR at +45 s after the first WORKING set of an exercise (never a warm-up). A fresh

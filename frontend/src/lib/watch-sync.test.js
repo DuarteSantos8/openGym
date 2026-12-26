@@ -235,7 +235,7 @@ describe('heart rate from the watch', () => {
     expect(patchSet).toHaveBeenCalledWith({ wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 1 }, { restHr: { avg: 112, max: 128 } })
   })
 
-  it('carries how a dynamic rest ended on setHr, encoded as the watch sends it (NAM-672)', () => {
+  it('carries how a dynamic rest ended on setHr, encoded as the watch sends it', () => {
     const S = state()
     const setDone = vi.fn(), patchSet = vi.fn()
     bindWatchActions({ setDone, finish: vi.fn() })

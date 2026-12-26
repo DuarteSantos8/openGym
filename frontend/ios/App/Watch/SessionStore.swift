@@ -162,7 +162,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// The rest-over taps again once if nobody reacts to the first ones within a few seconds.
     private var restOverRepeat: DispatchWorkItem?
 
-    /* ---------- dynamic rest (NAM-672: the rest's end follows its own anchor) ---------- */
+    /* ---------- dynamic rest: the rest's end follows its own anchor) ---------- */
 
     /// A dynamic rest in progress: its original start, plain length, floor, cap, and the threshold
     /// it ends at (anchor, or 60% of age-predicted HRmax without one).
