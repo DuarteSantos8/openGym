@@ -1254,8 +1254,10 @@ let flashSeq = 0
 // simply does not see it.
 const setUI = patch => useUI.setState?.(patch)
 const shiftRowRefs = (idx, from, by) => {
-  const wk = useUI.getState().work
-  if (wk?.owner && wk.owner.idx === idx && wk.owner.i >= from) setUI({ work: { ...wk, owner: { ...wk.owner, i: wk.owner.i + by } } })
+  for (const key of ['work', 'countIn']) {   // a hold, or the count-in before one
+    const v = useUI.getState()[key]
+    if (v?.owner && v.owner.idx === idx && v.owner.i >= from) setUI({ [key]: { ...v, owner: { ...v.owner, i: v.owner.i + by } } })
+  }
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
 }
@@ -1884,6 +1886,9 @@ function ActiveWorkout() {
       const forIdx = moved.indices.indexOf(rest.forIdx)
       if (forIdx >= 0) useUI.setState({ timer: { ...rest, forIdx } })
     }
+    const ci = useUI.getState().countIn
+    const idx = ci?.owner ? moved.indices.indexOf(ci.owner.idx) : -1
+    if (idx >= 0) useUI.setState({ countIn: { ...ci, owner: { ...ci.owner, idx } } })
   }
   // The list layout's hold-to-move (lib/use-list-reorder.js, the same gesture as Plan, the
   // rotation and Customize): hold an exercise's header line, or press its grip, and drag the
