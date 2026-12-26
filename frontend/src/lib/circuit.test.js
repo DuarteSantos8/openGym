@@ -7,6 +7,7 @@ import {
 } from './circuit.js'
 import { setSupersetMeta } from './superset-meta.js'
 import { cleanupSg } from './history.ts'
+import { completedVolumeOf } from './workout-model.ts'
 
 const S = (id, mode = 'reps', extra = {}) => ({ idx: Number(id), id: String(id), mode, reps: 10, w: 0, sec: 0, ...extra })
 const steps = (cfg, st) => Array.from({ length: Math.min(60, stepCount(cfg, st.length, st)) }, (_, i) => stepAt(cfg, st, i))
@@ -201,6 +202,46 @@ describe('the session', () => {
     expect(entries[0].sets.slice(1).map(s => [s.r, s.w, s.done])).toEqual([[9, 12, true], [9, 12, false], [7, 12, true]])
     trimUnlogged(entries, [0])
     expect(entries[0].sets.length).toBe(3)
+  })
+  // #2249: the row was ticked, its two sides were not, so the volume of the exercise was 0.
+  describe('a station with a left and a right', () => {
+    const row = (l, r, done = false) => ({ sides: { L: { ...l, done }, R: { ...r, done } }, w: Math.max(l.w, r.w), r: l.r + r.r, done })
+    const target = { mode: 'reps', reps: 12, side: true }
+    it('ticks both sides, each with its own reps and weight', () => {
+      const entries = [{ id: 'a', target, sets: [row({ w: 20, r: 6 }, { w: 18, r: 7 })] }]
+      const [st] = stationsOf(entries, [0], c => c.mode)
+      logStation(entries, st, 0, { reps: st.reps, w: st.w, at: 5 })
+      expect(entries[0].sets[0]).toMatchObject({ done: true, r: 13, w: 20, at: 5, sides: { L: { w: 20, r: 6, done: true }, R: { w: 18, r: 7, done: true } } })
+      expect(completedVolumeOf(entries[0].sets[0])).toBe(20 * 6 + 18 * 7)
+    })
+    it('shares changed reps out and keeps the gap between the weights', () => {
+      const entries = [{ id: 'a', target, sets: [row({ w: 20, r: 6 }, { w: 18, r: 6 })] }]
+      logStation(entries, { idx: 0, mode: 'reps' }, 0, { reps: 9, w: 22, at: 5 })
+      expect(entries[0].sets[0]).toMatchObject({ done: true, r: 9, sides: { L: { w: 22, r: 5 }, R: { w: 20, r: 4 } } })
+    })
+    it('a round added on the way starts unticked on both sides, and goes if it was skipped', () => {
+      const entries = [{ id: 'a', target, sets: [{ ...row({ w: 10, r: 6, rir: 1 }, { w: 10, r: 6 }, true), rir: 1 }] }]
+      logStation(entries, { idx: 0, mode: 'reps' }, 2, { reps: 12, w: 10, at: 6 })
+      expect(entries[0].sets[1]).toMatchObject({ done: false, r: 12, sides: { L: { done: false }, R: { done: false } } })
+      expect(entries[0].sets[1].rir).toBeUndefined()
+      trimUnlogged(entries, [0])
+      expect(entries[0].sets.map(s => s.done)).toEqual([true, true])
+    })
+    it('a side ticked by hand before the clock is neither written over nor trimmed', () => {
+      const half = { ...row({ w: 10, r: 6 }, { w: 10, r: 6 }) }
+      half.sides.L.done = true
+      const entries = [{ id: 'a', target, sets: [half, row({ w: 10, r: 6 }, { w: 10, r: 6 })] }]
+      const [st] = stationsOf(entries, [0], c => c.mode)
+      expect(st.base).toBe(1)
+      logStation(entries, st, 0, { reps: 12, w: 10, at: 6 })
+      trimUnlogged(entries, [0])
+      expect(entries[0].sets.map(completedVolumeOf)).toEqual([60, 120])
+    })
+    it('suggests one more rep for each side', () => {
+      const entries = [{ id: 'a', target, sets: [row({ w: 0, r: 6 }, { w: 0, r: 6 }, true)] }]
+      const run = { ended: 'done', cfg: { mode: 'emom' }, stations: [{ idx: 0, id: 'a', mode: 'reps', reps: 12, w: 0 }] }
+      expect(stationSuggestions(run, entries)).toEqual([{ idx: 0, id: 'a', field: 'reps', from: 12, to: 14 }])
+    })
   })
   it('timed and cardio stations keep their time', () => {
     const entries = [{ id: 't', sets: [{ sec: 30 }] }, { id: 'c', sets: [{ min: 1 }] }]

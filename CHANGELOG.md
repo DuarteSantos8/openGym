@@ -4,6 +4,10 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+- Circuits, AMRAPs and EMOMs: an exercise with a left and a right side counts again. Its reps and volume went missing from the saved workout, although the clock had ticked its rounds (#2249, thanks @leocalmeida).
+
 ## v1.4.10 (unreleased)
 
 **Weights and today's plan**

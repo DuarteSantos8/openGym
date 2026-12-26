@@ -56,6 +56,19 @@ describe('the circuit player\'s clock', () => {
     expect(w.circuits[0].mode).toBe('emom')
   })
 
+  it('left and right sets count in the saved workout (#2249)', () => {
+    const cfg = { mode: 'emom', every: 60, count: 1 }
+    const side = r => ({ w: 20, r, done: false })
+    seed(cfg, [entry('a', 'g', cfg, [{ w: 20, r: 12, done: false, sides: { L: side(6), R: side(6) } }], { side: true })])
+    useCircuit.getState().openAt(0)
+    useCircuit.getState().start()
+    vi.setSystemTime(1_000_000 + PREP_SEC * 1000 + 61_000)
+    useCircuit.getState().tick()
+    const w = buildCompletedWorkout(useStore.getState().S.active, { end: Date.now() })
+    expect(w.entries).toHaveLength(1)
+    expect(w.entries[0].sets[0]).toMatchObject({ done: true, sides: { L: { done: true }, R: { done: true } } })
+  })
+
   it('paused, no timer is left running; resumed, the clock goes on where it was', () => {
     const cfg = { mode: 'emom', every: 60, count: 2 }
     seed(cfg, [entry('a', 'g', cfg, rows(1)), entry('b', 'g', cfg, rows(1))])
