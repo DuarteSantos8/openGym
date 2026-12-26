@@ -27,7 +27,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Android phones with an older system browser: long lists like the languages and the exercise picker scroll again instead of jumping back, and their top is on the screen (#2208, #1688).
 - Pairing the phone with a server profile you just made: "Add them" now brings your rotation or running programme, units, birth year and other settings along, not only the routines and workouts (discussion 1336, thanks @machinemuddles).
 - Plan, the Today widget and the printed plan show the weight Start opens at, not the one the exercise began with (#1985, thanks @triplebrocode).
-- AI Coach on the phone: plain http:// also works for names ending in .internal and .home.arpa, which only exist on home networks (#2079, thanks @dmasiero).
+- AI Coach on the phone: plain http:// is also accepted for names ending in .internal and .home.arpa, which only exist on home networks. iPhones may still refuse these two; the server's IP address or a .local name works there (#2079, thanks @dmasiero).
 - Share with a friend: the web app on your own server makes an opengym.ch/r link again, like the phone apps. Anyone can open it without an account, and the routine still stays inside the link (#1978, thanks @rodrigobrancaglion).
 - A phone that started without a connection learns what your server offers once it is reachable. API tokens, the shared library and the Coach used to stay missing until the next start (#2038, thanks @TheJotra).
 
