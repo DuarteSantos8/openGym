@@ -25,6 +25,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Plan, the Today widget and the printed plan show the weight Start opens at, not the one the exercise began with (#1985, thanks @triplebrocode).
 - AI Coach on the phone: plain http:// also works for names ending in .internal and .home.arpa, which only exist on home networks (#2079, thanks @dmasiero).
 - Share with a friend: the web app on your own server makes an opengym.ch/r link again, like the phone apps. Anyone can open it without an account, and the routine still stays inside the link (#1978, thanks @rodrigobrancaglion).
+- A phone that started without a connection learns what your server offers once it is reachable. API tokens, the shared library and the Coach used to stay missing until the next start (#2038, thanks @TheJotra).
 
 ## v1.4.9 (2026-12-26)
 

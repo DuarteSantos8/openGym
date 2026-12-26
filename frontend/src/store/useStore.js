@@ -424,6 +424,7 @@ export const useStore = create((set, get) => {
   let pushAgain = false    // a push asked for while one was in flight — run once more after it
   let pulling = null       // the GET in flight, so two resume signals make one request
   let configFetch = null   // the /api/config in flight, so two callers make one request
+  let configOwed = false   // no answer to it yet (a start without a connection): asked again once the server answers
   let pushPending = false  // a change made before boot's pull — pushed once boot is through
   let forceNext = false    // the next push replaces the server copy outright (reset)
   // A backup import's replace: pushed against the revision the import's check read (importRead),
@@ -565,6 +566,9 @@ export const useStore = create((set, get) => {
   // the server every few seconds used to turn the reason into a bare "Not synced yet" (#1947).
   const reached = (extra = {}) => {
     const cur = get().sync
+    // A phone started before its Wi-Fi or VPN was up synced again by itself, but never learned what
+    // the server offers: no API tokens, no shared library until the next start (#2038).
+    if (configOwed) get().refreshConfig()
     setSync({ offline: false, auth: false, lastError: (extra.pending ?? cur?.pending) && cur?.lastError?.push ? cur.lastError : null, ...extra })
   }
   // What a failed request says about the connection. A refused token and a phone without a
@@ -1944,8 +1948,8 @@ export const useStore = create((set, get) => {
     async refreshConfig() {
       if (configFetch) return configFetch
       configFetch = (async () => {
-        try { const c = await api('/api/config'); rememberDefaultLang(c); set({ config: c }); return c }
-        catch { return null }
+        try { const c = await api('/api/config'); rememberDefaultLang(c); configOwed = false; set({ config: c }); return c }
+        catch { configOwed = true; return null }
         finally { configFetch = null }
       })()
       return configFetch
@@ -2433,6 +2437,7 @@ export const useStore = create((set, get) => {
             // lib/api.js) and was gone on the next Disconnect. Now the screens say the server
             // refuses this phone, and pairing it again merges what it kept.
             get().setUser(remote.user || get().user)
+            if (!get().config) configOwed = true
             failed(e, { pending: owes() })
           }
           syncReminder(get().S)

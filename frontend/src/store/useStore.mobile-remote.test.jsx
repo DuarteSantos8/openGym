@@ -217,6 +217,26 @@ describe('boot when the server refuses the pairing token', () => {
     expect(useStore.getState().sync.lastSynced).toBeGreaterThan(0)
   })
 
+  // #2038: the sync came back by itself, the API tokens and the shared library did not.
+  it('started without a connection, it learns what the server offers as soon as the server answers', async () => {
+    pairedPhone()
+    h.server = () => { throw new TypeError('Failed to fetch') }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().config).toBe(null)
+    const srv = serverWith(SERVER_STATE)
+    const config = { api_tokens: true, coach: null }
+    h.server = (path, method, init) => (path === '/api/config' ? json(200, config) : srv.handle(path, method, init))
+    await useStore.getState().pullState()
+    await sleep(10)
+    expect(useStore.getState().config).toEqual(config)
+    const asked = () => h.calls.filter(c => c.url.endsWith('/api/config')).length
+    const n = asked()
+    await useStore.getState().pullState()
+    await sleep(10)
+    expect(asked()).toBe(n)
+  })
+
   it('a 200 page that is not the server\'s answer is an error, not a sign-out', async () => {
     pairedPhone()
     h.server = () => res(200, INDEX_HTML, 'text/html')
