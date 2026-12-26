@@ -31,7 +31,7 @@ import { copyRoutine, deleteRoutine, replaceSlotExercise } from '../lib/routines
 import { markEntryUndone } from '../lib/sync-merge.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC, profileRule, tmAtFor } from '../lib/progression.ts'
-import { mergeSlotEdit, EDITOR_KEYS } from '../lib/slot-edit.ts'
+import { mergeSlotEdit, keepUntouched, EDITOR_KEYS } from '../lib/slot-edit.ts'
 import { ROUTINE_NOTE_MAX, routineNoteOf, setRoutineNote } from '../lib/routine-note.ts'
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.ts'
@@ -641,7 +641,7 @@ export default function RoutineEdit() {
       // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
-      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true, ...(day ? { removeLabel: t('Remove for this day') } : {}) })
+      const openEx = () => exConfigSheet(ex, e, (cfg, opened) => edit(x => { x[i] = { ...mergeSlotEdit(x[i], keepUntouched(x[i], cfg, opened)), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true, ...(day ? { removeLabel: t('Remove for this day') } : {}) })
       const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
               long press stay the way in for a keyboard and a finger. */}

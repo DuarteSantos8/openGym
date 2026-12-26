@@ -30,11 +30,12 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.js and a plain list (one-bell.ts) are imported, so history.js, progression.js and plates.js can all use
+// Only lib/exercises.js, the plates you own (plate-stock.ts) and a plain list (one-bell.ts) are imported, so history.js, progression.js and plates.js can all use
 // this file without a cycle.
 
 import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
 import { ONE_BELL } from './one-bell.ts'
+import { canLoad, inventoryFor, loadKindOf, ownsPlates, plateShare } from './plate-stock.ts'
 import type { Entry, Millis, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 import type { DbLoad, ExOrId } from '../types/library.ts'
@@ -269,6 +270,26 @@ export const withNoDumbbells = (S: DbState, on: unknown, now: Millis = Date.now(
   ({ ...(isMap(S?.dumbbells) ? S.dumbbells : {}), none: { on: !!on, _ts: now } })
 
 /**
+ * The listed weights you can have two of at once (#2304). An exercise set up to load
+ * plates on its dumbbells (Plate loading, the handle as its base weight) builds both from the plates
+ * you counted: a weight those make once but not twice is one for a row, not for a press. A weight
+ * they cannot make at all is a fixed dumbbell and stays. With nothing left the whole list stays: no
+ * list at all would put the lift on the plain increment, at weights not even one dumbbell can be.
+ */
+function pairableOf(S: DbState, exId: string, ws: number[]): number[] {
+  const kind = loadKindOf(S?.loadKind?.[exId])
+  if ((kind !== 'pairs' && kind !== 'single') || !ownsPlates(S)) return ws
+  const base = Math.max(0, Number(S?.barWeights?.[exId]) || 0)
+  const all = inventoryFor(S), half = plateShare(kind, all)
+  const pairs = ws.filter(w => canLoad(kind, w, base, half) || !canLoad(kind, w, base, all))
+  return pairs.length ? pairs : ws
+}
+
+/** Whether some of the listed dumbbells are left out because there are plates for only one of them. */
+export const pairsRunOut = (S: DbState, cfg: ExerciseCfg | null | undefined): boolean =>
+  ownedKindFor(S, cfg) === 'dumbbells' && ownedWeightsFor(S, cfg)!.length < dumbbellsOf(S).length
+
+/**
  * The loads this exercise can be done at with the bells you own, lightest first, in the unit and
  * meaning the sets are logged in; null when the inventory does not apply and the increment's grid
  * stays in charge. Only dumbbell exercises with a load of their own: an added-weight (bodyweight)
@@ -283,9 +304,10 @@ export function ownedWeightsFor(S: DbState, cfg: ExerciseCfg | null | undefined)
   if (stack.length) return stack
   const ex = exOf(cfg?.id)
   if (ex?.eq !== 'dumbbell') return null
-  const ws = dumbbellsOf(S)
+  const two = bellsIn(cfg) === 2
+  const ws = two ? pairableOf(S, ex.id, dumbbellsOf(S)) : dumbbellsOf(S)
   if (!ws.length) return null
-  return dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2 ? ws.map(w => tidy(w * 2)) : ws
+  return dbLoadFor(S, cfg) === 'total' && two ? ws.map(w => tidy(w * 2)) : ws
 }
 
 /** Which list ownedWeightsFor answers from: 'stack', 'dumbbells', or null for the increment. */

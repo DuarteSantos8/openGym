@@ -10,7 +10,8 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exConfigSheet } from './sheets.jsx'
 import { bindUI } from './components/ui.jsx'
-import { mergeSlotEdit } from './lib/slot-edit.ts'
+import { keepUntouched, mergeSlotEdit } from './lib/slot-edit.ts'
+import { dayDiff } from './lib/day-entry.ts'
 
 const ex = EXDB.find(e => e.id === '0009')
 const mounted = []
@@ -62,5 +63,42 @@ describe('exercise sheet and the fields it does not know', () => {
     const out = mergeSlotEdit(slot, onSave.mock.calls[0][0])
     expect('lastToFailure' in out).toBe(false)
     expect(out.laterField).toBe(2)
+  })
+
+  // The Coach sets a rep ceiling on any lift, the sheet shows it only on plain bodyweight work (#2287).
+  it.each([
+    ['a loaded lift', { id: '0009', weight: 40 }],
+    ['a barbell lift', { id: '0025', weight: 60 }],
+    ['a bodyweight lift with weight added', { id: '0652', weight: 10, bodyweight: true }],
+  ])('a rep ceiling it does not show stays, also with the reps changed: %s', (_, own) => {
+    const slot = { sets: 3, reps: 5, repsMax: 8, mode: 'reps', ...own }
+    const onSave = vi.fn()
+    exConfigSheet(EXDB.find(e => e.id === own.id), slot, onSave)
+    save(render(useUI.getState().sheets.at(-1)))
+    expect(onSave.mock.calls[0][0].repsMax).toBe(8)
+  })
+
+  // "Edit for today": only the rest changed, so the day is no other plan and its session counts.
+  it.each([
+    ['a rep ceiling', { reps: 5, repsMax: 8 }, null],
+    ['the routine’s range rule, no range of its own', { reps: 10 }, 'double'],
+    ['a set ceiling from another rule', { reps: 8, setsMax: 5 }, null],
+    ['a deload share under a rule that has none', { reps: 8, deloadFactor: 0.8 }, 'off'],
+    ['a deload share that is the default', { reps: 8, deloadFactor: 0.9 }, null],
+  ])('a rest-only edit keeps the plan: %s', (_, own, prog) => {
+    const slot = { id: '0025', sets: 3, weight: 60, mode: 'reps', restSec: 90, ...own }
+    const routine = { id: 'r1', ...(prog ? { prog } : {}), ex: [slot] }
+    const onSave = vi.fn()
+    exConfigSheet(EXDB.find(e => e.id === '0025'), slot, onSave, null, routine)
+    const host = render(useUI.getState().sheets.at(-1))
+    act(() => rowNamed(host, 'Rest for this exercise').click())
+    const menu = render(useUI.getState().sheets.at(-1))
+    act(() => [...menu.querySelectorAll('.menu-item')].find(b => b.textContent.includes('No timer')).click())
+    save(host)
+    const [cfg, opened] = onSave.mock.calls[0]
+    const day = { ...mergeSlotEdit(slot, keepUntouched(slot, cfg, opened)), id: slot.id }
+    const { restSec: _rest, ...plan } = slot
+    expect(day).toEqual({ ...plan, restOff: true })
+    expect(dayDiff(slot, day, routine).apart).toBe(false)
   })
 })

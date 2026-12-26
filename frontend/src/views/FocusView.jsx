@@ -24,7 +24,7 @@ import {
 import { weightIncrement, stepWeight } from '../lib/progression.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet, weightMeansSheet, weightMeansLabel } from '../sheets.jsx'
-import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
+import { loadingFor, rowLoad } from '../lib/plates.ts'
 import { usesBar } from '../lib/bar.ts'
 import { plateText } from '../lib/plate-text.js'
 import { entryDbLoad, isBellEx, ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
@@ -165,8 +165,8 @@ function PlanBadge({ entry, mode, unit }) {
 function PlateBadge({ S, entry, set, onOpen }) {
   if (!set || !isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
   if (modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
-  const base = baseWeightFor(S, entry.id)
-  const load = rowLoad(loadKindFor(S, { ...(entry.target || {}), id: entry.id }), set.w, base, inventoryFor(S))
+  const { kind, base, inv, of } = loadingFor(S, { ...(entry.target || {}), id: entry.id })
+  const load = rowLoad(kind, set.w, base, inv, of)
   if (!load) return null
   // One set at a time here, so the bar it counts with is always named (lib/plate-text.js).
   const text = plateText(load, { unit: S.unit, base, first: true, bar: usesBar(entry.id) })
