@@ -952,6 +952,58 @@ describe('settings and plan days keep the change made last', () => {
     expect(sinceReset(stale, 1000).wrappedPhones).toEqual({})
   })
 
+  it('clears wrapped.phone when both phones release their claims in one merge', () => {
+    const start = () => base({ _ts: 100, wrapped: { phone: 2026, opened: [2025] }, wrappedPhones: { 'device-a': 2026, 'device-b': 2026 } })
+    const fromA = clone(start())
+    delete fromA.wrappedPhones['device-a']
+    fromA._ts = 200
+    stampEdits(start(), fromA, 200)
+    const fromB = clone(start())
+    delete fromB.wrappedPhones['device-b']
+    fromB._ts = 300
+    stampEdits(start(), fromB, 300)
+    for (const m of [mergeStates(fromA, fromB), mergeStates(fromB, fromA)]) {
+      expect(m.wrappedPhones).toEqual({})
+      expect(m.wrapped).toEqual({ phone: null, opened: [2025] })
+    }
+  })
+
+  it('sets wrapped.phone to the newest claimed year after a per-phone merge', () => {
+    const start = () => base({ _ts: 100, wrapped: { phone: null, opened: [2025] }, wrappedPhones: {} })
+    const b = clone(start())
+    b.wrappedPhones = { 'device-b': 2027 }
+    b.wrapped = { phone: 2027, opened: [2025] }
+    b._ts = 300
+    stampEdits(start(), b, 300)
+    const a = clone(start())
+    a.wrappedPhones = { 'device-a': 2026 }
+    a.wrapped = { phone: 2026, opened: [2025] }
+    a._ts = 400
+    stampEdits(start(), a, 400)
+    for (const m of [mergeStates(a, b), mergeStates(b, a)]) {
+      expect(m.wrappedPhones).toEqual({ 'device-a': 2026, 'device-b': 2027 })
+      expect(m.wrapped).toEqual({ phone: 2027, opened: [2025] })
+    }
+  })
+
+  it('an empty claims map clears a stale wrapped.phone without any claim edits', () => {
+    const a = base({ _ts: 100, wrapped: { phone: 2026, opened: [2025] }, wrappedPhones: {} })
+    const b = base({ _ts: 200, wrapped: { phone: 2026, opened: [2025] }, wrappedPhones: {} })
+    for (const m of [mergeStates(a, b), mergeStates(b, a)]) {
+      expect(m.wrappedPhones).toEqual({})
+      expect(m.wrapped).toEqual({ phone: null, opened: [2025] })
+    }
+  })
+
+  it('leaves wrapped.phone alone when the profile has no claims map', () => {
+    const a = base({ _ts: 100, wrapped: { phone: 2026 } })
+    const b = base({ _ts: 200, wrapped: { phone: 2025 } })
+    expect(mergeStates(a, b).wrapped).toEqual({ phone: 2025 })
+    expect(mergeStates(a, b).wrappedPhones).toBeUndefined()
+    expect(mergeStates(a, b, { prefer: 'a' }).wrapped).toEqual({ phone: 2026 })
+    expect(mergeStates(a, b, { prefer: 'a' }).wrappedPhones).toBeUndefined()
+  })
+
   it('a later change of the same day wins, a removal included', () => {
     const a = onA()
     const next = clone(a)

@@ -31,6 +31,7 @@ const PEOPLE = {
   u_lastyear: { state: { workouts: workouts('2025-11-04') } },
   u_phone: { state: { workouts: workouts('2026-05-04'), wrapped: { phone: 2026 } } },
   u_claim: { state: { workouts: workouts('2026-05-04'), wrapped: { phone: 2025 }, wrappedPhones: { 'phone-a': 2026 } } },
+  u_claim_empty: { state: { workouts: workouts('2026-05-04'), wrapped: { phone: 2026 }, wrappedPhones: {} } },
   u_disabled: { state: { workouts: workouts('2026-05-04') }, user: { disabled: true } },
   u_nosub: { state: { workouts: workouts('2026-05-04') }, nosub: true },
 };
@@ -81,13 +82,15 @@ test('Dec 1 from 18:00: one push per user and year, only to whoever is owed one,
   // 18:05: the one who is owed it gets it, once, however many ticks go by.
   await h.at(at('2026-12-01T18:05:00Z'));
   const deadline = Date.now() + 15000;
-  while (Date.now() < deadline && !(firings(h.log, 'u_owed') && firings(h.log, 'u_mixed'))) await wait(100);
+  while (Date.now() < deadline && !(firings(h.log, 'u_owed') && firings(h.log, 'u_mixed') && firings(h.log, 'u_claim_empty'))) await wait(100);
   await wait(800);
   assert.equal(firings(h.log, 'u_owed'), 1, h.log);
   assert.equal(firings(h.log, 'u_mixed'), 1, h.log);
+  assert.equal(firings(h.log, 'u_claim_empty'), 1, 'an empty claims map does not suppress the push: ' + h.log);
   for (const uid of ['u_cardio', 'u_incomplete', 'u_off', 'u_lastyear', 'u_phone', 'u_claim', 'u_disabled', 'u_nosub']) assert.equal(firings(h.log, uid), 0, uid + '\n' + h.log);
   const db = JSON.parse(fs.readFileSync(path.join(dataDir, 'db.json'), 'utf8'));
   assert.equal(db.users.find(u => u.id === 'u_owed').wrappedPush, 2026, 'the year it went out for is on record');
+  assert.equal(db.users.find(u => u.id === 'u_claim_empty').wrappedPush, 2026);
   assert.equal(db.users.find(u => u.id === 'u_off').wrappedPush, undefined);
 
   // A restart later that evening sends nothing more.

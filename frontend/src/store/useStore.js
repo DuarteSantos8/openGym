@@ -724,7 +724,8 @@ export const useStore = create((set, get) => {
   }
   // Returns whether the copy reached storage, so a caller that must retry a removal can tell.
   const persist = (S, push = true, stamp = true) => {
-    if (sandbox) { set({ S }); return true }
+    // The tour's copy never reaches storage: a caller retrying a write cannot treat it as saved.
+    if (sandbox) { set({ S }); return false }
     if (refuseStale(S)) return false
     const { base, owed } = metaOf()   // the copy being replaced; the new one stands where it stood
     const joined = joinSaved(S, get()?.S)
@@ -1131,6 +1132,26 @@ export const useStore = create((set, get) => {
     await get().pushState()   // never throws — an owed copy stays owed when it does not land
     while (pushing) await pushing
     await settleMedia(get().S)
+  }
+
+  // The phone's December notification is account-owned, so signing out takes it and this phone's
+  // claim back while the session can still push that change. Best effort: a sign-out never fails
+  // because the alarm or the network did.
+  const releaseWrapped = async () => {
+    if (!MOBILE) return
+    try {
+      const { releaseWrappedNotification } = await import('../lib/wrapped-notify.js')
+      await releaseWrappedNotification(get().update)
+    } catch (e) { /* the next sync can still take back what is left */ }
+  }
+  // A "sign out everywhere" that the server refused left this account signed in; put its alarm
+  // back if the release above reached the system before the request failed.
+  const restoreWrapped = async () => {
+    if (!MOBILE) return
+    try {
+      const { syncWrappedNotification } = await import('../lib/wrapped-notify.js')
+      await syncWrappedNotification(get().update)
+    } catch (e) { /* the next sync can still plan it */ }
   }
 
   // Forget where this device stood with the server — a different account, a sign-out. The copy
@@ -2136,6 +2157,10 @@ export const useStore = create((set, get) => {
       await stopTimers()
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
+      if (MOBILE) {
+        await releaseWrapped()
+        await get().pushState()   // the claim leaves the account while the session is still valid
+      }
       // The device is signed out either way. A request that did not get through leaves the cookie
       // behind, still valid, so the logout is owed until the server answers it (see boot).
       let out = null
@@ -2206,7 +2231,16 @@ export const useStore = create((set, get) => {
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
-      await api('/api/logout/all', { method: 'POST', body: '{}' })
+      if (MOBILE) {
+        await releaseWrapped()
+        await get().pushState()   // the claim leaves the account while the session is still valid
+      }
+      try {
+        await api('/api/logout/all', { method: 'POST', body: '{}' })
+      } catch (e) {
+        await restoreWrapped()
+        throw e
+      }
       await dropPush()   // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
@@ -2225,6 +2259,7 @@ export const useStore = create((set, get) => {
       const uid = get().user?.id
       await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
       await stopTimers()
+      await releaseWrapped()   // no account remains to push to; take the phone's alarm back locally
       const all = await readStashes()
       const key = stashKey(serverBase(), uid)
       if (all[key]) { delete all[key]; await writeStashes(all) }

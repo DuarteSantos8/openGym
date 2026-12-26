@@ -28,6 +28,9 @@ const MAX_PHONES = 16;
 
 /** Format a Date as YYYY-MM-DD in local time (mirrors frontend lib/format.ts isoOf). */
 const isoOf = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+/** A text field, without trusting an object's toString/valueOf: a broken one must not throw. */
+const safeText = (value) => typeof value === 'string' ? value
+  : (typeof value === 'number' || typeof value === 'boolean') ? String(value) : '';
 /** Extract a finite timestamp from a workout's start field (mirrors frontend lib/history/volume.ts timestampOf). */
 const timestampOf = (value) => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
@@ -39,7 +42,7 @@ const timestampOf = (value) => {
 };
 /** Get the local calendar day of a workout, validating `d` and falling back to `start` (mirrors frontend lib/history/volume.ts workoutDay). */
 function workoutDay(w) {
-  const day = String(w?.d || '');
+  const day = safeText(w?.d);
   if (ISO.test(day)) {
     const date = new Date(day + 'T12:00:00');
     if (isoOf(date) === day) return day;
@@ -97,7 +100,7 @@ function inferredMode(source) {
   const value = objectOf(source);
   const explicit = explicitMode(value);
   if (explicit) return explicit;
-  if (String(value.mode || '').trim().toLowerCase() === 'amrap') return 'reps';
+  if (safeText(value.mode).trim().toLowerCase() === 'amrap') return 'reps';
   if (value.min != null || value.speed != null) return 'cardio';
   if (value.sec != null || value.seconds != null || value.durationSec != null) return 'time';
   if (value.m != null && value.r == null) return 'distance';
@@ -143,7 +146,9 @@ const hasCompletedWork = set => {
 function customById(list) {
   const out = new Map();
   for (const ex of Array.isArray(list) ? list : []) {
-    if (ex && typeof ex === 'object' && ex.id != null) out.set(String(ex.id), ex);
+    if (!ex || typeof ex !== 'object' || ex.id == null) continue;
+    const id = safeText(ex.id);
+    if (id) out.set(id, ex);
   }
   return out;
 }
@@ -159,7 +164,7 @@ function exerciseCat(id, custom) {
 }
 /** Whether `entry` counts as strength work for Wrapped, mirroring frontend exerciseType. */
 function entryIsStrength(entry, custom) {
-  const id = String(entry?.id ?? '');
+  const id = safeText(entry?.id);
   if (CARDIO_TYPES.has(id)) return false;
   const ex = exerciseCat(id, custom);
   if (ex?.cat === 'yoga' || ex?.cat === 'stretching' || ex?.cat === 'mobility') return false;
@@ -190,12 +195,18 @@ export function wrappedPushYear(now) {
   return now.getMonth() === 11 && now.getDate() === 1 && now.getHours() >= WRAPPED_HOUR ? now.getFullYear() : null;
 }
 
+// A claims map is an object, not an array (frontend lib/wrapped-notify.js claimsOf): an empty map
+// says no phone holds an alarm, which is different from a profile with no map at all.
+const hasClaimsMap = (S) => {
+  const m = S?.wrappedPhones;
+  return !!m && typeof m === 'object' && !Array.isArray(m);
+};
+
 /** The newest distinct years any phone claims in S.wrappedPhones, capped to keep the summary small. */
 function claimedYears(S) {
-  const m = S?.wrappedPhones;
-  if (!m || typeof m !== 'object' || Array.isArray(m)) return [];
+  if (!hasClaimsMap(S)) return [];
   const years = new Set();
-  for (const v of Object.values(m)) {
+  for (const v of Object.values(S.wrappedPhones)) {
     if (!Number.isInteger(v)) continue;
     years.add(v);
     if (years.size > MAX_PHONES) {
@@ -213,11 +224,18 @@ export function wrappedSummary(S) {
   const list = Array.isArray(S?.workouts) ? S.workouts : [];
   const custom = customById(S?.customEx);
   for (let i = list.length - 1; i >= 0; i--) {
-    const w = list[i];
-    const day = workoutDay(w);
-    if (day && isWrappedWorkout(w, custom)) years.add(Number(day.slice(0, 4)));
+    try {
+      const w = list[i];
+      const day = workoutDay(w);
+      if (day && isWrappedWorkout(w, custom)) years.add(Number(day.slice(0, 4)));
+    } catch (e) {
+      // One malformed record is skipped: the other years still count.
+    }
   }
-  const phone = S?.wrapped && typeof S.wrapped === 'object' && Number.isInteger(S.wrapped.phone) ? S.wrapped.phone : null;
+  // With a claims map, the map decides who holds an alarm and `phones` is authoritative; the scalar
+  // is only the rollup for a profile without one. A stale scalar must not suppress the push.
+  const phone = hasClaimsMap(S) ? null
+    : (S?.wrapped && typeof S.wrapped === 'object' && Number.isInteger(S.wrapped.phone) ? S.wrapped.phone : null);
   const lang = typeof S?.lang === 'string' && /^[A-Za-z-]{2,10}$/.test(S.lang) ? S.lang : 'en';
   return {
     // Settings → Modules: with Motivation off, the year in review is not news to push.

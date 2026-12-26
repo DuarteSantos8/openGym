@@ -240,6 +240,16 @@ export function stampWorkout<W extends SyncEntry | null | undefined>(w: W, now: 
 
 const stampOf = (v: unknown): number => (v && typeof v === 'object' ? Number((v as SyncEntry)._ts) || 0 : 0)
 const isMap = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.isArray(v)
+// The newest claimed year in a phone claims map (`wrappedPhones`), as lib/wrapped.js
+// wrappedPhoneYear reads it. Copied rather than imported: wrapped.js pulls in modules and history,
+// which import this file.
+const newestClaimYear = (phones: Bag): number | null => {
+  let year: number | null = null
+  for (const v of Object.values(phones)) {
+    if (typeof v === 'number' && Number.isInteger(v) && (year == null || v > year)) year = v
+  }
+  return year
+}
 
 // ---- The Coach's history (`coach.chat`, `coach.log`, `coach.snapshots`) -----------------------
 //
@@ -979,6 +989,16 @@ export function mergeStates(a0: SyncDoc | null | undefined, b0: SyncDoc | null |
   // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
   if (!prefer) {
     const bumps = applyEdits(out, n, o)
+    // The claims map decides which phones hold a wrapped alarm, so the shared marker follows it: a
+    // per-phone cancel can leave `wrappedPhones` empty while the whole-setting merge still holds the
+    // older `wrapped.phone`, and a newer claim from either copy can outrank the marker's year. Keep
+    // it in step with the merged claims, as lib/wrapped.js writes both together. A profile without a
+    // claims map keeps its scalar `phone`.
+    if (isMap(out.wrappedPhones)) {
+      const phone = newestClaimYear(out.wrappedPhones)
+      const wrapped = isMap(out.wrapped) ? out.wrapped : {}
+      if (wrapped.phone !== phone) out.wrapped = { ...wrapped, phone }
+    }
     const edited = mergeEdits(n.edited, o.edited)
     if (edited) { Object.assign(edited, bumps); out.edited = edited } else delete out.edited
     // An Undo's markers that still describe the merged stamp of their setting.

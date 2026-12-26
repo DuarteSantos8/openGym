@@ -25,7 +25,7 @@ test('due on Dec 1 from 18:00 to the end of the day, server time, and never else
 test('the summary is a few small facts whatever the state holds', () => {
   const workouts = Array.from({ length: 5000 }, (_, i) => ({ d: `${2000 + (i % 30)}-06-01`, entries: [lift] }));
   const sum = wrappedSummary({ workouts: [...workouts, { d: 'x'.repeat(1e5) }, null, { d: 7 }], wrapped: { phone: 2026, opened: Array(1e4).fill(1) }, wrappedPhones: { 'device-a': 2026, 'device-b': 2025, 'device-c': '2026', 'device-d': null }, lang: 'x'.repeat(500) });
-  assert.deepEqual(sum, { notify: true, phone: 2026, phones: [2026, 2025], lang: 'en', years: [2029, 2028, 2027] });
+  assert.deepEqual(sum, { notify: true, phone: null, phones: [2026, 2025], lang: 'en', years: [2029, 2028, 2027] });
   assert.ok(JSON.stringify(sum).length < 120);
   assert.deepEqual(wrappedSummary(null), { notify: true, phone: null, phones: [], lang: 'en', years: [] });
   // A state with more claimed years than the summary keeps: the newest ones stay.
@@ -40,12 +40,63 @@ test('the summary is a few small facts whatever the state holds', () => {
   assert.equal(wrappedSummary({ lang: 'pt-BR' }).lang, 'pt-BR');
 });
 
+test('a claims map owns the phone marker, so a stale scalar cannot suppress the push', () => {
+  const eligible = { d: '2026-03-04', entries: [lift] };
+  // An empty map means no phone holds an alarm, even when wrapped.phone still names the year.
+  const empty = wrappedSummary({ workouts: [eligible], wrapped: { phone: 2026 }, wrappedPhones: {} });
+  assert.deepEqual(empty, { notify: true, phone: null, phones: [], lang: 'en', years: [2026] });
+  assert.equal(wrappedPushOwed({ id: 'u' }, empty, 2026), true, 'no claim means the web push is still owed');
+  // A non-empty map keeps its own year: the stale scalar neither adds nor hides a claim.
+  const claimed = wrappedSummary({ workouts: [eligible], wrapped: { phone: 2025 }, wrappedPhones: { 'device-a': 2026 } });
+  assert.deepEqual(claimed, { notify: true, phone: null, phones: [2026], lang: 'en', years: [2026] });
+  assert.equal(wrappedPushOwed({ id: 'u' }, claimed, 2026), false, 'a per-phone claim still holds the year');
+  // Without a claims map the scalar keeps its old meaning.
+  const scalar = wrappedSummary({ workouts: [eligible], wrapped: { phone: 2026 } });
+  assert.deepEqual(scalar, { notify: true, phone: 2026, phones: [], lang: 'en', years: [2026] });
+  assert.equal(wrappedPushOwed({ id: 'u' }, scalar, 2026), false, 'the legacy scalar still suppresses');
+});
+
 test('a classifier exception in the Wrapped summary leaves the safe fallback, never a throw', () => {
   const bad = {};
   Object.defineProperty(bad, 'wrappedPhones', { enumerable: true, get() { throw new Error('boom'); } });
   assert.deepEqual(safeWrappedSummary(bad), { notify: false, phone: null, phones: [], lang: 'en', years: [] });
   const good = { workouts: [{ d: '2026-03-04', entries: [lift] }], wrapped: { phone: 2026 } };
   assert.deepEqual(safeWrappedSummary(good), wrappedSummary(good));
+});
+
+test('a malformed d, entry id, mode or custom exercise id does not throw away the valid years', () => {
+  const poison = () => ({ toString: null, valueOf: null });
+  const valid = [
+    { d: '2025-03-04', entries: [lift] },
+    { d: '2024-03-04', entries: [lift] },
+  ];
+  const cases = [
+    ['a malformed d falls back to start', { d: poison(), start: new Date(2026, 2, 4, 10).getTime(), entries: [lift] }],
+    ['a malformed entry id', { d: '2026-03-04', entries: [{ id: poison(), sets: [{ w: 60, r: 5, done: true }] }] }],
+    ['a malformed mode', { d: '2026-03-04', entries: [{ id: '0025', mode: poison(), sets: [{ w: 60, r: 5, done: true }] }] }],
+  ];
+  for (const [label, bad] of cases) {
+    const state = { workouts: [bad, ...valid] };
+    assert.equal(wrappedSummary(state).notify, true, label);
+    assert.deepEqual(wrappedSummary(state).years, [2026, 2025, 2024], label);
+    assert.deepEqual(safeWrappedSummary(state), wrappedSummary(state), label);
+  }
+  // A broken custom exercise is skipped; the valid one beside it still shadows the catalogue.
+  const custom = {
+    customEx: [{ id: poison(), cat: 'cardio' }, { id: 'custom-cardio', cat: 'cardio' }],
+    workouts: [{ d: '2026-03-04', entries: [{ id: 'custom-cardio', target: { mode: 'reps' }, sets: [{ done: true }] }] }],
+  };
+  assert.deepEqual(wrappedSummary(custom).years, [], 'the valid custom cardio entry still classifies as cardio');
+  assert.deepEqual(safeWrappedSummary(custom), wrappedSummary(custom));
+});
+
+test('one workout that throws while being read is skipped, not the whole summary', () => {
+  const boom = { d: '2026-03-04' };
+  Object.defineProperty(boom, 'entries', { enumerable: true, get() { throw new Error('boom'); } });
+  const state = { workouts: [boom, { d: '2025-03-04', entries: [lift] }] };
+  const sum = wrappedSummary(state);
+  assert.deepEqual(sum, { notify: true, phone: null, phones: [], lang: 'en', years: [2025] });
+  assert.deepEqual(safeWrappedSummary(state), sum);
 });
 
 test('a year is in the summary only with a completed strength workout, never from bare dates', () => {
