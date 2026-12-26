@@ -93,4 +93,43 @@ describe('the Health Connect switches survive', () => {
       Filesystem.writeFile = prevWrite
     }
   })
+
+  it('never overwrites an unreadable health file with defaults on watch HR recording or settings mutations', async () => {
+    const raw = JSON.stringify({ on: true, readHr: true, written: { 'opengym-w-1': { k: 'session', h: 'abc' } } })
+    h.files.set('opengym-health.json', raw)
+    const { Filesystem } = await import('@capacitor/filesystem')
+    const prevRead = Filesystem.readFile
+    Filesystem.readFile = async ({ path }) => {
+      if (path === 'opengym-health.json') throw new Error('busy')
+      if (!h.files.has(path)) throw new Error('File does not exist')
+      return { data: h.files.get(path) }
+    }
+    try {
+      const t0 = 1_700_000_000_000
+      const samples = [[t0, 130], [t0 + 5000, 135]]
+      // Read-only loadHealth still answers off without caching.
+      expect((await hs.loadHealth()).on).toBe(false)
+      // Watch HR recording rejects and leaves disk untouched.
+      await expect(hs.recordWorkoutHrSamples('w1', samples, { src: 'watch', n: 2 })).rejects.toThrow('busy')
+      expect(h.files.get('opengym-health.json')).toBe(raw)
+      // Settings mutations reject / return failed without overwriting disk.
+      expect(await hs.enableHealth({ unit: 'kg', workouts: [], bodyweight: [] })).toEqual({ ok: false, reason: 'failed' })
+      expect(h.files.get('opengym-health.json')).toBe(raw)
+      await expect(hs.setHealthSegments(false)).rejects.toThrow('busy')
+      expect(h.files.get('opengym-health.json')).toBe(raw)
+      await expect(hs.disableRead('hr')).rejects.toThrow('busy')
+      expect(h.files.get('opengym-health.json')).toBe(raw)
+      await expect(hs.disableHealth({ removeWritten: false })).rejects.toThrow('busy')
+      expect(h.files.get('opengym-health.json')).toBe(raw)
+      // Once the file becomes readable again, recording succeeds on top of the intact base.
+      Filesystem.readFile = prevRead
+      expect(await hs.recordWorkoutHrSamples('w1', samples, { src: 'watch', n: 2 })).toBe(true)
+      const saved = JSON.parse(h.files.get('opengym-health.json'))
+      expect(saved.on).toBe(true)
+      expect(saved.written['opengym-w-1']).toEqual({ k: 'session', h: 'abc' })
+      expect(saved.hrSamples.w1.samples).toHaveLength(2)
+    } finally {
+      Filesystem.readFile = prevRead
+    }
+  })
 })

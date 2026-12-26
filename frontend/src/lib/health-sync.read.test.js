@@ -31,6 +31,7 @@ vi.mock('@capacitor/core', () => ({
     },
     readHeartRate: async arg => {
       h.calls.push(['readHeartRate', arg])
+      if (h.onReadHeartRate) await h.onReadHeartRate(arg)
       if (h.fail) throw Object.assign(new Error('no'), { code: h.fail })
       return { samples: h.hr.filter(([t]) => t >= arg.from && t <= arg.to), origins: ['com.garmin.android.apps.connectmobile'] }
     },
@@ -528,6 +529,59 @@ describe('stoppingReads cursor guard', () => {
     expect(applied).toBe(beforeApplied)
     expect(Object.keys(S.activities)).toHaveLength(1)
     expect(file().sCursor).toBe(tDup)
+  })
+
+  it('throttles hrTried by workout bounds so edited bounds re-read immediately while unchanged bounds stay throttled', async () => {
+    const start1 = NOW - 10 * 3600e3
+    const end1 = start1 + 60 * 60e3
+    S.workouts = [{ id: 'w-edit', start: start1, end: end1, entries: [] }]
+    h.hr = [[start1 + 10_000, 125], [start1 + 20_000, 130]]
+    await hs.enableRead('hr', getState, { apply })
+    h.calls = []
+
+    // Unchanged workout within throttle window is skipped.
+    await hs.readHealth(getState, { force: true, now: NOW + 30e3, apply })
+    expect(h.calls.filter(c => c[0] === 'readHeartRate')).toEqual([])
+
+    // Edited bounds trigger an immediate re-read even inside the throttle window.
+    const start2 = start1 - 8 * 60e3
+    const end2 = end1 - 8 * 60e3
+    S.workouts = [{ id: 'w-edit', start: start2, end: end2, entries: [] }]
+    await hs.readHealth(getState, { force: true, now: NOW + 60e3, apply })
+    expect(h.calls.filter(c => c[0] === 'readHeartRate')).toEqual([
+      ['readHeartRate', { from: start2, to: end2 + 5 * 60e3 }],
+    ])
+    expect(file().hrTried['w-edit']).toEqual({ at: NOW + 60e3, span: `${start2}-${end2}` })
+  })
+
+  it('stops an in-flight HR read pass immediately when disableHealth({ stopReads: true }) starts', async () => {
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, readHr: true, hrTried: {}, hrSamples: {} }))
+    vi.resetModules()
+    hs = await import('./health-sync.js')
+    await hs.loadHealth()
+    const w1 = { id: 'w-stop-1', start: NOW - 4 * 3600e3, end: NOW - 3 * 3600e3, entries: [] }
+    const w2 = { id: 'w-stop-2', start: NOW - 2 * 3600e3, end: NOW - 1 * 3600e3, entries: [] }
+    S.workouts = [w1, w2]
+    h.hr = [[w1.start + 10_000, 140], [w2.start + 10_000, 150]]
+
+    let releaseHr
+    let hrStarted = false
+    const gate = new Promise(resolve => { releaseHr = resolve })
+    h.onReadHeartRate = async () => { hrStarted = true; await gate }
+    h.calls = []
+    try {
+      const readP = hs.readHealth(getState, { force: true, now: NOW, apply })
+      await vi.waitFor(() => expect(hrStarted).toBe(true))
+      const stopP = hs.disableHealth({ stopReads: true })
+      releaseHr()
+      await Promise.all([readP, stopP])
+    } finally {
+      h.onReadHeartRate = null
+      releaseHr?.()
+    }
+    expect(h.calls.filter(c => c[0] === 'readHeartRate')).toHaveLength(1)
+    expect(file().hrSamples || {}).toEqual({})
+    expect(file().readHr).toBe(false)
   })
 })
 

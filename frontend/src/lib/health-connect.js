@@ -371,15 +371,16 @@ export function planSync({ sessions, weights }, written = {}, gone = null, pendi
         const boundsChanged = Boolean((was?.span && was.span !== span) || (pendHrSpan && pendHrSpan !== span))
         const tkBoundsChanged = Boolean((was?.tkSpan && was.tkSpan !== span) || (pendTkSpan && pendTkSpan !== span))
         const pendingHrStale = Boolean(!hasHr && !was?.hr && pendHrSpan && pendHrSpan !== span)
-        const pendHrRealSameSpan = Boolean(!was?.hrReal && pend?.hr && pend.hrReal && pendHrSpan === span && !(was?.span && was.span !== span))
+        const wasHrRealSameSpan = Boolean(was?.hrReal && !boundsChanged)
+        const pendHrRealSameSpan = Boolean(pend?.hr && pend.hrReal && pendHrSpan === span)
         if (hasHr && was?.hrRefused === h) {
           next[rec.id] = wasNext()
           continue
         }
-        if ((was?.hrReal && !realHr && !boundsChanged) || (!realHr && pendHrRealSameSpan)) {
+        if (!realHr && (wasHrRealSameSpan || pendHrRealSameSpan)) {
           // Real HR samples were exported earlier and since evicted from the bounded cache (or HR
-          // permission is off), while the session interval is unchanged: preserve exported real HR.
-          if (was?.hrReal && was.b === b && !(hasTotalKcal && tkBoundsChanged)) {
+          // permission is off), while the session interval matches: preserve exported real HR.
+          if (wasHrRealSameSpan && was.b === b && !(hasTotalKcal && tkBoundsChanged)) {
             next[rec.id] = wasNext()
           } else {
             next[rec.id] = { k, h: b, hr: true, hrReal: true, b, span, ...tk }

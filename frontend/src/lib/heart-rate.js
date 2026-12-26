@@ -160,6 +160,49 @@ export function bucketHrSamples(samples, start, end) {
   return out
 }
 
+const sameHrSamples = (a, b) => a.length === b.length && a.every((p, i) => p[0] === b[i][0] && p[1] === b[i][1])
+
+/**
+ * Merges an incoming watch HR sample series with an existing series by time range rather than
+ * count: preserves non-overlapping intervals, keeps the denser series on overlap, and skips
+ * exact retry duplicates.
+ */
+export function mergeHrSamples(existingSamples, incomingSamples, prevN = 0, incomingN = 0) {
+  const incRaw = cleanSamples(incomingSamples)
+  if (!incRaw.length) {
+    return { samples: cleanSamples(existingSamples), n: Math.max(0, Math.round(Number(prevN) || 0)), changed: false, combined: false }
+  }
+  const inc = bucketHrSamples(incRaw, incRaw[0][0], Math.max(incRaw[incRaw.length - 1][0], incRaw[0][0] + 1))
+  const incN = Math.max(Math.round(Number(incomingN) || 0), inc.length)
+  const ex = cleanSamples(existingSamples)
+  if (!ex.length) {
+    return { samples: inc, n: incN, changed: inc.length > 0, combined: false }
+  }
+  const exN = Math.max(Math.round(Number(prevN) || 0), ex.length)
+  const eMin = ex[0][0], eMax = ex[ex.length - 1][0]
+  const iMin = inc[0][0], iMax = inc[inc.length - 1][0]
+  const exOutside = ex.filter(([t]) => t < iMin || t > iMax)
+  const exInside = ex.filter(([t]) => t >= iMin && t <= iMax)
+  const incOutside = inc.filter(([t]) => t < eMin || t > eMax)
+  if (sameHrSamples(exInside, inc)) {
+    return { samples: ex, n: exN, changed: false, combined: exOutside.length > 0 }
+  }
+  if (incOutside.length === 0 && exInside.length > inc.length) {
+    return { samples: ex, n: exN, changed: false, combined: false }
+  }
+  const rawCombined = (inc.length >= exInside.length ? [...exOutside, ...inc] : [...ex, ...incOutside]).sort((a, b) => a[0] - b[0])
+  const merged = bucketHrSamples(rawCombined, rawCombined[0][0], Math.max(rawCombined[rawCombined.length - 1][0], rawCombined[0][0] + 1))
+  if (sameHrSamples(ex, merged) && incN <= exN) {
+    return { samples: ex, n: exN, changed: false, combined: exOutside.length > 0 }
+  }
+  if (exOutside.length === 0) {
+    return { samples: merged, n: Math.max(exN, incN, merged.length), changed: true, combined: false }
+  }
+  const keptExN = Math.round(exN * (exOutside.length / ex.length))
+  const addedIncN = inc.length >= exInside.length ? incN : Math.round(incN * (incOutside.length / inc.length))
+  return { samples: merged, n: Math.max(merged.length, keptExN + addedIncN), changed: true, combined: true }
+}
+
 // Synthetic per-minute points across [from, to] at a constant measured average bpm (at least one point).
 function spanPoints(from, to, bpm, into) {
   if (!(to >= from) || bpm < BPM_MIN || bpm > BPM_MAX) return

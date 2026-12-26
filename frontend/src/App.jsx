@@ -552,13 +552,20 @@ export default function App() {
         if (!hasWorkout(useStore.getState().S)) return
         if (hr || samples?.length) useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples) })
         if (MOBILE && samples?.length) {
-          return import('./lib/health-sync.js').then(m => {
+          return import('./lib/health-sync.js').then(async m => {
             if (!hasWorkout(useStore.getState().S)) return false
-            return m.recordWorkoutHrSamples(wid, samples, {
+            const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
+            const prior = h0?.hrSamples?.[wid]?.src === 'watch' ? h0.hrSamples[wid].samples : null
+            if (!hasWorkout(useStore.getState().S)) return false
+            const wrote = await m.recordWorkoutHrSamples(wid, samples, {
               src: 'watch', n,
               S: () => useStore.getState().S,
               accept: () => hasWorkout(useStore.getState().S),
             })
+            if (prior?.length && hasWorkout(useStore.getState().S)) {
+              useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples, prior) })
+            }
+            return wrote
           })
         }
       },

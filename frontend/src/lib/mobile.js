@@ -96,16 +96,43 @@ const REMOTE_FILE = 'opengym-remote.json'
 // write cut short (an app update kills the process, #1694) never leaves half a file under the
 // name. A read that finds the main file missing or broken takes the second one, if it is there.
 const nextOf = name => name.replace(/(\.json)?$/, '.next.json')
-export async function readJsonFile(name) {
+const isMissingFileError = e => {
+  const code = e?.code
+  return code === 'OS-PLUG-FILE-0008' || code === 'ENOENT' || /does not exist|doesn't exist|no such file|\bENOENT\b/i.test(String(e?.message || e || ''))
+}
+export async function readJsonFileResult(name) {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const read = async path => {
-      try { return JSON.parse((await Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })).data) } catch { return null }
+    const readOne = async path => {
+      let raw
+      try {
+        raw = await Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })
+      } catch (e) {
+        return isMissingFileError(e) ? { status: 'missing', data: null } : { status: 'error', data: null, error: e }
+      }
+      try {
+        const parsed = JSON.parse(raw?.data)
+        return parsed != null ? { status: 'ok', data: parsed } : { status: 'error', data: null, error: new Error('empty JSON') }
+      } catch (e) {
+        return { status: 'error', data: null, error: e }
+      }
     }
-    const main = await read(name)
-    if (main != null) return main
-    return typeof Filesystem.rename === 'function' ? await read(nextOf(name)) : null
-  } catch (e) { return null }
+    const main = await readOne(name)
+    if (main.status === 'ok') return main
+    if (typeof Filesystem.rename === 'function') {
+      const next = await readOne(nextOf(name))
+      if (next.status === 'ok') return next
+      if (main.status === 'missing' && next.status === 'missing') return { status: 'missing', data: null }
+      return { status: 'error', data: null, error: main.error || next.error }
+    }
+    return main
+  } catch (e) {
+    return { status: 'error', data: null, error: e }
+  }
+}
+export async function readJsonFile(name) {
+  const r = await readJsonFileResult(name)
+  return r.status === 'ok' ? r.data : null
 }
 export async function writeJsonFile(name, data, { strict = false } = {}) {
   try {

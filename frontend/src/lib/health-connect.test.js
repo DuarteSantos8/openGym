@@ -317,6 +317,20 @@ describe('planSync', () => {
     expect(withPendFallback.sessions).toHaveLength(1)
     expect(withPendFallback.sessions[0].hr.length).toBeGreaterThan(0)
     expect(withPendFallback.written['opengym-w-w1'].hrReal).toBeUndefined()
+
+    // Older confirmed interval A in written + pending measured HR at current interval B still preserves measured B.
+    const oldSpan = `${w.start - 3600e3}-${w.end - 3600e3}`
+    const writtenOldA = { 'opengym-w-w1': { k: 'session', h: 'old-h', hr: true, hrReal: true, b: 'old-b', span: oldSpan } }
+    const withOldAAndPendB = planSync(recs, writtenOldA, null, { 'opengym-w-w1': { hr: true, hrReal: true, span } })
+    expect(withOldAAndPendB.sessions).toHaveLength(1)
+    expect(withOldAAndPendB.sessions[0]).not.toHaveProperty('hr')
+    expect(withOldAAndPendB.written['opengym-w-w1']).toMatchObject({ hr: true, hrReal: true, span })
+
+    // Neither confirmed A nor pending fallback B has measured evidence for B: fallback HR exports.
+    const withOldAAndFallbackB = planSync(recs, writtenOldA, null, { 'opengym-w-w1': { hr: true, span } })
+    expect(withOldAAndFallbackB.sessions).toHaveLength(1)
+    expect(withOldAAndFallbackB.sessions[0].hr.length).toBeGreaterThan(0)
+    expect(withOldAAndFallbackB.written['opengym-w-w1'].hrReal).toBeUndefined()
   })
 
   it('reconciles conflicting pendingCompanions intervals against written even when written matches current span', () => {

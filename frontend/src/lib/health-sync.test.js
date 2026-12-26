@@ -1483,5 +1483,130 @@ describe('total calories outcome tracking, recovery cleanup, and discarded sampl
       else delete globalThis.localStorage
     }
   })
+
+  it('restores pre-write pendingCompanions when HC.write rejects with unavailable so fallback HR exports after sample eviction', async () => {
+    h.status = { status: 'available', granted: true, calories: true, heartRate: true }
+    const w1 = { ...workout('w-unavail', 17), hr: { avg: 132, max: 155, n: 60, src: 'watch' } }
+    h.files.set('opengym-health.json', JSON.stringify({
+      on: true,
+      kcalAsked: true,
+      hrAsked: true,
+      written: {},
+      hrSamples: { 'w-unavail': { src: 'watch', n: 2, samples: [[at(17, 18), 130], [at(17, 18) + 5e3, 134]], at: at(17, 19) } },
+    }))
+    await hs.loadHealth()
+
+    h.fail = 'unavailable'
+    const res1 = await hs.syncHealth(state([w1]))
+    expect(res1.error).toBe('unavailable')
+    expect(file().pendingCompanions['opengym-w-w-unavail']).toBeUndefined()
+
+    // Evict samples and retry once Health Connect is available: fallback HR must export without hrReal: true.
+    h.fail = null
+    h.calls = []
+    h.files.set('opengym-health.json', JSON.stringify({ ...file(), hrSamples: {} }))
+    vi.resetModules()
+    hs = await import('./health-sync.js')
+    await hs.loadHealth()
+    await hs.syncHealth(state([w1]))
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].sessions[0].hr.length).toBeGreaterThan(0)
+    expect(file().written['opengym-w-w-unavail'].hrReal).toBeUndefined()
+  })
+
+  it('does not mark an unattempted fuller HR companion as hrRefused when the session insert fails transiently', async () => {
+    h.status = { status: 'available', granted: true, calories: true, heartRate: true }
+    const real = [[at(17, 18), 120], [at(17, 18) + 5e3, 145]]
+    const w1 = { ...workout('w-sess-fail', 17), hr: { avg: 132, max: 145, src: 'watch', n: 60 } }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, hrAsked: true, written: {} }))
+    await hs.loadHealth()
+    await hs.recordWorkoutHrSamples('w-sess-fail', real, { src: 'watch', n: 60, now: 1 })
+    h.writeAnswer = { skipped: [], failed: [], hrDenied: false, hrWritten: ['opengym-w-w-sess-fail'], hrSkipped: [], hrFailed: [] }
+    await hs.syncHealth(state([w1]))
+    expect(file().written['opengym-w-w-sess-fail']).toMatchObject({ hr: true, hrReal: true })
+
+    // Fuller series arrives; session insert fails transiently -> native skips attempting companion HR.
+    const fuller = [...real, [at(17, 18) + 10e3, 155]]
+    await hs.recordWorkoutHrSamples('w-sess-fail', fuller, { src: 'watch', n: 90, now: 2 })
+    h.calls = []
+    h.writeAnswer = { skipped: [], failed: ['opengym-w-w-sess-fail'], hrDenied: false, hrWritten: [], hrSkipped: [], hrFailed: [] }
+    await hs.syncHealth(state([w1]))
+    expect(file().written['opengym-w-w-sess-fail'].hrRefused).toBeUndefined()
+
+    // Next sync retries the fuller HR companion and commits it cleanly.
+    h.calls = []
+    h.writeAnswer = { skipped: [], failed: [], hrDenied: false, hrWritten: ['opengym-w-w-sess-fail'], hrSkipped: [], hrFailed: [] }
+    await hs.syncHealth(state([w1]))
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].sessions[0].hr).toHaveLength(3)
+  })
+
+  it('keeps confirmed HR provenance attached to confirmed interval A instead of pending fallback interval B', async () => {
+    h.status = { status: 'available', granted: true, calories: true, heartRate: true }
+    const wA = { ...workout('w-prov', 17), hr: { avg: 132, max: 145, src: 'watch', n: 60 } }
+    const spanA = `${wA.start}-${wA.end}`
+    const wB = { ...wA, start: at(18, 18), end: at(18, 19) }
+    const spanB = `${wB.start}-${wB.end}`
+    h.files.set('opengym-health.json', JSON.stringify({
+      on: true,
+      kcalAsked: true,
+      hrAsked: true,
+      written: { 'opengym-w-w-prov': { k: 'session', h: 'hA', hr: true, hrReal: true, b: 'bA', span: spanA } },
+      pendingCompanions: { 'opengym-w-w-prov': { hr: true, span: spanB } },
+    }))
+    await hs.loadHealth()
+
+    // Restart with HR permission revoked: stale HR removal returns hrLeft.
+    h.status.heartRate = false
+    h.removeAnswer = { left: ['opengym-w-w-prov'], hrLeft: ['opengym-w-w-prov'], totalKcalLeft: [] }
+    await hs.syncHealth(state([wB]))
+    // Confirmed span A must NOT be overwritten with pending span B in written.
+    expect(file().written['opengym-w-w-prov']).toMatchObject({ hr: true, hrReal: true, span: spanA })
+    expect(file().pendingCompanions['opengym-w-w-prov']).toMatchObject({ hr: true, span: spanB })
+  })
+
+  it('notifies listeners when final disconnect save fails after removal intent was committed', async () => {
+    h.status = { status: 'available', granted: true, calories: true, heartRate: true }
+    const w1 = workout('w-disc-notify', 17)
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, hrAsked: true, written: { 'opengym-w-w-disc-notify': { k: 'session', h: 'h1' } } }))
+    await hs.loadHealth()
+
+    const seen = []
+    const off = hs.onHealthChange(next => seen.push(next))
+    try {
+      let writeCount = 0
+      const { Filesystem } = await import('@capacitor/filesystem')
+      const prevWrite = Filesystem.writeFile
+      Filesystem.writeFile = async args => {
+        writeCount++
+        if (writeCount === 2) throw new Error('disk full')
+        return prevWrite(args)
+      }
+      try {
+        await expect(hs.disableHealth({ removeWritten: true, stopReads: true })).rejects.toThrow('disk full')
+      } finally {
+        Filesystem.writeFile = prevWrite
+      }
+      expect(seen.length).toBeGreaterThan(0)
+      expect(seen.at(-1)).toMatchObject({ on: true, removing: true })
+    } finally {
+      off()
+    }
+  })
+
+  it('merges non-overlapping watch HR intervals in recordWorkoutHrSamples and skips retry duplicates', async () => {
+    h.files.set('opengym-health.json', JSON.stringify({ on: false, written: {}, hrSamples: {} }))
+    await hs.loadHealth()
+    const t0 = at(17, 18)
+    const first = [[t0, 120], [t0 + 5000, 125], [t0 + 10_000, 130], [t0 + 15_000, 135]]
+    const second = [[t0 + 60_000, 150], [t0 + 65_000, 155]]
+    expect(await hs.recordWorkoutHrSamples('w-multi', first, { src: 'watch', n: 4, now: 1 })).toBe(true)
+    expect(await hs.recordWorkoutHrSamples('w-multi', second, { src: 'watch', n: 2, now: 2 })).toBe(true)
+    expect(file().hrSamples['w-multi'].samples).toHaveLength(6)
+    expect(file().hrSamples['w-multi'].n).toBe(6)
+    // Replaying the shorter second interval is deduplicated.
+    expect(await hs.recordWorkoutHrSamples('w-multi', second, { src: 'watch', n: 2, now: 3 })).toBe(false)
+    expect(file().hrSamples['w-multi'].samples).toHaveLength(6)
+  })
 })
 

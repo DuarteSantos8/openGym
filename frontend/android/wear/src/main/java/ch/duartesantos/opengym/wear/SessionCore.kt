@@ -601,7 +601,8 @@ object SessionCore {
 @Serializable
 data class OutItem(val id: String, val seq: Long, val json: String, val sentAt: Long = 0, val delivered: Boolean = false,
                    /** How often it went out: each resend waits twice as long as the one before (OutboxCore.wait). */
-                   val tries: Int = 0)
+                   val tries: Int = 0,
+                   val type: String? = null)
 
 @Serializable
 data class Outbox(val items: List<OutItem> = emptyList(), val seq: Long = 0)
@@ -615,6 +616,7 @@ data class Outbox(val items: List<OutItem> = emptyList(), val seq: Long = 0)
  */
 object OutboxCore {
     const val MAX = 1000
+    const val MAX_WORKOUT_HR = 20
     /** Not delivered yet: sent again after this long. */
     const val RESEND_MS = 20_000L
     /** Delivered to the phone's queue but not applied by its page: once more after this long. */
@@ -625,12 +627,21 @@ object OutboxCore {
         val id = (event["id"] as? JsonPrimitive)?.content?.takeIf { it.isNotEmpty() } ?: return null
         o.items.firstOrNull { it.id == id }?.let { return o to it }
         val seq = o.seq + 1
+        val type = (event["type"] as? JsonPrimitive)?.content
         val json = JsonObject(event + ("seq" to JsonPrimitive(seq))).toString()
-        val item = OutItem(id, seq, json)
+        val item = OutItem(id, seq, json, type = type)
         // Only the newest watchStatus waits (the Apple Watch's outbox has the same rule): the phone
         // wants what the watch says now, and a watch that never reaches its phone must not pile them up.
-        val kept = if ((event["type"] as? JsonPrimitive)?.content == "watchStatus") o.items.filter { eventType(it) != "watchStatus" } else o.items
-        return Outbox((kept + item).takeLast(MAX), seq) to item
+        val kept = if (type == "watchStatus") o.items.filter { eventType(it) != "watchStatus" } else o.items
+        val combined = kept + item
+        val keepActions = combined.filter { eventType(it) != "workoutHr" }.takeLast(MAX)
+        val keepHr = combined.filter { eventType(it) == "workoutHr" }.takeLast(MAX_WORKOUT_HR)
+        if (keepActions.size + keepHr.size == combined.size) return Outbox(combined, seq) to item
+        val keepIds = HashSet<String>(keepActions.size + keepHr.size).apply {
+            keepActions.forEach { add(it.id) }
+            keepHr.forEach { add(it.id) }
+        }
+        return Outbox(combined.filter { it.id in keepIds }, seq) to item
     }
 
     /** Without the events the phone has applied. */
@@ -730,13 +741,29 @@ class HrHistory(
     private val raw = ArrayDeque<Pair<Long, Int>>()
     private var archive = java.util.TreeMap<Long, Bucket>()
     private var archiveStepMs = SessionCore.HR_BUCKET_MS
+    private val archivedSecByBpm = DoubleArray(251)
+    private var lastArchived: Pair<Long, Int>? = null
 
     @Synchronized
     fun add(at: Long, bpm: Int) {
         if (bpm !in 25..250) return
+        if (rawCap <= 0) {
+            lastArchived?.let { (pt, pb) ->
+                val dt = ((at - pt) / 1000.0).coerceIn(0.0, 30.0)
+                if (dt > 0.0) archivedSecByBpm[pb] += dt
+            }
+            lastArchived = at to bpm
+            fold(at, bpm)
+            return
+        }
         raw.addLast(at to bpm)
         while (raw.size > rawCap) {
             val (oldT, oldBpm) = raw.removeFirst()
+            raw.firstOrNull()?.let { (nextT, _) ->
+                val dt = ((nextT - oldT) / 1000.0).coerceIn(0.0, 30.0)
+                if (dt > 0.0) archivedSecByBpm[oldBpm] += dt
+            }
+            lastArchived = oldT to oldBpm
             fold(oldT, oldBpm)
         }
     }
@@ -746,9 +773,11 @@ class HrHistory(
         raw.clear()
         archive.clear()
         archiveStepMs = SessionCore.HR_BUCKET_MS
+        archivedSecByBpm.fill(0.0)
+        lastArchived = null
     }
 
-    /** Full-session `(ms, bpm)` series for live displays (PulsePage, ZonesPage), oldest first. */
+    /** Full-session `(ms, bpm)` series for live displays (PulsePage), oldest first. */
     @Synchronized
     fun samples(): List<Pair<Long, Int>> {
         if (archive.isEmpty()) return raw.toList()
@@ -757,6 +786,24 @@ class HrHistory(
         out.addAll(raw)
         return out
     }
+
+    /** Seconds spent in each zone Z1..Z5 across archived and raw readings, using exact underlying BPMs. */
+    @Synchronized
+    fun timeInZones(maxHr: Double): List<Double> {
+        if (maxHr <= 0) return List(5) { 0.0 }
+        val zones = DoubleArray(5)
+        for (bpm in 25..250) {
+            val sec = archivedSecByBpm[bpm]
+            if (sec > 0.0) Metrics.zone(bpm.toDouble(), maxHr)?.let { zones[it - 1] += sec }
+        }
+        val rawZones = Metrics.timeInZones(raw.toList(), maxHr)
+        for (i in 0..4) zones[i] += rawZones[i]
+        return zones.toList()
+    }
+
+    /** Most recent recorded bpm (raw first, else last archived reading). */
+    @Synchronized
+    fun latestBpm(): Int? = raw.lastOrNull()?.second ?: lastArchived?.second ?: archive.lastEntry()?.value?.avgBpm()
 
     /** Exact weighted mean bpm of all recorded readings, or null without any. */
     @Synchronized

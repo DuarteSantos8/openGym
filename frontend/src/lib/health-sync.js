@@ -19,11 +19,11 @@
 //
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, mergeBodyComp } from './health-read.js'
-import { bucketHrSamples, cleanSamples } from './heart-rate.js'
+import { bucketHrSamples, cleanSamples, mergeHrSamples } from './heart-rate.js'
 import { mergeVitals } from './vitals.js'
 import { mergeHealthActivities } from './activities.js'
 import { isoOf } from './format.ts'
-import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js'
+import { MOBILE, nativePlatform, readJsonFileResult, writeJsonFile } from './mobile.js'
 import { healthRecords, planSync, writtenIds, goneIds, recordKey, withoutHr, withoutTotalKcal } from './health-connect.js'
 import { isOn } from './modules.js'
 import { exerciseNameFor } from './i18n-core.ts'
@@ -63,23 +63,35 @@ let ledgerDirty = false
 let pendingCompanionsFlush = null
 let loading = null
 let saving = Promise.resolve()
-export async function loadHealth() {
-  if (cached) return cached
+async function probeHealthFile() {
+  if (cached) return { status: 'ok', health: cached }
   // Overlapping cold calls share one read; a write made while the read is pending keeps its newer
   // state. Missing or unreadable files answer "off" without sticking in `cached` (#1694).
-  loading ||= readJsonFile(HEALTH_FILE).then(f => {
-    if (cached) return cached
-    if (!f || typeof f !== 'object') return { ...OFF }
+  loading ||= readJsonFileResult(HEALTH_FILE).then(r => {
+    if (cached) return { status: 'ok', health: cached }
+    if (r.status === 'missing') return { status: 'missing', health: { ...OFF } }
+    if (r.status !== 'ok' || !r.data || typeof r.data !== 'object' || Array.isArray(r.data)) {
+      return { status: 'error', health: { ...OFF }, error: r.error || new Error('unreadable health file') }
+    }
+    const f = r.data
     const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
     cached = { ...OFF, ...f, written: map(f.written), pendingCompanions: map(f.pendingCompanions), hrSamples: map(f.hrSamples), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals) }
     durable = cached
-    return cached
+    return { status: 'ok', health: cached }
   }).finally(() => { loading = null })
   return loading
 }
+export async function loadHealth() {
+  return (await probeHealthFile()).health
+}
 const saveHealth = (hOrPatch, { strict = false, patch = false, commitOnSuccess = false, retainPendingOnFail = false } = {}) => {
   const run = saving.catch(() => {}).then(async () => {
-    const base = cached || OFF
+    let base = cached
+    if (!base) {
+      const probed = await probeHealthFile()
+      if (probed.status === 'error') throw probed.error || new Error('unreadable health file')
+      base = cached || OFF
+    }
     const raw = typeof hOrPatch === 'function' ? hOrPatch(base) : hOrPatch
     if (patch && !raw) return base
     const next = patch ? { ...base, ...raw } : raw
@@ -154,6 +166,7 @@ let running = null
 let again = null
 let disconnecting = 0
 let stoppingReads = 0
+let stoppingHrReads = 0
 let stateRef = null
 let stateReadyRef = () => true
 const listeners = new Set()
@@ -279,12 +292,13 @@ export function recordWorkoutHrSamples(wid, samples, { src = 'watch', n = 0, S =
     if (!clean.length) return false
     const list = bucketHrSamples(clean, clean[0][0], Math.max(clean[clean.length - 1][0], clean[0][0] + 1))
     if (!list.length) return false
-    const h = await loadHealth()
+    const probed = await probeHealthFile()
+    if (probed.status === 'error') throw probed.error || new Error('unreadable health file')
+    const h = probed.health
     const state = readState()
     if (isDeleted(state)) return false
     if (accept && !accept()) return false
     const count = Math.max(Number(n) || 0, list.length)
-    const covered = e => e && e.src === src && Array.isArray(e.samples) && e.samples.length >= list.length && (Number(e.n) || 0) >= count
     let wrote = false
     await patchHealth(base => {
       const curState = readState()
@@ -293,14 +307,23 @@ export function recordWorkoutHrSamples(wid, samples, { src = 'watch', n = 0, S =
       const cur = source.hrSamples?.[wid]
       const dur = durable?.hrSamples?.[wid]
       if ((dur?.src === 'watch' || cur?.src === 'watch') && src !== 'watch') return null
-      if (covered(dur)) return null
-      const entry = covered(cur) ? cur : { src, n: count, samples: list, at: now }
+      if (dur?.src === src && Array.isArray(dur.samples)) {
+        const durM = mergeHrSamples(dur.samples, list, dur.n, count)
+        if (!durM.changed) return null
+      }
+      let entry
+      if (cur?.src === src && Array.isArray(cur.samples)) {
+        const curM = mergeHrSamples(cur.samples, list, cur.n, count)
+        entry = curM.changed ? { src, n: curM.n, samples: curM.samples, at: now } : cur
+      } else {
+        entry = { src, n: count, samples: list, at: now }
+      }
       const baseMap = { ...(source.hrSamples || {}) }
       const gone = sampleGoneIds(curState, now)
       for (const id of Object.keys(baseMap)) if (gone.has('opengym-w-' + id)) delete baseMap[id]
       wrote = true
       return { hrSamples: trimHrSamples({ ...baseMap, [wid]: entry }) }
-    }, { strict: true })
+    }, { strict: true, commitOnSuccess: true })
     if (!wrote) return false
     const afterState = readState()
     if (!disconnecting && cached?.on && !cached?.removing && afterState && !isDeleted(afterState) && (!accept || accept())) {
@@ -431,20 +454,22 @@ function keepPendingCompanions(target, prevWritten, { left = [], hrLeft = null, 
     const hadTotalKcal = Boolean(prev?.totalKcal || pend?.totalKcal)
     const keepHr = Array.isArray(hrLeft) ? hrLeft.includes(id) : Boolean(hadHr && (!pendingHr || pendingHr.has(id)))
     const keepTotalKcal = Array.isArray(totalKcalLeft) ? totalKcalLeft.includes(id) : Boolean(hadTotalKcal && (!pendingTotalKcal || pendingTotalKcal.has(id)))
-    const span = pend?.span || prev?.span
-    const tkSpan = pend?.tkSpan || prev?.tkSpan
-    const hrReal = Boolean(prev?.hrReal || pend?.hrReal)
+    const hrFromPrev = Boolean(prev?.hr)
+    const hrSpan = hrFromPrev ? prev?.span : pend?.span
+    const hrReal = Boolean(hrFromPrev ? prev?.hrReal : pend?.hrReal)
+    const tkFromPrev = Boolean(prev?.totalKcal)
+    const tkSpan = tkFromPrev ? prev?.tkSpan : pend?.tkSpan
     if (target[id]) {
       target[id] = {
         ...target[id],
-        ...(keepHr ? { hr: true, ...(hrReal ? { hrReal: true, b: target[id].h } : {}), ...(span ? { span } : {}) } : {}),
+        ...(keepHr ? { hr: true, ...(hrReal ? { hrReal: true, b: target[id].h } : {}), ...(hrSpan ? { span: hrSpan } : {}) } : {}),
         ...(keepTotalKcal ? { totalKcal: true, ...(tkSpan ? { tkSpan } : {}) } : {}),
       }
     } else if (keepHr || keepTotalKcal) {
       target[id] = {
         k: prev?.k || 'session',
         h: prev?.h || '',
-        ...(keepHr ? { hr: true, ...(hrReal ? { hrReal: true, b: prev?.b ?? '' } : {}), ...(span ? { span } : {}) } : {}),
+        ...(keepHr ? { hr: true, ...(hrReal ? { hrReal: true, b: hrFromPrev ? (prev?.b ?? '') : '' } : {}), ...(hrSpan ? { span: hrSpan } : {}) } : {}),
         ...(keepTotalKcal ? { totalKcal: true, ...(tkSpan ? { tkSpan } : {}) } : {}),
       }
     } else if (prev) {
@@ -618,11 +643,15 @@ async function syncOnce(S, h) {
       const totalKcalWrittenSet = Array.isArray(res?.totalKcalWritten) ? new Set(res.totalKcalWritten) : null
       const totalKcalSkippedSet = new Set(totalKcalSkipped)
       const totalKcalFailedSet = new Set(totalKcalFailed)
+      const sessionSkippedSet = new Set(sessionSkipped)
+      const sessionFailedSet = new Set(sessionFailed)
       const sessionRefusedSet = new Set([...sessionSkipped, ...sessionFailed])
       for (const s of plan.sessions) {
         const hasHr = Boolean(s.hr?.length)
         const hasTotalKcal = Number(s.totalKcal) > 0
         if (!hasHr && !hasTotalKcal) continue
+        const sessionSkippedOne = sessionSkippedSet.has(s.id)
+        const sessionFailedOne = sessionFailedSet.has(s.id)
         const sessionRefused = sessionRefusedSet.has(s.id)
         const hrOk = !hasHr || (hrWrittenSet
           ? hrWrittenSet.has(s.id)
@@ -644,20 +673,31 @@ async function syncOnce(S, h) {
         const hrMeta = hasHr && hrOk
           ? { hr: true, ...(plan.written[s.id]?.hrReal ? { hrReal: true, b: effBase } : {}), span: `${s.start}-${s.end}` }
           : prev?.hr
-            ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: effBase } : {}), ...(prev.span ? { span: prev.span } : {}) }
+            ? { hr: true, ...(prev.hrReal ? { hrReal: true, b: sessionRefused ? (prev.b ?? effBase) : effBase } : {}), ...(prev.span ? { span: prev.span } : {}) }
             : {}
         const totalKcalMeta = hasTotalKcal && totalKcalOk
           ? { totalKcal: true, tkSpan: `${s.start}-${s.end}` }
           : (prev?.totalKcal && plan.written[s.id]?.totalKcal)
             ? { totalKcal: true, ...(prev.tkSpan ? { tkSpan: prev.tkSpan } : {}) }
             : {}
-        if (sessionRefused) {
+        const hrRefusedMeta = !hrOk && hrSkippedSet.has(s.id) && totalKcalOk && fullHash
+          ? { hrRefused: fullHash }
+          : (sessionFailedOne && prev?.hrRefused && prev.hrRefused !== fullHash ? { hrRefused: prev.hrRefused } : {})
+        if (sessionFailedOne) {
+          written[s.id] = {
+            k: 'session',
+            h: prev?.h || effHash,
+            ...hrMeta,
+            ...totalKcalMeta,
+            ...hrRefusedMeta,
+          }
+        } else if (sessionSkippedOne) {
           written[s.id] = {
             k: 'session',
             h: fullHash || effHash,
             ...hrMeta,
             ...totalKcalMeta,
-            ...(prev?.hr && fullHash ? { hrRefused: fullHash } : {}),
+            ...hrRefusedMeta,
           }
         } else {
           written[s.id] = {
@@ -665,7 +705,7 @@ async function syncOnce(S, h) {
             h: effHash,
             ...hrMeta,
             ...totalKcalMeta,
-            ...(!hrOk && hrSkippedSet.has(s.id) && totalKcalOk && fullHash ? { hrRefused: fullHash } : {}),
+            ...hrRefusedMeta,
           }
         }
       }
@@ -703,6 +743,8 @@ async function syncOnce(S, h) {
     patch.error = permissionBlocked ? 'permission' : null
   } catch (e) {
     patch.error = e?.code === 'permission' ? 'permission' : e?.code === 'unavailable' ? 'unavailable' : 'failed'
+    // Native rejects `unavailable` before it writes any record, so restore the pre-write state.
+    if (!patch.written && e?.code === 'unavailable') patch.pendingCompanions = priorPending
     if (!patch.written && e?.code === 'permission' && (Array.isArray(e?.data?.written) || Array.isArray(e?.data?.totalKcalWritten) || Array.isArray(e?.data?.hrWritten))) {
       const partialWritten = new Set((Array.isArray(e.data.written) ? e.data.written : []).filter(id => typeof id === 'string' && id))
       const partialTotalKcal = new Set((Array.isArray(e.data.totalKcalWritten) ? e.data.totalKcalWritten : []).filter(id => typeof id === 'string' && id))
@@ -763,7 +805,9 @@ async function syncOnce(S, h) {
 export async function enableHealth(S) {
   const p = await plugin()
   if (!p) return { ok: false, reason: 'unsupported' }
-  const h0 = await loadHealth()
+  const probed0 = await probeHealthFile()
+  if (probed0.status === 'error') return { ok: false, reason: 'failed' }
+  const h0 = probed0.health
   const st = await p.HC.status().catch(() => ({ status: 'unsupported' }))
   if (st.status !== 'available') return { ok: false, reason: st.status }
   const asked = !st.granted
@@ -790,7 +834,10 @@ export async function enableHealth(S) {
       if (write.includes('heartRate')) hrGranted = extraRes.heartRate === true
     }
   }
-  await loadHealth()
+  if (!cached) {
+    const probed1 = await probeHealthFile()
+    if (probed1.status === 'error') return { ok: false, reason: 'failed', ...(h0.removing ? { health: h0 } : {}) }
+  }
   const askedPatch = {
     ...(asked || st.calories === true ? { kcalAsked: true } : {}),
     ...(asked || st.totalCalories === true || totalKcalGranted ? { totalKcalAsked: true } : {}),
@@ -801,12 +848,22 @@ export async function enableHealth(S) {
     const totalKcalStillDenied = needTotalKcal && !totalKcalGranted
     if (hrStillDenied || totalKcalStillDenied) {
       if (Object.keys(askedPatch).length || !cached?.removing || cached?.error !== 'permission') {
-        await patchHealth({ ...askedPatch, removing: true, error: 'permission' })
+        try {
+          await patchHealth({ ...askedPatch, removing: true, error: 'permission' }, { strict: true, commitOnSuccess: true })
+        } catch {
+          return { ok: false, reason: 'failed', health: cached || h0 }
+        }
       }
       told(cached)
       return { ok: false, reason: 'denied', health: cached || h0 }
     }
-    if (Object.keys(askedPatch).length) await patchHealth(askedPatch)
+    if (Object.keys(askedPatch).length) {
+      try {
+        await patchHealth(askedPatch, { strict: true, commitOnSuccess: true })
+      } catch {
+        return { ok: false, reason: 'failed', health: cached || h0 }
+      }
+    }
     try {
       const after = await disableHealth({ removeWritten: true })
       return { ok: true, reason: null, health: after }
@@ -815,10 +872,14 @@ export async function enableHealth(S) {
     }
   }
   // The default ask includes active energy and (on Android) total energy and heart rate, all optional.
-  await patchHealth({
-    on: true, error: null, removing: false, removingReads: false,
-    ...askedPatch,
-  })
+  try {
+    await patchHealth({
+      on: true, error: null, removing: false, removingReads: false,
+      ...askedPatch,
+    }, { strict: true, commitOnSuccess: true })
+  } catch {
+    return { ok: false, reason: 'failed' }
+  }
   await mirrorOn(true)
   const after = await syncHealth(S)
   return { ok: !after?.error, reason: after?.error || null, health: after }
@@ -835,15 +896,21 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
   disconnecting++
   let heldStopReads = false
   try {
-    while (running) await running.catch(() => {})
-    const h = await loadHealth()
-    const persistRemovingReads = Boolean(stopReads || h.removingReads)
-    const wantStopReads = Boolean(stopReads || (removeWritten && h.removingReads))
-    if (wantStopReads) {
+    if (stopReads) {
       stoppingReads++
       heldStopReads = true
-      if (readRunning) await readRunning.catch(() => {})
     }
+    while (running) await running.catch(() => {})
+    const probed = await probeHealthFile()
+    if (probed.status === 'error') throw probed.error || new Error('unreadable health file')
+    const h = probed.health
+    const persistRemovingReads = Boolean(stopReads || h.removingReads)
+    const wantStopReads = Boolean(stopReads || (removeWritten && h.removingReads))
+    if (wantStopReads && !heldStopReads) {
+      stoppingReads++
+      heldStopReads = true
+    }
+    if (wantStopReads && readRunning) await readRunning.catch(() => {})
     const readsOffPatch = { readHr: false, hrTried: {}, readWeight: false, readBody: false, readVitals: false, readSport: false, readError: null }
     if (removeWritten) {
       const ids = writtenIds(h.written)
@@ -911,14 +978,22 @@ export async function disableHealth({ removeWritten = false, stopReads = false }
         }
       }
     }
-    await patchHealth({
-      on: false,
-      error: null,
-      removing: false,
-      removingReads: false,
-      ...(wantStopReads ? readsOffPatch : {}),
-      ...(removeWritten ? { written: {}, pendingCompanions: {} } : {}),
-    }, { strict: true, commitOnSuccess: true })
+    try {
+      await patchHealth({
+        on: false,
+        error: null,
+        removing: false,
+        removingReads: false,
+        ...(wantStopReads ? readsOffPatch : {}),
+        ...(removeWritten ? { written: {}, pendingCompanions: {} } : {}),
+      }, { strict: true, commitOnSuccess: true })
+    } catch (e) {
+      if (cached?.removing) {
+        if (!cached.error || cached.error === 'permission') cached = { ...cached, error: 'failed' }
+        told(cached)
+      }
+      throw e
+    }
     if (removeWritten) {
       ledgerDirty = false
       pendingCompanionsFlush = null
@@ -1035,10 +1110,15 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
   // `read` is then missing, and a refusal just reads nothing. Body composition: any one of them.
   const ok = res && (res.read ? res.read[perm] !== false : true)
   if (!ok) return { ok: false, reason: 'denied' }
-  await loadHealth()
+  const probed = await probeHealthFile()
+  if (probed.status === 'error') return { ok: false, reason: 'failed' }
   const patch = { [readKey(kind)]: true, readError: null }
   if (kind === 'weight') patch.wHistory = history && res.read?.history === true
-  await patchHealth(patch)
+  try {
+    await patchHealth(patch, { strict: true, commitOnSuccess: true })
+  } catch {
+    return { ok: false, reason: 'failed' }
+  }
   told(cached)
   if (getState) await readHealth(getState, { force: true, apply }).catch(() => {})
   return { ok: true, reason: null, health: cached }
@@ -1046,13 +1126,20 @@ export async function enableRead(kind, getState, { apply = null } = {}) {
 
 /** Turns a read off. What it already brought in stays in the log, as the user's data. */
 export async function disableRead(kind) {
-  if (readRunning) await readRunning.catch(() => {})
-  const h = await loadHealth()
-  const patch = kind === 'hr' ? { readHr: false, hrTried: {} } : { [readKey(kind)]: false }
-  if (!anyRead({ ...h, ...patch })) patch.readError = null
-  await patchHealth(patch)
-  told(cached)
-  return cached
+  if (kind === 'hr') stoppingHrReads++
+  try {
+    if (readRunning) await readRunning.catch(() => {})
+    const probed = await probeHealthFile()
+    if (probed.status === 'error') throw probed.error || new Error('unreadable health file')
+    const h = probed.health
+    const patch = kind === 'hr' ? { readHr: false, hrTried: {} } : { [readKey(kind)]: false }
+    if (!anyRead({ ...h, ...patch })) patch.readError = null
+    await patchHealth(patch, { strict: true, commitOnSuccess: true })
+    told(cached)
+    return cached
+  } finally {
+    if (kind === 'hr') stoppingHrReads--
+  }
 }
 
 /**
@@ -1092,23 +1179,30 @@ async function readOnce(getState, force, now, applyFn) {
   }
   const fail = e => { error = e?.code === 'permission' ? 'permission' : e?.code === 'unavailable' ? 'unavailable' : 'failed' }
 
-  if (h.readHr) {
+  if (!stoppingReads && !stoppingHrReads && h.readHr) {
     const S = getState()
+    const triedAt = v => (v && typeof v === 'object' ? Number(v.at) : Number(v))
+    const triedSpan = v => (v && typeof v === 'object' && typeof v.span === 'string' ? v.span : null)
     const tried = {}
-    for (const [wid, at] of Object.entries(h.hrTried || {})) if (now - Number(at) < HR_WINDOW_MS * 2) tried[wid] = at
+    for (const [wid, v] of Object.entries(h.hrTried || {})) {
+      const at = triedAt(v)
+      if (at > 0 && now - at < HR_WINDOW_MS * 2) tried[wid] = v
+    }
     for (const w of S?.workouts || []) {
+      if (stoppingReads || stoppingHrReads) break
       const end = Number(w?.end), start = Number(w?.start)
       if (!w?.id || !(start > 0) || !(end > start) || now - end > HR_WINDOW_MS || end > now) continue
       if (!lacksHeartRate(w) && w.hr?.src !== src) continue
-      if (tried[w.id] && now - Number(tried[w.id]) < every) continue
       const span = `${start}-${end}`
+      if (tried[w.id] && triedSpan(tried[w.id]) === span && now - triedAt(tried[w.id]) < every) continue
       try {
         const res = await p.HC.readHeartRate({ from: start, to: end + 5 * 60e3 })
+        if (stoppingReads || stoppingHrReads) break
         const liveW = (getState()?.workouts || []).find(x => x && x.id === w.id)
         const liveStart = Number(liveW?.start), liveEnd = Number(liveW?.end)
         const liveSpan = liveW && liveStart > 0 && liveEnd > liveStart ? `${liveStart}-${liveEnd}` : null
         if (liveSpan !== span) continue
-        tried[w.id] = now
+        tried[w.id] = { at: now, span }
         const samples = Array.isArray(res?.samples) ? res.samples : []
         if (samples.length) {
           apply(s => mergeHeartRate(s, w.id, samples, src, now))
@@ -1129,7 +1223,7 @@ async function readOnce(getState, force, now, applyFn) {
         }
       } catch (e) { fail(e); break }
     }
-    readPatch.hrTried = tried
+    if (!stoppingReads && !stoppingHrReads) readPatch.hrTried = tried
   }
 
   if (!stoppingReads && h.readWeight && (force ? now - lastWeightRead >= RESUME_EVERY_MS : now - lastWeightRead >= READ_EVERY_MS)) {
@@ -1163,28 +1257,32 @@ async function readOnce(getState, force, now, applyFn) {
 
   // Body composition: as the hub has it, into this phone's file only (lib/health-read.js). From the
   // newest reading seen, with the same margin as weigh-ins; the first read as far back as they go.
-  if (h.readBody && (force ? now - lastBodyRead >= RESUME_EVERY_MS : now - lastBodyRead >= READ_EVERY_MS)) {
+  if (!stoppingReads && h.readBody && (force ? now - lastBodyRead >= RESUME_EVERY_MS : now - lastBodyRead >= READ_EVERY_MS)) {
     try {
       const since = h.bCursor > 0 ? Math.max(h.bCursor - WEIGHT_MARGIN_MS, now - WEIGHT_HISTORY_MS) : now - (h.wHistory ? WEIGHT_HISTORY_MS : WEIGHT_FIRST_MS)
       const res = await p.HC.readBody({ since })
-      lastBodyRead = now
-      const records = Array.isArray(res?.records) ? res.records : []
-      const body = mergeBodyComp(h.body, records)
-      if (body) readPatch.body = body
-      const newest = records.reduce((m, r) => Math.max(m, Number(r?.t) || 0), 0)
-      if (newest > h.bCursor) { h.bCursor = newest; readPatch.bCursor = newest }
+      if (!stoppingReads) {
+        lastBodyRead = now
+        const records = Array.isArray(res?.records) ? res.records : []
+        const body = mergeBodyComp(h.body, records)
+        if (body) readPatch.body = body
+        const newest = records.reduce((m, r) => Math.max(m, Number(r?.t) || 0), 0)
+        if (newest > h.bCursor) { h.bCursor = newest; readPatch.bCursor = newest }
+      }
     } catch (e) { if (!error) fail(e) }
   }
 
   // Vitals: the last two days again (today's steps are still growing, last night's sleep may have
   // synced late from a watch), the month before the first time. Into this phone's file only.
-  if (h.readVitals && vitalsReadable(await healthCaps()) && (force ? now - lastVitalsRead >= RESUME_EVERY_MS : now - lastVitalsRead >= READ_EVERY_MS)) {
+  if (!stoppingReads && h.readVitals && vitalsReadable(await healthCaps()) && (force ? now - lastVitalsRead >= RESUME_EVERY_MS : now - lastVitalsRead >= READ_EVERY_MS)) {
     try {
       const known = Object.keys(h.vitals?.days || {}).length > 0
       const from = isoOf(new Date(now - (known ? 2 : 30) * 24 * 3600e3))
       const res = await p.HC.readVitals({ from })
-      lastVitalsRead = now
-      readPatch.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
+      if (!stoppingReads) {
+        lastVitalsRead = now
+        readPatch.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
+      }
     } catch (e) { if (!error) fail(e) }
   }
 
@@ -1210,6 +1308,7 @@ async function readOnce(getState, force, now, applyFn) {
   // watch samples that landed meanwhile win over this read.
   let hrChanged = false
   const mergeHr = base => {
+    if (stoppingReads || stoppingHrReads || !base?.readHr) return null
     const commitS = getState()
     const gone = sampleGoneIds(commitS, now)
     const currentSpans = new Map()
@@ -1237,13 +1336,16 @@ async function readOnce(getState, force, now, applyFn) {
   readPatch.readError = error
   // A pass runs on every save, a set tick included: one that found nothing new writes no file.
   const cur = cached || was
+  if (stoppingReads) return cur
   if (hrUpdated || Object.keys(readPatch).some(k => readPatch[k] !== cur[k] && JSON.stringify(readPatch[k]) !== JSON.stringify(cur[k]))) {
     await patchHealth(base => {
+      if (stoppingReads) return null
       const m = hrUpdated ? mergeHr(base) : null
-      return { ...readPatch, ...(m ? { hrSamples: m } : {}) }
+      const nextPatch = stoppingHrReads ? (() => { const { hrTried: _ht, ...rest } = readPatch; return rest })() : readPatch
+      return { ...nextPatch, ...(m ? { hrSamples: m } : {}) }
     })
     told(cached)
   }
-  if (!disconnecting && hrChanged && cached?.on) await syncHealth(getState()).catch(() => {})
+  if (!disconnecting && !stoppingReads && hrChanged && cached?.on) await syncHealth(getState()).catch(() => {})
   return cached || cur
 }

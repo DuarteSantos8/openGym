@@ -62,11 +62,10 @@ internal fun ZonesPage() {
     val dim = LocalAmbient.current
     val round = LocalRound.current
     val locale = LocalConfiguration.current.locales[0]
-    val samples = remember(readings) { WearStore.heartSamples() }
     val maxHr = Metrics.age(s.settings.birthYear, java.time.Year.now().value)?.let(Metrics::maxHeartRate)
-    val times = remember(readings, maxHr) { if (maxHr != null) Metrics.timeInZones(samples, maxHr) else List(5) { 0.0 } }
+    val times = remember(readings, maxHr) { if (maxHr != null) WearStore.heartTimeInZones(maxHr) else List(5) { 0.0 } }
     val bands = remember(maxHr) { if (maxHr != null) Metrics.zoneBands(maxHr) else emptyList() }
-    val now = remember(readings, maxHr) { if (maxHr != null) samples.lastOrNull()?.let { Metrics.zone(it.second.toDouble(), maxHr) } else null }
+    val now = remember(readings, maxHr) { if (maxHr != null) WearStore.heartLatestBpm()?.let { Metrics.zone(it.toDouble(), maxHr) } else null }
     val longest = times.maxOrNull() ?: 0.0
     val zonesTitle = stringResource(R.string.zones)
     CapText { BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = zonesTitle }) {

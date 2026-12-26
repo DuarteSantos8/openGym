@@ -886,4 +886,26 @@ class SessionCoreTest {
         // (minT = t < from) while still including the raw readings in window.
         assertEquals(133 to 135, hist.hrOf(t + 1_000L, t + 25_000L))
     }
+
+    @Test fun hrHistoryTimeInZonesUsesUnderlyingReadingZonesNotAveragedBuckets() {
+        val t0 = 1_700_000_000_000L
+        val maxHr = 190.0 // 70% = 133.0 -> 132 is Z2, 133 & 134 are Z3
+        assertEquals(2, Metrics.zone(132.0, maxHr))
+        assertEquals(3, Metrics.zone(133.0, maxHr))
+        assertEquals(3, Metrics.zone(134.0, maxHr))
+
+        val hist = HrHistory(rawCap = 10, maxBuckets = 100)
+        val all = ArrayList<Pair<Long, Int>>()
+        // 100 readings alternating 132/134 every 1 s: 90 archived (buckets avg to 133 -> Z3), 10 raw.
+        for (sec in 0 until 100) {
+            val bpm = if (sec % 2 == 0) 132 else 134
+            val sample = (t0 + sec * 1_000L) to bpm
+            all += sample
+            hist.add(sample.first, sample.second)
+        }
+        assertEquals(Metrics.timeInZones(all, maxHr), hist.timeInZones(maxHr))
+        // Archived samples returned for PulsePage remain averaged points.
+        assertTrue(hist.samples().size < all.size)
+        assertEquals(134, hist.latestBpm())
+    }
 }
