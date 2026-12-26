@@ -122,6 +122,12 @@ describe('Media gifSize', () => {
     expect(host.innerHTML).toBe('')
   })
 
+  it.each(['own', 'stock'])('leaves no demo column or switch with saved media (%s first) when off', show => {
+    mocks.S = { gifSize: 'off', exMedia: { [EX.id]: { m: image, show } } }
+    mount({ minimizable: true })
+    expect(host.innerHTML).toBe('')
+  })
+
   it("'off' only applies to the workout — the detail sheet (not minimizable) still shows media", () => {
     mocks.S = { gifSize: 'off' }
     mount({})
