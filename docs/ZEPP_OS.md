@@ -10,8 +10,8 @@ not supported: their API is too old for the messaging library.
 ## What it does
 
 - **Start**: the week streak on top (lime once this week has a workout), today's planned routine
-  with one tap, Quick start on a day without a plan, and two more routines. A workout running on
-  the phone shows up as "Continue workout".
+  with one tap, Quick start on a day without a plan, and the other routines by name in pages.
+  A workout running on the phone shows up as "Continue workout".
 - **The set**: set k of n with its warm-up / left / right / superset tag, the exercise name, weight
   and reps as two big tiles. The crown turns the lime-outlined one (a tap picks the other); − and +
   under the tiles do the same on watches without a crown, and the up and down buttons on watches
@@ -58,8 +58,8 @@ watch app  --'sync' {events}-->  Side Service  --POST /api/watch/box-->  your se
 
 | Piece | Where | What |
 | --- | --- | --- |
-| `api/watch-relay.js` | server | pairing codes, watch tokens, the mailbox (snapshot + event queue) per profile |
-| `/api/watch/*` | server | `pair`, `redeem`, `links`, `unlink` (Settings); `snapshot`, `events`, `ack` (the page); `box` (the watch) |
+| `api/watch-relay.js` | server | pairing codes, watch tokens, the snapshot, routines file and event queue per profile |
+| `/api/watch/*` | server | `pair`, `redeem`, `links`, `unlink` (Settings); `snapshot`, `PUT /api/watch/routines`, `events`, `ack` (the page); `box` (the watch) |
 | `frontend/src/lib/watch-relay.js` | page | a WatchBridge over those routes: `lib/watch-sync.js` runs its one sync over it (`startLinkSync`) |
 | `frontend/src/views/ZeppSettings.jsx` | page | Settings → Zepp OS watch: pair, list, unpair |
 | `watch-zepp/app-side/index.js` | Zepp app | the Side Service: one `sync` call (events up, snapshot down), pairing |
@@ -74,6 +74,11 @@ them; it only checks sizes (64 KB a snapshot, 4 KB an event, 50 a request, 500 q
 types. Events wait on the server until the page has applied them and saved (`ack`), for two weeks
 at most; on the watch they wait in an outbox until the server took them, so neither a phone out of
 reach nor a server that is down loses a set.
+
+Zepp uses the same routines file as Apple Watch and Wear OS. The relay stores the file (up to
+2 MiB) and sends it when the watch reports a different cached hash. The watch uses the file's
+routine list when its hash matches the snapshot, even when the snapshot has no room for a list.
+Otherwise it uses the snapshot's list.
 
 **The watch token** is not a session. It opens `GET`/`POST /api/watch/box` and nothing else, is kept
 only as a SHA-256, and carries the account's session version, so "sign out everywhere", a new

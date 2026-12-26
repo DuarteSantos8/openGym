@@ -25,6 +25,7 @@ export const WATCH_IDLE_MS = 90 * 24 * 3600 * 1000;
 export const WATCH_LINKS_MAX = 5;
 // The page keeps its snapshots under 48 KB (watch-sync.js SNAPSHOT_MAX_BYTES); room to spare.
 export const SNAPSHOT_MAX_BYTES = 64 * 1024;
+export const ROUTINES_MAX_BYTES = 2 * 1024 * 1024;
 export const EVENT_MAX_BYTES = 4096;
 export const EVENTS_PER_POST = 50;
 export const QUEUE_MAX = 500;
@@ -127,6 +128,9 @@ export function boxOf(raw) {
   return {
     snapshot: typeof b.snapshot === 'string' ? b.snapshot : null,
     snapAt: Number(b.snapAt) || 0,
+    routines: typeof b.routines === 'string' ? b.routines : null,
+    routinesHash: typeof b.routinesHash === 'string' ? b.routinesHash : null,
+    routinesAt: Number(b.routinesAt) || 0,
     events: Array.isArray(b.events) ? b.events.filter(e => e && typeof e.id === 'string' && e.ev && typeof e.ev === 'object') : [],
   };
 }
@@ -139,11 +143,42 @@ export function snapshotText(json) {
   return v && typeof v === 'object' && !Array.isArray(v) && Number.isFinite(v.v) ? json : null;
 }
 
+export function snapshotRoutinesHash(json) {
+  if (typeof json !== 'string') return null;
+  try {
+    const hash = JSON.parse(json)?.routinesHash;
+    return typeof hash === 'string' && hash ? hash : null;
+  } catch { return null; }
+}
+
 export function putSnapshot(box, json, now = Date.now()) {
   const text = snapshotText(json);
   if (!text) return false;
   box.snapshot = text;
   box.snapAt = now;
+  if (!snapshotRoutinesHash(text)) {
+    box.routines = null;
+    box.routinesHash = null;
+    box.routinesAt = 0;
+  }
+  return true;
+}
+
+export function routinesText(json, hash = null) {
+  if (typeof json !== 'string' || !json || Buffer.byteLength(json) > ROUTINES_MAX_BYTES) return null;
+  let v;
+  try { v = JSON.parse(json); } catch { return null; }
+  if (!v || typeof v !== 'object' || Array.isArray(v) || typeof v.h !== 'string' || !v.h ||
+      !Array.isArray(v.others) || (hash !== null && hash !== v.h)) return null;
+  return { json, hash: v.h };
+}
+
+export function putRoutines(box, json, hash = null, now = Date.now()) {
+  const file = routinesText(json, hash);
+  if (!file) return false;
+  box.routines = file.json;
+  box.routinesHash = file.hash;
+  box.routinesAt = now;
   return true;
 }
 

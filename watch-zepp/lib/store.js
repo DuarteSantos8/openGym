@@ -7,6 +7,7 @@ import * as C from './session.js'
 const KEY_STATE = 'og_state'
 const KEY_OUTBOX = 'og_outbox'
 const KEY_LINK = 'og_link'
+const KEY_ROUTINES = 'og_routines'
 
 const read = (storage, key, fallback) => {
   try { const v = storage.getItem(key); return v ? JSON.parse(v) : fallback } catch (e) { return fallback }
@@ -18,6 +19,7 @@ const read = (storage, key, fallback) => {
  */
 export function createStore (storage) {
   let state = C.stateOf(read(storage, KEY_STATE, null))
+  let routines = C.parseRoutinesFile(read(storage, KEY_ROUTINES, null))
   let outbox = Array.isArray(read(storage, KEY_OUTBOX, [])) ? read(storage, KEY_OUTBOX, []) : []
   let link = { paired: null, at: 0, away: false, ...read(storage, KEY_LINK, {}) }
   const save = () => { try { storage.setItem(KEY_STATE, JSON.stringify(state)) } catch (e) { /* full: kept in memory */ } }
@@ -25,6 +27,14 @@ export function createStore (storage) {
   const saveLink = () => { try { storage.setItem(KEY_LINK, JSON.stringify(link)) } catch (e) { /* as above */ } }
   return {
     get state () { return state },
+    get routines () { return routines },
+    get routinesHash () { return routines?.h || '' },
+    get ready () { return C.mergedReady(state.ready, state.routinesHash, routines) },
+    setRoutines (next) {
+      if (next === routines) return
+      routines = next
+      try { storage.setItem(KEY_ROUTINES, JSON.stringify(routines)) } catch (e) { /* kept in memory */ }
+    },
     get outbox () { return outbox },
     get link () { return link },
     /** A new state, and the event it made (if any) queued for the phone. */
@@ -49,16 +59,26 @@ export function createStore (storage) {
 export async function syncOnce (store, request, { now = Date.now(), name = '' } = {}) {
   let r
   try {
-    r = await request({ method: 'sync', params: { events: store.outbox.slice(0, 50), name } })
+    r = await request({ method: 'sync', params: { events: store.outbox.slice(0, 50), name, routinesHash: store.routinesHash } })
   } catch (e) {
     store.setLink({ away: true })
     return 'away'
   }
-  if (!r || r.unpaired) { store.setLink({ paired: false, away: false }); return 'unpaired' }
+  if (!r || r.unpaired) {
+    store.setRoutines(null)
+    store.setLink({ paired: false, away: false })
+    return 'unpaired'
+  }
   if (r.error) { store.setLink({ away: true }); return 'away' }
   store.settle(r.accepted)
-  const snap = r.json ? C.parseSnapshot(r.json) : null
-  if (snap) store.commit(C.applySnapshot(store.state, snap, now))
+  if (!r.json) store.setRoutines(null)
+  else {
+    const snap = C.parseSnapshot(r.json)
+    if (snap) store.commit(C.applySnapshot(store.state, snap, now))
+    const routines = C.parseRoutinesFile(r.routines)
+    if (routines) store.setRoutines(routines)
+    else if (snap && !snap.routinesHash) store.setRoutines(null)
+  }
   store.setLink({ paired: true, away: false, at: now })
   return 'ok'
 }
