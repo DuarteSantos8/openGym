@@ -72,8 +72,20 @@ enum DynamicRest {
         max(floor, fixedRest)
     }
 
-    static func restWindow(dynamicRest: Bool, threshold: Double?, fixedRest: TimeInterval) -> TimeInterval {
-        dynamicRest && threshold != nil ? cap : fixedRest
+    /// Whether a rest starting now can follow the heart rate: the switch is on, there is a threshold
+    /// and a reading at most `staleAfter` old. Otherwise it is the plain fixed rest.
+    static func applies(on: Bool, threshold: Double?, lastSampleAt: Date?, now: Date) -> Bool {
+        guard on, threshold != nil, let last = lastSampleAt else { return false }
+        return now.timeIntervalSince(last) <= staleAfter
+    }
+
+    static func restWindow(applies: Bool, fixedRest: TimeInterval) -> TimeInterval {
+        applies ? cap : fixedRest
+    }
+
+    /// The end a ±15 or a pause works from: the plain rest's own, not the cap's; now once that is past.
+    static func manualBase(startedAt: Date, fixedRest: TimeInterval, capEnd: Date, now: Date) -> Date {
+        min(max(startedAt.addingTimeInterval(fixedRest), now), capEnd)
     }
 
     /// True once no HR reading has arrived for more than `staleAfter` (60 s).

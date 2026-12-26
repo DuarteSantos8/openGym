@@ -172,8 +172,30 @@ final class DynamicRestTests: XCTestCase {
     }
 
     func testRestWindow() {
-        XCTAssertEqual(DynamicRest.restWindow(dynamicRest: true, threshold: 120, fixedRest: 90), 300)
-        XCTAssertEqual(DynamicRest.restWindow(dynamicRest: true, threshold: nil, fixedRest: 90), 90)
-        XCTAssertEqual(DynamicRest.restWindow(dynamicRest: false, threshold: 120, fixedRest: 90), 90)
+        XCTAssertEqual(DynamicRest.restWindow(applies: true, fixedRest: 90), 300)
+        XCTAssertEqual(DynamicRest.restWindow(applies: false, fixedRest: 90), 90)
+        XCTAssertEqual(DynamicRest.restWindow(applies: false, fixedRest: 360), 360, "a plain rest has no cap")
+    }
+
+    func testAppliesOnlyWithAFreshReading() {
+        func applies(on: Bool = true, threshold: Double? = 120, age: TimeInterval?) -> Bool {
+            DynamicRest.applies(on: on, threshold: threshold, lastSampleAt: age.map { t0.addingTimeInterval(-$0) }, now: t0)
+        }
+        XCTAssertTrue(applies(age: 0))
+        XCTAssertTrue(applies(age: 60))
+        XCTAssertFalse(applies(age: 60.1))
+        XCTAssertFalse(applies(age: nil), "a birth year alone is no heart rate")
+        XCTAssertFalse(applies(threshold: nil, age: 0))
+        XCTAssertFalse(applies(on: false, age: 0))
+    }
+
+    func testManualBase() {
+        let capEnd = t0.addingTimeInterval(DynamicRest.cap)
+        func base(_ at: TimeInterval) -> TimeInterval {
+            DynamicRest.manualBase(startedAt: t0, fixedRest: 90, capEnd: capEnd, now: t0.addingTimeInterval(at)).timeIntervalSince(t0)
+        }
+        XCTAssertEqual(base(20), 90, "the plain rest's end, not the cap's")
+        XCTAssertEqual(base(120), 120, "past it: from now")
+        XCTAssertEqual(base(400), 300, "never past the cap")
     }
 }
