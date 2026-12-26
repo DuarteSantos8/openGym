@@ -660,7 +660,6 @@ const pendingFinishDecisions = new Map<string, { accepted: boolean; wid: string 
 const WATCH_HR_SERIES_MAX = 150
 const watchHrSeries = new Map<string, { samples: [number, number][]; n: number; sum: number | null; max: number | null }>()
 const WATCH_FINISH_IDS_MAX = 8
-const FINISH_OUTCOME_RETRY_MAX = 3
 const acceptedFinishesMem = new Map<string, string>()
 const rejectedFinishesMem = new Set<string>()
 const rememberAcceptedMem = (finishId: string | null | undefined, wid: string | null | undefined): void => {
@@ -682,7 +681,6 @@ const rememberRejectedMem = (id: string): void => {
     rejectedFinishesMem.delete(oldest)
   }
 }
-const canRetryFinishOutcome = (id: string): boolean => (storageRetry.get(id)?.tries ?? 0) + 1 < FINISH_OUTCOME_RETRY_MAX
 const workoutHasAcceptedFinish = (w: LiveWorkout | null | undefined, finishId: string | null | undefined, wid?: string | null): boolean =>
   Boolean(w && finishId && (!wid || w.id === wid) && Array.isArray(w.watchFinishIds) && w.watchFinishIds.includes(finishId))
 const recordWorkoutFinishIn = (s: WatchProfile, wid: string | null | undefined, finishId: string | null | undefined): boolean => {
@@ -1458,13 +1456,12 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
       let notified = false
       if (res.notifyIdleKept && handlers?.idleKept) { handlers.idleKept(); notified = true }
       const stored = noteRejectedFinish(res.ev.id)
-      if (!stored && canRetryFinishOutcome(res.ev.id)) {
+      if (!stored) {
         pendingFinishDecisions.set(res.ev.id, { accepted: false, wid: res.targetWid, idleKept: Boolean(res.notifyIdleKept && !notified) })
         holdEventForRetry(res.ev, now)
         rerunSoon = true
         continue
       }
-      if (!stored) rememberRejectedMem(res.ev.id)
       pendingFinishDecisions.delete(res.ev.id)
       if (res.alsoDone?.length) for (const extra of res.alsoDone) finishEvent(extra, applied, done, now)
       finishEvent(res.ev, applied, done, now)
@@ -1480,13 +1477,12 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
           if (res.saveWorkout) {
             const saved = invokeFinish(res.targetWid, res.finishArgs, getState)
             const stored = saved ? persistAcceptedFinishSync(res.ev.id, res.targetWid, getState) : noteRejectedFinish(res.ev.id)
-            if (!stored && (saved || canRetryFinishOutcome(res.ev.id))) {
+            if (!stored) {
               pendingFinishDecisions.set(res.ev.id, { accepted: saved, wid: res.targetWid })
               holdEventForRetry(res.ev, now)
               rerunSoon = true
               deferFinishHr = true
             } else {
-              if (!stored) rememberRejectedMem(res.ev.id)
               pendingFinishDecisions.delete(res.ev.id)
               finishEvent(res.ev, applied, done, now)
               canPublishHr = saved
@@ -1548,8 +1544,8 @@ async function applyEventsAsyncInner (
   getState: () => { S?: WatchProfile | null } | null | undefined,
   now: number = Date.now(),
   commitApplied: boolean = true,
-): Promise<{ done: string[]; applied: string[] }> {
-  if (!Array.isArray(events)) return { done: [], applied: [] }
+): Promise<string[]> {
+  if (!Array.isArray(events)) return []
   const finishesLoadedOk = await ensureWatchFinishesLoaded()
   const list = events as (WatchEvent | null | undefined)[]
   const applied = readApplied()
@@ -1571,12 +1567,11 @@ async function applyEventsAsyncInner (
       let notified = false
       if (res.notifyIdleKept && handlers?.idleKept) { handlers.idleKept(); notified = true }
       const stored = await persistRejectedFinishAsync(res.ev.id)
-      if (!stored && canRetryFinishOutcome(res.ev.id)) {
+      if (!stored) {
         pendingFinishDecisions.set(res.ev.id, { accepted: false, wid: res.targetWid, idleKept: Boolean(res.notifyIdleKept && !notified) })
         holdEventForRetry(res.ev, Date.now())
         continue
       }
-      if (!stored) rememberRejectedMem(res.ev.id)
       pendingFinishDecisions.delete(res.ev.id)
       if (res.alsoDone?.length) for (const extra of res.alsoDone) finishEvent(extra, applied, done, now)
       finishEvent(res.ev, applied, done, now)
@@ -1608,12 +1603,11 @@ async function applyEventsAsyncInner (
               applyingWatch = false
             }
             const stored = saved ? await persistAcceptedDecisionAsync(res.ev.id, res.targetWid, getState) : await persistRejectedFinishAsync(res.ev.id)
-            if (!stored && (saved || canRetryFinishOutcome(res.ev.id))) {
+            if (!stored) {
               pendingFinishDecisions.set(res.ev.id, { accepted: saved, wid: res.targetWid })
               holdEventForRetry(res.ev, Date.now())
               deferFinishHr = true
             } else {
-              if (!stored) rememberRejectedMem(res.ev.id)
               pendingFinishDecisions.delete(res.ev.id)
               finishEvent(res.ev, applied, done, now)
               canPublishHr = saved
@@ -1683,11 +1677,11 @@ async function applyEventsAsyncInner (
     finishEvent(res.ev, applied, done, now)
   }
   if (commitApplied) writeApplied(applied)
-  return { done, applied }
+  return done
 }
 
 export async function applyEventsAsync (events: unknown, getState: () => { S?: WatchProfile | null } | null | undefined, now: number = Date.now()): Promise<string[]> {
-  return (await applyEventsAsyncInner(events, getState, now, true)).done
+  return applyEventsAsyncInner(events, getState, now, true)
 }
 
 // The answers of a watch's dailyForm event, each 1 to 5 (anything else is left out), or null for none.
@@ -1739,6 +1733,24 @@ let uiRef: RestUI | null = null
 let draining: Promise<string[]> | null = null
 let drainAgain = false
 let rerunTm: ReturnType<typeof setTimeout> | null = null
+const pendingPersistByLink = new Map<WatchBridgeLink, string[]>()
+const commitAppliedIds = (ids: string[]): void => {
+  if (!ids.length) return
+  const applied = readApplied()
+  for (const id of ids) {
+    const idx = applied.indexOf(id)
+    if (idx !== -1) applied.splice(idx, 1)
+    applied.push(id)
+  }
+  writeApplied(applied)
+}
+const saveStoreNow = async (): Promise<boolean> => {
+  try {
+    return (await getStateRef?.()?.saveNow?.()) !== false
+  } catch {
+    return false
+  }
+}
 // The store has its copy back (boot's finishBoot: the file mirror, the server's pull). Before that,
 // S can be the empty copy a WebView whose storage was evicted starts with: a tick would find no
 // workout, count as meaningless and be acknowledged away, and a "start" would begin a new session
@@ -1765,24 +1777,40 @@ export function drainWatchEvents (): Promise<string[]> {
       for (const p of [native, ...extraLinks]) {
         if (!p) continue
         try {
-          const { events = [] } = (await p.WatchBridge.drain()) || {}
-          // Anything from the watch means it is there: the Devices sheet's "last heard".
-          if (p === native && events.length) noteHeard(getStateRef()?.S?.active?.id)
-          const drained = p === native
-            ? events
-            : (Array.isArray(events)
-              ? events.map(ev => (ev && typeof ev === 'object' && !Array.isArray(ev)
-                ? { ...ev, _src: typeof ev._src === 'string' && ev._src !== 'wear' ? ev._src : 'relay' }
-                : ev))
-              : [])
-          const { done, applied } = await applyEventsAsyncInner(drained, getStateRef, Date.now(), false)
-          if (done.length) {
-            const saved = await getStateRef()?.saveNow?.()
-            if (saved === false) {
+          let ackedPending: Set<string> | null = null
+          const pending = pendingPersistByLink.get(p.WatchBridge)
+          if (pending?.length) {
+            if (!(await saveStoreNow())) {
               rerunDelayMs = rerunDelayMs == null ? STORAGE_RETRY_BASE_MS : Math.min(rerunDelayMs, STORAGE_RETRY_BASE_MS)
               continue
             }
-            writeApplied(applied)
+            commitAppliedIds(pending)
+            pendingPersistByLink.delete(p.WatchBridge)
+            await p.WatchBridge.ack({ ids: pending })
+            all.push(...pending)
+            ackedPending = new Set(pending)
+          }
+          const { events = [] } = (await p.WatchBridge.drain()) || {}
+          // Anything from the watch means it is there: the Devices sheet's "last heard".
+          if (p === native && events.length) noteHeard(getStateRef()?.S?.active?.id)
+          const rawEvents = ackedPending && Array.isArray(events)
+            ? events.filter(ev => !(ev && typeof ev === 'object' && !Array.isArray(ev) && typeof ev.id === 'string' && ackedPending!.has(ev.id)))
+            : events
+          const drained = p === native
+            ? rawEvents
+            : (Array.isArray(rawEvents)
+              ? rawEvents.map(ev => (ev && typeof ev === 'object' && !Array.isArray(ev)
+                ? { ...ev, _src: typeof ev._src === 'string' && ev._src !== 'wear' ? ev._src : 'relay' }
+                : ev))
+              : [])
+          const done = await applyEventsAsyncInner(drained, getStateRef, Date.now(), false)
+          if (done.length) {
+            if (!(await saveStoreNow())) {
+              pendingPersistByLink.set(p.WatchBridge, done)
+              rerunDelayMs = rerunDelayMs == null ? STORAGE_RETRY_BASE_MS : Math.min(rerunDelayMs, STORAGE_RETRY_BASE_MS)
+              continue
+            }
+            commitAppliedIds(done)
             await p.WatchBridge.ack({ ids: done })
           }
           all.push(...done)
@@ -2038,7 +2066,7 @@ export async function startLinkSync (plugin: WatchBridgeLink, { useStore, useUI 
   extraLinks.add(p)
   let stop = () => {}
   try { stop = await runLink(p, { useStore, useUI }, opts) } catch { /* the link failed to start: nothing runs */ }
-  return () => { extraLinks.delete(p); stop() }
+  return () => { extraLinks.delete(p); pendingPersistByLink.delete(p.WatchBridge); stop() }
 }
 
 interface LinkOpts { health?: boolean; clips?: boolean; garmin?: boolean; ascii?: boolean }
@@ -2290,7 +2318,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
 
 // Test seams.
 export function _setWatchPluginForTest (plugin: WatchBridgeLink | null | undefined, getState?: (() => Partial<ReturnType<WatchStore['getState']>> | null | undefined) | null): void { pluginP = Promise.resolve(plugin ? { WatchBridge: plugin } : null); getStateRef = getState || null }
-export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; rerunDelayMs = null; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); storageRetry.clear(); pendingHrFinishesMem.clear(); pendingFinishDecisions.clear(); acceptedFinishesMem.clear(); rejectedFinishesMem.clear(); watchFinishesLoaded = false; watchFinishesFileOk = false; watchFinishesLoadP = null; acceptedFinishesFile.clear(); rejectedFinishesFile.clear(); watchHrSeries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false; try { localStorage.removeItem(ACCEPTED_FINISHES_KEY); localStorage.removeItem(REJECTED_FINISHES_KEY); localStorage.removeItem(PENDING_HR_FINISHES_KEY) } catch { /* test env */ } }
+export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); pendingPersistByLink.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; rerunDelayMs = null; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); storageRetry.clear(); pendingHrFinishesMem.clear(); pendingFinishDecisions.clear(); acceptedFinishesMem.clear(); rejectedFinishesMem.clear(); watchFinishesLoaded = false; watchFinishesFileOk = false; watchFinishesLoadP = null; acceptedFinishesFile.clear(); rejectedFinishesFile.clear(); watchHrSeries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false; try { localStorage.removeItem(ACCEPTED_FINISHES_KEY); localStorage.removeItem(REJECTED_FINISHES_KEY); localStorage.removeItem(PENDING_HR_FINISHES_KEY) } catch { /* test env */ } }
 
 /**
  * Writes `fields` (heart rate) onto one set: in the running session when it is that workout, else in

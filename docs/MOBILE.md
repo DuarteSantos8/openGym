@@ -254,7 +254,12 @@ that.
   24 hours (`ENERGY_SPAN_MS` in `sessionRecord`) are still written as exercise sessions (up to
   7 days), but without heart-rate, total-calorie, active-calorie, or segment companion records
   even when the required permissions are granted — so those companions are intentionally absent for
-  sessions over 24 hours.
+  sessions over 24 hours. For workouts recorded offline on Wear OS, both the watch outbox and the
+  phone's native queue keep up to `MAX_WORKOUT_HR = 20` unapplied detailed session heart-rate events
+  separately from workout actions; if more than 20 finished workouts pile up before openGym on the
+  phone opens to apply them, older workouts still sync and save with their sets and any per-set
+  heart rate, while only the newest 20 unapplied workouts retain their detailed 5-second session
+  `HeartRateRecord` series for Health Connect.
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT`, optional
   `WRITE_ACTIVE_CALORIES_BURNED` (#724), optional `WRITE_TOTAL_CALORIES_BURNED` (#1370, written
   beside each session up to 24 hours using the watch's total or active + resting estimate for apps

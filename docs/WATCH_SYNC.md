@@ -39,6 +39,7 @@ ignores it, and the phone treats an event without the new fields as before. The 
 | `start` | `wid` (`watch-<uuid>`), `routineIds`, `at`, `bw?` | starts that session with the watch's id and start time |
 | `setDone` | `wid`, `exId`, `entryIdx`, `setIdx`, `sid?`, `w?`, `r?`, `sec?`, `side?`, `at`, `hr?`, `rpe?`/`rir?`, `restEnd?` | the workout screen's own tick; of two changes of one set the later wins (`at` against the set's stamp, below); `restEnd`: the end of the rest the watch started for this tick (watch clock, ms), `0` for none (protocol 2) |
 | `setHr` | `wid`, `exId`, `entryIdx`, `setIdx`, `sid?`, `hr?`, `restHr?` | heart rate onto that set, running or saved |
+| `workoutHr` | `wid`, `finishId?`, `at`, `hr?`, `samples?` | session heart rate and 5-second averaged samples for Health Connect (Wear OS Data Layer only; finish-paired HR waits for its finish decision) |
 | `rest` | `wid`, `endsAt` (ms, watch clock) or `null`, `at` | +15, −15 or Skip on the watch (`null`: Skip, or −15 to nothing): the phone's rest follows when `at` is newer than its own last change (protocol 2) |
 | `addSet` | `wid`, `exId`, `entryIdx`, `sid` (the watch's own, e.g. `w-<uuid>`), `after?` (a set's id), `w?`, `r?`, `sec?`, `at` | a row like the exercise's last, after `after` or at the end, with that id; once only (#1139, #1185: ready on the phone, no watch sends it in 1.4.5, the set menu comes in 1.4.6) |
 | `removeSet` | `wid`, `exId`, `entryIdx`, `setIdx`, `sid`, `at` | that row out, unless it is done (or the exercise's only row): then nothing, and the next snapshot shows it again |
@@ -57,7 +58,9 @@ out (Clocks, below); the phone takes it off `at`, `restEnd` and `endsAt` before 
 
 1. **Outbox.** The event goes into the watch's outbox (saved) before it is sent (`Outbox.swift` /
    `OutboxCore` in `SessionCore.kt`). It leaves the outbox only once the phone has *applied* it.
-   Of the watch's status only the newest waits (one is made at every launch).
+   Of the watch's status only the newest waits (one is made at every launch). On Wear OS,
+   `workoutHr` events are retained in a separate cap (`MAX_WORKOUT_HR = 20`) from workout actions
+   (`MAX = 1000`).
 2. **Transport.** Apple Watch: one `sendMessage` with the waiting events while the phone is in
    reach (the iPhone stores them and answers with the ids stored), else, or when that fails,
    `transferUserInfo` (queued by the system, in order, survives either app being killed).
@@ -71,7 +74,12 @@ out (Clocks, below); the phone takes it off `at`, `restEnd` and `endsAt` before 
 4. **Phone native side.** Stores each event in its queue file (on disk before it answers; an event
    that could not be written is not answered as stored), even with the app closed: the iPhone's
    WatchConnectivity session is activated at launch (`WatchLink`, AppDelegate), so background
-   launches receive too. The page does not have to exist: the file waits for it.
+   launches receive too. The page does not have to exist: the file waits for it. On Android,
+   `WatchEventQueue.java` keeps up to `MAX_WORKOUT_HR = 20` unapplied `workoutHr` events separately
+   from workout actions (`MAX = 500`). If more than 20 finished workouts accumulate offline before
+   the phone page applies them, older workouts remain recoverable with their sets and any per-set
+   `hr`/`restHr`, while evicted detailed session `workoutHr` series cannot be recovered on
+   reconnect.
 5. **Phone page.** Drains the queue, sorts by `seq`, applies each id once (the applied list
    survives restarts), saves, then acknowledges to the native queue. Killed between applying and
    acknowledging, it finds the events again and applies nothing twice.

@@ -1125,8 +1125,8 @@ describe('session heart rate from the watch (#1370)', () => {
       expect(await applyEventsAsync([hrGone], () => ({ S: { unit: 'kg', active: null, workouts: [] } }), T + 60e3 + 49 * 3600e3)).toEqual(['whr-miss-gone'])
       expect(workoutHrMiss).toHaveBeenCalledTimes(1)
 
-      // 3. Rejected finish under persistent refusal acks after 3 attempts without watchFinishIds; after restart with no decision,
-      //    late HR is never applied (stays deferred within DEFER_MAX_MS instead of discarding unverified state).
+      // 3. Rejected finish under persistent refusal stays unacknowledged until rejection is durable
+      //    (never double-invoking finishRej); once stored, restart drops late paired HR cleanly.
       _resetWatchSync()
       let sRej = { unit: 'kg', active: { id: 'w-rej-p', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] }, workouts: [] }
       const finishRej = vi.fn(() => false)
@@ -1135,22 +1135,31 @@ describe('session heart rate from the watch (#1370)', () => {
       bindWatchActions({ setDone: vi.fn(), finish: finishRej })
       const finRej = { id: 'fin-rej-p', type: 'finish', wid: 'w-rej-p', at: T + 60e3 }
       const hrRej = { id: 'whr-rej-p', type: 'workoutHr', wid: 'w-rej-p', finishId: 'fin-rej-p', at: T + 60e3, samples: [[T + 10e3, 130]] }
-      expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual([])
-      await vi.advanceTimersByTimeAsync(5000)
-      expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual([])
-      await vi.advanceTimersByTimeAsync(5000)
+      for (let i = 0; i < 4; i++) {
+        expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual([])
+        await vi.advanceTimersByTimeAsync(10_000)
+      }
+      expect(finishRej).toHaveBeenCalledTimes(1)
+      expect(workoutHrRej).not.toHaveBeenCalled()
+      setItemSpy.mockImplementation((k, v) => {
+        if (k === 'gym_watch_accepted_finishes') throw new Error('quota exceeded')
+        return origSetItem(k, v)
+      })
       expect(await applyEventsAsync([hrRej, finRej], () => ({ S: sRej }), Date.now())).toEqual(['whr-rej-p', 'fin-rej-p'])
       expect(finishRej).toHaveBeenCalledTimes(1)
       expect(workoutHrRej).not.toHaveBeenCalled()
+      expect(JSON.parse(localStorage.getItem('gym_watch_rejected_finishes') || '[]')).toContain('fin-rej-p')
       const rejApplied = localStorage.getItem('gym_watch_applied')
+      const rejSaved = localStorage.getItem('gym_watch_rejected_finishes')
       _resetWatchSync()
       if (rejApplied) origSetItem('gym_watch_applied', rejApplied)
+      if (rejSaved) origSetItem('gym_watch_rejected_finishes', rejSaved)
       sRej = { unit: 'kg', active: null, workouts: [{ id: 'w-rej-p', start: T, end: T + 90e3, entries: [] }] }
       const workoutHrRejLate = vi.fn()
       bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr: workoutHrRejLate })
       expect(await applyEventsAsync([
         { id: 'whr-rej-p-late', type: 'workoutHr', wid: 'w-rej-p', finishId: 'fin-rej-p', at: T + 60e3, samples: [[T + 10e3, 130]] },
-      ], () => ({ S: sRej }), Date.now())).toEqual([])
+      ], () => ({ S: sRej }), Date.now())).toEqual(['whr-rej-p-late'])
       expect(workoutHrRejLate).not.toHaveBeenCalled()
     } finally {
       setItemSpy.mockRestore()

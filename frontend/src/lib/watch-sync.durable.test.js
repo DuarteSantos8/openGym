@@ -41,6 +41,7 @@ import {
   _resetWatchSync,
   _setWatchPluginForTest,
 } from './watch-sync.ts'
+import { addWeighIn, dayOf, readingsOf, timeOf } from './weigh-ins.js'
 
 beforeEach(() => {
   localStorage.clear()
@@ -308,5 +309,76 @@ describe('watch-sync mobile durability and verified provenance', () => {
     await drainWatchEvents()
     expect(ack).toHaveBeenCalledWith({ ids: ['bw-ack'] })
     expect(ackedIds()).toContain('bw-ack')
+  })
+
+  it('retries failed saveNow without replaying completed weighIn handler so phone corrections survive', async () => {
+    const T = 1_700_000_000_000
+    const at = T + 60e3
+    const d = dayOf(at)
+    const tm = timeOf(at)
+    const S = {
+      unit: 'kg',
+      active: null,
+      routines: [],
+      workouts: [],
+      bodyweight: [],
+    }
+    let allowSave = false
+    let persistedWeight = null
+    let queue = [{ id: 'bw-ack', type: 'weighIn', w: 80, at }]
+    const ack = vi.fn(async ({ ids }) => {
+      queue = queue.filter(ev => !ids.includes(ev.id))
+    })
+    const plugin = {
+      status: async () => ({ paired: true, installed: true }),
+      sendSnapshot: async () => ({ sent: true }),
+      sendClips: async () => {},
+      drain: async () => ({ events: [...queue] }),
+      ack,
+      openOnWatch: async () => {},
+      addListener: () => ({ remove: () => {} }),
+    }
+    const weighIn = vi.fn(({ w, at: evAt }) => {
+      addWeighIn(S, { d: dayOf(evAt), at: timeOf(evAt), w, t: evAt })
+    })
+    _setWatchPluginForTest(plugin, () => ({
+      S,
+      ready: true,
+      saveNow: async () => {
+        if (!allowSave) return false
+        const entry = S.bodyweight.find(e => e.d === d)
+        persistedWeight = readingsOf(entry).find(r => r.at === tm)?.w ?? null
+        return true
+      },
+    }))
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), weighIn })
+
+    await drainWatchEvents()
+    expect(weighIn).toHaveBeenCalledTimes(1)
+    expect(ack).not.toHaveBeenCalled()
+    expect(ackedIds()).not.toContain('bw-ack')
+
+    // User corrects the same-time weigh-in on the phone before persistence recovers.
+    addWeighIn(S, { d, at: tm, w: 81.5, t: at + 5e3 })
+    queue.push({ id: 'bw-next', type: 'weighIn', w: 82, at: at + 120e3 })
+
+    // While saveNow is still failing, the completed handler is NOT replayed and phone edit survives.
+    await drainWatchEvents()
+    expect(weighIn).toHaveBeenCalledTimes(1)
+    expect(ack).not.toHaveBeenCalled()
+    expect(readingsOf(S.bodyweight.find(e => e.d === d)).find(r => r.at === tm)?.w).toBe(81.5)
+
+    // Once saveNow recovers, it persists the phone correction (81.5), acks bw-ack without replay,
+    // and continues draining newly arrived bw-next in the same pass.
+    allowSave = true
+    await drainWatchEvents()
+    expect(weighIn).toHaveBeenCalledTimes(2)
+    expect(weighIn).toHaveBeenLastCalledWith({ w: 82, at: at + 120e3 })
+    expect(readingsOf(S.bodyweight.find(e => e.d === d)).find(r => r.at === tm)?.w).toBe(81.5)
+    expect(persistedWeight).toBe(81.5)
+    expect(ack).toHaveBeenNthCalledWith(1, { ids: ['bw-ack'] })
+    expect(ack).toHaveBeenNthCalledWith(2, { ids: ['bw-next'] })
+    expect(ackedIds()).toContain('bw-ack')
+    expect(ackedIds()).toContain('bw-next')
   })
 })
