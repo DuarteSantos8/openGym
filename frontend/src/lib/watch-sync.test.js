@@ -1063,30 +1063,35 @@ describe('session heart rate from the watch (#1370)', () => {
   })
 
   it('patchWorkoutHrIn preserves prior raw count across reopen reconciliation and keeps unclipped raw peaks', async () => {
-    const { patchWorkoutHrIn, _resetWatchSync } = await import('./watch-sync.ts')
+    const { patchWorkoutHrIn, reconcileWatchHrBounds, _resetWatchSync } = await import('./watch-sync.ts')
     const T = 1_700_000_000_000
-    // 1. Reopen after restart: prior cache holds 8 raw readings in 2 buckets (peak 185).
-    // Incoming interval holds 4 raw readings in 2 buckets (avg 160, peak 200, bucket values 160).
-    const prior = { samples: [[T, 120], [T + 5000, 120]], n: 8, max: 185 }
+    // 1. Reopen after restart: prior cache holds 8 raw readings averaging 120 in 2 buckets (peak 185).
+    // Incoming interval holds 4 raw readings averaging 160 in 2 buckets (peak 200, bucket values 160).
+    // Split delivery must match delivering all 12 readings together: (8*120 + 4*160)/12 = 133.33 -> 133.
+    const prior = { samples: [[T, 120], [T + 5000, 120]], n: 8, avg: 120, max: 185 }
     const incoming = [[T + 60_000, 160], [T + 65_000, 160]]
+    const combined = [...prior.samples, ...incoming]
+    const sTogether = { active: { id: 'w-together', start: T, entries: [] }, workouts: [] }
+    expect(patchWorkoutHrIn(sTogether, 'w-together', { avg: 133, max: 200, n: 12 }, null, combined)).toBe(true)
+
     const sReopen = { active: { id: 'w-reopen', start: T, entries: [] }, workouts: [] }
     // First App patch writes incoming interval into memory (no watchHrSeries entry for prior yet).
     expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming)).toBe(true)
     // Second App patch reconciles prior cache entry with incoming interval.
     expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming, prior)).toBe(true)
-    expect(sReopen.active.hr).toEqual({ avg: 140, max: 200, src: 'watch', n: 12 })
-    // Replaying with matching prior/in-memory series must not reduce n to bucket count.
-    const combined = [...prior.samples, ...incoming]
-    expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming, { samples: combined, n: 12, max: 200 })).toBe(false)
-    expect(sReopen.active.hr.n).toBe(12)
-    expect(sReopen.active.hr.max).toBe(200)
+    expect(sReopen.active.hr).toEqual(sTogether.active.hr)
+    expect(sReopen.active.hr).toEqual({ avg: 133, max: 200, src: 'watch', n: 12 })
+    // Replaying with matching prior/in-memory series must not reduce n to bucket count or shift avg.
+    expect(patchWorkoutHrIn(sReopen, 'w-reopen', { avg: 160, max: 200, n: 4 }, null, incoming, { samples: combined, n: 12, avg: 133, max: 200 })).toBe(false)
+    expect(sReopen.active.hr).toEqual({ avg: 133, max: 200, src: 'watch', n: 12 })
 
-    // 2. Same-session complete-interval merge preserves earlier interval peak even when second interval is lower.
+    // 2. Same-session complete-interval merge weights by reading count and preserves earlier interval peak.
     _resetWatchSync()
     const sPeak = { active: { id: 'w-peak', start: T, entries: [] }, workouts: [] }
     expect(patchWorkoutHrIn(sPeak, 'w-peak', { avg: 120, max: 185, n: 4 }, null, prior.samples)).toBe(true)
     expect(patchWorkoutHrIn(sPeak, 'w-peak', { avg: 150, max: 165, n: 2 }, null, incoming)).toBe(true)
-    expect(sPeak.active.hr).toEqual({ avg: 140, max: 185, src: 'watch', n: 6 })
+    // (4*120 + 2*150)/6 = 780/6 = 130.
+    expect(sPeak.active.hr).toEqual({ avg: 130, max: 185, src: 'watch', n: 6 })
 
     // 3. Clipping invalidates aggregate peak so sample-based recomputation applies.
     _resetWatchSync()
@@ -1096,6 +1101,48 @@ describe('session heart rate from the watch (#1370)', () => {
     const clippedIncoming = [[T + 60_000, 160], [end + 30_000, 210]]
     expect(patchWorkoutHrIn(sClip, 'w-clip', { avg: 185, max: 210, n: 2 }, null, clippedIncoming)).toBe(true)
     expect(sClip.workouts[0].hr).toEqual({ avg: 133, max: 160, src: 'watch', n: 5 })
+
+    // 4. Shortening a saved workout invalidates stale aggregate even when redelivered samples match filtered window.
+    _resetWatchSync()
+    const full = [[T, 120], [T + 30_000, 120], [T + 90_000, 180]]
+    const sShort = { active: null, workouts: [{ id: 'w-short', start: T, end: T + 120_000, entries: [] }] }
+    expect(patchWorkoutHrIn(sShort, 'w-short', { avg: 140, max: 195, n: 3 }, null, full)).toBe(true)
+    expect(sShort.workouts[0].hr).toEqual({ avg: 140, max: 195, src: 'watch', n: 3 })
+    // Shorten workout end so [T + 90_000, 180] falls outside [T, T + 60_000].
+    sShort.workouts[0].end = T + 60_000
+    expect(patchWorkoutHrIn(sShort, 'w-short', { avg: 140, max: 195, n: 3 }, null, full)).toBe(true)
+    expect(sShort.workouts[0].hr).toEqual({ avg: 120, max: 120, src: 'watch', n: 2 })
+
+    // Also when a redelivered sub-interval matches the remaining in-window samples, stale aggregate is recomputed.
+    _resetWatchSync()
+    const sSub = { active: null, workouts: [{ id: 'w-sub', start: T, end: T + 120_000, entries: [] }] }
+    expect(patchWorkoutHrIn(sSub, 'w-sub', { avg: 140, max: 195, n: 3 }, null, full)).toBe(true)
+    sSub.workouts[0].end = T + 60_000
+    const subOnly = [[T, 120], [T + 30_000, 120]]
+    expect(patchWorkoutHrIn(sSub, 'w-sub', { avg: 120, max: 120, n: 2 }, null, subOnly)).toBe(true)
+    expect(sSub.workouts[0].hr).toEqual({ avg: 120, max: 120, src: 'watch', n: 2 })
+
+    // And when redelivered samples lie entirely outside the shortened window, mem is clipped and recomputed.
+    _resetWatchSync()
+    const sOut = { active: null, workouts: [{ id: 'w-out', start: T, end: T + 120_000, entries: [] }] }
+    expect(patchWorkoutHrIn(sOut, 'w-out', { avg: 140, max: 195, n: 3 }, null, full)).toBe(true)
+    sOut.workouts[0].end = T + 60_000
+    expect(patchWorkoutHrIn(sOut, 'w-out', { avg: 180, max: 195, n: 1 }, null, [[T + 90_000, 180]])).toBe(true)
+    expect(sOut.workouts[0].hr).toEqual({ avg: 120, max: 120, src: 'watch', n: 2 })
+
+    // reconcileWatchHrBounds recomputes from cached samples and clears when none remain in window.
+    _resetWatchSync()
+    const stamp = vi.fn()
+    const sRec = { active: null, workouts: [{ id: 'w-rec', start: T, end: T + 60_000, entries: [], hr: { avg: 140, max: 195, src: 'watch', n: 3 } }] }
+    expect(reconcileWatchHrBounds(sRec, 'w-rec', stamp, full)).toBe(true)
+    expect(sRec.workouts[0].hr).toEqual({ avg: 120, max: 120, src: 'watch', n: 2 })
+    expect(stamp).toHaveBeenCalledTimes(1)
+    sRec.workouts[0].end = T - 1000
+    expect(reconcileWatchHrBounds(sRec, 'w-rec', stamp, full)).toBe(false)
+    sRec.workouts[0].start = T + 100_000
+    sRec.workouts[0].end = T + 120_000
+    expect(reconcileWatchHrBounds(sRec, 'w-rec', stamp, full)).toBe(true)
+    expect(sRec.workouts[0].hr).toBeUndefined()
   })
 })
 

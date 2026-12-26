@@ -553,6 +553,7 @@ export default function App() {
           : (wid && Array.isArray(s?.workouts) ? s.workouts.find(w => w && w.id === wid) || null : null)
         const prevW = findWorkout(useStore.getState().S)
         if (!prevW) return
+        const prevWatchAvg = prevW.hr?.src === 'watch' && Number.isFinite(Number(prevW.hr.avg)) ? Number(prevW.hr.avg) : null
         const prevWatchMax = prevW.hr?.src === 'watch' && Number.isFinite(Number(prevW.hr.max)) ? Number(prevW.hr.max) : null
         if (hr || samples?.length) useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples) })
         if (MOBILE && samples?.length) {
@@ -561,7 +562,12 @@ export default function App() {
             const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
             const priorEntry = h0?.hrSamples?.[wid]?.src === 'watch' ? h0.hrSamples[wid] : null
             const prior = priorEntry?.samples?.length
-              ? { samples: priorEntry.samples, n: priorEntry.n, ...(prevWatchMax != null ? { max: prevWatchMax } : {}) }
+              ? {
+                samples: priorEntry.samples,
+                n: priorEntry.n,
+                ...(prevWatchAvg != null ? { avg: prevWatchAvg } : {}),
+                ...(prevWatchMax != null ? { max: prevWatchMax } : {}),
+              }
               : null
             if (!findWorkout(useStore.getState().S)) return false
             const wrote = await m.recordWorkoutHrSamples(wid, samples, {

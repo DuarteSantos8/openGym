@@ -250,11 +250,16 @@ that.
   recorded on sets/session) and `WRITE_HEART_RATE` is granted, a `HeartRateRecord` with 5-second
   averaged samples over the exact session start and end is written beside it (#1370) so downstream
   apps (Samsung Health, Vitality, etc.) see heart rate linked to the workout; reading heart rate
-  back skips openGym's own records (`HealthRead.isOwn`) to avoid ping-pong.
+  back skips openGym's own records (`HealthRead.isOwn`) to avoid ping-pong. Workouts longer than
+  24 hours (`ENERGY_SPAN_MS` in `sessionRecord`) are still written as exercise sessions (up to
+  7 days), but without heart-rate, total-calorie, active-calorie, or segment companion records
+  even when the required permissions are granted — so those companions are intentionally absent for
+  sessions over 24 hours.
 - **Permissions.** The manifest declares `WRITE_EXERCISE`, `WRITE_WEIGHT`, optional
   `WRITE_ACTIVE_CALORIES_BURNED` (#724), optional `WRITE_TOTAL_CALORIES_BURNED` (#1370, written
-  beside each session using the watch's total or active + resting estimate for apps like Samsung
-  Health) and optional `WRITE_HEART_RATE` (#1370), and, since v1.4.3,
+  beside each session up to 24 hours using the watch's total or active + resting estimate for apps
+  like Samsung Health) and optional `WRITE_HEART_RATE` (#1370, for workouts up to 24 hours), and,
+  since v1.4.3,
   `READ_HEART_RATE` and `READ_WEIGHT` (see "Reading back" below), and since v1.4.5 `READ_BODY_FAT`,
   `READ_LEAN_BODY_MASS`, `READ_BONE_MASS`, `READ_BODY_WATER_MASS` (#1014) and `READ_BASAL_METABOLIC_RATE` for the body-composition
   switch, shown under Body measurements and kept in `opengym-health.json` only (on the iPhone: body

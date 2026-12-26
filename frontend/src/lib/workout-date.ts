@@ -131,7 +131,11 @@ export function setWorkoutDuration(workouts: Workout[] | null | undefined, ref: 
   const current = list.find(w => sameWorkout(w, ref))
   const min = Math.min(MAX_DURATION_MIN, Math.max(1, Math.round(Number(minutes) || 0)))
   if (!current || !Number.isFinite(current.start) || (current.end != null && min === durationMinOf(current))) return null
+  const end = current.start! + min * 60000
+  const shortened = current.end != null && end < current.end
+  const hrSrc = current.hr && typeof current.hr === 'object' ? (current.hr as { src?: unknown }).src : null
+  const base = shortened && hrSrc === 'watch' ? (({ hr: _hr, ...rest }) => rest)(current) : current
   // A record from before ids is keyed by its day and start, and neither moves here.
-  const edited = stampWorkout({ ...current, end: current.start! + min * 60000 }, now)
+  const edited = stampWorkout({ ...base, end }, now)
   return list.map(w => (w === current ? edited : w))
 }

@@ -133,6 +133,7 @@ import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, 
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
 import { stampWorkout } from './lib/sync-merge.ts'
+import { reconcileWatchHrBounds } from './lib/watch-sync.ts'
 import { hrLabel } from './lib/heart-rate.js'
 import { weeklyWeights } from './lib/bodyweight.js'
 import { workoutText } from './lib/workout-text.js'
@@ -3931,13 +3932,26 @@ function WorkoutDurationEdit({ w, onDone, close }) {
   const save = () => {
     if (durInvalid) { toast(t('Enter how long it took (at least 1 minute).')); return }
     if (durTooLong) { toast(t('That’s more than a day. Keep it to 24 hours or less.')); return }
+    const shortened = dur < durationMinOf(w)
+    const hadWatchHr = Boolean(shortened && w?.id && w?.hr?.src === 'watch')
     let changed = false
     update(s => {
       const next = setWorkoutDuration(s.workouts, w, dur)   // at least a minute, however the field was left
-      if (next) { s.workouts = next; changed = true }
+      if (next) {
+        s.workouts = next
+        changed = true
+        if (hadWatchHr) reconcileWatchHrBounds(s, w.id, stampWorkout)
+      }
     })
     close()
     if (!changed) return
+    if (hadWatchHr && MOBILE) {
+      import('./lib/health-sync.js').then(async m => {
+        const h0 = typeof m.loadHealth === 'function' ? await m.loadHealth() : null
+        const entry = h0?.hrSamples?.[w.id]?.src === 'watch' ? h0.hrSamples[w.id] : null
+        if (entry?.samples?.length) update(s => { reconcileWatchHrBounds(s, w.id, stampWorkout, entry.samples) })
+      }).catch(() => {})
+    }
     onDone && onDone()
     toast(t('Duration changed'))
   }

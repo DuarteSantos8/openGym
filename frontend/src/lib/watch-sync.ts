@@ -657,7 +657,7 @@ let appHandlers: WatchAppActions | null = null   // the app's: start
 const readList = (key: string): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(key) as string); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
 const pendingFinishDecisions = new Map<string, { accepted: boolean; wid: string | null }>()
 const WATCH_HR_SERIES_MAX = 150
-const watchHrSeries = new Map<string, { samples: [number, number][]; n: number; max: number | null }>()
+const watchHrSeries = new Map<string, { samples: [number, number][]; n: number; sum: number | null; max: number | null }>()
 const readAcceptedEntries = (): [string, string | null][] => {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(ACCEPTED_FINISHES_KEY) as string)
@@ -2166,15 +2166,21 @@ function hrInWindow (w: LiveWorkout | null | undefined, hr: unknown, samples: un
   return { ...clean, ...(n > 0 ? { n } : {}) }
 }
 
-const validPeak = (v: unknown): number => {
+const validBpm = (v: unknown): number => {
   const n = num(v)
   if (n == null) return 0
   return (sanitizeHr({ avg: n, max: n }) as { max: number } | null)?.max ?? 0
 }
 
-const putWatchHrSeries = (wid: string, samples: [number, number][], n: number, max: number | null = null): void => {
+const samplesDisjoint = (a: [number, number][], b: [number, number][]): boolean =>
+  !a.length || !b.length || a[a.length - 1]![0] < b[0]![0] || b[b.length - 1]![0] < a[0]![0]
+
+const samePairs = (a: [number, number][], b: [number, number][]): boolean =>
+  a.length === b.length && a.every((p, i) => { const q = b[i]; return q !== undefined && p[0] === q[0] && p[1] === q[1] })
+
+const putWatchHrSeries = (wid: string, samples: [number, number][], n: number, sum: number | null = null, max: number | null = null): void => {
   watchHrSeries.delete(wid)
-  watchHrSeries.set(wid, { samples, n, max })
+  watchHrSeries.set(wid, { samples, n, sum, max })
   while (watchHrSeries.size > WATCH_HR_SERIES_MAX) {
     const oldest = watchHrSeries.keys().next().value
     if (oldest === undefined) break
@@ -2191,12 +2197,60 @@ const summaryFromSamples = (samples: [number, number][], n: number): { avg: numb
 }
 
 /**
+ * Reconciles a saved workout's watch HR summary after its `[start, end]` bounds change (e.g. when
+ * the user shortens a saved workout). Recomputes strictly from in-window samples if any exist, or
+ * clears `w.hr` when none remain. Stamps the saved workout when changed.
+ */
+export function reconcileWatchHrBounds (s: WatchProfile | null | undefined, wid: string | null | undefined, stamp?: ((w: LiveWorkout) => void) | null, cachedSamples: unknown = null): boolean {
+  if (!wid) return false
+  const w = (s?.workouts || []).find(x => x && x.id === wid)
+  if (!w) return false
+  const start = num(w.start)
+  const end = num(w.end)
+  if (start == null || start <= 0 || end == null || end < start) return false
+  const cur = w.hr && typeof w.hr === 'object' ? w.hr as { avg?: number; max?: number; src?: string; n?: unknown } : null
+  const mem = watchHrSeries.get(wid)
+  const rCached = rangedSamples(cachedSamples)
+  const rMem = mem ? rangedSamples(mem.samples) : []
+  if (!rCached.length && !rMem.length) {
+    if (cur?.src === 'watch') {
+      delete w.hr
+      watchHrSeries.delete(wid)
+      if (stamp) stamp(w)
+      return true
+    }
+    return false
+  }
+  const cIn = samplesInWindow(rCached, start, end)
+  const mIn = samplesInWindow(rMem, start, end)
+  let inWin: [number, number][] = mIn
+  if (cIn.length && mIn.length) inWin = mergeHrSamples(cIn, mIn, cIn.length, mIn.length).samples
+  else if (cIn.length) inWin = cIn
+  if (!inWin.length) {
+    watchHrSeries.delete(wid)
+    if (cur?.src === 'watch') {
+      delete w.hr
+      if (stamp) stamp(w)
+      return true
+    }
+    return false
+  }
+  const next = summaryFromSamples(inWin, inWin.length)
+  if (!next) return false
+  putWatchHrSeries(wid, inWin, next.n, null, null)
+  if (cur?.src === 'watch' && cur.avg === next.avg && cur.max === next.max && (Number(cur.n) || 0) === next.n) return false
+  w.hr = next
+  if (stamp) stamp(w)
+  return true
+}
+
+/**
  * Writes session-wide watch heart rate (`{ avg, max, src: 'watch', n }`) onto the running or saved
  * workout of id `wid` (#1370). Keeps a watch reading over one from Health Connect, merges
- * non-overlapping watch intervals by time range (recomputing the summary from the combined series
- * while preserving unclipped raw interval maxima), and skips retry duplicates. When `samples` are
- * given and extend outside the active/paused or saved interval, recomputes the aggregate from
- * samples inside it. Stamps a saved workout when changed.
+ * non-overlapping watch intervals by time range (retaining reading-count-weighted averages and
+ * unclipped raw interval maxima), and skips retry duplicates. When `samples` are given and extend
+ * outside the active/paused or saved interval, recomputes the aggregate from samples inside it.
+ * Stamps a saved workout when changed.
  */
 export function patchWorkoutHrIn (s: WatchProfile | null | undefined, wid: string | null | undefined, hr: unknown, stamp?: ((w: LiveWorkout) => void) | null, samples: unknown = null, priorSamples: unknown = null): boolean {
   if (!wid) return false
@@ -2208,77 +2262,145 @@ export function patchWorkoutHrIn (s: WatchProfile | null | undefined, wid: strin
       const pausedAt = num(w?.pausedAt)
       const end = num(w?.end) ?? (pausedAt != null && pausedAt > 0 ? pausedAt : null)
       const hasWindow = start != null && start > 0 && end != null && end >= start
+      const filterPrior = (list: unknown): { samples: [number, number][]; clipped: boolean } => {
+        const r = rangedSamples(list)
+        const inside = hasWindow ? samplesInWindow(r, start!, end!) : r.map(([t, bpm]) => [t, bpm] as [number, number])
+        return { samples: inside, clipped: r.length > inside.length }
+      }
       const incomingInWin = hasWindow ? samplesInWindow(ranged, start!, end!) : ranged.map(([t, bpm]) => [t, bpm] as [number, number])
-      if (!incomingInWin.length) return false
+      if (!incomingInWin.length) {
+        if (cur?.src === 'watch' && hasWindow) {
+          const mem = watchHrSeries.get(wid)
+          if (mem) {
+            const memF = filterPrior(mem.samples)
+            if (memF.clipped) {
+              if (!memF.samples.length) {
+                delete w.hr
+                watchHrSeries.delete(wid)
+                return true
+              }
+              const next = summaryFromSamples(memF.samples, memF.samples.length)
+              putWatchHrSeries(wid, memF.samples, memF.samples.length, null, null)
+              if (!next) { delete w.hr; return true }
+              if (cur.avg === next.avg && cur.max === next.max && (Number(cur.n) || 0) === next.n) return false
+              w.hr = next
+              return true
+            }
+          }
+        }
+        return false
+      }
       const single = hrInWindow(w, hr, samples)
       if (!single) return false
       const incomingClipped = ranged.length > incomingInWin.length
-      const incomingPeak = incomingClipped ? 0 : validPeak(single.max)
+      const incomingPeak = incomingClipped ? 0 : validBpm(single.max)
       const incN = single.n || incomingInWin.length
+      const incomingSum = !incomingClipped && incN > 0 ? single.avg * incN : null
       if (cur?.src === 'watch') {
         const priorObj = priorSamples && typeof priorSamples === 'object' && !Array.isArray(priorSamples)
-          ? priorSamples as { samples?: unknown; n?: unknown; max?: unknown }
+          ? priorSamples as { samples?: unknown; n?: unknown; avg?: unknown; max?: unknown }
           : null
         const priorRawList = priorObj ? priorObj.samples : priorSamples
-        const filterPrior = (list: unknown): { samples: [number, number][]; clipped: boolean } => {
-          const r = rangedSamples(list)
-          const inside = hasWindow ? samplesInWindow(r, start!, end!) : r.map(([t, bpm]) => [t, bpm] as [number, number])
-          return { samples: inside, clipped: r.length > inside.length }
-        }
         const mem = watchHrSeries.get(wid)
         const priorF = filterPrior(priorRawList)
         const memF = mem ? filterPrior(mem.samples) : { samples: [] as [number, number][], clipped: false }
+        const anyClipped = priorF.clipped || memF.clipped || incomingClipped
         const priorArr = priorF.samples
         const memArr = memF.samples
         const priorRawN = Math.max(0, Math.round(Number(priorObj?.n) || 0))
+        const priorArrAvg = validBpm(priorObj?.avg)
         const priorArrN = priorF.clipped ? priorArr.length : Math.max(priorRawN, priorArr.length)
+        const priorArrSum = !priorF.clipped && priorArrAvg > 0 && priorArrN > 0 ? priorArrAvg * priorArrN : null
         const memN = memF.clipped ? memArr.length : Math.max(mem?.n || 0, memArr.length)
-        const priorArrPeak = priorF.clipped ? 0 : validPeak(priorObj?.max)
-        const memPeak = memF.clipped ? 0 : validPeak(mem?.max)
+        const memSum = memF.clipped ? null : (mem?.sum ?? null)
+        const priorArrPeak = priorF.clipped ? 0 : validBpm(priorObj?.max)
+        const memPeak = memF.clipped ? 0 : validBpm(mem?.max)
         let priorInWin: [number, number][] = memArr
         let priorN = memN
+        let priorSum: number | null = memSum
         let priorPeak = memPeak
         if (priorArr.length && memArr.length) {
           const combinedPrior = mergeHrSamples(priorArr, memArr, priorArrN, memN)
           priorInWin = combinedPrior.samples
           priorN = combinedPrior.n
           priorPeak = Math.max(priorArrPeak, memPeak)
+          if (priorF.clipped || memF.clipped) {
+            priorSum = null
+          } else if (samplesDisjoint(priorArr, memArr) && priorArrSum != null && memSum != null) {
+            priorSum = priorArrSum + memSum
+          } else if (samePairs(priorArr, memArr)) {
+            priorSum = (memN >= priorArrN && memSum != null) ? memSum : (priorArrSum ?? memSum)
+          } else if (samePairs(combinedPrior.samples, memArr) && memSum != null) {
+            priorSum = memSum
+          } else if (samePairs(combinedPrior.samples, priorArr) && priorArrSum != null) {
+            priorSum = priorArrSum
+          } else {
+            priorSum = null
+          }
         } else if (priorArr.length) {
           priorInWin = priorArr
-          priorN = priorF.clipped ? priorArr.length : Math.max(priorRawN, Number(cur.n) || 0, priorArr.length)
-          priorPeak = priorF.clipped ? 0 : Math.max(priorArrPeak, validPeak(cur.max))
+          priorN = priorF.clipped ? priorArr.length : Math.max(priorRawN || (Number(cur.n) || 0), priorArr.length)
+          const avg0 = priorF.clipped ? 0 : (priorArrAvg || validBpm(cur.avg))
+          priorSum = !priorF.clipped && avg0 > 0 && priorN > 0 ? avg0 * priorN : null
+          priorPeak = priorF.clipped ? 0 : (priorArrPeak || validBpm(cur.max))
         } else if (memArr.length) {
           priorN = memF.clipped ? memArr.length : Math.max(memN, Number(cur.n) || 0)
-          priorPeak = memF.clipped ? 0 : Math.max(memPeak, validPeak(cur.max))
+          const avg0 = memF.clipped ? 0 : validBpm(cur.avg)
+          priorSum = memF.clipped ? null : (memSum ?? (avg0 > 0 && priorN > 0 ? avg0 * priorN : null))
+          priorPeak = memF.clipped ? 0 : (memPeak || (mem?.max === undefined ? validBpm(cur.max) : 0))
         }
         if (priorInWin.length) {
           const merged = mergeHrSamples(priorInWin, incomingInWin, priorN, incN)
-          if (!merged.changed && priorSamples == null) {
-            putWatchHrSeries(wid, merged.samples, merged.n, priorPeak > 0 ? priorPeak : (incomingPeak > 0 ? incomingPeak : null))
+          if (!merged.changed && priorSamples == null && !anyClipped) {
+            putWatchHrSeries(wid, merged.samples, merged.n, priorSum ?? incomingSum, priorPeak > 0 ? priorPeak : (incomingPeak > 0 ? incomingPeak : null))
             return false
           }
           let next: { avg: number; max: number; src: 'watch'; n: number } | null
+          let storedSum: number | null
           let storedMax: number | null
           if (merged.combined) {
             const base = summaryFromSamples(merged.samples, merged.n)
             const peak = base ? Math.max(base.max, priorPeak, incomingPeak) : 0
-            next = base ? { ...base, max: peak } : null
-            storedMax = (priorPeak > 0 || incomingPeak > 0) ? peak : null
+            let finalSum: number | null = null
+            if (!anyClipped) {
+              if (merged.changed && samplesDisjoint(priorInWin, incomingInWin) && priorSum != null && incomingSum != null) {
+                finalSum = priorSum + incomingSum
+              } else if (!merged.changed && priorSum != null) {
+                finalSum = priorSum
+              }
+            }
+            if (base && finalSum != null && merged.n > 0) {
+              const weighted = sanitizeHr({ avg: finalSum / merged.n, max: peak }) as { avg: number; max: number } | null
+              next = weighted ? { avg: weighted.avg, max: weighted.max, src: 'watch' as const, n: merged.n } : { ...base, max: peak }
+              storedSum = finalSum
+              storedMax = peak
+            } else {
+              next = base ? { ...base, max: peak } : null
+              storedSum = null
+              storedMax = (priorPeak > 0 || incomingPeak > 0) ? peak : null
+            }
           } else {
-            next = { avg: single.avg, max: single.max, src: 'watch' as const, n: merged.n }
-            storedMax = merged.changed
-              ? (!incomingClipped ? single.max : null)
-              : (priorPeak > 0 ? priorPeak : (!incomingClipped ? single.max : null))
+            if ((!merged.changed && anyClipped) || incomingClipped) {
+              next = summaryFromSamples(merged.samples, merged.n)
+              storedSum = null
+              storedMax = null
+            } else {
+              next = { avg: single.avg, max: single.max, src: 'watch' as const, n: merged.n }
+              storedSum = merged.changed ? incomingSum : (priorSum ?? incomingSum)
+              storedMax = merged.changed
+                ? (!incomingClipped ? single.max : null)
+                : (priorPeak > 0 ? priorPeak : (!incomingClipped ? single.max : null))
+            }
           }
-          putWatchHrSeries(wid, merged.samples, merged.n, storedMax)
+          putWatchHrSeries(wid, merged.samples, merged.n, storedSum, storedMax)
           if (!next) return false
           if (cur.avg === next.avg && cur.max === next.max && (Number(cur.n) || 0) === next.n) return false
-          if (!merged.combined && !merged.changed && (Number(cur.n) || 0) >= next.n) return false
+          if (!merged.combined && !merged.changed && !anyClipped && (Number(cur.n) || 0) >= next.n) return false
           w.hr = next
           return true
         }
       }
-      putWatchHrSeries(wid, incomingInWin, incN, incomingClipped ? null : single.max)
+      putWatchHrSeries(wid, incomingInWin, incN, incomingSum, incomingClipped ? null : single.max)
       const next = { avg: single.avg, max: single.max, src: 'watch' as const, ...(incN > 0 ? { n: incN } : {}) }
       if (cur?.src === 'watch' && (Number(cur.n) || 0) >= incN && cur.avg === next.avg && cur.max === next.max) return false
       if (cur?.src === 'watch' && (Number(cur.n) || 0) > incN) return false
