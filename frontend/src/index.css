@@ -990,7 +990,7 @@ h4.sec{
 .thumb{width:50px;height:50px;border-radius:9px;object-fit:cover;background:#fff;flex:none}
 /* exercise pictures are decoration inside tappable rows/cards: no save-image callout on
    a long press and no drag ghost when a scroll starts on the picture */
-.thumb,.exmedia img,.exmedia video{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.thumb,.exmedia img,.exmedia video,.exmedia canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .thumb-x{
   display:flex;align-items:center;justify-content:center;font-size:1.3125rem;
   background:var(--surface-2);color:var(--label-2);
@@ -1687,7 +1687,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .whdr.stick .wprog-row{margin-bottom:2px}
 .wvol{flex:none;font-size:var(--fs-caption);line-height:12px;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .exmedia{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#fff;margin-bottom:12px}
-.exmedia img{width:100%;height:320px;object-fit:contain;display:block}
+.exmedia img,.exmedia canvas.catanim{width:100%;height:320px;object-fit:contain;display:block}
 /* Minimize at the start, the play hint at the end; with large text or a long language they stack
    (both used to be placed on their own and the hint lay on top of the button). The bar itself lets
    taps through to the picture. */
@@ -1716,8 +1716,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .own-media{margin:4px 0 10px}
 /* superset: both exercises are on screen together, so the animations have to give way —
    at 180px you had to scroll a full screen between two exercises done back-to-back */
-.exmedia.compact img{height:120px}
-.exmedia.mini img{height:84px}
+.exmedia.compact img,.exmedia.compact canvas.catanim{height:120px}
+.exmedia.mini img,.exmedia.mini canvas.catanim{height:84px}
 /* both the animation and the still failed to load: a neutral tile instead of the browser's
    broken-image glyph; same heights as the picture so the card does not jump. tap retries. */
 .exmedia.broken{background:var(--surface-2)}
@@ -1726,7 +1726,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia.mini .exmedia-x{height:84px}
 /* In a workout the large picture also follows the screen's height: on a short phone or a phone held
    sideways 320px was the whole screen, with no name and no set in sight. */
-.exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(320px,34vh)}
+.exmedia.wk:not(.compact):not(.mini) :is(img,video,canvas.catanim,.exmedia-x){height:min(320px,34vh)}
 /* a custom exercise's own video (components/CustomMedia.jsx): the same box as a picture, on black
    so a clip that does not fill it is letterboxed like any player */
 .exmedia video{width:100%;height:320px;object-fit:contain;display:block;background:#000}
@@ -1734,7 +1734,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia.mini video{height:84px}
 .exmedia:has(> video){background:#000}
 /* a catalogue animation: drawn on white, like the stills next to it */
-.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff}
+.exmedia video.catvid,.exmedia:has(> video.catvid),.exmedia canvas.catanim{background:#fff}
 /* Dark animations (Settings → Look & Home, lib/themes/index.ts darkMediaOn): the catalogue's
    pictures, black lines on white, drawn inverted on a near-black tile. The hue turns half way round
    with them, so the highlighted muscles keep roughly their own red. Only the catalogue's (.cat,
@@ -1744,9 +1744,11 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 :root[data-media="dark"] .exmedia.cat:has(> video.catvid){background:#1a1a1a}
 /* The filter turns an element's own background with it: white here is the tile's #1a1a1a on screen. */
 :root[data-media="dark"] .exmedia.cat video.catvid,
+:root[data-media="dark"] .exmedia.cat canvas.catanim,
 :root[data-media="dark"] img.thumb.cat{background:#fff}
 :root[data-media="dark"] .exmedia.cat>img,
 :root[data-media="dark"] .exmedia.cat>video,
+:root[data-media="dark"] .exmedia.cat>canvas.catanim,
 :root[data-media="dark"] img.thumb.cat{filter:invert(.9) hue-rotate(180deg)}
 
 /* the link to a video or a guide (#246): a quiet action tile under the picture, or in its place.
@@ -4044,8 +4046,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
-  .exmedia img,.exmedia video{height:380px}
-  .exmedia.wk:not(.compact):not(.mini) :is(img,video,.exmedia-x){height:min(380px,50vh)}
+  .exmedia img,.exmedia video,.exmedia canvas.catanim{height:380px}
+  .exmedia.wk:not(.compact):not(.mini) :is(img,video,canvas.catanim,.exmedia-x){height:min(380px,50vh)}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }
 
@@ -5106,7 +5108,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .cp-run .cp-station{grid-column:2;grid-row:2;min-width:0;gap:4px;overflow-wrap:anywhere}
   .cp-run .cp-media{width:min(100%,28vh,180px)}
   .cp-run .cp-media .exmedia{margin-bottom:0}
-  .cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:min(120px,22vh)}
+  .cp-run .cp-media .exmedia.compact :is(img,video,canvas.catanim,.exmedia-x){height:min(120px,22vh)}
   .cp-run .cp-after{grid-column:2;grid-row:3;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;justify-content:center;text-align:center}
   .cp-run .cp-ctrl{grid-column:1/-1;grid-row:4;margin-top:0;padding-top:0}
   .cp-run .cp-stop{grid-column:1/-1;grid-row:5}

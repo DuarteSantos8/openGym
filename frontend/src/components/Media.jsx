@@ -12,6 +12,7 @@ import { useAnimSources } from './Animations.jsx'
 import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
 import { exMediaOf } from '../lib/ex-media.js'
 import { reducedMotion } from '../lib/seasonal.js'
+import AnimatedImage, { canDecodeAnimatedImage } from './AnimatedImage.jsx'
 
 // Your own photo or video on this built-in exercise (lib/ex-media.js), or null. The raw entry is
 // selected, then read, so the store hands back the same value until it changes.
@@ -49,8 +50,9 @@ export default function Media(props) {
   </>
 }
 
-// Big autoplaying animation; tap pauses video clips on the current frame or toggles GIFs to the
-// still frame. `compact` shrinks it (superset cards).
+// Big autoplaying animation; tap pauses video clips and animated WebP/GIF images (via
+// ImageDecoder) on the current frame, or swaps to the still frame when ImageDecoder is unavailable.
+// `compact` shrinks it (superset cards).
 // `minimizable` (workout view) adds a persistent minimize/expand control so the animation stops
 // eating the screen; the chosen size is saved to settings and carries across exercises and
 // future workouts (issue #12). Settings can also turn workout media off entirely
@@ -79,10 +81,19 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs, expand }) {
   const gif = anim.sources[Math.min(at, Math.max(0, anim.sources.length - 1))] || gifSrc(ex, body)
   const clip = ex.gif && isVideoSrc(gif) ? gif : null
   const clipSrc = useClipInMemory(clip)
+  const animImage = !clip && ex.gif && canDecodeAnimatedImage(gif) ? gif : null
+  const [animState, setAnimState] = useState(() => ({ src: gif, started: playing }))
+  const animStarted = animState.src === gif ? (animState.started || playing) : playing
+  useEffect(() => {
+    if (playing && (animState.src !== gif || !animState.started)) {
+      setAnimState({ src: gif, started: true })
+    }
+  }, [playing, gif, animState.src, animState.started])
   const mini = minimizable && gifSize === 'mini'
   const small = mini || (!!expand && !expand.on)
   const hidden = !ex.gif || (minimizable && gifSize === 'off')
   const hasClip = !hidden && failed == null && !anim.still && Boolean(clip && clipSrc)
+  const hasAnimImage = !hidden && failed == null && !anim.still && Boolean(animImage && animStarted)
   const videoRef = useRef(null)
   useEffect(() => {
     const el = videoRef.current
@@ -137,6 +148,8 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs, expand }) {
           : showGif && clip
             // the phone app is still reading the clip into memory: the still holds its place
             ? <img decoding="async" draggable={false} src={imgSrc(ex, body)} alt={exerciseNameFor(ex)} />
+          : hasAnimImage
+            ? <AnimatedImage src={animImage} stillSrc={imgSrc(ex, body)} playing={playing} alt={exerciseNameFor(ex)} onError={onError} />
           : <img decoding="async" draggable={false} src={showGif ? gif : imgSrc(ex, body)} alt={exerciseNameFor(ex)} onError={onError} />}
       {/* Both on one row, and one above the other when the words do not fit beside each other. */}
       <div className="gifbar">
