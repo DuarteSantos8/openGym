@@ -2,6 +2,17 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Settimana finita. Il divano è tuo.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Qui abiteranno i tuoi numeri",
+  "Empty charts are dull, so they wait until you have trained.": "I grafici vuoti annoiano, quindi aspettano che ti alleni.",
+  "After your first workout": "Dopo il primo allenamento",
+  "Totals, your activity and the muscles you trained": "Totali, la tua attività e i muscoli allenati",
+  "From the second one on": "Dal secondo in poi",
+  "A curve for every lift you repeat": "Una curva per ogni esercizio che ripeti",
+  "Once you step on the scale": "Quando sali sulla bilancia",
+  "Your body weight over time": "Il tuo peso corporeo nel tempo",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Modifica per oggi",
   "Edit for this day": "Modifica per questo giorno",

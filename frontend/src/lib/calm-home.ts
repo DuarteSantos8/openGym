@@ -13,6 +13,8 @@
 //  - The streak question: after STREAK_ASK_FROM workouts, when there is a streak to be strict about.
 //    This one goes for every profile that has not answered it yet.
 import { MODULE_IDS } from './modules.js'
+import { isCustom } from './page-layout.js'
+import { activitiesOf } from './activities.js'
 import type { State } from '../types/model.ts'
 
 export const STREAK_ASK_FROM = 3
@@ -38,6 +40,19 @@ export function homeCardDue(S: Profile, id: string): boolean {
   if (id === 'streak') return S.activityStreak === true || S.recoveryStreak === true || S.homeMuscleSets === true
   if (id === 'bodyweight') return count(S.bodyweight) > 0 || !!S.targetW
   return id === 'measurements' && count(S.measurements) > 0
+}
+
+/**
+ * Whether Stats is the calm page of a new profile (1.4.10): one card that says what appears there and
+ * when, instead of a column of empty ones. Until the first workout, and never on a page the person
+ * arranged (Customize). After that it is the page everyone has.
+ */
+export const calmStats = (S: Profile): boolean => beforeFirstWorkout(S) && !isCustom(S, 'stats')
+
+/** Of the cards a calm Stats page can draw without a workout, whether `id` has something to show. */
+export function statsCardDue(S: Profile, id: string): boolean {
+  if (id === 'bodyweight') return count(S?.bodyweight) > 0 || !!S?.targetW
+  return id === 'activity' && activitiesOf(S).length > 0
 }
 
 /** Whether Home asks how strict the streak should be (components/StreakRule.jsx). */

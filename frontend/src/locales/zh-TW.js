@@ -1,4 +1,15 @@
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "本週完成。沙發歸你了。",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "你的數據會住在這裡",
+  "Empty charts are dull, so they wait until you have trained.": "空圖表太無聊，所以它們等你練完再出現。",
+  "After your first workout": "第一次訓練之後",
+  "Totals, your activity and the muscles you trained": "總量、你的活動和練到的肌肉",
+  "From the second one on": "從第二次開始",
+  "A curve for every lift you repeat": "每個重複練的動作都有一條曲線",
+  "Once you step on the scale": "站上體重計之後",
+  "Your body weight over time": "你的體重變化",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "只改今天",
   "Edit for this day": "只改這一天",

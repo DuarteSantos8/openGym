@@ -11,7 +11,7 @@ vi.mock('./api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { DEF, freshState, restartedState, restoredStateFor, useStore } from '../store/useStore.js'
-import { ACCENTS, ACCENT_INK, ACCENT_NAMES } from './format.ts'
+import { ACCENTS, ACCENT_NAMES } from './format.ts'
 import { NEW_ACCENT, DEFAULT_ACCENT, accentKey, accentValue, accentPair, sanitizeAccent, contrast } from './accent.js'
 import { mergeStates } from './sync-merge.ts'
 import { watchAccent } from './watch-sync.ts'
@@ -35,7 +35,6 @@ describe('the two defaults', () => {
     expect(ACCENT_NAMES.brand).toBe('openGym green')
     expect(ACCENT_NAMES.lime).toBe('Classic green')
     expect(Object.keys(ACCENT_NAMES)).toEqual(Object.keys(ACCENTS))
-    expect(Object.keys(ACCENT_INK)).toEqual(Object.keys(ACCENTS))
   })
 })
 
@@ -155,6 +154,6 @@ describe('the brand green everywhere it is drawn', () => {
     expect(garminLook(watchAccent({ accent: 'brand' }))).toMatchObject({ accent: '#a3e635', onAccent: '#0c0e12' })
   })
   it('the ink of every preset reads at 3:1 (button text, large) or better on its swatch', () => {
-    for (const [k, c] of Object.entries(ACCENTS)) expect(contrast(c, ACCENT_INK[k]), k).toBeGreaterThanOrEqual(3)
+    for (const [k, c] of Object.entries(ACCENTS)) expect(contrast(c, accentPair(k).ink), k).toBeGreaterThanOrEqual(4.5)
   })
 })

@@ -52,6 +52,13 @@ describe('shareCardModel', () => {
     expect(vol(shareCardModel(pull, { unit: 'kg', nameOf, state: withBw }))).toBe(fmtVol(sessionVolume(pull, withBw), 'kg'))
   })
 
+  it('a run or a plank session has no volume to show, not "0 kg"', () => {
+    const plank = workout({ prs: [], entries: [workout().entries[3]] })
+    for (const state of [null, { unit: 'kg', workouts: [plank] }]) {
+      expect(shareCardModel(plank, { unit: 'kg', nameOf, state }).stats.map(s => s.id)).toEqual(['duration', 'sets', 'prs'])
+    }
+  })
+
   it('takes the heart rate of the session, or of its sets when the session has none', () => {
     expect(workoutHr({ hr: { avg: 130, max: 170 } })).toEqual({ avg: 130, max: 170 })
     expect(workoutHr({ entries: [{ sets: [{ hr: { avg: 120, max: 140 } }, { hr: { avg: 140, max: 160 } }, { hr: { avg: 999, max: 999 } }] }] })).toEqual({ avg: 130, max: 160 })

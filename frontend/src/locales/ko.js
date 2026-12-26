@@ -1,5 +1,16 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "이번 주 끝. 소파는 당신 거예요.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "내 기록이 여기에 모여요",
+  "Empty charts are dull, so they wait until you have trained.": "빈 차트는 지루하니까, 운동할 때까지 기다리고 있을게요.",
+  "After your first workout": "첫 운동을 마치면",
+  "Totals, your activity and the muscles you trained": "합계, 활동, 그리고 단련한 근육",
+  "From the second one on": "두 번째 운동부터",
+  "A curve for every lift you repeat": "반복한 운동마다 그려지는 변화 그래프",
+  "Once you step on the scale": "체중계에 올라가면",
+  "Your body weight over time": "시간에 따른 체중 변화",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "오늘만 수정",
   "Edit for this day": "이날만 수정",

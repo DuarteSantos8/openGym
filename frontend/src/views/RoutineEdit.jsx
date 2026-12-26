@@ -20,6 +20,7 @@ import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegula
 import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.js'
 import { fmtRest } from '../lib/duration.js'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { glyphOf } from '../lib/glyphs.js'
 import { Button, Row, SelectRow, Switch } from '../components/ui.jsx'
@@ -719,11 +720,7 @@ export default function RoutineEdit() {
   </>
 
   if (day) return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back={pathBefore() || '/home'} onClick={leave} aria-label={t('Back')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12, minWidth: 0 }}><h1>{r.name}</h1>
-        <div className="sub">{fmtDate(day, true)}</div></div>
-    </div>
+    <SubHead back={pathBefore() || '/home'} onBack={leave} label={t('Back')} title={r.name} sub={fmtDate(day, true)} />
     {/* What this screen changes, said once, and the way back while there is something to undo. */}
     <div className={'card day-edit-note' + (edited ? ' is-edited' : '')} data-day-edit>
       <div className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
@@ -753,17 +750,14 @@ export default function RoutineEdit() {
     r.excludeFromProgression && t('Deload routine'), r.stretch === true && t('Stretching & mobility')].filter(Boolean)
 
   return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/plan" data-tour="routine-back" onClick={() => nav('/plan')} aria-label={t('Plan')}><Icon name="chevronLeft" /></button>
-      <div className="hdr-actions">
+    <SubHead back="/plan" tour="routine-back" onBack={() => nav('/plan')} label={t('Plan')} actions={<>
         {/* The star (#327, lib/routine-favs.js): a favourite leads Plan's list and the Start sheet. */}
         <button className={'iconbtn fav-btn' + (isFavRoutine(r) ? ' on' : '')} aria-pressed={isFavRoutine(r)} data-routine-fav
           aria-label={isFavRoutine(r) ? t('Remove from favourites') : t('Add to favourites')}
           onClick={() => { let on = false; update(s => { on = toggleFavRoutine(s, id) }); toast(on ? t('Starred. It leads your routines now.') : t('No longer a favourite.')) }}>
           <Icon name={isFavRoutine(r) ? 'starFill' : 'star'} /></button>
         <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update(s => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
-      </div>
-    </div>
+      </>} />
     <RoutineName key={'name-' + id} name={r.name} onName={v => update(s => { s.routines.find(x => x.id === id).name = v || t('Routine') })} />
     {noteLine && <button type="button" className="rnote-line" data-routine-note-line aria-label={nameIn(t('Routine note'), note)} onClick={showNote}>
       <Icon name="note" /><span dir={note ? 'auto' : undefined}>{note || t('Routine note')}</span></button>}

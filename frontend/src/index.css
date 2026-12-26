@@ -153,7 +153,6 @@
   --yellow:#ffcc00; --teal:#30b0c7; --indigo:#5856d6; --pink:#ff2d55;
   --purple:#af52de; --mint:#00c7be; --brown:#a2845e; --grey:#8e8e93;
   --acc-2:#248a3d;
-  --on-acc:#ffffff;
 }
 
 /* The brand's own green, the logo's #a3e635 (1.4.5, the default for a new profile). Far lighter than
@@ -166,14 +165,14 @@
 :root[data-accent="brand"] { --acc:#a3e635; --acc-2:#84cc16; --on-acc:#0c0e12; --knob-ring:rgba(0,0,0,.28); --green:#a3e635; --on-green:#0c0e12 }
 :root[data-theme="light"][data-accent="brand"] { --acc:#84cc16; --acc-2:#65a30d; --green:#84cc16; --green-ink:#4a7a0e; --win-ink:#4a7a0e }
 /* the other accents: Apple's system colours, so a recolour never looks off-system */
-:root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d; --on-acc:#000 }
-:root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df; --on-acc:#fff }
-:root[data-accent="orange"]{ --acc:var(--orange); --acc-2:#c76b00; --on-acc:#000 }
-:root[data-accent="violet"]{ --acc:var(--purple); --acc-2:#8944ab; --on-acc:#fff }
-:root[data-accent="pink"]  { --acc:var(--pink);   --acc-2:#d70036; --on-acc:#fff }
-:root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015; --on-acc:#fff }
-:root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
-:root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
+:root[data-accent="lime"]  { --acc:var(--green);  --acc-2:#248a3d }
+:root[data-accent="sky"]   { --acc:var(--blue);   --acc-2:#0060df }
+:root[data-accent="orange"]{ --acc:var(--orange); --acc-2:#c76b00 }
+:root[data-accent="violet"]{ --acc:var(--purple); --acc-2:#8944ab }
+:root[data-accent="pink"]  { --acc:var(--pink);   --acc-2:#d70036 }
+:root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015 }
+:root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4 }
+:root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --knob-ring:rgba(0,0,0,.28) }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
    colour of the user's own gets its --acc-ink inline from lib/accent.js (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
@@ -186,19 +185,11 @@
 :root[data-theme="light"][data-accent="red"]   { --acc-ink:#d70015 }
 :root[data-theme="light"][data-accent="teal"]  { --acc-ink:#0071a4 }
 :root[data-theme="light"][data-accent="gold"]  { --acc-ink:#8f5e00 }
-/* Label colour on a filled accent button is picked per accent by measured contrast,
-   not by taste. Button text is 17px/600, so the AA bar is 3:1 (large text). White on
-   the light-theme green is 2.22:1 and on teal 2.57:1 — both fail, and green is the
-   DEFAULT accent, so every primary button in light mode was failing. Black scores
-   9.46 / 8.16 there. Blue, purple, pink and red keep white (3.5–4.1:1), which both
-   passes and matches the platform convention. */
-:root[data-theme="light"][data-accent="lime"],
-:root[data-theme="light"][data-accent="teal"]  { --on-acc:#000 }
-:root[data-theme="light"][data-accent="brand"] { --on-acc:#0c0e12 }
-:root[data-theme="light"][data-accent="sky"],
-:root[data-theme="light"][data-accent="violet"],
-:root[data-theme="light"][data-accent="pink"],
-:root[data-theme="light"][data-accent="red"]   { --on-acc:#fff }
+/* The label on a filled accent (--on-acc) is black everywhere, by measured contrast: 5.1:1 or better
+   on every preset in both themes, where white had 3.4 to 4.1 on sky, violet, pink and red. The fills
+   stay as picked. Brand wears its own near-black (above), Increase Contrast has one exception (below),
+   and a colour of the user's own gets black or white from lib/accent.js inkOn.
+   a11y-contrast-transparency.test.js works all of them out. */
 /* Selected text and the text caret wear the accent too (#980), in both themes. The highlight is the
    38 % accent line, so the text on it stays the text colour and reads in light and dark alike;
    old Safari without color-mix() gets --acc-line's own stand-in (the @supports block below). The
@@ -210,9 +201,8 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
 /* Increase Contrast (iOS, macOS) and the other platforms' high-contrast settings. Apple's HIG
    asks custom colours to supply a "significantly more differentiated increased contrast option";
    the system colours below are the increased-contrast values from its colour table. Secondary
-   text and hairlines get firmer too, since those are what fade first. The brighter dark-theme
-   accents fall under 3:1 with white on a filled button (blue 2.2:1, red 2.9:1), so every accent
-   takes black text there; the darker light-theme ones keep the inks chosen above. */
+   text and hairlines get firmer too, since those are what fade first. The fills change
+   with them, so the label on a filled button is measured again. */
 @media (prefers-contrast: more){
   :root{
     --blue:#5cb8ff; --green:#4ad968; --red:#ff6165; --orange:#ffa056;
@@ -222,7 +212,6 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
     --label-dim:rgba(235,235,245,.66);
     --sep:rgba(84,84,88,.95); --sep-op:rgba(84,84,88,.8);
   }
-  :root:not([data-theme="light"]){ --on-acc:#000 }
   :root[data-theme="light"]{
     --blue:#1e6ef4; --green:#008932; --red:#e9152d; --orange:#c55300; --on-orange:#fff;
     --yellow:#a16a00; --teal:#008198; --indigo:#564ade; --pink:#e7124d;
@@ -231,6 +220,8 @@ input,textarea,[contenteditable]{caret-color:var(--acc-ink)}
     --label-dim:var(--label-2);
     --sep:rgba(60,60,67,.6); --sep-op:rgba(60,60,67,.5);
   }
+  /* The one fill dark enough for white: 5.2:1, black has 4.0. */
+  :root[data-theme="light"][data-accent="violet"]{ --on-acc:#fff }
   /* The brand's green keeps its own shades; its words go one step deeper (7:1 on white). */
   :root[data-theme="light"][data-accent="brand"]{ --green-ink:#3f6212; --acc-ink:#3f6212; --win-ink:#3f6212 }
 }
@@ -450,12 +441,6 @@ button.conn:active{filter:brightness(1.12)}
    a box this tight, and that is what turned "Упражнения" into "Упра / жнен / ия". */
 .hdr>div{min-width:0}
 .hdr>.btn{flex:none}
-/* Back, the title and two buttons (History): where a small phone or large text leaves the title less
-   than its longest word, the buttons take the next line instead of breaking it ("Истори / я"). */
-.hdr.hdr-wrap{flex-wrap:wrap;row-gap:10px}
-.hdr.hdr-wrap>.hdr-actions{gap:20px}
-.hdr.hdr-wrap>.hdr-main{flex:1 1 0;min-width:min-content;margin-inline-start:12px}
-.hdr.hdr-wrap>.hdr-actions{margin-inline-start:auto}
 .hdr>.hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
 .hdr h1{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);overflow-wrap:break-word}
 /* the page title drops a step on phone widths (the Library's header leaves it the least room) */
@@ -1911,6 +1896,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    grid cut into months, each photo with its date on it. */
 .pp-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
 .pp-actions .btn{min-width:0}
+/* large text: one under the other, "aufnehmen" does not fit half a phone */
+.text-big .pp-actions:not(.stick){grid-template-columns:minmax(0,1fr)}
 .pp-actions .pp-wide{grid-column:1/-1}
 /* While picking photos to compare, Confirm and Cancel stay pinned under the top edge, at the offsets
    of the pinned workout header (.whdr.stick). The strip above them, under the status bar, is covered
@@ -3100,6 +3087,16 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 @media (prefers-reduced-motion:reduce){.sharew-thumb,.sharew-add{transition:none}}
 /* The finish summary's way out and its Share, side by side right under the numbers. */
 .fin-first{margin:0 0 14px;color:var(--label-2);font-size:var(--fs-subhead);text-wrap:balance}
+/* The week is done (sheets.jsx WeekDone): filled dots, each popping in after the one before it, seven
+   of them within 0.9 s. Without motion they are simply filled. */
+.fin-week{margin:0 0 12px;text-align:center}
+.fin-week p{margin:8px 0 0;font-weight:600;text-wrap:balance}
+.fin-dots{display:inline-flex;gap:8px}
+.fin-dots i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label-3)}
+.fin-dots i::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--acc-ink);animation:fin-dot .24s cubic-bezier(.23,1,.32,1) calc(.12s + var(--i)*.09s) backwards}
+.reduce-motion .fin-dots i::after{animation:none}
+@media (prefers-reduced-motion:reduce){.fin-dots i::after{animation:none}}  /* the page-wide rule skips ::after */
+@keyframes fin-dot{from{opacity:0;transform:scale(.4)}}
 .fin-next{margin:0 0 14px;color:var(--label-2);text-align:center;text-wrap:balance}
 .fin-actions{display:flex;gap:10px}
 .fin-actions .btn{width:auto;flex:none}
@@ -4242,9 +4239,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* A sub-page's nav bar: the back button names where it goes, the title sits in the middle.
    The back column is at least as wide as its label ("Einstellungen" stays whole), and the two
    side columns share what is left equally, so the title is centred whenever it can be and moves
-   over when the label needs the room. Only a label past half the screen is cut. */
-.sp-nav{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(0,1fr);align-items:center;column-gap:6px;
-  min-height:44px;margin:4px -6px 10px}
+   over when the label needs the room. Only a label past half the screen is cut. The same bar
+   (components/SubHead.jsx) tops every page off a tab, with its actions at the end and a line below. */
+.sp-nav{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,max-content) minmax(max-content,1fr);grid-template-rows:minmax(44px,auto);align-items:center;column-gap:6px;
+  margin:4px -6px 10px}
 .sp-back{display:inline-flex;align-items:center;gap:2px;color:var(--acc-ink);font-size:var(--fs-body);padding:6px;border-radius:10px;
   min-width:0;max-width:50vw;justify-self:start}
 .sp-back span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4258,10 +4256,18 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .sp-back{min-width:44px}
   .sp-back span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+/* A worded action ("Share yours") beside the back label breaks the title on a phone ("Communi / ty"),
+   so there it takes a line of its own. */
+@media (max-width:479px){.sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}}
+.text-big .sp-acts:has(.btn){grid-area:3/1/auto/-1;justify-self:center}
 /* A long title ("Alertas do temporizador", "Megjelenés és Kezdőlap") takes a second line rather
    than lose its end to an ellipsis next to a whole back label. */
 .sp-title{text-align:center;font-weight:600;font-size:var(--fs-body);line-height:1.2;margin:0;overflow:hidden;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-wrap:balance}
+.sp-nav .sp-title{grid-column:2}
+:where(.sp-nav) .sp-acts{grid-area:1/3;justify-self:end;display:flex;align-items:center;gap:8px}
+/* width 0 + min-width 100%: the line takes the bar's width without widening its columns */
+.sp-sub{grid-column:1/-1;width:0;min-width:100%;text-align:center;text-wrap:balance;color:var(--label-2);font-size:var(--fs-subhead);line-height:1.35;margin-top:-5px;padding:0 6px 6px}
 .sp-root-title{font-size:var(--fs-large);line-height:var(--lh-tight);font-weight:700;letter-spacing:var(--ls-large);margin:2px 0 10px}
 .sp-search{margin-bottom:18px}
 /* the account card on top of the root: a big round avatar, the name, one line under it */
@@ -4690,6 +4696,16 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .card h2 .dim{text-transform:none;letter-spacing:0}
 .stats-list-h{margin-bottom:10px}
 /* a list among the cards keeps their distance, wherever it was moved to (#2027) */
+/* Stats before the first workout (Stats.jsx StatsWelcome): what will be here, one line each. */
+.stats-soon ul{list-style:none;margin:16px 0 18px;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.stats-soon li{display:flex;align-items:center;gap:10px;font-size:var(--fs-subhead);line-height:1.35;color:var(--label-2)}
+.stats-soon li>.icn{flex:none;width:29px;font-size:1.25rem}
+.stats-soon li>span{flex:1;min-width:0}
+/* large text: the words keep the line, the button goes under them */
+.text-big .stats-soon li{flex-wrap:wrap}
+.text-big .stats-soon li>span{flex-basis:calc(100% - 39px);overflow-wrap:break-word}
+.text-big .stats-soon li>.btn{margin-inline-start:29px}
+.stats-soon li b{display:block;font-weight:500;color:var(--label)}
 .stats-recent{margin-bottom:12px}
 .stats-links{margin-bottom:12px}
 /* Records: the heaviest set and the estimated 1RM on a line each, the figure ahead of its date */

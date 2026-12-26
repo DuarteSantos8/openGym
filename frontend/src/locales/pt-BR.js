@@ -9,6 +9,17 @@ export const PT_BR_OVERRIDES = {
   "Remind me again from": "Voltar a me lembrar a partir de",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Férias, provas, um resfriado teimoso: sem lembretes nem avisos até o dia que você escolher.",
   "Sent at this time on the evening before a day with a routine planned.": "Enviado neste horário na noite anterior a um dia com uma rotina planejada.",
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Semana feita. O sofá é seu.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Seus números vão morar aqui",
+  "Empty charts are dull, so they wait until you have trained.": "Gráfico vazio é chato, então eles esperam você treinar.",
+  "After your first workout": "Depois do seu primeiro treino",
+  "Totals, your activity and the muscles you trained": "Totais, sua atividade e os músculos que você treinou",
+  "From the second one on": "A partir do segundo",
+  "A curve for every lift you repeat": "Uma curva para cada exercício que você repetir",
+  "Once you step on the scale": "Quando você subir na balança",
+  "Your body weight over time": "Seu peso corporal ao longo do tempo",
   // --- One English word, two meanings: a key for each (#2042) ---
   "More to explore": "Mais para explorar",
   "Deeper": "Mais grave",

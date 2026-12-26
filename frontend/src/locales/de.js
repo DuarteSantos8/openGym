@@ -1,5 +1,16 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Woche geschafft. Das Sofa gehört dir.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Hier wohnen bald deine Zahlen",
+  "Empty charts are dull, so they wait until you have trained.": "Leere Diagramme sind langweilig, also warten sie, bis du trainiert hast.",
+  "After your first workout": "Nach deinem ersten Training",
+  "Totals, your activity and the muscles you trained": "Summen, deine Aktivität und die trainierten Muskeln",
+  "From the second one on": "Ab dem zweiten",
+  "A curve for every lift you repeat": "Eine Kurve für jede Übung, die du wiederholst",
+  "Once you step on the scale": "Sobald du auf der Waage stehst",
+  "Your body weight over time": "Dein Körpergewicht im Verlauf",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Für heute anpassen",
   "Edit for this day": "Für diesen Tag anpassen",

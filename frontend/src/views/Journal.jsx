@@ -15,6 +15,7 @@ import { RECOVERY_ICON } from '../lib/recovery-sessions.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { DatesSheet, datesLabel } from '../components/DatesSheet.jsx'
 import { Button, SearchField, TextField } from '../components/ui.jsx'
@@ -204,11 +205,7 @@ export default function Journal() {
   }
 
   return <div className="narrow journal">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Journal')}</h1>
-        <div className="sub">{tn('{0} note', '{0} notes', all.length)}</div></div>
-    </div>
+    <SubHead back="/stats" onBack={() => nav('/stats')} label={t('Stats')} title={t('Journal')} sub={tn('{0} note', '{0} notes', all.length)} />
 
     {/* Nothing to search or filter yet: just the empty page and what lands on it. */}
     {(all.length > 0 || folders.length > 0) && <>

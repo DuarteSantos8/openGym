@@ -1,5 +1,16 @@
 // Catalan UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Setmana feta. El sofà és teu.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Aquí viuran els teus números",
+  "Empty charts are dull, so they wait until you have trained.": "Els gràfics buits avorreixen, així que esperen que entrenis.",
+  "After your first workout": "Després del teu primer entrenament",
+  "Totals, your activity and the muscles you trained": "Totals, la teva activitat i els músculs que has treballat",
+  "From the second one on": "A partir del segon",
+  "A curve for every lift you repeat": "Una corba per a cada exercici que repeteixis",
+  "Once you step on the scale": "Quan pugis a la bàscula",
+  "Your body weight over time": "El teu pes corporal al llarg del temps",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Edita per avui",
   "Edit for this day": "Edita per a aquest dia",

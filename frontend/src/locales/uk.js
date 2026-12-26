@@ -1,5 +1,16 @@
 // Ukrainian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Тиждень закрито. Диван твій.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Тут оселяться твої цифри",
+  "Empty charts are dull, so they wait until you have trained.": "Порожні графіки нудні, тож вони почекають на твоє тренування.",
+  "After your first workout": "Після першого тренування",
+  "Totals, your activity and the muscles you trained": "Підсумки, твоя активність і пропрацьовані м’язи",
+  "From the second one on": "Починаючи з другого",
+  "A curve for every lift you repeat": "Крива для кожної вправи, яку ти повториш",
+  "Once you step on the scale": "Коли станеш на ваги",
+  "Your body weight over time": "Твоя вага з плином часу",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Змінити на сьогодні",
   "Edit for this day": "Змінити на цей день",

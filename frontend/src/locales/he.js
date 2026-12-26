@@ -1,5 +1,16 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "השבוע הושלם. הספה שלך.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "המספרים שלך יגורו כאן",
+  "Empty charts are dull, so they wait until you have trained.": "גרפים ריקים הם משעממים, אז הם מחכים לאימון שלך.",
+  "After your first workout": "אחרי האימון הראשון",
+  "Totals, your activity and the muscles you trained": "סיכומים, הפעילות שלך והשרירים שאימנת",
+  "From the second one on": "מהאימון השני והלאה",
+  "A curve for every lift you repeat": "עקומה לכל תרגיל שחוזרים עליו",
+  "Once you step on the scale": "אחרי שעולים על המשקל",
+  "Your body weight over time": "משקל הגוף שלך לאורך זמן",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "עריכה להיום",
   "Edit for this day": "עריכה ליום הזה",

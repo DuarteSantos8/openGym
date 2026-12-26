@@ -3,8 +3,6 @@
    card carries a face and a name, because who shared it is half of what the card says. */
 
 .com{max-width:1080px;margin-inline:auto}
-.com-hdr{align-items:flex-end}
-.com-hdr .sub{max-width:52ch}
 .com-tabs{margin-bottom:10px}
 .com-tabs .chip .ic,.com-tabs .chip svg{font-size:var(--fs-footnote)}
 .com-tools{display:grid;gap:8px;margin-bottom:12px}
@@ -101,7 +99,6 @@
 .com-own-check{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--acc-soft);color:var(--label);font-size:var(--fs-subhead);font-weight:500;cursor:pointer}
 .com-own-check .chk{flex:none}
 .com-warn{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:var(--r-sm);background:color-mix(in srgb,var(--red) 14%,var(--surface-2));font-size:var(--fs-subhead)}
-.com-back{align-self:flex-start;margin-top:4px}
 .com-nowrap{white-space:nowrap;flex:none}
 .com-main .ss.capitalize{text-transform:capitalize}
 /* In the exercise sheet (components/CommunityBits.jsx) */

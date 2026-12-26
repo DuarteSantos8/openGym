@@ -1,5 +1,16 @@
 // Persian UI strings. Keys are the English source strings.
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "هفته تمام شد. کاناپه مال شماست.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "عددهای شما اینجا جا می‌گیرند",
+  "Empty charts are dull, so they wait until you have trained.": "نمودار خالی خسته‌کننده است، پس تا تمرین کنید صبر می‌کنند.",
+  "After your first workout": "بعد از اولین تمرین",
+  "Totals, your activity and the muscles you trained": "مجموع‌ها، فعالیت شما و عضله‌هایی که تمرین داده‌اید",
+  "From the second one on": "از تمرین دوم به بعد",
+  "A curve for every lift you repeat": "یک نمودار برای هر حرکتی که تکرار کنید",
+  "Once you step on the scale": "وقتی روی ترازو بروید",
+  "Your body weight over time": "وزن بدن شما در طول زمان",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "ویرایش برای امروز",
   "Edit for this day": "ویرایش برای این روز",

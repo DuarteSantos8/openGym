@@ -1,5 +1,16 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "انتهى الأسبوع. الأريكة لك.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "أرقامك ستسكن هنا",
+  "Empty charts are dull, so they wait until you have trained.": "الرسوم الفارغة مملة، لذلك تنتظر حتى تتمرّن.",
+  "After your first workout": "بعد تمرينك الأول",
+  "Totals, your activity and the muscles you trained": "المجاميع ونشاطك والعضلات التي درّبتها",
+  "From the second one on": "ابتداءً من التمرين الثاني",
+  "A curve for every lift you repeat": "منحنى لكل تمرين تكرّره",
+  "Once you step on the scale": "عندما تقف على الميزان",
+  "Your body weight over time": "وزن جسمك مع مرور الوقت",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "تعديل لليوم",
   "Edit for this day": "تعديل لهذا اليوم",
@@ -1570,7 +1581,7 @@ export default {
   'Default for this bar type.': 'الافتراضي لهذا النوع من البار.',
   'Set to 0 to go back to the default ({0}).': 'اجعلها 0 للعودة إلى الافتراضي ({0}).',
   'Applies to this exercise everywhere, not just this plan.': 'يُطبق على هذا التمرين في كل مكان، لا في هذه الخطة فقط.',
-  'Check in': 'تسجيل الدخول',
+  'Check in': 'تسجيل الحضور',
   'At the gym': 'في الجيم',
   'Show this at the gym': 'اعرض هذا في الجيم',
   'Add your gym card': 'أضف بطاقة الجيم',
@@ -3657,7 +3668,7 @@ export default {
   "Hold the back of your phone to the sticker.": "قرّب ظهر هاتفك من الملصق.",
   "Hold the top of your iPhone near the sticker.": "قرّب أعلى iPhone من الملصق.",
   "It isn’t in this workout yet.": "ليس في هذا التمرين بعد.",
-  "Just check in": "تسجيل الدخول فقط",
+  "Just check in": "تسجيل الحضور فقط",
   "NFC is off. Turn it on in your phone’s settings and try again.": "NFC مطفأ. شغّله من إعدادات هاتفك وحاول مرة أخرى.",
   "NFC sticker for this exercise": "ملصق NFC لهذا التمرين",
   "Put it on your locker, your bag or the gym door. One tap with your phone and you’re in.": "ضعه على خزانتك أو حقيبتك أو باب النادي. لمسة واحدة بهاتفك وتكون جاهزًا.",

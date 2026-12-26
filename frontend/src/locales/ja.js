@@ -1,5 +1,16 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "今週は完了。ソファはあなたのものです。",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "あなたの記録がここに並びます",
+  "Empty charts are dull, so they wait until you have trained.": "空のグラフは退屈なので、トレーニングが終わるまで待っています。",
+  "After your first workout": "最初のワークアウトのあと",
+  "Totals, your activity and the muscles you trained": "合計、アクティビティ、鍛えた筋肉",
+  "From the second one on": "2回目から",
+  "A curve for every lift you repeat": "繰り返した種目ごとの推移グラフ",
+  "Once you step on the scale": "体重計に乗ったら",
+  "Your body weight over time": "体重の推移",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "今日だけ編集",
   "Edit for this day": "この日だけ編集",

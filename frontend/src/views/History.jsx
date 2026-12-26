@@ -9,6 +9,7 @@ import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet, menuSh
 import { Button, openSelectSheet } from '../components/ui.jsx'
 import { DatesSheet, datesLabel } from '../components/DatesSheet.jsx'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { dayNoteOf } from '../lib/day-notes.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
@@ -101,9 +102,9 @@ export default function History() {
     { icon: 'note', label: t('Performance report'), sub: t('Print / Save as PDF'), disabled: !S.workouts.length, onClick: reportSheet },
   ] })
   return <>
-    <div className="hdr hdr-wrap"><button className="iconbtn" data-back="/stats" data-tour="history-back" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div className="hdr-main"><h1>{t('History')}</h1><div className="sub" aria-live="polite">{tn('{0} workout', '{0} workouts', filtered ? rows.filter(r => r.w).length : S.workouts.length)}</div></div>
-      {all.length > 0 && <div className="hdr-actions"><button className="iconbtn" onClick={openMenu} aria-haspopup="dialog" aria-label={t('More options')} title={t('More options')}><Icon name="more" /></button></div>}</div>
+    <SubHead back="/stats" tour="history-back" onBack={() => nav('/stats')} label={t('Stats')} title={t('History')}
+      sub={tn('{0} workout', '{0} workouts', filtered ? rows.filter(r => r.w).length : S.workouts.length)} live="polite"
+      actions={all.length > 0 && <button className="iconbtn" onClick={openMenu} aria-haspopup="dialog" aria-label={t('More options')} title={t('More options')}><Icon name="more" /></button>} />
     {all.length > 0 && <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>{t('Log a past workout')}</Button>}
     {all.length > 0 && <div className="chips jn-filters" role="toolbar" aria-label={t('Filter')} style={{ marginBottom: 8 }}>
       {logged.length > 0 && <button type="button" className={'chip nocap ichip' + (what ? ' on' : '')} aria-haspopup="dialog" onClick={pickExercise}>

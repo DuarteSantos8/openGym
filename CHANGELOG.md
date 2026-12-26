@@ -41,9 +41,16 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - "Full Body loaded · Undo" goes away when you start training, instead of lying over your first set.
 - Your first workout comes without the swipe tip. It shows up in the second one, when you know what a tick does.
 - Hit Finish too early? "Keep going" is right there, between saving and discarding.
-- A run or a plank session no longer brags about its 0 kg, in the lists or on the finish screen.
+- A run or a plank session no longer brags about its 0 kg: not in the lists, on the finish screen, on the share picture or in the copied text.
 - A new routine has its Add exercise button in the empty list, and explains supersets once there are two exercises to link.
 - The Journal shows its search and filters once there is a note to find.
+- Buttons in blue, purple, pink or red have black lettering now, which is much easier to read. The colour you picked stays exactly that colour, and one of your own gets black or white, whichever reads better. Watches, widgets and the rest timer follow.
+- Stats on a new profile is one friendly card instead of a column of empty ones: what will be there, when it comes, and the button to get going. The real cards move in after your first workout, and your body weight as soon as you log it. If you already have workouts, or arranged the page yourself, nothing changes.
+- No weigh-in yet? The body weight card is one line with its Log button now, not a range to pick for an empty chart.
+- Progress photos: with large text, Add photos and Take photo stand under each other instead of spilling over their edges.
+- Arabic: the gym check-in no longer calls itself "Sign in".
+- History, Journal, Tools, Programmes and every other page behind a tab have the same bar as Settings now: back says where it goes, the title sits in the middle, the actions at the end.
+- Finish the last planned workout of the week and its dots fill up one by one, with one dry line. On a day with a record, the record gets the stage.
 - Settings: "Use your subscription" says which ones (Claude, ChatGPT, Gemini).
 - Undo and the × on a message are easier to hit, and with large text the message no longer gets squeezed to four letters a line.
 

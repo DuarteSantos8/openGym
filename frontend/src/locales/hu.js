@@ -1,5 +1,16 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "Kész a hét. Tiéd a kanapé.",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "Itt fognak lakni a számaid",
+  "Empty charts are dull, so they wait until you have trained.": "Az üres grafikon unalmas, ezért megvárják, míg edzel.",
+  "After your first workout": "Az első edzésed után",
+  "Totals, your activity and the muscles you trained": "Összesítések, az aktivitásod és a megdolgoztatott izmok",
+  "From the second one on": "A másodiktól kezdve",
+  "A curve for every lift you repeat": "Görbe minden gyakorlathoz, amit megismételsz",
+  "Once you step on the scale": "Amint a mérlegre állsz",
+  "Your body weight over time": "A testsúlyod alakulása",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "Szerkesztés mára",
   "Edit for this day": "Szerkesztés erre a napra",

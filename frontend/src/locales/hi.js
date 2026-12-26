@@ -1,5 +1,16 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "हफ़्ता पूरा। सोफ़ा आपका है।",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "आपके आँकड़े यहीं रहेंगे",
+  "Empty charts are dull, so they wait until you have trained.": "खाली चार्ट उबाऊ होते हैं, इसलिए वे आपके ट्रेनिंग करने का इंतज़ार कर रहे हैं।",
+  "After your first workout": "आपके पहले वर्कआउट के बाद",
+  "Totals, your activity and the muscles you trained": "कुल आँकड़े, आपकी गतिविधि और ट्रेन की गई मांसपेशियाँ",
+  "From the second one on": "दूसरे वर्कआउट से",
+  "A curve for every lift you repeat": "दोहराई गई हर एक्सरसाइज़ के लिए एक कर्व",
+  "Once you step on the scale": "जब आप वज़न मशीन पर चढ़ेंगे",
+  "Your body weight over time": "समय के साथ आपके शरीर का वज़न",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "आज के लिए बदलें",
   "Edit for this day": "इस दिन के लिए बदलें",

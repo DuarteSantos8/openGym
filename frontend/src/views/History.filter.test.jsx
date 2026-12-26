@@ -42,7 +42,7 @@ it('narrows to an exercise and to dates, counts what is left, and clears again',
   const picker = sheet()
   act(() => button(picker, 'bench press').click())
   expect(rows(host)).toBe(2)
-  expect(host.querySelector('.hdr .sub').textContent).toBe('2 workouts')
+  expect(host.querySelector('.sp-sub').textContent).toBe('2 workouts')
   act(() => button(host, 'Any day').click())
   const dates = sheet()
   act(() => button(dates, 'Last 30 days').click())           // the workouts are from January 2025
@@ -73,7 +73,7 @@ it('finds a workout by its name and by its notes, after the exercises, one pick 
   picker = search('knee')
   act(() => button(picker, 'Notes with').click())
   expect(rows(host)).toBe(1)                                  // the day note, no workout
-  expect(host.querySelector('.hdr .sub').textContent).toBe('0 workouts')
+  expect(host.querySelector('.sp-sub').textContent).toBe('0 workouts')
   act(() => button(host.querySelector('.jn-filters'), 'Notes with “knee”').click())
   picker = sheet()
   act(() => button(picker, 'Any exercise').click())
@@ -82,7 +82,7 @@ it('finds a workout by its name and by its notes, after the exercises, one pick 
 
 it('has one menu with words in the header: recovery and the report', () => {
   const host = mount(<History />)
-  const icons = [...host.querySelectorAll('.hdr-actions .iconbtn')]
+  const icons = [...host.querySelectorAll('.sp-acts .iconbtn')]
   expect(icons.map(b => b.getAttribute('aria-label'))).toEqual(['More options'])
   act(() => icons[0].click())
   const items = [...sheet().querySelectorAll('.menu-item')]

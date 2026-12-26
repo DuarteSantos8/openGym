@@ -12,12 +12,14 @@ import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, useLang, getWordsVersion } from '../lib/i18n.js'
 import { exerciseCurrents, metricDataOf } from '../lib/exercise-current.ts'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
+import { calmStats, statsCardDue } from '../lib/calm-home.ts'
+import CardHead from '../components/CardHead.jsx'
 import { arrange, groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
 import CardioWeekCard from '../components/CardioWeek.jsx'
-import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet, exerciseHistorySheet, WorkoutRow, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
+import { bwSheet, goalSheet, calendarSheet, dayOverrideSheet, workoutDetailSheet, exerciseHistorySheet, WorkoutRow, bwDeltaColor, weighInsSheet, starterPlanSheet } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
 import WeightRate from '../components/WeightRate.jsx'
 import Heatmap from '../components/Heatmap.jsx'
@@ -596,6 +598,24 @@ export function StatsIndex({ sections }) {
   </nav>
 }
 
+// Stats before the first workout of a new profile (lib/calm-home.ts calmStats): what will be here, when
+// it comes, and the way to the first of it. The cards themselves wait until they have something to say.
+function StatsWelcome({ S, weight }) {
+  const nav = useNavigate()
+  const plan = S.routines.length > 0 || S.active
+  return <div className="card stats-soon" data-stats-soon data-tour="stats-tiles">
+    <CardHead icon="chartLine" title={t('Your numbers will live here')} sub={t('Empty charts are dull, so they wait until you have trained.')} />
+    <ul>
+      <li><Icon name="calendar" /><span><b>{t('After your first workout')}</b>{t('Totals, your activity and the muscles you trained')}</span></li>
+      <li><Icon name="chartLine" /><span><b>{t('From the second one on')}</b>{t('A curve for every lift you repeat')}</span></li>
+      {weight && <li><Icon name="scale" /><span><b>{t('Once you step on the scale')}</b>{t('Your body weight over time')}</span>
+        <Button size="sm" icon="plus" aria-label={nameIn(t('Body weight'), t('Log'))} onClick={() => bwSheet()}>{t('Log')}</Button></li>}
+    </ul>
+    {plan ? <Button variant="primary" icon="play" onClick={() => nav('/workout')}>{t(S.active ? 'Resume workout' : 'Start workout')}</Button>
+      : <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Pick a starter plan')}</Button>}
+  </div>
+}
+
 export default function Stats() {
   const nav = useNavigate()
   useLang()                         // drawn again when a language pack lands
@@ -987,9 +1007,12 @@ export default function Stats() {
           <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>
         </div>
       </div>
-      <Segmented className="seg-range" of={t('Body weight')} value={range} onChange={setRange}
-        options={rangeOptions()} />
-      <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} /></div>
+      {/* no weigh-in yet: one line, not a range to pick for an empty chart */}
+      {S.bodyweight.length > 0 ? <>
+        <Segmented className="seg-range" of={t('Body weight')} value={range} onChange={setRange}
+          options={rangeOptions()} />
+        <div className="chart"><LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} /></div>
+      </> : <div className="muted small">{t('No data yet')}</div>}
       {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
       {S.bodyweight.length > 0 && <WeightRate S={S} />}
       {/* every weigh-in, week by week with its average (Discord 'Weight') */}
@@ -1092,6 +1115,26 @@ export default function Stats() {
   ]
   const sections = sortSections(S, sectionList.map(x => x.value)).map(v => sectionList.find(x => x.value === v))
 
+  const activityCard = <div className="card">
+    <SeasonDeco spot="stats-heatmap" />
+    <h2>{t('Activity (last 12 months)')}</h2>
+    {kept.heatmap}
+  </div>
+
+  // A new profile's page: no index and no parts, there is nothing to find your way through yet.
+  if (calmStats(logS) && !planFocus) {
+    const weighed = statsCardDue(S, 'bodyweight')
+    return <>
+      <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+        <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button></div>
+      <StatsWelcome S={logS} weight={bodyOn && !weighed} />
+      {statsCardDue(S, 'activity') && activityCard}
+      {on('health') && <DailyFormCard S={S} />}
+      {bodyOn && weighed && bodyItems[0].node}
+      {statsLinks}
+    </>
+  }
+
   // The parts of the page, drawn in the order of the index above them (#1833).
   const parts = {
     overview: <section key="overview" className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
@@ -1125,11 +1168,7 @@ export default function Stats() {
       // Daily form (v1.4.5): vitals from the phone's health store and what the check-ins say.
       { id: 'dailyform', node: on('health') && <DailyFormCard S={S} /> },
       { id: 'cardio', node: kept.cardio },
-      { id: 'activity', node: <div className="card">
-      <SeasonDeco spot="stats-heatmap" />
-      <h2>{t('Activity (last 12 months)')}</h2>
-      {kept.heatmap}
-    </div> },
+      { id: 'activity', node: activityCard },
     ]} />
 
     </section>,

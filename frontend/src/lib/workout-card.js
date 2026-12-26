@@ -52,13 +52,15 @@ export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0 
   const day = workoutDay(w)
   const ms = workoutDuration(w)
   const levels = levelsOf(loadOfWorkouts([w]))
+  const vol = warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w))
   return {
     title: w.name || '',
     date: day ? fmtDate(day, true, true) : '',
     // Imported history has no clock: an unknown duration is left out rather than shown as 0.
     stats: [
       ...(ms >= 60000 ? [{ label: t('Duration'), value: fmtDur(ms) }] : []),
-      { label: t('Volume'), value: fmtVol(warmups ? workoutVolume(w, { warmups }) : (w.vol ?? workoutVolume(w)), unit) },
+      // A run or a plank session has no volume, and "0 kg" says nothing.
+      ...(vol > 0 ? [{ label: t('Volume'), value: fmtVol(vol, unit) }] : []),
       { label: t('Sets'), value: fmtNum(sets) },
       // The trophy is drawn (layoutWorkoutCard), not the system's emoji: it takes the card's accent.
       { label: t('PRs'), value: records.length ? fmtNum(records.length) : '–', ...(records.length ? { icon: 'trophy' } : {}) },

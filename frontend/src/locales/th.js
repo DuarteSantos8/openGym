@@ -1,5 +1,16 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Finish screen: the week is done ---
+  "Week done. The couch is yours.": "จบสัปดาห์แล้ว โซฟาเป็นของคุณ",
+  // --- Stats before the first workout ---
+  "Your numbers will live here": "ตัวเลขของคุณจะอยู่ตรงนี้",
+  "Empty charts are dull, so they wait until you have trained.": "กราฟเปล่ามันน่าเบื่อ เลยรอให้คุณฝึกก่อน",
+  "After your first workout": "หลังการฝึกครั้งแรก",
+  "Totals, your activity and the muscles you trained": "ยอดรวม กิจกรรม และกล้ามเนื้อที่คุณฝึก",
+  "From the second one on": "ตั้งแต่ครั้งที่สองเป็นต้นไป",
+  "A curve for every lift you repeat": "เส้นกราฟสำหรับทุกท่าที่คุณฝึกซ้ำ",
+  "Once you step on the scale": "เมื่อคุณขึ้นชั่งน้ำหนัก",
+  "Your body weight over time": "น้ำหนักตัวของคุณตามช่วงเวลา",
   // --- Edit for today: a routine changed for one date only (lib/day-edit.ts, Discord void_walker736) ---
   "Edit for today": "แก้เฉพาะวันนี้",
   "Edit for this day": "แก้เฉพาะวันนั้น",
