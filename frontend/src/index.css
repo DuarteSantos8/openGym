@@ -592,6 +592,8 @@ h4.sec{
    segments per card ran into each other in German and made the sheet twice as long. */
 .lay-pick{flex:1;min-width:0;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;text-align:start;color:inherit}
 .lay-pick .lay-name{flex:1 1 9rem}
+/* Workout > Reorder exercises: a superset's names take two or three lines. */
+.lay-top>.lay-name{padding-block:8px}
 .lay-pick .lay-val{flex:none;display:inline-flex;align-items:center;gap:6px;color:var(--label-2);font-size:var(--fs-body)}
 .lay-pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
 .lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
