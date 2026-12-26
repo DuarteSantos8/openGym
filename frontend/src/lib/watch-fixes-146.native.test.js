@@ -208,3 +208,16 @@ describe('Apple Watch: the same exercise twice keeps its own skips and ratings (
     expect(code(WATCH + 'SessionStore.swift')).toMatch(/state = SessionCore\.upgraded\(saved\)/)
   })
 })
+
+describe('Watch relaunch with a rest saved (SessionStore.swift)', () => {
+  const relaunch = between(code(WATCH + 'SessionStore.swift'), 'let end = saved.restEnd', 'if let w = saved.workout {')
+  it('tells the phone the saved end, never nil: nil is Skip, and automatic holds would log one nobody did', () => {
+    expect(relaunch).toMatch(/self\.sendRest\(until,/)
+    expect(relaunch).not.toMatch(/sendRest\((nil|self\.restEndsAt)/)
+  })
+  it('looks at the clock only once its turn comes', () => {
+    const [before, inside] = relaunch.split('DispatchQueue.main.async')
+    expect(before).not.toMatch(/nowMs\(\)|Date\(\)/)
+    expect(inside).toMatch(/guard until > Date\(\) else \{[\s\S]*SessionCore\.restRanOut/)
+  })
+})

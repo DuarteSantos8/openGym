@@ -388,25 +388,28 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             loadTargets()
             // A rest that was running: its countdown goes on (a snapshot no longer brings back a rest
             // this watch already knows of, protocol 2).
-            if saved.workout != nil, let end = saved.restEnd, end > SessionStore.nowMs() {
-                let from = saved.restFrom.map { Date(timeIntervalSince1970: $0 / 1000) }
+            if let w = saved.workout, let end = saved.restEnd {
+                let until = Date(timeIntervalSince1970: end / 1000)
                 DispatchQueue.main.async { [weak self] in
-                    guard let self = self, self.restEndsAt == nil else { return }
-                    self.startRest(until: Date(timeIntervalSince1970: end / 1000), notify: true)
-                    if let from = from { self.restStartedAt = from; self.state.restFrom = from.timeIntervalSince1970 * 1000 }
-                    // The phone may still count this rest to the cap. Stamped just after the watch's
-                    // last change, so a rest moved on the phone since then stands.
-                    if self.state.settings.dynamicRest == true, let stamp = self.state.restAt {
-                        self.sendRest(self.restEndsAt, at: stamp + self.off + 1)
+                    // Decided here, not before: the rest can run out while this waits its turn.
+                    guard let self = self, self.restEndsAt == nil, self.state.workout?.id == w.id,
+                          self.state.restAt == saved.restAt else { return }
+                    guard until > Date() else {
+                        // The plain rest ran out while the app was gone: over here, so over on the phone too.
+                        if let r = SessionCore.restRanOut(self.state, off: self.off, id: UUID().uuidString) {
+                            self.state = r.0
+                            self.send(event: r.1)
+                        }
+                        return
                     }
-                }
-            } else if saved.workout != nil, saved.restEnd != nil {
-                // The plain rest ran out while the app was gone: over here, so over on the phone too.
-                DispatchQueue.main.async { [weak self] in
-                    guard let self = self, self.restEndsAt == nil, self.state.restAt == saved.restAt,
-                          let r = SessionCore.restRanOut(self.state, off: self.off, id: UUID().uuidString) else { return }
-                    self.state = r.0
-                    self.send(event: r.1)
+                    self.startRest(until: until, notify: true)
+                    if let from = saved.restFrom { self.restStartedAt = Date(timeIntervalSince1970: from / 1000); self.state.restFrom = from }
+                    // The phone may still count this rest to the cap. Stamped just after the watch's
+                    // last change, so a rest moved on the phone since then stands. The saved end, never
+                    // restEndsAt: that is nil once the rest is over, and nil tells the phone Skip.
+                    if self.state.settings.dynamicRest == true, let stamp = self.state.restAt {
+                        self.sendRest(until, at: stamp + self.off + 1)
+                    }
                 }
             }
             // The Apple Health session of a workout that was running when the app was killed is
