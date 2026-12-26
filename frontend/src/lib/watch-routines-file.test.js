@@ -79,12 +79,16 @@ describe('sending it', () => {
     } finally { vi.useRealTimers() }
   })
 
-  it('a refused file is tried again with the next snapshot', async () => {
+  it('retries a failed file on a snapshot after the backoff', async () => {
     try {
       const b = bridge({ sendRoutines: vi.fn().mockRejectedValueOnce(new Error('no')).mockResolvedValue({ sent: true }) })
       const st = store({ S: S(3), ready: true })
       const stop = await run(b, st)
       st.setState({ S: { ...st.getState().S, restSec: 120 } })
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(b.sendRoutines).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(15_000)
+      st.setState({ S: { ...st.getState().S, restSec: 130 } })
       await vi.advanceTimersByTimeAsync(1000)
       expect(b.sendRoutines).toHaveBeenCalledTimes(2)
       stop()

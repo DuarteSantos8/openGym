@@ -1031,7 +1031,9 @@ export function drainWatchEvents (): Promise<string[]> {
       for (const p of [native, ...extraLinks]) {
         if (!p) continue
         try {
-          const { events = [] } = (await p.WatchBridge.drain()) || {}
+          const r = await p.WatchBridge.drain()
+          if (r && 'routinesHash' in r) relayFileListeners.get(p.WatchBridge)?.(r.routinesHash)
+          const { events = [] } = r || {}
           // Anything from the watch means it is there: the Devices sheet's "last heard".
           if (p === native && events.length) noteHeard(getStateRef()?.S?.active?.id)
           const done = applyEvents(events, getStateRef)
@@ -1261,6 +1263,7 @@ export async function startWatchSync ({ useStore, useUI }: { useStore: WatchStor
 // Links besides the phone's own WatchBridge, with the same calls (lib/watch-relay.js). Their
 // events are drained with the native queue's.
 const extraLinks = new Set<{ WatchBridge: WatchBridgeLink }>()
+const relayFileListeners = new WeakMap<WatchBridgeLink, (hash: string | null | undefined) => void>()
 
 /**
  * Runs the sync below over another link than the native one: `plugin` answers WatchBridge's calls
@@ -1284,6 +1287,11 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // The routines file: made once per ready list, sent once per change (lastRoutines).
   // `routinesAt`: when it went; `retriedAt`: the watch's report that last had it sent again.
   let fileOf: WatchReady | null | undefined = null, file: { hash: string; json: string } | null = null, lastRoutines: string | null = null, routinesAt = 0, retriedAt: unknown = null
+  let wantRoutines: string | null = null
+  let routinesFailedHash: string | null = null
+  let routinesBackoff = 0
+  let routinesRetryAt = 0
+  const uploadingRoutines = new Set<string>()
   // The ready sessions only change with the plan, the log or the day: built again only then.
   let readyKey: unknown[] | null = null, ready: WatchReady | null = null
   const readyFor = (S: WatchProfile): WatchReady | null => {
@@ -1313,7 +1321,12 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   }
   const checkLink = async () => {
     const was = linked
-    try { const st = await p.WatchBridge.status(); linked = !!(st && st.paired && st.installed); garmin = withGarmin && linked && !!st!.garmin } catch { linked = false; garmin = false }
+    try {
+      const st = await p.WatchBridge.status()
+      linked = !!(st && st.paired && st.installed)
+      garmin = withGarmin && linked && !!st!.garmin
+      if (linked && st && 'routinesHash' in st && st.routinesHash !== lastRoutines) lastRoutines = null
+    } catch { linked = false; garmin = false }
     if (withGarmin) writeGarminLink(garmin)
     // A watch that is new here (the app just installed on it, or reinstalled): it has nothing yet,
     // so the snapshot goes again even when it is the same as the last one sent.
@@ -1345,7 +1358,14 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       snap.now = Date.now()
       // Every routine goes as a file; the snapshot's own (fitted) list stays for a watch that has no file yet.
       if (snap.ready !== fileOf) { fileOf = snap.ready; file = routinesFile(snap.ready) }
-      if (file) snap.routinesHash = file.hash
+      const f = file
+      if ((f?.hash ?? null) !== wantRoutines) {
+        wantRoutines = f?.hash ?? null
+        routinesFailedHash = null
+        routinesBackoff = 0
+        routinesRetryAt = 0
+      }
+      if (f) snap.routinesHash = f.hash
       // What Settings → Apple Watch compares with the watch's report: today's routines and the others.
       // a file is made only from a ready list with routines in it
       const count = file ? (snap.ready!.today?.routineIds?.length || 0) + snap.ready!.others.length : 0
@@ -1386,6 +1406,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
         sentAt = Date.now()
         const r = await p.WatchBridge.sendSnapshot(g ? { json, garmin: g } : { json })
         if (r && r.sent) lastSent = same
+        if (r && 'routinesHash' in r && r.routinesHash !== lastRoutines) lastRoutines = null
         // The next list of ids goes with the next snapshot (the newest ones are in every one).
         unnamed = naming ? unnamed.filter(id => !naming.includes(id)) : []
         if (unnamed.length) schedule()
@@ -1396,11 +1417,32 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       const ws = readWatchStatus()
       if (lastRoutines && typeof ws?.routinesHash === 'string' && ws.routinesHash !== lastRoutines &&
         (ws.at as number) > routinesAt + ROUTINES_GRACE_MS && ws.at !== retriedAt) { retriedAt = ws.at; lastRoutines = null }
-      // Held here: a send that overlaps this one may replace `file` while this upload is on its way.
-      const f = file
-      if (f && f.hash !== lastRoutines) {
-        // An older or F-Droid build has no such call: the snapshot's list is all it gets.
-        try { const r = await p.WatchBridge.sendRoutines?.({ json: f.json, hash: f.hash }); if (r?.sent) { lastRoutines = f.hash; routinesAt = Date.now() } } catch { /* tried again with the next snapshot */ }
+      // Older bridges have no file route. Each hash has at most one upload in flight.
+      if (p.WatchBridge.sendRoutines && f && f.hash === wantRoutines && f.hash !== lastRoutines && f.hash !== routinesFailedHash &&
+          Date.now() >= routinesRetryAt && !uploadingRoutines.has(f.hash)) {
+        uploadingRoutines.add(f.hash)
+        try {
+          const r = await p.WatchBridge.sendRoutines({ json: f.json, hash: f.hash })
+          if (r?.sent && wantRoutines === f.hash) {
+            lastRoutines = f.hash
+            routinesAt = Date.now()
+            routinesBackoff = 0
+            routinesRetryAt = 0
+            routinesFailedHash = null
+          }
+        } catch (e) {
+          if (wantRoutines === f.hash) {
+            const status = Number((e as { status?: unknown })?.status)
+            if (status === 400 || status === 413 || status === 422) routinesFailedHash = f.hash
+            else {
+              routinesBackoff = Math.min(routinesBackoff ? routinesBackoff * 2 : 15_000, 5 * 60_000)
+              routinesRetryAt = Date.now() + routinesBackoff
+              if (status === 409) lastSent = null
+            }
+          }
+        } finally {
+          uploadingRoutines.delete(f.hash)
+        }
       }
       // The workout's animations, once per workout and exercise (the native side remembers).
       // Not with the watch's Animation switch off: nothing on the watch would draw them (Wear OS hides them too).
@@ -1484,6 +1526,13 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // exercise names in the snapshot change with it too).
   let offLang = () => {}
   try { offLang = onLangChange(() => schedule()) } catch { /* a test without i18n */ }
+  relayFileListeners.set(p.WatchBridge, hash => {
+    if (!wantRoutines || hash === wantRoutines || wantRoutines === routinesFailedHash ||
+        Date.now() < routinesRetryAt || uploadingRoutines.has(wantRoutines)) return
+    lastRoutines = null
+    lastSent = null
+    schedule()
+  })
   const sub = await p.WatchBridge.addListener('watchEvent', () => { drainWatchEvents() })
   // The link itself changed (the session finished activating after launch, a watch was paired, the
   // app was installed on it): asked again, and the snapshot sent when there is a watch now.
@@ -1513,7 +1562,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   }
   schedule()
   drainWatchEvents()
-  return () => { ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm ?? undefined) }
+  return () => { relayFileListeners.delete(p.WatchBridge); ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm ?? undefined) }
 }
 
 // Test seams.

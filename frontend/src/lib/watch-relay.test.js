@@ -4,7 +4,7 @@
 // the watch's events come down and go through the same actions, acknowledged once applied.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { relayBridge, relayChanged, relayPairCode, relayUnlink, relayLinks } from './watch-relay.js'
-import { startLinkSync, bindWatchActions, _resetWatchSync } from './watch-sync.ts'
+import { SNAPSHOT_MAX_BYTES, startLinkSync, bindWatchActions, _resetWatchSync } from './watch-sync.ts'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 afterEach(() => { _resetWatchSync(); vi.useRealTimers() })
@@ -20,19 +20,28 @@ function store(initial) {
 }
 
 // The server, as lib/api.js api() answers for it.
-function server({ paired = 1, events = [] } = {}) {
-  const box = { snapshot: null, events: [...events], paired, seen: 0 }
+function server({ paired = 1, events = [], routinesFailures = [] } = {}) {
+  const box = { snapshot: null, routines: null, routinesHash: null, events: [...events], paired, seen: 0 }
   const calls = []
+  const uploads = []
   const call = vi.fn(async (path, opts = {}) => {
     const method = opts.method || 'GET'
     const body = opts.body ? JSON.parse(opts.body) : null
     calls.push(method + ' ' + path)
-    if (path === '/api/watch/events') return { events: box.events, paired: box.paired, seen: box.seen }
-    if (path === '/api/watch/snapshot') { box.snapshot = body.json; return { ok: true } }
+    if (path === '/api/watch/events') return { events: box.events, paired: box.paired, seen: box.seen, routinesHash: box.routinesHash }
+    if (path === '/api/watch/snapshot') { box.snapshot = body.json; return { ok: true, routinesHash: box.routinesHash } }
+    if (path === '/api/watch/routines') {
+      uploads.push({ ...body, at: Date.now() })
+      const status = routinesFailures.shift()
+      if (status) throw Object.assign(new Error('upload failed'), { status })
+      box.routines = body.json
+      box.routinesHash = body.hash
+      return { ok: true }
+    }
     if (path === '/api/watch/ack') { box.events = box.events.filter(e => !body.ids.includes(e.id)); return { ok: true } }
     throw Object.assign(new Error('404'), { status: 404 })
   })
-  return { box, calls, call }
+  return { box, calls, call, uploads }
 }
 
 const workout = () => ({
@@ -61,8 +70,18 @@ describe('the relay bridge', () => {
     const s = server()
     const b = relayBridge({ call: s.call })
     expect(await b.sendSnapshot({ json: '{"v":1}' })).toEqual({ sent: false })
+    expect(await b.sendRoutines({ json: '{"h":"v1","others":[]}', hash: 'v1' })).toEqual({ sent: false })
     expect(await b.drain()).toEqual({ events: [] })
     expect(s.call).not.toHaveBeenCalled()
+  })
+
+  it('uploads the routines file and its hash for a paired watch', async () => {
+    const s = server()
+    const b = relayBridge({ call: s.call })
+    await b.status()
+    const file = { json: '{"h":"v1","others":[]}', hash: 'v1' }
+    expect(await b.sendRoutines(file)).toEqual({ sent: true })
+    expect(s.call).toHaveBeenLastCalledWith('/api/watch/routines', { method: 'PUT', body: JSON.stringify(file) })
   })
 
   it('looks for events while the page is in front, not while it is hidden', async () => {
@@ -95,6 +114,128 @@ describe('the relay bridge', () => {
 })
 
 describe('the sync over the relay', () => {
+  const plan = () => ({ ...workout(), routines: [{ id: 'push', name: 'Push', ex: [{ id: '0025', sets: 3, reps: 8 }] }] })
+  const startRelay = (s, st) => startLinkSync(
+    relayBridge({ call: s.call, doc: { visibilityState: 'visible' }, pollMs: 1000 }),
+    { useStore: st, useUI: store({ timer: null }) }, { health: false, clips: false },
+  )
+
+  it('retries failed uploads from drain with doubling delays capped at five minutes', async () => {
+    vi.useFakeTimers()
+    const s = server({ routinesFailures: [503, 409, 503, 503, 503, 503, 503] })
+    const stop = await startRelay(s, store({ S: plan(), ready: true }))
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      expect(s.uploads).toHaveLength(1)
+      for (const delay of [15_000, 30_000, 60_000, 120_000, 240_000, 300_000, 300_000]) {
+        const count = s.uploads.length
+        const last = s.uploads.at(-1).at
+        await vi.advanceTimersByTimeAsync(last + delay - Date.now() - 1)
+        expect(s.uploads).toHaveLength(count)
+        s.calls.length = 0
+        await vi.advanceTimersByTimeAsync(1001)
+        expect(s.calls.filter(c => c.startsWith('PUT'))).toEqual(['PUT /api/watch/snapshot', 'PUT /api/watch/routines'])
+        expect(s.uploads).toHaveLength(count + 1)
+        expect(s.uploads.at(-1).at - last).toBeGreaterThanOrEqual(delay)
+      }
+      expect(s.box.routinesHash).toBe(s.uploads[0].hash)
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(s.uploads).toHaveLength(8)
+    } finally { stop() }
+  })
+
+  it('invalidates the snapshot on conflict and gives a changed file its own retry budget', async () => {
+    vi.useFakeTimers()
+    const s = server({ routinesFailures: [409] })
+    const S = plan()
+    const st = store({ S, ready: true })
+    const stop = await startRelay(s, st)
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      expect(s.uploads).toHaveLength(1)
+      s.calls.length = 0
+      st.setState({ S: { ...S } })
+      await vi.advanceTimersByTimeAsync(500)
+      expect(s.calls).toEqual(['PUT /api/watch/snapshot'])
+      st.setState({ S: { ...S, routines: [{ ...S.routines[0], name: 'New file' }] } })
+      await vi.advanceTimersByTimeAsync(500)
+      expect(s.uploads).toHaveLength(2)
+      expect(s.box.routinesHash).toBe(s.uploads[1].hash)
+      expect(s.box.routinesHash).not.toBe(s.uploads[0].hash)
+    } finally { stop() }
+  })
+
+  it.each([400, 413, 422])('blocks a rejected hash (%i) until the routines change', async status => {
+    vi.useFakeTimers()
+    const s = server({ routinesFailures: [status] })
+    const S = plan()
+    const st = store({ S, ready: true })
+    const stop = await startRelay(s, st)
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      expect(s.uploads).toHaveLength(1)
+      await vi.advanceTimersByTimeAsync(600_000)
+      st.setState({ S: { ...S, restSec: 120 } })
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(s.uploads).toHaveLength(1)
+      st.setState({ S: { ...S, routines: [{ ...S.routines[0], name: 'Edited' }] } })
+      await vi.advanceTimersByTimeAsync(500)
+      expect(s.uploads).toHaveLength(2)
+      expect(s.box.routinesHash).not.toBe(s.uploads[0].hash)
+      expect(s.box.routinesHash).toBe(s.uploads[1].hash)
+    } finally { stop() }
+  })
+
+  it.each(['poll after re-pairing', 'snapshot response with a different hash'])('repairs the routines file after %s', async trigger => {
+    vi.useFakeTimers()
+    const s = server()
+    const S = plan()
+    const st = store({ S, ready: true })
+    const stop = await startRelay(s, st)
+    try {
+      await vi.advanceTimersByTimeAsync(100)
+      const hash = s.box.routinesHash
+      expect(hash).toBeTruthy()
+      s.calls.length = 0
+      if (trigger === 'poll after re-pairing') {
+        Object.assign(s.box, { routines: null, routinesHash: null, snapshot: null })
+        await vi.advanceTimersByTimeAsync(1500)
+        expect(s.calls[0]).toBe('GET /api/watch/events')
+      } else {
+        s.box.routinesHash = 'another-page'
+        st.setState({ S: { ...S, restSec: 120 } })
+        await vi.advanceTimersByTimeAsync(500)
+        expect(s.calls).not.toContain('GET /api/watch/events')
+      }
+      expect(s.calls.filter(c => c.startsWith('PUT'))).toEqual(['PUT /api/watch/snapshot', 'PUT /api/watch/routines'])
+      expect(s.box.routinesHash).toBe(hash)
+      expect(JSON.parse(s.box.snapshot).routinesHash).toBe(hash)
+    } finally { stop() }
+  })
+
+  it('sends all four routines in the file even when the snapshot only fits three', async () => {
+    vi.useFakeTimers()
+    const s = server()
+    const names = ['A', 'B', 'C', 'D']
+    const routines = names.map(name => ({
+      id: name, name, ex: Array.from({ length: 25 }, () => ({ id: '0025', sets: 8, reps: 8, weight: 60 })),
+    }))
+    const st = store({ S: { ...workout(), active: null, routines }, ready: true })
+    const stop = await startLinkSync(relayBridge({ call: s.call }), { useStore: st, useUI: store({ timer: null }) }, { health: false, clips: false })
+    try {
+      await vi.runOnlyPendingTimersAsync()
+      const snap = JSON.parse(s.box.snapshot)
+      const file = JSON.parse(s.box.routines)
+      expect(Buffer.byteLength(s.box.snapshot)).toBeLessThanOrEqual(SNAPSHOT_MAX_BYTES)
+      expect(Buffer.byteLength(s.box.routines)).toBeGreaterThan(SNAPSHOT_MAX_BYTES)
+      expect(snap.ready.others.map(r => r.name)).toEqual(names.slice(0, 3))
+      expect(file.others.map(r => r.name)).toEqual(names)
+      expect(snap.routinesHash).toBe(file.h)
+      expect(s.box.routinesHash).toBe(file.h)
+      expect(s.calls.filter(c => c === 'PUT /api/watch/routines')).toHaveLength(1)
+    } finally { stop() }
+  })
+
   it('puts the snapshot on the server and applies what the watch left there, once', async () => {
     vi.useFakeTimers()
     const ev = { id: 'z-1', type: 'setDone', wid: 'w-1', exId: '0025', entryIdx: 0, setIdx: 0, w: 62.5, r: 8, at: 1761743100000, hr: { avg: 128, max: 141 } }
