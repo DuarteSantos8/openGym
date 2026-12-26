@@ -2092,12 +2092,10 @@ function commitActiveSwap(index, ex, cfg) {
     // away until the next set). Only its pointer follows the entries: an insert shifts the
     // ones after it, and a rest whose own set was just replaced in place no longer has that row.
     const rest = ui().timer
-    if (swapped && rest && rest.forIdx != null) {
-      if (swapped.inserted && rest.forIdx >= swapped.index) useUI.setState({ timer: { ...rest, forIdx: rest.forIdx + 1 } })
-      else if (!swapped.inserted && rest.forIdx === swapped.index && rest.forSet != null) {
-        const { forSet, ...kept } = rest
-        useUI.setState({ timer: kept })
-      }
+    if (swapped?.inserted) ui().shiftRestOwner(swapped.index, 1)
+    else if (swapped && rest?.forIdx === swapped.index && rest.forSet != null) {
+      const { forSet, ...kept } = rest
+      useUI.setState({ timer: kept })
     }
   }
   const logged = (current.sets || []).some(hasCompletedWork)

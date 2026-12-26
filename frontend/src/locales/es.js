@@ -6341,4 +6341,13 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Se queda en este dispositivo y mañana se borra solo.",
   "Add to another routine": "Añadir a otra rutina",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Mañana toca entrenar",
+  "{0} is on the plan tomorrow. Sleep well!": "Mañana toca {0}. ¡Que descanses!",
+  "On the day": "El mismo día",
+  "Evening before": "La noche anterior",
+  "Pause workout reminders": "Pausar los recordatorios de entrenamiento",
+  "Remind me again from": "Volver a avisarme desde el",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Vacaciones, exámenes, un resfriado cabezón: ni recordatorios ni avisos hasta el día que elijas.",
+  "Sent at this time on the evening before a day with a routine planned.": "Se envía a esta hora la noche anterior a un día con una rutina planificada.",
 }

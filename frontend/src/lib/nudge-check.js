@@ -30,6 +30,8 @@ export function nudgeCheckPlan(notifications, now = Date.now()) {
   for (const n of notifications || []) {
     const when = n?.schedule?.at instanceof Date ? n.schedule.at.getTime() : NaN
     if (!Number.isFinite(when) || when <= now) continue
+    // About tomorrow, which nobody can have trained yet: today's answer says nothing about it.
+    if (n.extra?.eve) continue
     const kind = inRange(n.id, NUDGE_IDS) ? 'nudge' : inRange(n.id, REMINDER_IDS) ? 'reminder' : null
     if (!kind) continue
     const date = isoOf(new Date(when))

@@ -2,7 +2,7 @@
 // in server.js is covered end to end in server-nudge.test.js; the rules themselves are here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, toneOf, lineIndex } from '../nudge.js';
+import { excusedOn, nudgeFor, nudgeMinute, nudgeWindowOpen, pausedOn, toneOf, lineIndex } from '../nudge.js';
 import { nudgePush } from '../push-messages.js';
 import { NUDGE_COPY } from '../nudge-copy.js';
 
@@ -31,6 +31,12 @@ test('which: a planned day with nothing logged; not a rest day, not a trained da
   assert.equal(nudgeFor(S({ workouts: [w('2026-09-07')] }), '2026-09-07'), null);     // trained
   assert.equal(nudgeFor(S({ dayPlan: { '2026-09-07': 'rest' }, workouts: [w('2026-09-04')] }), '2026-09-07'), null); // moved to rest
   assert.equal(nudgeFor(S({ dayPlan: { '2026-09-08': 'pull' }, workouts: [w('2026-09-07')] }), '2026-09-08'), 'pull'); // moved onto Tuesday
+});
+
+test('a pause: no nudge about a day before it ends, and none of them counts as missed', () => {
+  const s = S({ workouts: [w('2026-09-04')], reminder: { on: true, nudge: true, time: '08:00', pausedUntil: '2026-09-14' } });
+  assert.deepEqual(['2026-09-07', '2026-09-11', '2026-09-14', '2026-09-18'].map(d => !!nudgeFor(s, d)), [false, false, true, true]);
+  for (const pausedUntil of [null, '', 'soon', 20260914]) assert.equal(pausedOn({ reminder: { pausedUntil } }, '2026-09-07'), false);
 });
 
 test('back-off: quiet after 3 missed days in a row, back after the next workout', () => {

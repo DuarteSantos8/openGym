@@ -6420,4 +6420,13 @@ export default {
   "Locker number": "লকার নম্বর",
   "Stays on this device and clears itself tomorrow.": "শুধু এই ডিভাইসে থাকে, আগামীকাল নিজে থেকেই মুছে যায়।",
   "Add to another routine": "অন্য রুটিনে যোগ করুন",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "আগামীকাল ওয়ার্কআউটের দিন",
+  "{0} is on the plan tomorrow. Sleep well!": "আগামীকাল প্ল্যানে {0} আছে। ভালো করে ঘুমান!",
+  "On the day": "সেই দিনই",
+  "Evening before": "আগের সন্ধ্যায়",
+  "Pause workout reminders": "ওয়ার্কআউটের রিমাইন্ডার থামিয়ে রাখুন",
+  "Remind me again from": "আবার মনে করিয়ে দিন এই দিন থেকে",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "ছুটি, পরীক্ষা বা নাছোড় সর্দি: আপনার বেছে নেওয়া দিন পর্যন্ত কোনো রিমাইন্ডার বা খোঁচা নেই।",
+  "Sent at this time on the evening before a day with a routine planned.": "যেদিন রুটিন প্ল্যান করা আছে, তার আগের সন্ধ্যায় এই সময়ে পাঠানো হয়।",
 }

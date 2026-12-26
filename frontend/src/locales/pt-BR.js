@@ -4,6 +4,11 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "{0} is on the plan tomorrow. Sleep well!": "Amanhã tem {0} no plano. Durma bem!",
+  "Remind me again from": "Voltar a me lembrar a partir de",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Férias, provas, um resfriado teimoso: sem lembretes nem avisos até o dia que você escolher.",
+  "Sent at this time on the evening before a day with a routine planned.": "Enviado neste horário na noite anterior a um dia com uma rotina planejada.",
   // --- One English word, two meanings: a key for each (#2042) ---
   "More to explore": "Mais para explorar",
   "Deeper": "Mais grave",

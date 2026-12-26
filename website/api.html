@@ -2250,7 +2250,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Whether a day was trained or excused (the phone's background check)</span>
   </summary>
   <div class="ep-body">
-<p>Asked by the phone app in the background before a missed-day nudge or a workout-day reminder it scheduled on itself fires, so a day trained on another device is not nudged. A few bytes instead of the whole document: <code>done</code> is true when a workout is dated that day or the day carries a note; <code>nudge</code> is whether the server's copy of the nudge rule would still nudge that day (false once it is done, or when the plan has no session for it); <code>rev</code> is the profile's revision. Nothing of the workouts themselves.</p>
+<p>Asked by the phone app in the background before a missed-day nudge or a workout-day reminder it scheduled on itself fires, so a day trained on another device is not nudged. A few bytes instead of the whole document: <code>done</code> is true when a workout is dated that day, the day carries a note or the reminders are paused for it; <code>nudge</code> is whether the server's copy of the nudge rule would still nudge that day (false once it is done, or when the plan has no session for it); <code>rev</code> is the profile's revision. Nothing of the workouts themselves.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 <p class="ep-h">Query parameters</p><div class="ptab">
   <div class="prow">
@@ -8480,6 +8480,21 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">reminder.tz</span>
     <span class="p-type">string | null</span>
     <span class="p-desc">IANA zone (&quot;Europe/Zurich&quot;); the user's own clock.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">reminder.eve</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">Remind on the evening before, at <code>eveTime</code> on the day before a planned one, instead of at <code>time</code> on the day itself.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">reminder.eveTime</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">reminder.pausedUntil</span>
+    <span class="p-type">string <span class="p-hint">(date)</span> | null</span>
+    <span class="p-desc">The first day that counts again (YYYY-MM-DD, the user's own calendar): no reminder and no missed-day nudge about any day before it.</span>
   </div>
   <div class="prow">
     <span class="p-name">restSec</span>

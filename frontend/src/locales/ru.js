@@ -6345,4 +6345,13 @@ export default {
   "Locker number": "Номер шкафчика",
   "Stays on this device and clears itself tomorrow.": "Остаётся на этом устройстве и завтра исчезнет сам.",
   "Add to another routine": "Добавить в другую программу",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Завтра день тренировки",
+  "{0} is on the plan tomorrow. Sleep well!": "Завтра по плану {0}. Хорошо выспись!",
+  "On the day": "В тот же день",
+  "Evening before": "Вечером накануне",
+  "Pause workout reminders": "Приостановить напоминания о тренировках",
+  "Remind me again from": "Снова напоминать с",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Отпуск, экзамены, упрямая простуда: никаких напоминаний и подталкиваний до выбранного дня.",
+  "Sent at this time on the evening before a day with a routine planned.": "Приходит в это время вечером накануне дня с запланированной программой.",
 }

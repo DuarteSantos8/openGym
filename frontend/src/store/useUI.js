@@ -210,7 +210,7 @@ const runWork = (set, get) => {
       // `chimed` tells the set's own tick that this end has already sounded and buzzed — not
       // so when overtime ran out, whose end chime played when the target was reached.
       // `endedAt`: when it ran out by the clock, which a phone that was locked hears of late.
-      if (done) done(wk.total - left, { chimed: seenLive && !wk.alerted, endedAt: Math.min(Date.now(), wk.endsAt - Math.min(0, left) * 1000) })
+      if (done) done(wk.total - left, { chimed: seenLive && !wk.alerted, endedAt: Math.min(Date.now(), wk.endsAt - Math.min(0, left) * 1000), at: wk.owner })
       return
     }
     if (left <= 3) { beep(snd, 660, 0.1); if (seenLive) cues.count(left) }
@@ -470,12 +470,15 @@ export const useUI = create((set, get) => ({
     set({ timer: { ...tm, left, total, endsAt } })
     bookRestEnd(endsAt, total, tm.kind)
   },
-  // The active list changed shape (an exercise removed or inserted at `at`): keep the rest
-  // pointing at the same exercise. Returns nothing; the caller decides whether to stop instead.
+  // The active list changed shape (an exercise removed or inserted at `at`): keep the rest,
+  // the running hold and the count-in before one pointing at the same exercise. Returns nothing;
+  // the caller decides whether to stop instead.
   shiftRestOwner(at, delta) {
-    const tm = get().timer
-    if (!tm || !(tm.forIdx >= at)) return
-    set({ timer: { ...tm, forIdx: tm.forIdx + delta } })
+    const { timer: tm, work, countIn } = get()
+    if (tm?.forIdx >= at) set({ timer: { ...tm, forIdx: tm.forIdx + delta } })
+    const moved = o => ({ ...o, owner: { ...o.owner, idx: o.owner.idx + delta } })
+    if (work?.owner?.idx >= at) set({ work: moved(work) })
+    if (countIn?.owner?.idx >= at) set({ countIn: moved(countIn) })
   },
   // Android: the rest notification's own Pause, −15 s and +15 s (#296) change the countdown there
   // first, and this brings the bar in the app to the same place — a pause stops the ticking here
@@ -558,11 +561,12 @@ export const useUI = create((set, get) => ({
      purpose: the two mean opposite things, they must never run together, and a work set is
      something you are watching — so it gets no server push (that endpoint says "rest over",
      and a plank does not need a notification you are staring at anyway).
-     `onDone(elapsedSec, { chimed, abandoned })` is called both when the countdown reaches zero and
+     `onDone(elapsedSec, { chimed, abandoned, at })` is called both when the countdown reaches zero and
      on an early finish; the elapsed time is what actually gets logged, so stopping at 0:38 of a
      0:45 hold records 0:38 rather than crediting the full target. `chimed` is true when the
      countdown ran out in front of you and the end chime and buzz have just played; `abandoned`
-     when a rest displaced the hold (abandonWork).
+     when a rest displaced the hold (abandonWork); `at` is the hold's owner as it is by then, moved
+     along with every set or exercise added or removed above it.
      `owner` ({ idx, i, id }: the active entry and set being held) lets a hold outlive a reload or
      the app being killed (restoreWork below). onDone is a closure and cannot be kept, so the owner
      says where the time goes, and the workout screen binds its handler again (bindWork). */
@@ -607,7 +611,7 @@ export const useUI = create((set, get) => ({
     const done = workDone || ownerDone(wk)
     vibrate(30)
     get().stopWork()
-    if (done) done(elapsed)
+    if (done) done(elapsed, { at: wk.owner })
   },
   // A rest is starting while a hold runs that is not the one being ticked — a set finished on
   // another row, or on another exercise, which the List layout puts one tap away. The hold cannot
@@ -625,7 +629,7 @@ export const useUI = create((set, get) => ({
     // tapped and thought better of, and rounding it up to one second the way an early finish does
     // would write a one-second plank over a real plan. (finishWorkEarly's Math.max(1, …) is right
     // for what it is: you pressed Done, so you held it, however briefly.)
-    if (done && elapsed >= 2) done(elapsed, { abandoned: true })
+    if (done && elapsed >= 2) done(elapsed, { abandoned: true, at: wk.owner })
   },
   // Abandon without logging anything.
   stopWork() {

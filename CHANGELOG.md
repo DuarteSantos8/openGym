@@ -18,10 +18,13 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Watches**
 - Amazfit and other Zepp OS watches: opening openGym on a second device (the web app at home, say) no longer tells the watch that the phone ended your workout, and the sets from the wrist go to the device the workout runs on. Your server needs this version for it (reported by thedeadhead on Discord).
 - Training by the watch with the phone in your pocket: the phone looks for sets waiting from the wrist before it wraps up a workout it thinks you forgot (reported by thedeadhead on Discord).
+- Amazfit and other Zepp OS watches: on a rest day every routine is in the list by its name, also the one Quick start would start (#2299, thanks @or1is1).
 - Wear OS: the crown turns the Metrics pages (#2268).
 
 **Workout**
 - "Reorder exercises" in the workout's menu: the whole workout as a short list, from any layout. Hold a row or grab its handle and drag it as far as you like (#1957).
+- Add an exercise above the one you are holding, and the seconds still land on the right one. They used to go to the exercise that had moved into its place. The 3-2-1 before a hold that starts by itself also follows a move, a swap or a copied set (#2250, thanks @kurktchiev).
+- A YouTube link that says where to start or stop plays from there: `?t=1m30s`, `start=` and `end=` all work, and one note can hold several parts of the same video. The iPhone app opens YouTube at the start; YouTube itself does not stop at the end (#1430, thanks @kozobrod).
 
 **Fixes**
 - Android phones with an older system browser: long lists like the languages and the exercise picker scroll again instead of jumping back, and their top is on the screen (#2208, #1688).
@@ -43,6 +46,20 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - The Journal shows its search and filters once there is a note to find.
 - Settings: "Use your subscription" says which ones (Claude, ChatGPT, Gemini).
 - Undo and the × on a message are easier to hit, and with large text the message no longer gets squeezed to four letters a line.
+
+**Languages**
+- Catalan: toe and foot touches, tiptoe squats, seated ankle work and getting up from your knees are named right, they said "standing" before (#2261, thanks @crazyserver).
+
+**Self-hosting**
+- The guide shows how to try openGym on your own computer without Docker (#2298, thanks @sharmao07).
+- MCP server: an assistant now reads the note on a routine's exercise, sees a superset or circuit as one block with its name and rounds, and knows whether the week is a planner's or your own rotation. Recent workouts say which have notes (#1350, thanks @kurktchiev).
+
+**Health**
+- Health Connect: treadmill runs and stationary bike rides come in as activities, like on the iPhone. One that lies inside a workout you log here is left out, and the same session from two apps counts once (#1846, thanks @cbao97).
+
+**Reminders**
+- The workout reminder can come on the evening before instead of on the day, with a time of its own (#201, thanks @Exzellius).
+- "Pause workout reminders" keeps the reminder and the nudge quiet until a date you pick, and those days do not count as missed. On your own server this needs the server on this version (#2276, thanks @Skoot99).
 
 ## v1.4.9 (2026-12-26)
 

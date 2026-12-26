@@ -6281,4 +6281,13 @@ export default {
   "Locker number": "Skabsnummer",
   "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
   "Add to another routine": "Føj til en anden rutine",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Træningsdag i morgen",
+  "{0} is on the plan tomorrow. Sleep well!": "{0} er på planen i morgen. Sov godt!",
+  "On the day": "På dagen",
+  "Evening before": "Aftenen før",
+  "Pause workout reminders": "Sæt påmindelser om træning på pause",
+  "Remind me again from": "Mind mig om det igen fra",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Ferie, eksamen, en stædig forkølelse: ingen påmindelser og ingen prik før den dag, du vælger.",
+  "Sent at this time on the evening before a day with a routine planned.": "Sendes på dette tidspunkt aftenen før en dag med en planlagt rutine.",
 }

@@ -12,7 +12,7 @@
 import { t, tn } from './i18n-core.ts'
 import { isoOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
-import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
+import { EVE_COPY, pausedOn, reminderTimeOf, NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
 import { excusedOn } from './day-notes.js'
 import { stateJson } from './state-json.js'
 import { buildCheckinNotifications, checkinNames, reminderOf, CHECKIN_WINDOW_DAYS, CHECKIN_ID_BASE } from './checkin-reminder.js'
@@ -178,7 +178,8 @@ export function buildReminderNotifications(S, now = new Date()) {
   const routines = Array.isArray(S.routines) ? S.routines : []
   const completed = new Set((S.workouts || []).map(w => w.d))
   const state = { ...S, routines, week: S.week || {}, dayPlan: S.dayPlan || {} }
-  const [hour, minute] = (r.time || '08:00').split(':').map(Number)
+  const eve = r.eve === true   // on the evening before (lib/nudge.js)
+  const [hour, minute] = reminderTimeOf(r).split(':').map(Number)
   if (!Number.isInteger(hour) || !Number.isInteger(minute)) return []
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
   const notifications = []
@@ -187,7 +188,7 @@ export function buildReminderNotifications(S, now = new Date()) {
     day.setDate(date.getDate() + offset)
     const iso = isoOf(day)
     // A day you noted as sick or away (lib/day-notes.js) is off the hook, reminder included.
-    if (completed.has(iso) || excusedOn(S, iso)) continue
+    if (completed.has(iso) || excusedOn(S, iso) || pausedOn(S, iso)) continue
     // A weekday can hold several routines; name them all, or fall back to a count. Each day is
     // asked as if it were today: a coach week's next session is due every day until it is done,
     // so it is reminded every day (the app re-syncs these after every workout and on open).
@@ -195,13 +196,17 @@ export function buildReminderNotifications(S, now = new Date()) {
     if (!dayRoutines.length) continue
     const label = dayRoutines.length <= 2 ? dayRoutines.map(r => r.name).join(' + ') : tn('{0} routine', '{0} routines', dayRoutines.length)
     const at = new Date(day)
+    // The calendar day before, not 24 hours: the clock may change in between.
+    if (eve) at.setDate(at.getDate() - 1)
     at.setHours(hour, minute, 0, 0)
     if (at <= now) continue
     notifications.push({
       id: REMINDER_ID_BASE + offset,
-      title: t('Workout day'),
-      body: t('{0} is on the plan today. Let’s go!', label),
+      title: t(eve ? EVE_COPY.title : 'Workout day'),
+      body: t(eve ? EVE_COPY.body : '{0} is on the plan today. Let’s go!', label),
       schedule: { at, allowWhileIdle: true },
+      // It fires on another day than the one it is about (lib/nudge-check.js).
+      ...(eve ? { extra: { eve: true } } : {}),
     })
   }
   return notifications
@@ -217,7 +222,8 @@ const NUDGE_ID_BASE = 2000
 export function buildNudgeNotifications(S, now = new Date()) {
   const r = S?.reminder
   if (!r?.on || !r.nudge) return []
-  const at = nudgeMinute(r.time || '08:00')
+  // Two hours after the reminder at the earliest; one the evening before is no reason to wait.
+  const at = nudgeMinute(r.eve === true ? null : reminderTimeOf(r))
   if (at == null) return []
   const routines = Array.isArray(S.routines) ? S.routines : []
   const copy = NUDGE_COPY[toneOf(r)]

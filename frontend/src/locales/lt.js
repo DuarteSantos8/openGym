@@ -6337,4 +6337,13 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Rytoj treniruotės diena",
+  "{0} is on the plan tomorrow. Sleep well!": "Rytoj pagal planą: {0}. Gerai išsimiegok!",
+  "On the day": "Tą pačią dieną",
+  "Evening before": "Vakare prieš tai",
+  "Pause workout reminders": "Pristabdyti treniruočių priminimus",
+  "Remind me again from": "Vėl priminti nuo",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Atostogos, egzaminai, užsispyrusi sloga: jokių priminimų ir paraginimų iki tavo pasirinktos dienos.",
+  "Sent at this time on the evening before a day with a routine planned.": "Siunčiama šiuo laiku vakare prieš dieną, kuriai suplanuota programa.",
 }

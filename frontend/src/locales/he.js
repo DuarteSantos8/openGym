@@ -6248,4 +6248,13 @@ export default {
   "Locker number": "מספר לוקר",
   "Stays on this device and clears itself tomorrow.": "נשאר במכשיר הזה ונמחק מעצמו מחר.",
   "Add to another routine": "הוספה לשגרה אחרת",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "מחר יום אימון",
+  "{0} is on the plan tomorrow. Sleep well!": "מחר בתוכנית: {0}. לילה טוב!",
+  "On the day": "באותו היום",
+  "Evening before": "בערב שלפני",
+  "Pause workout reminders": "השהיית תזכורות האימון",
+  "Remind me again from": "להזכיר לי שוב החל מ־",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "חופשה, מבחנים, הצטננות עקשנית: בלי תזכורות ובלי דחיפות עד היום שבחרת.",
+  "Sent at this time on the evening before a day with a routine planned.": "נשלחת בשעה הזו, בערב שלפני יום שמתוכננת בו שגרה.",
 }

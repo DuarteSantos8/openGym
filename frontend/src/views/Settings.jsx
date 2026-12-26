@@ -15,7 +15,7 @@ import { copyText } from '../lib/clipboard.js'
 import { useUI } from '../store/useUI.js'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
 import { startTour, TUTORIALS, TUTORIAL_COPY, tutorialDone } from '../lib/tour.js'
-import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
+import { ACCENTS, ACCENT_NAMES, todayISO, isoOf, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '../lib/format.ts'
 import { inventoryFor, ownsPlates } from '../lib/plates.ts'
 import { BAR_TYPES, ownBarDefault } from '../lib/bar.ts'
 import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.ts'
@@ -59,7 +59,8 @@ import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
-import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
+import { pausedOn, reminderTimeOf, NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
+import DateField from '../components/DateField.jsx'
 import { referencedFiles } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
@@ -516,7 +517,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const preview = {
     workout: () => (S.restSec > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer')) + ' · ' + layoutLabel,
     alerts: () => [S.sound ? t('Sound') : null, canVibrate && S.vibrate !== false ? t('Vibrate') : null, S.timerFlash ? t('Flash') : null].filter(Boolean).join(' · ') || t('Silent'),
-    reminders: () => (S.reminder?.on ? (S.reminder.time || DEF.reminder?.time || '') : t('Off')),
+    reminders: () => (!S.reminder?.on ? t('Off') : pausedOn(S, todayISO()) ? t('Paused') : reminderTimeOf(S.reminder)),
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
     units: () => (S.unit || 'kg') + ' · ' + (LANGS[lang] || lang),
     equipment: () => (S.equipFilterOn && activeProfile ? activeProfile.name : activeEquipment(S)?.name || t('Everything')),
@@ -1804,17 +1805,11 @@ function MobileReminderCard({ S, update, toast }) {
   }
   return (
     <Section title={t('Notifications')}
-      footer={S.reminder?.on ? t('Reminds you at this time on days that have a routine planned.') + nudgeNote(S) + (paired && S.reminder?.nudge ? ' ' + t('Logged a workout on another device? Before the nudge goes out, the phone checks with your server whenever it lets the app run in the background. Opening the app always catches up.') : '') : null}>
+      footer={S.reminder?.on ? t(S.reminder.eve ? EVE_FOOTER : 'Reminds you at this time on days that have a routine planned.') + nudgeNote(S) + (paired && S.reminder?.nudge ? ' ' + t('Logged a workout on another device? Before the nudge goes out, the phone checks with your server whenever it lets the app run in the background. Opening the app always catches up.') : '') : null}>
       <Row icon="calendar" iconTint="var(--orange)" title={t('Workout day reminder')}>
         <Switch checked={!!S.reminder?.on} onChange={toggle} aria-label={t('Workout day reminder')} />
       </Row>
-      {S.reminder?.on && (
-        <Row icon="clock" iconTint="var(--purple)" title={t('Reminder time')}>
-          <input type="time" className="timef" value={S.reminder?.time || DEF.reminder.time}
-            onChange={e => setReminder({ time: e.target.value })} />
-        </Row>
-      )}
-      {S.reminder?.on && <NudgeRows S={S} setReminder={setReminder} />}
+      {S.reminder?.on && <ReminderRows S={S} setReminder={setReminder} />}
       <CheckinReminderRow />
       <WrappedNotifyRow S={S} update={update} />
     </Section>
@@ -1840,6 +1835,31 @@ function WrappedBodyRow({ S, update }) {
     <Switch checked={S.wrappedBody !== false} onChange={v => update(s => { s.wrappedBody = !!v })} aria-label={t('Body weight in my year')} />
   </Row>
 }
+
+// Under the reminder's switch, on the phone and on the web alike: on the day or the evening before
+// (each keeps its own time), the nudge, and a pause until a date (lib/nudge.js `eve`, `pausedUntil`).
+const EVE_FOOTER = 'Sent at this time on the evening before a day with a routine planned.'
+function ReminderRows({ S, setReminder }) {
+  const r = S.reminder, paused = pausedOn(S, todayISO())
+  return <>
+    <SelectRow icon="calendar" iconTint="var(--blue)" title={t('Remind me')} value={r.eve === true}
+      onChange={eve => setReminder({ eve })}
+      options={[{ value: false, label: t('On the day') }, { value: true, label: t('Evening before') }]} />
+    <Row icon="clock" iconTint="var(--purple)" title={t('Reminder time')}>
+      <input type="time" className="timef" aria-label={t('Reminder time')} value={reminderTimeOf(r)}
+        onChange={e => setReminder({ [r.eve ? 'eveTime' : 'time']: e.target.value })} />
+    </Row>
+    <NudgeRows S={S} setReminder={setReminder} />
+    <Row icon="bellSlash" iconTint="var(--grey)" title={t('Pause workout reminders')}
+      subtitle={t('Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.')}>
+      <Switch checked={paused} onChange={on => setReminder({ pausedUntil: on ? isoIn(7) : null })} aria-label={t('Pause workout reminders')} />
+    </Row>
+    {paused && <Row icon="calendar" iconTint="var(--green)" title={t('Remind me again from')}>
+      <DateField compact value={r.pausedUntil} min={isoIn(1)} label={t('Remind me again from')} onChange={d => setReminder({ pausedUntil: d })} />
+    </Row>}
+  </>
+}
+const isoIn = days => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + days); return isoOf(d) }
 
 // The missed-workout nudge (lib/nudge.js): a switch and its tone, under the reminder they ride
 // on — the server sends it with the same push (or the phone schedules it beside the reminder).
@@ -1906,7 +1926,7 @@ function PushCard({ S, update, toast }) {
     <Section
       title={t('Notifications')}
       footer={on && S.reminder?.on
-        ? t("Only sent on days you have a routine planned and haven't logged a workout yet.") +
+        ? t(S.reminder.eve ? EVE_FOOTER : "Only sent on days you have a routine planned and haven't logged a workout yet.") +
           (S.reminder?.tz ? ' ' + t('Timezone: {0} (auto-detected, updates if you travel).', S.reminder.tz) : '') +
           nudgeNote(S)
         : null}
@@ -1920,13 +1940,7 @@ function PushCard({ S, update, toast }) {
         </Row>
       )}
       {on && S.reminder?.on && (
-        <Row icon="clock" iconTint="var(--purple)" title={t('Reminder time')}>
-          <input type="time" className="timef" value={S.reminder?.time || DEF.reminder.time}
-            onChange={e => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), time: e.target.value, tz: localTZ() } })} />
-        </Row>
-      )}
-      {on && S.reminder?.on && (
-        <NudgeRows S={S} setReminder={patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })} />
+        <ReminderRows S={S} setReminder={patch => update(s => { s.reminder = { ...(s.reminder || DEF.reminder), ...patch, tz: localTZ() } })} />
       )}
       {on && <CheckinReminderRow />}
       {on && <WrappedNotifyRow S={S} update={update} />}

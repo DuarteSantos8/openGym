@@ -6338,4 +6338,13 @@ export default {
   "Locker number": "Номер шафки",
   "Stays on this device and clears itself tomorrow.": "Лишається на цьому пристрої й завтра зникне сам.",
   "Add to another routine": "Додати до іншої програми",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "Завтра день тренування",
+  "{0} is on the plan tomorrow. Sleep well!": "Завтра за планом {0}. Добре виспись!",
+  "On the day": "Того ж дня",
+  "Evening before": "Увечері напередодні",
+  "Pause workout reminders": "Призупинити нагадування про тренування",
+  "Remind me again from": "Знову нагадувати з",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Відпустка, іспити, вперта застуда: жодних нагадувань і підштовхувань до обраного дня.",
+  "Sent at this time on the evening before a day with a routine planned.": "Надходить у цей час увечері напередодні дня із запланованою програмою.",
 }

@@ -6273,4 +6273,13 @@ export default {
   "Locker number": "ロッカー番号",
   "Stays on this device and clears itself tomorrow.": "この端末だけに保存され、明日には自動で消えます。",
   "Add to another routine": "別のルーティンに追加",
+  // --- Workout reminders: on the day or the evening before, and a pause (#2276, #201) ---
+  "Workout day tomorrow": "明日はトレーニングの日",
+  "{0} is on the plan tomorrow. Sleep well!": "明日は{0}の予定です。ぐっすり休みましょう！",
+  "On the day": "当日",
+  "Evening before": "前日の夜",
+  "Pause workout reminders": "トレーニングのリマインダーを一時停止",
+  "Remind me again from": "通知を再開する日",
+  "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "旅行、試験、しつこい風邪。選んだ日まで、リマインダーも催促も届きません。",
+  "Sent at this time on the evening before a day with a routine planned.": "ルーティンの予定がある日の前の夜、この時刻に通知します。",
 }

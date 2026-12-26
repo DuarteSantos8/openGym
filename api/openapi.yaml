@@ -2492,7 +2492,7 @@ paths:
         Asked by the phone app in the background before a missed-day nudge or a workout-day
         reminder it scheduled on itself fires, so a day trained on another device is not
         nudged. A few bytes instead of the whole document: `done` is true when a workout is
-        dated that day or the day carries a note; `nudge` is whether the server's copy of the
+        dated that day, the day carries a note or the reminders are paused for it; `nudge` is whether the server's copy of the
         nudge rule would still nudge that day (false once it is done, or when the plan has no
         session for it); `rev` is the profile's revision. Nothing of the workouts themselves.
       parameters:
@@ -6618,6 +6618,17 @@ components:
             tz:
               oneOf: [{ type: string }, { type: 'null' }]
               description: IANA zone ("Europe/Zurich"); the user's own clock.
+            eve:
+              type: boolean
+              description: >-
+                Remind on the evening before, at `eveTime` on the day before a planned one,
+                instead of at `time` on the day itself.
+            eveTime: { type: string, example: "20:00" }
+            pausedUntil:
+              oneOf: [{ type: string, format: date }, { type: 'null' }]
+              description: >-
+                The first day that counts again (YYYY-MM-DD, the user's own calendar): no reminder
+                and no missed-day nudge about any day before it.
         restSec: { type: number, description: Default rest-timer seconds. }
         effort:
           oneOf: [{ type: string, enum: [none, rir, rpe] }, { type: 'null' }]
