@@ -207,4 +207,13 @@ describe.each([['self-hosted (web push)', false], ['mobile (native)', true]])('S
     await mount()
     expect(host.querySelector('[role=switch][aria-label="Pause workout reminders"]').getAttribute('aria-checked')).toBe('false')
   })
+
+  it('the row on the first page shows the time that counts, or that it is paused', () => {
+    const value = r => { mocks.S.reminder = r; act(() => root.render(<Settings key={JSON.stringify(r)} />)); return [...host.querySelectorAll('.sp-root-row')].find(x => x.textContent.startsWith('Reminders')).querySelector('.lrow-v').textContent }
+    const r = { on: true, time: '08:00', eveTime: '19:30' }
+    expect(value(r)).toBe('08:00')
+    expect(value({ ...r, eve: true })).toBe('19:30')
+    expect(value({ ...r, eve: true, pausedUntil: '2999-01-01' })).toBe('Paused')
+    expect(value({ ...r, on: false, pausedUntil: '2999-01-01' })).toBe('Off')
+  })
 })

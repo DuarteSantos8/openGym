@@ -6254,7 +6254,7 @@ export default {
   "On the day": "Samana päivänä",
   "Evening before": "Edellisenä iltana",
   "Pause workout reminders": "Keskeytä treenimuistutukset",
-  "Remind me again from": "Muistuta taas alkaen",
+  "Remind me again from": "Muistuta taas tästä päivästä alkaen",
   "Holiday, exams, a stubborn cold: no reminder and no nudge until the day you pick.": "Loma, tentit, sitkeä flunssa: ei muistutuksia eikä tökkimistä ennen valitsemaasi päivää.",
   "Sent at this time on the evening before a day with a routine planned.": "Lähetetään tähän aikaan iltana ennen päivää, jolle on suunniteltu ohjelma.",
 }
