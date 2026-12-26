@@ -13,6 +13,7 @@ import { sideHoldAfter, autoHoldsFor, forecastHolds, nextAutoHold } from '../lib
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues, plannedLongReps } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
+import { EDITOR_KEYS, keepUntouched } from '../lib/slot-edit.ts'
 import { loadingFor, rowLoad, rowWeight, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, plannedSetsOf, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume, exLine } from '../lib/history.ts'
@@ -2289,7 +2290,10 @@ function ActiveWorkout() {
     // The sheet opens at the plan's sets and reps rather than today's prescription (see
     // plannedConfigOf), so saving it unchanged rebuilds the rows the entry already has.
     const opened = plannedConfigOf(entry)
-    exConfigSheet(exOr(entryId), opened, cfg => {
+    exConfigSheet(exOr(entryId), opened, (saved, asOpened) => {
+      // A field nobody edited stays as the entry had it (lib/slot-edit.ts); what its weight means is
+      // stamped by the build below.
+      const cfg = keepUntouched(opened, saved, asOpened, EDITOR_KEYS.filter(k => k !== 'dbLoad'))
       // Store updates clone the state tree. If this exact object is no longer at the captured
       // index, the list changed while the sheet was open; an id check alone cannot distinguish
       // duplicate occurrences of the same exercise, so fail closed before cloning again.

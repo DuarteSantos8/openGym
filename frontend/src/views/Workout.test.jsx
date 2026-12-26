@@ -1439,6 +1439,23 @@ describe('saving progression settings unchanged', () => {
     expect(rows(next(st))).toEqual([[0, 11], [0, 11], [0, 11]])
   })
 
+  it('a rest changed alone is no new plan, whatever the sheet writes its own way (#2287)', async () => {
+    // The routine's rule climbs a range this exercise never spelled out: the sheet saves one.
+    const st = history({ id: BENCH, sets: 3, reps: 12, repsMax: 15, weight: 40 }, 1)
+    st.routines[0].prog = 'double'
+    await mount(buildCombinedEntries(st, ['A']).entries, 0, { routines: st.routines, workouts: st.workouts })
+    const before = structuredClone(mocks.S.active.entries[0])
+    await pressProgression()
+    const [, opened, save] = mocks.exConfigSheet.mock.calls.at(-1)
+    const asOpened = { ...unchanged(opened), repsMin: 10 }
+    await act(async () => { save({ ...asOpened, restSec: 180 }, asOpened) })
+    const after = mocks.S.active.entries[0]
+    expect(after.target).toMatchObject({ restSec: 180, repsMax: 15 })
+    expect(after.planned).toEqual(before.planned)
+    expect(rows(after)).toEqual(rows(before))
+    expect(next(st).plan.why[0]).not.toBe('Plan changed, so starting from your new target.')
+  })
+
   it('keeps the plan\'s weight when only the reps are edited, so the restart holds what was lifted', async () => {
     const st = history({ id: BENCH, sets: 3, reps: 12, repsMin: 8, weight: 40, prog: 'double' }, 1)
     await mount(buildCombinedEntries(st, ['A']).entries, 0, { routines: st.routines, workouts: st.workouts })

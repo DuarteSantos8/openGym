@@ -8,6 +8,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 - Loadable dumbbells: a lift with two of them now counts your plates for both. A weight there are plates for only once is no longer suggested, stepped to or shown as ready, and a one-arm row still gets it. Works on exercises with Plate loading set to "Per side" and the handle as the base weight (#2304, thanks @Adventurousdonut).
 - A programme's %1RM shows the weight you will really get when you listed your dumbbells or the machine's stack.
+- "Edit for today": changing only the rest, the sets or a note no longer makes the day count as another plan, so the session moves your progression on. A rep ceiling from the Coach also survives any edit of the exercise (#2287, thanks @kurktchiev).
 
 ## v1.4.9 (2026-12-26)
 
