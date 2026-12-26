@@ -111,7 +111,7 @@ export default function CoachChat() {
         // failure it sorts by cause says which cause, even in a build that has no translated
         // line for that class yet.
         appendChat(s, { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) })
-      } else if (!pending && !settled) {
+      } else if (last?.outcome === 'nochange' || (!pending && !settled)) {
         appendChat(s, {
           role: 'coach', kind: 'nochange', text: last?.reading
             ? last.reading

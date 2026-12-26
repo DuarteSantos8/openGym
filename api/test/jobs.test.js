@@ -416,6 +416,29 @@ test('"nothing to change" keeps the reason it gave, and proposes nothing', async
   assert.match(lastOutcome(uid).reading, /keep logging/i, 'the reading survives the job that produced it');
 });
 
+test('"nothing to change" leaves a proposal that is still waiting where it was (#2288)', async () => {
+  const uid = 'u-nochange-waiting';
+  const S = sampleState();
+  writeState(DIR, uid, S);
+  jobs.enqueue(uid, { kind: 'create' });
+  const waiting = (await settle(uid)).pending;
+  assert.equal(waiting.kind, 'create');
+
+  const today = { name: 'A', entries: [{ id: S.routines[0].ex[0].id, target: { sets: 3, reps: 8 }, sets: [{ done: false, w: 40, r: 8 }] }] };
+  process.env.FIXTURE_MODE = 'nochange';
+  try {
+    for (const opts of [{ kind: 'review' }, { kind: 'adapt', today, focus: { entry: 0, reason: 'short' }, activeId: 'act-1' }]) {
+      jobs.enqueue(uid, opts);
+      const s = await settle(uid);
+      assert.equal(s.last.kind, opts.kind);
+      assert.equal(s.last.outcome, 'nochange');
+      assert.deepEqual(s.pending, waiting, `a ${opts.kind} that proposes nothing replaces nothing`);
+    }
+  } finally {
+    delete process.env.FIXTURE_MODE;
+  }
+});
+
 test('a refine carries the plan it is refining, and counts as the next iteration', async () => {
   const uid = 'u-refine';
   writeState(DIR, uid, sampleState());
