@@ -25,6 +25,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 **Self-hosting**
 - The guide shows how to try openGym on your own computer without Docker (#2298, thanks @sharmao07).
+- MCP server: an assistant now reads the note on a routine's exercise, sees a superset or circuit as one block with its name and rounds, and knows whether the week is a planner's or your own rotation. Recent workouts say which have notes (#1350, thanks @kurktchiev).
 
 ## v1.4.9 (2026-12-26)
 
