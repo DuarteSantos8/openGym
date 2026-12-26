@@ -4,6 +4,11 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+- Loadable dumbbells: a lift with two of them now counts your plates for both. A weight there are plates for only once is no longer suggested, stepped to or shown as ready, and a one-arm row still gets it. Works on exercises with Plate loading set to "Per side" and the handle as the base weight (#2304, thanks @Adventurousdonut).
+- A programme's %1RM shows the weight you will really get when you listed your dumbbells or the machine's stack.
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**

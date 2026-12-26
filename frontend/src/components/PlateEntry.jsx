@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { fmtPlate } from '../lib/format.ts'
 import { isoRun } from '../lib/bidi.js'
-import { baseWeightFor, inventoryFor, loadKindFor, plateStock, plateTotal, rowLoad, rowWeight } from '../lib/plates.ts'
+import { loadingFor, loadKindFor, plateStock, plateTotal, rowLoad, rowWeight } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { usesBar } from '../lib/bar.ts'
 import { isOn } from '../lib/modules.js'
@@ -24,18 +24,18 @@ export const canEnterPlates = (S, cfg, row) =>
 
 const heaviestFirst = (a, b) => b - a
 
-export function PlateEntrySheet({ title, weight, uneven, kind, base, inv, unit, bar, onDone, onSetup, close }) {
-  const start = rowLoad(kind, weight, base, inv)
+export function PlateEntrySheet({ title, weight, uneven, kind, base, inv, of = 1, unit, bar, onDone, onSetup, close }) {
+  const start = rowLoad(kind, weight, base, inv, of)
   const [plates, setPlates] = useState(start?.plates || [])
   // Until a plate moves, the number stays the one on the set: 61 kg that no plates make reads 61.
   const [touched, setTouched] = useState(!(weight > 0))
-  const total = touched ? plateTotal(kind, base, plates) : weight
+  const total = touched ? plateTotal(kind, base, plates, of) : weight
   const put = next => { setPlates(next.sort(heaviestFirst)); setTouched(true) }
   const stock = plateStock(kind, inv)
   const on = w => plates.filter(x => x === w).length
   const kg = w => isoRun(fmtPlate(w) + ' ' + unit)
-  const empty = plateTotal(kind, base, [])
-  const now = rowLoad(kind, total, base, inv)
+  const empty = plateTotal(kind, base, [], of)
+  const now = rowLoad(kind, total, base, inv, of)
   const done = () => {
     close()
     if (total !== weight || uneven) onDone(total)
@@ -77,7 +77,7 @@ export function openPlateEntry({ S, idx, i, cfg, row, title, write, onSetup }) {
   if (!ref) return
   const props = {
     title, onSetup, weight: rowWeight(row) || 0, uneven: !!row.sides && row.sides.L?.w !== row.sides.R?.w,
-    kind: loadKindFor(S, cfg), base: baseWeightFor(S, cfg.id), inv: inventoryFor(S), unit: S.unit, bar: usesBar(cfg.id),
+    ...loadingFor(S, cfg), unit: S.unit, bar: usesBar(cfg.id),
   }
   useUI.getState().openSheet(close => <PlateEntrySheet {...props} close={close} onDone={v => {
     const at = findSetRef(active(), ref)

@@ -13,7 +13,7 @@ import { sideHoldAfter, autoHoldsFor, forecastHolds, nextAutoHold } from '../lib
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues, plannedLongReps } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.ts'
-import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, rowWeight, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
+import { loadingFor, rowLoad, rowWeight, sameLoad, plateDelta, dropGrid } from '../lib/plates.ts'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, dayOverridden, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, plannedSetsOf, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, entryPlan, sessionVolume, exLine } from '../lib/history.ts'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, exerciseShortText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN, capFirst, setCount } from '../lib/format.ts'
@@ -587,16 +587,15 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // `i` for a set and `i:dN` for its N-th drop; a rest-pause burst keeps the set's weight, so it
   // is not in the sequence.
   const plateLoading = mode === 'reps' && !editing
-  const loadKind = plateLoading ? loadKindFor(S, cfg) : 'none'
-  const base = baseWeightFor(S, entry.id)
+  const { base, inv, of, ...loading } = loadingFor(S, cfg)
+  const loadKind = plateLoading ? loading.kind : 'none'
   const loadSeq = loadKind === 'none' ? [] : (() => {
-    const inv = inventoryFor(S)
     const out = []
     entry.sets.forEach((s, i) => {
       const w = perSide && isSideSet(s) ? rowWeight(s) : s.w
       if (w == null) return
-      out.push({ key: String(i), load: rowLoad(loadKind, w, base, inv) })
-      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: rowLoad(loadKind, d.w, base, inv) }))
+      out.push({ key: String(i), load: rowLoad(loadKind, w, base, inv, of) })
+      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, load: rowLoad(loadKind, d.w, base, inv, of) }))
     })
     return out
   })()
