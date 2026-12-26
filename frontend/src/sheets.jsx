@@ -3962,7 +3962,7 @@ function WorkoutDetail({ w, close, again }) {
     {/* The estimated active energy (lib/active-energy.js, #1368): the number Apple Health and Health
         Connect get, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
-    <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []), ...(kcal ? [kcal.fromWorkout ? t('≈ {0} kcal', fmtNum(kcal.kcal)) : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))] : [])].join(' · ')}</div>
+    <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []), ...durPart(w.end - w.start), ...volPart(w, st), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []), ...(kcal ? [kcal.fromWorkout ? t('≈ {0} kcal', fmtNum(kcal.kcal)) : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))] : [])].join(' · ')}</div>
     {/* Ended by itself (lib/forgotten-workout.js): said so, with Reopen for 24 hours. */}
     <AutoEndedNote w={w} close={close} />
     {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.js). */}
@@ -3977,7 +3977,7 @@ function WorkoutDetail({ w, close, again }) {
           <div className="row" style={{ gap: 7, fontWeight: 600 }}>
             {r && <Icon name={glyphOf(r.emoji)} />}{r ? r.name : t('Freestyle')}
           </div>
-          <div className="small dim">{setCount(setN)} · {fmtVol(vol, st.unit)}</div>
+          <div className="small dim">{setCount(setN)}{vol > 0 && <> · {fmtVol(vol, st.unit)}</>}</div>
         </div>
         {entryRows(g.units)}
       </div>
@@ -4144,6 +4144,10 @@ function Calendar({ start, close, help = false }) {
 // `help` opens the streak's how-to even after "Got it" (Stats → the streak card's link).
 export const calendarSheet = (start, { help = false } = {}) => ui().openSheet(close => <Calendar start={start} close={close} help={help} />)
 
+// The weight moved, for a line that joins its parts: a run or a plank session has none, and "0 kg" is
+// no news.
+const volPart = (w, st) => { const v = sessionVolume(w, st); return v > 0 ? [fmtVol(v, st.unit)] : [] }
+
 /* shared small workout row (used in lists) */
 export function WorkoutRow({ w, onClick, tour }) {
   const st = useStore(s => s.S)
@@ -4156,7 +4160,7 @@ export function WorkoutRow({ w, onClick, tour }) {
   return <div className={'item' + (mediaN > 0 || prs > 0 ? ' wrow-tagged' : '')} data-tour={tour} {...tappable(onClick)}>
     <span className="lrow-i" style={{ width: 34, height: 34, borderRadius: 8, fontSize: 19 }}><Icon name={glyph} /></span>
     <div className="grow"><div className="tt">{w.name}</div>
-      <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), tn('{0} set', '{0} sets', setsDone(w)), fmtVol(sessionVolume(w, st), st.unit)].join(' · ')}</div>
+      <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), tn('{0} set', '{0} sets', setsDone(w)), ...volPart(w, st)].join(' · ')}</div>
       {gym && <div className="ss wrow-gym"><Icon name="house" />{gym}</div>}</div>
     {(mediaN > 0 || prs > 0) && <span className="wrow-tags">{mediaN > 0 && <span className="wrow-media" title={tn('{0} photo or video', '{0} photos or videos', mediaN)} aria-label={tn('{0} photo or video', '{0} photos or videos', mediaN)}><Icon name="image" />{mediaN}</span>}
       {prs > 0 && <span className="pr"><Icon name="trophy" />{tn('{0} PR', '{0} PRs', prs)}</span>}</span>}
@@ -4224,6 +4228,9 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   // A start from the preview, the check-in or the weigh-in can land after another one began (the
   // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
   if (st.active && !id) { navToWorkout(); return }
+  // "Full Body loaded · Undo" from a moment ago would lie over the first set, and would take away the
+  // plan being trained. A watch start (`id`) leaves the phone's screen alone.
+  if (!id) useUI.getState().dismissToast()
   const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
   const day = id && start ? isoOf(new Date(startAt)) : todayISO()
   // A routine edited for this date only (lib/day-edit.ts) starts as edited.
@@ -5057,6 +5064,7 @@ function NextUp({ st, w }) {
 function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], first = false, close }) {
   const st = useStore(s => s.S)
   const trained = loadOfWorkouts([w])
+  const vol = sessionVolume(w, st)
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
@@ -5067,9 +5075,9 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], first 
     <AutoEndedNote w={w} />
     <div className="tiles fin" style={{ textAlign: 'start' }}>
       <div className="tile"><div className="l">{t('Duration')}</div><div className="v v-sm">{fmtDur(w.end - w.start)}</div></div>
-      <div className="tile"><div className="l">{t('Volume')}</div><div className="v v-sm">{fmtVol(sessionVolume(w, st), st.unit)}</div></div>
-      <div className={'tile wide' + (first ? ' all' : '')}><div className="l">{t('Sets')}</div><div className="v v-sm">{setsWorkCount(setsDone(w), workSetsDone(w))}</div></div>
-      {!first && <div className="tile narrow"><div className="l">{t('PRs')}</div><div className="v v-sm">{prs.length || '–'}</div></div>}
+      {vol > 0 && <div className="tile"><div className="l">{t('Volume')}</div><div className="v v-sm">{fmtVol(vol, st.unit)}</div></div>}
+      <div className={'tile' + (vol > 0 ? ' wide' + (first ? ' all' : '') : '')}><div className="l">{t('Sets')}</div><div className="v v-sm">{setsWorkCount(setsDone(w), workSetsDone(w))}</div></div>
+      {!first && (vol > 0 || prs.length > 0) && <div className={'tile ' + (vol > 0 ? 'narrow' : 'wide all')}><div className="l">{t('PRs')}</div><div className="v v-sm">{prs.length || '–'}</div></div>}
     </div>
     {!first && (prs.length > 0 || e1prs.length > 0) && <div style={{ textAlign: 'start', marginBottom: 12 }}>
       {prs.map(id => <div key={id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="trophy" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('New PR:')} <span className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</span></span></div>)}
@@ -5124,6 +5132,8 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
       : done < total ? tn('{0} set still unchecked. Finish the workout now?', '{0} sets still unchecked. Finish the workout now?', total - done) : null,
     sections: [
       { items: [{ icon: 'flag', accent: true, label: t('Finish and save'), onClick: doFinishWorkout }] },
+      // The way back for a thumb that hit Finish by accident, between the two that end the workout.
+      { items: [(!done || done < total) && { icon: 'play', label: t('Keep going') }] },
       { items: [onDiscard && { icon: 'trash', danger: true, label: t('Discard workout'), onClick: onDiscard }] },
     ],
   })

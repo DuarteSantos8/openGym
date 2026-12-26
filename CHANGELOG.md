@@ -19,6 +19,19 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Amazfit and other Zepp OS watches: opening openGym on a second device (the web app at home, say) no longer tells the watch that the phone ended your workout, and the sets from the wrist go to the device the workout runs on. Your server needs this version for it (reported by thedeadhead on Discord).
 - Training by the watch with the phone in your pocket: the phone looks for sets waiting from the wrist before it wraps up a workout it thinks you forgot (reported by thedeadhead on Discord).
 
+**Look and feel**
+- Home: Start is a real button now, and so is Resume. It is the one thing on the page that shouts; "Show me my year" uses its indoor voice.
+- Home: a finished or running workout keeps its plain name. The tag beside it already says Done or Resume.
+- Never logged a workout? The starter plans open with Full Body on top, marked "Good first plan".
+- "Full Body loaded · Undo" goes away when you start training, instead of lying over your first set.
+- Your first workout comes without the swipe tip. It shows up in the second one, when you know what a tick does.
+- Hit Finish too early? "Keep going" is right there, between saving and discarding.
+- A run or a plank session no longer brags about its 0 kg, in the lists or on the finish screen.
+- A new routine has its Add exercise button in the empty list, and explains supersets once there are two exercises to link.
+- The Journal shows its search and filters once there is a note to find.
+- Settings: "Use your subscription" says which ones (Claude, ChatGPT, Gemini).
+- Undo and the × on a message are easier to hit, and with large text the message no longer gets squeezed to four letters a line.
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**

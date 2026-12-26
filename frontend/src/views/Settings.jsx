@@ -1648,7 +1648,7 @@ function SettingsRoot({ ctx, preview, open, user, sync, home, go, entryKey }) {
           {/* Claude, ChatGPT or Gemini on the plan people already pay for, with openGym as their
               connector (views/Assistants.jsx). Everywhere but the offline build and the demo. */}
           {g.title === 'Connections' && !DEMO && !ctx.offline && <Row icon="chat" iconTint="var(--acc)" title={t('Use your subscription')}
-            accessory="chevron" onClick={() => nav('/assistants')} className="sp-root-row" />}
+            value="Claude · ChatGPT · Gemini" accessory="chevron" onClick={() => nav('/assistants')} className="sp-root-row" />}
         </Section>
       ))}
       <div className="dim small sp-version">openGym v{__APP_VERSION__}</div>

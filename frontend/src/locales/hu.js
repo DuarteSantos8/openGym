@@ -611,9 +611,9 @@ export default {
   // --- home ---
   'Hi {0}': 'Szia {0}',
   'This week': 'Ezen a héten',
-  '{0} (in progress)': '{0} (folyamatban)',
   'Welcome!': 'Üdvözlünk!',
-  'Set up your weekly routine to get going, or grab a ready-made starter plan.': 'Állítsd be a heti rutinodat az induláshoz, vagy kapj elő egy kész kezdő tervet.',
+  "Take a ready-made plan and get going, or build your own week.": "Válassz egy kész tervet, és vágj bele, vagy állítsd össze a saját heted.",
+  "Good first plan": "Jó első terv",
   "Pick a starter plan": "Válassz egy kezdő tervet",
   "What do you have?": "Mid van?",
   "Nothing": "Semmi",

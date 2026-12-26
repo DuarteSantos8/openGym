@@ -10,7 +10,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { effectiveRoutineIds } from './lib/history.ts'
 import { mergeStates } from './lib/sync-merge.ts'
-import { starterPlanSheet } from './sheets.jsx'
+import { beginWorkout, starterPlanSheet } from './sheets.jsx'
 
 const mounted = []
 const S = () => useStore.getState().S
@@ -63,11 +63,23 @@ describe('the chooser', () => {
   it('lists every plan with its day count, and asks what you have', () => {
     const host = chooser()
     expect([...host.querySelectorAll('.item .tt')].map(el => el.textContent))
-      .toEqual(['Push / Pull / Legs', 'Upper / Lower', 'Full Body', '5×5', 'No equipment', 'Dumbbells only', 'Resistance bands', 'Hotel room'])
+      .toEqual(['Full BodyGood first plan', 'Push / Pull / Legs', 'Upper / Lower', '5×5', 'No equipment', 'Dumbbells only', 'Resistance bands', 'Hotel room'])
     expect(row(host, 'upper-lower').querySelector('.ss').textContent).toContain('4 days per week')
     expect(host.textContent).toContain('What do you have?')
     expect([...host.querySelectorAll('.chip')].map(c => c.textContent)).toEqual(['Gym', 'Dumbbells', 'Bands', 'Nothing'])
     expect(headed(host).map(x => x[0])).toEqual(['', 'Away from the gym'])
+  })
+
+  it('points out a first plan only until there is a workout, and only where it fits', () => {
+    const host = chooser()
+    press(host, 'Dumbbells')
+    expect(host.querySelector('.sp-first')).toBeNull()
+    press(host, 'Gym')
+    expect(row(host, 'full-body').querySelector('.sp-first').textContent).toBe('Good first plan')
+    patch({ workouts: [{ id: 'w', d: '2026-12-01', start: 1, end: 2, entries: [] }] })
+    const later = chooser()
+    expect(later.querySelector('.sp-first')).toBeNull()
+    expect(later.querySelector('[data-plan]').dataset.plan).toBe('ppl')
   })
 
   it.each([
@@ -329,4 +341,12 @@ describe('sync', () => {
     undo()
     expect(mergeStates(both, S()).week).toEqual({ 2: ['mine'] })
   })
+})
+
+it('starting a workout puts the Undo away: it would lie over the first set and take the plan with it', () => {
+  use(open('full-body'))
+  expect(useUI.getState().toastAction?.label).toBe('Undo')
+  act(() => beginWorkout([S().routines.find(r => r.name === 'Full Body A').id], null))
+  expect(useUI.getState().toastAction).toBeNull()
+  expect(S().active.name).toBe('Full Body A')
 })

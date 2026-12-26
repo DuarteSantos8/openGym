@@ -33,6 +33,9 @@ const PLAN_COPY = {
   bands: () => ({ name: t('Resistance bands'), about: t('A set of bands and a door to anchor them.') }),
   hotel: () => ({ name: t('Hotel room'), about: t('Twenty-five minutes between the bed and the desk chair.') })
 }
+// Where someone who has never logged a workout is pointed: every muscle three times a week, and a
+// missed day costs least.
+const FIRST_PLAN = 'full-body'
 const PLAN_ICON = { hotel: 'bed', dumbbells: 'dumbbell', 'home-bw': 'house', bands: 'house' }
 const KIT_COPY = { gym: () => t('Gym'), dumbbells: () => t('Dumbbells'), bands: () => t('Bands'), none: () => t('Nothing') }
 
@@ -46,6 +49,7 @@ const dayList = days => list(days.map(weekdayInText))
 // so its plans are fitted to it, and the preview shows what that swapped. Nothing is stored.
 function StarterPlanChooser({ close }) {
   const profiles = useStore(s => s.S.equipProfiles) || []
+  const beginner = useStore(s => !(s.S.workouts || []).length)
   // It starts on the profile you already filter by.
   const [have, setHave] = useState(() => activeProfile(store().S)?.id || '')
   const profile = profiles.find(p => p.id === have) || null
@@ -56,6 +60,8 @@ function StarterPlanChooser({ close }) {
   ]
   const kit = profile ? profileEquipment(profile) : KITS[have]
   const { fits, rest } = plansFor(kit, profileMachines(profile))
+  const tip = beginner && fits.find(o => o.id === FIRST_PLAN)
+  if (tip) fits.sort((a, b) => (b === tip) - (a === tip))
   const groups = kit
     ? [[t('Fits what you have'), fits], [profile ? t('Fitted to what you have') : t('Needs other equipment'), rest]]
     : [['', fits.filter(o => !AWAY_PLANS.includes(o.id))], [t('Away from the gym'), fits.filter(o => AWAY_PLANS.includes(o.id))]]
@@ -73,7 +79,7 @@ function StarterPlanChooser({ close }) {
           const { name, about } = PLAN_COPY[id]()
           return <div key={id} className="item" data-plan={id} {...tappable(() => previewPlan(id, profile, close))}>
             <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name={PLAN_ICON[id] || 'clipboard'} /></span>
-            <div className="grow"><div className="tt">{name}</div><div className="ss">{t('{0} days per week', days)} · {about}</div></div>
+            <div className="grow"><div className="tt sp-tt"><span>{name}</span>{tip?.id === id && <span className="tag acc sp-first">{t('Good first plan')}</span>}</div><div className="ss">{t('{0} days per week', days)} · {about}</div></div>
             <Icon name="chevronRight" className="chev" />
           </div>
         })}

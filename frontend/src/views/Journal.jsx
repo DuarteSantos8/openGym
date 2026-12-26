@@ -210,6 +210,8 @@ export default function Journal() {
         <div className="sub">{tn('{0} note', '{0} notes', all.length)}</div></div>
     </div>
 
+    {/* Nothing to search or filter yet: just the empty page and what lands on it. */}
+    {(all.length > 0 || folders.length > 0) && <>
     <SearchField value={f.q || ''} placeholder={t('Search your notes')} aria-label={t('Search your notes')}
       onChange={e => setFilter({ ...f, q: e.target.value })} onClear={() => setFilter({ ...f, q: '' })} />
 
@@ -234,6 +236,7 @@ export default function Journal() {
         className={'chip nocap ichip' + (kinds.has(k) ? ' on' : '')} onClick={() => toggleKind(k)}>
         <Icon name={NOTE_KIND_ICON[k]} />{t(NOTE_KIND_LABEL[k])}<span className="dim">{counts[k] || 0}</span></button>)}
     </div>
+    </>}
 
     {!all.length
       ? <EmptyState icon="note" text={t('Nothing written down yet. A note on a set, a workout or a check-in lands here, all in one place.')} />

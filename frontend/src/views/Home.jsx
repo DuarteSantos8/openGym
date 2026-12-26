@@ -180,6 +180,7 @@ export default function Home() {
   // Once today's session is logged the row stops asking for it. The week strip already
   // knew (its dot goes 'done'); this row did not, so a finished day kept showing the
   // routine name behind a green Start tag and read as still outstanding (issue #4).
+  // The tag says it (Done, Resume); the name stays the name.
   // An in-progress session still wins — that one is happening right now. Tapping a done
   // row opens that workout, with Start another session there for a second one.
   const todayRows = splitDay ? apartSessions.map((x, i) => {
@@ -191,19 +192,19 @@ export default function Home() {
         </span>
         <div style={{ minWidth: 0 }}>
           <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(apartSessions.length))}</div>
-          <div className="ttl">{x.done ? t('{0} (done)', name) : name}</div>
+          <div className="ttl">{name}</div>
           {!x.done && anyDayEdited(S, todayISO(), x.ids) && <div className="ss day-edited">{t('edited for today')}</div>}
         </div>
       </div>
       {x.done ? <span className="tag today-done-tag">{t('Done')}</span>
-        : <span className="row" style={{ gap: 8 }}><MiniBodyMap routines={x.routines} body={S.body} /><span className="tag acc">{t('Start')}</span></span>}
+        : <span className="row" style={{ gap: 8 }}><MiniBodyMap routines={x.routines} body={S.body} /><span className="tag today-go">{t('Start')}</span></span>}
     </div>
   }) : doneRows ? doneRows.map((w, i) => <div key={w.id} className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(() => workoutDetailSheet(w, againOpts()))}>
       <div className="row" style={{ gap: 9, minWidth: 0 }}>
         <span className="lrow-i" style={{ background: 'var(--surface-3)' }}><Icon name="checkCircle" style={{ color: 'var(--acc-ink)' }} /></span>
         <div style={{ minWidth: 0 }}>
           <div className="lbl2">{t('Today')} · {t('{0} of {1}', String(i + 1), String(doneRows.length))}</div>
-          <div className="ttl">{w.name ? t('{0} (done)', w.name) : t('Workout done')}</div>
+          <div className="ttl">{w.name || t('Workout done')}</div>
         </div>
       </div>
       <span className="tag today-done-tag">{t('Done')}</span>
@@ -219,17 +220,17 @@ export default function Home() {
         {/* "rescheduled" rides on the label line: after two routines' names it was the part
             the title's two-line clamp cut off (he at 390, QA 1.4.7). */}
         <div className="lbl2">{t('Today')}{todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}</div>
-        <div className="ttl">{S.active ? (editingSaved ? S.active.name : t('{0} (in progress)', S.active.name))
-          : doneToday ? (doneToday.name ? t('{0} (done)', doneToday.name) : t('Workout done'))
+        <div className="ttl">{S.active ? S.active.name
+          : doneToday ? doneToday.name || t('Workout done')
           : routine ? todayName : sportToday ? t('{0} (done)', sportToday.line) : noPlan ? t('No plan yet') : t('Rest day')}</div>
         {/* On a line of its own: behind a long name the title's clamp cut it off (QA 1.4.8). */}
         {!S.active && routine && !doneToday && todayEdited && <div className="ss day-edited">{t('edited for today')}</div>}
         {next && !doneToday && <div className="ss">{t('Next session: {0}, {1}', weekdayInText(next.weekday), next.routine.name)}</div>}
       </div>
     </div>
-    {S.active ? <span className="tag" style={{ color: 'var(--orange-ink)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }}>{editingSaved ? t('Edit') : t('Resume')}</span>
+    {S.active ? <span className="tag today-go running">{editingSaved ? t('Edit') : t('Resume')}</span>
       : doneToday ? <span className="tag today-done-tag">{t('Done')}</span>
-      : routine ? <span className="row" style={{ gap: 8 }}><MiniBodyMap routines={todayRoutines} body={S.body} /><span className="tag acc">{t('Start')}</span></span>
+      : routine ? <span className="row" style={{ gap: 8 }}><MiniBodyMap routines={todayRoutines} body={S.body} /><span className="tag today-go">{t('Start')}</span></span>
       : <Icon name="plus" className="chev" />}
   </div>
 
@@ -312,7 +313,7 @@ export default function Home() {
   // which pushed its button off a small phone's screen; an older profile keeps its order (lib/calm-home.ts).
   const welcome = noPlan && !S.active && (
     <div className="card">
-      <CardHead icon="calendar" title={t('Welcome!')} sub={t('Set up your weekly routine to get going, or grab a ready-made starter plan.')} />
+      <CardHead icon="calendar" title={t('Welcome!')} sub={t('Take a ready-made plan and get going, or build your own week.')} />
       <Button variant="primary" icon="clipboard" onClick={starterPlanSheet}>{t('Pick a starter plan')}</Button>
       <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
     </div>

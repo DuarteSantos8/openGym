@@ -58,3 +58,8 @@ it('follows a corrected workout, a deleted one, a new one, a note, the unit and 
   update(s => { s.dayNotes = { [day(20)]: { text: 'Knee', tag: null } } })
   expect(first()).toContain('Knee')
 })
+it('says nothing about weight when none was moved', () => {
+  update(s => { s.workouts = [...s.workouts, { ...W(152), name: 'Run', entries: [{ id: '3666', target: { mode: 'cardio', min: 20 }, sets: [{ min: 20, speed: 9, done: true }] }] }] })
+  expect(first()).toContain('Run')
+  expect(first()).not.toContain('kg')
+})
