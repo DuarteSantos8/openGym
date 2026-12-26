@@ -288,3 +288,24 @@ describe('Focus view cardio speed', () => {
     expect(stored()).toBe(8.5)
   })
 })
+
+describe('Focus view Swap button', () => {
+  it('shows the header Swap button with planned backups and opens the bottom sheet', () => {
+    mount({
+      id: '0025',
+      target: { mode: 'reps', sets: 3, reps: 8, weight: 60, subs: ['0047'] },
+      sets: [{ w: 60, r: 8, done: false }],
+    })
+    const btn = container.querySelector('.focus-card-header button[aria-label="Swap exercise"]')
+    expect(btn).toBeTruthy()
+    expect(btn.classList.contains('has-backups')).toBe(true)
+    act(() => btn.click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    expect(sheetContainer.textContent).toContain('Your backups')
+    expect(sheetContainer.textContent).toContain('All other exercises')
+  })
+})

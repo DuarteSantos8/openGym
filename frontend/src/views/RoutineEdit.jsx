@@ -3,14 +3,15 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { exOr } from '../lib/exercises.ts'
+import { EXIDX, exOr } from '../lib/exercises.ts'
+import { withBackups } from '../lib/routine-backups.js'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { uid, exerciseNameText } from '../lib/format.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { supersetUnits, moveRoutineEntry, cleanupSg, exLine, pickedExerciseConfig } from '../lib/history.ts'
 import { Thumb } from '../components/Media.jsx'
-import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, printPlanSheet } from '../sheets.jsx'
+import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet, supersetSheet, printPlanSheet, routineBackupsSheet } from '../sheets.jsx'
 import { supersetMeta, setSupersetMeta } from '../lib/superset-meta.js'
 import { circuitOf, setCircuit, roundsPerStation, defaultCircuit, rememberRegular, restoreRegular } from '../lib/circuit.js'
 import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.js'
@@ -612,6 +613,22 @@ export default function RoutineEdit() {
       // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
+      const rowBackups = (e.subs || []).filter(bid => EXIDX[bid] && bid !== e.id)
+      const openedOn = e.id
+      const openBackups = () => {
+        const sheet = routineBackupsSheet(ex, e, r, (subs, subCfg) => {
+          let applied = false
+          edit(x => {
+            if (!x[i] || x[i].id !== openedOn) return
+            const next = { ...x[i] }
+            delete next.subs
+            delete next.subCfg
+            x[i] = { ...next, ...withBackups(subs, x[i].id, bid => !!EXIDX[bid], subCfg) }
+            applied = true
+          })
+          if (!applied) sheet?.close?.()
+        })
+      }
       const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
       const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
@@ -622,6 +639,10 @@ export default function RoutineEdit() {
           <button type="button" className="grow item-open tap-main" data-row-open aria-haspopup="dialog" onClick={openEx}><span className={`tt ${exerciseNameClass(ex)}`}>{exerciseNameFor(ex)}</span><span className="ss">{exLine(viewTarget(S, e.id, e), exUnitOf(S, e.id), speedUnitOf(S), tmAtFor(S, e, r))}</span>
             {e.note && <span className="small dim" style={{ marginTop: 2 }}>{e.note}</span>}</button>
           {noEquip && <span className="tag" style={{ color: 'var(--orange-ink)', borderColor: 'var(--orange)' }} title={t('Needs {0}, which isn’t in your active profile', t(ex.eq))}><Icon name="warning" /></span>}
+          {rowBackups.length > 0 && <button type="button" className="iconbtn re-backup" aria-label={nameIn(rowName, t('Backups'))} title={t('Backups')} onClick={openBackups}>
+            <Icon name="swap" />
+            {rowBackups.length > 1 && <span className="swap-count" aria-hidden="true">{rowBackups.length}</span>}
+          </button>}
           {/* One rail (P4): the superset link beside the two move buttons, each a finger-sized
               target (index.css .re-rail). The first exercise has nothing above to link to, so its
               link cell stays empty and the arrows keep their place down the list. */}

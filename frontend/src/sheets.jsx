@@ -2321,6 +2321,19 @@ export function swapActiveWorkoutToBackup(index, backupId) {
   commitActiveSwap(index, ex, cfg)
 }
 
+/**
+ * One tap from the dedicated Swap button's bottom sheet: swap directly to a suggested exercise
+ * with the slot's planned sets, reps and rest carried where the kind of work matches.
+ */
+export function swapActiveWorkoutQuick(index, exId) {
+  const st = S()
+  const current = st.active?.entries?.[index]
+  const ex = EXIDX[exId]
+  if (!current || !ex || exId === current.id) return
+  const cfg = freeSwapConfig({ ...plannedConfigOf(current), id: current.id }, ex.id, st)
+  commitActiveSwap(index, ex, cfg)
+}
+
 function commitActiveSwap(index, ex, cfg) {
   const st = S()
   const current = st.active?.entries?.[index]
@@ -2362,7 +2375,38 @@ function commitActiveSwap(index, ex, cfg) {
     }
   }
   const logged = (current.sets || []).some(hasCompletedWork)
-  if (!logged) { apply(); return }
+  if (!logged) {
+    const activeId = st.active.id
+    const prevEntry = structuredClone(current)
+    const prevRest = ui().timer
+    const prevTimerEndsAt = prevRest?.endsAt ?? null
+    const prevForSet = prevRest && prevRest.forIdx === index ? (prevRest.forSet ?? null) : null
+    apply()
+    const afterEntry = S().active?.entries?.[index]
+    const afterJson = afterEntry ? JSON.stringify(afterEntry) : null
+    ui().toast(nameIn(t('Swap exercise'), exerciseNameText(ex)), {
+      action: t('Undo'),
+      onAction: () => {
+        let restored = false
+        update(state => {
+          if (state.active?.id !== activeId) return
+          const cur = state.active.entries?.[index]
+          if (!cur || cur.id !== ex.id || JSON.stringify(cur) !== afterJson) return
+          state.active.entries[index] = prevEntry
+          restored = true
+        }, true)
+        if (!restored) return
+        ui().stopWork()
+        if (prevForSet != null) {
+          const curTimer = ui().timer
+          if (curTimer && curTimer.endsAt === prevTimerEndsAt && curTimer.forIdx === index && curTimer.forSet == null) {
+            useUI.setState({ timer: { ...curTimer, forSet: prevForSet } })
+          }
+        }
+      },
+    })
+    return
+  }
 
   if (current.sg) {
     swapGroupSheet(groupDisposition => apply({ loggedConfirmed: true, groupDisposition }))
@@ -2747,6 +2791,11 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
     <Button variant="ghost" className="dim" onClick={close}>{t('Done')}</Button>
   </>
 }
+
+/** Opens the routine slot's planned backups sheet directly from a routine editor row. */
+export const routineBackupsSheet = (ex, slot, routine, onChange) => ui().openSheet(close => (
+  <BackupsSheet ex={ex} slot={slot} routine={routine} subs={slot?.subs || []} configs={slot?.subCfg} onChange={onChange} close={close} />
+))
 
 // The most a plan row can ask for. A typo of 999 sets saved as it was and the next workout drew
 // 999 rows (41,000 nodes, 1.6 s per tick, QA 1.4.5); these are the limits a logged workout has

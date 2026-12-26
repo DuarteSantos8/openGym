@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => {
     headerHeight: 0,
     swapActiveWorkoutExercise: vi.fn(),
     swapActiveWorkoutToBackup: vi.fn(),
+    swapActiveWorkoutQuick: vi.fn(),
     menuSheet: vi.fn(),
     effortPickerSheet: vi.fn(),
     exerciseHistorySheet: vi.fn(),
@@ -102,6 +103,7 @@ vi.mock('../sheets.jsx', () => ({
   confirmSheet: mocks.confirmSheet,
   swapActiveWorkoutExercise: mocks.swapActiveWorkoutExercise,
   swapActiveWorkoutToBackup: mocks.swapActiveWorkoutToBackup,
+  swapActiveWorkoutQuick: mocks.swapActiveWorkoutQuick,
   menuSheet: mocks.menuSheet,
   barWeightSheet: vi.fn(),
   // Both note sheets belong here even though the tests never open one: Workout.jsx reads
@@ -1749,7 +1751,7 @@ describe('active exercise swap control', () => {
   it('opens the swap flow for the selected duplicate occurrence', async () => {
     await mountLegacy([exercise('bench', [false]), exercise('bench', [false]), exercise('row', [false])], 1)
 
-    const swap = container.querySelector('button[aria-label="Swap exercise"]')
+    const swap = container.querySelector('button[aria-label="Swap exercise"]:not(.exhd-swap)')
     expect(swap).toBeTruthy()
     await act(async () => { swap.dispatchEvent(new dom.Event('click', { bubbles: true })) })
 
@@ -2197,7 +2199,7 @@ describe('workout focus view', () => {
     })
 
     await click(container.querySelector('button[aria-label="Set 3"]'))
-    await click(container.querySelector('button[aria-label="Swap exercise"]'))
+    await click(container.querySelector('button[aria-label="Swap exercise"]:not(.exhd-swap)'))
     mocks.S.active.entries[0] = exercise('plain-row', [true, false, false])
     await rerender()
 
@@ -2971,7 +2973,9 @@ describe('workout controls: the more menu and the set menu', () => {
   it('shows one More button per exercise and no legacy button rows by default', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])])
     expect(container.querySelector('button[aria-label="More"]')).toBeTruthy()
-    for (const label of ['Move up', 'Swap exercise']) expect(container.querySelector(`button[aria-label="${label}"]`)).toBeNull()
+    expect(container.querySelector('button[aria-label="Move up"]')).toBeNull()
+    expect(container.querySelector('.exhd button.exhd-swap')).toBeTruthy()
+    expect(container.querySelector('button[aria-label="Swap exercise"]:not(.exhd-swap)')).toBeNull()
     expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === 'Remove exercise')).toBe(false)
     expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === '+ Drop')).toBe(false)
     expect([...container.querySelectorAll('button')].some(b => b.textContent.trim() === 'Add set')).toBe(true)
@@ -3534,14 +3538,17 @@ describe('set-row column header', () => {
     await mount([exercise('0025', [false, false]), exercise('0027', [false, false])], 0, { active: { workoutView: 'list' } })
     const names = namesIn(container).filter(n => /Set \d|More|Add set/.test(n))
     expect(repeated(names)).toEqual([])
-    const more = [...container.querySelectorAll('.exhd button.iconbtn')].map(b => b.getAttribute('aria-label'))
+    const more = [...container.querySelectorAll('.exhd button.iconbtn[aria-label^="More"]')].map(b => b.getAttribute('aria-label'))
     expect(more).toHaveLength(2)
     expect(more.every(n => /^More, \S/.test(n))).toBe(true)
+    const swaps = [...container.querySelectorAll('.exhd button.exhd-swap')].map(b => b.getAttribute('aria-label'))
+    expect(swaps).toHaveLength(2)
+    expect(swaps.every(n => /^Swap exercise, \S/.test(n))).toBe(true)
     expect(names.filter(n => /^input\|Set 1: Reps, /.test(n))).toEqual(['input|Set 1: Reps, Barbell Bench Press', 'input|Set 1: Reps, Barbell Bent Over Row'])
     // One exercise on screen (the default cards): the short names, no exercise in them.
     await unmount()
     await mount([exercise('0025', [false, false]), exercise('0027', [false, false])])
-    expect(container.querySelector('.exhd button.iconbtn').getAttribute('aria-label')).toBe('More')
+    expect([...container.querySelectorAll('.exhd button.iconbtn')].map(b => b.getAttribute('aria-label'))).toEqual(['Swap exercise', 'More'])
     expect(namesIn(container)).toContain('input|Set 1: Reps')
   })
   it('tells the same exercise twice in one session apart by its place', async () => {
@@ -3964,6 +3971,53 @@ describe('the workout screen chrome (v1.3.11)', () => {
     expect(item('Swap to ' + name).sub).toBe('Planned backup, same sets and reps')
     item('Swap to ' + name).onClick()
     expect(mocks.swapActiveWorkoutToBackup).toHaveBeenCalledWith(0, '0047')
+  })
+
+  it('opens the bottom swap sheet from the header Swap button with backups or suggestions', async () => {
+    const { EXIDX } = await import('../lib/exercises.ts')
+    const { exerciseNameText } = await import('../lib/format.ts')
+    await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60, subs: ['0047', '0289'] } })])
+    const btn = container.querySelector('.exhd-swap')
+    expect(btn).toBeTruthy()
+    expect(btn.classList.contains('has-backups')).toBe(true)
+    expect(btn.querySelector('.swap-count').textContent).toBe('2')
+    await act(async () => { btn.click() })
+    expect(lastMenu().title).toBe('Swap exercise')
+    expect(lastMenu().sections.map(s => s.title)).toEqual(['Your backups', undefined])
+    const backupItem = lastMenu().sections[0].items[0]
+    expect(backupItem.label).toBe(exerciseNameText(EXIDX['0047']))
+    backupItem.onClick()
+    expect(mocks.swapActiveWorkoutToBackup).toHaveBeenCalledWith(0, '0047')
+
+    await act(async () => { root.unmount() })
+    container.remove()
+    await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60 } })])
+    const plainBtn = container.querySelector('.exhd-swap')
+    expect(plainBtn.classList.contains('has-backups')).toBe(false)
+    expect(plainBtn.querySelector('.swap-count')).toBeNull()
+    await act(async () => { plainBtn.click() })
+    expect(lastMenu().sections.map(s => s.title)).toEqual(['Suggested substitutes', undefined])
+    expect(lastMenu().sections[1].items[0].label).toBe('All other exercises')
+    lastMenu().sections[0].items[0].onClick()
+    expect(mocks.swapActiveWorkoutQuick).toHaveBeenCalledTimes(1)
+  })
+
+  it('converts planned backup weights from profile unit when both exercises are pinned to lb', async () => {
+    await mount([exercise('0025', [false], {
+      target: {
+        mode: 'reps',
+        sets: 3,
+        reps: 8,
+        weight: 60,
+        subs: ['0047'],
+        subCfg: { '0047': { mode: 'reps', sets: 4, reps: 10, weight: 22 } },
+      },
+    })], 0, {
+      exUnit: { '0025': { unit: 'lb', _ts: 1 }, '0047': { unit: 'lb', _ts: 1 } },
+    })
+    await act(async () => { container.querySelector('.exhd-swap').click() })
+    expect(lastMenu().sections[0].items[0].sub).toContain('48.5 lb')
+    expect(lastMenu().sections[0].items[0].sub).not.toContain('22 lb')
   })
 
   it('sets an exercise’s own rest: the default, no timer, or a time on a wheel that opens on the rest that applies (#735)', async () => {
