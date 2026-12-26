@@ -26,7 +26,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - "Full Body loaded · Undo" goes away when you start training, instead of lying over your first set.
 - Your first workout comes without the swipe tip. It shows up in the second one, when you know what a tick does.
 - Hit Finish too early? "Keep going" is right there, between saving and discarding.
-- A run or a plank session no longer brags about its 0 kg, in the lists or on the finish screen.
+- A run or a plank session no longer brags about its 0 kg: not in the lists, on the finish screen, on the share picture or in the copied text.
 - A new routine has its Add exercise button in the empty list, and explains supersets once there are two exercises to link.
 - The Journal shows its search and filters once there is a note to find.
 - Buttons in blue, purple, pink or red have black lettering now, which is much easier to read. The colour you picked stays exactly that colour, and one of your own gets black or white, whichever reads better. Watches, widgets and the rest timer follow.
