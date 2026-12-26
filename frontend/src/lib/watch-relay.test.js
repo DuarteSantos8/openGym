@@ -142,8 +142,23 @@ describe('the sync over the relay', () => {
     expect(await waitingFromWatch('w-1')).toBe(at)
     expect(await waitingFromWatch('w-none')).toBe(0)
     expect(s.box.events).toHaveLength(3)
+    // Just woken, the network is not up yet: asked again, and 0 when it stays away.
+    s.call.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
+    expect(await waitingFromWatch('w-1', Date.now(), [0, 1])).toBe(at)
     s.call.mockRejectedValue(new Error('offline'))
-    expect(await waitingFromWatch('w-1')).toBe(0)
+    expect(await waitingFromWatch('w-1', Date.now(), [0, 1])).toBe(0)
+    stop()
+  })
+
+  it('a moment without network while looking does not stop the sync: the end still reaches the watch', async () => {
+    const s = server()
+    const st = store({ S: workout(), ready: true, saveNow: vi.fn(async () => {}) })
+    const stop = await startLinkSync(relayBridge({ call: s.call }), { useStore: st, useUI: store({ timer: null }) }, { health: false, clips: false })
+    await vi.waitFor(() => expect(JSON.parse(s.box.snapshot).active.id).toBe('w-1'))
+    s.call.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
+    await waitingFromWatch('w-1', Date.now(), [0])
+    st.setState({ S: { ...workout(), active: null } })
+    await vi.waitFor(() => expect(JSON.parse(s.box.snapshot).active).toBe(null), { timeout: 3000 })
     stop()
   })
 

@@ -61,7 +61,9 @@ export function relayBridge ({ call = api, doc = globalThis.document, pollMs = R
         paired = Number(r?.paired) > 0
         return { supported: true, paired, installed: paired, activated: true, reachable: paired && now() - (Number(r?.seen) || 0) < REACHABLE_MS }
       } catch {
-        paired = false
+        // Only out of reach: a watch known before is still paired, so the next snapshot and the
+        // next look go out again by themselves instead of waiting for the app to be reopened.
+        if (!signedIn()) paired = false
         return { supported: true, paired: false, installed: false, activated: true, reachable: false }
       }
     },

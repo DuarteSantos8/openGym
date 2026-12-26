@@ -1138,22 +1138,27 @@ export function drainWatchEvents (): Promise<string[]> {
  * When a watch last did something in workout `wid` that waits in a queue and is not applied here yet
  * (ms on this phone's clock), else 0. Only looks, applies nothing: the phone's own "nobody trains any
  * more" asks before it ends a workout (lib/forgotten-phone.js), for the page may have slept through
- * an hour of sets logged at the wrist.
+ * an hour of sets logged at the wrist. A phone just woken often has no network for a moment, so a
+ * server with a watch on it that cannot be reached is asked again (`waits`, ms before each try).
  */
-export async function waitingFromWatch (wid: string | null | undefined, now: number = Date.now()): Promise<number> {
+export async function waitingFromWatch (wid: string | null | undefined, now: number = Date.now(), waits: number[] = [0, 2000, 4000]): Promise<number> {
   let last = 0
   const native = await watchPlugin()
   for (const p of wid ? [native, ...extraLinks] : []) {
     if (!p) continue
-    try {
-      // The relay knows of its watches once asked, which at launch may still be on its way.
-      if (p !== native) await p.WatchBridge.status()
-      const { events = [] } = (await p.WatchBridge.drain()) || {}
-      for (const raw of events) {
-        if (!raw || raw.wid !== wid || !WORKOUT_EVENTS.includes(raw.type)) continue
-        last = Math.max(last, Math.min(num(phoneClock(raw).at) || 0, now))
-      }
-    } catch { /* out of reach: nothing heard */ }
+    for (const ms of p === native ? [0] : waits) {
+      if (ms) await new Promise(resolve => setTimeout(resolve, ms))
+      try {
+        // The relay knows of its watches once asked, which at launch may still be on its way.
+        if (p !== native) await p.WatchBridge.status()
+        const { events = [] } = (await p.WatchBridge.drain()) || {}
+        for (const raw of events) {
+          if (!raw || raw.wid !== wid || !WORKOUT_EVENTS.includes(raw.type)) continue
+          last = Math.max(last, Math.min(num(phoneClock(raw).at) || 0, now))
+        }
+        break
+      } catch { /* out of reach: nothing heard, or not yet */ }
+    }
   }
   return last
 }
