@@ -8,6 +8,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 
 **Coach**
 - When the Coach finds nothing to change, a plan or suggestion that still waits for your answer stays where it is, and the reply shows up next to it (#2288, thanks @Amantux and @S0CloseYetS0Far).
+- "Remember" only says saved when the note really was saved. When the notes are full, it tells you and opens your answers instead of quietly dropping the oldest ones (#2289, thanks @Amantux and @bettercallcaleb).
 
 ## v1.4.9 (2026-12-26)
 
