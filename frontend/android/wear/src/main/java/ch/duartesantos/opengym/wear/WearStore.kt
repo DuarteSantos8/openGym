@@ -679,13 +679,18 @@ object WearStore {
         val before = _state.value
         val w = before.workout ?: return
         val end = minOf(at, now())
-        closeRest(end)
+        val hadRest = restAfter != null
+        val restHrEvent = buildRestHrEvent(end)
         val finishId = UUID.randomUUID().toString()
         val hrEvent = buildWorkoutHrEvent(w.id, end, finishId = finishId)
         // An idle end is saved at the last set plus rest, but the count runs to now: none sent, the phone estimates.
         val kcal = if (idle) null else _calories.value
         val (s1, event) = SessionCore.finish(before, at.toDouble(), finishId, idle = idle, left = left, kcal = kcal)
-        if (!PhoneLink.sendBatch(app, listOfNotNull(hrEvent, event))) return
+        if (!PhoneLink.sendBatch(app, listOfNotNull(restHrEvent, hrEvent, event))) return
+        if (hadRest) {
+            restAfter = null
+            setFrom = end
+        }
         _summary.value = SessionCore.summary(w, at.toDouble(), hr = hrOf(0, end), kcal = kcal)
         endAll()
         commit(s1)
@@ -1048,15 +1053,22 @@ object WearStore {
     private data class RestAfter(val exId: String, val entryIdx: Int, val setIdx: Int, val wid: String, val from: Long, val sid: String? = null)
     private var restAfter: RestAfter? = null
 
+    /** Builds the closing rest heart-rate event without clearing restAfter or moving setFrom. */
+    private fun buildRestHrEvent(end: Long): Event? {
+        val r = restAfter ?: return null
+        return hrOf(r.from, end)?.let { SessionCore.setHrEvent(r.wid, r.exId, r.entryIdx, r.setIdx, UUID.randomUUID().toString(), restHr = it, sid = r.sid) }
+    }
+
     /**
      * The rest after a set is over (it ran out, was skipped, the next set was logged, the workout
      * ended): its heart rate goes to that set as a setHr's restHr, and the next set counts from here.
      */
     private fun closeRest(end: Long) {
-        val r = restAfter ?: return
+        if (restAfter == null) return
+        val ev = buildRestHrEvent(end)
         restAfter = null
         setFrom = end
-        hrOf(r.from, end)?.let { PhoneLink.send(app, SessionCore.setHrEvent(r.wid, r.exId, r.entryIdx, r.setIdx, UUID.randomUUID().toString(), restHr = it, sid = r.sid)) }
+        ev?.let { PhoneLink.send(app, it) }
     }
 
     /** avg and max of the readings from `from` up to `to` (ms), or null without any (the phone's sanitizeHr shape). */

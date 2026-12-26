@@ -571,5 +571,76 @@ describe('watch-sync mobile durability and verified provenance', () => {
     expect(await applyEventsAsync([hrModEv], () => ({ S: sModOff }), T + 65e3)).toEqual(['whr-paused-mod'])
     expect(watchClaimed('w-paused')).toBe(false)
     expect(workoutHr).not.toHaveBeenCalled()
+
+    // Saved workouts keep accepting delayed workoutHr even while outbound Watch sync is disabled.
+    const sSavedOff = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-saved-off', start: T, end: T + 60e3, entries: [] }],
+      modules: { watch: false },
+    }
+    writeWatchPrefs({ enabled: false })
+    const savedHrEv = { ...hrEv, id: 'whr-saved-off', wid: 'w-saved-off' }
+    expect(await applyEventsAsync([savedHrEv], () => ({ S: sSavedOff }), T + 70e3)).toEqual(['whr-saved-off'])
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(workoutHr).toHaveBeenCalledWith(expect.objectContaining({ wid: 'w-saved-off' }))
+  })
+
+  it('keeps finish-linked workoutHr pending when its workout is reopened during saveNow wait', async () => {
+    const T = 1_700_000_000_000
+    mocks.files.set('opengym-watch-finishes.json', JSON.stringify({ accepted: [['fin-reopen', 'w-reopen']], rejected: [] }))
+    let S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-reopen', start: T, end: T + 60e3, entries: [] }],
+    }
+    let queue = [
+      { id: 'whr-reopen', type: 'workoutHr', _src: 'wear', wid: 'w-reopen', finishId: 'fin-reopen', at: T + 60e3, hr: { avg: 143, max: 163, n: 1 }, samples: [[T + 15e3, 143]] },
+    ]
+    const ack = vi.fn(async ({ ids }) => {
+      queue = queue.filter(ev => !ids.includes(ev.id))
+    })
+    const plugin = {
+      status: async () => ({ paired: true, installed: true }),
+      sendSnapshot: async () => ({ sent: true }),
+      sendClips: async () => {},
+      drain: async () => ({ events: [...queue] }),
+      ack,
+      openOnWatch: async () => {},
+      addListener: () => ({ remove: () => {} }),
+    }
+    const workoutHr = vi.fn()
+    let reopenOnce = true
+    _setWatchPluginForTest(plugin, () => ({
+      S,
+      ready: true,
+      saveNow: async () => {
+        if (reopenOnce) {
+          reopenOnce = false
+          S = {
+            unit: 'kg',
+            active: { id: 'w-reopen', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+            workouts: [],
+          }
+        }
+        return true
+      },
+    }))
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+
+    await drainWatchEvents()
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ack).not.toHaveBeenCalled()
+    expect(ackedIds()).not.toContain('whr-reopen')
+
+    // Once the reopened workout is saved again, the pending HR releases and saves cleanly.
+    S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-reopen', start: T, end: T + 90e3, entries: [] }],
+    }
+    await drainWatchEvents()
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(ack).toHaveBeenCalledWith({ ids: ['whr-reopen'] })
   })
 })

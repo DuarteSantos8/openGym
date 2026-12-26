@@ -1239,7 +1239,7 @@ function runEvent (
   // However long that takes: a workout left open on the phone for days (forgotten workouts
   // switched off) used to cost every workout done at the wrist meanwhile once two days had passed.
   if (ev.type === 'start' && !had && A && wid && A.id !== wid) return { kind: 'skip' }
-  if (ev.type === 'start' || (WORKOUT_EVENTS.includes(ev.type) && (ev.type !== 'workoutHr' || (isAllowedWorkoutHrSource(ev) && watchSyncEnabled(S))))) claim(ev)
+  if (ev.type === 'start' || (WORKOUT_EVENTS.includes(ev.type) && (ev.type !== 'workoutHr' || (isAllowedWorkoutHrSource(ev) && (saved || watchSyncEnabled(S)))))) claim(ev)
   // An action that throws (a screen caught between two workouts, a state nobody foresaw) must
   // not stop the queue for good: the event is tried again on the next drains, and after
   // POISON_TRIES it is let go of, so the sets behind it still get through.
@@ -1344,12 +1344,12 @@ function runEvent (
       // finish never promotes partial watch HR, while delayed HR for a phone-saved workout still lands.
       const hrSrc = workoutHrSourceState(ev)
       if (hrSrc === 'denied') return { kind: 'done', ev }
-      if (!watchSyncEnabled(S)) return { kind: 'done', ev }
       if (!wid) return { kind: 'done', ev }
       const liveOurs = Boolean(ours && !A!.editingWorkoutId)
       const savedWorkout = !liveOurs && Array.isArray(S?.workouts) ? S!.workouts.find(w => w && w.id === wid) : null
       const target = liveOurs ? A : savedWorkout
       if (!target) return { kind: 'done', ev }
+      if (!savedWorkout && !watchSyncEnabled(S)) return { kind: 'done', ev }
       if (hrSrc === 'unverified') return { kind: 'skip' }
       const finishId = typeof ev.finishId === 'string' && ev.finishId ? ev.finishId : null
       if (finishId) {
@@ -1590,13 +1590,27 @@ async function applyEventsAsyncInner (
       const curS = getState()?.S
       const evWid = typeof res.ev.wid === 'string' && res.ev.wid ? res.ev.wid : null
       const finishId = typeof res.ev.finishId === 'string' && res.ev.finishId ? res.ev.finishId : null
-      const freshTarget = finishId
-        ? (evWid && Array.isArray(curS?.workouts) ? curS!.workouts.find(w => w && w.id === evWid) ?? null : null)
-        : targetWorkoutForHr(curS, evWid)
-      if (!watchSyncEnabled(curS) || !freshTarget) {
-        finishEvent(res.ev, applied, done, now)
-        continue
+      const curLive = Boolean(evWid && curS?.active && !curS.active.editingWorkoutId && curS.active.id === evWid)
+      const curSaved = evWid && !curLive && Array.isArray(curS?.workouts) ? curS!.workouts.find(w => w && w.id === evWid) ?? null : null
+      if (finishId) {
+        if (!curSaved) {
+          // Workout was reopened as active while waiting on saveStoreNow: keep HR pending.
+          if (curLive) continue
+          // Workout was genuinely deleted or discarded: drop HR cleanly.
+          finishEvent(res.ev, applied, done, now)
+          continue
+        }
+      } else {
+        if (!curSaved && !curLive) {
+          finishEvent(res.ev, applied, done, now)
+          continue
+        }
+        if (!curSaved && !watchSyncEnabled(curS)) {
+          finishEvent(res.ev, applied, done, now)
+          continue
+        }
       }
+      const freshTarget = curSaved ?? curS!.active!
       applyingWatch = true
       let hrRes: RunOutcome
       try { hrRes = applyWorkoutHrEvent(res.ev, freshTarget) } catch { hrRes = { kind: 'error', ev: res.ev } } finally { applyingWatch = false }
