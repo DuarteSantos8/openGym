@@ -775,6 +775,7 @@ const workoutHrSourceState = (ev: WatchEvent): 'allowed' | 'unverified' | 'denie
   return MOBILE ? 'unverified' : 'allowed'
 }
 const isAllowedWorkoutHrSource = (ev: WatchEvent): boolean => workoutHrSourceState(ev) === 'allowed'
+const watchSyncEnabled = (S: WatchProfile | null | undefined): boolean => (S ? isOn(S, 'watch') : true) && readWatchPrefs().enabled
 const readAcceptedEntries = (): [string, string | null][] => {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(ACCEPTED_FINISHES_KEY) as string)
@@ -1088,6 +1089,7 @@ type RunOutcome =
   | { kind: 'done'; ev: WatchEvent; alsoDone?: WatchEvent[] }
   | { kind: 'pending'; ev: WatchEvent; promise: Promise<unknown> }
   | { kind: 'storageRetry'; ev: WatchEvent }
+  | { kind: 'workoutHr'; ev: WatchEvent; target: LiveWorkout }
   | { kind: 'rejectFinish'; ev: WatchEvent; alsoDone?: WatchEvent[]; targetWid: string | null; notifyIdleKept?: boolean }
   | { kind: 'finishWithHr'; ev: WatchEvent; hrEvents: WatchEvent[]; finishArgs: FinishArgs; targetWid: string | null; saveWorkout: boolean }
   | { kind: 'error'; ev: WatchEvent }
@@ -1237,7 +1239,7 @@ function runEvent (
   // However long that takes: a workout left open on the phone for days (forgotten workouts
   // switched off) used to cost every workout done at the wrist meanwhile once two days had passed.
   if (ev.type === 'start' && !had && A && wid && A.id !== wid) return { kind: 'skip' }
-  if (ev.type === 'start' || (WORKOUT_EVENTS.includes(ev.type) && (ev.type !== 'workoutHr' || isAllowedWorkoutHrSource(ev)))) claim(ev)
+  if (ev.type === 'start' || (WORKOUT_EVENTS.includes(ev.type) && (ev.type !== 'workoutHr' || (isAllowedWorkoutHrSource(ev) && watchSyncEnabled(S))))) claim(ev)
   // An action that throws (a screen caught between two workouts, a state nobody foresaw) must
   // not stop the queue for good: the event is tried again on the next drains, and after
   // POISON_TRIES it is let go of, so the sets behind it still get through.
@@ -1342,6 +1344,7 @@ function runEvent (
       // finish never promotes partial watch HR, while delayed HR for a phone-saved workout still lands.
       const hrSrc = workoutHrSourceState(ev)
       if (hrSrc === 'denied') return { kind: 'done', ev }
+      if (!watchSyncEnabled(S)) return { kind: 'done', ev }
       if (!wid) return { kind: 'done', ev }
       const liveOurs = Boolean(ours && !A!.editingWorkoutId)
       const savedWorkout = !liveOurs && Array.isArray(S?.workouts) ? S!.workouts.find(w => w && w.id === wid) : null
@@ -1363,7 +1366,7 @@ function runEvent (
         }
         if (isRejectedFinish(finishId)) return { kind: 'done', ev }
         if (savedWorkout && (isAcceptedFinish(finishId, wid, savedWorkout) || hasPendingHrFinish(ev.id, finishId, wid))) {
-          return isStorageBackedOff(ev, now) ? { kind: 'skip' } : applyWorkoutHrEvent(ev, savedWorkout)
+          return isStorageBackedOff(ev, now) ? { kind: 'skip' } : { kind: 'workoutHr', ev, target: savedWorkout }
         }
         if (isAcceptedFinishForOtherWorkout(finishId, wid)) return { kind: 'done', ev }
         const sameIdFinish = batchFinishes.find(f => f.id === finishId && !applied.includes(f.id))
@@ -1385,7 +1388,7 @@ function runEvent (
         return { kind: 'skip' }
       }
       if (isStorageBackedOff(ev, now)) return { kind: 'skip' }
-      return applyWorkoutHrEvent(ev, target)
+      return { kind: 'workoutHr', ev, target }
     } else if (ev.type === 'finish') {
       if (isStorageBackedOff(ev, now)) return { kind: 'skip' }
       const deferred = pendingFinishHr.get(ev.id)
@@ -1457,6 +1460,16 @@ export function applyEvents (events: unknown, getState: () => { S?: WatchProfile
     if (res.kind === 'storageRetry') { holdEventForRetry(res.ev, now); rerunSoon = true; continue }
     if (res.kind === 'pending') { if (res.ev.type === 'workoutHr') notePendingHrFinish(res.ev.id, pendingFinishIdOf(res.ev), typeof res.ev.wid === 'string' && res.ev.wid ? res.ev.wid : null); void res.promise.catch(() => {}); rerunSoon = true; break }
     if (res.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
+    if (res.kind === 'workoutHr') {
+      applyingWatch = true
+      let hrRes: RunOutcome
+      try { hrRes = applyWorkoutHrEvent(res.ev, res.target) } catch { hrRes = { kind: 'error', ev: res.ev } } finally { applyingWatch = false }
+      if (hrRes.kind === 'break') break
+      if (hrRes.kind === 'pending') { notePendingHrFinish(res.ev.id, pendingFinishIdOf(res.ev), typeof res.ev.wid === 'string' && res.ev.wid ? res.ev.wid : null); void hrRes.promise.catch(() => {}); rerunSoon = true; break }
+      if (hrRes.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
+      finishEvent(res.ev, applied, done, now)
+      continue
+    }
     if (res.kind === 'rejectFinish') {
       let notified = false
       if (res.notifyIdleKept && handlers?.idleKept) { handlers.idleKept(); notified = true }
@@ -1569,6 +1582,39 @@ async function applyEventsAsyncInner (
     if (res.kind === 'break') break
     if (res.kind === 'storageRetry') { holdEventForRetry(res.ev, Date.now()); continue }
     if (res.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
+    if (res.kind === 'workoutHr') {
+      if (persistBeforeHr && !(await saveStoreNow())) {
+        rerunDelayMs = rerunDelayMs == null ? STORAGE_RETRY_BASE_MS : Math.min(rerunDelayMs, STORAGE_RETRY_BASE_MS)
+        continue
+      }
+      const curS = getState()?.S
+      const evWid = typeof res.ev.wid === 'string' && res.ev.wid ? res.ev.wid : null
+      const finishId = typeof res.ev.finishId === 'string' && res.ev.finishId ? res.ev.finishId : null
+      const freshTarget = finishId
+        ? (evWid && Array.isArray(curS?.workouts) ? curS!.workouts.find(w => w && w.id === evWid) ?? null : null)
+        : targetWorkoutForHr(curS, evWid)
+      if (!watchSyncEnabled(curS) || !freshTarget) {
+        finishEvent(res.ev, applied, done, now)
+        continue
+      }
+      applyingWatch = true
+      let hrRes: RunOutcome
+      try { hrRes = applyWorkoutHrEvent(res.ev, freshTarget) } catch { hrRes = { kind: 'error', ev: res.ev } } finally { applyingWatch = false }
+      if (hrRes.kind === 'break') break
+      if (hrRes.kind === 'error') { if (handleEventError(res.ev, applied, done, now)) break; continue }
+      if (hrRes.kind === 'pending') {
+        notePendingHrFinish(res.ev.id, pendingFinishIdOf(res.ev), evWid)
+        try {
+          await hrRes.promise
+          finishEvent(res.ev, applied, done, now)
+        } catch {
+          holdEventForRetry(res.ev, Date.now())
+        }
+        continue
+      }
+      finishEvent(res.ev, applied, done, now)
+      continue
+    }
     if (res.kind === 'rejectFinish') {
       let notified = false
       if (res.notifyIdleKept && handlers?.idleKept) { handlers.idleKept(); notified = true }
@@ -2144,7 +2190,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
       // Settings → Apple Watch: off, the watch is told there is nothing (no workout, nothing ready).
       const snap: WatchSnapshot = prefs.enabled
         ? buildSnapshot(S, { timer: watchRestTimer(useUI.getState().timer), ready: readyFor(S), activeAt: phoneActiveAt(S.active), restAt: restAtFor(S.active?.id) })
-        : { v: SNAPSHOT_VERSION, unit: S.unit === 'lb' ? 'lb' : 'kg', active: null, ready: null }
+        : { v: SNAPSHOT_VERSION, unit: S.unit === 'lb' ? 'lb' : 'kg', active: null, ready: null, paused: true }
       // The phone's clock as it made this: each watch works out how far off its own clock is.
       snap.now = Date.now()
       // Every routine goes as a file; the snapshot's own (fitted) list stays for a watch that has no file yet.

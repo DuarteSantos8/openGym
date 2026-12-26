@@ -244,6 +244,8 @@ export interface WatchSnapshot {
   /** The phone's clock as it made it (ms). */
   now?: Millis
   routinesHash?: string
+  /** Watch sync is turned off / paused on the phone: clearing the watch's copy is a pause, not a workout finish. */
+  paused?: true
 }
 
 /** One animation for the watch (clipsFor). */

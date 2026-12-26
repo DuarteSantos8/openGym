@@ -42,6 +42,7 @@ import {
   _setWatchPluginForTest,
 } from './watch-sync.ts'
 import { addWeighIn, dayOf, readingsOf, timeOf } from './weigh-ins.js'
+import { writeWatchPrefs } from './watch-settings.js'
 
 beforeEach(() => {
   localStorage.clear()
@@ -488,5 +489,87 @@ describe('watch-sync mobile durability and verified provenance', () => {
     expect(workoutHr).toHaveBeenCalledTimes(1)
     expect(ack).toHaveBeenCalledWith({ ids: ['fin-commit-first'] })
     expect(ack).toHaveBeenCalledWith({ ids: ['whr-commit-first'] })
+  })
+
+  it('confirms saveNow before publishing standalone workoutHr after a phone-initiated finish', async () => {
+    const T = 1_700_000_000_000
+    const S = {
+      unit: 'kg',
+      active: null,
+      workouts: [{ id: 'w-phone-fin', start: T, end: T + 60e3, entries: [] }],
+    }
+    let allowSave = false
+    const order = []
+    let queue = [
+      { id: 'whr-phone-fin', type: 'workoutHr', _src: 'wear', wid: 'w-phone-fin', at: T + 60e3, hr: { avg: 141, max: 161, n: 1 }, samples: [[T + 15e3, 141]] },
+    ]
+    const ack = vi.fn(async ({ ids }) => {
+      order.push(['ack', ...ids])
+      queue = queue.filter(ev => !ids.includes(ev.id))
+    })
+    const plugin = {
+      status: async () => ({ paired: true, installed: true }),
+      sendSnapshot: async () => ({ sent: true }),
+      sendClips: async () => {},
+      drain: async () => ({ events: [...queue] }),
+      ack,
+      openOnWatch: async () => {},
+      addListener: () => ({ remove: () => {} }),
+    }
+    const workoutHr = vi.fn(() => {
+      order.push('workoutHr')
+    })
+    _setWatchPluginForTest(plugin, () => ({
+      S,
+      ready: true,
+      saveNow: async () => {
+        order.push('saveNow')
+        return allowSave
+      },
+    }))
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+
+    await drainWatchEvents()
+    expect(workoutHr).not.toHaveBeenCalled()
+    expect(ack).not.toHaveBeenCalled()
+
+    allowSave = true
+    await drainWatchEvents()
+    expect(workoutHr).toHaveBeenCalledTimes(1)
+    expect(order.indexOf('saveNow')).toBeGreaterThanOrEqual(0)
+    expect(order.indexOf('saveNow')).toBeLessThan(order.indexOf('workoutHr'))
+    expect(ack).toHaveBeenCalledWith({ ids: ['whr-phone-fin'] })
+  })
+
+  it('drops in-flight workoutHr for an active workout when Watch sync is disabled', async () => {
+    const T = 1_700_000_000_000
+    const S = {
+      unit: 'kg',
+      active: { id: 'w-paused', start: T, entries: [{ id: '0025', sets: [{ done: true, at: T + 30e3 }] }] },
+      workouts: [],
+    }
+    const workoutHr = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+
+    const hrEv = {
+      id: 'whr-paused-pref',
+      type: 'workoutHr',
+      _src: 'wear',
+      wid: 'w-paused',
+      at: T + 60e3,
+      hr: { avg: 140, max: 160, n: 1 },
+      samples: [[T + 15e3, 140]],
+    }
+    writeWatchPrefs({ enabled: false })
+    expect(await applyEventsAsync([hrEv], () => ({ S }), T + 60e3)).toEqual(['whr-paused-pref'])
+    expect(watchClaimed('w-paused')).toBe(false)
+    expect(workoutHr).not.toHaveBeenCalled()
+
+    writeWatchPrefs({ enabled: true })
+    const sModOff = { ...S, modules: { watch: false } }
+    const hrModEv = { ...hrEv, id: 'whr-paused-mod' }
+    expect(await applyEventsAsync([hrModEv], () => ({ S: sModOff }), T + 65e3)).toEqual(['whr-paused-mod'])
+    expect(watchClaimed('w-paused')).toBe(false)
+    expect(workoutHr).not.toHaveBeenCalled()
   })
 })

@@ -364,6 +364,15 @@ class OfflineSyncTest {
         assertEquals("fin-1", (WireJson.parseToJsonElement(outbox.items[0].json).jsonObject["finishId"] as? JsonPrimitive)?.content)
     }
 
+    @Test fun parsesPausedSnapshotFlag() {
+        val paused = Snapshot.parse("""{"v":2,"unit":"kg","active":null,"ready":null,"paused":true}""")
+        assertNotNull(paused)
+        assertEquals(true, paused!!.paused)
+        val normal = Snapshot.parse("""{"v":2,"unit":"kg","active":null,"ready":null}""")
+        assertNotNull(normal)
+        assertNull(normal!!.paused)
+    }
+
     /** The watch hears that the phone stored an event only if its listener is told of the deletion. */
     @Test fun theListenerIsToldOfEveryPathItHandles() {
         val manifest = File("src/main/AndroidManifest.xml").readText()

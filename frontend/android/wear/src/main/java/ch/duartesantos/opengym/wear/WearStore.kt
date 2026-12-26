@@ -248,8 +248,9 @@ object WearStore {
             val end = SessionCore.endedAt(snap, gone.id, off, now())
             closeRest(end)
             val discarded = snap.discarded?.contains(gone.id) == true
-            if (!discarded) sendWorkoutHr(gone.id, end)
-            _summary.value = if (discarded) null else SessionCore.summary(gone, end.toDouble(), endedOnPhone = true, hr = hrOf(0, end), kcal = _calories.value)
+            val paused = snap.paused == true
+            if (!discarded && !paused) sendWorkoutHr(gone.id, end)
+            _summary.value = if (discarded || paused) null else SessionCore.summary(gone, end.toDouble(), endedOnPhone = true, hr = hrOf(0, end), kcal = _calories.value)
             stopHold(); stopHoldCount(); stopRest(); closeFix()
             readings.clear()
         }
@@ -258,7 +259,7 @@ object WearStore {
             if (gone != null) {
                 val end = SessionCore.endedAt(snap, gone.id, off, now())
                 closeRest(end)
-                if (snap.discarded?.contains(gone.id) != true) sendWorkoutHr(gone.id, end)
+                if (snap.discarded?.contains(gone.id) != true && snap.paused != true) sendWorkoutHr(gone.id, end)
                 stopRest()
             }
             noteRestAt(0.0, after.workout.id)
