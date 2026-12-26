@@ -126,7 +126,7 @@ import { useAutoMore } from './lib/use-auto-more.js'
 import { isFav, toggleFav, sortFavouritesFirst, sortForBrowsing, sortYoursFirst, usageOf, lastDoneDays, plannedIn } from './lib/favourites.js'
 import { ExerciseFilterRow, CreateExerciseRow, newExerciseName } from './components/ExerciseFilters.jsx'
 import { useTourRunning } from './lib/tour.js'
-import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, startsFromLast } from './lib/session-start.js'
+import { buildPlannedEntry, buildSessionEntry, comingUpSlots, plannedConfigOf, startsFromLast } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
 import { nextUpAfter } from './lib/next-up.ts'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
@@ -2508,7 +2508,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
 // anyway (lib/log-workout.js LOG_LIMITS). Typing more settles on the limit when the field is left.
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
-function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose, elsewhere, removeLabel }) {
+function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose, elsewhere, removeLabel, comingUp }) {
   // Shown and typed in the exercise's own weight unit when it has one (#657, lib/ex-unit.js); the
   // config it opened with and the one it saves are in the profile's.
   const live = useStore(s => s.S)
@@ -2805,6 +2805,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const asOpened = useRef(null)
   if (asOpened.current == null) asOpened.current = draftCfg()
   const commitDraft = () => onSave(stored(draftCfg()), stored(asOpened.current))
+  // What Start would open this draft at, when that is not the weight above (`comingUp`, the routine's
+  // own editor): its row shows that number, and a weight changed on its own leaves it to the history (#1985).
+  const upNext = comingUp && routine && mode === 'reps' && !bw && !pyramid && !tmLoads
+    ? cleanNum(shownWeight(live, ex.id, comingUpSlots(live, { ...routine, ex: [{ ...stored(draftCfg()), id: ex.id }] })[0].weight)) : null
+  const nextW = upNext != null && upNext !== cleanNum(c.weight || 0) ? upNext : null
   // The latest draft's save, for the close below to run after the sheet has gone.
   const keep = useRef(null)
   keep.current = () => { if (keepOnClose && dirty.current && !done.current && !progressionStepInvalid && JSON.stringify(c) !== opened.current) { done.current = true; commitDraft() } }
@@ -2876,6 +2881,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         {!bw && !pyramid && !tmLoads && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} {...loadStepper} onChange={v => setC(x => ({ ...x, weight: v }))} />}
       </>}
     </div>
+    {nextW !== null && <div className="small dim" style={{ marginTop: -10, marginBottom: 18 }} data-next-weight>{t('Next time')}: {isoRun(fmtNum(nextW) + ' ' + st.unit)}</div>}
     {!pyramid && !cycleSets && !ruleless && (looseRange || (mode === 'reps' && activePolicy === 'off')) && <div className="row" style={{ gap: 10, flexWrap: 'wrap', marginTop: -10, marginBottom: 18 }} data-rep-range>
       <button type="button" className="chip" onClick={() => setC(x => {
         if (x.repsMin != null) { const { repsMin: _low, ...rest } = x; return rest }
@@ -3286,7 +3292,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
 // `opts.elsewhere`: an exercise being added, which can go into another routine instead (#123).
 // `opts.removeLabel`: what the remove button says when it is not the routine it takes it out of.
 // `opts.keepOnClose`: the live workout's, which saves a changed draft however it is closed (#1079).
-export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts = {}) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} onReplace={onReplace} routine={routine} saveLabel={saveLabel} backupsEditable={!!opts.backups} freestyle={opts.freestyle === 'add' || opts.freestyle === 'edit' ? opts.freestyle : false} keepOnClose={!!opts.keepOnClose} elsewhere={!!opts.elsewhere} removeLabel={opts.removeLabel} close={close} />)
+export const exConfigSheet = (ex, existing, onSave, onDelete, routine, initial, onReplace, saveLabel, opts = {}) => ui().openSheet(close => <ExConfig ex={ex} existing={existing} initial={initial} onSave={onSave} onDelete={onDelete} onReplace={onReplace} routine={routine} saveLabel={saveLabel} backupsEditable={!!opts.backups} freestyle={opts.freestyle === 'add' || opts.freestyle === 'edit' ? opts.freestyle : false} keepOnClose={!!opts.keepOnClose} elsewhere={!!opts.elsewhere} comingUp={!!opts.comingUp} removeLabel={opts.removeLabel} close={close} />)
 
 /* ============================ glyph picker ============================ */
 // Grouped by what the glyph means for a training day, so picking one is a scan

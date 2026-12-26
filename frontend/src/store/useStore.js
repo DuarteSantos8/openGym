@@ -1481,7 +1481,6 @@ export const useStore = create((set, get) => {
     return merged
   }
 
-
   // adoptProfile's work (see there). Every way out answers the question — releaseAdopt — before
   // the decision is written and pushed; only a server that could not be reached leaves it owed.
   // An adoption another sign-in (or a sign-out, a new pairing) overtook: it answers nothing and
