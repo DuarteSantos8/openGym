@@ -4,6 +4,11 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+**Coach**
+- When the Coach finds nothing to change, a plan or suggestion that still waits for your answer stays where it is, and the reply shows up next to it (#2288, thanks @Amantux and @S0CloseYetS0Far).
+
 ## v1.4.9 (2026-12-26)
 
 **From an empty app to your first workout**
