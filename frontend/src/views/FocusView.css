@@ -69,3 +69,70 @@
   .focus-extra{grid-template-columns:1fr 1fr}
   .focus-extra>span:first-child{grid-column:1/-1}
 }
+
+/* Cards and Focus share the same swipe surface. Size the split from its actual
+   content box, after the status column, gutters and any sheet inset. */
+.workout-demo:empty,.focus-view>.workout-demo{display:none}
+.workout-log,.workout-notes{display:contents}
+.workout-log .exhd,.workout-notes,.focus-context{overflow-wrap:anywhere}
+.workout-swipe-stack{container-type:inline-size}
+@media (max-width:999px){
+  #app:has(.workout-swipe-stack){
+    max-width:none;
+    padding-left:calc(var(--pad) + env(safe-area-inset-left,0px));
+    padding-right:calc(var(--pad) + env(safe-area-inset-right,0px));
+  }
+  body.no-tabbar #timer,body.no-tabbar .sheet{
+    left:env(safe-area-inset-left,0px);
+    right:env(safe-area-inset-right,0px);
+  }
+  body.no-tabbar.resting #app:has(.workout-swipe-stack){
+    padding-bottom:calc(var(--workout-dock,96px) + 16px + var(--native-kb,0px));
+  }
+  html:has(.workout-swipe-stack){
+    scroll-padding-top:calc(var(--sat) + var(--conn) + 8px);
+    scroll-padding-bottom:calc(var(--workout-dock,0px) + 12px);
+  }
+}
+@container (min-width:520px){
+  .workout-swipe-card:has(>.workout-demo:not(:empty)),
+  .workout-swipe-preview:has(>.workout-demo:not(:empty)),
+  .focus-view:has(>.workout-demo:not(:empty)){
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(344px,60%);
+    align-items:start;
+    gap:12px 16px;
+  }
+  .workout-swipe-card>.workout-log,.workout-swipe-preview>.workout-log{display:block;min-width:0}
+  .focus-view>.workout-demo:not(:empty){display:block;grid-row:span 2}
+  .workout-demo{min-width:0;overflow-wrap:anywhere}
+  .workout-demo .exmedia:not(.mini):not(.compact) :is(video,img,.exmedia-x){height:min(42cqi,48dvh)}
+  /* Keep the two actions clear of one another even with translated labels. */
+  .workout-demo .exmedia .giftoggle,.workout-demo .exmedia .gifhint{
+    width:44px;height:44px;justify-content:center;font-size:0;gap:0;
+  }
+  .workout-demo .exmedia :is(.giftoggle,.gifhint) .icn{font-size:1.125rem}
+  .workout-notes:not(:empty),.focus-context{max-height:min(9rem,17dvh);overflow-y:auto}
+  .workout-notes:not(:empty){display:block}
+  .focus-card{padding:12px;min-width:0}
+  .focus-card-header{padding-bottom:6px}
+  .focus-prescription{margin:8px 0}
+  .focus-card>.btn.primary,.focus-set>.stp-w{margin-top:8px}
+  .focus-sides{grid-template-columns:minmax(0,1fr)}
+  .focus-extra{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .focus-extra>span:first-child{grid-column:1/-1}
+}
+/* Pair the two primary fields on the wide display. Extra rows, bands and
+   effort still get a full line, and large text can wrap the pair. */
+@container (min-width:650px){
+  .focus-set{display:flex;flex-wrap:wrap;column-gap:12px}
+  .focus-set>*{flex:1 0 100%;min-width:0}
+  .focus-set>.stp-w{flex:1 1 11rem}
+  .focus-context{max-height:min(9rem,12dvh)}
+  /* The pager fits below the clip even when the timer is running. Give
+     the field editor both rows so its height never pushes the dots down. */
+  .focus-view:has(>.workout-demo:not(:empty)){grid-template-rows:auto 1fr;row-gap:4px}
+  .focus-view>.workout-demo:not(:empty){grid-row:1}
+  .focus-view>.workout-demo:not(:empty)+.focus-card{grid-area:1 / 2 / span 2}
+  .focus-view>.workout-demo:not(:empty)~.focus-pager{grid-area:2 / 1}
+}
