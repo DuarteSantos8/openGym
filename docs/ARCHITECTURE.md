@@ -10,36 +10,22 @@ One React app runs everywhere: in a browser against your server, inside the Andr
 apps (Capacitor), and as the browser-only demo. The server is small on purpose: plain `node:http`,
 JSON files on disk, passkeys for sign-in.
 
-```mermaid
-flowchart LR
-  subgraph Devices
-    B[Browser / PWA]
-    A[Android app<br/>APK or Google Play]
-    I[iPhone app]
-    W[Apple Watch]
-    WG[Widgets and<br/>Live Activity]
-  end
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/architecture-dark.svg">
+  <img src="diagrams/architecture.svg" alt="The phone app, a browser and an optional AI assistant reach your server over HTTPS. There, web serves the app and passes requests to api, which stores everything in the ./data folder. A watch talks to the phone app. The api calls an AI provider only for the optional Coach." width="720">
+</picture>
+</p>
 
-  subgraph Server["Your server (docker compose)"]
-    N["web: nginx<br/>app files, 180 px media"]
-    API["api: node:http<br/>server.js"]
-    D[("./data<br/>db.json, state-&lt;user&gt;.json,<br/>uploads/, audit.log")]
-  end
+What the picture leaves out:
 
-  B -- HTTPS, cookie --> N
-  A -- HTTPS, bearer token --> N
-  I -- HTTPS, bearer token --> N
-  N -- /api --> API
-  API --> D
-  W <-- WatchConnectivity --> I
-  I -- App Group snapshot --> WG
-
-  MCP["mcp/ (optional)<br/>stdio, reads data, logs via API"] -.reads.-> D
-  AI["AI provider<br/>(optional Coach)"]
-  API -.Coach jobs.-> AI
-  I -.on-device Coach.-> AI
-  A -.on-device Coach.-> AI
-```
+- The browser signs in with a cookie, a paired phone app with a bearer token.
+- The Apple Watch, Wear OS and Garmin talk to the phone app, never to the server. A Zepp OS watch goes
+  through the server instead (ZEPP_OS.md).
+- The Coach can also run on the phone, which then calls the AI provider itself.
+- The MCP server has a second form: a local process an AI client starts on your computer, which reads
+  `./data` directly and saves through the api (mcp/README.md). The `mcp` container never touches `./data`.
+- Widgets and the Live Activity read a small snapshot the phone app leaves for them.
 
 The phone apps also work with no server at all. Then the phone is the account and the state lives
 in a file in the app's private storage (MOBILE.md explains the modes).
@@ -58,7 +44,7 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 | `api/integrations/` | Settings → Integrations on the server: providers (the webhook first), sealed per-profile connections in `DATA_DIR/integrations/`, a durable outbox with idempotency, backoff and rate limits ([INTEGRATIONS.md](INTEGRATIONS.md)) |
 | `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
 | `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
-| `mcp/` | Optional MCP server for AI clients: reads the data folder, `log_workout` saves through the API |
+| `mcp/` | Optional MCP server for AI clients, as a local process or as the `mcp` container behind `/mcp`. Everything it writes goes through the API |
 | `scripts/` | Build and release helpers, see [scripts/README.md](../scripts/README.md) |
 | `website/` | opengym.ch, plain HTML |
 | `helm/`, `kubernetes/`, `contrib/nix/` | Other ways to deploy |
@@ -91,19 +77,14 @@ Each profile is one JSON document with a server revision. A device sends the rev
 saw; if someone else wrote in between, the server answers 409 with the current document, and the
 device merges and tries again.
 
-```mermaid
-sequenceDiagram
-  participant P as Phone
-  participant S as Server
-  participant L as Laptop
-  P->>S: PUT /api/data (baseRev 7)
-  S-->>P: 200, rev 8
-  L->>S: PUT /api/data (baseRev 7)
-  S-->>L: 409 + document at rev 8
-  L->>L: merge field by field (lib/sync-merge.js)
-  L->>S: PUT /api/data (baseRev 8)
-  S-->>L: 200, rev 9
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/sync-dark.svg">
+  <img src="diagrams/sync.svg" alt="The phone saves on revision 7 and the server moves to revision 8. The laptop also saves on revision 7, gets a 409 with revision 8, merges its changes into it and saves again as revision 9." width="720">
+</picture>
+</p>
+
+The merge is `lib/sync-merge.js`, the save is `PUT /api/data` with `baseRev`.
 
 Every change carries its own timestamp, down to one setting or one field of a routine, so the merge
 keeps the newest edit of each and a deletion stays deleted. The server applies the same rules for
