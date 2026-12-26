@@ -55,7 +55,7 @@ Logs: `docker compose logs -f`. Stop: `docker compose down`.
 
 ### Without Docker, to try it out
 
-With [Node.js](https://nodejs.org) 22 or newer you can look at openGym without installing Docker. This
+With [Node.js](https://nodejs.org) 22.12 or newer you can look at openGym without installing Docker. This
 runs the frontend's development server, which is fine for trying things on your own computer. For
 an install you keep, use Docker as above.
 
