@@ -18,6 +18,7 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 **Watches**
 - Amazfit and other Zepp OS watches: opening openGym on a second device (the web app at home, say) no longer tells the watch that the phone ended your workout, and the sets from the wrist go to the device the workout runs on. Your server needs this version for it (reported by thedeadhead on Discord).
 - Training by the watch with the phone in your pocket: the phone looks for sets waiting from the wrist before it wraps up a workout it thinks you forgot (reported by thedeadhead on Discord).
+- Wear OS: the crown turns the Metrics pages (#2268).
 
 **Fixes**
 - Android phones with an older system browser: long lists like the languages and the exercise picker scroll again instead of jumping back, and their top is on the screen (#2208, #1688).
