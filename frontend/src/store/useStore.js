@@ -722,9 +722,10 @@ export const useStore = create((set, get) => {
     if (hasData(S)) keepAside(S, t('This device, before signing in'), staleUid).catch(() => {})
     return true
   }
+  // Returns whether the copy reached storage, so a caller that must retry a removal can tell.
   const persist = (S, push = true, stamp = true) => {
-    if (sandbox) { set({ S }); return }
-    if (refuseStale(S)) return
+    if (sandbox) { set({ S }); return true }
+    if (refuseStale(S)) return false
     const { base, owed } = metaOf()   // the copy being replaced; the new one stands where it stood
     const joined = joinSaved(S, get()?.S)
     if (joined) S = joined
@@ -786,10 +787,11 @@ export const useStore = create((set, get) => {
     if (push && get().user) {
       // Before boot has pulled, the copy in hand may be older than the server's: a push now
       // would carry it with a stale (or no) baseRev. It waits for finishBoot.
-      if (!get().ready) { pushPending = true; return }
+      if (!get().ready) { pushPending = true; return saved }
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
     }
+    return saved
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
   const finishBoot = (extra = {}) => {
@@ -1613,8 +1615,9 @@ export const useStore = create((set, get) => {
       set({ coachLocal: coachDeviceSettings(await saveCoachDevice(patch)) })
     },
 
-    // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
-    // touched carries the time of it, for a conflict to keep the version edited last.
+    // Mutate a draft of S via producer fn, then persist + schedule sync. Returns whether the copy
+    // reached storage. Every routine the change touched carries the time of it, for a conflict to
+    // keep the version edited last.
     // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the
     // usual wait), localStorage everywhere (persist writes it on every change). What hands a change
     // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
@@ -1643,7 +1646,7 @@ export const useStore = create((set, get) => {
       // (lib/sync-merge.js stampChange).
       S._ts = stampChange(prev, S, now)
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
-      persist(S, push)
+      const saved = persist(S, push)
       // A photo or video added to a workout is a change worth the day's backup too: the one
       // finishing wrote went before the finish screen's pictures (autoBackupNow). Not a removal,
       // nor a workout deleted: the day's copy then still holds what was taken off, as a backup should.
@@ -1651,6 +1654,7 @@ export const useStore = create((set, get) => {
         clearTimeout(backupTm)
         backupTm = setTimeout(() => { backupTm = null; get().autoBackupNow() }, AUTO_BACKUP_SOON_MS)
       }
+      return saved
     },
     // An edit of a saved workout (lib/session-edit.js) is saved or dropped like any other change:
     // the store's own sync takes it to the server, and a conflict on the way is settled by

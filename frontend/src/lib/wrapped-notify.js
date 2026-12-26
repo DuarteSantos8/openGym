@@ -22,7 +22,7 @@ export function wrappedNotification(year, at, owner = null) {
     title: t(WRAPPED_PUSH.title, String(year)),
     body: t(WRAPPED_PUSH.body),
     schedule: { at, allowWhileIdle: true },
-    extra: { wrapped: year, owner },
+    extra: { wrapped: year, owner, device: deviceId() ?? null },
   }
 }
 
@@ -94,10 +94,14 @@ const legacyYearOf = S => {
   return Number.isInteger(phone) ? phone : null
 }
 // The legacy claim this phone's own pending alarm backs. A device-key claim already describes this
-// phone's alarm, so only a phone without one can own the shared marker.
+// phone's alarm, so only a phone without one can own the shared marker. An alarm scheduled by this
+// version carries `device`, even when the id could not be read (null): it is a new alarm, not the
+// older one whose shared claim this phone might be asked to clear, so the claim stays untouched.
 const legacyOwnedByAlarm = (S, alarm, owner) => {
   const legacy = legacyYearOf(S)
-  if (legacy == null || alarm?.extra?.wrapped !== legacy || (alarm.extra?.owner ?? null) !== owner) return null
+  const extra = alarm?.extra
+  if (legacy == null || extra?.wrapped !== legacy || (extra?.owner ?? null) !== owner) return null
+  if (extra && Object.hasOwn(extra, 'device')) return null
   return claimsOf(S) && claimYearOf(S) != null ? null : legacy
 }
 
@@ -136,18 +140,47 @@ async function rememberPlan(update, year, owner, ownedLegacyYear = null) {
  * Drops this phone's claim after its alarm was taken back. Other phones' claims keep their years,
  * and when the profile has no claims map yet, a current-year alarm this phone owned that was just
  * removed cannot leave the shared marker behind: eligibility may have returned while the cancel was
- * landing, and after the cutoff no later sync could replace the marker with a new alarm.
+ * landing, and after the cutoff no later sync could replace the marker with a new alarm. Returns
+ * false when the profile write was refused, so the caller keeps its release record for a retry.
  */
-async function forgetPlan(update, now, ownAlarmGone, ownedLegacyYear = null, releaseDevice = true) {
+async function forgetPlan(update, now, ownAlarmGone, ownedLegacyYear = null, releaseDevice = true, owner = ownerNow()) {
   const current = useStore.getState().S
   const claims = claimsOf(current)
   const device = deviceId()
+  // A release still on record means a claim was meant to go. If this profile still holds it, keep
+  // the record rather than clearing it; if it is gone from memory, store the profile before letting
+  // the record go, since a restart would bring the older saved claim back.
+  const releaseState = () => {
+    const mine = ownReleases(owner, device ?? null)
+    if (!mine.length) return 'none'
+    const claim = claimYearOf(current)
+    const legacy = legacyYearOf(current)
+    const phone = wrappedOf(current).phone
+    let missing = false
+    for (const r of mine) {
+      if (Number.isInteger(r.claimYear)) {
+        if (r.claimYear === claim || r.claimYear === phone) return 'held'
+        if (claim == null && phone == null) missing = true
+      }
+      if (Number.isInteger(r.legacyYear)) {
+        if (legacy === r.legacyYear) return 'held'
+        if (legacy == null) missing = true
+      }
+    }
+    return missing ? 'missing' : 'none'
+  }
+  const settled = async () => {
+    const state = releaseState()
+    if (state === 'held') return false
+    if (state === 'missing' && (await update(() => {})) === false) return false
+    return true
+  }
   if (claims) {
     const dropsLegacy = (s, map) => Object.hasOwn(map, LEGACY_CLAIM)
       && (map[LEGACY_CLAIM] !== reminderYear(s, now) || map[LEGACY_CLAIM] === ownedLegacyYear)
     if (!(releaseDevice && !!device && Object.hasOwn(claims, device)) && !dropsLegacy(current, claims)
-      && wrappedOf(current).phone === wrappedPhoneYear(claims)) return
-    await update(s => {
+      && wrappedOf(current).phone === wrappedPhoneYear(claims)) return settled()
+    const saved = await update(s => {
       const cur = claimsOf(s)
       if (!cur) return
       const next = { ...cur }
@@ -158,15 +191,16 @@ async function forgetPlan(update, now, ownAlarmGone, ownedLegacyYear = null, rel
       const top = wrappedPhoneYear(next)
       if (w.phone !== top) s.wrapped = { ...w, phone: top }
     })
-    return
+    return saved !== false
   }
   const w = wrappedOf(current)
-  if (!ownAlarmGone && (w.phone == null || w.phone === reminderYear(current, now))) return
-  await update(s => {
+  if (!ownAlarmGone && (w.phone == null || w.phone === reminderYear(current, now))) return settled()
+  const saved = await update(s => {
     if (claimsOf(s)) return
     const cur = wrappedOf(s)
     if (cur.phone != null) s.wrapped = { ...cur, phone: null }
   })
+  return saved !== false
 }
 
 /**
@@ -188,6 +222,12 @@ async function recoverRelease(update, now) {
     || (!claims && r.claimYear === legacy && r.ownAlarmGone)
   const record = mine.find(matches)
   if (!record) {
+    // The claim may have left memory without reaching storage (a refused write), and a restart can
+    // bring it back from the older saved copy. Store the profile as it stands before dropping the
+    // release record; only a changed claim makes an unmatched release obsolete outright.
+    const missing = mine.some(r => (Number.isInteger(r.claimYear) && claim == null)
+      || (Number.isInteger(r.legacyYear) && legacy == null))
+    if (missing && (await update(() => {})) === false) return false
     clearRelease(owner)
     return false
   }
@@ -195,9 +235,9 @@ async function recoverRelease(update, now) {
     ? record.legacyYear === legacy
     : !claims && !!record.ownAlarmGone && record.claimYear === legacy
   const releaseDevice = Number.isInteger(record.claimYear) && record.claimYear === claim
-  await forgetPlan(update, now, !claims && legacyGone, legacyGone ? legacy : null, releaseDevice)
-  clearRelease(owner)
-  return true
+  const removed = await forgetPlan(update, now, !claims && legacyGone, legacyGone ? legacy : null, releaseDevice, owner)
+  if (removed) clearRelease(owner)
+  return removed
 }
 
 /**
@@ -297,8 +337,7 @@ async function syncOnce(update, now) {
       // marker only when the current profile has no reminder to keep, or when the alarm just
       // removed belonged to this phone and backed it. The permission is this phone's, so another
       // phone may still hold its alarm even when this one cannot plan.
-      await forgetPlan(update, now, ownAlarmGone, ownedLegacyYear)
-      clearRelease(owner)
+      if (await forgetPlan(update, now, ownAlarmGone, ownedLegacyYear, true, owner)) clearRelease(owner)
       return 'cancel'
     }
     if (plan.action !== 'schedule') {
@@ -331,8 +370,7 @@ async function syncOnce(update, now) {
       await cancelAlarm(LocalNotifications, releaseClaim(), ownAlarmGone, owner, ownedLegacyYear)
       if (!sameAccount()) return 'none'
       // The alarm is gone without a replacement, so this phone no longer holds a claim for it.
-      await forgetPlan(update, now, ownAlarmGone, ownedLegacyYear)
-      clearRelease(owner)
+      if (await forgetPlan(update, now, ownAlarmGone, ownedLegacyYear, true, owner)) clearRelease(owner)
       return 'cancel'
     }
     // A legacy claim backed by this phone's own pending alarm belongs to this phone: replacing
@@ -348,7 +386,9 @@ async function syncOnce(update, now) {
       ownedLegacyYear = legacyOwnedByAlarm(useStore.getState().S, alarm, owner)
     }
     try {
-      await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(plan.year, plan.at, owner)]) })
+      const notifications = await withoutAlarmPrompt(LocalNotifications, [wrappedNotification(plan.year, plan.at, owner)])
+      if (!sameAccount()) return 'none'
+      await LocalNotifications.schedule({ notifications })
     } catch (e) {
       // The system refused the plan. Ask what it still holds before cleaning up: an alarm from an
       // earlier sync is still valid, and taking it back would leave neither a local alarm nor the
@@ -362,8 +402,7 @@ async function syncOnce(update, now) {
         await cancelAlarm(LocalNotifications, releaseClaim(), false, owner)
         // No local alarm remains, so this phone's claim for an earlier plan no longer holds.
         if (sameAccount()) {
-          await forgetPlan(update, now, false)
-          clearRelease(owner)
+          if (await forgetPlan(update, now, false, null, true, owner)) clearRelease(owner)
         }
         return 'none'
       }
