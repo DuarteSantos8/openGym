@@ -1,5 +1,5 @@
 import { getLang } from './i18n-core.ts'
-import fi from '../admin-locales/fi.js'
+import fi from '../admin-locales/fi.ts'
 import it from '../admin-locales/it.js'
 import zh from '../admin-locales/zh.ts'
 
