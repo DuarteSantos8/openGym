@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { workoutVolume } from './history.ts'
 import { parseWhen, parseWorkoutCSV, parseBodyweight, mergeImport } from './import-csv.js'
 import { muscleWeightsOf } from './muscles.ts'
@@ -411,5 +411,17 @@ describe('day and month in a numeric date (#2188)', () => {
   it('reads a body-weight file the same way', () => {
     const b = parseBodyweight('Date,Weight\n12/05/24,80\n12/25/24,79\n', { unit: 'kg' })
     expect(b.bodyweight.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
+  })
+  it('puts the measurements of a row on the same day as its weight', () => {
+    const b = parseBodyweight('date,weight_kg,waist_cm\n12/05/2024,80,84\n12/25/2024,79,83\n', { unit: 'kg' })
+    expect(b.measurements.map(x => x.d).sort()).toEqual(['2024-12-05', '2024-12-25'])
+  })
+  it('keeps the start time of our own export when the day-first reading is still ahead', () => {
+    vi.useFakeTimers({ now: new Date('2026-06-15T12:00:00') })
+    try {
+      const { workouts } = parseWorkoutCSV('date,start_time,exercise,exercise_id,set_type,weight_kg,reps\n'
+        + '05/12/2026,05/12/2026 07:15,Bench Press,,normal,80,5\n05/25/2026,05/25/2026 07:15,Bench Press,,normal,80,5\n', { unit: 'kg' })
+      expect(workouts.map(w => [w.d, new Date(w.start).getHours()])).toEqual([['2026-05-12', 7], ['2026-05-25', 7]])
+    } finally { vi.useRealTimers() }
   })
 })

@@ -437,7 +437,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     if (!name || !when) { skipped++; continue }
     // Ours writes the day and the start apart, so a session that ran past midnight keeps its day.
     if (own && map.startTime !== undefined) {
-      const st = parseWhen(cell(r, 'startTime'))
+      const st = parseWhen(cell(r, 'startTime'), us)
       if (st && st.t != null) when = { d: when.d, t: st.t }
     }
     const order = cell(r, 'setNo').toLowerCase()
@@ -876,10 +876,10 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
     const hevy = head[0]?.toLowerCase() === 'date' && head[2] === 'fat_percent' &&
       (head[1] === 'weight_lbs' || HEVY_KG_HEADERS.has(s.replace(/^\uFEFF/, '').split(/[\r\n]/, 1)[0]))
     if (hevy) source = 'Hevy'
-    measurements = bodyCsvMeasurements(rows, head, hevy)
     if (map.weightKg !== undefined) fileUnit = 'kg'
     else if (map.weightLb !== undefined) fileUnit = 'lb'
     const us = monthFirstIn(rows.slice(1).map(r => r[dCol]))
+    measurements = bodyCsvMeasurements(rows, head, hevy, us)
     for (let i = 1; i < rows.length; i++) {
       const when = parseWhen(String(rows[i][dCol] ?? ''), us)
       const w = num(rows[i][wCol])
@@ -903,7 +903,7 @@ const HEVY_KG_HEADERS = new Set(['cm', 'in'].map(unit => {
 
 // The openGym and Hevy body CSVs have a column per measurement. Built-in lengths use cm in state.
 // Custom values keep their column's unit here; mergeImport converts them when storing them.
-function bodyCsvMeasurements(rows, head, hevy) {
+function bodyCsvMeasurements(rows, head, hevy, monthFirst) {
   if (!hevy && (head[0]?.toLowerCase() !== 'date' || !/^weight_(kg|lb)$/.test(head[1] || ''))) return []
   const builtin = new Map(MEASUREMENT_FIELDS.map(f => [builtinCsvColumn(f), { key: f.key }]))
   if (hevy) {
@@ -917,7 +917,7 @@ function bodyCsvMeasurements(rows, head, hevy) {
     .filter(c => c.key || c.name)
   const days = []
   for (const r of rows.slice(1)) {
-    const when = parseWhen(String(r[0] ?? ''))
+    const when = parseWhen(String(r[0] ?? ''), monthFirst)
     if (!when) continue
     const values = {}, other = []
     for (const c of cols) {
