@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parse } from '@babel/parser'
+import fiPack from '../admin-locales/fi.js'
 import itPack from '../admin-locales/it.js'
 import zhPack from '../admin-locales/zh.ts'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from './admin-coach-i18n.js'
@@ -52,7 +53,7 @@ function renderedLiterals(node, technicalText, output) {
 }
 
 describe('admin localization coverage', () => {
-  for (const [lang, pack] of Object.entries({ Italian: itPack, Chinese: zhPack })) {
+  for (const [lang, pack] of Object.entries({ Finnish: fiPack, Italian: itPack, Chinese: zhPack })) {
     it(`has a ${lang} translation with matching placeholders for every literal adminT call`, () => {
       const keys = [...source.matchAll(/adminT\(\s*(['"`])([\s\S]*?)\1/g)].map(match => match[2])
       const missing = [...new Set(keys.filter(key => !(key in pack)))]
