@@ -18,7 +18,8 @@ const SECRET = crypto.randomBytes(32).toString('hex');
 const keys = { p256dh: 'p', auth: 'a' };
 const created = new Date().toISOString();
 const sub = userId => ({ userId, endpoint: `https://localhost/${userId}`, keys, created });
-const workouts = d => [{ id: 'w1', d, start: 1, end: 2, entries: [] }];
+// Ten, the least a year is brought up for (wrapped.js READY_MIN).
+const workouts = d => Array.from({ length: 10 }, (_, i) => ({ id: 'w' + i, d, start: 1 + i, end: 2 + i, entries: [] }));
 // Who is who: one owed, and one for every reason not to send.
 const PEOPLE = {
   u_owed: { state: { workouts: workouts('2026-03-04'), lang: 'de' } },

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 
+import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.metadata.DataOrigin;
@@ -137,5 +138,18 @@ public class HealthReadTest {
         assertEquals(true, HealthRead.heartRateLeft(Collections.emptySet(), null));
         assertEquals(false, HealthRead.heartRateLeft(Collections.singleton(hr), all));
         assertEquals(false, HealthRead.heartRateLeft(Collections.emptySet(), PLAY));
+    }
+
+    @Test
+    public void aTreadmillRunIsARunAndASpinBikeARide() {
+        // #1846: as Apple Health has it. The machines a gym workout logs itself stay 'gym'.
+        assertEquals("run", HealthRead.sportName(ExerciseSessionRecord.EXERCISE_TYPE_RUNNING));
+        assertEquals("run", HealthRead.sportName(ExerciseSessionRecord.EXERCISE_TYPE_RUNNING_TREADMILL));
+        assertEquals("ride", HealthRead.sportName(ExerciseSessionRecord.EXERCISE_TYPE_BIKING));
+        assertEquals("ride", HealthRead.sportName(ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY));
+        assertEquals("gym", HealthRead.sportName(ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL));
+        assertEquals("gym", HealthRead.sportName(ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE));
+        assertEquals("strength", HealthRead.sportName(ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING));
+        assertEquals("other", HealthRead.sportName(-1));
     }
 }

@@ -3,6 +3,8 @@
 // the workout screen take away, the present's one surprise a day, and the advent calendar.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -73,6 +75,17 @@ describe('the snow', () => {
     render(<Layer hidden fresh workout />)
     expect(host.querySelectorAll('.xm-flake').length).toBe(6)
     expect(host.querySelector('.xm-sleigh')).toBeNull()
+  })
+
+  it('stands still in a workout, and is over when you leave it', async () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/seasonal/christmas.css'), 'utf8')
+    expect(css).toMatch(/\.xm-still \.xm-flake\{animation:none/)
+    const { Layer } = await load()
+    render(<Layer hidden fresh workout />)
+    expect(host.querySelector('.xm-snowfall').className).toContain('xm-still')
+    expect([...host.querySelectorAll('.xm-flake')].every(f => /%$/.test(f.style.top))).toBe(true)
+    render(<Layer hidden={false} fresh workout={false} />)
+    expect(host.querySelector('.xm-snowfall')).toBeNull()
   })
 })
 

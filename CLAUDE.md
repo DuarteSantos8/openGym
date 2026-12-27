@@ -45,7 +45,7 @@ docker compose up -d --build
 # Frontend dev server (hot reload), proxies /api to :3000
 cd frontend && npm install && npm run dev
 
-# Tests (Node 22, the version CI and the Dockerfiles use)
+# Tests (Node 26, the version CI and the web and api images use)
 cd frontend && npm test                          # vitest run, the whole suite
 cd frontend && npx vitest run src/lib/progression.test.js   # one file
 cd frontend && npm run typecheck                  # tsc over the .ts/.tsx files
@@ -64,7 +64,7 @@ cd frontend && npm run build
 cd frontend && npm run build:mobile   # VITE_MOBILE build + 180 px media from catalogue/media + cap sync
 ```
 
-There is no linter/formatter config and no TypeScript; match the existing style by hand.
+There is no linter/formatter config; match the existing style by hand.
 
 GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
 pushes `main` and `v*` tags to the GitLab mirror (fast-forward only, never push or merge there).

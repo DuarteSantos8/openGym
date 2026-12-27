@@ -18,6 +18,8 @@ function W(d, hhmm, min, entries, extra = {}) {
   const start = new Date(d + 'T' + hhmm + ':00').getTime()
   return { id: d + hhmm, d, start, end: start + min * 60000, name: 'Session', entries: entries.map(([id, sets]) => ({ id, target: { mode: 'reps' }, sets })), ...extra }
 }
+// Enough of a year to bring up (READY_MIN).
+const ten = (y, n = 10) => Array.from({ length: n }, (_, i) => W(`${y}-03-${10 + i}`, '10:00', 40, [[BENCH, [set(60, 5)]]]))
 const S = (workouts, over = {}) => ({ unit: 'kg', weekStart: 1, workouts, bodyweight: [], ...over })
 
 const was = process.env.TZ
@@ -218,7 +220,7 @@ describe('personalityOf', () => {
 })
 
 describe('the season and the Home card', () => {
-  const st = S([W('2026-03-10', '10:00', 40, [[BENCH, [set(60, 5)]]])])
+  const st = S(ten(2026))
   const at = (iso, hh = 12) => { const d = new Date(iso + 'T12:00:00'); d.setHours(hh); return d }
   it('runs from Dec 1 to Jan 31, about the year just gone', () => {
     expect(seasonYear(at('2026-11-30'))).toBeNull()
@@ -234,8 +236,11 @@ describe('the season and the Home card', () => {
     expect(homeCardYear({ ...st, wrapped: { opened: [2026] } }, at('2026-12-05'))).toBeNull()
     expect(homeCardYear({ ...st, wrapped: { dismissed: [2026] } }, at('2026-12-05'))).toBeNull()
     // Put away last year: this year's still comes.
-    expect(homeCardYear({ ...S([W('2027-03-10', '10:00', 40, [[BENCH, [set(60, 5)]]])]), wrapped: { dismissed: [2026] } }, at('2027-12-02'))).toBe(2027)
+    expect(homeCardYear({ ...S(ten(2027)), wrapped: { dismissed: [2026] } }, at('2027-12-02'))).toBe(2027)
     expect(homeCardYear(S([]), at('2026-12-05'))).toBeNull()
+    // From ten workouts that year on; the row in Stats lists the year whatever the number.
+    expect(homeCardYear(S([...ten(2025), ...ten(2026, 9)]), at('2026-12-05'))).toBeNull()
+    expect(wrappedYears(S(ten(2026, 1)))).toEqual([2026])
   })
   it('remembers at most five years, and reads anything else as nothing', () => {
     let s = {}
@@ -254,7 +259,7 @@ describe('the season and the Home card', () => {
 })
 
 describe('the phone’s December notification: once a year', () => {
-  const st = S([W('2026-03-10', '10:00', 40, [[BENCH, [set(60, 5)]]])])
+  const st = S(ten(2026))
   const nov = new Date(2026, 10, 15, 9, 0)
   it('is planned for Dec 1 at 18:00 local when the app opens in November with notifications allowed', () => {
     const plan = notificationPlan(st, nov, { granted: true })
@@ -270,9 +275,10 @@ describe('the phone’s December notification: once a year', () => {
   it('never asks for permission: without it there is only the Home card', () => {
     expect(notificationPlan(st, nov, { granted: false }).action).toBe('none')
   })
-  it('waits for November, and for a year with a workout in it', () => {
+  it('waits for November, and for a year with enough workouts in it', () => {
     expect(notificationPlan(st, new Date(2026, 8, 1), { granted: true }).action).toBe('none')
     expect(notificationPlan(S([]), nov, { granted: true }).action).toBe('none')
+    expect(notificationPlan(S(ten(2026, 9)), nov, { granted: true }).action).toBe('none')
   })
   it('is taken back when switched off', () => {
     expect(notificationPlan({ ...st, wrappedNotify: false }, nov, { granted: true }).action).toBe('cancel')

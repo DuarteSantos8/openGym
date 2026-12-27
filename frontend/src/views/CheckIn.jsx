@@ -4,12 +4,14 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { uid } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
+import { pathBefore } from '../lib/nav.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { canRenderFmt, normalizeFmt } from '../lib/qr.js'
 import { encodeBars } from '../lib/barcode.js'
 import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.js'
 import { scanCode, importCodeFromImage, webScanner, MODULE_MISSING } from '../lib/scan.js'
 import Icon from '../components/Icon.jsx'
+import SubHead from '../components/SubHead.jsx'
 import QrCanvas from '../components/QrCanvas.jsx'
 import CameraScan from '../components/CameraScan.jsx'
 import { Button, TextField, MenuButton } from '../components/ui.jsx'
@@ -28,7 +30,7 @@ export function moveGymCard(cards, from, to) {
   return next
 }
 
-// Gym check-in (reached from the Home "Check in" card; app and PWA alike). Shows each saved
+// Gym check-in (reached from the Home "Check in" card or Settings → Look & Home; app and PWA alike). Shows each saved
 // membership code as a QR or barcode the turnstile can read, swiped through horizontally, with a
 // trailing "+" to add another. We only ever store the code's value + symbology; the picture is
 // regenerated from it here every time (see lib/qr.js, lib/barcode.js), so nothing sensitive is
@@ -47,6 +49,8 @@ export default function CheckIn() {
   const update = useStore(s => s.update)
   const railRef = useRef(null)
   const [active, setActive] = useState(0)
+  // Back to where it was opened from; an NFC sticker or a link starts here, and then it is Home.
+  const hasBack = (window.history.state?.idx || 0) > 0
 
   // Open on the last-used card. Done once on mount (and whenever the saved id changes from
   // elsewhere) with layout effect so the jump happens before paint — no visible scroll from 0.
@@ -73,13 +77,8 @@ export default function CheckIn() {
   }
 
   return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" data-back="/home" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}>
-        <h1>{t('Check in')}</h1>
-        <div className="sub">{cards.length ? t('Show this at the gym') : t('Add your gym card')}</div>
-      </div>
-    </div>
+    <SubHead back={(hasBack ? pathBefore() : null) || '/home'} onBack={() => (hasBack ? nav(-1) : nav('/home'))} label={t('Back')}
+      title={t('Check in')} sub={cards.length ? t('Show this at the gym') : t('Add your gym card')} />
 
     <div className="ci-rail" ref={railRef} onScroll={onScroll}>
       {cards.map((card, i) => <CardFace

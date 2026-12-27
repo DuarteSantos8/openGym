@@ -193,9 +193,11 @@ export function validateBaseUrl(raw) {
  * Private means what both phone platforms let through in clear: the IPv4 private ranges
  * (10/8, 172.16/12, 192.168/16), loopback, link-local 169.254/16, the 100.64/10 shared range
  * Tailscale hands its devices, IPv6 loopback, unique-local fc00::/7 (the fd… addresses) and
- * link-local fe80::/10, `localhost`, mDNS names under .local and single-label names (a host on
- * the LAN's own DNS). iOS: NSAllowsLocalNetworking in Info.plist, and App Transport Security
- * never applies to IP literals. Android: cleartext is allowed app wide
+ * link-local fe80::/10, `localhost`, mDNS names under .local, single-label names (a host on the
+ * LAN's own DNS) and names under .internal (reserved by ICANN for private use) and .home.arpa
+ * (RFC 8375), which the internet's DNS never answers (#2079). iOS: NSAllowsLocalNetworking in
+ * Info.plist, which names .local and single labels only, and App Transport Security never applies
+ * to IP literals. Android: cleartext is allowed app wide
  * (network_security_config.xml, #428), because Android cannot scope it to address ranges; this
  * check is the guard that keeps http:// to the home network.
  */
@@ -227,7 +229,7 @@ export function isPrivateHost(hostname) {
     }
     return false;
   }
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) return true;
+  if (h === 'localhost' || /[^.]\.(localhost|local|internal|home\.arpa)$/.test(h)) return true;
   // A single label (`ollama`, `nas`) only resolves through the LAN's own DNS. Not an IPv4 address
   // in another spelling: the URL parser has already turned those into dotted quads.
   return /^[a-z0-9-]+$/.test(h) && !/^\d+$/.test(h);

@@ -10,6 +10,7 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
+import { addExerciseToSession } from '../components/Nfc.jsx'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
@@ -81,6 +82,44 @@ describe('the end of a hold', () => {
     expect(chime).not.toHaveBeenCalled()
     expect(tickBeeps()).toHaveLength(1)
     expect(vibrate).toHaveBeenLastCalledWith(30)
+  })
+})
+
+// The List layout can hold a set further down than the current exercise, and a new exercise goes in
+// right after the current one: the held one moves down a place (#2250).
+describe('an exercise added above the one being held', () => {
+  const press = () => ({ id: '0025', target: { mode: 'reps', sets: 1, reps: 5 }, sets: [{ w: 60, r: 5, done: false }] })
+  const holdThenAdd = () => {
+    renderWorkout([press(), plank()], { workoutView: 'list' })
+    startHold()
+    expect(useUI.getState().work.owner).toEqual({ idx: 1, i: 0, id: '1001' })
+    act(() => { vi.advanceTimersByTime(4_000) })
+    act(() => { addExerciseToSession('0032') })
+    expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual(['0025', '0032', '1001'])
+  }
+  const heldSet = () => {
+    const [, added, held] = useStore.getState().S.active.entries
+    expect(added.sets.some(s => s.done || s.sec != null)).toBe(false)
+    return held.sets[0]
+  }
+
+  it('ran out: ticks its own set', () => {
+    holdThenAdd()
+    act(() => { vi.advanceTimersByTime(7_000) })
+    expect(heldSet()).toMatchObject({ sec: 10, done: true })
+    expect(useUI.getState().timer.forIdx).toBe(2)
+  })
+
+  it('Done early: its own set keeps the seconds held', () => {
+    holdThenAdd()
+    act(() => useUI.getState().finishWorkEarly())
+    expect(heldSet()).toMatchObject({ sec: 4, done: true })
+  })
+
+  it('displaced by a rest: its own set keeps the seconds, unticked', () => {
+    holdThenAdd()
+    act(() => useUI.getState().startRest(90, 0))
+    expect(heldSet()).toMatchObject({ sec: 4, planSec: 10, done: false })
   })
 })
 

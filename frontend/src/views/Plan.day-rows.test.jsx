@@ -98,7 +98,7 @@ describe('Plan — the menu', () => {
     mocks.coach = true
     mount()
     expect(host.textContent).not.toContain('Plan design and reviews')
-    expect(openMenu().items.filter(Boolean).map(i => i.label)).not.toContain('Coach')
+    expect(openMenu().sections.flatMap(g => g.items).filter(Boolean).map(i => i.label)).not.toContain('Coach')
     act(() => coachButton().click())
     expect(mocks.nav).toHaveBeenCalledWith('/coach')
   })
@@ -106,13 +106,13 @@ describe('Plan — the menu', () => {
   it('leaves the Coach out where it is not available', () => {
     mount()
     expect(coachButton()).toBeUndefined()
-    expect(openMenu().items.filter(Boolean).map(i => i.label)).not.toContain('Coach')
+    expect(openMenu().sections.flatMap(g => g.items).filter(Boolean).map(i => i.label)).not.toContain('Coach')
   })
 
   it('greys out share and print while there is nothing to share, and says why', () => {
     mount()
     const menu = openMenu()
-    const item = label => menu.items.find(i => i && i.label === label)
+    const item = label => menu.sections.flatMap(g => g.items).find(i => i && i.label === label)
     expect(item('Export plan file').disabled).toBe(true)
     expect(item('Print / Save as PDF').disabled).toBe(true)
     expect(item('Import a plan file').disabled).toBeFalsy()

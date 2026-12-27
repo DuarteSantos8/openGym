@@ -124,10 +124,12 @@ export function shareCardModel(w, { unit = 'kg', nameOf, warmups = false, streak
   }
   const ms = workoutDuration(w)
   const hr = workoutHr(w)
+  const vol = volumeOf(w, state, warmups)
   const records = lifts.filter(l => l.pr).length
   const stats = [
     ...(ms >= 60000 ? [{ id: 'duration', label: t('Duration'), value: fmtDur(ms) }] : []),
-    { id: 'volume', label: t('Volume'), value: fmtVol(volumeOf(w, state, warmups), unit) },
+    // None for a run or a plank session: "0 kg" is no news.
+    ...(vol > 0 ? [{ id: 'volume', label: t('Volume'), value: fmtVol(vol, unit) }] : []),
     { id: 'sets', label: t('Sets'), value: fmtNum(lifts.reduce((n, l) => n + l.sets, 0)) },
     { id: 'prs', label: t('PRs'), value: records ? fmtNum(records) : '–', ...(records ? { icon: 'trophy' } : {}) },
     ...(hr ? [{ id: 'hr', label: t('Heart rate'), value: t('{0} bpm', hr.avg), icon: 'heart' }] : []),

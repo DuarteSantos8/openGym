@@ -24,7 +24,7 @@ import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
-import { ownedWeightsFor, dbLoadFor, bellsIn, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
+import { ownedWeightsFor, dbLoadFor, bellsIn, ownedKindFor, pairsRunOut, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
 import { isTmPolicy, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
@@ -667,7 +667,8 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
   const toppedOut = (weight: number, extra: Partial<Prescription> = {}): Prescription => ({ policy, kind: 'hold', weight, ...extra, why: onStack
     ? ['That’s the whole stack: {0} {1} is the heaviest it goes, so the weight stays.', weight, unit]
     // Logged as both together (#474), the weight on the list is a pair's, not one dumbbell's (#2107).
-    : dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2
+    // The same where the plates make a heavier one, but only one (#2304).
+    : (dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2) || pairsRunOut(S, cfg)
       ? ['You’ve outgrown the rack: {0} {1} is your heaviest pair of dumbbells, so the weight stays.', weight, unit]
       : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
 

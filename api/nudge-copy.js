@@ -872,3 +872,126 @@ export const NUDGE_COPY = {
     }
   }
 };
+// The workout reminder on the evening before.
+export const EVE_COPY = {
+  "en": {
+    "title": "Workout day tomorrow",
+    "body": "{0} is on the plan tomorrow. Sleep well!"
+  },
+  "ar": {
+    "title": "غدًا يوم تمرين",
+    "body": "{0} في خطة الغد. نومًا هنيئًا!"
+  },
+  "bn": {
+    "title": "আগামীকাল ওয়ার্কআউটের দিন",
+    "body": "আগামীকাল প্ল্যানে {0} আছে। ভালো করে ঘুমান!"
+  },
+  "ca": {
+    "title": "Demà toca entrenar",
+    "body": "Demà toca {0} al pla. Que descansis!"
+  },
+  "cs": {
+    "title": "Zítra je tréninkový den",
+    "body": "Zítra máš v plánu {0}. Dobře se vyspi!"
+  },
+  "da": {
+    "title": "Træningsdag i morgen",
+    "body": "{0} er på planen i morgen. Sov godt!"
+  },
+  "de": {
+    "title": "Morgen ist Trainingstag",
+    "body": "{0} steht morgen auf dem Plan. Schlaf gut!"
+  },
+  "es": {
+    "title": "Mañana toca entrenar",
+    "body": "Mañana toca {0}. ¡Que descanses!"
+  },
+  "fa": {
+    "title": "فردا روز تمرین است",
+    "body": "{0} فردا در برنامه است. خوب بخوابید!"
+  },
+  "fi": {
+    "title": "Huomenna on treenipäivä",
+    "body": "Huomenna suunnitelmassa: {0}. Nuku hyvin!"
+  },
+  "fr": {
+    "title": "Entraînement demain",
+    "body": "{0} est au programme demain. Dors bien !"
+  },
+  "he": {
+    "title": "מחר יום אימון",
+    "body": "מחר בתוכנית: {0}. לילה טוב!"
+  },
+  "hi": {
+    "title": "कल वर्कआउट का दिन है",
+    "body": "कल प्लान में {0} है। अच्छी नींद लें!"
+  },
+  "hu": {
+    "title": "Holnap edzésnap",
+    "body": "Holnap {0} van a terven. Aludj jól!"
+  },
+  "id": {
+    "title": "Besok hari latihan",
+    "body": "{0} ada di jadwal besok. Tidur yang nyenyak!"
+  },
+  "it": {
+    "title": "Domani ci si allena",
+    "body": "Domani è in programma {0}. Dormi bene!"
+  },
+  "ja": {
+    "title": "明日はトレーニングの日",
+    "body": "明日は{0}の予定です。ぐっすり休みましょう！"
+  },
+  "ko": {
+    "title": "내일은 운동하는 날",
+    "body": "내일은 {0} 하는 날이에요. 푹 주무세요!"
+  },
+  "lt": {
+    "title": "Rytoj treniruotės diena",
+    "body": "Rytoj pagal planą: {0}. Gerai išsimiegok!"
+  },
+  "pl": {
+    "title": "Jutro dzień treningu",
+    "body": "Jutro w planie: {0}. Wyśpij się!"
+  },
+  "pt": {
+    "title": "Amanhã é dia de treino",
+    "body": "Amanhã tens {0} no plano. Dorme bem!"
+  },
+  "pt-BR": {
+    "title": "Amanhã é dia de treino",
+    "body": "Amanhã tem {0} no plano. Durma bem!"
+  },
+  "ru": {
+    "title": "Завтра день тренировки",
+    "body": "Завтра по плану {0}. Хорошо выспись!"
+  },
+  "sv": {
+    "title": "Träningsdag i morgon",
+    "body": "{0} står på planen i morgon. Sov gott!"
+  },
+  "th": {
+    "title": "พรุ่งนี้เป็นวันออกกำลังกาย",
+    "body": "พรุ่งนี้มี {0} ในแผน หลับให้สบายนะ!"
+  },
+  "tr": {
+    "title": "Yarın antrenman günü",
+    "body": "Yarın planda {0} var. İyi uykular!"
+  },
+  "uk": {
+    "title": "Завтра день тренування",
+    "body": "Завтра за планом {0}. Добре виспись!"
+  },
+  "vi": {
+    "title": "Ngày mai là ngày tập",
+    "body": "Ngày mai có lịch {0}. Ngủ ngon nhé!"
+  },
+  "zh": {
+    "title": "明天是训练日",
+    "body": "明天的计划是{0}。睡个好觉！"
+  },
+  "zh-TW": {
+    "title": "明天是訓練日",
+    "body": "明天的課表是 {0}。好好睡一覺！"
+  }
+};

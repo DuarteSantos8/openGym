@@ -20,6 +20,17 @@ describe('nudgeFor', () => {
     expect(nudgeFor(S({ workouts: [w('2026-09-04')], dayPlan: { '2026-09-07': 'rest' } }), '2026-09-07')).toBeNull()
   })
 
+  it('a paused day is never missed, and the days before a pause still count', () => {
+    const s = S({ workouts: [w('2026-09-04')], reminder: { on: true, nudge: true, time: '08:00', pausedUntil: '2026-09-14' } })
+    expect(['2026-09-07', '2026-09-11', '2026-09-14', '2026-09-18'].map(d => !!nudgeFor(s, d))).toEqual([false, false, true, true])
+    for (const pausedUntil of [null, '', 'soon', 20260914]) expect(!!nudgeFor({ ...s, reminder: { ...s.reminder, pausedUntil } }, '2026-09-07')).toBe(true)
+  })
+
+  it('a reminder the evening before leaves the nudge at 20:00', () => {
+    const list = buildNudgeNotifications(S({ workouts: [w('2026-09-04')], reminder: { on: true, nudge: true, time: '21:00', eve: true, eveTime: '21:00' } }), new Date(2026, 8, 7, 9, 0))
+    expect([list[0].schedule.at.getDate(), list[0].schedule.at.getHours()]).toEqual([7, 20])
+  })
+
   it('backs off after 3 missed days in a row until the next workout', () => {
     const s = S({ workouts: [w('2026-09-04')] })
     expect(['2026-09-07', '2026-09-09', '2026-09-11', '2026-09-14'].map(d => !!nudgeFor(s, d))).toEqual([true, true, true, false])

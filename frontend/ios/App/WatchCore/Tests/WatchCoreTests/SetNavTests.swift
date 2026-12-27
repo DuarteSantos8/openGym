@@ -206,6 +206,13 @@ final class SetNavTests: XCTestCase {
         XCTAssertFalse(SetFit.lastUnderButton(height: 150, strip: 10, crowded: false), "no strip to stand in")
     }
 
+    /// The boxes keep off the button on a 40 mm per-side set; every other page stays as it was.
+    func testTheLowestPageKeepsAirOverTheButton() {
+        XCTAssertEqual(SetFit.clearance(height: 124.5, crowded: true), 3)
+        XCTAssertEqual(SetFit.clearance(height: 124.5, crowded: false), 0)
+        for height in [135.5, 149, 150.5] { XCTAssertEqual(SetFit.clearance(height: height, crowded: true), 0, "\(height)") }
+    }
+
     /// #1557: an optional field, missing from an older phone and from a phone with the switch off.
     func testCrownTapIsOptional() throws {
         let old = try JSONDecoder().decode(WatchSettings.self, from: Data(#"{"crown":"reps"}"#.utf8))

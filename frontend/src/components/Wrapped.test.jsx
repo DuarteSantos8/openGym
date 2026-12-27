@@ -42,8 +42,10 @@ afterEach(() => { act(() => root.unmount()); host.remove(); document.body.innerH
 
 describe('Home: the December card', () => {
   const Card = () => <WrappedHomeCard S={useStore(s => s.S)} />
+  // Ten workouts, the least a year is brought up for (lib/wrapped.js READY_MIN).
+  const ten = { workouts: Array.from({ length: 10 }, (_, i) => W(`2026-05-${10 + i}`)) }
   it('shows from Dec 1 for a year with workouts, and opens the stories', () => {
-    seed()
+    seed(ten)
     localStorage.setItem(NOW_KEY, '2026-11-30')
     render(<Card />)
     expect(host.querySelector('[data-wrapped-home]')).toBeNull()
@@ -54,7 +56,7 @@ describe('Home: the December card', () => {
     expect(useWrappedUI.getState().year).toBe(2026)
   })
   it('goes for the year once put away, and stays away', () => {
-    seed()
+    seed(ten)
     localStorage.setItem(NOW_KEY, '2027-01-20')
     render(<Card />)
     act(() => button('Not now').click())

@@ -33,7 +33,7 @@ export const SPORT_LABEL = {
 }
 export const SPORT_ICON = {
   run: 'figureRun', ride: 'bike', swim: 'swim', hike: 'tree', row: 'arm', ski: 'snowflake', football: 'target',
-  racket: 'bolt', ball: 'trophy', climb: 'pullup', fight: 'boxing', yoga: 'stretch', dance: 'sparkles', other: 'flag',
+  racket: 'bolt', ball: 'trophy', climb: 'pullup', fight: 'boxing', yoga: 'stretch', dance: 'music', other: 'flag',
 }
 // The durations the sheet offers in one tap, in minutes.
 export const SPORT_PRESETS = [30, 60, 90]
@@ -185,8 +185,9 @@ export function activityStimuli(S, now = Date.now(), windowMs = 30 * 86400e3) {
 
 // The names the native readWorkouts answer with (HealthConnectPlugin.java / AppleHealthPlugin.swift
 // sportName): the sports above, plus three that are not activities. 'strength' and 'gym' (an
-// elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where openGym
-// logs them itself; 'walk' would bring every stroll a watch noticed.
+// elliptical, a stair machine, HIIT) belong in a workout, where openGym logs them itself; 'walk'
+// would bring every stroll a watch noticed. A treadmill run or a spin bike ride from another app is
+// a run or a ride (#1846), unless it lies in a workout logged here (overlapsWorkout).
 export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
 
 // openGym's own records in the hub, and the watch app's: never read back as activities.
@@ -198,8 +199,11 @@ export const isOwnRecord = rec => /^opengym-/.test(String(rec?.clientId || '')) 
 /** The id an activity read from the store gets: the same record always the same id. */
 export const healthActivityId = (rec, src) => src + hashId(String(rec?.id || `${rec?.start}|${rec?.sport}`))
 
-// A workout logged in openGym over the same time (a treadmill run the watch also saved as a run).
+// A workout logged in openGym over the same time (a treadmill run the watch also saved as a run),
+// or the one going on right now: the watch can hand over the treadmill before it is finished.
 function overlapsWorkout(S, start, end) {
+  const A = S?.active
+  if (Number(A?.start) > 0 && !A.editingWorkoutId && !A.backfill && end > A.start) return true
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const ws = Number(w?.start), we = Number(w?.end) || ws
     if (ws > 0 && start < we && end > ws) return true
@@ -227,19 +231,22 @@ export function activityFromHealth(rec, S, src, now = Date.now()) {
 }
 
 // One run reaching us twice, from a file and from the health store (#1313): ids differ between
-// sources, so it is the same sport starting within five minutes that says so. The starts are
-// gathered once per merge, as a file can hold years of sessions.
+// sources, so it is the same sport starting within five minutes that says so, or running at the
+// same time: the treadmill and the watch rarely start together. The times are gathered once per
+// merge, as a file can hold years of sessions.
 const SAME_START_MS = 5 * 60e3
 function startsBySport(map) {
   const by = {}
-  for (const e of Object.values(map)) { const a = readActivity(e); if (a?.at > 0) (by[a.sport] ||= []).push(a.at) }
+  for (const e of Object.values(map)) { const a = readActivity(e); if (a?.at > 0) (by[a.sport] ||= []).push(a) }
   return by
 }
 function sameSession(by, a) {
   if (!(a.at > 0)) return false
   const list = (by[a.sport] ||= [])
-  if (list.some(at => Math.abs(at - a.at) < SAME_START_MS)) return true
-  list.push(a.at)
+  // Minutes are rounded, so two back to back may seem to share one.
+  const shared = b => Math.min(a.at + a.min * 60e3, b.at + b.min * 60e3) - Math.max(a.at, b.at)
+  if (list.some(b => Math.abs(b.at - a.at) < SAME_START_MS || shared(b) > 60e3)) return true
+  list.push(a)
   return false
 }
 

@@ -1,4 +1,4 @@
-import { NUDGE_COPY } from './nudge-copy.js';
+import { EVE_COPY, NUDGE_COPY } from './nudge-copy.js';
 import { lineIndex } from './nudge.js';
 
 const COPY = {
@@ -89,6 +89,14 @@ export function dayReminderPush(lang, routine) {
     body: copy.dayBody,
     tag: 'day-reminder',
   };
+}
+
+/** The workout reminder on the evening before (nudge.js `eve`); its copy is generated like the nudge's. */
+export function eveReminderPush(lang, routine) {
+  const c = EVE_COPY[lang === 'de-CH' ? 'de' : lang] || EVE_COPY.en;
+  const name = routine?.name || 'openGym';
+  const body = lang === 'de-CH' ? c.body.replace(/ß/g, 'ss') : c.body;
+  return { title: c.title, body: body.replace('{0}', () => name), tag: 'day-reminder' };
 }
 
 // The missed-workout nudge (nudge.js). Its copy is translated in the frontend packs and generated

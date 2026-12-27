@@ -26,6 +26,7 @@ struct SetPanel: View {
     @State private var selected: NumberField?
     @State private var keypad: NumberField?
     @State private var confirmSkip = false
+    @Environment(\.decimalMark) private var mark
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -39,9 +40,10 @@ struct SetPanel: View {
             // enough for a line of its own (#2142), but the strip between the button and the page dots is free.
             GeometryReader { g in
                 let last = lastTime(entry, ref: ref, fixing: fixing)
-                let under = SetFit.lastUnderButton(height: Double(g.size.height), strip: Double(g.safeAreaInsets.bottom),
-                                                   crowded: hasPlaceLine(entry, ref: ref, fixing: fixing))
-                layout(entry, ref: ref, unit: entry.weightUnit(w.unit), fixing: fixing, last: under ? nil : last)
+                let crowded = hasPlaceLine(entry, ref: ref, fixing: fixing)
+                let under = SetFit.lastUnderButton(height: Double(g.size.height), strip: Double(g.safeAreaInsets.bottom), crowded: crowded)
+                layout(entry, ref: ref, unit: entry.weightUnit(w.unit), fixing: fixing, last: under ? nil : last,
+                       clear: CGFloat(SetFit.clearance(height: Double(g.size.height), crowded: crowded)))
                     .frame(width: g.size.width, height: g.size.height)
                     .overlay(alignment: .bottom) {
                         if under, let last = last {
@@ -60,7 +62,7 @@ struct SetPanel: View {
             // The other side of a per-side set is a new set of numbers: with "tap first" on, it wants its own tap.
             .onChange(of: entry.sets[ref.set].sideUp) { _ in if store.crownWaitsForTap { pickCrown(entry) } }
             .fullScreenCover(item: $keypad) { field in
-                KeypadView(field: field, unit: entry.weightUnit(w.unit), start: value(field)) { set(field, $0) }
+                KeypadView(field: field, unit: entry.weightUnit(w.unit), start: value(field), mark: mark) { set(field, $0) }
             }
             .confirmationDialog(Text("Skip this set?"), isPresented: $confirmSkip) {
                 Button("Skip set") { store.skipSet() }
@@ -72,7 +74,7 @@ struct SetPanel: View {
     }
 
     @ViewBuilder
-    private func layout(_ entry: Entry, ref: SetRef, unit: String, fixing: Bool, last: String?) -> some View {
+    private func layout(_ entry: Entry, ref: SetRef, unit: String, fixing: Bool, last: String?, clear: CGFloat) -> some View {
         let row = entry.sets[ref.set]
         // A tag row (side, warm-up, bands) under the name: the name gets two lines at most (SetPage name).
         let tagged = row.sideUp != nil || row.sides != nil || row.warmup || !(row.band ?? "").isEmpty
@@ -94,6 +96,9 @@ struct SetPanel: View {
                     ViewThatFits(in: .horizontal) {
                         exerciseName(entry.name, size: 22, lines: 1)
                         exerciseName(entry.name, size: 18, lines: 1)
+                        // Over a tag row one smaller line beats two: the second one pushed the boxes onto
+                        // the button on a 40 mm ("Bulgarian Split Squat").
+                        if tagged, clear > 0 { exerciseName(entry.name, size: 15, lines: 1) }
                         exerciseName(entry.name, size: 16, lines: tagged ? 2 : 3)
                             .minimumScaleFactor(0.6)
                             .fixedSize(horizontal: false, vertical: true)
@@ -122,7 +127,7 @@ struct SetPanel: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .id(ref)
             .transition(Motion.nudge(store.lastStep, reduceMotion: reduceMotion))
-            bottomRow(entry, fixing: fixing)
+            bottomRow(entry, fixing: fixing).padding(.top, clear)
         }
     }
 
@@ -216,7 +221,7 @@ struct SetPanel: View {
             store.fixEffort = Effort.next(kind, picked: store.fixEffort, logged: store.fixRated)
             WKInterfaceDevice.current().play(.click)
         } label: {
-            Text(verbatim: "\(Effort.name(kind)) \(v.map { Effort.chipLabel(kind, $0) } ?? "–")")
+            Text(verbatim: "\(Effort.name(kind)) \(v.map { Effort.chipLabel(kind, $0, mark: mark) } ?? "–")")
                 .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
                 .foregroundStyle(color)
                 .padding(.horizontal, 10)
@@ -226,7 +231,7 @@ struct SetPanel: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityLabel(Text("Effort"))
-        .accessibilityValue(v.map { Text(verbatim: "\(Effort.name(kind)) \(Effort.chipLabel(kind, $0))") } ?? Text("None"))
+        .accessibilityValue(v.map { Text(verbatim: "\(Effort.name(kind)) \(Effort.chipLabel(kind, $0, mark: mark))") } ?? Text("None"))
         .accessibilityHint(Text("Tap to change it."))
     }
 
@@ -257,7 +262,7 @@ struct SetPanel: View {
                 .modifier(BoxAccessibility(field: field, value: value, unit: unit, label: label, step: step(field),
                                            nudge: nudge, edit: { keypad = field }))
         } else {
-            NumberBox(value: (plus && value > 0 ? "+" : "") + formatNumber(value), unit: unit, label: label, tint: tint, selected: false)
+            NumberBox(value: (plus && value > 0 ? "+" : "") + NumberText.string(value, mark: mark), unit: unit, label: label, tint: tint, selected: false)
                 .onTapGesture { selected = field; focus = field }
                 .modifier(BoxAccessibility(field: field, value: value, unit: unit, label: label, step: step(field),
                                            nudge: nudge, edit: { keypad = field }))
@@ -421,12 +426,13 @@ private struct BoxAccessibility: ViewModifier {
     let step: Double
     let nudge: (NumberField, Double) -> Void
     let edit: () -> Void
+    @Environment(\.decimalMark) private var mark
 
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
-            .accessibilityValue(Text(verbatim: unit.map { "\(formatNumber(value)) \($0)" } ?? formatNumber(value)))
+            .accessibilityValue(Text(verbatim: unit.map { "\(NumberText.string(value, mark: mark)) \($0)" } ?? NumberText.string(value, mark: mark)))
             .accessibilityHint(Text("Turn the Digital Crown to change it."))
             .accessibilityAdjustableAction { d in
                 switch d {
@@ -454,9 +460,10 @@ struct CrownBox: View {
     let apply: (Double) -> Void
     let tap: () -> Void
     @State private var index = 0
+    @Environment(\.decimalMark) private var mark
 
     var body: some View {
-        NumberBox(value: (plus && value > 0 ? "+" : "") + formatNumber(value), unit: unit, label: label, tint: tint, selected: true)
+        NumberBox(value: (plus && value > 0 ? "+" : "") + NumberText.string(value, mark: mark), unit: unit, label: label, tint: tint, selected: true)
             .focusable()
             .focusEffectDisabled()
             .focused(focus, equals: field)
@@ -501,30 +508,50 @@ struct ExerciseDonePanel: View {
 
     var body: some View {
         let left = store.entry?.sets.contains { !$0.done } ?? false
+        // The whole name, however long: squeezed for height it shrank to one line and ended in "…". So the
+        // page is tried from full to small, and gives up the symbol before it cuts the name. Only a name too
+        // long for all of them shrinks (the last one).
+        ViewThatFits(in: .vertical) {
+            page(left: left, nameSize: 16, symbol: 34)
+            page(left: left, nameSize: 16, symbol: 24)
+            page(left: left, nameSize: 16, symbol: nil)
+            page(left: left, nameSize: 14, symbol: nil)
+            page(left: left, nameSize: 14, symbol: nil, lines: 3)
+        }
+        .padding(.horizontal, 2)
+        // A little past the page at both ends, still clear of the clock and the page dots.
+        .padding(.top, -6)
+        .padding(.bottom, -4)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// `symbol`: its size, nil for none. `lines`: at most so many for the name, smaller to fit them; nil: all it needs.
+    private func page(left: Bool, nameSize: CGFloat, symbol: CGFloat?, lines: Int? = nil) -> some View {
         // In the middle of the page, its line in the body size and white: it was small and grey, and hard
         // to read mid-workout (#1639).
-        VStack(spacing: 6) {
+        VStack(spacing: symbol == 34 ? 6 : 3) {
             Spacer(minLength: 0)
             if let e = store.entry {
                 Text(verbatim: e.name)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    // Two lines, smaller when it needs to be: three at full size pushed the buttons
-                    // under the page dots on a 40 mm watch.
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.65)
+                    .font(.system(size: nameSize, weight: .semibold, design: .rounded))
+                    .lineLimit(lines)
+                    .minimumScaleFactor(lines == nil ? 1 : 0.65)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: lines == nil)
             }
-            Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(left ? Theme.label2 : accent)
-                .accessibilityHidden(true)
+            if let symbol = symbol {
+                Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
+                    .font(.system(size: symbol))
+                    .foregroundStyle(left ? Theme.label2 : accent)
+                    .accessibilityHidden(true)
+            }
             Text(left ? LocalizedStringKey("A skipped set is still waiting.") : LocalizedStringKey("All sets done"))
                 .font(.system(.body, design: .rounded).weight(.medium))
                 .foregroundStyle(dimmed ? Theme.label2 : Color.white)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
-            Spacer(minLength: 2)
+            Spacer(minLength: 0)
             HStack(spacing: 4) {
                 ArrowButton(left: true, enabled: store.canStep(-1)) { store.step(-1) }
                 Button { store.tab = .overview } label: { Text("Overview").lineLimit(1).minimumScaleFactor(0.6) }
@@ -532,9 +559,6 @@ struct ExerciseDonePanel: View {
                 ArrowButton(left: false, enabled: store.canStep(1)) { store.step(1) }
             }
         }
-        .padding(.horizontal, 2)
-        .padding(.bottom, 4) // clear of the page dots
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 
@@ -548,6 +572,8 @@ struct KeypadView: View {
     let field: NumberField
     let unit: String
     let start: Double
+    /// The decimal sign on the key and in the number. Only what shows: the pad types and reads a point.
+    let mark: String
     let save: (Double) -> Void
     @State private var pad: Keypad
     @Environment(\.dismiss) private var dismiss
@@ -555,10 +581,11 @@ struct KeypadView: View {
     @Environment(\.onAccent) private var onAccent
     @Environment(\.isLuminanceReduced) private var dimmed
 
-    init(field: NumberField, unit: String, start: Double, save: @escaping (Double) -> Void) {
+    init(field: NumberField, unit: String, start: Double, mark: String, save: @escaping (Double) -> Void) {
         self.field = field
         self.unit = unit
         self.start = start
+        self.mark = mark
         self.save = save
         _pad = State(initialValue: Keypad(decimals: field == .weight ? 2 : 0))
     }
@@ -595,6 +622,7 @@ struct KeypadView: View {
                     HStack(spacing: 4) {
                         ForEach(keys, id: \.self) { key in keyButton(key, height: keyH) }
                     }
+                    .environment(\.layoutDirection, .leftToRight) // 1 2 3 in Arabic too, not 3 2 1
                 }
                 let ok = pad.confirms(range)
                 Button {
@@ -629,7 +657,7 @@ struct KeypadView: View {
         let typed = !pad.text.isEmpty
         let bad = typed && !pad.fits(range)
         return HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(verbatim: typed ? pad.text : formatNumber(start))
+            Text(verbatim: typed ? NumberText.shown(pad.text, mark: mark) : NumberText.string(start, mark: mark))
                 .font(.system(size: 28, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(bad ? Theme.red : (typed ? Color.white : Theme.label3))
             if field != .reps {
@@ -649,7 +677,7 @@ struct KeypadView: View {
             WKInterfaceDevice.current().play(.click)
         } label: {
             Group {
-                if key == "⌫" { Image(systemName: "delete.left") } else { Text(verbatim: key) }
+                if key == "⌫" { Image(systemName: "delete.left") } else { Text(verbatim: NumberText.shown(key, mark: mark)) }
             }
             .font(.system(size: 22, weight: .semibold, design: .rounded))
             .foregroundStyle(Color.white)
@@ -660,7 +688,7 @@ struct KeypadView: View {
         .buttonStyle(PressStyle())
         .opacity(off ? 0 : 1)
         .disabled(off)
-        .accessibilityLabel(key == "⌫" ? Text(verbatim: "⌫") : Text(verbatim: key))
+        .accessibilityLabel(key == "⌫" ? Text(verbatim: "⌫") : Text(verbatim: NumberText.shown(key, mark: mark)))
     }
 }
 

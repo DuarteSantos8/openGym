@@ -40,7 +40,7 @@ describe('Stats sections (P5)', () => {
     expect([...host.querySelectorAll('.stats-sect-h')].map(h => h.textContent)).toEqual(parts.slice(1))
     expect(!!host.querySelector('#stats-effort')).toBe(parts.includes('Effort'))
     expect(host.querySelector('#stats-overview [data-tour="stats-tiles"]')).toBeTruthy()
-    expect(host.querySelector('#stats-lifts [data-tour="stats-records"]')).toBeTruthy()
+    expect(host.querySelector('#stats-lifts .card')).toBeTruthy()
     expect(host.querySelector('#stats-body [data-tour="stats-measure"]')).toBeTruthy()
   })
   it('keeps long section labels on their own width in a scrollable tab row', () => {
@@ -62,7 +62,7 @@ describe('Stats sections (P5)', () => {
     const pageScroll = vi.spyOn(window, 'scrollTo')
     act(() => tab.click())
     expect(tab.getAttribute('aria-pressed')).toBe('true')
-    expect(left).toBe(220)
+    expect(left).toBe(248)   // the tab, and the 28 px the row fades out in
     expect(pageScroll).not.toHaveBeenCalled()
     pageScroll.mockRestore()
   })

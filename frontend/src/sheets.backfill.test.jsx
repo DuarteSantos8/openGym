@@ -108,6 +108,35 @@ describe('log a past workout', () => {
     expect(A.backfill).toEqual({ durationMin: 60, replaceId: null })
   })
 
+  // 1.4.9: your own time and length, and the routine list every other sheet has.
+  it('opens on when and how long you usually train, and the routine’s own once picked', () => {
+    const w = (d, h, min, id) => { const start = new Date(2026, 7, d, h, 0).getTime(); return { id: 'w' + d, d: `2026-08-${d}`, start, end: start + min * 60000, routineIds: [id], entries: [], prs: [] } }
+    useStore.setState(s => ({ S: { ...s.S,
+      routines: [{ id: 'a', name: 'Push', ex: [{ id: '0025' }], folder: 'Block 1' }, { id: 'b', name: 'Run', ex: [], fav: true }],
+      workouts: [w(10, 7, 30, 'b'), w(11, 17, 70, 'a'), w(12, 17, 70, 'a'), w(13, 17, 80, 'a')] } }))
+    logPastWorkoutSheet()
+    const host = mountTopSheet()
+    const now = () => [host.querySelector('input.timef').value, host.querySelector('input.num').value]
+    expect(now()).toEqual(['17:00', '70'])
+    const pick = name => {
+      act(() => { [...host.querySelectorAll('.lrow')].find(r => r.textContent.startsWith('Routine')).click() })
+      const list = mountTopSheet()
+      const folder = list.querySelector('.plan-folder[aria-expanded="false"]')
+      if (folder) act(() => { folder.click() })
+      act(() => { [...list.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t').textContent === name).click() })
+      return list
+    }
+    expect(pick('Run').querySelector('.plan-folder').textContent).toContain('Block 1')
+    expect(now()).toEqual(['07:00', '30'])
+    // what you set yourself stays
+    act(() => { type(host.querySelector('input.num'), '45') })
+    pick('Push')
+    expect(now()).toEqual(['17:00', '45'])
+    pickDate(host.querySelector('[data-datefield]'), '2020-01-02')
+    act(() => { button(host, 'Continue').click() })
+    expect(useStore.getState().S.active).toMatchObject({ routineIds: ['a'], backfill: { durationMin: 45 } })
+  })
+
   // The same keystroke clamp as the saved workout's duration: a 60 emptied to type 45 read 145.
   it('lets the duration be emptied and retyped, and never starts a session of no length', () => {
     logPastWorkoutSheet()
@@ -156,5 +185,9 @@ describe('log a past workout', () => {
       act(() => { button(host, 'Continue').click() })
       expect(useStore.getState().S.active.d).toBe('2026-08-20')
     }
+  })
+
+  it('a routine named with one long word breaks instead of pushing the tick out of the list', () => {
+    expect(cssSource).toMatch(/\.rgroups \.lrow-t\{overflow-wrap:anywhere\}/)
   })
 })

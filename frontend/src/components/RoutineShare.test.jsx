@@ -69,8 +69,8 @@ describe('Share with a friend', () => {
     await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1), { timeout: 5000 })
     const { url, text } = share.mock.calls[0][0]
     expect(text).toBe('Here’s my Push Day on openGym 💪')
-    // The web app on a server links to that server's own hash route (#1337), not opengym.ch/r.
-    expect(url.startsWith(location.origin + '/#/r/1.'), url).toBe(true)
+    // Also from the web app on a server: the page anyone can open (#1978).
+    expect(url.startsWith('https://opengym.ch/r#1.'), url).toBe(true)
     const data = await decodePayload(routinePayloadFromUrl(url))
     expect(data.routines[0].ex[0].weight).toBeUndefined()
     expect(data.from).toBeUndefined()

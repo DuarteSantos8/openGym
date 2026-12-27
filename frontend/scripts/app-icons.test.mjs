@@ -54,11 +54,12 @@ describe('generated icon files', () => {
 })
 
 describe('node scripts/app-icons.mjs --check', () => {
-  // Every committed icon against a fresh draw, the 1024s too (about 20 s, so it runs once, here).
+  // Every committed icon against a fresh draw, the 1024s too (about 20 s alone, over two minutes on
+  // a busy machine, so it runs once, here).
   it('finds nothing out of date', () => {
     const out = execFileSync(process.execPath, [join(ROOT, 'scripts/app-icons.mjs'), '--check'], { encoding: 'utf8' })
     expect(out).toContain('app icons up to date')
-  }, 120_000)
+  }, 360_000)
 })
 
 describe('the Halloween icon', () => {

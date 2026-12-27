@@ -114,6 +114,7 @@ struct RootView: View {
         // The app's language, as the phone sends it, not the watch's own (SwiftUI looks every
         // Text's words up by this locale), and the app's accent.
         .environment(\.locale, store.locale)
+        .environment(\.decimalMark, store.decimalMark)
         .environment(\.accent, store.accent)
         .environment(\.onAccent, store.onAccent)
         .tint(store.accent)

@@ -78,7 +78,8 @@ describe('routine folders in Plan', () => {
       input.dispatchEvent(new Event('input', { bubbles: true }))
     })
     type('legs')
-    expect(names()).toEqual(['Old legs'])
+    // The word as typed comes first, its singular after it (search-words.ts).
+    expect(names()).toEqual(['Old legs', 'Leg day'])
     expect(host.querySelector('.plan-routine .ss').textContent).toContain('Archive')
     type('squat')
     expect(names()).toEqual(['Leg day'])

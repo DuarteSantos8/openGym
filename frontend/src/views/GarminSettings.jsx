@@ -8,6 +8,7 @@ import { Section, Row, Switch } from '../components/ui.jsx'
 import { readWatchPrefs, writeWatchPrefs, onWatchPrefs } from '../lib/watch-settings.js'
 import { garminCall } from '../lib/watch-sync.ts'
 import { nativePlatform } from '../lib/mobile.js'
+import { openAppSettings } from '../lib/gym-reminder.js'
 import { getChannel } from '../lib/channel.js'
 import WatchCheck, { DeviceOnly } from '../components/WatchCheck.jsx'
 import { garminView, garminDeviceLine, GARMIN_STORE } from '../lib/garmin-view.js'
@@ -23,7 +24,8 @@ const lineOf = key => ({
   'on-watch': t('openGym is on your Garmin. Sets you log on the wrist land here.'),
   'on-watch-away': t('openGym is on your Garmin. It catches up as soon as the watch is in reach.'),
   away: t('Your Garmin isn’t in reach right now. Bring it close with Bluetooth on, and this page catches up by itself.'),
-  'get-app': t('Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.'),
+  bluetooth: t('openGym isn’t allowed to use Bluetooth, so it can’t reach your Garmin. Allow it in the iPhone’s settings.'),
+  'get-app': t('No sign of openGym on your Garmin yet. Get it, then open it once on the watch. Already there? Just open it.'),
 }[key] || '')
 
 // What the check gives as the next step: the line above, where there is something to do.
@@ -77,7 +79,8 @@ export default function GarminSettingsPage ({ api = garminCall }) {
     {view.devices.length > 0 && <Section title={t('Your Garmins')}>
       {view.devices.map(d => <Row key={d.id} icon="watch" iconTint={d.connected ? 'var(--green)' : 'var(--grey)'} title={d.name || 'Garmin'} subtitle={deviceLine(d)} />)}
     </Section>}
-    {(view.pick || view.getApp) && <Section>
+    {(view.settings || view.pick || view.getApp) && <Section>
+      {view.settings && <Row icon="gear" iconTint="var(--blue)" accessory="chevron" title={t('Open Settings')} onClick={() => openAppSettings()} />}
       {view.pick && <Row icon={status?.picker ? 'plusCircle' : 'repeat'} iconTint="var(--blue)" accessory="chevron"
         title={status?.picker ? t('Choose watches') : t('Look again')} onClick={pick} />}
       {view.getApp && <Row icon="download" iconTint="var(--green)" accessory="chevron" title={t('Get openGym for Garmin')} onClick={getApp} />}
