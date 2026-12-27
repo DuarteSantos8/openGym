@@ -16,6 +16,7 @@ final class FoldObserverView: UIView {
     private weak var web: WKWebView?
     private var loading: NSKeyValueObservation?
     private var sent = ""
+    private var measured = CGSize.zero
 
     static func attach(to web: WKWebView) -> FoldObserverView {
         let view = FoldObserverView(frame: web.bounds)
@@ -40,9 +41,13 @@ final class FoldObserverView: UIView {
     override class var requiresConstraintBasedLayout: Bool { true }
 
     // Opened, closed, turned, or put beside another app: the same fold is somewhere else in here.
+    // Only when the size really changed, and after this pass: asking for a constraints update asks
+    // for another layout too, so doing it on every pass never ends and the app hangs at launch.
     override func layoutSubviews() {
         super.layoutSubviews()
-        setNeedsUpdateConstraints()
+        guard bounds.size != measured else { return }
+        measured = bounds.size
+        DispatchQueue.main.async { [weak self] in self?.setNeedsUpdateConstraints() }
     }
 
     override func updateConstraints() {
