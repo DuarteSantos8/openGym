@@ -186,4 +186,12 @@ describe('a tap that resizes every animation (#2253)', () => {
     await show('full', big, 3300)
     expect(tileTop('1')).toBe(top)
   })
+
+  it('shrunk from the Layout sheet near the page end, it leaves no blank strip', async () => {
+    scrollY = 2500
+    await show('full', big, 3300)
+    await show('off', small, 2400)
+    expect(container.querySelector('.narrow').style.paddingBottom || '').toBe('')
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 2400 - window.innerHeight, left: 0, behavior: 'instant' })
+  })
 })

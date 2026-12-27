@@ -31,7 +31,7 @@ export default class WorkoutScrollAnchor extends Component {
     const folding = visible.find(el => collapsing.has(el.dataset.unitKey))
     if (folding) return { anchor: folding, top: Math.max(top, folding.getBoundingClientRect().top), settle: true }
     const anchor = visible.find(el => !collapsing.has(el.dataset.unitKey)) || visible[0]
-    return anchor ? { anchor, top: anchor.getBoundingClientRect().top } : null
+    return anchor ? { anchor, top: anchor.getBoundingClientRect().top, settle: resized } : null
   }
 
   componentDidUpdate(prev, state, snapshot) {
