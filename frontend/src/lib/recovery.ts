@@ -401,6 +401,13 @@ export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: F
   return out
 }
 
+/** The anchors for the last `days` days (0 = the whole log): a set's anchor looks 90 days back from
+ *  its own workout, so that much before the period is read too, and a day to spare. */
+export function anchorsForWindow(workouts: Workout[], days: number, opts: FatigueOpts = {}): Map<Workout, Map<string, number>> {
+  const from = Date.now() - days * 86400000 - FATIGUE_RIR_WINDOW_MS - 86400000
+  return anchorsByWorkout(days ? workouts.filter(w => workoutTimestamp(w) > from) : workouts, opts)
+}
+
 /**
  * One set's RIR with its provenance: logged effort first, Epley-inverse estimate
  * against the workout's anchors second, null when intensity is unknowable. The same

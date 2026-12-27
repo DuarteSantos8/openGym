@@ -9,6 +9,9 @@ tag. Write it for the people using the app: what changed for them, short, no em 
 - Unfolded phones, small tablets, wide windows and phones held sideways: during a workout the animation and the exercise's details sit on one side and the sets on the other, also with the rest timer open. In Focus the animation shows beside the set there. Folding or unfolding in the middle of a set keeps what you were typing, the timer and your place. A phone held upright looks as before (part of #1654, thanks @Brandon168 in #2309 for the idea).
 - Exercises you split by gym: best weight, records, estimated 1RM, charts, rep records, badges, the report, the deload hint and what the Coach reads now compare a gym only with itself. Stats and the exercise history open on the gym you are at, with "All gyms" one tap away, and the first time at a gym is a starting point, not a record. Switch gyms during a workout and exercises you have not touched reopen at that gym's numbers (#2014, first version by @lsopenad in #2235).
 - Android widget: the "Done" button on its setup screen is in your language now, like the rest of that screen (found by @RodiAda in #2308).
+- Stats opens faster on a long training log, and going back and forth between Home and Stats is quicker too.
+- A running rest is easier on the battery: the thin bar on top moves in tiny steps instead of redrawing all the time, and "Ready" stops counting behind a dark screen. Your rest alert comes at the same moment as before.
+- Large text on a small phone: the words in the tab bar no longer run into each other or off the edge, in any language.
 
 ## v1.4.10 (unreleased)
 

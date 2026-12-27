@@ -79,7 +79,9 @@ export function recoveryHint(S, { now = Date.now(), today = iso(now), fatigue = 
   if (workouts.some(w => w?.d === today)) return null
   const recent = workouts.filter(w => { const at = workoutAt(w); return at > now - 30 * DAY && at <= now })
   if (recent.length < HINT_MIN_RECENT_WORKOUTS) return null
-  const last = lastWorked(workouts)
+  // Older sessions say nothing here: a group untouched that long is a choice (below), and nothing
+  // is still recovering from one. The whole log was half of what this card cost a start.
+  const last = lastWorked(workouts.filter(w => workoutAt(w) > now - HINT_HABIT_DAYS * DAY))
   // A run or a match (lib/activities.js) worked the muscles it leans on: no "legs neglected" the day
   // after football.
   for (const a of activityStimuli(S, now)) {

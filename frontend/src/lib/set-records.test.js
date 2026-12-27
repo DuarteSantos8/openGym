@@ -3,6 +3,7 @@ import { recordBaseline, recordKindsOf, entryRecords, savedEntryRecords, recordE
 import { sessionPrs, isWeightPr } from './finish-workout.ts'
 import { estimate1RM } from './onerm.ts'
 import { exerciseHistory } from './exercise-history.js'
+import { entryDbLoad } from './dumbbells.ts'
 
 const BENCH = '0025'
 const ASSISTED = '0017'
@@ -278,5 +279,30 @@ describe('the exercises with a record, for the list and the workout alike (#2259
         expect(recordExercises({ ...H, oneRmFormula: 'epley' }, w).sort(), w.id).toEqual(slow.sort())
       }
     }
+  })
+})
+
+// A list of rows asks recordExercises, a workout opened asks savedEntryRecords: one answer.
+describe('the trophy in a list and the one on the set', () => {
+  it('agree on every workout, dumbbell meanings, kept out and shared start times included', () => {
+    const DB = '0289', days = ['2026-10-01', '2026-10-03', '2026-10-03', '2026-10-06', '2026-10-08', '2026-10-10']
+    const S = S0(days.map((d, i) => ({ id: 'w' + i, d, start: Date.parse(d + 'T10:00:00'), entries: [
+      { id: BENCH, noProg: i === 3, sets: [set(80 + i * 2, 5), set(70, 8 + (i % 2))] },
+      { id: DB, target: { dbLoad: i % 2 ? 'each' : 'total' }, sets: [set(i % 2 ? 20 + i : 40 + i, 8)] },
+      ...(i > 3 ? [{ id: ASSISTED, sets: [set(30 - i, 8)] }] : []),
+    ] })))
+    const won = S.workouts.map(w => recordExercises(S, w))
+    expect(won).toEqual(S.workouts.map(w => w.entries.filter(e => savedEntryRecords(S, w, e, { as: entryDbLoad(e) }).some(k => k.length)).map(e => e.id)))
+    expect(won.flat().length).toBeGreaterThan(2)
+    expect(won[3]).not.toContain(BENCH)
+  })
+
+  it('follows the 1RM formula you pick, though the log stays the same', () => {
+    // 92 x 10 after 100 x 5: more by Epley (122.7 after 116.7), less by Lombardi (115.8 after 117.5).
+    // The 13 reps are over the cap for an estimate: they only keep this from being a rep or volume record.
+    const S = S0([wo('a', '2026-10-01', [set(100, 5), set(92, 13)]), wo('b', '2026-10-03', [set(92, 10)])])
+    const by = f => recordExercises({ ...S, oneRmFormula: f }, S.workouts[1])
+    expect(by('epley')).toEqual([BENCH])
+    expect(by('lombardi')).toEqual([])
   })
 })

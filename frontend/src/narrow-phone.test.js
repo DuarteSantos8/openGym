@@ -70,3 +70,19 @@ it('the weigh-in’s time field has a set width, an iPhone drew it over the edge
   expect(css).toContain('@supports (-webkit-touch-callout:none){.bw-time .timef{padding-inline:0;')
   expect(rule('.bw-when>.measure-date')).toContain('min-width:0')
 })
+
+// The five tab labels grew with the text size and ran into each other and off the edge (Russian,
+// German at 320 and 360 px). Measured in the browser in every language; these are what keep it so.
+it('the tab bar labels stop growing on a narrow phone, and every tab stays 44 px wide', () => {
+  expect(rule('#tabbar button')).toContain('font-size:min(var(--fs-caption2),3.6vw)')
+  expect(rule('#tabbar button')).toContain('padding:3px 3px 0')
+  expect(rule('#tabbar button>span:last-child')).toContain('min-width:38px')
+  expect(rule('#tabbar button.start>span:last-child')).toContain('overflow-wrap:anywhere')
+})
+
+// A rest is the longest thing on screen in a workout: a gliding bar kept the phone drawing at 60 fps.
+it('the rest bar moves in steps, not every frame', () => {
+  expect(rule('#timer .bar i')).toMatch(/transition:transform 1s steps\(\d\)/)
+  // the three seconds before a hold cross the whole bar, which must glide
+  expect(rule('#timer.countin .bar i')).toContain('transition-timing-function:linear')
+})

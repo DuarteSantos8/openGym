@@ -65,9 +65,8 @@ export function StrengthLevelBlock({ exId }) {
  *  without one. One line a lift (stats redesign): the lift, then its level and the ratio; the five
  *  segmented steps under every lift made it the tallest list on the page and a fourth bar style. */
 const LEVEL_ROWS = 5
-export function StrengthLevelsCard({ S }) {
+export function StrengthLevelsCard({ S, rows = strengthLevels(S) }) {
   const [all, setAll] = useState(false)
-  const rows = strengthLevels(S)
   if (!rows.length) return null
   const shown = all ? rows : rows.slice(0, LEVEL_ROWS)
   return <div className="card" data-strength-levels>

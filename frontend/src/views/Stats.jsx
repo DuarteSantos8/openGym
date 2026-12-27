@@ -57,7 +57,7 @@ import {
   hasEffort, hasEstimableEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR, rirOf, readsRatingsOnly
 } from '../lib/effort.ts'
-import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.ts'
+import { anchorsForWindow, resolveSetRir } from '../lib/recovery.ts'
 import { Button, Segmented, SelectRow, MultiSelectRow, Row, MenuButton } from '../components/ui.jsx'
 import { keyLiftsOf, keyLiftsFirst, toggleKeyLift, setKeyLifts, KEY_LIFTS_MAX } from '../lib/key-lifts.ts'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -76,6 +76,15 @@ const rangeOptions = () => [{ value: 30, label: rangeLabel(1, 'month') }, { valu
 // Where a range starts, in ms. Worked out once per pick rather than from each render's clock, so
 // the memoised chart arrays below keep their identity (LineChart drops its hover on a new one).
 const rangeStart = days => (days ? Date.now() - days * 86400000 : 0)
+// The two lists that read every set of every lift, kept for as long as the profile stands: every
+// change makes a new one, so coming back to Stats from another tab works neither out again.
+const standing = new WeakMap()
+const keptFor = (profile, key, make) => {
+  if (!standing.has(profile)) standing.set(profile, new Map())
+  const m = standing.get(profile)
+  if (!m.has(key)) m.set(key, make())
+  return m.get(key)
+}
 // Recent workouts right under the numbers: three, then History has them all.
 const RECENT_ROWS = 3
 
@@ -436,21 +445,20 @@ function EffortCard({ S }) {
   // average always speaks for the whole training, not just the rated subset. Estimates never
   // override a real rating, so a fully rated window still reads exactly its logged numbers.
   const opts = useMemo(() => ({ unit: S.unit, bodyweightKg: profileBodyweightKg(S), exGym: S.exGym }), [S.unit, S.bodyweight, S.exGym])
-  const anchors = useMemo(
-    () => anchorsByWorkout(S.workouts, opts),
-    [S.workouts, opts],
-  )
   // The summary, the weekly curve and the histogram each walk the same sets; a set's reading
   // depends only on the anchors and options, so it is worked out once per set, not three times.
+  // The anchors only when the first estimate asks: a period read from its ratings needs none.
   const resolve = useMemo(() => {
     const seen = new WeakMap()
+    let anchors = null
     return (s, w, e) => {
       if (seen.has(s)) return seen.get(s)
+      anchors ||= anchorsForWindow(S.workouts, win, opts)
       const r = resolveSetRir(s, s, e, w, anchors.get(w), opts)
       seen.set(s, r)
       return r
     }
-  }, [anchors, opts])
+  }, [S.workouts, win, opts])
   // With enough real ratings in the period the card is those ratings alone; the estimate only
   // stands in for a history with too few, and says what it is (lib/effort.js readsRatingsOnly).
   const enoughRated = readsRatingsOnly(S, win)
@@ -937,13 +945,14 @@ export default function Stats() {
   const hm = S.heatmapMetric === 'vol' ? 'vol' : 'time'
   const kept = useMemo(() => {
     const some = workouts.length > 0
+    const levels = some && on('strength') ? keptFor(logS, 'levels ' + today, () => strengthLevels(S)) : []
     return {
       hasPlanned: Object.keys(loadOfWeeklyPlan(S)).length > 0,
       time: workouts.some(w => entryTimes(w).length) && <ExerciseTimeCard S={S} />,
       effort: (hasEffort(S) || hasEstimableEffort(S)) && <EffortCard S={S} />,
       muscles: <MusclesCard S={S} planFocus={planFocus} />,
       // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
-      strength: some && on('strength') && strengthLevels(S).length > 0 && <StrengthLevelsCard S={S} />,
+      strength: levels.length > 0 && <StrengthLevelsCard S={S} rows={levels} />,
       streak: logged.length > 0 && motivationOn && <StreakCard info={streak} onHelp={() => calendarSheet(undefined, { help: true })} />,
       // The month's challenges and the trophy shelf (lib/challenges.js), folded to one line.
       challenges: some && motivationOn && <ChallengesStatsCard S={S} />,
@@ -953,7 +962,7 @@ export default function Stats() {
         onMetricChange={metric => useStore.getState().update(s => { s.heatmapMetric = metric })}
         onDay={iso => { const ws = logged.filter(w => workoutDay(w) === iso); if (ws.length === 1) workoutDetailSheet(ws[0]); else if (ws.length) calendarSheet(iso); else dayOverrideSheet(iso) }} />,
       // The whole log, as the exercise page and its history read it, not the counted one.
-      records: liftRecords(logS),
+      records: keptFor(logS, 'records', () => liftRecords(logS)),
       wrapped: motivationOn ? wrappedYears(S) : [],
       // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
       storyMonth: motivationOn ? offeredMonth(S, today) : null,
